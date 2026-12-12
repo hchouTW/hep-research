@@ -171,6 +171,26 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   only with `include-signal = 1`, and bins with zero total error are skipped. The threshold is a required argument;
   state it.
   The same workspace can give different likelihoods across tools for this reason alone.
+- **When the lite form fails** (hep-statistics MOD-1). The Gaussian factor per bin underestimates the uncertainty in
+  bins with few equivalent MC events `(b / mc_stat)^2`: `likelihood_limits.py` `shape-limit`, `shape-significance` and
+  `contour` warn there (applicability condition `bb-lite-mc-statistics`, 10 equivalent events, a `[Proposal]` threshold
+  that `--applicability` can override, recorded in `assumption_ledger`). Fit such templates with the full
+  Barlow-Beeston likelihood (`template_fit.py bb-fit`, `wbb-fit`) or with the effective likelihood.
+- **Effective likelihood for weighted MC** (Argüelles, Schneider and Yuan, [JHEP 06 (2019) 030](https://doi.org/10.1007/JHEP06(2019)030)): `template_fit.py
+  eff-fit` integrates each bin's Poisson mean over a gamma distribution matched to the scaled MC `sum w` and `sum w^2`
+  (`alpha = mu^2 / sigma^2 + 1`, `beta = mu / sigma^2`), so no per-bin nuisance is profiled; it reduces to the
+  negative binomial of the full Barlow-Beeston marginal for equal weights and to the Poisson likelihood for exact MC.
+  It needs `sum w > 0` and positive weights in each bin. Declared rules (`mc_rules`, all in the ledger): a template bin
+  with net weight <= 0 is rejected (default) or merged with its neighbour, never truncated to 0; a bin with
+  mixed-sign weights and positive net is rejected (default) or moment-matched (a declared method, warned: outside
+  the positive-weight derivation); a bin with no MC at all (`alpha`, `beta` undefined; `mu = 0` with
+  `sigma^2 = wbar^2` gives `L = 0`) uses `alpha = 1`, `beta = 1 / wbar` (zero events of the effective mean weight)
+  or is merged. `eff-toys` checks pulls and coverage with the MC redrawn as scaled Poisson counts or as Poisson-bootstrap
+  replicas of event-level templates; `eff-fit --mc-bootstrap` gives the MC-statistical error of the naive yields from
+  the same replicas (the weight scheme of `poisson_bootstrap.py`). Commands:
+  [core/stats commands](core-stats-commands.md#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit). Negative weights themselves
+  (generator weights, cancellations, what to report) are covered by hep-measurement's
+  [weights and normalization](../../hep-measurement/references/weights-normalization.md#negative-weights).
 
 ## Smoothing, symmetrization and pruning
 

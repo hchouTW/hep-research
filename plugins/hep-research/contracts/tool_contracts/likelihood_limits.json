@@ -619,6 +619,20 @@
       "reason": "the asymptotic limit relies on q-tilde ~ half-chi2, which needs large expected counts in every bin; below the threshold --toys calibrates it at the limit (calibrated when the toys agree) and --cls-toys gives the toy CLs limit that replaces it (method-switched); with neither the run is incomplete"
      },
      {
+      "id": "bb-lite-mc-statistics",
+      "check": {
+       "computed": "min_equivalent_mc_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Barlow-Beeston-lite (a Gaussian MC-statistics factor per bin of relative width mc_stat / b) underestimates the uncertainty in bins with few equivalent MC events (b / mc_stat)^2; those bins belong in the full Barlow-Beeston likelihood or the effective likelihood (template_fit.py bb-fit, wbb-fit, eff-fit); checked only when a bin gives mc_stat (hep-statistics MOD-1)"
+     },
+     {
       "id": "fit-converged",
       "check": {
        "computed": "fit_converged",
@@ -825,6 +839,20 @@
       "reason": "the Wilks 2-degree-of-freedom levels of the contours need large expected counts in every bin; below the threshold the coverage is not ensured (check it with toys at the true point)"
      },
      {
+      "id": "bb-lite-mc-statistics",
+      "check": {
+       "computed": "min_equivalent_mc_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Barlow-Beeston-lite (a Gaussian MC-statistics factor per bin of relative width mc_stat / b) underestimates the uncertainty in bins with few equivalent MC events (b / mc_stat)^2; those bins belong in the full Barlow-Beeston likelihood or the effective likelihood (template_fit.py bb-fit, wbb-fit, eff-fit); checked only when a bin gives mc_stat (hep-statistics MOD-1)"
+     },
+     {
       "id": "fit-converged",
       "check": {
        "computed": "fit_converged",
@@ -999,6 +1027,20 @@
        "overridable": true
       },
       "reason": "the half-chi2 distribution of q0 (Cowan et al. 2011) needs large expected counts in every bin; below the threshold the asymptotic p-value is outside its domain (warned), and a toy p-value given with --toys replaces it (method-switched)"
+     },
+     {
+      "id": "bb-lite-mc-statistics",
+      "check": {
+       "computed": "min_equivalent_mc_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Barlow-Beeston-lite (a Gaussian MC-statistics factor per bin of relative width mc_stat / b) underestimates the uncertainty in bins with few equivalent MC events (b / mc_stat)^2; those bins belong in the full Barlow-Beeston likelihood or the effective likelihood (template_fit.py bb-fit, wbb-fit, eff-fit); checked only when a bin gives mc_stat (hep-statistics MOD-1)"
      },
      {
       "id": "fit-converged",

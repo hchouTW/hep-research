@@ -5,6 +5,28 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-1 (finite MC statistics and weighted data). New `core/stats/template_fit.py` subcommands
+  `eff-fit` and `eff-toys`: the Argüelles-Schneider-Yuan effective likelihood (JHEP 06 (2019) 030) as the
+  MC-statistics term of a template fit, with declared `mc_rules` for template bins with net weight <= 0 (rejected by
+  default, or merged; never truncated), mixed-sign bins (rejected by default, or a declared moment match, warned) and
+  bins without MC (alpha = 1, beta = 1 / wbar by default, or merged), event-level templates, the Poisson-bootstrap
+  MC-statistical error of the naive yields (`--mc-bootstrap`, the `poisson_bootstrap.py` weight scheme) and toys with
+  the MC redrawn as scaled Poisson counts or bootstrap replicas. New `adapters/unbinned-fit/assets/unbinned_fit.py`
+  subcommand `weighted-fit`: per-event known weights (sandwich covariance) or sWeights computed from per-event
+  discriminant densities (the asymptotic stacked-equation covariance, the general form of `sweighted_fit.py`); the
+  model-spec adapter `unbinned-gauss-exp` reads an optional weight block `w`. New tool contracts
+  `contracts/tool_contracts/template_fit.json` (operations `eff-fit`, `eff-toys`) and `unbinned_fit.json`
+  (`weighted-fit`), each with applicability declarations; `tools/build_applicability_table.py` also reads contracts
+  whose entry is under `adapters/unbinned-fit/`, and `core/stats/applicability_table.json` is regenerated. Additive
+  output change of existing operations (Q6): `likelihood_limits.py` `shape-limit`, `contour` and `shape-significance`
+  gain the warn condition `bb-lite-mc-statistics` (a bin with fewer than 10 equivalent MC events `(b / mc_stat)^2`, a
+  `[Proposal]` threshold): only inputs that give `mc_stat` get the ledger item and, below the threshold, a warning;
+  numbers and exit codes are unchanged. `template_fit.py` exits 3 when an `eff-*` declaration is missing; the other
+  subcommands are unchanged. References: `nuisance-modeling.md` MC statistics, `likelihood-fitting.md` weighted
+  unbinned fits, `core-stats-commands.md` section 37 (linking hep-measurement's `weights-normalization.md` for negative
+  weights). New tests: `tests/core/test_effective_likelihood.py`, `tests/adapters/test_unbinned_weighted.py`; study
+  files under `docs/dev/hep-statistics-plan/studies/MOD-1/` (development record).
+
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

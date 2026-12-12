@@ -1,0 +1,175 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "unbinned-fit",
+ "entry": "adapters/unbinned-fit/assets/unbinned_fit.py",
+ "operations": [
+  {
+   "operation_id": "weighted-fit",
+   "summary": "Weighted extended unbinned fit (Gaussian peak plus exponential on a closed range) with per-event known weights (sandwich covariance) or sWeights computed from per-event discriminant densities (asymptotic covariance of the stacked estimating equations, Langenbruch 2022); the inverse weighted Hessian only as a naive comparison",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--events",
+      "input": "events"
+     },
+     {
+      "flag": "--config",
+      "input": "config"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "events",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: x (events inside the range) and w (kind known, one finite weight per event) or discriminant (kind sweights, per event the non-negative densities of at least 2 components)"
+    },
+    {
+     "name": "config",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: range [lo, hi], truth (n_sig, n_bkg, mu, sigma, slope; the start unless start is given), start, weights {kind known | sweights, component}"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification) and declarations for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "errors",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "errors_naive",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the weighted fit did not converge, stopped on a bound or has no positive-definite curvature or covariance (fit-converged), or the discriminant yield fit did not converge"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input is missing, malformed or out of range, or weights-declared fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "weighted-unbinned-fit",
+    "conditions": [
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance of a weighted fit depends on what the weights are: known per-event weights (sandwich) or sWeights (asymptotic, with the sWeights' own uncertainty); there is no default"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "sPlot needs the discriminating and the control variable independent within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "effective-events",
+      "check": {
+       "computed": "kish_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the asymptotic weighted covariance needs many effective events (sum w)^2 / sum w^2; below the threshold check it with toys or a bootstrap"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a weighted fit that did not converge (repeat pass, EDM 1e-3), stopped on a bound, or has no positive-definite Hessian or covariance gives no estimate or covariance"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a fit with errors, no hypothesis test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/adapters/test_unbinned_weighted.py"
+    ]
+   }
+  }
+ ]
+}

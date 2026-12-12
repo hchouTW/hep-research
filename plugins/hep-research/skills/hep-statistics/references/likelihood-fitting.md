@@ -46,6 +46,21 @@ The mean fitted lifetime is 0.997. Only (b) is asserted (width in [0.9, 1.1]); (
 
 When the background decay time depends on the mass (tau_b = 1 + 4|m - 0.5|, so the independence assumption fails), the same procedure gives a mean lifetime of 0.575 instead of 1, a mean pull of -8.189 with the correct covariance: a correct covariance does not repair a violated assumption. Test the independence assumption (for example, compare control-variable distributions in mass slices of a background-dominated region) and use COWs or a full two-dimensional model when it fails.
 
+**General weighted unbinned fits** (hep-statistics MOD-1): `<plugin root>/adapters/unbinned-fit/assets/unbinned_fit.py
+weighted-fit` fits the adapter's extended model (Gaussian peak plus exponential on a closed range) with event weights.
+Config `weights.kind` is required: `known` (per-event weights such as `1/efficiency`, signed allowed) gives the
+sandwich `H^-1 (sum w^2 s s^T) H^-1` of the extended weighted likelihood; `sweights` computes the sWeights of a
+declared component from per-event discriminant densities and gives the stacked-equation covariance above, which
+reproduces `sweighted_fit.py` exactly for its lifetime model (test oracle) and covers any parameter of the adapter's
+model. The inverse weighted Hessian is printed only as `errors_naive`; no profile interval is given (the weighted
+`-log L` is not a log-likelihood). Applicability (`assumption_ledger`): `weights-declared` (reject),
+`sweights-factorization` (declared, warned otherwise), `effective-events` (Kish entries, 10, `[Proposal]`, warn),
+`fit-converged` (fail). Toy checks with fixed thresholds: efficiency weights, 200 toys, sandwich pull width in
+[0.85, 1.15] where the naive width is above 1.2; sWeights, 150 toys, asymptotic pull width in [0.85, 1.15]
+(`tests/adapters/test_unbinned_weighted.py`). The model-spec adapter `unbinned-gauss-exp` reads an optional weight
+block `w`. Negative-weight practice: hep-measurement's
+[weights and normalization](../../hep-measurement/references/weights-normalization.md#negative-weights).
+
 ## Identifiability
 
 Check degeneracies before fitting: indistinguishable signal/background shapes, unconstrained CR normalizations, free per-bin backgrounds absorbing signal, or simultaneous freedom in rate and efficiency. Resolve these with justified information or constraints, not arbitrary tightening to make optimization succeed.

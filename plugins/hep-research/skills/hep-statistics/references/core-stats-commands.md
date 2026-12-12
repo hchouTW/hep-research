@@ -40,6 +40,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 34. [2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)](#2d-look-elsewhere-look_elsewhere_2dpy-euler_characteristicpy)
 35. [Cut optimization (`cutflow_optimize.py`)](#cut-optimization-cutflow_optimizepy)
 36. [Cutflow comparison and synchronization (`cutflow_compare.py`)](#cutflow-comparison-and-synchronization-cutflow_comparepy)
+37. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -240,6 +241,13 @@ Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hes
   with the yields by BFGS.
 - `wbb-toys --input FILE [--toys --seed]`: toys for the weighted fit (effective counts redrawn at the nominal scale;
   data at the true yields with every nuisance at zero).
+- `eff-fit --input FILE [--mc-bootstrap R --seed S] [--applicability FILE]` (MOD-1): weighted MC with the
+  Argüelles-Schneider-Yuan effective likelihood as the MC-statistics term against the naive fit, declared `mc_rules`
+  for bins with net weight <= 0, mixed signs or no MC; `--mc-bootstrap` gives the Poisson-bootstrap MC-statistical
+  error of the naive yields from event-level templates
+  ([effective likelihood](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)).
+- `eff-toys --input FILE --toys N --seed S [--mc-fluctuation scaled-poisson | bootstrap] [--applicability FILE]`:
+  toys for it (bias, pull width, coverage of both fits).
 
 Limits: up to 6 templates, 8 nuisances and 60 bins; Hessian errors are unreliable for a yield near zero. Every fit
 reports its diagnostics (minimizer convergence, a finite likelihood at the optimum, covariance quality, yields at the
@@ -1674,3 +1682,22 @@ hep-measurement's work.
   simulation). Ratios of cumulative efficiencies are printed for reading only. With no comparable step the run is
   `incomplete` (`agrees: null`). Example:
   `examples/recasting/published_cutflow.json` (synthetic).
+
+## Effective likelihood for weighted MC (`template_fit.py eff-fit`)
+
+hep-statistics MOD-1. `template_fit.py eff-fit --input F [--mc-bootstrap R --seed S]` fits template yields to binned
+data with the Argüelles-Schneider-Yuan effective likelihood as the MC-statistics term, against the naive fit
+(templates exact). Input as `wbb-fit` (counts, `{"sumw", "sumw2"}`, optional shape and normalization nuisances), plus
+`"weights": "signed"` with an optional `"sumw_neg"` per bin, event-level templates `{"events": {"bin": [...], "w":
+[...]}}`, and `"mc_rules"`: `net_weight` `reject` (default) or `merge`; `mixed_sign` `reject` (default) or
+`moment-match`; `empty_bin` `mean-weight` (default) or `merge`. Output: `effective_likelihood` and `naive` yields with
+Hessian errors and diagnostics, `error_inflation_eff_over_naive`, `mc_handling` (rules, merged bins, mixed-sign and
+empty bins, Kish entries per template), `assumption_ledger`; with `--mc-bootstrap`, `mc_bootstrap` (the spread of the
+naive yields over Poisson-bootstrap replicas of the MC at fixed data, and its quadrature sum with the naive error).
+`eff-toys --input F --toys N --seed S [--mc-fluctuation scaled-poisson | bootstrap]` gives bias, pull width and
+1-sigma coverage of both fits with the MC redrawn. Assumes independent bins and data counts; errors are symmetric
+Hessian errors (unreliable near a boundary). Use `bb-fit` (unweighted) or `wbb-fit` (positive weights, effective-count
+Barlow-Beeston) for the profiled per-bin nuisances; `eff-fit` for weighted MC without per-bin nuisances, for signed
+templates under declared rules, and for bins without MC. Exit 0 ok, 1 fit failed, 2 rejected (including a reject
+condition), 3 missing declaration. Caps as `wbb-fit` (templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o));
+event-level templates at most 200000 events, `--mc-bootstrap` 20 to 5000 replicas.
