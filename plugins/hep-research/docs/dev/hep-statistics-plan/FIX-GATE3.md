@@ -1,0 +1,89 @@
+# FIX-GATE3 gate-3 fixes: Step 0 API entry point (F1) and the no-output copy of the T2-F1 grid test (F3)
+
+- Spec: orchestrator fix package after the gate-3 run; user decision 2026-12-12 (gate 3, A4 #11): "fix 3, accept
+  rest". F1 and F3 of the gate-3 findings; F2 (README packaging size) was fixed by the orchestrator at FORK.
+- Branch / FORK: hepstats/fix-gate3 / ef83c055a (ef83c055a4375918cd707c55165c7f628ea48996, the integration head with
+  all of phase 3 merged)
+- Status: done-ready-for-review
+
+## Current state check
+
+- Search commands: `grep -rn look_elsewhere_2d --include=*.py --include=*.md --include=*.json .`,
+  `grep -n EntryPoint skills/hep-statistics/scripts/hep_statistics/api.py`,
+  `grep -rn '"output"' tests/core tests/contracts tests/skills/hep_statistics tests/skills/hep_computing`,
+  `grep -rn 'skipUnless(.*output' tests`.
+- F1: `tests.skills.hep_statistics.test_python_api` `test_default_column_of_the_step0_table` fails at FORK
+  (baseline units.txt): the SKILL.md Step 0 row "Scan look-elsewhere" names `sc/look_elsewhere_2d.py euler` (TST-5,
+  SKILL.md:40), but `ENTRY_POINTS` in `skills/hep-statistics/scripts/hep_statistics/api.py:72-107` has no entry for
+  it. The Default-column tools added after the R4 freeze (efficiency_interval, bayes_posterior, model_comparison_lrt)
+  each have one entry (`EntryPoint(tool, subcommand, input_option)`, step0 True) and one row in the Entry points table
+  of `references/python-api.md`. ROUTES of `test_core_stats_guide.py:302` already holds a tiny input for
+  `look_elsewhere_2d.py euler` (`--input @IN`), so the API-equals-CLI oracle (`ApiEqualsCli.test_every_entry_point`)
+  needs no EXTRA input.
+- F3: `tests/core/test_four_part_t2f1.py:181` reads
+  `examples/stats-benchmarks/coverage-grid/output/results.json` unconditionally; `tools/check_ams_optional.py:171`
+  copies the plugin without folders named `output` and reruns the core suite there, so the test errors with
+  FileNotFoundError (reproduced at FORK in a copy without `output` folders: 17 tests, 1 error).
+- Precedents for committed example outputs in a copy without them: `tests/examples/test_published_comparison.py:65`
+  and `tests/examples/test_qed_prediction.py:78` use
+  `@unittest.skipUnless(<output>/results.json.is_file(), "no committed output in this copy")`; in the suites the
+  AMS-optional check reruns, `tests/contracts/test_measurement_contract.py:208` (continue when absent) and
+  `tests/contracts/test_input_inspector.py:115` (assert only when the folder exists). The same file is read
+  unconditionally by `tests/examples/test_stats_benchmarks.py:55` (not in the AMS-optional suites), so the full tree
+  still fails loudly if the committed output went missing.
+
+## Scope
+
+As specified, minimal. Not changed: `tools/check_ams_optional.py`, the oracle of the T2-F1 test when the file is
+present, any frozen Step 0 tool, VALIDATION.md (no new evidence beyond this record).
+
+## Design
+
+- `skills/hep-statistics/scripts/hep_statistics/api.py`: entry `look_elsewhere_2d_euler` =
+  `EntryPoint("skills/hep-statistics/scripts/look_elsewhere_2d.py", "euler", "--input")`, step0 True, after
+  model_comparison_lrt; module docstring names it among the Default-column tools added later. The function
+  `hs.look_elsewhere_2d_euler` comes from NAMES automatically.
+- `skills/hep-statistics/references/python-api.md`: one row in the Entry points table.
+- `tests/core/test_four_part_t2f1.py`: constant `COVERAGE_GRID_RESULTS`; the test is skipped with the precedent's
+  reason "no committed output in this copy" when the file is absent; the assertions are unchanged.
+- `CHANGELOG.md` (Unreleased, appended); regenerated `docs/reference-inventory.json` and `.md` (python-api.md size).
+- No applicability conditions, ledger items, contract or schema changes; no sci-fix entry (test and API coverage
+  gaps, no wrong tool output).
+
+## Verification
+
+- Baseline (FORK ef83c055a, worktree unmodified):
+  - static: `$HUB/.hepstats/FIX-GATE3/baseline/check-run-2026-12-12T233657Z.json`, 30 pass, 2 skip
+    (claude-plugin-validate, codex-plugin-load: --no-cli), login node with lrun.
+  - units (`baseline/units.txt`): test_python_api, test_format_readers, test_core_stats_guide, test_four_part_t2f1,
+    test_doc_consistency, test_step0_decision_tree: 86 tests, 1 failure (F1, test_default_column_of_the_step0_table),
+    3 skipped.
+  - no-output copy (rsync of the worktree without `output/`, `__pycache__/` and `.git` under the node-local TMPDIR;
+    `baseline/noout-t2f1.txt`): test_four_part_t2f1 17 tests, 1 error (F3, FileNotFoundError).
+- After (uncommitted HEAD, then the commit below):
+  - units (`after/units.txt`): the same six modules plus test_shipped_links and test_reference_links: 97 tests OK,
+    3 skipped (the baseline's skips). The new entry point runs in `ApiEqualsCli.test_every_entry_point` (API and CLI
+    exit code and stdout bytes equal; ROUTES input).
+  - no-output copy (`after/noout-t2f1.txt`): 17 tests OK, 1 skipped (the grid test, "no committed output in this
+    copy").
+  - `tools/reference_inventory.py --check`, `skill_scripts.py --check`, `capability_map.py --check`,
+    `insert_interpreter_guard.py --check`, `check_wiring.py --since ef83c055a`: exit 0.
+  - `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"`: status pass, exit 0; `check_instruction_text.py`,
+    `check_layering.py`: exit 0; append-only check: CHANGELOG 5 added, 0 deleted, VALIDATION unchanged.
+- Step-7/10 Slurm campaigns (units FORK and HEAD over the readers of the touched files, static, batch-privacy) follow
+  after the step-8 review (orchestrator instruction).
+
+## Independent review
+
+## Test timings and optional modules
+
+No new test modules. test_four_part_t2f1 about 25 s, test_python_api about 100 s on the login node.
+
+## Batch runs
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+
+None.

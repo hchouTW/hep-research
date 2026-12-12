@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
+  (`look_elsewhere_2d.py euler`), the 2D default of the Step 0 row "Scan look-elsewhere" since TST-5, so every tool in
+  the Default column has an entry point again (`references/python-api.md` lists it). The T2-F1 test of the committed
+  coverage-grid output (`tests/core/test_four_part_t2f1.py`) is skipped in a copy without the examples' output
+  folders, as the AMS-optional check builds; unchanged in the full tree.
 - hep-statistics MOD-3 (study result and step 10): the preregistered acceptance study (development record) passes:
   bias and coverage of the signal yield with the spurious signal carried, and the coverage of discrete profiling for
   toys from each candidate and from a truth outside the family (2200 toys per configuration; VALIDATION

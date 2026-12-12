@@ -32,7 +32,8 @@ input_option: a flag such as "--input", or "positional" (right after the subcomm
 
 ENTRY_POINTS names one entry point per Step 0 default tool (the frozen list of the R4 work-package record,
 development record; source repository only) and per tool the Default column gained later (efficiency.py interval,
-T2's re-pointed efficiency default; bayes_diagnostics.py posterior; model_comparison.py lrt), plus the RooFitResult
+T2's re-pointed efficiency default; bayes_diagnostics.py posterior; model_comparison.py lrt; look_elsewhere_2d.py
+euler, TST-5's 2D scan default), plus the RooFitResult
 reader (roofit_fit_check.py result). Each is also a
 function of this module: hs.cls_limit(n=2, b=3.7). Calls are serialized by a lock (see the thread condition above).
 """
@@ -102,6 +103,8 @@ ENTRY_POINTS: dict[str, EntryPoint] = {
     "efficiency_interval": EntryPoint(S + "efficiency.py", "interval", None),
     "bayes_posterior": EntryPoint(S + "bayes_diagnostics.py", "posterior", "--input"),
     "model_comparison_lrt": EntryPoint(S + "model_comparison.py", "lrt", "--input"),
+    # the 2D look-elsewhere default of the "Scan look-elsewhere" row (TST-5)
+    "look_elsewhere_2d_euler": EntryPoint(S + "look_elsewhere_2d.py", "euler", "--input"),
     # a format reader with a CLI only (RooFitResult, PyROOT): not a Step 0 tool
     "roofit_result": EntryPoint(S + "roofit_fit_check.py", "result", None, step0=False),
 }
