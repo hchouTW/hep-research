@@ -3,7 +3,7 @@
 - Spec: Part B §6.6 SEL-5 (`cutflow_stats.py variation`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2, UNC-2
   (merged); coordination hep-measurement (`systematics.md`)
 - Branch / FORK: hepstats/sel-5 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
-- Status: step 10 (review r4 ACCEPT; study pass; full checks compared); WAITING_JOBS for the step-10 campaigns
+- Status: done, ready for integration (step 10 complete; reviews r1-r5 handled)
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -n -i 'barlow\|subset test\|sigma_sub\|cut variation'` (minus
@@ -390,6 +390,30 @@ this record):
   config 2132ca369d6f and bundle fa7f412eafa9. Resources from the pilot: 1 CPU, 2000 MB (peak 254 MB), 1 h (pilot
   401 s; largest estimated chunk 1496 s). Throttle 12, 8-node exclude list, max 63 core-hours. The plain block-5
   request -49 is superseded.
+
+Step-10 readers full collected 2026-12-12 15:16Z: SEL-5-readers-final2-50 (array 8366388, c0001-c0030; 25 chunks on
+hpa-wn11, 5 on hpa-wn15) plus the pilot 8365469 (wn15). The merge is complete, 31 of 31 chunks; no retries, no
+timeouts, no NUL byte.
+- The only "truncation" flag is event-display test_page, which ran no tests here as at step 7.
+- 728 modules: 724 OK, 4 not OK. Module by module the outcome equals units-head4 (step 7, 0d9f31a19) for all 728;
+  there is no new failure.
+  - The not-OK modules are test_python_api, test_run_all_checks, test_check_packaging_size and event-display
+    test_page, the same as at FORK and step 7.
+- Nodes: hpa-wn11, wn14 and wn15 have no drain event since 00:00Z and are not in `sinfo -R` at 15:16Z.
+  - The 2-h windows close 15:30:08Z (wn15 pilots) and 16:57:37Z (latest readers chunk, end 14:57:37Z).
+  - The orchestrator checks them at integration.
+- At eaa4fda35 (run worktree run-SEL-5-static-final2): `tools/skill_scripts.py --check` and
+  `tools/reference_inventory.py --check` pass.
+- Expected block-3 conflicts against 43a575292 and against MOD-7 and MOD-1. These are append-only blocks of shared
+  files or generated files:
+  - CHANGELOG.md (Unreleased head), VALIDATION.md (end) and capability-matrix.md (row after SEL-6; applicability
+    rows at the end);
+  - core-stats-commands.md: Contents item 37 is taken by MOD-3, so SEL-5's item becomes 40 after MOD-7 (38) and
+    MOD-1 (39); section at the end;
+  - capability-map.json (SEL-5 after SEL-3 in measurement-design; the others do not touch that list) and
+    capability-map.md;
+  - regenerated: applicability_table.json, reference-inventory.*, tools/skill_scripts.json.
+  - README counts: no change by SEL-5 (no new script or reference).
 
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
