@@ -234,6 +234,19 @@
   - N10 note: `BF.fit` in process still reports converged for an unidentified fit with k + 1 > bins; the CLI rejects
     such inputs now; recorded.
 
+## Merge notes (block 3)
+- Files that siblings also append to: CHANGELOG.md (four MOD-3 bullets at the top of Unreleased), VALIDATION.md
+  (HEPSTATS-MOD3 at the end), skills/hep-statistics/README.md (scripts count fifty-nine -> sixty; one script line after
+  nonparametric_background.py; the references count is unchanged), core/OWNERS.json (background_families after
+  spurious_signal), tests/skills/hep_statistics/test_core_stats_guide.py HELPERS, test_cli_input_fuzz.py NO_CLI,
+  tests/skills/test_cli_robustness.py MISSING_FILE_ARGS, tests/contracts/test_reconstruction_old_recipes.py
+  LATER_CONTRACTS, docs/capability-matrix.md (one row after MOD-5's, five applicability rows at the end),
+  docs/capability-map.json (MOD-3 after MOD-5) and capability-map.md, skills/hep-statistics/references/
+  core-stats-commands.md (Contents 32, a caps row after nonparametric_background, a section at the end),
+  skill-scripts.md (a line after nonparametric_background.py), nuisance-modeling.md (subsection after the discrete
+  profiling bullet). Regenerate core/stats/applicability_table.json, docs/reference-inventory.*, tools/skill_scripts.json
+  and docs/capability-map.md after merging.
+
 ## Test timings and optional modules
 - `tests.core.test_background_families` 1.2 s, `tests.skills.hep_statistics.test_background_functions` 27 s,
   `tests.skills.hep_statistics.test_background_study` 14 s (login node, lrun). All need NumPy and SciPy (skip
@@ -281,6 +294,11 @@
 | MOD-3-readers-final-38 | pilot | 478b50c5b | readers-final (731 modules ordered by timing.max3.summ) | REJECTED (first rejection of the campaign, item 5 timing): the table dropped the values 601 s (test_unfolding_coverage_gate), 301 s (test_nuisance_interpolation) and 601 s (test_partial_pooling), so c0004, c0011 and c0027 held two modules over 300 s; withdrawn | | | | | |
 | MOD-3-readers-final2-42 | pilot (c0000) | 478b50c5b | readers-final2 (new campaign, the approver's recommendation: the same 731 modules in the units-head3 chunk order `$HUB/.hepstats/MOD-3/units-head3.list`, 34 chunks of 22; with the approver table `tmp/approver-MOD-3-final/tmax.json`: exact cover, no untimed module, at most one module over 300 s per chunk, worst chunk c0000 1478 s; argparse proof `$HUB/.hepstats/MOD-3/readers-final2.argparse.txt`: the job entry parses mode modules, 731 modules equal to the list, c0000 index 0 to 22; 8-node exclude list; throttle 12; 1 CPU / 2000 MB / 01:00:00; config hash bdbb65df5349, bundle edbd38c40dc5) | requested | | | | | |
 | MOD-3-static-final-33, -importers-final-35, -readers-final-37, -batch-privacy-final-39, -readers-final2-41 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| collection 3 (step-10 pilots, ~12:00Z) | | 478b50c5b | | static-final-34 job 8365288 (hpa-wn14, ended 10:54:22Z): 29 pass, 1 fail (packaging_scan, README size drift 70.1 MB), 2 skip, the same statuses as static-fork (the naming regression of static-head3 is gone); batch-privacy-final-40 job 8365291 (wn14): 1 failure (the same drift), identical to FORK and HEAD3; importers-final-36 c0000 job 8365289 (wn15): 9/9 OK; readers-final2-42 c0000 job 8365292 (wn14): 22/22 OK, 508 s, 161 MB; scan clean; wn14 and wn15 not drained, windows closed 12:54Z and 13:04Z (rechecked 14:21Z) | | | | | |
+| MOD-3-importers-final-44 | full | 478b50c5b | importers-final c0001 (config hash 603f020d77c0, bundle 960293e7107f as the pilot -36) | approved, submitted | | | | | |
+| MOD-3-readers-final2-46 | full | 478b50c5b | readers-final2 c0001-c0033 (config hash bdbb65df5349, bundle edbd38c40dc5 as the pilot -42) | approved, submitted | | | | | |
+| MOD-3-importers-final-43, -readers-final2-45 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| collection 4 (step-10 fulls, 14:21Z) | | 478b50c5b | | importers-final job 8365383 and readers-final2 job 8365384 COMPLETED on hpa-wn15 (last end 12:48:36Z); merged: importers-final 2/2 chunks, 18 modules OK (sha256 bf2998787329ce9b); readers-final2 34/34 chunks, 731 modules, 728 OK, 3 failed, 0 timed out (sha256 27a02d5c72de5a8f); scan: only the event-display test_page "NO TESTS RAN" flag; module by module against units-head3 (`$HUB/.hepstats/MOD-3/readers-compare.txt`): identical except test_background_functions with 29 tests instead of 28 (the r3 N17 test), OK; non-OK on both: test_page, test_check_packaging_size, test_run_all_checks (known, N21); importers identical to units-head3 apart from the same module; no new failure | | | | | |
 | MOD-3-static-fork-1, -static-head-3, -units-fork-5, -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -acceptance-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
