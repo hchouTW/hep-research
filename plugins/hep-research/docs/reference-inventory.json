@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 457418,
+   "bytes": 465081,
    "uncited": 0
   },
   "hep-theory": {
@@ -5193,6 +5193,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
+    "contracts/tool_contracts/background_functions.json",
     "contracts/tool_contracts/bayes_diagnostics.json",
     "contracts/tool_contracts/combine_likelihoods.json",
     "contracts/tool_contracts/combine_measurements.json",
@@ -5249,6 +5250,7 @@
     "skills/hep-statistics/references/nonparametric-background.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/two-sample.md",
+    "skills/hep-statistics/scripts/background_functions.py",
     "skills/hep-statistics/scripts/combine_likelihoods.py",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
@@ -5324,8 +5326,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 160901,
-   "lines": 1677,
+   "bytes": 164740,
+   "lines": 1715,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5343,6 +5345,7 @@
     "skills/hep-statistics/references/cutflow-statistics.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/multiple-testing.md",
+    "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/unfolding.md",
@@ -5454,6 +5457,7 @@
     "skills/hep-statistics/references/astroparticle-statistics.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/ml-assisted-inference.md",
+    "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/roofit-and-roostats-methods.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/scripts/model_comparison.py",
@@ -5548,8 +5552,8 @@
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
-   "bytes": 23719,
-   "lines": 293,
+   "bytes": 26869,
+   "lines": 327,
    "linked_from_skill_md": true,
    "cited_by": [
     "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py",
@@ -5657,8 +5661,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 9225,
-   "lines": 44,
+   "bytes": 9899,
+   "lines": 45,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

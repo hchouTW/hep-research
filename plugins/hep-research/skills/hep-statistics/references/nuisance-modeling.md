@@ -145,6 +145,40 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   coverage must be checked with toys from several functions in the family and from one outside it;
   `skills/hep-statistics/scripts/discrete_profile.py` (EXPERIMENTAL) runs that study.
 
+### Choice of background function
+
+`skills/hep-statistics/scripts/background_functions.py` ([command
+reference](core-stats-commands.md#choice-of-background-function-background_functionspy)) carries the steps above out
+on a binned spectrum, in this order:
+
+1. **Candidates and order.** List the candidate functions (families and orders of `core/stats/background_families.py`)
+   and fix the test size before looking at the signal region. `order-select` tests consecutive orders of one family:
+   the F-test on the Poisson deviances, F = ((D_s - D_l) / dk) / (D_l / (n - k_l)), or Wilks q = D_s - D_l against
+   chi2_dk, and keeps the first order whose test against the next does not reject. Both hold only for nested pairs
+   with regular nesting and enough counts per bin; otherwise the pair is calibrated by toys (`order-toys`;
+   non-nested pairs with toys under each function, both tails reported, as in
+   [model comparison](inference-recipes.md#model-comparison)). Sums of exponentials are nested irregularly: the extra
+   amplitude sits on its boundary and the extra slope is undefined under the smaller function, so neither reference
+   holds there.
+2. **Spurious signal.** Fit signal plus background to a background-only template (simulation normalized to the data,
+   or an Asimov set) with every candidate over the mass range (`spurious-signal`). A candidate whose largest |S_spur|
+   exceeds the declared threshold is rejected. The template's own statistics bias that maximum upward: the MC error
+   at the maximum is reported, and above half the threshold `[Proposal]` the comparison needs the allowance from
+   template fluctuation toys. The allowance rescues a run only when that MC error is just above half the threshold:
+   when the template's statistics are comparable to the threshold, the allowance swamps it (the run fails,
+   `allowance-below-threshold`) and a larger or smoothed template is the remedy, not more toys. Without a template
+   variance the MC error is unknown and must be declared negligible (an analytic, smoothed or Asimov template).
+   Under an override of the toy-failure limit the allowance comes only from the toys that succeeded; failed fits
+   tend to be the extreme fluctuations, so a large tolerated failed fraction biases the allowance low.
+3. **Signal yield.** The measured spurious signal of the chosen function is always carried as a systematic,
+   total_error = sqrt(error^2 + S_spur^2), also when it is below the threshold (`signal-fit`). Its significance at a
+   fixed mass is local; with the mass scanned, the peak position is undefined without the peak (Davies), so the
+   global p-value needs toys or the look-elsewhere correction, never the F-test or Wilks.
+4. **Function choice as an uncertainty.** Either keep the chosen function with its spurious signal, or profile the
+   choice (`discrete-profile`): the envelope over the accepted candidates with the declared penalty per parameter,
+   the largest spurious signal of the candidates added to the interval, and its coverage checked with toys generated
+   from each candidate. Bayesian model averaging over the functions is not implemented.
+
 ## MC statistics
 
 - `staterror` (pyhf): one Gaussian nuisance per bin shared by all samples that carry it, width from the summed

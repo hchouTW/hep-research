@@ -2422,6 +2422,616 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/background_functions.py": {
+   "order-select": {
+    "method": "background-order-selection",
+    "conditions": [
+     {
+      "id": "no-peak-comparison",
+      "check": {
+       "computed": "no_peak_in_input",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a comparison with against without a peak is not an order selection: the peak position and width are not identified without the peak (the Davies problem), so neither the F-test nor Wilks gives its global p-value (spec MOD-3); the local test at a fixed mass is signal-fit, the global one look_elsewhere.py or global_significance.py"
+     },
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "background_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every candidate's background-only fit must converge (core.stats.fit_diagnostics verdict and a positive-definite covariance): a deviance that is not a minimum gives a wrong test statistic"
+     },
+     {
+      "id": "nested-pairs",
+      "check": {
+       "computed": "tested_pairs_nested",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "order-toys",
+      "reason": "the F-test and Wilks apply only to nested pairs (consecutive orders of one family, background_families.nesting); a non-nested pair has no F or chi2 reference and is calibrated by toys under each function (INF-4 non-nested)"
+     },
+     {
+      "id": "regular-nesting",
+      "check": {
+       "computed": "nested_pairs_regular",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "order-toys",
+      "reason": "exp-sum orders are nested irregularly: the extra amplitude sits on its boundary and the extra slope is not identified under the smaller function (Chernoff, Davies), so the asymptotic references do not hold; toys"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "order-toys",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the deviance difference is chi2 (and the F ratio F) distributed only when every bin has enough expected counts; below the threshold the test is calibrated by toys"
+     },
+     {
+      "id": "f-test-dof",
+      "check": {
+       "computed": "smallest_residual_dof_of_larger",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "order-toys",
+      "reason": "the F reference F(dk, n - k_l) needs at least one residual degree of freedom of the larger function; with none (as many parameters as bins) the pair is calibrated by toys (review r1 B1)",
+      "threshold": {
+       "value": 1,
+       "proposal": false,
+       "overridable": false
+      }
+     },
+     {
+      "id": "toys-for-route",
+      "check": {
+       "computed": "toys_given_for_route",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "a route to order-toys needs toys {n, seed, ensemble} in the input; without them the order selection is incomplete"
+     },
+     {
+      "id": "larger-model-adequate",
+      "check": {
+       "computed": "smallest_gof_p_of_larger_function",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the F-test divides by the larger function's deviance per degree of freedom: when that function fits poorly the denominator measures misfit and the test loses its size"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "only background functions are compared (a with/without-peak comparison is refused by no-peak-comparison); every parameter is identified under the smaller function of a regular pair, irregular pairs route to toys"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the asymptotic tests use no toys; a route evaluates the pairs in order-toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a sequence of tests, no interval"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of a fitted spectrum: the validated runtime of the fits"
+     },
+     {
+      "cap": "candidates",
+      "limit": 12,
+      "unit": "1",
+      "overridable": true,
+      "note": "candidate functions of one run: the validated runtime"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_background_families.py",
+     "tests/skills/hep_statistics/test_background_functions.py"
+    ]
+   },
+   "order-toys": {
+    "method": "background-order-toys",
+    "conditions": [
+     {
+      "id": "no-peak-comparison",
+      "check": {
+       "computed": "no_peak_in_input",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a comparison with against without a peak is not an order selection: the peak position and width are not identified without the peak (the Davies problem), so neither the F-test nor Wilks gives its global p-value (spec MOD-3); the local test at a fixed mass is signal-fit, the global one look_elsewhere.py or global_significance.py"
+     },
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "background_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every candidate's background-only fit must converge (core.stats.fit_diagnostics verdict and a positive-definite covariance): a deviance that is not a minimum gives a wrong test statistic"
+     },
+     {
+      "id": "toy-failures-max",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.02,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "toys whose fits fail are counted in the tail of the p-value; above this fraction the calibrated p-values are not reliable"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the toys calibrate the statistic of each pair, including irregular nesting; no peak position is scanned"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "toys are drawn by Poisson fluctuation of the smaller function's fitted means (plug-in, no auxiliary measurement)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a sequence of tests, no interval"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of a fitted spectrum: the validated runtime of the fits"
+     },
+     {
+      "cap": "candidates",
+      "limit": 12,
+      "unit": "1",
+      "overridable": true,
+      "note": "candidate functions of one run: the validated runtime"
+     },
+     {
+      "cap": "toys",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "toy counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_background_families.py",
+     "tests/skills/hep_statistics/test_background_functions.py"
+    ]
+   },
+   "spurious-signal": {
+    "method": "background-function-spurious-signal",
+    "conditions": [
+     {
+      "id": "signal-window-inside-range",
+      "check": {
+       "computed": "smallest_scan_margin_in_widths",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a mass closer than 2 signal widths to an edge of the fit range cannot be separated from the background there"
+     },
+     {
+      "id": "template-background-only",
+      "check": {
+       "declared": "template-background-only"
+      },
+      "on_fail": "warn",
+      "reason": "the spurious signal is defined on a background-only template or Asimov set; a template with signal measures signal, not bias"
+     },
+     {
+      "id": "template-normalized-to-data",
+      "check": {
+       "declared": "template-normalized-to-data"
+      },
+      "on_fail": "warn",
+      "reason": "error_data (the scale of a fraction-of-data-error threshold) is the yield error of a data set the size of the template, so the template must be normalized to the expected data yield"
+     },
+     {
+      "id": "scan-fits-converged",
+      "check": {
+       "computed": "every_candidate_measured",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a candidate whose signal-plus-background fit fails at a scanned mass has no spurious-signal measurement and is not accepted"
+     },
+     {
+      "id": "template-mc-error-negligible",
+      "check": {
+       "declared": "template-mc-error-negligible"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "without template_variance the MC statistical error of the spurious signal is unknown (reported null, spec MOD-3: it is reported); give template_variance or declare the template analytic, smoothed or Asimov (review r1 C2)"
+     },
+     {
+      "id": "allowance-below-threshold",
+      "check": {
+       "computed": "allowance_over_threshold_events",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an MC allowance as large as the threshold (in events at the maximum) leaves the spurious-signal comparison without power: the template's statistics cannot decide it (review r1 C3)"
+     },
+     {
+      "id": "toy-failures-max",
+      "check": {
+       "computed": "failed_template_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.02,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "template fluctuation toys whose scan fails (a fit that fails from its warm start is retried once from the background-only fit) leave the allowance undetermined; a candidate whose failed fraction exceeds this threshold is not measured (review r2 C6)"
+     },
+     {
+      "id": "template-mc-precision",
+      "check": {
+       "computed": "mc_error_over_threshold_at_max",
+       "op": "<="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "mc_toys",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the maximum of |S| over the scan is biased upward by template statistics; when the template's MC error at the maximum exceeds half the threshold the comparison needs the MC allowance from template fluctuation toys (spec MOD-3)"
+     },
+     {
+      "id": "candidate-below-threshold",
+      "check": {
+       "computed": "some_candidate_below_threshold",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a candidate whose spurious signal (max |S_spur| over the scanned masses) exceeds the declared threshold is rejected (spec MOD-3); with every candidate rejected there is no background function"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the maximum over the mass scan is a systematic (the spurious signal), not a p-value or a significance; no asymptotic reference distribution is used"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the optional toys fluctuate the background-only template by its own MC statistics; no fitted model of data is the generation point, so no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of a fitted spectrum: the validated runtime of the fits"
+     },
+     {
+      "cap": "candidates",
+      "limit": 12,
+      "unit": "1",
+      "overridable": true,
+      "note": "candidate functions of one run: the validated runtime"
+     },
+     {
+      "cap": "scan masses",
+      "limit": 200,
+      "unit": "1",
+      "overridable": true,
+      "note": "masses of one scan: the validated runtime"
+     },
+     {
+      "cap": "mc toys",
+      "limit": 10000,
+      "unit": "1",
+      "overridable": false,
+      "note": "toy counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_background_families.py",
+     "tests/skills/hep_statistics/test_background_functions.py"
+    ]
+   },
+   "signal-fit": {
+    "method": "background-function-signal-fit",
+    "conditions": [
+     {
+      "id": "signal-window-inside-range",
+      "check": {
+       "computed": "signal_margin_in_widths",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a signal closer than 2 widths to an edge of the fit range cannot be separated from the background there"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the signal-plus-background and background-only fits must converge (core.stats.fit_diagnostics verdict, positive-definite covariance)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count_in_signal_window",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the chi2_1 local p-value is asymptotic; with few expected counts near the mass it is approximate"
+     },
+     {
+      "id": "goodness-of-fit",
+      "check": {
+       "computed": "gof_p",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a poor goodness of fit of the signal-plus-background model means the function does not describe the spectrum"
+     },
+     {
+      "id": "spurious-signal-measured",
+      "check": {
+       "computed": "spurious_signal_test_given",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "spurious_signal",
+      "reason": "a spurious-signal test is mandatory for a signal yield on a parametric background (spec MOD-3): the spurious-signal operation with this function and the same settings, given as --spurious-signal"
+     },
+     {
+      "id": "spurious-signal-below-threshold",
+      "check": {
+       "computed": "spurious_signal_below_threshold",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a background function whose spurious signal exceeds the declared threshold is rejected (spec MOD-3); below it the measured spurious signal is still carried as a systematic"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the yield and the local significance are at one declared mass and width; no global p-value or extremum over masses is computed (global significance: look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a yield with a symmetric error is reported, never a choice between a one-sided and a two-sided interval"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of a fitted spectrum: the validated runtime of the fits"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_background_families.py",
+     "tests/skills/hep_statistics/test_background_functions.py"
+    ]
+   },
+   "discrete-profile": {
+    "method": "discrete-profiling",
+    "conditions": [
+     {
+      "id": "signal-window-inside-range",
+      "check": {
+       "computed": "signal_margin_in_widths",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a signal closer than 2 widths to an edge of the fit range cannot be separated from the background there"
+     },
+     {
+      "id": "spurious-signal-measured",
+      "check": {
+       "computed": "spurious_signal_test_given",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "spurious_signal",
+      "reason": "every candidate's spurious signal is measured first (spec MOD-3): candidates above the threshold are rejected and the spurious signal of the retained ones is carried"
+     },
+     {
+      "id": "candidates-below-threshold",
+      "check": {
+       "computed": "every_candidate_below_threshold",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "candidates above the spurious-signal threshold (or not measured) are left out of the envelope"
+     },
+     {
+      "id": "candidate-retained",
+      "check": {
+       "computed": "some_candidate_retained",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "with every candidate rejected by the spurious-signal test there is no envelope"
+     },
+     {
+      "id": "envelope-fits-converged",
+      "check": {
+       "computed": "envelope_built",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the envelope needs converged fits of at least one candidate and an interval bracketed on both sides"
+     },
+     {
+      "id": "toy-failures-max",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.02,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "coverage toys whose envelope fails count as not covering; above this fraction the coverage check is not reliable"
+     },
+     {
+      "id": "coverage-toy-count",
+      "check": {
+       "computed": "coverage_toys_over_section_7_1_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the run-time coverage check has the power of the section 7.1 rule only with N >= z^2_(1 - 0.05 / m) C (1 - C) / delta^2 toys per candidate (m the candidates); fewer toys are reported with a warning (review r1 C4)"
+     },
+     {
+      "id": "envelope-coverage",
+      "check": {
+       "computed": "coverage_not_clearly_below_nominal",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the coverage of discrete profiling must hold for toys generated from each candidate (spec MOD-3): a coverage whose one-sided 95% upper bound (a fixed tool constant) (Bonferroni over the candidates) is below nominal - delta, delta = min(0.03, 0.3 (1 - cl)) (section 7.1 [Proposal]), fails"
+     },
+     {
+      "id": "coverage-checked",
+      "check": {
+       "computed": "coverage_toys_run",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "coverage_toys",
+      "reason": "the coverage of discrete profiling is checked with toys generated from each candidate function (spec MOD-3); give --coverage-toys N --seed S"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the yield is profiled at one declared mass and width; no global p-value over masses"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the coverage toys are Poisson draws at each candidate's conditional fit at mu-hat (recorded per candidate); they check the interval's coverage and calibrate no p-value, so no ensemble kind is declared"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a two-sided envelope interval is always reported, never a choice between one-sided and two-sided"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of a fitted spectrum: the validated runtime of the fits"
+     },
+     {
+      "cap": "candidates",
+      "limit": 12,
+      "unit": "1",
+      "overridable": true,
+      "note": "candidate functions of one run: the validated runtime"
+     },
+     {
+      "cap": "coverage toys",
+      "limit": 5000,
+      "unit": "1",
+      "overridable": false,
+      "note": "toy counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_background_families.py",
+     "tests/skills/hep_statistics/test_background_functions.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/bayes_diagnostics.py": {
    "posterior": {
     "method": "bayes-posterior",

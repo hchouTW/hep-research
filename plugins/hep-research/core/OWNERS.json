@@ -51,6 +51,7 @@
     "robust",
     "nonparametric",
     "spurious_signal",
+    "background_families",
     "shapes",
     "fisher",
     "euler_characteristic"

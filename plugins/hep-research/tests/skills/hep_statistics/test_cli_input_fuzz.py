@@ -48,6 +48,7 @@ NO_CLI = {
     "robust.py",           # MOD-6
     "nonparametric.py",    # MOD-5
     "spurious_signal.py",  # MOD-5
+    "background_families.py",  # MOD-3
     "fisher.py",
     "euler_characteristic.py",
 }

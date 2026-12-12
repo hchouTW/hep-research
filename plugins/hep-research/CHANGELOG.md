@@ -5,6 +5,47 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-3 (study result and step 10): the preregistered acceptance study (development record) passes:
+  bias and coverage of the signal yield with the spurious signal carried, and the coverage of discrete profiling for
+  toys from each candidate and from a truth outside the family (2200 toys per configuration; VALIDATION
+  HEPSTATS-MOD3); the capability-matrix grade of `spurious-signal`, `signal-fit` and `discrete-profile` is now
+  tested. `background_functions.py order-select`: the option `--test` is renamed `--order-test` (naming check; the
+  flag was new in this release). `spurious-signal` records how many failed template-toy fits the retry rescued and
+  no longer retries the first mass; the documentation names `toy-failures-max` and the retry.
+- hep-statistics MOD-3 review r2: `background_functions.py spurious-signal` judges failed template toys by the
+  overridable condition `toy-failures-max` (0.02 `[Proposal]`, a candidate above it is not measured), records the
+  failed count and fraction, and retries a scan fit that failed from its warm start once from the background-only
+  fit; `allowance-below-threshold` reads not-checked when no allowance was computed; the signal operations count the
+  signal yield against the bins (exit 2 when the parameters exceed them); the settings mismatch message names the
+  bin edges. The coverage-check constants of `discrete-profile` (one-sided 95% bound, at least 50 toys) are fixed tool
+  constants.
+- hep-statistics MOD-3 review r1: `background_functions.py order-select` routes a pair whose larger function leaves
+  no residual degree of freedom to toys (new condition `f-test-dof`) instead of failing, reports no asymptotic p-value
+  for a pair that is not regularly nested, and every operation rejects a function with more parameters than bins
+  (exit 2); `spurious-signal` reports the template's MC error as unknown (null) without `template_variance` and is
+  incomplete (exit 3) unless `template-mc-error-negligible` is declared, fails (exit 1) when the MC allowance reaches
+  the threshold (`allowance-below-threshold`), and counts more than 2% `[Proposal]` failed template toys exactly;
+  `discrete-profile` reports the toy count of the section 7.1 rule and warns below it (`coverage-toy-count`) and
+  generates coverage toys only from converged truth fits; `order-toys` refuses a peak comparison before checking the
+  toys; the spurious-signal settings hash includes the bin edges. Wording: `background_families.py` holds the
+  tail-extrapolation and discrete-profile forms (kept as they were) next to the general families (Bernstein orders 0
+  to 12); a test checks that they agree where they overlap.
+- hep-statistics MOD-3 (choice of background function): new skill script
+  `skills/hep-statistics/scripts/background_functions.py` (`order-select`, `order-toys`, `spurious-signal`,
+  `signal-fit`, `discrete-profile`), new helper `core/stats/background_families.py` (exponential-polynomial,
+  power-law, dijet with 3 to 5 parameters, UA2-type, Bernstein of orders 0 to 12, exponential-sum and Landau families with
+  Gauss-Legendre bin integrals, nesting rules and Poisson fits judged by `core/stats/fit_diagnostics.py`), tool contract
+  `contracts/tool_contracts/background_functions.json` (1.2.0, five operations with applicability blocks;
+  `core/stats/applicability_table.json` regenerated), guidance "Choice of background function" in
+  `skills/hep-statistics/references/nuisance-modeling.md`, tests `tests/core/test_background_families.py` and
+  `tests/skills/hep_statistics/test_background_functions.py`. `tail_extrapolation.py` and `discrete_profile.py` now
+  import their families from `background_families.py` (the same arithmetic; outputs unchanged). Order selection uses
+  the F-test or Wilks only between consecutive orders of one family with regular nesting and at least 10 expected
+  counts per bin `[Proposal]`; other pairs route to toys (exit 3 without them). A with/without-peak comparison is
+  refused (Davies). A signal yield or an envelope without the spurious-signal test of the same functions is
+  incomplete (exit 3); a function above the declared threshold is rejected, and the measured spurious signal is
+  carried as a systematic (`total_error`). Discrete profiling needs a declared penalty per parameter and coverage
+  toys from each candidate (exit 3 without them). No existing tool changes behaviour.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION
