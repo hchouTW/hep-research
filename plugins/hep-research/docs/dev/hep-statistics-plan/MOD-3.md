@@ -176,6 +176,8 @@
   - Module list rebuilt at the fix commit 6a31b6353 (`$HUB/.hepstats/MOD-3/modlist2.tsv`, FORK..6a31b6353, old list
     the units-head list): the same 732 modules, so units-head2 reuses `units-head.list` (731, ordering unchanged).
 
+- Round r3 (step 8, 2026-12-12, `$HUB/.hepstats/tmp/review-MOD-3-r3/review-r3.md`): ACCEPT; notes N16-N20 for
+  the step-10 docs commit (Open issues).
 - Round r2 (step 8, 2026-12-11, `$HUB/.hepstats/tmp/review-MOD-3-r2/review-r2.md`): ACCEPT-CONDITIONAL, no B
   finding; B1 and C2-C5 verified; the study-path identity independently confirmed (acceptance-14 at cc5a15136
   stays). Handling:
@@ -227,6 +229,14 @@
 | MOD-3-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | 6a31b6353 | | superseded by the head3 requests (review r2 fixes); if submitted, information only, to be closed | | | | | |
 | study-path check at 32d6da102 | | | | `ast_study_path.py`: background_families.py AST identical, `_envelope`/`_plugin_import` identical; reviewer `probes/study_path_closure.py cc5a15136 32d6da102`: VERDICT study path identical (only new import-time statement `MIN_COVERAGE_TOYS = 50`); acceptance-14 stays at cc5a15136 | | | | | |
 | MOD-3-static-head3-21, -units-head3-23, -batch-privacy-head3-25 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| collection 1 (2026-12-12 ~04:55Z) | | | | every ended chunk ran on hpa-wn20: static-fork 8361527_0 (00:17:54-00:24:52Z, 418 s), static-head3 8361547_0 (01:15:28-01:22:19Z), units-fork pilot 8361528_0 (00:21:01-00:26:56Z, 355 s, 261 MB, 22 of 22 OK), units-head3 pilot 8361560_0 (01:20:49-01:27:10Z, 381 s, 133 MB, 22 of 22 OK), batch-privacy-fork 8361530_0, batch-privacy-head3 8361559_0, acceptance pilot 8361545_0 (01:03:02-01:04:11Z, 69 s, 69 MB); all COMPLETED exit 0. scan_campaign.py: no NUL, truncation or timeout in any record. hpa-wn20 not drained (sinfo mixed; sacctmgr show event: none since 2026-12-11), every 2-h window closed by 03:27:10Z: no suspect chunk | | | | | |
+| acceptance pilot (counts allowed by the prereg) | | cc5a15136 | acceptance c0000 | | | | | | read only: 16 configurations x 20 runs, 0 failed, 88 keys; 69 s for 20 items. No covered, recovery, spurious or retained value read |
+| static comparison | | | static-fork vs static-head3 | | | | | | FORK 29 pass, 1 fail (packaging_scan: README size drift 62.3 MB vs 69.9 MB, known), 2 skip; HEAD3 28 pass, 2 fail (packaging_scan the same, 70.1 MB; naming: 4 new findings from MOD-3: `obj` in core/stats/background_families.py:435 (fit, the study path), `BF` in tests/core/test_background_families.py:50, `bf` in tests/skills/hep_statistics/test_background_functions.py:114, the flag `--test` in background_functions.py:991), 2 skip. A regression of this package: see Open issues |
+| batch-privacy comparison | | | batch-privacy-fork vs -head3 | | | | | | identical: 4 tests, 1 failure on both sides (test_planted_account_fails_the_packaging_check: the same README size drift, 69.9 vs 70.1 MB), no other difference |
+| MOD-3-units-fork-28 | full | 4fb4f67f7 | units-fork c0001-c0033 (config hash 001cc8799fec and bundle 323c28153f64 as the pilot -6; RES 1 CPU / 2000 MB / 01:00:00 from the pilot, 355 s and 261 MB; 8-node exclude list; throttle 12) | requested | | | | | |
+| MOD-3-units-head3-30 | full | 32d6da102 | units-head3 c0001-c0033 (config hash dc5ca0aeb172 and bundle 15f70c07bce3 as the pilot -24; RES from the pilot, 381 s, 133 MB; throttle 12) | requested | | | | | |
+| MOD-3-acceptance-32 | full | cc5a15136 | acceptance c0001-c0109 (config hash fb44ac63995d and bundle 8321bd1f125b as the pilot -14; RES from the pilot, 69 s, 69 MB; throttle 10) | requested | | | | | |
+| MOD-3-units-fork-27, -units-head3-29, -acceptance-31 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-3-static-fork-1, -static-head-3, -units-fork-5, -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -acceptance-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
@@ -235,6 +245,20 @@
 - Merge notes: README script count line, `core/OWNERS.json`, the registries, capability matrix and map,
   `core-stats-commands.md` Contents (32) and `core/stats/applicability_table.json` (regenerate after merging
   siblings) may meet sibling edits.
+- A4 #5 question (2026-12-12, static-head3): check_naming finds 4 new names. Three are outside the study path (the
+  test variables `BF`/`bf` and the flag `--test`, to be renamed to `--order-test` in the step-10 commit). The fourth
+  is the local variable `obj` in `background_families.fit`, which the frozen acceptance study runs. Options:
+  (a) rename it (for example to `nll_z`) in the step-10 commit; the study stays at cc5a15136, and the identity is shown
+  by an AST diff that differs only in that name, plus a hash-identical rerun of acceptance c0000 at the new commit
+  (as for MOD-5 in 2026-12-10); (b) leave it and accept the naming failure until the study is done, then rename;
+  (c) add it to naming_known_gaps.json (not allowed: that file only shrinks). Recommendation: (a).
+- Step-10 docs commit (review r3): N16 note "no template toy succeeded" for the all-failed branch; N17 a fast
+  negative benchmark with background_families.fit wrapped (above-threshold candidate not measured, the override
+  changes it, a retry rescues a warm-start failure, N12 not-checked), as in the reviewer's probes/c6_inproc.py; N18
+  count rescues as well as retries and skip the retry of the first mass; N19 document toy-failures-max and the retry
+  in the module docstring, the core-stats-commands spurious-signal bullet and the capability-matrix applicability
+  rows (spurious-signal 9 conditions; check the other operations' rows against the contract too); N20 guidance that
+  under an override the allowance comes only from the surviving toys and is biased low.
 - C1 (review r1, open, gate-3 item): signal-yield scaling in the internal fit coordinates; see Independent review.
 - MOD-5 coordination (review r1 C2, C3): unknown MC error and allowance power in nonparametric_background.py.
 - Limitation: for an irregular (exp-sum) pair the larger function's minimum in toys comes from the embedding and four
