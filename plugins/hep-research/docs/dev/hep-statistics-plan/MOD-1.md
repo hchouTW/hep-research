@@ -151,6 +151,24 @@ As specified, narrowed in three recorded ways:
     pull within 0.25, naive width above 1.2, thresholds from the population value E_gen[1/eff] = 2.0 computed before
     the run); sWeights toys (150; asymptotic pull width in [0.85, 1.15]); CLI ledger, rejections, declaration.
   - `tests/core/test_mc_statistics_study.py` (2 tests, about 2 s): prereg keys, partial runs add up (seed 999, 4 items).
+- Collection 2026-12-12 ~08:00Z (A9.6): every chunk that ended (static-fork 8361656, static-head3 8361669,
+  batch-privacy-fork 8361666, batch-privacy-head3 8361658, the units-fork 8361670 and units-head3 8361660 pilots
+  c0000, the study pilot 8361668 c0000), all COMPLETED on hpa-wn15 or hpa-wn20 between 04:56:18Z and 05:21:14Z.
+  2-h rule: `sacctmgr show event` for wn15 and wn20 since 04:00Z: none; `sinfo -R`: neither listed (the drains with a
+  ceph reason are from 12-11); all windows closed by 07:21:14Z. 12-11 07:20-07:50Z incident: not applicable. Content
+  scan of records/ and outputs/ of all seven campaigns: no NUL byte, every JSON parses, no "Failed to find font",
+  no timeout, every unittest log has its final OK/FAILED line. No chunk is suspect.
+  - static-head3 against static-fork: check by check equal (29 pass, 2 skip: claude-plugin-validate,
+    codex-plugin-load; 1 fail: packaging_scan, README size-statement drift 62.3 MB against 70.5 MB at FORK and
+    70.6 MB at HEAD: the known FORK condition, brief 2026-12-07).
+  - batch-privacy HEAD against FORK: equal; both fail
+    `PackagingTests.test_planted_account_fails_the_packaging_check` (the packaging check's first run exits 1, the
+    same size drift), identically at FORK.
+  - units pilots: units-fork c0000 23/23 OK (311 s, 229 MB), units-head3 c0000 23/23 OK (330 s, 141 MB).
+  - study pilot (counts, failures and timing only, nothing else read): 500 runs of every configuration and method,
+    0 failed; 50 s, 37 MB.
+  - Full requests frozen from the pilots with the same list, chunking, config, bundle and 8-node exclusion; the
+    pilot resources are kept (1 CPU, 2000 MB, 1 h; the worst units chunk is estimated at about 1425 s).
 - Full checks: static-head, units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
   pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
@@ -204,6 +222,16 @@ As specified, narrowed in three recorded ways:
   - Study path again (`$HUB/.hepstats/MOD-1/study_path_ast_r2.txt`): the nodes differing from 48ce258f0 are the
     module docstring, `_run_eff`, `_toy_failure_warning` and `eff_toys_loaded`; none is in the 54-node closure of the
     study's imports; statistical_toys.py, toy_ensemble.py and the study files are unchanged. mc-statistics-19 kept.
+- r3 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-1-r3/review-r3.md`): ACCEPT. Notes for the step-10 docs commit:
+  - N1-r3: `boundary-fits` checks only the effective-likelihood fit; the naive fit's boundary counts and
+    `pulls_used` are reported but not flagged (the naive fit is the comparison baseline). The docs commit adds
+    "(effective-likelihood fit)" to the condition's sentence in core-stats-commands.md.
+  - N2-r3: a non-failed fit off the bound without a positive Hessian variance (covariance-warning) is in neither
+    `pulls_used` nor `boundary_fits`, so their sum can be below `toys_used` (never seen in 25 probes). The docs
+    commit says "pulls_used counts the toys with a pull" instead of "counts the rest".
+  - N3-r3: `toy-failure-rate` uses lost/toys and `boundary-fits` boundary/used with the same limit; this is
+    intended and is not to be aligned.
+  - Carried: "eq. 3.15" stays unverified and is not cited as verified.
 
 ## Step 0 default tools
 
@@ -218,16 +246,20 @@ As specified, narrowed in three recorded ways:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-1-static-fork-2 | full | aa2455991 | static-fork (check, static layout; config cce849fcad50, bundle 8e6ff92d75e1; 8-node exclusion) | requested | | | | | |
+| MOD-1-static-fork-2 | full | aa2455991 | static-fork (check, static layout; config cce849fcad50, bundle 8e6ff92d75e1; 8-node exclusion) | s001 | 8361656 | COMPLETED (492 s, 1884 MB, hpa-wn15) | 0.14 | complete (1/1) | 29 pass, 1 fail (packaging_scan, known), 2 skip; equal to static-head3 |
 | MOD-1-static-head-4 | full | 48ce258f0 | static-head (check, static layout; config 2d01268f8932, bundle bdeb4952de24; 8-node exclusion) | requested | | | | | |
-| MOD-1-batch-privacy-fork-15 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources, throttle 1; config af5d9cc016f4, bundle 8cfd5670136c) | requested | | | | | |
+| MOD-1-batch-privacy-fork-15 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources, throttle 1; config af5d9cc016f4, bundle 8cfd5670136c) | s001 | 8361666 | COMPLETED (164 s, 366 MB, hpa-wn15) | 0.05 | complete (1/1) | the same failure as HEAD (known size drift) |
 | MOD-1-batch-privacy-head-16 | pilot (single chunk, own pilot) | 48ce258f0 | batch-privacy-head (same; config 521da2316ab0, bundle 30499b552bf6) | requested | | | | | |
-| MOD-1-units-fork-17 | pilot (c0000 of 33) | aa2455991 | units-fork (739 modules, 33 chunks of 23, throttle 12; config 8ee22c9a75df, bundle bbcf09430e37; max 67 core-hours) | requested | | | | | |
+| MOD-1-units-fork-17 | pilot (c0000 of 33) | aa2455991 | units-fork (739 modules, 33 chunks of 23, throttle 12; config 8ee22c9a75df, bundle bbcf09430e37; max 67 core-hours) | s001 (c0000) | 8361670 | COMPLETED (311 s, 229 MB, hpa-wn20) | 0.09 | 1/33 | 23 modules OK |
 | MOD-1-units-head-18 | pilot (c0000 of 33) | 48ce258f0 | units-head (742 modules, 33 chunks of 23, throttle 12; config 68a3c5ed0307, bundle e3b876073aa6; max 67 core-hours) | requested | | | | | |
-| MOD-1-mc-statistics-19 | pilot (c0000 of 8) | 48ce258f0 | mc-statistics (study, 4000 items, 8 chunks of 500, seed 202654001, throttle 8; config 8b395706c156, bundle 325852396667; max 17 core-hours) | requested | | | | | |
-| MOD-1-static-head3-27 | full | 503ba9397 | static-head3 (check, static layout; after review r2; config 775d12fce07e, bundle 08cba6230946; 8-node exclusion) | requested | | | | | |
-| MOD-1-batch-privacy-head3-29 | pilot (single chunk, own pilot) | 503ba9397 | batch-privacy-head3 (test_batch_privacy alone; config c5f4b8535d8a, bundle 588fd0c969ce) | requested | | | | | |
-| MOD-1-units-head3-31 | pilot (c0000 of 33) | 503ba9397 | units-head3 (the same 742 modules and order; FORK..503ba9397 gives the same set; config 475e1c8f5750, bundle f75a5529eb2a; token equals units-head.list) | requested | | | | | |
+| MOD-1-mc-statistics-19 | pilot (c0000 of 8) | 48ce258f0 | mc-statistics (study, 4000 items, 8 chunks of 500, seed 202654001, throttle 8; config 8b395706c156, bundle 325852396667; max 17 core-hours) | s001 (c0000) | 8361668 | COMPLETED (50 s, 37 MB, hpa-wn15) | 0.01 | 1/8 | 500 runs per test, 0 failed (outcome counts not read) |
+| MOD-1-units-fork-33 | full | aa2455991 | units-fork c0001-c0032 (same list, chunking, config 8ee22c9a75df, bundle bbcf09430e37; pilot resources kept: pilot 311 s, 229 MB; throttle 12, 8-node exclusion) | requested | | | | | |
+| MOD-1-units-head3-35 | full | 503ba9397 | units-head3 c0001-c0032 (config 475e1c8f5750, bundle f75a5529eb2a; pilot 330 s, 141 MB; throttle 12, 8-node exclusion) | requested | | | | | |
+| MOD-1-mc-statistics-37 | full | 48ce258f0 | mc-statistics c0001-c0007 (config 8b395706c156, bundle 325852396667; pilot 50 s, 37 MB; throttle 8, 8-node exclusion) | requested | | | | | |
+| MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-1-static-head3-27 | full | 503ba9397 | static-head3 (check, static layout; after review r2; config 775d12fce07e, bundle 08cba6230946; 8-node exclusion) | s001 | 8361669 | COMPLETED (504 s, 2410 MB, hpa-wn15) | 0.14 | complete (1/1) | equal to static-fork check by check |
+| MOD-1-batch-privacy-head3-29 | pilot (single chunk, own pilot) | 503ba9397 | batch-privacy-head3 (test_batch_privacy alone; config c5f4b8535d8a, bundle 588fd0c969ce) | s001 | 8361658 | COMPLETED (191 s, 389 MB, hpa-wn20) | 0.05 | complete (1/1) | 1 module failed: test_planted_account_fails_the_packaging_check, identical to FORK |
+| MOD-1-units-head3-31 | pilot (c0000 of 33) | 503ba9397 | units-head3 (the same 742 modules and order; FORK..503ba9397 gives the same set; config 475e1c8f5750, bundle f75a5529eb2a; token equals units-head.list) | s001 (c0000) | 8361660 | COMPLETED (330 s, 141 MB, hpa-wn15) | 0.09 | 1/33 | 23 modules OK |
 | MOD-1-static-head2-21, -batch-privacy-head2-23, -units-head2-25 | | ce6e3d354 | | superseded after review r2 (fix commit 503ba9397); never submitted | | | | | |
 | MOD-1-static-head3-26, -batch-privacy-head3-28, -units-head3-30 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-static-head2-21 | full | ce6e3d354 | static-head2 (check, static layout; after review r1; config afb8b298f469, bundle 7acc6cdf121c; 8-node exclusion) | requested | | | | | |
