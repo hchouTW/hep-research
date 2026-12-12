@@ -3816,3 +3816,27 @@ assertion (N_eff inf, not below 10); both pass at the fix and at the rework. Pyt
   linear-variance combination of two measurements): pass. Every other CLI status gives the same artifact or refusal
   as at FORK (step-8 r1 probe).
 - Login-node run of the two new tests at the rework: OK (2 tests, 1.5 s).
+
+## HEPSTATS-T2-F1-CAMPAIGNS (2026-12-12, Slurm E6): FORK/HEAD comparison of task hep-statistics T2-F1
+
+- Static checks (run_all_checks --part static): FORK aa2455991 (static-fork2, job 8364640_0, hpa-wn14) and HEAD
+  aac1f4893 (static-head2, job 8364638_0, hpa-wn19): identical statuses, 29 pass, 2 skip, 1 fail on both sides
+  (packaging_scan: the README size statement drifts, an integration-wide condition).
+- tests.adapters.test_batch_privacy, single chunk each: FORK (job 8364647_0, hpa-wn15) and HEAD (8364625_0, hpa-wn18)
+  have the same single failure (test_planted_account_fails_the_packaging_check, the same README size drift).
+- Targeted modules (729 modules at FORK, 731 at HEAD: the two new T2-F1 modules; 32 chunks of 23 each, 1 CPU,
+  attempt 1 everywhere; pilots c0000 jobs 8364617_0 and 8364648_0, full runs jobs 8365083 and 8365106 on hpa-wn11,
+  14, 15 and 18; 3.01 and 2.87 core-hours): FORK 724 OK and 5 failed, HEAD 727 OK and 4 failed, no timeout. Failed on
+  both sides with the same assertion: test_python_api (the Step 0 table names look_elsewhere_2d.py euler),
+  test_check_packaging_size (README 62.3 MB against a 70.5 MB zip), test_run_all_checks (modules without a timing:
+  101 at FORK, 103 at HEAD, the two new modules, whose timings the orchestrator adds) and the event-display test_page
+  (no tests ran). test_executor_b2 failed at FORK only (BoundedChildren, a known flake) and passed at HEAD. The new
+  modules pass at HEAD: tests.core.test_four_part_t2f1 17 tests (15.8 s) and tests.core.test_four_part_t2f1_toys 9
+  tests (16.4 s). No other difference.
+- Scan: no NUL bytes, no unreadable JSON, no truncated or empty module log, no "Failed to find font". No node of these
+  chunks was drained within 2 h after its chunk ended (sacctmgr events, checked 2026-12-12 12:56Z; last chunk end
+  10:13Z), so no chunk is suspect.
+- Correction to HEPSTATS-T2-F1 and HEPSTATS-T2-F1-SCIFIX (step-8 review r2 C1): in the released versions of the
+  affected range (from 0.36.0) pdf_reweighting.py has no default N_eff check, so the overflow made N_eff read
+  Infinity and silenced the user's --min-neff warning; the default N_eff < 10 warning and its effective-replicas
+  ledger items are new in hep-statistics T2 and unreleased. The advisory SFA-2026-080 and the ledger entry say so.

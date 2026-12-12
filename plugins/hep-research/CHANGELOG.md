@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics T2-F1 (correction to its N_eff entry, review r2 C1): in released versions pdf_reweighting.py has no
+  default N_eff check, so the overflow showed N_eff = Infinity and silenced only the user's `--min-neff` warning; the
+  default N_eff < 10 warning and its `effective-replicas` ledger items are new in hep-statistics T2 (unreleased).
+  Advisory SFA-2026-080 and the ledger entry PDF-REWEIGHTING-NEFF-OVERFLOW are worded accordingly.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION
