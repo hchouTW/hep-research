@@ -4110,7 +4110,8 @@
     "skills/hep-theory/references/event-generation.md",
     "tests/contracts/test_systematics_scaling_m5.py",
     "tests/skills/hep_measurement/test_method_references.py",
-    "tests/skills/hep_statistics/test_project_uncertainty.py"
+    "tests/skills/hep_statistics/test_project_uncertainty.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-computing",
@@ -4119,7 +4120,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "9bfeabec4 2026-12-12"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5361,7 +5362,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "90cd2c3a5 2026-12-11"
+   "last_commit": "9bfeabec4 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5420,7 +5421,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "073f482c5 2026-12-11"
+   "last_commit": "9bfeabec4 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
