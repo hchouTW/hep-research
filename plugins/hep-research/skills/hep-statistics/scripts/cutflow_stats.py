@@ -1188,6 +1188,8 @@ def variation_set_from_cutflow(view, data_sample, mc_sample, base: Path, nominal
             cm, why = _ratio_cov(mm, a, mm.top, b, mm.top, mm.product)
             if c is not None and c == 0.0 and how.startswith("disjoint"):
                 vs.pairs[(i, j)] = {"kind": "disjoint"}
+                if i == 0:
+                    points[j]["relation"] = "disjoint"
                 continue
             rho = None if c is None else c / math.sqrt(md.s(a) * md.s(b))
             mc_rho = None if cm is None else cm / math.sqrt(var_e[a] * var_e[b])
@@ -1291,6 +1293,9 @@ def _decide(ctx, vs: VariationSet, tests: list, trend: dict) -> dict:
     """The statistical judgement: one decisive test (the trend for a scan, the difference test for one variation,
     Bonferroni over the difference tests otherwise), and which variations are listed as systematic, with the reason."""
     alpha = ctx.threshold("shift-consistent-with-statistics")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0.0 < alpha < 1.0:
+        raise CutflowStatsError(f"the significance level of shift-consistent-with-statistics must lie in (0, 1), got "
+                                f"{alpha!r}")
     usable = [t for t in tests if t.get("p_value") is not None]
     if trend.get("available"):
         basis, p = "trend-test", trend["p_value"]
@@ -1512,21 +1517,43 @@ def run_variation_bootstrap(a, opts, loaded=None):
         reps = _replica_matrix(block, names, "replicas")
         if vs.mc_part:
             if block.get("mc_replicas") is None:
-                out.update(error="mc_correction is changes-with-cut: the bootstrap needs mc_replicas (the simulation "
-                                 "correction recomputed on its own replicas)")
+                out.update(error="mc_correction is changes-with-cut: the bootstrap needs mc_replicas, the RESULT values "
+                                 "(same units as value) recomputed with the nominal data and the simulation correction "
+                                 "of each simulation replica; not replicas of the correction factor itself")
                 return _finish(ctx, out, "incomplete", ["mc-replicas-missing"])
             mc_reps = _replica_matrix(block, names, "mc_replicas")
         ctx.check("bootstrap-replicates", reps.shape[0])
         boot = {"replicas": int(reps.shape[0]), "scheme_digest": pb.scheme_digest(scheme),
                 "first_replica": block.get("first_replica", 0), "chain": block.get("chain")}
     good = np.all(np.isfinite(reps), axis=1)
-    undefined = float(np.mean(~good))
-    ctx.check("replicas-defined", undefined)
+    dropped = {"data": int(np.count_nonzero(~good))}
+    fractions = [float(np.mean(~good))]
     reps = reps[good]
     if mc_reps is not None:
         mc_good = np.all(np.isfinite(mc_reps), axis=1)
+        dropped["simulation"] = int(np.count_nonzero(~mc_good))
+        fractions.append(float(np.mean(~mc_good)))
         mc_reps = mc_reps[mc_good]
+    ctx.check("replicas-defined", max(fractions), evidence={"value": max(fractions), "dropped": dropped})
+    values = np.array([p["value"] for p in vs.points])
+    offsets = {}
+    for part, mat in (("data", reps), ("simulation", mc_reps)):
+        if mat is None or mat.shape[0] < 2:
+            continue
+        sd = np.std(mat, axis=0, ddof=1)
+        gap = np.abs(np.mean(mat, axis=0) - values)
+        off = np.where(sd > 0, gap / np.where(sd > 0, sd, 1.0), np.where(gap > 0, np.inf, 0.0))
+        offsets[part] = float(np.max(off))
+    if offsets:
+        worst = max(offsets.values())
+        ctx.check("replicas-are-results", worst if math.isfinite(worst) else 1e300,
+                  message=f"the replica means lie {offsets} replica standard deviations from the results: replicas "
+                          "must be the RESULT values (same units as value) recomputed per replica, not replicas of a "
+                          "correction factor or of another quantity")
+    boot["dropped_undefined"] = dropped
     boot["used"] = int(reps.shape[0])
+    if mc_reps is not None:
+        boot["used_simulation"] = int(mc_reps.shape[0])
     if reps.shape[0] < 2 or (mc_reps is not None and mc_reps.shape[0] < 2):
         out.update(bootstrap=boot, error="fewer than two defined replicas")
         return _finish(ctx, out, "incomplete", ["bootstrap-replicas-undefined"])

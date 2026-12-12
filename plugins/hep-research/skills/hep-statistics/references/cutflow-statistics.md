@@ -195,7 +195,10 @@ Input, either a results document (`--variations FILE`):
 every result needs `mc_sigma`). Without `nested`, each variation names its `relation` to the nominal (`subset`,
 `superset`, `disjoint`, `overlap` with `correlation` and, for the simulation part, `mc_correlation`). An optional
 `bootstrap` block holds replicas paired by replica index (`scheme` as in `poisson_bootstrap.py`, `replicas` and, for
-`changes-with-cut`, `mc_replicas`: {name: [values]}). Or a `cutflow/1` document (`--cutflow FILE --sample DATA
+`changes-with-cut`, `mc_replicas`: {name: [values]}). Both hold RESULT values in the units of `value`: the result
+recomputed on each replica (`mc_replicas`: with the nominal data and the simulation correction of each simulation
+replica), never replicas of the correction factor itself; their covariances are added as the covariance of the
+results. Replica means far from the results (more than 5 replica standard deviations, `[Proposal]`) are rejected. Or a `cutflow/1` document (`--cutflow FILE --sample DATA
 --mc-sample MC --nominal STEP --varied STEP,... [--cut-value STEP=VALUE]`): the results are the efficiency-corrected
 yields x_k = W_k / E_k with E_k the cumulative simulation efficiency; the tree gives the relations; weighted samples
 are not taken as efficient and go to `variation-bootstrap`, which needs the event tables of both samples.
@@ -203,7 +206,9 @@ are not taken as efficient and go to `variation-bootstrap`, which needs the even
 | Operation | Method | Conditions |
 |---|---|---|
 | `variation` | `barlow-subset-variation` | `estimator-efficient`, `complement-independent`, `subset-error-larger`, `overlap-correlation-given` (route to `variation-bootstrap`), `large-sample` (>= 10 events in subset and complement, `[Proposal]`), `simulation-correction-treated`, `trend-available`, `shift-consistent-with-statistics` (0.05), `systematic-listing` (warn) |
-| `variation-bootstrap` | `poisson-bootstrap-variation` | `bootstrap-replicates` (>= 1000), `replicas-defined`, `large-sample`, `trend-available`, `shift-consistent-with-statistics`, `systematic-listing`, all warn |
+| `variation-bootstrap` | `poisson-bootstrap-variation` | `bootstrap-replicates` (>= 1000), `replicas-defined` (data and simulation replicas counted), `replicas-are-results` (reject), `large-sample`, `trend-available`, `shift-consistent-with-statistics`, `systematic-listing`, all warn but `replicas-are-results` |
+
+The level of `shift-consistent-with-statistics` may be overridden only inside (0, 1); anything else is rejected.
 
 Validation: `tests/skills/hep_statistics/test_cutflow_variation.py` (the subset formula against the exact variance of
 a Gaussian mean, disjoint and overlap differences, the simulation part, the trend against a direct generalized least

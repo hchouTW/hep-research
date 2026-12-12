@@ -4687,7 +4687,21 @@
        "proposal": false,
        "overridable": true
       },
-      "reason": "replicas in which a result is undefined (a failed fit, an empty selection) are left out of every result, which conditions the covariance on the result being defined"
+      "reason": "replicas in which a result is undefined (a failed fit, an empty selection), in the data replicas or in the simulation replicas, are left out of every result, which conditions the covariance on the result being defined; the evidence counts the dropped replicas of each part"
+     },
+     {
+      "id": "replicas-are-results",
+      "check": {
+       "computed": "max_replica_mean_offset_in_sd",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the replicas (data and simulation) must be the result values recomputed per replica: their covariance is used directly as the covariance of the results, so the replica mean of every result must lie near its value; a mean more than this many replica standard deviations away means replicas of another quantity (for example of a correction factor) and is rejected"
      },
      {
       "id": "large-sample",

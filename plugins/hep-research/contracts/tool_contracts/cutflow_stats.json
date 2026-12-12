@@ -785,7 +785,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "results document (exactly one of variations and cutflow): estimator {kind, efficient}, mc_correction (none, fixed, changes-with-cut), complement_independent, optional nested and tighter (higher or lower) for a one-sided cut scan, nominal and variations [{name, cut, value, sigma, mc_sigma, events, relation (subset, superset, disjoint, overlap), correlation, mc_correlation, physics_reason}], optional bootstrap {scheme, first_replica, replicas, mc_replicas, chain} (skills/hep-statistics/references/cutflow-statistics.md#cut-variations)"
+     "constraint": "results document (exactly one of variations and cutflow): estimator {kind, efficient}, mc_correction (none, fixed, changes-with-cut), complement_independent, optional nested and tighter (higher or lower) for a one-sided cut scan, nominal and variations [{name, cut, value, sigma, mc_sigma, events, relation (subset, superset, disjoint, overlap), correlation, mc_correlation, physics_reason}], optional bootstrap {scheme, first_replica, replicas, mc_replicas, chain}: replicas and mc_replicas are {name: [RESULT values]} in the units of value, the result recomputed per replica (mc_replicas: with the nominal data and the simulation correction of each simulation replica), never replicas of a correction factor (skills/hep-statistics/references/cutflow-statistics.md#cut-variations)"
     },
     {
      "name": "cutflow",
@@ -1092,7 +1092,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "results document (exactly one of variations and cutflow): estimator {kind, efficient}, mc_correction (none, fixed, changes-with-cut), complement_independent, optional nested and tighter (higher or lower) for a one-sided cut scan, nominal and variations [{name, cut, value, sigma, mc_sigma, events, relation (subset, superset, disjoint, overlap), correlation, mc_correlation, physics_reason}], optional bootstrap {scheme, first_replica, replicas, mc_replicas, chain} (skills/hep-statistics/references/cutflow-statistics.md#cut-variations)"
+     "constraint": "results document (exactly one of variations and cutflow): estimator {kind, efficient}, mc_correction (none, fixed, changes-with-cut), complement_independent, optional nested and tighter (higher or lower) for a one-sided cut scan, nominal and variations [{name, cut, value, sigma, mc_sigma, events, relation (subset, superset, disjoint, overlap), correlation, mc_correlation, physics_reason}], optional bootstrap {scheme, first_replica, replicas, mc_replicas, chain}: replicas and mc_replicas are {name: [RESULT values]} in the units of value, the result recomputed per replica (mc_replicas: with the nominal data and the simulation correction of each simulation replica), never replicas of a correction factor (skills/hep-statistics/references/cutflow-statistics.md#cut-variations)"
     },
     {
      "name": "cutflow",
@@ -1249,7 +1249,21 @@
        "proposal": false,
        "overridable": true
       },
-      "reason": "replicas in which a result is undefined (a failed fit, an empty selection) are left out of every result, which conditions the covariance on the result being defined"
+      "reason": "replicas in which a result is undefined (a failed fit, an empty selection), in the data replicas or in the simulation replicas, are left out of every result, which conditions the covariance on the result being defined; the evidence counts the dropped replicas of each part"
+     },
+     {
+      "id": "replicas-are-results",
+      "check": {
+       "computed": "max_replica_mean_offset_in_sd",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the replicas (data and simulation) must be the result values recomputed per replica: their covariance is used directly as the covariance of the results, so the replica mean of every result must lie near its value; a mean more than this many replica standard deviations away means replicas of another quantity (for example of a correction factor) and is rejected"
      },
      {
       "id": "large-sample",

@@ -484,6 +484,73 @@ class Bootstrap(Base):
         self.assertIn("mc-replicas-missing", out["incomplete_reasons"])
 
 
+class ReviewR1(Base):
+    """Regression tests of the step-8 review r1 findings C1-C3 and N3."""
+
+    def mc_doc(self, mc_reps, data_reps=None):
+        pts = [dict(p, mc_sigma=0.01 * (k + 1)) for k, p in enumerate(scan()[:2])]
+        rng = np.random.default_rng(9)
+        nom = rng.normal(1.0, 0.05, 1200)
+        reps = data_reps or {"nom": nom.tolist(), "t1": (nom + 0.01 + rng.normal(0, 0.03, 1200)).tolist()}
+        return results_doc(pts, mc="changes-with-cut",
+                           bootstrap={"scheme": {"scope": "single-analysis", "seed": 7}, "replicas": reps,
+                                      "mc_replicas": mc_reps})
+
+    def mc_reps(self):
+        rng = np.random.default_rng(10)
+        base = rng.normal(0, 1, 1200)
+        return {"nom": (1.0 + 0.01 * base).tolist(), "t1": (1.01 + 0.01 * base + 0.015 * rng.normal(size=1200)).tolist()}
+
+    def test_c1_undefined_simulation_replicas_are_counted_and_warned(self):
+        mc = self.mc_reps()
+        code, ok = self.run_doc(self.mc_doc(mc), op="variation-bootstrap")
+        self.assertEqual(code, 0, ok)
+        self.assertEqual(ledger(ok)["replicas-defined"]["result"], "pass")
+        mc["t1"][3] = None
+        code, out = self.run_doc(self.mc_doc(mc), op="variation-bootstrap")
+        self.assertEqual(code, 0, out)
+        item = ledger(out)["replicas-defined"]
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertEqual(out["bootstrap"]["dropped_undefined"], {"data": 0, "simulation": 1})
+        self.assertEqual(out["bootstrap"]["used_simulation"], 1199)
+
+    def test_c2_replicas_of_a_correction_factor_are_rejected(self):
+        rng = np.random.default_rng(11)
+        eff = {"nom": rng.normal(0.8, 0.004, 1200).tolist(), "t1": rng.normal(0.6, 0.005, 1200).tolist()}
+        code, out = self.run_doc(self.mc_doc(eff), op="variation-bootstrap")
+        self.assertEqual(code, 2, out)
+        self.assertIn("replicas-are-results", out["error"])
+        self.assertIn("RESULT", out["error"])
+
+    def test_c3_level_override_outside_the_unit_interval_is_rejected(self):
+        for level in (-1.0, 0.0, 1.0, 1.5):
+            opts = self.write(f"lvl{level}.json", {"overrides": [{"condition": "shift-consistent-with-statistics",
+                                                                "value": level, "justification": "test"}]})
+            code, out = self.run_doc(results_doc(scan()), "--applicability", opts)
+            self.assertEqual(code, 2, (level, out))
+            self.assertIn("(0, 1)", out["error"])
+
+    def test_n3_declared_disjoint_children_are_labelled_disjoint(self):
+        names = ["sel", "a", "b"]
+        steps = [{"name": "sel", "kind": "initial", "parent": None, "definition": "all", "children": "disjoint"},
+                 {"name": "a", "kind": "region", "parent": "sel", "definition": "a"},
+                 {"name": "b", "kind": "region", "parent": "sel", "definition": "b"}]
+        samples = []
+        for name, kind, counts in (("data", "data", (3000, 1400, 1300)), ("sim", "mc", (6000, 2800, 2700))):
+            smp = {"name": name, "kind": kind, "status_label": "synthetic", "weights": "unit",
+                   "yields": {n: {"n": c, "sumw": float(c), "sumw2": float(c)} for n, c in zip(names, counts)}}
+            if kind == "mc":
+                smp.update(generator="synthetic", normalization={"applied": False})
+            samples.append(smp)
+        doc = {"schema": "cutflow/1", "cutflow_id": "disjoint_test", "required_extensions": [], "steps": steps,
+               "samples": samples}
+        code, out = cli("variation", "--cutflow", self.write("dj.json", doc), "--sample", "data", "--mc-sample", "sim",
+                        "--nominal", "a", "--varied", "b")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["tests"][0]["relation"], "disjoint")
+        self.assertEqual(out["tests"][0]["method"], "independent-difference")
+
+
 class Metamorphic(Base):
     """Section 7.3: transformations with a known effect on the output."""
 

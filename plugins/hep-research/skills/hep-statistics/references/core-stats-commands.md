@@ -1690,7 +1690,8 @@ of a result under a cut variation is statistical. The statistics, the input docu
   listed as systematic with their reasons). Routes in-process to `variation-bootstrap` when a precondition fails
   (inefficient estimator, dependent complement, sigma_sub not above sigma_full, overlap correlation unknown).
 - `variation-bootstrap` (same inputs, `--n-boot B --seed S` for `cutflow/1` event tables): the same tests from
-  Poisson-bootstrap replicas (UNC-2 weights); without replicas or event tables the run is `incomplete` (exit 3).
+  Poisson-bootstrap replicas (UNC-2 weights; replicas are result values, see the reference); without replicas or event
+  tables the run is `incomplete` (exit 3).
 
 Exit codes: 0 ok; 1 failed (non-finite output); 2 rejected input; 3 incomplete. Conditions: the operations
 `variation` and `variation-bootstrap` of `contracts/tool_contracts/cutflow_stats.json`.
