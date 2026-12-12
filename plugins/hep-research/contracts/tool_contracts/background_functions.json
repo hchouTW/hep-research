@@ -15,8 +15,8 @@
       "input": "input"
      },
      {
-      "flag": "--test",
-      "input": "test"
+      "flag": "--order-test",
+      "input": "order_test"
      },
      {
       "flag": "--allow-outside-validated-range",
@@ -37,7 +37,7 @@
      "constraint": "JSON: edges (n + 1 increasing), counts (n integers >= 0), sqrt_s (dijet, ua2), candidates (>= 2 functions {family, order}), alpha (declared, no default), toys {n, seed, ensemble plug-in} (optional, used by a route) (module --help)"
     },
     {
-     "name": "test",
+     "name": "order_test",
      "kind": "parameter",
      "unit": "n/a",
      "required": false,

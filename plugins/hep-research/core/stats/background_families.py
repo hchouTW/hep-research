@@ -432,7 +432,7 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
         z = np.asarray(z, float)
         return model.means(T @ z[:k], z[k] if free_mu else held)
 
-    def obj(z):
+    def nll_z(z):
         return nll_value(nu_z(z), n)
 
     def to_z(c):
@@ -440,7 +440,7 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
         return list(Tinv @ np.asarray(c[:k], float)) + c[k:]
 
     def big(z):
-        v = obj(z)
+        v = nll_z(z)
         return v if math.isfinite(v) else 1e300
 
     analytic = model.basis is not None or model.family == "bernstein"
@@ -468,27 +468,27 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     for i0, z0 in enumerate(cands):
         if i0 == len(cands) - 1 and clean and len(cands) > 1:
             break                        # the default start only when no given start ended at a stationary point
-        if not math.isfinite(obj(z0)):
+        if not math.isfinite(nll_z(z0)):
             continue
         z = np.asarray(z0, float)
         for method in ("BFGS", "Nelder-Mead"):
             if method == "BFGS":
                 r = minimize(big, z, method="BFGS", jac=grad if analytic else None, options={"gtol": 1e-7})
             else:
-                if math.isfinite(obj(r.x)) and (r.success or (analytic and float(np.max(np.abs(grad(r.x)))) < 1e-4)):
+                if math.isfinite(nll_z(r.x)) and (r.success or (analytic and float(np.max(np.abs(grad(r.x)))) < 1e-4)):
                     clean = True
                     break                # Nelder-Mead only when BFGS did not end at a stationary point
                 r = minimize(big, z, method="Nelder-Mead", options={"xatol": 1e-8, "fatol": 1e-10, "maxiter": 4000})
-            if math.isfinite(obj(r.x)):
+            if math.isfinite(nll_z(r.x)):
                 z = r.x
                 if best is None or r.fun < best[1]:
                     best = (list(map(float, r.x)), float(r.fun))
     if best is None:
         return {"theta": None, "mu": None, "nll": math.inf, "converged": False,
                 "verdict": {"status": "failed", "reasons": ["invalid_start"]}, "cov": None, "means": None}
-    res = newton_fit(lambda z: obj(z), best[0])
+    res = newton_fit(lambda z: nll_z(z), best[0])
     x = list(res.x) if res.fval <= best[1] + 1e-9 else best[0]
-    fx = obj(x)
+    fx = nll_z(x)
     cov = None
     full = np.eye(len(x))
     full[:k, :k] = T

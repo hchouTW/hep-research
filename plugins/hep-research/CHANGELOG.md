@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-3 (study result and step 10): the preregistered acceptance study (development record) passes:
+  bias and coverage of the signal yield with the spurious signal carried, and the coverage of discrete profiling for
+  toys from each candidate and from a truth outside the family (2200 toys per configuration; VALIDATION
+  HEPSTATS-MOD3); the capability-matrix grade of `spurious-signal`, `signal-fit` and `discrete-profile` is now
+  tested. `background_functions.py order-select`: the option `--test` is renamed `--order-test` (naming check; the
+  flag was new in this release). `spurious-signal` records how many failed template-toy fits the retry rescued and
+  no longer retries the first mass; the documentation names `toy-failures-max` and the retry.
 - hep-statistics MOD-3 review r2: `background_functions.py spurious-signal` judges failed template toys by the
   overridable condition `toy-failures-max` (0.02 `[Proposal]`, a candidate above it is not measured), records the
   failed count and fraction, and retries a scan fit that failed from its warm start once from the background-only

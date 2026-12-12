@@ -10,8 +10,8 @@ systematic are core/stats/spurious_signal.py (shared with nonparametric_backgrou
 
 Subcommands (each is an operation of contracts/tool_contracts/background_functions.json):
   order-select     background-only fits of the candidates in the order given; each consecutive pair is tested
-                   (--test f-test: F = ((D_s - D_l) / dk) / (D_l / (n - k_l)), D the Poisson deviance, F(dk, n - k_l);
-                   --test wilks: q = D_s - D_l against chi2_dk); the selected function is the first whose test
+                   (--order-test f-test: F = ((D_s - D_l) / dk) / (D_l / (n - k_l)), D the Poisson deviance, F(dk, n - k_l);
+                   --order-test wilks: q = D_s - D_l against chi2_dk); the selected function is the first whose test
                    against the next does not reject at the declared alpha. The asymptotic tests need nested pairs
                    (consecutive orders of one family), regular nesting (not exp-sum: its extra amplitude sits on a
                    boundary and its extra slope is not identified, Chernoff and Davies) and asymptotic counts; a pair
@@ -31,7 +31,11 @@ Subcommands (each is an operation of contracts/tool_contracts/background_functio
                    accepted candidates carry their measured maximum as a systematic. --mc-toys N --seed S: template
                    fluctuation toys (scaled Poisson with the template variance) give the allowance (a quantile of the
                    toy maxima of |S_toy - S|) subtracted before the comparison; needed when the template's MC error at
-                   the maximum exceeds half the threshold [Proposal]. Refused (exit 1) when no candidate passes.
+                   the maximum exceeds half the threshold [Proposal]. A toy scan fit that fails from its warm start is
+                   retried once from the background-only fit; a candidate with more failed toys than toy-failures-max
+                   (0.02 [Proposal], overridable) is not measured; an allowance reaching the threshold fails the run
+                   (allowance-below-threshold). Without template_variance the MC error is unknown (null) and
+                   template-mc-error-negligible must be declared. Refused (exit 1) when no candidate passes.
   signal-fit       the yield of a Gaussian signal (declared mass and width) on one function, its Hessian error, the
                    local significance at that mass (signed sqrt(q0), chi2_1; local only: the global p-value over masses
                    is look_elsewhere.py or global_significance.py) and, with --spurious-signal FILE (the
@@ -63,7 +67,7 @@ coverage}; assumption_ledger, warnings. The applicability conditions are declare
 (core/stats/applicability_table.json); --applicability FILE gives overrides and declarations
 (skills/hep-statistics/references/applicability.md).
 Usage:
-  python3 background_functions.py order-select --input sidebands.json --test f-test
+  python3 background_functions.py order-select --input sidebands.json --order-test f-test
   python3 background_functions.py spurious-signal --input template.json > spur.json
   python3 background_functions.py signal-fit --input spectrum.json --spurious-signal spur.json
   python3 background_functions.py discrete-profile --input spectrum.json --spurious-signal spur.json --coverage-toys 200 --seed 1
@@ -351,7 +355,7 @@ def op_order_select(run: Run, doc: dict) -> dict:
     if len(specs) < 2:
         raise BackgroundError("order selection needs at least two candidates")
     toys = _toys(doc, required=False)
-    out = {"operation": "order-select", "test": run.args.test, "alpha": alpha}
+    out = {"operation": "order-select", "test": run.args.order_test, "alpha": alpha}
     if not _check_no_peak(ctx, doc):
         return out
     models, fits = _background_fits(sp, specs)
@@ -371,9 +375,9 @@ def op_order_select(run: Run, doc: dict) -> dict:
                "deviance": [da, db], "n_parameters": [a.k, b.k]}
         if kind == "regular" and b.k > a.k:     # an asymptotic reference only for regular pairs (review r1 N4)
             min_dof = min(min_dof, sp.n - b.k)
-            res = BF.f_test(da, db, a.k, b.k, sp.n) if run.args.test == "f-test" else BF.wilks(da, db, a.k, b.k)
+            res = BF.f_test(da, db, a.k, b.k, sp.n) if run.args.order_test == "f-test" else BF.wilks(da, db, a.k, b.k)
             rec.update(statistic=res["statistic"], p_value_asymptotic=res["p_value"],
-                       reference=(f"F({res['dof'][0]}, {res['dof'][1]})" if run.args.test == "f-test"
+                       reference=(f"F({res['dof'][0]}, {res['dof'][1]})" if run.args.order_test == "f-test"
                                   else f"chi2_{res['dof'][0]}"))
             min_exp = min(min_exp, min(float(min(fa["means"])), float(min(fb["means"]))))
             gp = BF.gof_p(db, sp.n - b.k)
@@ -395,7 +399,7 @@ def op_order_select(run: Run, doc: dict) -> dict:
     ctx.check("asymptotic-counts", min_exp if math.isfinite(min_exp) else None, evidence={"min_expected": min_exp},
               message=f"the smallest expected bin count is {min_exp:.3g}: the deviance difference is not yet "
                       "chi2 (or F) distributed; toy calibration")
-    if run.args.test == "f-test" and math.isfinite(min_dof):
+    if run.args.order_test == "f-test" and math.isfinite(min_dof):
         ctx.check("f-test-dof", min_dof, evidence={"smallest_residual_dof": min_dof},
                   message=f"the larger function of a pair leaves {min_dof} residual degrees of freedom: the F reference "
                           "F(dk, n - k) needs at least one; toy calibration")
@@ -409,7 +413,7 @@ def op_order_select(run: Run, doc: dict) -> dict:
         res = _order_toys(run, doc, sp, models, fits, alpha, toys, ctx_name="order-toys")
         res["method_switched_from"] = "order-select"
         return res
-    if run.args.test == "f-test":
+    if run.args.order_test == "f-test":
         ctx.check("larger-model-adequate", worst_gof, evidence={"smallest_gof_p_of_larger": worst_gof},
                   message=f"the larger function of a pair fits poorly (goodness-of-fit p {worst_gof:.3g}): the F-test "
                           "denominator then measures misfit, not noise")
@@ -552,11 +556,13 @@ def _scaled_poisson(template, variance, rng):
 
 def _toy_scan(spec: dict, sp: Spectrum, toy, masses, width: float):
     """Yields of one template toy at every mass: background_families.yield_scan, and a fit that failed from its warm
-    start retried once from the background-only fit (review r2 C6). Returns ([(mass, yield)] or None, retries)."""
+    start retried once from the background-only fit (review r2 C6; the first mass already starts from it in
+    yield_scan, so it is not retried, r3 N18). Returns ([(mass, yield)] or None, retries, rescues)."""
     BF = _plugin_import("background_families")
     ts = BF.yield_scan(spec, sp.edges, toy, masses, width, sp.sqrt_s, None, BackgroundError)
     rows = {r["mass"]: r["yield"] for r in ts["rows"]}
-    failed = list(ts["failed_masses"])
+    failed = [m for m in ts["failed_masses"] if float(m) != float(masses[0])]
+    rescued = 0
     if failed:
         model = BF.Model(spec, sp.edges, sp.sqrt_s, BackgroundError)
         bkg = BF.fit(model, toy, None)
@@ -567,9 +573,10 @@ def _toy_scan(spec: dict, sp: Spectrum, toy, masses, width: float):
             r = BF.fit(model, toy, "free", [list(bkg["theta"]) + [0.0]])
             if r["converged"]:
                 rows[float(m)] = float(r["mu"])
+                rescued += 1
     if len(rows) != len(masses):
-        return None, len(failed)
-    return [(float(m), rows[float(m)]) for m in masses], len(failed)
+        return None, len(failed), rescued
+    return [(float(m), rows[float(m)]) for m in masses], len(failed), rescued
 
 
 def op_spurious(run: Run, doc: dict) -> dict:
@@ -629,11 +636,12 @@ def op_spurious(run: Run, doc: dict) -> dict:
         if args.mc_toys:
             rng = np.random.default_rng(args.seed)
             base = {r["mass"]: r["yield"] for r in scan["rows"]}
-            maxima, retried = [], 0
+            maxima, retried, rescued = [], 0, 0
             for _ in range(args.mc_toys):
                 toy = _scaled_poisson(sp.y, tv, rng)
-                rows, n_retry = _toy_scan(s, sp, toy, masses, float(width))
+                rows, n_retry, n_rescue = _toy_scan(s, sp, toy, masses, float(width))
                 retried += n_retry
+                rescued += n_rescue
                 if rows is None:
                     continue
                 maxima.append(max(abs(y - base[m]) for m, y in rows))
@@ -641,12 +649,14 @@ def op_spurious(run: Run, doc: dict) -> dict:
             frac = failed_toys / args.mc_toys
             toy_failures[lab] = frac
             rec["mc_toys"] = {"n": args.mc_toys, "used": len(maxima), "failed": failed_toys, "failed_fraction": frac,
-                              "masses_retried_from_background_only": retried, "seed": args.seed,
+                              "masses_retried_from_background_only": retried,
+                              "masses_rescued_by_the_retry": rescued, "seed": args.seed,
                               "quantile": args.allowance_quantile}
             if not maxima or frac > ctx.threshold("toy-failures-max"):
                 rec.update(verdict="not-measured", accepted=False,
-                           note=f"{failed_toys} of {args.mc_toys} template toys failed (more than the toy-failures-max "
-                                "threshold)")
+                           note="no template toy succeeded" if not maxima else
+                           f"{failed_toys} of {args.mc_toys} template toys failed (more than the toy-failures-max "
+                           "threshold)")
                 not_measured.append(lab)
                 cands[lab] = rec
                 continue
@@ -988,7 +998,7 @@ def build_parser() -> argparse.ArgumentParser:
         g = sub.add_parser(name, help=helps[name], allow_abbrev=False)
         g.add_argument("--input", required=True, help="JSON input (module --help)")
         if name == "order-select":
-            g.add_argument("--test", choices=("f-test", "wilks"), default="f-test",
+            g.add_argument("--order-test", choices=("f-test", "wilks"), default="f-test",
                            help="asymptotic test between consecutive orders (default f-test)")
         if name in ("signal-fit", "discrete-profile"):
             g.add_argument("--spurious-signal", default=None, help="JSON output of the spurious-signal operation")

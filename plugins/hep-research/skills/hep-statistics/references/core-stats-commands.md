@@ -1473,7 +1473,7 @@ systematic). A function is `{"family", "order"}`: `expo-poly` (exp of a polynomi
 x + ...)), `dijet` (3 to 5 parameters, z = x / sqrt_s), `ua2`, `bernstein` (orders 0 to 12), `exp-sum`, `landau`.
 Subcommands (one JSON `--input`; `--allow-outside-validated-range` and `--applicability` as elsewhere):
 
-- `order-select --test f-test|wilks`: Poisson fits of the candidates in the order given; each consecutive pair is
+- `order-select --order-test f-test|wilks`: Poisson fits of the candidates in the order given; each consecutive pair is
   tested (F from the Poisson deviances, or Wilks); the first function whose test against the next does not reject
   at the declared `alpha` is selected. Non-nested pairs (different families), irregular pairs (`exp-sum`: the extra
   amplitude on its boundary, the extra slope not identified) and expected counts below 10 `[Proposal]` route to
@@ -1485,7 +1485,10 @@ Subcommands (one JSON `--input`; `--allow-outside-validated-range` and `--applic
 - `spurious-signal`: each candidate fitted as signal plus background to a background-only template at the declared
   masses, against the declared threshold (no default); candidates above it are rejected, the accepted ones carry
   max |S_spur| as `systematic`; `--mc-toys N --seed S` for the template-statistics allowance (scaled-Poisson
-  fluctuations of the template); refused when no candidate passes.
+  fluctuations of the template; a failed toy fit is retried once from the background-only fit, and a candidate with
+  more failed toys than `toy-failures-max`, 0.02 `[Proposal]`, is not measured; an allowance reaching the threshold
+  fails the run); without `template_variance` the MC error is null and `template-mc-error-negligible` must be
+  declared; refused when no candidate passes.
 - `signal-fit --spurious-signal FILE`: yield, Hessian error, local significance at the declared mass (chi2_1; the
   global p-value is `look_elsewhere.py` or `global_significance.py`), `spurious_systematic` and `total_error`; without
   the file exit 3; a function above its threshold is refused.

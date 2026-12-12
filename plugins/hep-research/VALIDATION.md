@@ -3358,3 +3358,64 @@ eps_AB, eps_A and eps_B overstates the variance of log C more than threefold at 
 `bootstrap` (`method-switched`).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD3 (2026-12-12, login node and Slurm E6): choice of background function (task hep-statistics MOD-3)
+
+`skills/hep-statistics/scripts/background_functions.py` (hep-statistics MOD-3, Part B section 6.4): `order-select`,
+`order-toys`, `spurious-signal`, `signal-fit` and `discrete-profile` over `core/stats/background_families.py` and
+`core/stats/spurious_signal.py`. Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_background_families.py` 10 OK, `tests/skills/hep_statistics/test_background_functions.py` 29 OK,
+  `tests/skills/hep_statistics/test_background_study.py` 3 OK.
+  - Oracles: exact bin integrals (exponential, power law, Bernstein); the general families equal the
+    tail-extrapolation and discrete-profile forms where they overlap (1e-12, 1e-11); the yield error equals the
+    inverse Fisher information at Asimov points (1e-3); a function fitted to its own Asimov template has a spurious
+    signal below 1e-3 of its data error; the template MC error identity sqrt(c); F-test and Wilks equal SciPy.
+  - Negative benchmarks: a with/without-peak comparison refused (Davies); non-nested, irregular (exp-sum), low-count
+    and zero-residual-dof pairs route to toys (incomplete without them); a function with more parameters (plus the
+    yield) than bins rejected; a yield or an envelope without the spurious-signal test, an envelope without coverage
+    toys, an unknown template MC error without its declaration: incomplete; an allowance reaching the threshold:
+    failed; failed template toys above `toy-failures-max`: the candidate not measured.
+  - Metamorphic: translating the variable leaves the order statistic, the yield, its error and the spurious signal
+    unchanged (1e-6).
+- Acceptance study `acceptance` (Part B MOD-3 acceptance: bias tests with injected signals; coverage of discrete
+  profiling with toys from each candidate): preregistration
+  `docs/dev/hep-statistics-plan/studies/MOD-3/acceptance.prereg.json` committed in aa906ba0a before any request
+  (code commit 1852d04c8); its `disclosure` field lists the development smoke runs and the timing benchmarks (seeds
+  999000 and 998000, outside the stream) and the change of the part A injected yield from 250 to 500 before the
+  commit (arithmetic for the power condition; step-8 review r1 N1: legitimate).
+  - Design: part A, 2 spectra (a 4-parameter dijet and a shape outside every family) x 2 functions x injected 0 and
+    500, the yield with the spurious signal carried (A-coverage m = 8; A-recovery m = 4 by the R1 agreement rule
+    with the power condition, tolerance 0.02 S); part B, candidates expo-poly-2, power-law-2, bernstein-3 with penalty
+    1, toys from each candidate (B-envelope m = 6, the envelope interval) and from a truth outside the family
+    (B-total m = 2, the total interval with the spurious signal); C = 0.6827, delta = 0.03, 2200 toys per
+    configuration, seeds 202651001-202651016 (`toy_seed(seed + c, j)`), spurious threshold 0.5 of the data error.
+  - Run: campaign `acceptance` at cc5a15136 (prereg byte-identical to aa906ba0a), 110 chunks of 20 items; requests
+    MOD-3-acceptance-14 (pilot c0000, Slurm job 8361545 on hpa-wn20) and MOD-3-acceptance-32 (c0001-c0109, job
+    8363356 on hpa-wn05 and hpa-wn15), partition edr1-al9_short_serial; configuration hash fb44ac63995d, bundle
+    8321bd1f125b; env.lock Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1. 110 of 110 chunks merged (the merged counts
+    equal the sum of the chunk outputs); no NUL, truncation or timeout; no drain of the nodes within 2 h of any chunk.
+  - Verdict (`acceptance.py verdict` at cc5a15136): **pass**, no inconclusive reason; 0 failed runs in every
+    configuration; every part A function accepted by its spurious-signal scan in all 110 chunks, 3 candidates retained
+    for the outside-family truth in every chunk.
+    - A-coverage (threshold 0.6527): 0.6609, 0.6832, 0.6941, 0.6995, 0.6795, 0.6932, 0.6855, 0.6864.
+    - A-recovery (mean d against the bound z sigma_comb, every power condition holds): dijet4/dijet-2 -1.223 / 2.702;
+      dijet4/bernstein-5 -0.322 / 2.893; modexp/expo-poly-3 -0.300 / 2.933; modexp/bernstein-5 -1.055 / 3.193.
+    - B-envelope: 0.6891, 0.6814 (expo-poly-2), 0.6795, 0.6909 (power-law-2), 0.6923, 0.7059 (bernstein-3).
+    - B-total (outside-family truth): 0.7677, 0.7523 (the plain envelope interval there: 0.6936, 0.6841).
+    - Interpretation (review r3 N9): A-recovery compares the toy mean with S + S_spur(mass) measured on the S = 0
+      Asimov template under the zero-tolerance agreement rule; it holds here.
+  - The later naming rename in `background_families.fit` (`obj` to `nll_z`, step-10 commit) changes nothing else
+    (AST identical after mapping the name back), and acceptance c0000 rerun on the login node at the renamed tree gives
+    the identical result hash (sha256 of the canonical JSON 23c698f14c09e4c7...).
+- FORK/HEAD units: units-fork (728 modules) and units-head3 (731) agree module by module (status, test count, skip
+  text); the three new modules are OK at HEAD; the non-OK modules are the same on both sides (event-display
+  test_page "NO TESTS RAN", test_check_packaging_size and test_run_all_checks failing identically).
+- Notes for later work (review r3 N16-N20, handled in the step-10 commit): the all-failed note, the fast benchmark
+  of the failed-toy rule, the rescue count, the documentation of the new conditions, the low bias of an allowance
+  computed from surviving toys only.
+- Open (gate-3 item, review r1 C1): the signal yield is not scaled in the internal fit coordinates, so a
+  warm-started signal-plus-background fit can fail on a smooth template (fail-safe: the candidate is not measured).
+
+Passing checks show software consistency, not physical validity.

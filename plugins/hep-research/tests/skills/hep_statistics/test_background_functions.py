@@ -83,21 +83,21 @@ def cli(module, op, doc, *extra, appl=None, files=None):
 
 def dijet_bkg(edges=EDGES, scale=1.0):
     """Expected counts of the 3-parameter dijet function 5e-4 (1 - z)^9 / z^4.5, z = x / 1000 (falls by about 8)."""
-    from core.stats import background_families as BF
-    m = BF.Model(F("dijet", 1), edges, SQRT_S)
+    from core.stats import background_families as families
+    m = families.Model(F("dijet", 1), edges, SQRT_S)
     return [scale * v for v in m.background([math.log(5e-4), 9.0, 4.5])]
 
 
 def expo_bkg(edges=EDGES, norm=800.0):
     """Expected counts of norm exp(-3 u) per unit x, u = (x - lo) / (hi - lo)."""
-    from core.stats import background_families as BF
-    m = BF.Model(F("expo-poly", 1), edges)
+    from core.stats import background_families as families
+    m = families.Model(F("expo-poly", 1), edges)
     return list(m.background([math.log(norm), -3.0]))
 
 
 def gauss(edges, mass, width):
-    from core.stats import background_families as BF
-    return list(BF.signal_template(edges, mass, width))
+    from core.stats import background_families as families
+    return list(families.signal_template(edges, mass, width))
 
 
 def poisson(means, seed):
@@ -111,13 +111,13 @@ def items(out):
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")
 class OrderSelection(unittest.TestCase):
     def setUp(self):
-        self.bf = load_script("background_functions")
+        self.tool = load_script("background_functions")
 
     def test_f_test_and_wilks_on_the_reported_deviances(self):
         counts = poisson(expo_bkg(), 11)
         doc = {"edges": EDGES, "counts": counts, "candidates": [F("expo-poly", 1), F("expo-poly", 2),
                                                                 F("expo-poly", 3)], "alpha": 0.05}
-        code, out = cli(self.bf, "order-select", doc)
+        code, out = cli(self.tool, "order-select", doc)
         self.assertEqual(code, 0, out)
         self.assertEqual(out["selected"], "expo-poly-1")
         from scipy import stats
@@ -129,7 +129,7 @@ class OrderSelection(unittest.TestCase):
             self.assertAlmostEqual(p["p_value_asymptotic"], float(stats.f.sf(max(0.0, f), kl - ks, 40 - kl)),
                                    delta=1e-9)
             self.assertLessEqual(dl, ds + 1e-9)               # property: nested deviances never increase
-        code, out = cli(self.bf, "order-select", doc, "--test", "wilks")
+        code, out = cli(self.tool, "order-select", doc, "--order-test", "wilks")
         self.assertEqual(code, 0, out)
         for p in out["pairs"]:
             self.assertAlmostEqual(p["statistic"], p["deviance"][0] - p["deviance"][1], delta=1e-9)
@@ -139,7 +139,7 @@ class OrderSelection(unittest.TestCase):
         counts = poisson(dijet_bkg(scale=100.0), 12)
         doc = {"edges": EDGES, "counts": counts, "candidates": [F("expo-poly", 1), F("expo-poly", 2),
                                                                 F("expo-poly", 3)], "alpha": 0.05}
-        code, out = cli(self.bf, "order-select", doc)
+        code, out = cli(self.tool, "order-select", doc)
         self.assertEqual(code, 0, out)
         self.assertTrue(out["pairs"][0]["rejects_smaller"])     # one exponential cannot follow a dijet shape
         self.assertNotEqual(out["selected"], "expo-poly-1")
@@ -147,14 +147,14 @@ class OrderSelection(unittest.TestCase):
     def test_peak_comparison_is_refused(self):
         doc = {"edges": EDGES, "counts": poisson(expo_bkg(), 1), "candidates": [F("expo-poly", 1), F("expo-poly", 2)],
                "alpha": 0.05, "signal": SIGNAL}
-        code, out = cli(self.bf, "order-select", doc)
+        code, out = cli(self.tool, "order-select", doc)
         self.assertEqual((code, out["status"]), (1, "refused"))
         self.assertIn("Davies", items(out)["no-peak-comparison"]["note"])
 
     def test_routes_without_toys_are_incomplete(self):
         counts = poisson(expo_bkg(), 2)
         for cands in ([F("expo-poly", 2), F("power-law", 2)], [F("exp-sum", 1), F("exp-sum", 2)]):
-            code, out = cli(self.bf, "order-select", {"edges": EDGES, "counts": counts, "candidates": cands,
+            code, out = cli(self.tool, "order-select", {"edges": EDGES, "counts": counts, "candidates": cands,
                                                       "alpha": 0.05})
             self.assertEqual((code, out["status"]), (3, "incomplete"), out)
             it = items(out)
@@ -163,7 +163,7 @@ class OrderSelection(unittest.TestCase):
             self.assertEqual(it[fired[0]]["method_switched_to"], "order-toys")
             self.assertEqual(it["toys-for-route"]["result"], "fail")
         low = poisson(expo_bkg(norm=8.0), 3)
-        code, out = cli(self.bf, "order-select", {"edges": EDGES, "counts": low, "candidates": [F("expo-poly", 1),
+        code, out = cli(self.tool, "order-select", {"edges": EDGES, "counts": low, "candidates": [F("expo-poly", 1),
                                                                                                F("expo-poly", 2)],
                                                   "alpha": 0.05})
         self.assertEqual(code, 3, out)
@@ -173,7 +173,7 @@ class OrderSelection(unittest.TestCase):
         counts = poisson(expo_bkg(norm=150.0), 4)
         doc = {"edges": EDGES, "counts": counts, "candidates": [F("expo-poly", 1), F("power-law", 1)], "alpha": 0.05,
                "toys": {"n": 99, "seed": 5, "ensemble": "plug-in"}}
-        code, out = cli(self.bf, "order-select", doc)
+        code, out = cli(self.tool, "order-select", doc)
         self.assertEqual(code, 0, out)
         self.assertEqual(out["operation"], "order-toys")
         self.assertEqual(out["method_switched_from"], "order-select")
@@ -189,27 +189,27 @@ class OrderSelection(unittest.TestCase):
         self.assertIn("applicability:background-order-toys", sources)
         self.assertEqual(items(out)["ensemble-consistency"]["result"], "pass")
         bad = dict(doc, toys={"n": 99, "seed": 5, "ensemble": "unconditional-prior"})
-        code, out = cli(self.bf, "order-toys", bad)
+        code, out = cli(self.tool, "order-toys", bad)
         self.assertEqual(code, 2)
 
     def test_no_residual_dof_routes_and_overparametrized_rejected(self):
         # review r1 B1 (probes os_dof0, os_dof0_ep, os_overparam): 4 bins
         base = {"edges": [0.0, 1.0, 2.0, 3.0, 4.0], "counts": [400, 300, 250, 200], "alpha": 0.05}
         for cands in ([F("bernstein", 2), F("bernstein", 3)], [F("expo-poly", 2), F("expo-poly", 3)]):
-            code, out = cli(self.bf, "order-select", dict(base, candidates=cands))
+            code, out = cli(self.tool, "order-select", dict(base, candidates=cands))
             self.assertEqual((code, out["status"]), (3, "incomplete"), out)
             self.assertEqual(items(out)["f-test-dof"]["action"], "method-switched")
             self.assertNotIn("rejects_smaller", out["pairs"][0])
-        code, out = cli(self.bf, "order-select", dict(base, candidates=[F("expo-poly", 3), F("expo-poly", 4)]))
+        code, out = cli(self.tool, "order-select", dict(base, candidates=[F("expo-poly", 3), F("expo-poly", 4)]))
         self.assertEqual((code, out["status"]), (2, "rejected"), out)
         self.assertIn("not identified", out["error"])
-        code, out = cli(self.bf, "order-select", dict(base, candidates=[F("bernstein", 2), F("bernstein", 3)]),
-                        "--test", "wilks")
+        code, out = cli(self.tool, "order-select", dict(base, candidates=[F("bernstein", 2), F("bernstein", 3)]),
+                        "--order-test", "wilks")
         self.assertIn(code, (0, 3), out)                     # Wilks needs no residual degrees of freedom
 
     def test_irregular_pair_reports_no_asymptotic_p(self):
         counts = poisson(expo_bkg(), 2)
-        code, out = cli(self.bf, "order-select", {"edges": EDGES, "counts": counts, "alpha": 0.05,
+        code, out = cli(self.tool, "order-select", {"edges": EDGES, "counts": counts, "alpha": 0.05,
                                                   "candidates": [F("exp-sum", 1), F("exp-sum", 2)]})
         self.assertEqual(code, 3)
         self.assertNotIn("p_value_asymptotic", out["pairs"][0])          # review r1 N4
@@ -218,7 +218,7 @@ class OrderSelection(unittest.TestCase):
     def test_order_toys_refuses_a_peak_before_the_toy_check(self):
         doc = {"edges": EDGES, "counts": poisson(expo_bkg(), 1), "candidates": [F("expo-poly", 1), F("expo-poly", 2)],
                "alpha": 0.05, "signal": SIGNAL}
-        code, out = cli(self.bf, "order-toys", doc)                      # review r1 N3: no toys given
+        code, out = cli(self.tool, "order-toys", doc)                      # review r1 N3: no toys given
         self.assertEqual((code, out["status"]), (1, "refused"))
 
     def test_rejected_inputs(self):
@@ -226,7 +226,7 @@ class OrderSelection(unittest.TestCase):
         for doc in (base, dict(base, alpha=0.0), dict(base, alpha=0.05, candidates=[F("expo-poly", 1)]),
                     dict(base, alpha=0.05, counts=[0.5] * 40), dict(base, alpha=0.05, extra=1),
                     dict(base, alpha=0.05, candidates=[F("dijet", 1), F("dijet", 2)])):
-            code, out = cli(self.bf, "order-select", doc)
+            code, out = cli(self.tool, "order-select", doc)
             self.assertEqual((code, out["status"]), (2, "rejected"), doc.keys())
 
 
@@ -234,12 +234,12 @@ class OrderSelection(unittest.TestCase):
 class SpuriousAndYield(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.bf = load_script("background_functions")
+        cls.tool = load_script("background_functions")
         cls.template = dijet_bkg(scale=100.0)
         cls.scan_doc = {"edges": EDGES, "template": cls.template, "sqrt_s": SQRT_S, "signal_width": 2.0,
                         "masses": {"start": 120.0, "stop": 160.0, "step": 10.0}, "threshold": THRESHOLD,
                         "candidates": [F("expo-poly", 1), F("dijet", 1), F("expo-poly", 3)]}
-        code, cls.scan = cli(cls.bf, "spurious-signal", cls.scan_doc, appl=DECLARE)
+        code, cls.scan = cli(cls.tool, "spurious-signal", cls.scan_doc, appl=DECLARE)
         assert code == 0, cls.scan
         cls.counts = poisson([b + 300.0 * s for b, s in zip(cls.template, gauss(EDGES, 140.0, 2.0))], 21)
 
@@ -254,29 +254,29 @@ class SpuriousAndYield(unittest.TestCase):
         self.assertEqual(items(self.scan)["template-background-only"]["action"], "declared")
 
     def test_scan_refused_when_no_candidate_passes(self):
-        code, out = cli(self.bf, "spurious-signal", dict(self.scan_doc, candidates=[F("expo-poly", 1)]), appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", dict(self.scan_doc, candidates=[F("expo-poly", 1)]), appl=DECLARE)
         self.assertEqual((code, out["status"]), (1, "refused"))
         self.assertEqual(items(out)["candidate-below-threshold"]["result"], "fail")
 
     def test_threshold_is_required_and_edges_refused(self):
         doc = {k: v for k, v in self.scan_doc.items() if k != "threshold"}
-        code, out = cli(self.bf, "spurious-signal", doc, appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", doc, appl=DECLARE)
         self.assertEqual(code, 2)
-        code, out = cli(self.bf, "spurious-signal", dict(self.scan_doc, masses=[101.0]), appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", dict(self.scan_doc, masses=[101.0]), appl=DECLARE)
         self.assertEqual((code, out["status"]), (1, "refused"))
 
     def test_unknown_mc_error_needs_a_declaration(self):
         # review r1 C2: without template_variance the MC error is unknown (null), not 0
         doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0])
         decl = {"declarations": DECLARE["declarations"][:2]}
-        code, out = cli(self.bf, "spurious-signal", doc, appl=decl)
+        code, out = cli(self.tool, "spurious-signal", doc, appl=decl)
         self.assertEqual((code, out["status"]), (3, "incomplete"))
         self.assertEqual(items(out)["template-mc-error-negligible"]["result"], "fail")
         rec = out["candidates"]["dijet-1"]
         self.assertIsNone(rec["spurious_signal"]["mc_error_at_max"])
         self.assertTrue(all(r["error_mc"] is None for r in rec["rows"]))
         self.assertIsNone(rec["mc_precision"])
-        code, out = cli(self.bf, "spurious-signal", doc, appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", doc, appl=DECLARE)
         self.assertEqual(code, 0, out)
         self.assertEqual(items(out)["template-mc-error-negligible"]["action"], "declared")
 
@@ -284,7 +284,7 @@ class SpuriousAndYield(unittest.TestCase):
         # review r1 C3: a template whose own statistics swamp the threshold cannot decide the comparison
         doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
                    template_variance=[25.0 * v for v in self.template])
-        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
         it = items(out)["allowance-below-threshold"]
         self.assertGreater(it["evidence"]["value"]["allowance_over_threshold"], 1.0)
         self.assertEqual((code, out["status"], it["result"]), (1, "failed", "fail"))
@@ -293,7 +293,7 @@ class SpuriousAndYield(unittest.TestCase):
         # review r2 C6: failed template toys counted, recorded and judged by the overridable toy-failures-max
         doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
                    template_variance=[0.0144 * v for v in self.template])
-        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
         rec = out["candidates"]["dijet-1"]["mc_toys"]
         self.assertEqual(rec["n"], rec["used"] + rec["failed"])
         self.assertIn("masses_retried_from_background_only", rec)
@@ -301,14 +301,61 @@ class SpuriousAndYield(unittest.TestCase):
         self.assertEqual(it["evidence"]["value"]["failed_fraction"]["dijet-1"], rec["failed_fraction"])
         appl = dict(DECLARE, overrides=[{"condition": "toy-failures-max", "value": 0.2,
                                          "justification": "test of the override"}])
-        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=appl)
+        code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=appl)
         self.assertEqual(items(out)["toy-failures-max"]["override"]["value"], 0.2)
+
+    def _faulty_scans(self, drop_first, drop_second=()):
+        """Wrap background_families.yield_scan for the template toys (called without a template variance): toy i loses
+        its first mass if i is in drop_first (not retried) and its second mass if i is in drop_second (retried)."""
+        from unittest import mock
+        from core.stats import background_families as families
+        real, calls = families.yield_scan, {"n": 0}
+
+        def wrapper(spec, edges, template, masses, width, sqrt_s=None, template_variance=None, error=None):
+            res = real(spec, edges, template, masses, width, sqrt_s, template_variance, error or families.FamilyError)
+            if template_variance is not None:
+                return res
+            i = calls["n"]
+            calls["n"] += 1
+            for idx, drop in ((0, drop_first), (1, drop_second)):
+                if i in drop:
+                    m = float(masses[idx])
+                    res["rows"] = [r for r in res["rows"] if r["mass"] != m]
+                    res["failed_masses"] = sorted(set(res["failed_masses"]) | {m})
+            return res
+        return mock.patch.object(families, "yield_scan", wrapper)
+
+    def test_failed_template_toys_drive_the_outcome(self):
+        # review r3 N17: the threshold decides, the override changes it, the retry rescues, N12 not-checked
+        doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
+                   template_variance=[0.0144 * v for v in self.template])
+        with self._faulty_scans(drop_first={0}):                        # 1 of 5 toys fails (20% > 2%)
+            code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        rec = out["candidates"]["dijet-1"]
+        self.assertEqual((rec["verdict"], rec["mc_toys"]["failed"]), ("not-measured", 1))
+        self.assertEqual(items(out)["toy-failures-max"]["action"], "warned")
+        self.assertEqual(items(out)["allowance-below-threshold"]["result"], "not-checked")      # N12
+        appl = dict(DECLARE, overrides=[{"condition": "toy-failures-max", "value": 0.5, "justification": "test"}])
+        with self._faulty_scans(drop_first={0}):
+            code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=appl)
+        self.assertEqual(code, 0, out)
+        self.assertNotEqual(out["candidates"]["dijet-1"]["verdict"], "not-measured")
+        with self._faulty_scans(drop_first=set(), drop_second={0, 1, 2}):  # warm-start failures the retry rescues
+            code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        mc = out["candidates"]["dijet-1"]["mc_toys"]
+        self.assertEqual((mc["failed"], mc["masses_retried_from_background_only"], mc["masses_rescued_by_the_retry"]),
+                         (0, 3, 3))
+        with self._faulty_scans(drop_first=set(range(5))):              # every toy fails
+            code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3",
+                            appl=dict(DECLARE, overrides=[{"condition": "toy-failures-max", "value": 1.0,
+                                                          "justification": "test"}]))
+        self.assertEqual(out["candidates"]["dijet-1"]["note"], "no template toy succeeded")          # N16
 
     def test_signal_operations_count_the_yield(self):
         # review r2 N10: bernstein-3 plus the yield has 5 parameters on 4 bins
         doc = {"edges": [100.0, 120.0, 140.0, 160.0, 180.0], "counts": [400, 300, 250, 200],
                "function": F("bernstein", 3), "signal": {"mass": 140.0, "width": 5.0}}
-        code, out = cli(self.bf, "signal-fit", doc)
+        code, out = cli(self.tool, "signal-fit", doc)
         self.assertEqual(code, 2)
         self.assertIn("with the signal yield", out["error"])
 
@@ -317,7 +364,7 @@ class SpuriousAndYield(unittest.TestCase):
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("dijet", 1), "signal": SIGNAL}
         other = list(EDGES)
         other[1] += 0.5
-        code, out = cli(self.bf, "signal-fit", dict(doc, edges=other), "--spurious-signal", "@spur.json",
+        code, out = cli(self.tool, "signal-fit", dict(doc, edges=other), "--spurious-signal", "@spur.json",
                         files={"spur.json": self.scan})
         self.assertEqual(code, 2)
         self.assertIn("settings_sha256", out["error"])
@@ -326,10 +373,10 @@ class SpuriousAndYield(unittest.TestCase):
     def test_template_mc_precision_needs_toys(self):
         doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
                    template_variance=[0.0144 * v for v in self.template])
-        code, out = cli(self.bf, "spurious-signal", doc, appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", doc, appl=DECLARE)
         self.assertEqual((code, out["status"]), (3, "incomplete"))
         self.assertEqual(items(out)["template-mc-precision"]["result"], "fail")
-        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
         self.assertEqual(code, 0, out)
         it = items(out)["template-mc-precision"]
         self.assertEqual((it["result"], it["action"]), ("fail", "calibrated"))
@@ -338,10 +385,10 @@ class SpuriousAndYield(unittest.TestCase):
     def test_signal_fit_carries_the_spurious_signal(self):
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("expo-poly", 3),
                "signal": SIGNAL}
-        code, out = cli(self.bf, "signal-fit", doc)
+        code, out = cli(self.tool, "signal-fit", doc)
         self.assertEqual((code, out["status"]), (3, "incomplete"))
         self.assertIsNone(out["signal"]["total_error"])
-        code, out = cli(self.bf, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
+        code, out = cli(self.tool, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
         rec = self.scan["candidates"]["expo-poly-3"]
         s = out["signal"]
         if rec["verdict"] == "below-threshold":
@@ -355,23 +402,23 @@ class SpuriousAndYield(unittest.TestCase):
     def test_signal_fit_refuses_a_rejected_function_and_mismatched_settings(self):
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("expo-poly", 1),
                "signal": SIGNAL}
-        code, out = cli(self.bf, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
+        code, out = cli(self.tool, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
         self.assertEqual((code, out["status"]), (1, "refused"))
         self.assertEqual(items(out)["spurious-signal-below-threshold"]["result"], "fail")
         bad = dict(doc, function=F("dijet", 1), signal={"mass": 140.0, "width": 3.0})
-        code, out = cli(self.bf, "signal-fit", bad, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
+        code, out = cli(self.tool, "signal-fit", bad, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
         self.assertEqual(code, 2)
         self.assertIn("settings_sha256", out["error"])
-        code, out = cli(self.bf, "signal-fit", dict(doc, signal={"mass": 101.0, "width": 2.0}))
+        code, out = cli(self.tool, "signal-fit", dict(doc, signal={"mass": 101.0, "width": 2.0}))
         self.assertEqual((code, out["status"]), (1, "refused"))
         incomplete = dict(self.scan, status="incomplete")
-        code, out = cli(self.bf, "signal-fit", dict(doc, function=F("dijet", 1)), "--spurious-signal", "@spur.json",
+        code, out = cli(self.tool, "signal-fit", dict(doc, function=F("dijet", 1)), "--spurious-signal", "@spur.json",
                         files={"spur.json": incomplete})
         self.assertEqual(code, 3)
 
     def test_dijet_signal_fit_ok(self):
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("dijet", 1), "signal": SIGNAL}
-        code, out = cli(self.bf, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
+        code, out = cli(self.tool, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
         self.assertEqual(code, 0, out)
         s = out["signal"]
         self.assertLess(abs(s["yield"] - 300.0), 4 * s["error"])
@@ -379,7 +426,7 @@ class SpuriousAndYield(unittest.TestCase):
 
     def test_ledger_reaches_the_artifact_and_the_gate_summary(self):
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("dijet", 1), "signal": SIGNAL}
-        code, out = cli(self.bf, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
+        code, out = cli(self.tool, "signal-fit", doc, "--spurious-signal", "@spur.json", files={"spur.json": self.scan})
         ra = load_script("result_artifact")
         a = SimpleNamespace(paradigm="frequentist", construction="other", test_statistic="none",
                             coverage_check="not-checked", coverage_method="not studied (MOD-3 probe)",
@@ -400,22 +447,22 @@ class SpuriousAndYield(unittest.TestCase):
 class DiscreteProfile(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.bf = load_script("background_functions")
+        cls.tool = load_script("background_functions")
         b = expo_bkg(norm=400.0)
         cls.scan_doc = {"edges": EDGES, "template": b, "signal_width": 2.0, "masses": [130.0, 140.0, 150.0],
                         "threshold": {"kind": "events", "value": 50.0},
                         "candidates": [F("expo-poly", 1), F("bernstein", 3)]}
-        code, cls.scan = cli(cls.bf, "spurious-signal", cls.scan_doc, appl=DECLARE)
+        code, cls.scan = cli(cls.tool, "spurious-signal", cls.scan_doc, appl=DECLARE)
         assert code == 0, cls.scan
         cls.counts = poisson([x + 60.0 * s for x, s in zip(b, gauss(EDGES, 140.0, 2.0))], 31)
         cls.doc = {"edges": EDGES, "counts": cls.counts, "candidates": [F("expo-poly", 1), F("bernstein", 3)],
                    "signal": SIGNAL, "penalty_per_parameter": 1.0}
 
     def test_needs_the_spurious_test_and_coverage_toys(self):
-        code, out = cli(self.bf, "discrete-profile", self.doc)
+        code, out = cli(self.tool, "discrete-profile", self.doc)
         self.assertEqual(code, 3)
         self.assertEqual(items(out)["spurious-signal-measured"]["result"], "fail")
-        code, out = cli(self.bf, "discrete-profile", self.doc, "--spurious-signal", "@s.json",
+        code, out = cli(self.tool, "discrete-profile", self.doc, "--spurious-signal", "@s.json",
                         files={"s.json": self.scan})
         self.assertEqual(code, 3)
         self.assertEqual(items(out)["coverage-checked"]["result"], "fail")
@@ -428,27 +475,27 @@ class DiscreteProfile(unittest.TestCase):
         self.assertGreaterEqual(thi, hi)
         self.assertEqual(env["spurious_systematic"],
                          max(self.scan["candidates"][c]["systematic"] for c in ("expo-poly-1", "bernstein-3")))
-        code, out = cli(self.bf, "discrete-profile", {k: v for k, v in self.doc.items()
+        code, out = cli(self.tool, "discrete-profile", {k: v for k, v in self.doc.items()
                                                       if k != "penalty_per_parameter"})
         self.assertEqual(code, 2)
 
     def test_single_candidate_equals_its_profile_interval(self):
-        from core.stats import background_families as BF
+        from core.stats import background_families as families
         doc = dict(self.doc, candidates=[F("expo-poly", 1)], penalty_per_parameter=0.0)
-        code, out = cli(self.bf, "discrete-profile", doc, "--spurious-signal", "@s.json", files={"s.json": self.scan})
+        code, out = cli(self.tool, "discrete-profile", doc, "--spurious-signal", "@s.json", files={"s.json": self.scan})
         lo, hi = out["envelope"]["interval"]
-        m = BF.Model(F("expo-poly", 1), EDGES)
-        m.signal = BF.signal_template(EDGES, 140.0, 2.0)
-        best = BF.fit(m, self.counts, "free")
+        m = families.Model(F("expo-poly", 1), EDGES)
+        m.signal = families.signal_template(EDGES, 140.0, 2.0)
+        best = families.fit(m, self.counts, "free")
         err = math.sqrt(best["cov"][-1, -1])
         for end in (lo, hi):
-            r = BF.fit(m, self.counts, end, [best["theta"]])
+            r = families.fit(m, self.counts, end, [best["theta"]])
             self.assertAlmostEqual(2 * (r["nll"] - best["nll"]), 1.0, delta=2e-3)
         self.assertLess(abs((hi - lo) / 2 - err), 0.1 * err)
 
     def test_coverage_toys(self):
         doc = dict(self.doc, candidates=[F("expo-poly", 1)])
-        code, out = cli(self.bf, "discrete-profile", doc, "--spurious-signal", "@s.json", "--coverage-toys", "50",
+        code, out = cli(self.tool, "discrete-profile", doc, "--spurious-signal", "@s.json", "--coverage-toys", "50",
                         "--seed", "7", files={"s.json": self.scan})
         self.assertIn(code, (0, 1), out)
         cov = out["envelope"]["coverage"]["per_truth"]["expo-poly-1"]
@@ -464,7 +511,7 @@ class DiscreteProfile(unittest.TestCase):
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")
 class Metamorphic(unittest.TestCase):
     def test_translation_of_the_variable(self):
-        bf = load_script("background_functions")
+        tool = load_script("background_functions")
         b = expo_bkg(norm=400.0)
         counts = poisson([x + 60.0 * s for x, s in zip(b, gauss(EDGES, 140.0, 2.0))], 41)
         shifted = [e + 37.0 for e in EDGES]
@@ -472,13 +519,13 @@ class Metamorphic(unittest.TestCase):
         for edges, mass in ((EDGES, 140.0), (shifted, 177.0)):
             scan_doc = {"edges": edges, "template": b, "signal_width": 2.0, "masses": [mass - 10.0, mass, mass + 10],
                         "threshold": {"kind": "events", "value": 50.0}, "candidates": [F("bernstein", 3)]}
-            code, scan = cli(bf, "spurious-signal", scan_doc, appl=DECLARE)
+            code, scan = cli(tool, "spurious-signal", scan_doc, appl=DECLARE)
             doc = {"edges": edges, "counts": counts, "function": F("bernstein", 3),
                    "signal": {"mass": mass, "width": 2.0}}
-            code, out = cli(bf, "signal-fit", doc, "--spurious-signal", "@s.json", files={"s.json": scan})
+            code, out = cli(tool, "signal-fit", doc, "--spurious-signal", "@s.json", files={"s.json": scan})
             outs.append((scan["candidates"]["bernstein-3"]["systematic"], out["signal"]["yield"],
                          out["signal"]["error"]))
-            sel = cli(bf, "order-select", {"edges": edges, "counts": counts, "alpha": 0.05,
+            sel = cli(tool, "order-select", {"edges": edges, "counts": counts, "alpha": 0.05,
                                            "candidates": [F("expo-poly", 1), F("expo-poly", 2)]})[1]
             outs[-1] += (sel["pairs"][0]["statistic"],)
         for a, b2 in zip(*outs):

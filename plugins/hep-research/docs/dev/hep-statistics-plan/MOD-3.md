@@ -5,7 +5,7 @@
   Appendix B (extend §Envelopes and alternative models of `nuisance-modeling.md`), Appendix C (`background_functions.py`),
   Appendix D rows "Discrete profiling", "Spurious signal", "F-test", "Exponential and power-law", "Bernstein", "Dijet".
 - Branch / FORK: hepstats/mod-3 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration with R1b, INF-4, MOD-5)
-- Status: in progress (steps 1-6 written 2026-12-11; review r1 fixes at 6a31b6353, r2 fixes at 32d6da102; WAITING_JOBS: static and targeted-module campaigns at FORK and
+- Status: step 10 (2026-12-12): study verdict pass, FORK/HEAD units equal; WAITING_JOBS for the step-10 static and readers campaigns; earlier: review r1 fixes at 6a31b6353, r2 fixes at 32d6da102; WAITING_JOBS was: static and targeted-module campaigns at FORK and
   HEAD, and the pilot of the acceptance study)
 
 ## Current state check
@@ -129,6 +129,33 @@
   test_cli_input_fuzz_simcal_a/b (about 730 s, in the campaigns) and test_batch_privacy (its own campaign): 652 tests
   OK, 45 skipped, plus the modules listed under Tests above.
 - Full checks: static-head and units-head campaigns at HEAD (cc5a15136; later commits change only this record).
+
+- Collection 2 (2026-12-12 ~09:20Z): units-fork-28 (job 8363302), units-head3-30 (8363327), acceptance-32 (8363356)
+  COMPLETED on hpa-wn05, wn15, wn19, wn20 (last end 06:23:51Z); scan_campaign: no NUL or timeout, the only flag the
+  event-display test_page "NO TESTS RAN" (both sides, as in every earlier run); no drain event on these nodes
+  (sacctmgr since 2026-12-11; checked 09:19Z, every 2-h window closed): no suspect chunk.
+- Units FORK/HEAD3 (`$HUB/.hepstats/MOD-3/units-compare.txt`): the 728 common modules identical (status, test count,
+  skip text); the three new modules OK at HEAD (10, 28, 3 tests at 32d6da102); non-OK on both sides only test_page
+  (NO TESTS RAN), test_check_packaging_size and test_run_all_checks (FAILED identically; README size drift).
+- Study verdict (2026-12-12, `acceptance.py verdict` from the run worktree at cc5a15136 on
+  `jobs/MOD-3/acceptance.merged.json`, sha256 d025961a86a59a4e, 110/110 chunks, sums checked): **pass**, output
+  `$HUB/.hepstats/MOD-3/verdict/acceptance.verdict.json` (sha256 aad1d5867de09441). All rows in VALIDATION
+  HEPSTATS-MOD3.
+- Step-10 commit: VALIDATION HEPSTATS-MOD3, capability grade tested for spurious-signal, signal-fit, discrete-profile;
+  naming renames (`BF`/`bf` in the two test modules, `--test` to `--order-test`, `obj` to `nll_z` in
+  `background_families.fit`); r3 N16-N20 (all-failed note, mock benchmark
+  `test_failed_template_toys_drive_the_outcome`, rescue count and no retry of the first mass, docs of the new
+  conditions and the regenerated applicability rows, guidance on the low bias under an override).
+  - `obj` rename: `$HUB/.hepstats/tmp/MOD-3/ast_rename_check.py` (cc5a15136 against the step-10 tree): plain ASTs
+    differ, equal after mapping nll_z back to obj, no `obj` left. acceptance c0000 rerun on the login node (lrun,
+    09:24:03-09:27:30Z, `acceptance.py run --start 0 --stop 20` at the step-10 tree): result hash 23c698f14c09e4c7...
+    equal to the collected c0000-a01 result (IDENTICAL; `$HUB/.hepstats/MOD-3/hashcheck/`).
+  - Login node at the step-10 tree (lrun): the new modules and the readers of the changed files (tail extrapolation,
+    stats benchmarks DiscreteProfile, core-stats guide, reconstruction recipes, applicability contracts, CLI
+    robustness, reference and shipped links, doc consistency, routing tables, capability map, documented claims,
+    python compat, skill scripts, check_wiring, reference soft budget): 185 tests OK, 1 skipped (511 s);
+    check_naming --base BASE_COMMIT pass (no new finding); check_wiring, check_layering, check_instruction_text,
+    interpreter guard, tool_contract, build_applicability_table --check pass; CHANGELOG and VALIDATION append-only.
 
 ## Independent review
 - Round r1 (step 8, 2026-12-11, `$HUB/.hepstats/tmp/review-MOD-3-r1/review-r1.md`): ACCEPT-CONDITIONAL. Verified:

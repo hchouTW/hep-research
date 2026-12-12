@@ -168,6 +168,8 @@ on a binned spectrum, in this order:
    when the template's statistics are comparable to the threshold, the allowance swamps it (the run fails,
    `allowance-below-threshold`) and a larger or smoothed template is the remedy, not more toys. Without a template
    variance the MC error is unknown and must be declared negligible (an analytic, smoothed or Asimov template).
+   Under an override of the toy-failure limit the allowance comes only from the toys that succeeded; failed fits
+   tend to be the extreme fluctuations, so a large tolerated failed fraction biases the allowance low.
 3. **Signal yield.** The measured spurious signal of the chosen function is always carried as a systematic,
    total_error = sqrt(error^2 + S_spur^2), also when it is below the threshold (`signal-fit`). Its significance at a
    fixed mass is local; with the mass scanned, the peak position is undefined without the peak (Davies), so the
