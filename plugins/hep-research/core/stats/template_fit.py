@@ -408,14 +408,14 @@ def _mad_width(v):
     return 1.4826 * statistics.median([abs(x - med) for x in v])
 
 
-def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int) -> list:
+def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int, fit: str = "Barlow-Beeston") -> list:
     """The high-toy-failure-rate guard (R7b): a warning when failed plus skipped toys exceed the binomial standard
     error of a 1-sigma coverage on the toys used ([Proposal] threshold; the spec gives none)."""
     lost = failed + skipped
     limit = math.sqrt(COVERAGE_REF * (1.0 - COVERAGE_REF) / used) if used else 0.0
     if not lost or lost / toys <= limit:
         return []
-    return [f"{lost} of {toys} toys ({lost / toys:.1%}) failed the Barlow-Beeston fit ({failed}) or were skipped as "
+    return [f"{lost} of {toys} toys ({lost / toys:.1%}) failed the {fit} fit ({failed}) or were skipped as "
             f"empty ({skipped}), more than the binomial standard error of a 1-sigma coverage ({limit:.1%}): the "
             "pulls and coverages describe only the toys that succeeded, and the failures could move them by more "
             "than their statistical error"]
@@ -1321,7 +1321,7 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
             raise ToyError("--mc-fluctuation bootstrap needs every template as events (event level)")
         pb, _, hashes = _bootstrap_hashes(inp["parts"], seed)
     rng = random.Random(seed)
-    res = {kind: [{"fits": [], "pulls": []} for _ in range(k)] for kind in ("naive", "effective_likelihood")}
+    res = {kind: [{"fits": [], "pulls": [], "boundary": 0} for _ in range(k)] for kind in ("naive", "effective_likelihood")}
     skipped, failed = 0, {"naive": 0, "effective_likelihood": 0}
     for t in _caps.timed_range(toys, "template_fit toys"):
         if fluctuation == "bootstrap":
@@ -1357,7 +1357,9 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
                 continue
             for j in range(k):
                 res[kind][j]["fits"].append(y[j])
-                if cv is not None and cv[j][j] > 0:
+                if j in dg["boundary_yields"]:   # a yield on its bound has no Hessian error: counted, no pull
+                    res[kind][j]["boundary"] += 1
+                elif cv is not None and cv[j][j] > 0:
                     res[kind][j]["pulls"].append((y[j] - y_true[j]) / math.sqrt(cv[j][j]))
     used = len(res["effective_likelihood"][0]["fits"])
     if used < 10:
@@ -1371,9 +1373,10 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
                                 "mean_pull": statistics.fmean(r["pulls"]) if r["pulls"] else None,
                                 "pull_width": _std(r["pulls"]) if len(r["pulls"]) > 1 else None,
                                 "pull_width_robust_mad": _mad_width(r["pulls"]),
-                                "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None}
+                                "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None,
+                                "boundary_fits": r["boundary"]}
                      for j, r in enumerate(rows)}
-    warn = _toy_failure_warning(toys, used, failed["effective_likelihood"], skipped)
+    warn = _toy_failure_warning(toys, used, failed["effective_likelihood"], skipped, "effective-likelihood")
     return {**head, "true_yields": dict(zip(names, y_true)), "toys_used": used, "toys_skipped": skipped,
             "toys_failed_fit": failed["effective_likelihood"], "toys_failed_fit_naive": failed["naive"], "seed": seed,
             "fits": out, **({"warnings": warn} if warn else {}),
@@ -1381,11 +1384,12 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
                      "inside a bin are not simulated); bootstrap toys reweight the supplied MC events with Poisson(1) "
                      "weights, so they are conditional on the simulated sample; data are drawn at the true yields "
                      "from the supplied templates with every nuisance at zero; toys with a bin of net weight <= 0 "
-                     "after redrawing are skipped and counted")}
+                     "after redrawing are skipped and counted; a yield on its bound (boundary_fits) has no Hessian "
+                     "error and is left out of the pulls and the coverage, but counted")}
 
 
 # --------------------------------------------------------------------------------- CLI
-BB_INPUT_HELP =('JSON file: {"data": [counts per bin], "templates": {NAME: [MC counts per bin]}, "mc_events"?: {NAME: M}, '
+BB_INPUT_HELP = ('JSON file: {"data": [counts per bin], "templates": {NAME: [MC counts per bin]}, "mc_events"?: {NAME: M}, '
                  '"true_yields"?: {NAME: Y}} (module --help)')
 EFF_INPUT_HELP = ('JSON file: as wbb-fit, a template as counts, {"sumw", "sumw2", "weights"?: "positive" | "signed", '
                   '"sumw_neg"?} or {"events": {"bin": [...], "w": [...]}}, optional "mc_rules": {"net_weight": "reject" | '

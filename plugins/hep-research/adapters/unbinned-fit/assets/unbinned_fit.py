@@ -510,6 +510,13 @@ def run_weighted(d, cfg, lo, hi, applicability_file=None) -> dict:
     return ctx.finish(r)
 
 
+try:
+    from core.stats.applicability import DeclarationMissing as _DeclarationMissing
+except ImportError:  # copied outside the plugin: no declarations to miss
+    class _DeclarationMissing(RuntimeError):
+        pass
+
+
 def _check_cfg(cfg):
     lo, hi = map(float, cfg["range"])
     t = cfg["truth"]
@@ -563,7 +570,7 @@ def main(argv=None) -> int:
     except BadArgument as exc:
         print(json.dumps({"status": "rejected", "reason": str(exc)}))
         return 2
-    except RuntimeError as exc:  # applicability.DeclarationMissing: never ok (exit 3, incomplete)
+    except _DeclarationMissing as exc:  # a missing applicability declaration: never ok (exit 3, incomplete)
         print(json.dumps({"status": "incomplete", "reason": str(exc)}))
         return 3
     except (FitError, KeyError, TypeError, json.JSONDecodeError) as exc:

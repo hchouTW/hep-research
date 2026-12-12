@@ -49,7 +49,8 @@ As specified, narrowed in three recorded ways:
   `multibin-limit` BB-lite conditions.
 
 ## Design
-- Effective likelihood (Argüelles, Schneider and Yuan, JHEP 06 (2019) 030, arXiv:1901.04645, eq. 3.15):
+- Effective likelihood (Argüelles, Schneider and Yuan, JHEP 06 (2019) 030, arXiv:1901.04645; the equation number 3.15 is unverified,
+  also in the eff_bin_log_likelihood docstring, kept there because the study pins that function):
   `ln L = ln Gamma(k + alpha) - ln Gamma(alpha) - alpha log1p(1/beta) - k log1p(beta)` (k! dropped), alpha =
   mu^2/var + 1, beta = mu/var, mu = sum_j a_j sumw_ij (+ shape shifts), var = sum_j a_j^2 sumw2_ij, a_j = Y_j/T_j.
   The ln Gamma difference uses the Stirling series from alpha 10 (`EFF_STIRLING_MIN`, numerical, not a threshold), so
@@ -154,6 +155,34 @@ As specified, narrowed in three recorded ways:
   pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
 ## Independent review
+- r1 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-1-r1/review-r1.md`): ACCEPT-CONDITIONAL, no B findings. Handled in
+  the fix commit after 002ada94c (code changes outside the study path only):
+  - C1: eff-toys left boundary yields (outcome converged-at-boundary, placeholder variance 1e-306) in the pulls,
+    giving pull widths of about 1e153. Now a yield on its bound is counted (`boundary_fits` per template) and left out
+    of the pulls and coverage. Regression test `Toys.test_boundary_yields_left_out_of_the_pulls` (60 toys, seed 9,
+    true background 0.5): the 48ce258f0 code gives pull_width 2.4e152 there, the fix a finite width.
+  - C2: `_toy_failure_warning` takes the fit name (default "Barlow-Beeston", so bb-toys and wbb-toys text is
+    byte-identical); eff-toys passes "effective-likelihood". Test `Toys.test_failure_warning_names_the_fit`.
+  - C3: decided under the user's auto-continue (coordinator, 2026-12-12): option (a), keep the warning, no route; see
+    Open issues. The capability-matrix note now says the route condition is not claimed by any grade and that
+    multibin-limit gets no condition.
+  - N1: `unbinned_fit.py` main catches `applicability.DeclarationMissing` only (other RuntimeErrors propagate as at
+    FORK). Test `Cli.test_only_a_missing_declaration_is_incomplete`.
+  - N2: both citations verified by the reviewer on INSPIRE (JHEP 06 (2019) 030, DOI 10.1007/JHEP06(2019)030,
+    arXiv:1901.04645; EPJC 82 (2022) 393, DOI 10.1140/epjc/s10052-022-10254-8, arXiv:1911.01303). The equation
+    number 3.15 is unverified: marked so in this record; left in the `eff_bin_log_likelihood` docstring because that
+    function is on the study path (changing its docstring would change the pinned AST).
+  - N3: `nuisance-modeling.md` now says "the flat-prior marginal of the Barlow-Beeston model (a negative binomial;
+    full Barlow-Beeston profiles that mean instead)".
+  - N7: the `BB_INPUT_HELP` whitespace restored (the line is now identical to FORK).
+  - N4 (effective-mc-entries counts whole templates, not bins), N5 (disclosure adequate), N6 (reviewer's independent
+    400-toy sandwich check agrees), N8 (mean-weight wbar is a declared choice): recorded, no change. N4's reason text
+    sits in the contract; changing it would regenerate the applicability table, left for a later package.
+  - Study path: AST diff of core/stats/template_fit.py, 48ce258f0 against the fix commit
+    (`$HUB/.hepstats/MOD-1/study_path_ast.txt`): the top-level nodes that differ are `_toy_failure_warning` and
+    `eff_toys_loaded`; the name closure of the study's imports (eff_fit, bb_fit, wbb_fit, FAILED_OUTCOMES, ToyError;
+    54 nodes) contains neither. statistical_toys.py, toy_ensemble.py, the study script and the prereg are unchanged.
+    So MOD-1-mc-statistics-19 stays frozen at 48ce258f0.
 
 ## Step 0 default tools
 
@@ -179,6 +208,9 @@ As specified, narrowed in three recorded ways:
 | MOD-1-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12, -mc-statistics-14 | | | (8-node exclusion requests written with kind full: the first request of a campaign must be a pilot) | superseded by the pilot requests -15 to -19 (same config and bundle) | | | | | |
 
 ## Open issues
+- Decision 2026-12-12 (coordinator, under the user's auto-continue; review r1 C3): option (a) below, keep the
+  warning and do not route; recorded spec deviation (T2 precedent); the condition is not claimed in any capability
+  grade; multibin-limit gets no condition. Still open for the user's final decision.
 - Spec deviation for the user (A4 #8 option, not blocking): BB-lite bins with few equivalent MC events are warned
   (`bb-lite-mc-statistics`), not routed automatically. Options: (a) keep the warning (additive, Q6; recommended for
   now); (b) route inside `likelihood_limits.py` by switching those bins to a Poisson (gamma) MC constraint, which

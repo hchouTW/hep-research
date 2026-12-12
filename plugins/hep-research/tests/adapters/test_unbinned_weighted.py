@@ -212,6 +212,25 @@ class Cli(unittest.TestCase):
                          ("not-checked", "declared"))
         self.assertIn("Langenbruch", out["covariance_method"])
 
+    def test_only_a_missing_declaration_is_incomplete(self):
+        # review r1 N1: exit 3 for applicability.DeclarationMissing only; other runtime errors are not swallowed
+        from core.stats.applicability import DeclarationMissing
+        orig = self.fitter.run_weighted
+        events = {"x": self.x.tolist(), "w": self.w.tolist()}
+        try:
+            def missing(*a, **k):
+                raise DeclarationMissing("probe")
+            self.fitter.run_weighted = missing
+            self.assertEqual(self.run_cli(events, CFG), (3, {"status": "incomplete", "reason": "probe"}))
+
+            def other(*a, **k):
+                raise NotImplementedError("probe")
+            self.fitter.run_weighted = other
+            with self.assertRaises(NotImplementedError):
+                self.run_cli(events, CFG)
+        finally:
+            self.fitter.run_weighted = orig
+
     def test_declarations_equal_the_contract(self):
         from core.stats import applicability as ap
         contract = json.loads((ROOT / "contracts" / "tool_contracts" / "unbinned_fit.json").read_text())

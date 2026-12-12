@@ -267,6 +267,22 @@ class Toys(unittest.TestCase):
             self.assertIn("pull_width", out["fits"]["effective_likelihood"]["sig"])
             self.assertEqual(ledger(out)["toy-failure-rate"]["result"], "pass")
 
+    def test_boundary_yields_left_out_of_the_pulls(self):
+        # review r1 C1: a tiny true background puts some fitted yields on the 1e-9 bound, where the placeholder
+        # variance would give pulls of about 1e153; they are counted (boundary_fits), not pulled
+        doc = weighted_doc(n_mc=300)
+        doc["true_yields"] = {"sig": 1500.0, "bkg": 0.5}
+        out = tf.eff_toys(doc, 60, 9)
+        got = out["fits"]["effective_likelihood"]["bkg"]
+        self.assertGreater(got["boundary_fits"], 0)
+        self.assertLess(got["pull_width"], 20.0)
+        self.assertLess(abs(got["mean_pull"]), 20.0)
+
+    def test_failure_warning_names_the_fit(self):
+        # review r1 C2: the eff-toys warning names the effective-likelihood fit; the bb/wbb text is unchanged
+        self.assertIn("failed the effective-likelihood fit", tf._toy_failure_warning(100, 50, 40, 10, "effective-likelihood")[0])
+        self.assertIn("failed the Barlow-Beeston fit", tf._toy_failure_warning(100, 50, 40, 10)[0])
+
     def test_bootstrap_toys_need_events(self):
         self.assertEqual(run("eff-toys", "--toys", "30", "--seed", "3", "--mc-fluctuation", "bootstrap",
                              doc=weighted_doc())[0], 2)
