@@ -3376,8 +3376,8 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   mu_hat +- sigma_mu (Hessian, 68.27% CL), conditional-fluctuated-aux at mu = 1, theta = 0, 2400 toys, seeds 202652001
   (two-era model A) and 202652002 (one-channel model B), section 7.1 CMB-2 rule (m = 4, delta 0.03, threshold 0.6527).
   Campaign template-coverage2: one chunk, Slurm job 8361517 on hpa-wn20 (partition edr1-al9_short_serial), 187 s,
-  max RSS 39 MB; config 786f94e0f022, bundle 2e4e133a90e8; NumPy 2.4.6, SciPy 1.17.1 (env.lock; the tool needs
-  neither). Content scan clean; hpa-wn20 had no drain within 2 h after the chunk.
+  max RSS 39 MB; config 786f94e0f022, bundle 2e4e133a90e8; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock; the
+  tool needs neither NumPy nor SciPy). Content scan clean; hpa-wn20 had no drain within 2 h after the chunk.
   - declared (decorrelate, jes partial rho 0.5): 1632 / 2400 = 0.6800 (binomial error 0.0095);
   - pruned (prune adopted the set without `tiny`): 1636 / 2400 = 0.6817 (0.0095);
   - smoothed (smooth, poly degree 1, model B): 1580 / 2400 = 0.6583 (0.0097);
@@ -3388,5 +3388,10 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   on both sides with the README size-statement drift); `tests.adapters.test_batch_privacy` fails identically on both
   sides (the same packaging drift). Targeted units campaigns units-fork3 and units-head4 (728 and 730 modules): pilots
   23 of 23 OK on each side; the remaining chunks follow.
+- Units result (2026-12-12): units-fork3 (Slurm 8361523, 8363256) and units-head4 (8361526, 8363272), 32 of 32 chunks
+  each on hpa-wn05, wn15, wn20, no suspect chunk: the two new modules OK at HEAD; on both sides test_check_packaging_size
+  (README size drift) and test_run_all_checks (module timings) fail and the hyphenated event-display test_page runs no
+  tests; the only difference is test_multiple_testing at HEAD (the known Sidak tie flake, p = [0.25] at level 0.25),
+  which MOD-2 does not touch: no new failure.
 
 Passing checks show software consistency, not physical validity.

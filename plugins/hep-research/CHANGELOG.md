@@ -24,6 +24,12 @@ Software checks establish contract consistency only, not physical validity.
   `docs/dev/hep-statistics-plan/studies/MOD-2/`. New files only; `likelihood_limits.py` and every existing tool are
   unchanged (the `shape-limit` default path is untouched).
 
+- hep-statistics MOD-2 (study result): the preregistered coverage study `template_coverage` (development record)
+  passes: mu_hat +- sigma_mu covers 0.680 (declared two-era scheme), 0.682 (pruned set), 0.658 (smoothed) and 0.658
+  (raw) at 68.27% CL against 0.6527, 2400 toys (VALIDATION HEPSTATS-MOD2); the capability-matrix grade of the
+  systematic-templates row is tested. Caveat: the one-sidedness checks of `symmetrize` are global; a variation
+  one-sided bin by bin needs `one-sided` or the raw templates.
+
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

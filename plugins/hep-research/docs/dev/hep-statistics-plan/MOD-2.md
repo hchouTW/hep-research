@@ -244,9 +244,15 @@ whole-tree scanners and fixed list (47), class2 closures to real readers (check_
 test_ci_plan, test_core_stats_guide, workflow_check), UNC-4 `valreaders.list` and the brief's step-10 list
 (test_handoffs, test_batch_privacy, test_check_packaging_size, test_reference_inventory, test_reference_soft_budget,
 VALIDATION path readers, test_documented_output_claims, test_shipped_links, test_doc_consistency,
-test_reference_links, test_validation_volumes). Excluded 603 (`readers.excluded.tsv`): class2 closures through
-examples/bc-usine-reproduction/run.py (554), propagation_fit.py (43) and extract_names.py (16), which name VALIDATION.md
-or CHANGELOG.md only in comments, docstrings or a file-name set and read neither; 9 help-runners (no script changed).
+test_reference_links, test_validation_volumes). Excluded 603 (`readers.excluded.tsv`): modules whose first recorded reason
+was a class2 closure through examples/bc-usine-reproduction/run.py, propagation_fit.py or extract_names.py (totals
+in modlist2.tsv 554 / 43 / 16; excluded 539 / 40 / 15), which name VALIDATION.md or CHANGELOG.md only in comments,
+docstrings or a file-name set and read neither, plus 9 help-runners: 539 + 40 + 15 + 9 = 603.
+Correction (review r3 C1-r3, decision (a)): modlist2 records only the first reason, so this exclusion was unsound;
+rerunning the classifier without the three non-readers (`$HUB/.hepstats/tmp/review-MOD-2-r3/cls/masked.tsv`) selects
+224 of the 603 (42 class2 closures to kept readers, 159 class3 glob matches including test_cosmic_ray_flux and
+test_coupled_backgrounds_m4, which read the changed docs directly, and 23 help-runners). All 224 are added: the
+step-10 readers are now 344 modules plus test_batch_privacy alone, re-frozen at the final docs commit (Batch runs).
 Chunked by the per-module MAX table (the three killed placeholders are not in it; their non-killed values 86, 234 and
 24 s apply and none is a reader): three single-chunk campaigns of about 2100 s, at most one module over 300 s each,
 and test_batch_privacy alone; argparse proof `$HUB/.hepstats/MOD-2/readers/argparse_proof.txt`.
@@ -257,6 +263,15 @@ later package (code changes need a new review and reruns): N1-r2 (a `--poi-lower
 `expected-yield-positive` message and section 32) and N2-r2 (specificity tests: a negative-mu fit that stays ok; an
 asymmetric two-sided variation just above the 0.05 share that averages). The README size statement (integration-wide
 drift) is not in the MOD-2 diff and is left to the orchestrator.
+
+r3 (`$HUB/.hepstats/tmp/review-MOD-2-r3/review-r3.md`): ACCEPT-CONDITIONAL, no B; the study verdict and the units
+comparison reproduce. C1-r3 handled above (readers enlarged, counts corrected). N1-r3: Python 3.13.18 added to the
+VALIDATION study bullet. N2-r3: a units result line added to HEPSTATS-MOD2 before its footer (append-only). N3-r3:
+section 32 reflowed (no orphan lines), and a pre-existing toy_ensemble line that the N4-r2 rewrap had split is
+restored byte for byte (no line before FORK is changed). N4-r3: a CHANGELOG study-result entry with the
+VALIDATION id and the C1-r2 caveat. N5-r3: the study script's docstring counts "mu_hat on the bound" as failed, which
+the prereg failure policy does not list; immaterial here (0 failures in every test) and the script is pinned by the
+prereg, so it is not edited; later study files should align the two.
 
 ## Step 0 default tools
 
