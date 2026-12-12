@@ -4,7 +4,8 @@
   (applicability, ledger, guards, vocabularies), §4 R2 (R1 approximation rule), §7.1-§7.3
 - Branch / FORK: hepstats/mod-7 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration; the branch was
   created at 4fb4f67f7 and fast-forwarded to aa2455991 before any commit, FORK file updated)
-- Status: in progress (steps 2-7; waiting for jobs)
+- Status: in progress (step 7: WAITING_JOBS, requests MOD-7-static-fork-2, -static-head-4, -batch-privacy-fork-6,
+  -batch-privacy-head-8, -units-fork-10, -units-head-12, -bias-coverage-14)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -n -i -l 'abcd|fake.factor|matrix.method|sideband.subtract|transfer.factor|non-?closure|kappa'`
@@ -109,6 +110,32 @@ at both endpoints are reported and decide `fit-converged`):
   mu and the interval unchanged; kappa invariant under the axis swap and inverted under a pass/fail flip with the same
   Fisher p-value). `tests/skills/hep_statistics/test_data_driven_background_study.py` (fast tier of the study script,
   seed 999).
+- Login node (lrun, 2026-12-12, before the code commit 01486eed2): the two new modules OK (33 and 4 tests); targeted
+  set `test_core_stats_guide`, `test_reconstruction_old_recipes`, `test_applicability_contracts`, `test_capability_map`,
+  `test_shipped_links`, `test_documented_output_claims`, `test_reference_links`, `test_skill_resources`,
+  `test_doc_consistency`, `test_routing_tables`, `test_python_compat`, `tests.core.test_applicability_tools`,
+  `tests.core.test_intervals_studies`: 178 tests OK (1 skip). Static: check_naming --base BASE_COMMIT pass (four new
+  findings DDB, `test`, li/ma fixed before the commit), check_wiring --since FORK, check_layering,
+  check_instruction_text, reference_inventory --check, capability_map --check, build_applicability_table --check,
+  skill_scripts --check, insert_interpreter_guard --check, measure_entrypoints --no-cli, check_routing_static,
+  tool_contract.py on the new contract, append-only CHANGELOG/VALIDATION and path-join checks: all pass.
+- Targeted modules (brief rule, `$HUB/.hepstats/T2/modlist2.py` copied to `$HUB/.hepstats/MOD-7/`, FORK..3f4d314a9,
+  fixed list `$HUB/.hepstats/T2/fixed.list`): 738 modules (`modlist2.tsv`: class1 36, class2 654, class3 glob 33,
+  iterates-skills 2, fixed 4, help-runner 9; class 2 includes the about 270 closures of applicability.py because the
+  table was regenerated, and `tests.core.test_intervals_studies`). `tests.adapters.test_batch_privacy` runs alone
+  (batch-privacy campaigns). units-head 737, units-fork 735 (without the two new modules). 176 excluded
+  (`modlist2.excluded.tsv`): 66 registered-profile tests (static campaigns' profile-tests check) and 110 "no edge";
+  every excluded module was grepped for the changed names and for sys.path.insert/import_module/run_path/
+  spec_from_file_location (`excluded_dyn.txt`, 121 hits): the hits are generic sys.path insertions of the plugin root
+  (resolved by the list rule), profile `test_missing_dependency` run_path of their own scripts, the geometry-cases gate
+  scripts and `tests.adapters.test_calo_scenarios` (calo assets), and `tests.core.test_robust` (the word
+  "applicability" in its docstring; robust.py does not import applicability.py); none reaches a changed file.
+- Chunking (orchestrator rule): per-module MAX over approver-SEL-3c, -SEL-2b, -SEL-3d, -UNC-2-final tmax.json,
+  approver-multi-0611/tmax_corrected.json, approver-SEL-4-e/tmax.json, every .summ under `$HUB/.hepstats` outside
+  tmp and module_timings.json (`$HUB/.hepstats/MOD-7/tmax.json`, 868 modules, built by MOD-2's `tmax_build.py`);
+  modules absent from it estimated at 30 s (the four poisson_bootstrap/cutflow_compare modules and the new ones,
+  measured 2 s); `order_max.py` (MOD-2): 23 modules per chunk, at most one module over 300 s per chunk (31 such
+  modules), worst chunk 1431 s (head) / 1437 s (fork), 1 CPU, 2000 MB, 1 h, throttle 12.
 - Full checks: pending (campaigns below).
 
 ## Independent review
@@ -127,8 +154,18 @@ at both endpoints are reported and decide `fit-converged`):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| MOD-7-static-fork-2 | full | aa2455991 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle b1d9d9868ff1) | requested | | | | | |
+| MOD-7-static-head-4 | full | 3f4d314a9 | static-head (same; config 2d01268f8932, bundle 2ea12eef66ea) | requested | | | | | |
+| MOD-7-batch-privacy-fork-6 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | requested | | | | | |
+| MOD-7-batch-privacy-head-8 | pilot (single chunk, own pilot) | 3f4d314a9 | batch-privacy-head (same; config 521da2316ab0) | requested | | | | | |
+| MOD-7-units-fork-10 | pilot (c0000 of 32) | aa2455991 | units-fork (735 modules, 32 chunks of 23, throttle 12; config ff0bc7ba2e7e, bundle e64d32d79834) | requested | | | | | |
+| MOD-7-units-head-12 | pilot (c0000 of 33) | 3f4d314a9 | units-head (737 modules, 33 chunks of 23, throttle 12; config 68a3c5ed0307, bundle 9558deb5d3f0) | requested | | | | | |
+| MOD-7-bias-coverage-14 | pilot (c0000 of 8) | 3f4d314a9 | bias-coverage (study abcd_bias_coverage, 4000 items, 8 chunks of 500, seed 202653001, throttle 7; config 1e61441ef643, bundle 3c1ed5f0ea90) | requested | | | | | |
+| MOD-7-static-fork-1, -static-head-3, -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -bias-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
+- Study prereg committed at 3f4d314a9 (code 01486eed2): `studies/MOD-7/abcd_bias_coverage.prereg.json`; seed
+  disjointness scanned on all 58 branches just before the commit (none in 202653xxx).
 - `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, independence-test-power 1.25, efficiency-separation
   0.1 (all overridable contract thresholds); study tau_approx 0.1.
 - Merge notes: README count line (sixty-four), `core-stats-commands.md` Contents number 37, capability-map
