@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (step 10: final docs commit e6caa2773; static-final2-46, privacy-final2-48, readers-final3-52
-  WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
+- Status: in progress (step 10: final docs commit e6caa2773; static-final2-46 and privacy-final2-48 submitted;
+  readers-final4-54 WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
   new failure
 
 ## Current state check
@@ -336,6 +336,10 @@ is the propagation_fit.py total of modlist2.tsv, not this count.
 | MOD-2-readers-final3-52 | pilot (c0000 of 23) | e6caa2773 | readers-final3: the 344 modules of readers-final2 plus tests.skills.hep_measurement.test_coupled_backgrounds_m4 (r4 C1-r4), 345 modules, `$HUB/.hepstats/MOD-2/readers/readers3.list`, 23 chunks of 15 by `tmax.json` (worst 1181 s, at most one module over 300 s per chunk); 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 8e8801e1059c, bundle 93b1d5767e24 | requested | | | | | |
 | MOD-2-readers-final2-50 | | e6caa2773 | readers-final2 | superseded by readers-final3 (missing test_coupled_backgrounds_m4), never submitted | | | | | not run |
 | MOD-2-readers-final3-51 | | | (plain block-5 request) | superseded by the 8-node exclusion request | | | | | |
+| MOD-2-readers-final4-54 | pilot (c0000 of 25) | e6caa2773 | readers-final4: the same 345 modules as readers-final3, re-chunked 25 x 14 by `$HUB/.hepstats/MOD-2/tmax2.json` (`tmax_build2.py`: all 41 approver tmax*.json, the 25 .summ outside tmp incl. MOD-3 and MOD-7, module_timings.json; the three killed:600 placeholders dropped; no module higher in approver-MOD-2-final/tmax.json): worst chunk 1112 s, at most one module over 300 s per chunk against both tables; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 3ba20534432f, bundle d622d2f7c812; argparse proof `readers/argparse_proof4.txt` | requested | | | | | |
+| MOD-2-readers-final3-52 | pilot | e6caa2773 | readers-final3 | REJECTED by the approver (first rejection): c0022 held test_photon_likelihood_multistart (306 s) and test_nuisance_interpolation (301 s) under the newer MOD-3/timing.max2.summ; never submitted; superseded by readers-final4 | | | | | not run |
+| MOD-2-readers-final4-53 | | | (plain block-5 request) | superseded by the 8-node exclusion request | | | | | |
+| MOD-2-static-final2-46, MOD-2-privacy-final2-48 | | e6caa2773 | static-final2, privacy-final2 | approved, submitted | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
