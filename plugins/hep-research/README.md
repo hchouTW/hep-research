@@ -264,7 +264,7 @@ Taken from Anthropic's documentation, read on 2026-10-04 ([Plugins](https://clau
    (`tests/` is `export-ignore` in the plugin's `.gitattributes`, except the few files shipped code reads at run time,
    such as the tests profile capabilities cite and the emulator's default artifact), the development records
    `docs/dev/`, the test fixtures `contracts/fixtures/` and the Geant4 development gates `adapters/geant4/tests/`, and
-   ships only the newest 30 release manifests, so it (about 3,100 files, 62.3 MB uncompressed) is inside the
+   ships only the newest 30 release manifests, so it (about 3,100 files, 71.2 MB uncompressed) is inside the
    documented limits (5,000 files, 200 MB). `tools/check_packaging.py` measures this archive, checks both limits and
    the manifest window, and fails when a reference from a shipped file into `tests/`, `docs/dev/`,
    `contracts/fixtures/`, `release-manifests/` or `adapters/geant4/tests/` does not resolve inside it (this restores
