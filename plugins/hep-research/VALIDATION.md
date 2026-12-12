@@ -4012,3 +4012,98 @@ bins with net weight <= 0, mixed signs and no MC, the Poisson-bootstrap MC error
     at FORK, 34 OK at HEAD). Not OK at both, with the same failing test: `test_python_api`, `test_check_packaging_size`
     (README drift), `test_run_all_checks` (modules without a timing, 101 against 102: the new module), the profile
     test `test_published_sets` and the event-display `test_page` (no tests ran). All are outside SEL-5.
+
+## HEPSTATS-T2-F1 (2026-12-11, login node E6): four-part tests of six Step 0 default tools (task hep-statistics T2-F1)
+
+- Scope: `poisson_diagnostics.py cls-limit`, `combine_measurements.py`, `pdf_reweighting.py`, `statistical_toys.py
+  ratio-cov` and `unfold-scan`, and `project_uncertainty.py`, open gate-3 items of HEPSTATS-T2. User decisions of
+  2026-12-10: D1 (a default-tier test is evidence), D2 (ratio-cov needs coverage; project_uncertainty and unfold-scan
+  have no interval, so coverage is not applicable, but the projection's bias and the scan's oracle are checked), D3
+  (cls-limit coverage with sigma_b > 0 is measured; a shortfall would add a warn condition), D4 (pdf_reweighting graded
+  on the Giele-Keller form, the NNPDF form recorded without a verdict). Synthetic inputs only; default tier, no Slurm
+  study. Environment E6: Linux login node, Python 3.13, NumPy 2.4.6, SciPy 1.17.1.
+- Pre-registration: every threshold, toy count, m and seed is in the docstrings of `tests/core/test_four_part_t2f1.py`
+  and `tests/core/test_four_part_t2f1_toys.py`, committed (f8426bb7b) before the first run. Seeds 202650001-202650043.
+- cls-limit, exact sums (no toys): known background, the 28 points of the coverage-grid benchmark (s 0-8, b 0-5,
+  95% CL) cover at least 0.9502. With sigma_b > 0, coverage over an auxiliary b_hat ~ Normal(b, sigma_b) truncated at
+  0, the tool run with b = b_hat (40 prior nodes), exact in n and in b_hat: on b in {0.5, 3, 10} x sigma_b/b in
+  {0.1, 0.3} x s in {0.5, 1, 2, 3, 5, 8, 12} the minimum is 0.963 (b = 3, sigma_b = 0.3, s = 12), above the
+  registered 0.935, so no D3 condition was added.
+- combine_measurements.py, Gaussian toys through its GLS solver, 2167 per configuration, m = 10: per-bin 68.27%
+  coverage 0.702 (A: two independent inputs), 0.692 (B: rho 0.6, sigma ratio 0.5), 0.678-0.690 (C: 3 datasets x 4
+  bins, shared 2% normalization); joint 4-dof region 0.689 (C); chi2 size at 0.05: 0.053, 0.060, 0.044 (tolerance
+  0.0121). All pass (coverage floor 0.6527).
+- pdf_reweighting.py, linear-Gaussian closure (2 parameters, 1000 prior replicas per toy, 2167 toys per n_data):
+  Giele-Keller coverage 0.675, 0.677, 0.689 at n_data 1, 5, 20 (pass); NNPDF form 0.675, 0.718, 0.689 (recorded, no
+  verdict); median N_eff about 770-780.
+- ratio-cov, counts 1e2 and 1e4, 4 bins, two correlated systematics, the tool run once per level with 2000 inner toys,
+  2167 independent outer realizations, m = 12: per-bin coverage 0.681-0.704 (1e2) and 0.670-0.691 (1e4), joint 4-dof
+  0.684 and 0.682, weighted mean 0.677 and 0.674 (pass). Mean pulls 0.09-0.10 at 1e2 (the ratio's small-count bias),
+  -0.03 to 0.01 at 1e4; pull widths 0.98-1.04 (reported, not gated).
+- project_uncertainty.py, bias at k = 4 (R1 agreement rule, 15000 toys per class, m = 3): statistical-like -0.69%,
+  floor +0.30%, mixed +0.19%, tolerances 1.35-1.42%. Z_A at s = 30, b = 10: 7.135, the median toy Z 7.135 (R1
+  approximation rule, tau 0.10); the s/sqrt(b) control (9.487, +33%) is rejected.
+- unfold-scan: an independent NumPy D'Agostini recursion equals the tool's on noise-free counts at 8 iterations
+  (1e-10) and reproduces its 1000-toy scan (1e-9). Adye linearized spread against the toy spread (4 bins with
+  migrations, counts 800-1500, R1 approximation rule, tau 0.10, m = 8): -1.6% to +1.4% (tolerances 0.131-0.136); the
+  bin-by-bin control is rejected at iteration 8 (-29.6%).
+- Fixes found by the tests:
+  - `pdf_reweighting.py`: N_eff was computed with log(N / w); a subnormal weight (2.9e-314 in the n_data = 20, v0 =
+    1e-6 negative benchmark) overflowed N / w to inf, so N_eff was inf instead of 1.00005 and the effective-replicas
+    warning passed for a set dominated by one replica (one of 1000 replicas held all but 4e-6 of the weight). Now
+    log(N) - log(w). Results without subnormal weights are unchanged.
+  - `result_artifact.py` refused the status "combined" of `combine_measurements.py` (exit 2), so a combination's
+    ledger could not reach the publication gate. It now reads "combined" as ok; "refused" still gives no artifact.
+- Grades: the six tools have Capabilities rows graded tested-in-declared-environment and are `robust`; 14 of the 26
+  Step 0 tools are robust and 12 pending.
+- Login-node run: both modules, 24 tests OK, 68 s.
+
+## HEPSTATS-T2-F1-SCIFIX (2026-12-12, login node E6): sci-fix entry and review rework of hep-statistics T2-F1
+
+Ledger entry PDF-REWEIGHTING-NEFF-OVERFLOW (S2, C2, D2; `docs/evidence/sci-fixes.json`): `pdf_reweighting.py` computed
+N_eff with log(N / w), so a weight below N / 1.8e308 overflowed N / w and N_eff to inf and the effective-replicas
+warning passed (status ok for a set dominated by one replica). Fix 00ed5539c (log(N) - log(w)). Oracle (independent
+implementation, basis third-party): N_eff = exp(H), H = scipy.stats.entropy(w / N), within a relative 1e-12, on 603
+weight vectors (300 Dirichlet vectors and 300 Giele-Keller-like vectors with a chi2 spread of 1400 to 1600 at N = 10,
+100 and 1000, seed 202650051, plus three hand cases). Parent records: the evidence test file of the rework copied into
+full checkouts (temporary index and checkout-index) of the parent f8426bb7b and of the fix 00ed5539c, no adaptation.
+At the parent the oracle fails by assertion in 179 of the 603 cases (N_eff inf: 177 of the Giele-Keller-like vectors,
+10 at N = 10, 79 at N = 100, 88 at N = 1000, and the two subnormal hand cases) and the negative benchmark fails by
+assertion (N_eff inf, not below 10); both pass at the fix and at the rework. Python 3.13.18, NumPy 2.4.6, SciPy
+1.17.1. Advisory SFA-2026-080 (affected from 0.36.0); not signed off (no `review`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_four_part_t2f1.py::PdfNeffEntropyOracle::test_neff_equals_the_exponential_of_scipy_entropy` (PDF-REWEIGHTING-NEFF-OVERFLOW) | independent implementation (scipy.stats.entropy) | fail (assertion: N_eff inf in 179 of 603 cases) | pass at 00ed5539c | no | E6 |
+| `tests/core/test_four_part_t2f1.py::PdfReweightingCoverage::test_low_effective_sample_is_warned_and_reaches_the_gate` (PDF-REWEIGHTING-NEFF-OVERFLOW) | behavioral (negative benchmark) | fail (assertion: inf not less than 10.0) | pass at 00ed5539c | no | E6 |
+
+- `result_artifact.py`: the "combined" alias is global, so a `combine_asymmetric.py` output (status "combined") is
+  also written as an ok result (refused with ValueError at FORK); it carries no assumption ledger and the publication
+  gate reports gate.ledger_missing. Test `tests/core/test_four_part_t2f1.py::CombineAsymmetricStatus` (Barlow
+  linear-variance combination of two measurements): pass. Every other CLI status gives the same artifact or refusal
+  as at FORK (step-8 r1 probe).
+- Login-node run of the two new tests at the rework: OK (2 tests, 1.5 s).
+
+## HEPSTATS-T2-F1-CAMPAIGNS (2026-12-12, Slurm E6): FORK/HEAD comparison of task hep-statistics T2-F1
+
+- Static checks (run_all_checks --part static): FORK aa2455991 (static-fork2, job 8364640_0, hpa-wn14) and HEAD
+  aac1f4893 (static-head2, job 8364638_0, hpa-wn19): identical statuses, 29 pass, 2 skip, 1 fail on both sides
+  (packaging_scan: the README size statement drifts, an integration-wide condition).
+- tests.adapters.test_batch_privacy, single chunk each: FORK (job 8364647_0, hpa-wn15) and HEAD (8364625_0, hpa-wn18)
+  have the same single failure (test_planted_account_fails_the_packaging_check, the same README size drift).
+- Targeted modules (729 modules at FORK, 731 at HEAD: the two new T2-F1 modules; 32 chunks of 23 each, 1 CPU,
+  attempt 1 everywhere; pilots c0000 jobs 8364617_0 and 8364648_0, full runs jobs 8365083 and 8365106 on hpa-wn11,
+  14, 15 and 18; 3.01 and 2.87 core-hours): FORK 724 OK and 5 failed, HEAD 727 OK and 4 failed, no timeout. Failed on
+  both sides with the same assertion: test_python_api (the Step 0 table names look_elsewhere_2d.py euler),
+  test_check_packaging_size (README 62.3 MB against a 70.5 MB zip), test_run_all_checks (modules without a timing:
+  101 at FORK, 103 at HEAD, the two new modules, whose timings the orchestrator adds) and the event-display test_page
+  (no tests ran). test_executor_b2 failed at FORK only (BoundedChildren, a known flake) and passed at HEAD. The new
+  modules pass at HEAD: tests.core.test_four_part_t2f1 17 tests (15.8 s) and tests.core.test_four_part_t2f1_toys 9
+  tests (16.4 s). No other difference.
+- Scan: no NUL bytes, no unreadable JSON, no truncated or empty module log, no "Failed to find font". No node of these
+  chunks was drained within 2 h after its chunk ended (sacctmgr events, checked 2026-12-12 12:56Z; last chunk end
+  10:13Z), so no chunk is suspect.
+- Correction to HEPSTATS-T2-F1 and HEPSTATS-T2-F1-SCIFIX (step-8 review r2 C1): in the released versions of the
+  affected range (from 0.36.0) pdf_reweighting.py has no default N_eff check, so the overflow made N_eff read
+  Infinity and silenced the user's --min-neff warning; the default N_eff < 10 warning and its effective-replicas
+  ledger items are new in hep-statistics T2 and unreleased. The advisory SFA-2026-080 and the ledger entry say so.

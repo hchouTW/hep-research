@@ -18,6 +18,9 @@ hashed into likelihood.model_sha256 with likelihood.backend naming the CLI. Cove
 (--coverage-check, default not-checked): this script never claims coverage it did not see, and refuses a coverage
 value or toy count under not-checked. A CLI output without a status is refused (exit 2) unless --assume-status names
 it; the assumption is recorded in results.cli_status_assumed. A JSON input that is not an object is refused.
+A combine_measurements.py or combine_asymmetric.py output reports its own vocabulary: "combined" is read as ok
+(hep-statistics T2-F1; combine_asymmetric.py writes no assumption_ledger, so the gate holds its result unresolved,
+gate.ledger_missing), "refused" gives no artifact, like rejected.
 
 Paradigm (F-02): --paradigm frequentist (default) needs --construction and --test-statistic and writes the coverage
 block. --paradigm bayesian reads the output of bayes_diagnostics.py diagnose as --cli-output (converged -> ok,
@@ -81,6 +84,7 @@ from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 
 FIT_STATUS = {"ok": "converged", "incomplete": "converged-with-warnings", "failed": "failed"}
+CLI_STATUS_ALIASES = {"combined": "ok"}  # success status of combine_measurements.py and combine_asymmetric.py (T2-F1)
 PARADIGMS = ("frequentist", "bayesian", "likelihood-only")
 DIAGNOSE_STATUS = {"converged": "ok", "not-converged": "failed", "incomplete": "incomplete"}  # bayes_diagnostics.py
 LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "optimization-biased",
@@ -97,7 +101,7 @@ def effective_status(cli, a: argparse.Namespace) -> str:
     if "status" in cli:
         if getattr(a, "paradigm", "frequentist") == "bayesian":
             return DIAGNOSE_STATUS.get(cli["status"], cli["status"])
-        return cli["status"]
+        return CLI_STATUS_ALIASES.get(cli["status"], cli["status"])
     if getattr(a, "assume_status", None):
         return a.assume_status
     raise ValueError("the CLI output has no 'status': a missing status is not a converged fit; rerun a core/stats CLI "

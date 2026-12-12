@@ -87,7 +87,8 @@ def neff(w) -> float:
     w = np.asarray(w, dtype=float)
     n = len(w)
     nz = w[w > 0]
-    return float(math.exp(float(np.sum(nz * np.log(n / nz))) / n))
+    # log(n) - log(w), not log(n / w): a subnormal weight overflowed n / w to inf and N_eff with it (T2-F1)
+    return float(math.exp(float(np.sum(nz * (math.log(n) - np.log(nz)))) / n))
 
 
 def unweight(w, n_out: int) -> list[int]:

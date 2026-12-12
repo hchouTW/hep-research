@@ -140,6 +140,10 @@ Software checks establish contract consistency only, not physical validity.
   simulation replicas are counted in `replicas-defined`. An override of the significance level outside (0, 1) is
   rejected (exit 2).
 
+- hep-statistics T2-F1 (correction to its N_eff entry, review r2 C1): in released versions pdf_reweighting.py has no
+  default N_eff check, so the overflow showed N_eff = Infinity and silenced only the user's `--min-neff` warning; the
+  default N_eff < 10 warning and its `effective-replicas` ledger items are new in hep-statistics T2 (unreleased).
+  Advisory SFA-2026-080 and the ledger entry PDF-REWEIGHTING-NEFF-OVERFLOW are worded accordingly.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION
@@ -318,6 +322,28 @@ Software checks establish contract consistency only, not physical validity.
   row, six applicability rows) and map; a link from hep-theory's `recasting-toolchain.md`. Tests:
   `tests/skills/hep_statistics/test_cutflow_compare.py`. Study preregistration
   `docs/dev/hep-statistics-plan/studies/SEL-6/coverage.prereg.json` (development record).
+- hep-statistics T2-F1 (four-part tests of six Step 0 default tools; user decisions D1-D4 of 2026-12-10): new test
+  modules `tests/core/test_four_part_t2f1.py` and `tests/core/test_four_part_t2f1_toys.py` (thresholds registered before
+  the first run) give `poisson_diagnostics.py cls-limit` (exact coverage, also with `--sigma-b`: minimum 0.963 on the
+  registered grid), `combine_measurements.py`, `pdf_reweighting.py` (Giele-Keller form), `statistical_toys.py
+  ratio-cov` and `unfold-scan` (independent recursion oracle, Adye spread) and `project_uncertainty.py` (bias of the
+  projection) Capabilities rows graded tested-in-declared-environment; the capability matrix lists 14 of the 26 Step 0
+  tools as robust. Fixes: `pdf_reweighting.py` reported N_eff = inf instead of about 1 when a weight was subnormal
+  (for example one replica holding all but 4e-6 of the weight), so the effective-replicas warning did not fire; and
+  `result_artifact.py` now accepts the status "combined" of `combine_measurements.py` as ok (it refused it with exit 2;
+  "refused" still writes nothing). VALIDATION HEPSTATS-T2-F1.
+- hep-statistics T2-F1 (review rework): the `pdf_reweighting.py` N_eff fix is registered as sci-fix
+  PDF-REWEIGHTING-NEFF-OVERFLOW (S2, C2, D2) with advisory `docs/evidence/advisories/SFA-2026-080.json` (affected from
+  0.36.0): a weight below N / 1.8e308 made N_eff inf, so the effective-replicas warning did not fire and the
+  reweighting reported ok. Oracle test `PdfNeffEntropyOracle` in `tests/core/test_four_part_t2f1.py` (N_eff = exp of
+  scipy.stats.entropy of the normalized weights, 603 weight vectors, seed 202650051; before the fix 179 of them gave
+  inf). The "combined" status that `result_artifact.py` now reads as ok is also the success status of
+  `combine_asymmetric.py`, whose outputs are therefore written as ok results too (they were refused); such an artifact
+  has no assumption ledger, so the publication gate holds it unresolved (gate.ledger_missing); test
+  `CombineAsymmetricStatus`. One registered assertion of the combination coverage test was corrected after the first
+  run without changing a threshold, toy count or seed: the binomial-error clause is now checked at the nominal
+  C = 0.6827, as the registered derivation of N = 2167 states, not at the measured coverage. VALIDATION
+  HEPSTATS-T2-F1-SCIFIX.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,
