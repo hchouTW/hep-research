@@ -4534,6 +4534,226 @@
     "validated_by": [
      "tests/skills/hep_statistics/test_cutflow_stats.py"
     ]
+   },
+   "variation": {
+    "method": "barlow-subset-variation",
+    "conditions": [
+     {
+      "id": "estimator-efficient",
+      "check": {
+       "computed": "estimator_efficient",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "reason": "Barlow's subset formula holds only for efficient estimators (maximum likelihood, least squares, counting: the full-sample result is the inverse-variance combination of the subset and its complement; with weights the estimator must still be efficient); otherwise the covariance of the two results is not the full-sample variance. With cutflow input, weighted samples are not taken as efficient"
+     },
+     {
+      "id": "complement-independent",
+      "check": {
+       "computed": "complement_independent",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "reason": "the formula needs the events removed by the tighter cut to be statistically independent of the subset (no shared fit or data-driven step coupling them); with cutflow input the Poisson counting model makes them independent"
+     },
+     {
+      "id": "subset-error-larger",
+      "check": {
+       "computed": "min_subset_variance_excess",
+       "op": ">"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "for every nested pair the test uses (and for the simulation part when the correction changes with the cut) sigma_sub must exceed sigma_full: otherwise the estimator is not efficient or the errors were estimated from fluctuating data, and sigma_sub^2 - sigma_full^2 is no variance; never hidden with an absolute value (the evidence is the smallest relative excess (sigma_sub^2 - sigma_full^2) / sigma_full^2)"
+     },
+     {
+      "id": "overlap-correlation-given",
+      "check": {
+       "computed": "overlap_correlations_known",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "reason": "when neither selection is a subset of the other the error of the difference needs their correlation, from the Poisson bootstrap of UNC-2 (core/stats/poisson_bootstrap.py) or, for cutflow input, the cross-step products C_ab of the event table; sqrt(sigma_1^2 + sigma_2^2) is never used for overlapping selections"
+     },
+     {
+      "id": "large-sample",
+      "check": {
+       "computed": "min_events_subset_or_complement",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal approximation of a shift needs many events both in the subset and in the complement removed by the tighter cut (Barlow's large-sample condition); with few removed events the difference is a small-count fluctuation and its p-value is approximate; not checked when the event counts are not given"
+     },
+     {
+      "id": "simulation-correction-treated",
+      "check": {
+       "computed": "simulation_part_treated",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a simulation-derived correction declared fixed is treated as common to all selections, so its statistical error cancels in the differences; if it is rederived at each cut value its statistical part needs the same subset treatment: declare mc_correction changes-with-cut and give mc_sigma"
+     },
+     {
+      "id": "trend-available",
+      "check": {
+       "computed": "trend_test_available",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "several variations without a trend test (cut values or pairwise correlations missing): Bonferroni over the difference tests is used, which is conservative because the results at different cut values are highly correlated; give the cut values of a nested scan, or bootstrap replicas"
+     },
+     {
+      "id": "shift-consistent-with-statistics",
+      "check": {
+       "computed": "decisive_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the decisive test (the trend test of a scan, the difference test of one variation, Bonferroni over several without a trend) is significant at this level: the shift is not a statistical fluctuation and is an effect to explain before it is quoted; the variations are listed as systematic in the decision block"
+     },
+     {
+      "id": "systematic-listing",
+      "check": {
+       "computed": "listing_recorded",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a change is listed as a systematic uncertainty only when the decisive test is significant or a physics reason is given (Barlow, hep-ex/0207026: a shift within its uncorrelated statistics is not added, which would double-count the statistical error); the evidence names every listed variation with its reason and every variation not listed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null: the slope and the shifts are defined at every cut value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a model: asymptotic normal tests, or nonparametric Poisson-bootstrap replicas of the observed events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of a shift; no interval whose sidedness is chosen"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_variation.py"
+    ]
+   },
+   "variation-bootstrap": {
+    "method": "poisson-bootstrap-variation",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_replicas",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a standard error of a difference from fewer replicas has visible Monte Carlo noise, and so has the trend covariance"
+     },
+     {
+      "id": "replicas-defined",
+      "check": {
+       "computed": "undefined_replica_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicas in which a result is undefined (a failed fit, an empty selection) are left out of every result, which conditions the covariance on the result being defined"
+     },
+     {
+      "id": "large-sample",
+      "check": {
+       "computed": "min_events_subset_or_complement",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal approximation of a shift needs many events both in the subset and in the complement removed by the tighter cut (Barlow's large-sample condition); with few removed events the difference is a small-count fluctuation and its p-value is approximate; not checked when the event counts are not given"
+     },
+     {
+      "id": "trend-available",
+      "check": {
+       "computed": "trend_test_available",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "several variations without a trend test (cut values or pairwise correlations missing): Bonferroni over the difference tests is used, which is conservative because the results at different cut values are highly correlated; give the cut values of a nested scan, or bootstrap replicas"
+     },
+     {
+      "id": "shift-consistent-with-statistics",
+      "check": {
+       "computed": "decisive_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the decisive test (the trend test of a scan, the difference test of one variation, Bonferroni over several without a trend) is significant at this level: the shift is not a statistical fluctuation and is an effect to explain before it is quoted; the variations are listed as systematic in the decision block"
+     },
+     {
+      "id": "systematic-listing",
+      "check": {
+       "computed": "listing_recorded",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a change is listed as a systematic uncertainty only when the decisive test is significant or a physics reason is given (Barlow, hep-ex/0207026: a shift within its uncorrelated statistics is not added, which would double-count the statistical error); the evidence names every listed variation with its reason and every variation not listed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null: the slope and the shifts are defined at every cut value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a model: asymptotic normal tests, or nonparametric Poisson-bootstrap replicas of the observed events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of a shift; no interval whose sidedness is chosen"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_variation.py"
+    ]
    }
   },
   "skills/hep-statistics/scripts/efficiency.py": {

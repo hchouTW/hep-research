@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics SEL-5: new subcommands `variation` and `variation-bootstrap` of
+  `skills/hep-statistics/scripts/cutflow_stats.py` (systematic uncertainties from cut variations). `variation` tests
+  whether a result's shift under a cut variation is statistical: Barlow's subset test (sigma_diff^2 = sigma_sub^2 -
+  sigma_full^2 for nested selections, for the data and for a simulation-derived correction that changes with the cut,
+  never with an absolute value), the ordinary difference error for disjoint selections, the UNC-2 Poisson-bootstrap
+  correlation for overlaps, and one generalized-least-squares trend test over a scan of three or more cut values. A
+  shift is listed as systematic only when the decisive test is significant (level 0.05 `[Proposal]`, an overridable
+  threshold of the condition `shift-consistent-with-statistics`) or a physics reason is given; the reasons are in the
+  ledger (`systematic-listing`). When a precondition fails (inefficient estimator, dependent complement,
+  sigma_sub <= sigma_full, unknown overlap correlation) the run routes to `variation-bootstrap`, which uses paired
+  Poisson-bootstrap replicas from the input or from the `cutflow/1` event tables, and is `incomplete` (exit 3)
+  without them. Input: a results document (`--variations`) or a `cutflow/1` document with a data and an mc sample
+  (efficiency-corrected yields). Tool contract `contracts/tool_contracts/cutflow_stats.json`: two new operations with
+  applicability declarations (the three existing operations and their outputs are unchanged);
+  `core/stats/applicability_table.json` regenerated. New files: `tests/skills/hep_statistics/test_cutflow_variation.py`,
+  `docs/dev/hep-statistics-plan/studies/SEL-5/variation_null.prereg.json` and `variation_null.py` (development
+  records). References: `cutflow-statistics.md` (section Cut variations), `core-stats-commands.md` (section 37);
+  hep-measurement `systematics.md` links the new section.
+
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

@@ -49,6 +49,11 @@ evaluated effect; adding it penalizes diligence), and for raw nested yields, whe
 the nominal one, Var(difference) = N_removed ([Barlow, hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026),
 Sec. 4).
 
+The statistical test is hep-statistics' `cutflow_stats.py variation`
+([cut variations](../../hep-statistics/references/cutflow-statistics.md#cut-variations)): Barlow's subset form
+sigma_sub^2 - sigma_full^2 with its preconditions (efficient estimator, independent complement, sigma_sub above
+sigma_full, else a Poisson bootstrap), the same treatment of the simulation part, and one trend test over a scan.
+
 ## Systematics budget
 
 Build the budget source by source, each with how it was evaluated, its size per bin and its correlation evidence.

@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 129422,
+   "bytes": 129829,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 457418,
+   "bytes": 464567,
    "uncited": 0
   },
   "hep-theory": {
@@ -4063,8 +4063,8 @@
   {
    "path": "skills/hep-measurement/references/systematics.md",
    "owner": "hep-measurement",
-   "bytes": 11312,
-   "lines": 126,
+   "bytes": 11719,
+   "lines": 131,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -4102,8 +4102,10 @@
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
     "skills/hep-ml/references/robustness-and-distribution-shift.md",
+    "skills/hep-statistics/references/cutflow-statistics.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/resampling.md",
+    "skills/hep-statistics/scripts/cutflow_stats.py",
     "skills/hep-statistics/scripts/project_uncertainty.py",
     "skills/hep-theory/references/event-generation.md",
     "tests/contracts/test_systematics_scaling_m5.py",
@@ -5065,6 +5067,7 @@
    "lines": 33,
    "linked_from_skill_md": false,
    "cited_by": [
+    "contracts/tool_contracts/cutflow_stats.json",
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
     "skills/hep-authoring/assets/diagrams/bayesian-model.md",
     "skills/hep-authoring/references/academic-diagrams-guide.md",
@@ -5074,6 +5077,7 @@
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-measurement/references/systematics.md",
     "skills/hep-measurement/scripts/cosmic_ray_flux.py",
     "skills/hep-measurement/scripts/particle_ratio_with_uncertainty.py",
     "skills/hep-review/README.md",
@@ -5324,8 +5328,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 160901,
-   "lines": 1677,
+   "bytes": 162544,
+   "lines": 1697,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5401,17 +5405,21 @@
   {
    "path": "skills/hep-statistics/references/cutflow-statistics.md",
    "owner": "hep-statistics",
-   "bytes": 12135,
-   "lines": 152,
+   "bytes": 17641,
+   "lines": 214,
    "linked_from_skill_md": false,
    "cited_by": [
+    "contracts/tool_contracts/cutflow_stats.json",
+    "skills/hep-measurement/references/systematics.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/scripts/cutflow_stats.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-measurement"
+   ],
    "last_commit": "073f482c5 2026-12-11"
   },
   {

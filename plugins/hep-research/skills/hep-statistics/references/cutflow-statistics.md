@@ -18,6 +18,7 @@ separate scripts with their own pages.
 6. [Yields, bins and missing entries](#yields-bins-and-missing-entries)
 7. [Applicability conditions](#applicability-conditions)
 8. [Validation](#validation)
+9. [Cut variations](#cut-variations)
 
 ## Two efficiencies per step
 
@@ -149,3 +150,64 @@ the formula above, the -0.6 correlation by toys, the telescoping identity, exact
 the SEL-1 criterion (mean coverage >= cl - 0.02 `[Proposal]`, Clopper-Pearson pointwise), the counterexample above,
 and each condition firing. The toy study of the covariance (unit, small-count and weighted cutflows, with a negative
 control treating n_k and n_0 as independent) is pre-registered in the development records (source repository only).
+
+## Cut variations
+
+`cutflow_stats.py variation` (hep-statistics SEL-5) judges whether a result's shift under a cut variation is
+statistical. Varying a cut changes the result partly by statistical fluctuation of the events that move, so only a
+shift beyond that is evidence of a systematic effect. Which sources enter the systematics budget, and how a variation
+range is chosen, is hep-measurement's
+([Is a variation's shift significant?](../../hep-measurement/references/systematics.md#is-a-variations-shift-significant)).
+
+- Nested selections (the tighter cut selects a subset, "sub"): Barlow's subset test
+  ([hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026)), sigma_diff^2 = sigma_sub^2 - sigma_full^2, for the
+  data part and, when the simulation-derived correction is rederived at each cut, for its statistical part too. It
+  holds for efficient estimators (maximum likelihood, least squares, counting: the full-sample result is the
+  inverse-variance combination of the subset and its complement), large samples and an independent complement.
+- sigma_sub < sigma_full means the estimator is not efficient or the errors were estimated from fluctuating data: the
+  precondition `subset-error-larger` fails and the run switches to `variation-bootstrap` (`action: method-switched`).
+  It is never hidden with an absolute value.
+- Disjoint selections: sigma_1^2 + sigma_2^2. Partial overlaps (neither a subset of the other): sigma_1^2 + sigma_2^2 -
+  2 rho sigma_1 sigma_2, with rho from the Poisson bootstrap ([`poisson_bootstrap.py`](core-stats-commands.md#poisson_bootstrappy-correlation-of-overlapping-data))
+  or, for `cutflow/1` input, from the cross-step products C_ab of the event table.
+- Never write the error of a subset difference as sqrt(sigma_1^2 + sigma_2^2): it understates the significance (at a
+  half-sample subset a 5% test rejects about 0.07% of the time). Never add a shift within its statistics to the
+  systematics either: that double-counts the statistical error.
+- A scan over three or more cut values gets one trend test: the slope of the result against the cut value by
+  generalized least squares, with the covariance from the subset structure (nested: Cov = the variance of the looser
+  selection). Point-by-point Bonferroni corrections are too conservative for these highly correlated results; they are
+  used, with a warning, only when several variations have no known pairwise covariance.
+- A shift is listed as systematic only when the decisive test (the trend for a scan, the difference test for one
+  variation) is significant at the level of `shift-consistent-with-statistics` (0.05 `[Proposal]`, overridable) or a
+  physics reason is given (`physics_reason`). The `decision` block and the `systematic-listing` ledger item name every
+  listed variation with its reason.
+
+Input, either a results document (`--variations FILE`):
+
+```json
+{"quantity": "cross section", "estimator": {"kind": "maximum-likelihood", "efficient": true},
+ "mc_correction": "changes-with-cut", "complement_independent": true, "nested": true, "tighter": "higher",
+ "nominal": {"name": "nominal", "cut": 0.5, "value": 10.2, "sigma": 0.31, "mc_sigma": 0.12, "events": 1040},
+ "variations": [{"name": "tight", "cut": 0.6, "value": 10.6, "sigma": 0.36, "mc_sigma": 0.14, "events": 770}]}
+```
+
+`mc_correction` is `none`, `fixed` (common to all selections: its error cancels; warned) or `changes-with-cut` (then
+every result needs `mc_sigma`). Without `nested`, each variation names its `relation` to the nominal (`subset`,
+`superset`, `disjoint`, `overlap` with `correlation` and, for the simulation part, `mc_correlation`). An optional
+`bootstrap` block holds replicas paired by replica index (`scheme` as in `poisson_bootstrap.py`, `replicas` and, for
+`changes-with-cut`, `mc_replicas`: {name: [values]}). Or a `cutflow/1` document (`--cutflow FILE --sample DATA
+--mc-sample MC --nominal STEP --varied STEP,... [--cut-value STEP=VALUE]`): the results are the efficiency-corrected
+yields x_k = W_k / E_k with E_k the cumulative simulation efficiency; the tree gives the relations; weighted samples
+are not taken as efficient and go to `variation-bootstrap`, which needs the event tables of both samples.
+
+| Operation | Method | Conditions |
+|---|---|---|
+| `variation` | `barlow-subset-variation` | `estimator-efficient`, `complement-independent`, `subset-error-larger`, `overlap-correlation-given` (route to `variation-bootstrap`), `large-sample` (>= 10 events in subset and complement, `[Proposal]`), `simulation-correction-treated`, `trend-available`, `shift-consistent-with-statistics` (0.05), `systematic-listing` (warn) |
+| `variation-bootstrap` | `poisson-bootstrap-variation` | `bootstrap-replicates` (>= 1000), `replicas-defined`, `large-sample`, `trend-available`, `shift-consistent-with-statistics`, `systematic-listing`, all warn |
+
+Validation: `tests/skills/hep_statistics/test_cutflow_variation.py` (the subset formula against the exact variance of
+a Gaussian mean, disjoint and overlap differences, the simulation part, the trend against a direct generalized least
+squares, efficiency-corrected yields from a cutflow, the bootstrap against the subset formula, every precondition
+routing, rejected inputs, scale, translation and order invariance, the ledger reaching the publication gate); the
+uniformity of the p-values and the detection of injected biases are a pre-registered toy study in the development
+records (source repository only).

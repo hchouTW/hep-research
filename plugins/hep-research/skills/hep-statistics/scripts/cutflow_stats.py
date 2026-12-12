@@ -39,6 +39,23 @@ efficiency-toys       efficiency, with the covariance of the conditional efficie
                       from the event table (otherwise the run is incomplete: toy-cells-unavailable).
 efficiency-bootstrap  efficiency from an event-level Poisson(1) bootstrap of the event table (percentile intervals,
                       bootstrap covariances); weighted or signed samples; without an event table the run is incomplete.
+variation             (SEL-5) whether a cut variation's shift of a result is statistical: Barlow's subset test
+                      (hep-ex/0207026). For nested selections (the tighter cut selects a subset) the statistical error
+                      of the difference is sigma_diff^2 = sigma_sub^2 - sigma_full^2, per part (data; and the
+                      simulation-derived correction when it changes with the cut), never with an absolute value;
+                      disjoint selections use sigma_1^2 + sigma_2^2; partial overlaps the correlation from the Poisson
+                      bootstrap (UNC-2). A scan over three or more cut values adds one trend (slope) test by
+                      generalized least squares with the covariance from the subset structure (Cov = variance of the
+                      looser selection), instead of per-point corrections; several variations without a trend use
+                      Bonferroni (warned: conservative). A shift is listed as systematic only when the decisive test is
+                      significant (level 0.05 [Proposal]) or a physics reason is given; the reasons are in the ledger.
+                      Preconditions: an efficient estimator, an independent complement, sigma_sub > sigma_full for
+                      every nested pair and a known overlap correlation; when one fails the run routes to
+                      variation-bootstrap. Input: a results document (--variations) or a cutflow/1 document (--cutflow
+                      with --sample, --mc-sample, --nominal, --varied, --cut-value: efficiency-corrected yields
+                      W_k / E_k, relations from the tree).
+variation-bootstrap   variation from Poisson-bootstrap replicas paired by replica index: given in the results document
+                      (UNC-2 weights) or computed from the cutflow event tables; without them the run is incomplete.
 
 Every operation checks its declared applicability conditions (contracts/tool_contracts/cutflow_stats.json, through
 core/stats/applicability_table.json) and prints them as "assumption_ledger"; --applicability FILE gives overrides.
@@ -48,9 +65,12 @@ Usage: cutflow_stats.py efficiency --cutflow FILE [--sample NAME --cl 0.6827 --m
        cutflow_stats.py efficiency-toys --cutflow FILE [--sample NAME --cl --method --no-boundary-modification
                                         --n-toys 20000 --seed 1]
        cutflow_stats.py efficiency-bootstrap --cutflow FILE [--sample NAME --cl --n-boot 2000 --seed 1]
+       cutflow_stats.py variation|variation-bootstrap --variations FILE
+       cutflow_stats.py variation|variation-bootstrap --cutflow FILE --sample DATA --mc-sample MC --nominal STEP
+                                  --varied STEP,... [--cut-value STEP=VALUE ... --n-boot 2000 --seed 1]
 Exit codes: 0 ok; 1 refused or failed; 2 bad input (also a rejected cutflow/1 document or a published sample);
-3 incomplete (missing counts, covariance inputs or event table, or the applicability declaration missing). Output
-JSON labelled [General method].
+3 incomplete (missing counts, covariance inputs, event table or bootstrap replicas, or the applicability declaration
+missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -713,7 +733,7 @@ def _status_from(out: dict, report: dict, tables: list) -> tuple:
 
 
 def _check(a):
-    if not (0 < a.cl < 1):
+    if getattr(a, "cl", None) is not None and not (0 < a.cl < 1):
         raise CutflowStatsError(f"--cl must lie in (0, 1), got {a.cl}")
     if getattr(a, "n_toys", None) is not None and not 100 <= a.n_toys <= MAX_TOYS:
         raise CutflowStatsError(f"--n-toys must lie in [100, {MAX_TOYS}] (larger studies: partition them)")
@@ -870,6 +890,675 @@ def run_bootstrap(a, opts, loaded=None):
     return _finish(ctx, out, status, reasons)
 
 
+# ------------------------------------------------------------------------------------------------ cut variations (SEL-5)
+RELATIONS = ("subset", "superset", "disjoint", "overlap")
+ESTIMATOR_KINDS = ("maximum-likelihood", "least-squares", "counting", "other")
+EFFICIENT_KINDS = ("maximum-likelihood", "least-squares", "counting")
+MC_CORRECTIONS = ("none", "fixed", "changes-with-cut")
+TIGHTER = ("higher", "lower")
+VARIATION_KEYS = {"quantity", "estimator", "complement_independent", "mc_correction", "nested", "tighter", "nominal",
+                  "variations", "bootstrap", "description"}
+POINT_KEYS = {"name", "cut", "value", "sigma", "mc_sigma", "events", "relation", "correlation", "mc_correlation",
+              "physics_reason"}
+BOOTSTRAP_KEYS = {"scheme", "first_replica", "replicas", "mc_replicas", "chain"}
+MAX_POINTS = 200          # nominal plus variations in one run (input size; not overridable)
+
+
+def _number(x, what: str, positive: bool = False, allow_none: bool = False):
+    if x is None and allow_none:
+        return None
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+        raise CutflowStatsError(f"{what} must be a finite number")
+    if positive and not x > 0:
+        raise CutflowStatsError(f"{what} must be positive")
+    return float(x)
+
+
+class VariationSet:
+    """The nominal result (index 0) and its variations, the pairwise relations of their event samples and what the
+    tests need: for each part (data; simulation when the correction changes with the cut) the standard errors and the
+    relation of every pair (nested with the looser one named, disjoint, overlap with its correlation, or unknown)."""
+
+    def __init__(self, points: list, mc_correction: str, efficient: bool, complement_independent: bool,
+                 quantity: str, source: str):
+        self.points, self.mc_correction, self.source = points, mc_correction, source
+        self.efficient, self.complement_independent, self.quantity = efficient, complement_independent, quantity
+        self.pairs = {}   # (i, j) i < j -> {"kind": nested|disjoint|overlap|unknown, "looser", "rho", "mc_rho", ...}
+
+    @property
+    def mc_part(self) -> bool:
+        return self.mc_correction == "changes-with-cut"
+
+    def names(self) -> list:
+        return [p["name"] for p in self.points]
+
+    def pair(self, i: int, j: int) -> dict:
+        return self.pairs[(min(i, j), max(i, j))]
+
+    # -- covariance from the subset structure (Barlow): nested Cov = variance of the looser (larger) sample
+    def part_cov(self, i: int, j: int, mc: bool):
+        key, rho_key = ("mc_sigma", "mc_rho") if mc else ("sigma", "rho")
+        si, sj = self.points[i][key], self.points[j][key]
+        if i == j:
+            return si * si
+        p = self.pair(i, j)
+        if p["kind"] == "nested":
+            s = self.points[p["looser"]][key]
+            return s * s
+        if p["kind"] == "disjoint":
+            return 0.0
+        if p["kind"] == "overlap" and p.get(rho_key) is not None:
+            return p[rho_key] * si * sj
+        return None
+
+    def covariance(self):
+        """The covariance matrix of all results (data part plus simulation part), or (None, reason)."""
+        n = len(self.points)
+        mat = [[0.0] * n for _ in range(n)]
+        for i in range(n):
+            for j in range(i, n):
+                v = self.part_cov(i, j, False)
+                if v is None:
+                    return None, f"the correlation of {self.points[i]['name']!r} and {self.points[j]['name']!r} is unknown"
+                if self.mc_part:
+                    w = self.part_cov(i, j, True)
+                    if w is None:
+                        return None, (f"the simulation correlation of {self.points[i]['name']!r} and "
+                                      f"{self.points[j]['name']!r} is unknown")
+                    v += w
+                mat[i][j] = mat[j][i] = v
+        return mat, None
+
+    def nested_excess(self, pairs) -> list:
+        """(i, j, part, relative excess (sigma_T^2 - sigma_L^2) / sigma_L^2) for every nested pair in pairs."""
+        out = []
+        for i, j in pairs:
+            p = self.pair(i, j)
+            if p["kind"] != "nested":
+                continue
+            lo = p["looser"]
+            hi = j if lo == i else i
+            for part, key in (("data", "sigma"), ("simulation", "mc_sigma")):
+                if part == "simulation" and not self.mc_part:
+                    continue
+                sl, st = self.points[lo][key], self.points[hi][key]
+                out.append((lo, hi, part, (st * st - sl * sl) / (sl * sl)))
+        return out
+
+    def min_complement_events(self, pairs):
+        """The smallest event count among the subsets and the complements the tests use (None when not given)."""
+        vals = []
+        for i, j in pairs:
+            ni, nj = self.points[i].get("events"), self.points[j].get("events")
+            if ni is None or nj is None:
+                return None
+            p = self.pair(i, j)
+            vals += [min(ni, nj), abs(ni - nj)] if p["kind"] == "nested" else [ni, nj]
+        return min(vals) if vals else None
+
+
+def _relation_pairs(points: list, nested: bool, tighter: str | None) -> dict:
+    """Pair relations of a results document: from the cut values for a declared nested scan, otherwise each
+    variation's declared relation to the nominal (variation pairs unknown)."""
+    pairs = {}
+    n = len(points)
+    if nested:
+        sign = 1.0 if tighter == "higher" else -1.0
+        for i in range(n):
+            for j in range(i + 1, n):
+                ci, cj = points[i]["cut"], points[j]["cut"]
+                looser = i if sign * ci < sign * cj else j
+                pairs[(i, j)] = {"kind": "nested", "looser": looser}
+        for j in range(1, n):
+            declared = points[j].get("relation")
+            implied = "subset" if pairs[(0, j)]["looser"] == 0 else "superset"
+            if declared is not None and declared != implied:
+                raise CutflowStatsError(f"variation {points[j]['name']!r} declares relation {declared!r}, but the cut "
+                                        f"values of a nested scan (tighter {tighter}) make it a {implied} of the nominal")
+            points[j]["relation"] = implied
+        return pairs
+    for j in range(1, n):
+        rel = points[j].get("relation")
+        if rel not in RELATIONS:
+            raise CutflowStatsError(f"variation {points[j]['name']!r} needs relation (one of {', '.join(RELATIONS)}) "
+                                    "unless the document declares a nested scan")
+        if rel in ("subset", "superset"):
+            pairs[(0, j)] = {"kind": "nested", "looser": 0 if rel == "subset" else j}
+        elif rel == "disjoint":
+            pairs[(0, j)] = {"kind": "disjoint"}
+        else:
+            pairs[(0, j)] = {"kind": "overlap", "rho": points[j].get("correlation"),
+                             "mc_rho": points[j].get("mc_correlation")}
+        for i in range(1, j):
+            pairs[(i, j)] = {"kind": "unknown"}
+    return pairs
+
+
+def _point(raw, where: str, mc_part: bool, nominal: bool) -> dict:
+    if not isinstance(raw, dict):
+        raise CutflowStatsError(f"{where} must be an object")
+    extra = set(raw) - POINT_KEYS
+    if extra:
+        raise CutflowStatsError(f"{where}: unknown fields {sorted(extra)}")
+    name = raw.get("name", "nominal" if nominal else None)
+    if not isinstance(name, str) or not name:
+        raise CutflowStatsError(f"{where} needs a name")
+    p = {"name": name, "cut": _number(raw.get("cut"), f"{where} cut", allow_none=True),
+         "value": _number(raw.get("value"), f"{where} value"),
+         "sigma": _number(raw.get("sigma"), f"{where} sigma (statistical error from data)", positive=True)}
+    if mc_part:
+        p["mc_sigma"] = _number(raw.get("mc_sigma"), f"{where} mc_sigma (statistical error of the simulation-derived "
+                                "correction; mc_correction is changes-with-cut)", positive=True)
+    ev = raw.get("events")
+    if ev is not None:
+        _number(ev, f"{where} events")
+        if ev < 0:
+            raise CutflowStatsError(f"{where} events must be non-negative")
+        p["events"] = float(ev)
+    for k in ("correlation", "mc_correlation"):
+        if raw.get(k) is not None:
+            r = _number(raw[k], f"{where} {k}")
+            if not -1.0 <= r <= 1.0:
+                raise CutflowStatsError(f"{where} {k} must lie in [-1, 1]")
+            p[k] = r
+    if raw.get("relation") is not None:
+        if nominal:
+            raise CutflowStatsError("the nominal result takes no relation")
+        p["relation"] = raw["relation"]
+    if raw.get("physics_reason") is not None:
+        if not isinstance(raw["physics_reason"], str) or not raw["physics_reason"].strip():
+            raise CutflowStatsError(f"{where} physics_reason must be a non-empty text")
+        p["physics_reason"] = raw["physics_reason"].strip()
+    return p
+
+
+def variation_set_from_document(document) -> VariationSet:
+    """A results document (cut-variation input, documented in references/cutflow-statistics.md)."""
+    if not isinstance(document, dict):
+        raise CutflowStatsError("the variations document must be a JSON object")
+    extra = set(document) - VARIATION_KEYS
+    if extra:
+        raise CutflowStatsError(f"unknown fields in the variations document: {sorted(extra)}")
+    est = document.get("estimator")
+    if not isinstance(est, dict) or est.get("kind") not in ESTIMATOR_KINDS or not isinstance(est.get("efficient"), bool):
+        raise CutflowStatsError(f"estimator must be {{\"kind\": one of {', '.join(ESTIMATOR_KINDS)}, \"efficient\": "
+                                "true|false}: Barlow's subset formula holds only for efficient estimators")
+    mc = document.get("mc_correction")
+    if mc not in MC_CORRECTIONS:
+        raise CutflowStatsError(f"mc_correction must be one of {', '.join(MC_CORRECTIONS)} (no default): a "
+                                "simulation-derived correction that changes with the cut needs the same subset treatment")
+    ci = document.get("complement_independent")
+    if not isinstance(ci, bool):
+        raise CutflowStatsError("complement_independent (true|false) is required: Barlow's formula needs the events "
+                                "removed by the tighter cut to be independent of the subset")
+    nested = document.get("nested", False)
+    if not isinstance(nested, bool):
+        raise CutflowStatsError("nested must be true or false")
+    tighter = document.get("tighter")
+    if nested and tighter not in TIGHTER:
+        raise CutflowStatsError(f"a nested scan needs tighter: {' or '.join(TIGHTER)} (which cut values select subsets)")
+    variations = document.get("variations")
+    if not isinstance(variations, list) or not variations:
+        raise CutflowStatsError("variations must be a non-empty list")
+    if len(variations) + 1 > MAX_POINTS:
+        raise CutflowStatsError(f"at most {MAX_POINTS - 1} variations in one run")
+    mc_part = mc == "changes-with-cut"
+    points = [_point(document.get("nominal"), "nominal", mc_part, True)]
+    points += [_point(v, f"variations[{k}]", mc_part, False) for k, v in enumerate(variations)]
+    names = [p["name"] for p in points]
+    if len(set(names)) != len(names):
+        raise CutflowStatsError("result names must be unique")
+    cuts = [p["cut"] for p in points]
+    if nested:
+        if any(c is None for c in cuts):
+            raise CutflowStatsError("a nested scan needs the cut value of every result")
+        if len(set(cuts)) != len(cuts):
+            raise CutflowStatsError("the cut values of a nested scan must be distinct")
+    quantity = document.get("quantity", "result")
+    if not isinstance(quantity, str):
+        raise CutflowStatsError("quantity must be a text")
+    vs = VariationSet(points, mc, est["efficient"] and est["kind"] in EFFICIENT_KINDS, ci, quantity, "results")
+    vs.estimator = dict(est)
+    vs.pairs = _relation_pairs(points, nested, tighter)
+    vs.nested = nested
+    vs.bootstrap = document.get("bootstrap")
+    return vs
+
+
+def variation_set_from_cutflow(view, data_sample, mc_sample, base: Path, nominal: str, varied: list,
+                               cut_values: dict) -> VariationSet:
+    """Efficiency-corrected yields x_k = W_k / E_k (W_k the data yield at step k, E_k = W_k^mc / W_top^mc the
+    cumulative simulation efficiency) at the nominal step and each varied step of one cutflow/1 document. The subset
+    relations come from the tree; an overlap's correlation from the cross-step products C_ab."""
+    md = SampleModel(view, data_sample, base)
+    mm = SampleModel(view, mc_sample, base)
+    steps = [nominal] + list(varied)
+    if len(set(steps)) != len(steps):
+        raise CutflowStatsError("the nominal and varied steps must be distinct")
+    if len(steps) > MAX_POINTS:
+        raise CutflowStatsError(f"at most {MAX_POINTS - 1} varied steps in one run")
+    unknown = sorted(set(cut_values) - set(steps))
+    if unknown:
+        raise CutflowStatsError(f"--cut-value names steps that are not compared: {unknown}")
+    for m, role in ((md, "data"), (mm, "simulation")):
+        for st in steps:
+            if st not in m.forms:
+                raise CutflowStatsError(f"no step {st!r} in the cutflow")
+            if m.forms[st] != "counts":
+                raise CutflowStatsError(f"step {st!r} of the {role} sample {m.name!r} has no counts ({m.forms[st]})")
+            if not m.is_ancestor(m.top, st):
+                raise CutflowStatsError(f"step {st!r} is not below the top step of {m.name!r}")
+    w_top = mm.w(mm.top)
+    if not w_top or w_top <= 0:
+        raise CutflowStatsError("the simulation top step is empty: no efficiency correction")
+    points = []
+    var_e = {}
+    for st in steps:
+        w, s, wm = md.w(st), md.s(st), mm.w(st)
+        if w is None or s is None or wm is None or mm.s(st) is None:
+            raise CutflowStatsError(f"step {st!r}: sumw and sumw2 are needed in both samples")
+        if not wm > 0 or not w > 0:
+            raise CutflowStatsError(f"step {st!r}: the data and simulation yields must be positive")
+        e = wm / w_top
+        ve, why = _ratio_cov(mm, st, mm.top, st, mm.top, mm.product)
+        if ve is None:
+            raise CutflowStatsError(f"step {st!r}: the simulation efficiency variance needs {why}")
+        var_e[st] = ve
+        x = w / e
+        points.append({"name": st, "cut": cut_values.get(st), "value": x, "sigma": math.sqrt(s) / e,
+                       "mc_sigma": abs(x) * math.sqrt(max(ve, 0.0)) / e, "events": float(md.n(st)) if md.n(st) is not None
+                       else None, "efficiency": e, "sumw": w})
+    for p in points:
+        if not p["sigma"] > 0 or not p["mc_sigma"] > 0:
+            raise CutflowStatsError(f"step {p['name']!r}: zero statistical error (no events or an efficiency of 1): "
+                                    "nothing to test")
+    for p in points[1:]:
+        p["relation"] = ("subset" if md.is_ancestor(nominal, p["name"]) else
+                         "superset" if md.is_ancestor(p["name"], nominal) else None)
+    vs = VariationSet(points, "changes-with-cut", md.unweighted and mm.unweighted, True,
+                      "efficiency-corrected yield W_k / E_k", "cutflow")
+    vs.estimator = {"kind": "counting", "efficient": md.unweighted and mm.unweighted}
+    for i in range(len(steps)):
+        for j in range(i + 1, len(steps)):
+            a, b = steps[i], steps[j]
+            if md.is_ancestor(a, b) or md.is_ancestor(b, a):
+                vs.pairs[(i, j)] = {"kind": "nested", "looser": i if md.is_ancestor(a, b) else j}
+                continue
+            c, how = md.product(a, b)
+            cm, why = _ratio_cov(mm, a, mm.top, b, mm.top, mm.product)
+            if c is not None and c == 0.0 and how.startswith("disjoint"):
+                vs.pairs[(i, j)] = {"kind": "disjoint"}
+                continue
+            rho = None if c is None else c / math.sqrt(md.s(a) * md.s(b))
+            mc_rho = None if cm is None else cm / math.sqrt(var_e[a] * var_e[b])
+            vs.pairs[(i, j)] = {"kind": "overlap", "rho": rho, "mc_rho": mc_rho,
+                                "rho_source": how if c is not None else None, "rho_missing": None if c is not None else how}
+            if i == 0:
+                points[j].update(relation="overlap", correlation=rho, mc_correlation=mc_rho)
+    vs.nested = all(p["kind"] == "nested" for p in vs.pairs.values())
+    vs.bootstrap = None
+    vs.models = (md, mm)
+    vs.steps = steps
+    return vs
+
+
+def difference_tests(vs: VariationSet) -> list:
+    """For each variation: shift = x_var - x_nom and its statistical error. Nested (one sample a subset of the other):
+    sigma_diff^2 = sigma_sub^2 - sigma_full^2 per part (Barlow, hep-ex/0207026), never an absolute value: a negative
+    value is returned as such (the precondition subset-error-larger fails). Disjoint: sigma_1^2 + sigma_2^2. Overlap:
+    sigma_1^2 + sigma_2^2 - 2 rho sigma_1 sigma_2 with the correlation of the Poisson bootstrap (UNC-2)."""
+    out = []
+    nom = vs.points[0]
+    for j in range(1, len(vs.points)):
+        v = vs.points[j]
+        p = vs.pair(0, j)
+        row = {"variation": v["name"], "relation": v.get("relation"), "shift": v["value"] - nom["value"]}
+        parts = {}
+        for part, key, rho_key in (("data", "sigma", "rho"), ("simulation", "mc_sigma", "mc_rho")):
+            if part == "simulation" and not vs.mc_part:
+                continue
+            s0, s1 = nom[key], v[key]
+            if p["kind"] == "nested":
+                lo, hi = (s0, s1) if p["looser"] == 0 else (s1, s0)
+                parts[part] = hi * hi - lo * lo
+            elif p["kind"] == "disjoint":
+                parts[part] = s0 * s0 + s1 * s1
+            elif p.get(rho_key) is not None:
+                parts[part] = s0 * s0 + s1 * s1 - 2.0 * p[rho_key] * s0 * s1
+            else:
+                parts[part] = None
+        row["method"] = {"nested": "barlow-subset", "disjoint": "independent-difference"}.get(
+            p["kind"], "overlap-correlation")
+        row["variance_parts"] = parts
+        total = None if any(x is None for x in parts.values()) else sum(parts.values())
+        if total is None:
+            row.update(sigma_diff=None, z=None, p_value=None, reason="the overlap correlation is missing (UNC-2 Poisson "
+                                                                     "bootstrap)")
+        elif not total > 0 or any(x <= 0 for x in parts.values()):
+            row.update(sigma_diff=None, z=None, p_value=None,
+                       reason="sigma_sub^2 - sigma_full^2 is not positive: the subset error is not larger than the "
+                              "full-sample error (not an efficient estimator, or errors estimated from fluctuating "
+                              "data); not hidden by an absolute value")
+        else:
+            sd = math.sqrt(total)
+            z = row["shift"] / sd
+            row.update(sigma_diff=sd, z=z, p_value=float(2.0 * stats.norm.sf(abs(z))))
+        out.append(row)
+    return out
+
+
+def trend_fit(values, cuts, cov, ref: float) -> dict:
+    """Generalized least squares x_i = a + b (c_i - ref) with the full covariance; the slope test z = b / sigma_b
+    (two-sided normal p-value) and the chi-square of the straight line. Raises np.linalg.LinAlgError when the
+    covariance is not positive definite."""
+    x = np.asarray(values, dtype=float)
+    c = np.asarray(cuts, dtype=float) - ref
+    v = np.asarray(cov, dtype=float)
+    chol = np.linalg.cholesky(v)
+    design = np.stack([np.ones_like(c), c], axis=1)
+    wx = np.linalg.solve(chol, x)
+    wd = np.linalg.solve(chol, design)
+    fisher = wd.T @ wd
+    beta_cov = np.linalg.inv(fisher)
+    beta = beta_cov @ (wd.T @ wx)
+    resid = wx - wd @ beta
+    slope_sd = math.sqrt(beta_cov[1, 1])
+    z = float(beta[1] / slope_sd)
+    return {"intercept": float(beta[0]), "slope": float(beta[1]), "slope_sigma": slope_sd, "z": z,
+            "p_value": float(2.0 * stats.norm.sf(abs(z))), "chi2": float(resid @ resid), "ndf": int(len(x) - 2),
+            "cut_reference": ref}
+
+
+def _trend(vs: VariationSet, cov, why) -> dict:
+    cuts = [p["cut"] for p in vs.points]
+    if len(vs.points) < 3:
+        return {"available": False, "reason": "one variation: the difference test is the test"}
+    if any(c is None for c in cuts):
+        return {"available": False, "reason": "the trend needs the cut value of every result"}
+    if len(set(cuts)) != len(cuts):
+        return {"available": False, "reason": "the trend needs distinct cut values"}
+    if cov is None:
+        return {"available": False, "reason": why}
+    try:
+        fit = trend_fit([p["value"] for p in vs.points], cuts, cov, cuts[0])
+    except np.linalg.LinAlgError:
+        return {"available": False, "reason": "the covariance of the results is not positive definite (subset errors "
+                                              "not increasing along the scan, or a correlation of +-1)"}
+    return {"available": True, **fit}
+
+
+def _decide(ctx, vs: VariationSet, tests: list, trend: dict) -> dict:
+    """The statistical judgement: one decisive test (the trend for a scan, the difference test for one variation,
+    Bonferroni over the difference tests otherwise), and which variations are listed as systematic, with the reason."""
+    alpha = ctx.threshold("shift-consistent-with-statistics")
+    usable = [t for t in tests if t.get("p_value") is not None]
+    if trend.get("available"):
+        basis, p = "trend-test", trend["p_value"]
+    elif len(tests) == 1:
+        basis, p = "difference-test", tests[0].get("p_value")
+    else:
+        basis = "bonferroni-over-differences"
+        p = None if len(usable) < len(tests) else min(1.0, len(tests) * min(t["p_value"] for t in tests))
+        ctx.check("trend-available", False, evidence={"reason": trend.get("reason")})
+    ctx.check("shift-consistent-with-statistics", p)
+    significant = p is not None and p < alpha
+    listed, kept = [], []
+    for t, pt in zip(tests, vs.points[1:]):
+        if basis == "trend-test":
+            hit = significant
+            why = f"trend test significant (p = {p:.3g} < {alpha})" if hit else None
+        else:
+            q = t.get("p_value")
+            q = None if q is None else (q if basis == "difference-test" else min(1.0, len(tests) * q))
+            hit = q is not None and q < alpha
+            why = f"{basis} significant (p = {q:.3g} < {alpha})" if hit else None
+        if pt.get("physics_reason"):
+            why = (why + "; " if why else "") + f"physics reason: {pt['physics_reason']}"
+        if why:
+            listed.append({"variation": t["variation"], "shift": t["shift"], "reason": why})
+        else:
+            kept.append(t["variation"])
+    ctx.check("systematic-listing", True, evidence={"listed": listed, "not_listed": kept})
+    return {"basis": basis, "p_value": p, "alpha": alpha, "significant": significant, "listed_as_systematic": listed,
+            "not_listed": kept,
+            "note": ("a shift consistent with its uncorrelated statistics is not added as a systematic uncertainty (it "
+                     "would double-count the statistical error); a listed shift is an effect to explain before it is "
+                     "quoted; which sources enter the budget is decided in hep-measurement (systematics.md)")}
+
+
+def _variation_preconditions(ctx, vs: VariationSet, test_pairs) -> bool:
+    """The Barlow preconditions; True when the run must switch to the Poisson bootstrap (route)."""
+    ctx.check("estimator-efficient", vs.efficient, evidence=dict(getattr(vs, "estimator", {})))
+    ctx.check("complement-independent", vs.complement_independent)
+    excess = vs.nested_excess(test_pairs)
+    worst = min((e[3] for e in excess), default=None)
+    bad = [{"looser": vs.points[a]["name"], "tighter": vs.points[b]["name"], "part": part, "relative_excess": e}
+           for a, b, part, e in excess if not e > 0]
+    ctx.check("subset-error-larger", worst, message=None if not bad else (
+        "sigma_sub is not larger than sigma_full for " + ", ".join(
+            f"{b['tighter']} in {b['looser']} ({b['part']}, relative excess {b['relative_excess']:.3g})" for b in bad) +
+        ": the estimator is not efficient or the errors were estimated from fluctuating data; switched to the Poisson "
+        "bootstrap (never an absolute value)"))
+    overlaps = [(i, j) for i, j in test_pairs if vs.pair(i, j)["kind"] == "overlap"]
+    missing = [vs.points[j]["name"] for i, j in overlaps
+               if vs.pair(i, j).get("rho") is None or (vs.mc_part and vs.pair(i, j).get("mc_rho") is None)]
+    ctx.check("overlap-correlation-given", not missing, evidence={"missing": missing})
+    ctx.check("large-sample", vs.min_complement_events(test_pairs))
+    ctx.check("simulation-correction-treated", vs.mc_correction != "fixed", evidence={"mc_correction": vs.mc_correction})
+    return any(ctx.fired.get(c) == "route" for c in ("estimator-efficient", "complement-independent",
+                                                     "subset-error-larger", "overlap-correlation-given"))
+
+
+def _test_pairs(vs: VariationSet) -> list:
+    """The pairs whose covariance the tests use: nominal with each variation, plus every pair for a scan trend."""
+    n = len(vs.points)
+    pairs = [(0, j) for j in range(1, n)]
+    cuts_known = all(p["cut"] is not None for p in vs.points)
+    if n >= 3 and cuts_known and all(vs.pairs[(i, j)]["kind"] != "unknown" for i in range(n) for j in range(i + 1, n)):
+        pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
+    return pairs
+
+
+def _load_variations(a):
+    """(VariationSet, base output) from --variations or from --cutflow with --sample, --mc-sample, --nominal, --varied."""
+    if bool(a.variations) == bool(a.cutflow):
+        raise CutflowStatsError("give exactly one of --variations FILE and --cutflow FILE")
+    if a.variations:
+        try:
+            document = json.loads(Path(a.variations).read_text(encoding="utf-8"), parse_constant=_no_constant)
+        except OSError as exc:
+            raise CutflowStatsError(f"cannot read {a.variations}: {exc}") from None
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise CutflowStatsError(f"{a.variations} is not a JSON document: {exc}") from None
+        vs = variation_set_from_document(document)
+        return vs, {"label": LABEL, "input": "results", "quantity": vs.quantity}
+    if not (a.mc_sample and a.nominal and a.varied):
+        raise CutflowStatsError("--cutflow needs --mc-sample (the efficiency correction: raw yields of nested "
+                                "selections are not estimates of one quantity), --nominal and --varied")
+    report, view, sample, base = load(a.cutflow, a.sample)
+    if sample["kind"] == "published":
+        raise CutflowStatsError("a published sample has no counting model")
+    mc = [s for s in view.samples if s["name"] == a.mc_sample]
+    if not mc or mc[0]["kind"] != "mc":
+        raise CutflowStatsError(f"--mc-sample {a.mc_sample!r} must name an mc sample of the document")
+    if mc[0]["name"] == sample["name"]:
+        raise CutflowStatsError("--mc-sample must differ from --sample")
+    if view.document.get("binning"):
+        raise CutflowStatsError("variation compares totals: binned cutflows are not supported (give per-bin results "
+                                "as a --variations document)")
+    cut_values = {}
+    for item in a.cut_value or []:
+        name, sep, val = item.rpartition("=")
+        if not sep or not name:
+            raise CutflowStatsError(f"--cut-value takes STEP=VALUE, got {item!r}")
+        try:
+            cut_values[name] = _number(float(val), f"--cut-value {name}")
+        except ValueError:
+            raise CutflowStatsError(f"--cut-value {item!r}: not a number") from None
+    varied = [s for s in a.varied.split(",") if s]
+    vs = variation_set_from_cutflow(view, sample, mc[0], base, a.nominal, varied, cut_values)
+    out = {"label": LABEL, "input": "cutflow", "cutflow_id": report.get("cutflow_id"), "sample": sample["name"],
+           "mc_sample": a.mc_sample, "quantity": vs.quantity, "validator": _validator(report)}
+    vs.report = report
+    return vs, out
+
+
+def _points_out(vs: VariationSet) -> list:
+    keep = ("name", "cut", "value", "sigma", "mc_sigma", "events", "relation", "correlation", "mc_correlation",
+            "efficiency", "sumw", "physics_reason")
+    return [{k: p[k] for k in keep if p.get(k) is not None} for p in vs.points]
+
+
+def run_variation(a, opts, loaded=None):
+    ctx = _context("variation", opts)
+    vs, out = loaded or _load_variations(a)
+    pairs = _test_pairs(vs)
+    if _variation_preconditions(ctx, vs, pairs):
+        return _merge(ctx, run_variation_bootstrap(a, opts, (vs, dict(out))))
+    out.update(operation="variation", mc_correction=vs.mc_correction, points=_points_out(vs))
+    tests = difference_tests(vs)
+    cov, why = vs.covariance() if len(vs.points) >= 3 else (None, None)
+    trend = _trend(vs, cov, why)
+    if trend.get("available"):
+        trend["method"] = ("generalized least squares on the cut value, covariance from the subset structure (nested: "
+                           "Cov = variance of the looser selection; disjoint: 0; overlap: rho sigma sigma)")
+    out.update(tests=tests, trend=trend, decision=_decide(ctx, vs, tests, trend),
+               method="Barlow subset test (hep-ex/0207026): sigma_diff^2 = sigma_sub^2 - sigma_full^2 for nested "
+                      "selections; ordinary difference error for disjoint ones; the UNC-2 correlation for overlaps")
+    status, reasons = "ok", []
+    if getattr(vs, "report", None) is not None and vs.report["status"] == "incomplete":
+        status, reasons = "incomplete", ["cutflow-incomplete"]
+    if out["decision"]["p_value"] is None:
+        status, reasons = "incomplete", reasons + ["test-not-computable"]
+    return _finish(ctx, out, status, reasons)
+
+
+# -- the Poisson bootstrap of the variations (route target)
+def _replica_matrix(block: dict, names: list, key: str):
+    reps = block.get(key)
+    if not isinstance(reps, dict):
+        raise CutflowStatsError(f"bootstrap {key} must be an object {{result name: [replica values]}}")
+    missing = [n for n in names if n not in reps]
+    if missing:
+        raise CutflowStatsError(f"bootstrap {key} lacks the results {missing}")
+    extra = sorted(set(reps) - set(names))
+    if extra:
+        raise CutflowStatsError(f"bootstrap {key} names unknown results {extra}")
+    lengths = {len(reps[n]) if isinstance(reps[n], list) else -1 for n in names}
+    if len(lengths) != 1 or -1 in lengths:
+        raise CutflowStatsError(f"bootstrap {key}: every result needs a list of the same number of replicas")
+    rows = []
+    for n in names:
+        col = []
+        for v in reps[n]:
+            if v is None:
+                col.append(float("nan"))
+            else:
+                col.append(_number(v, f"bootstrap {key} {n} replica"))
+        rows.append(col)
+    return np.array(rows, dtype=float).T   # replicas x results
+
+
+def _cutflow_replicas(vs: VariationSet, n_boot: int, seed: int):
+    """Replicas of x_k = W_k / E_k from the event tables with the UNC-2 weights (single-analysis scheme, the given
+    seed; data and simulation in different namespaces, so their weights are independent)."""
+    from core.stats import poisson_bootstrap as pb
+    md, mm = vs.models
+    steps = vs.steps
+    reps = []
+    for m, space in ((md, "cutflow-variation-data"), (mm, "cutflow-variation-simulation")):
+        scheme = pb.normalize_scheme({"scope": "single-analysis", "seed": seed, "namespace": space})
+        cols = [m.top] + steps if m is mm else steps
+        a_mat = np.stack([m.events.column(st) for st in cols], axis=1)
+        hashes = [pb.event_hash(scheme, [i]) for i in range(a_mat.shape[0])]
+        reps.append(pb.bootstrap_sums(hashes, a_mat, 0, n_boot))
+    wd, wm = reps
+    with np.errstate(divide="ignore", invalid="ignore"):
+        eff = wm[:, 1:] / wm[:, :1]
+        x = wd / eff
+    x[~np.isfinite(x)] = np.nan
+    return x
+
+
+def run_variation_bootstrap(a, opts, loaded=None):
+    ctx = _context("variation-bootstrap", opts)
+    vs, out = loaded or _load_variations(a)
+    out.update(operation="variation-bootstrap", mc_correction=vs.mc_correction, points=_points_out(vs))
+    names = vs.names()
+    mc_reps = None
+    if vs.source == "cutflow":
+        md, mm = vs.models
+        if md.events is None or mm.events is None:
+            out.update(error="the Poisson bootstrap needs the event tables (events) of both samples")
+            return _finish(ctx, out, "incomplete", ["event-table-missing"])
+        ctx.check("bootstrap-replicates", a.n_boot)
+        reps = _cutflow_replicas(vs, a.n_boot, a.seed)
+        boot = {"replicas": a.n_boot, "seed": a.seed, "weights": "UNC-2 Poisson(1) event weights, "
+                "single-analysis scheme (data and simulation in separate namespaces)", "first_replica": 0}
+    else:
+        block = vs.bootstrap
+        if block is None:
+            out.update(error="the Poisson bootstrap needs replicas: rerun the nominal and every varied selection (and "
+                             "the simulation correction, if it changes with the cut) on the same UNC-2 weights "
+                             "(core/stats/poisson_bootstrap.py weights) and give them in the bootstrap block")
+            return _finish(ctx, out, "incomplete", ["bootstrap-replicas-missing"])
+        if not isinstance(block, dict) or set(block) - BOOTSTRAP_KEYS:
+            raise CutflowStatsError(f"bootstrap must be an object with fields {sorted(BOOTSTRAP_KEYS)}")
+        from core.stats import poisson_bootstrap as pb
+        try:
+            scheme = pb.normalize_scheme(block.get("scheme"))
+        except pb.BootstrapError as exc:
+            raise CutflowStatsError(f"bootstrap scheme: {exc}") from None
+        reps = _replica_matrix(block, names, "replicas")
+        if vs.mc_part:
+            if block.get("mc_replicas") is None:
+                out.update(error="mc_correction is changes-with-cut: the bootstrap needs mc_replicas (the simulation "
+                                 "correction recomputed on its own replicas)")
+                return _finish(ctx, out, "incomplete", ["mc-replicas-missing"])
+            mc_reps = _replica_matrix(block, names, "mc_replicas")
+        ctx.check("bootstrap-replicates", reps.shape[0])
+        boot = {"replicas": int(reps.shape[0]), "scheme_digest": pb.scheme_digest(scheme),
+                "first_replica": block.get("first_replica", 0), "chain": block.get("chain")}
+    good = np.all(np.isfinite(reps), axis=1)
+    undefined = float(np.mean(~good))
+    ctx.check("replicas-defined", undefined)
+    reps = reps[good]
+    if mc_reps is not None:
+        mc_good = np.all(np.isfinite(mc_reps), axis=1)
+        mc_reps = mc_reps[mc_good]
+    boot["used"] = int(reps.shape[0])
+    if reps.shape[0] < 2 or (mc_reps is not None and mc_reps.shape[0] < 2):
+        out.update(bootstrap=boot, error="fewer than two defined replicas")
+        return _finish(ctx, out, "incomplete", ["bootstrap-replicas-undefined"])
+    cov = np.atleast_2d(np.cov(reps, rowvar=False, ddof=1))
+    if mc_reps is not None:
+        cov = cov + np.atleast_2d(np.cov(mc_reps, rowvar=False, ddof=1))
+    pairs = _test_pairs(vs) if vs.source == "cutflow" else [(0, j) for j in range(1, len(names))]
+    ctx.check("large-sample", vs.min_complement_events(pairs))
+    tests = []
+    for j in range(1, len(names)):
+        shift = vs.points[j]["value"] - vs.points[0]["value"]
+        var = float(cov[0, 0] + cov[j, j] - 2.0 * cov[0, j])
+        row = {"variation": names[j], "relation": vs.points[j].get("relation"), "shift": shift,
+               "method": "poisson-bootstrap-difference"}
+        if var > 0:
+            sd = math.sqrt(var)
+            row.update(sigma_diff=sd, z=shift / sd, p_value=float(2.0 * stats.norm.sf(abs(shift / sd))))
+        else:
+            row.update(sigma_diff=None, z=None, p_value=None, reason="zero bootstrap variance of the difference")
+        tests.append(row)
+    trend = _trend(vs, cov.tolist(), None)
+    if trend.get("available"):
+        trend["method"] = "generalized least squares on the cut value, Poisson-bootstrap covariance of the results"
+    out.update(bootstrap=boot, tests=tests, trend=trend, decision=_decide(ctx, vs, tests, trend),
+               method="Poisson bootstrap (UNC-2 weights): the variance of each difference and the covariance of the "
+                      "scan from replicas paired by replica index")
+    status, reasons = "ok", []
+    if out["decision"]["p_value"] is None:
+        status, reasons = "incomplete", ["test-not-computable"]
+    return _finish(ctx, out, status, reasons)
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = _Parser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="command", required=True, parser_class=_Parser)
@@ -886,10 +1575,25 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--n-boot", type=int, default=2000)
         p.add_argument("--seed", type=int, default=1)
         _applicability().add_argument(p)
+    for name in ("variation", "variation-bootstrap"):
+        p = sub.add_parser(name)
+        p.add_argument("--variations", default=None, help="results document: the nominal and varied results with "
+                       "their errors and relations (references/cutflow-statistics.md#cut-variations)")
+        p.add_argument("--cutflow", default=None, help="or a cutflow/1 document: efficiency-corrected yields at steps")
+        p.add_argument("--sample", default=None, help="with --cutflow: the data sample")
+        p.add_argument("--mc-sample", default=None, help="with --cutflow: the mc sample of the efficiency correction")
+        p.add_argument("--nominal", default=None, help="with --cutflow: the nominal step")
+        p.add_argument("--varied", default=None, help="with --cutflow: comma-separated varied steps")
+        p.add_argument("--cut-value", action="append", default=None, metavar="STEP=VALUE",
+                       help="with --cutflow: the cut value of a step (all of them for the trend test)")
+        p.add_argument("--n-boot", type=int, default=2000, help="replicas of the cutflow bootstrap")
+        p.add_argument("--seed", type=int, default=1, help="seed of the cutflow bootstrap weights")
+        _applicability().add_argument(p)
     return ap
 
 
-RUNNERS = {"efficiency": run_efficiency, "efficiency-toys": run_toys, "efficiency-bootstrap": run_bootstrap}
+RUNNERS = {"efficiency": run_efficiency, "efficiency-toys": run_toys, "efficiency-bootstrap": run_bootstrap,
+           "variation": run_variation, "variation-bootstrap": run_variation_bootstrap}
 EXIT = {"ok": 0, "refused": 1, "failed": 1, "incomplete": 3}
 
 

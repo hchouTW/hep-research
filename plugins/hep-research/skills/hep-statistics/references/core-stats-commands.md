@@ -40,6 +40,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 34. [2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)](#2d-look-elsewhere-look_elsewhere_2dpy-euler_characteristicpy)
 35. [Cut optimization (`cutflow_optimize.py`)](#cut-optimization-cutflow_optimizepy)
 36. [Cutflow comparison and synchronization (`cutflow_compare.py`)](#cutflow-comparison-and-synchronization-cutflow_comparepy)
+37. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1674,3 +1675,22 @@ hep-measurement's work.
   simulation). Ratios of cumulative efficiencies are printed for reading only. With no comparable step the run is
   `incomplete` (`agrees: null`). Example:
   `examples/recasting/published_cutflow.json` (synthetic).
+
+## Cut variations (`cutflow_stats.py variation`)
+
+`skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy; hep-statistics SEL-5) tests whether the shift
+of a result under a cut variation is statistical. The statistics, the input document and the conditions:
+[cut variations](cutflow-statistics.md#cut-variations).
+
+- `variation --variations FILE` or `variation --cutflow FILE --sample DATA --mc-sample MC --nominal STEP --varied
+  STEP,... [--cut-value STEP=VALUE ...]`: per variation the shift, its statistical error (Barlow's subset form
+  sigma_sub^2 - sigma_full^2 for nested selections, per part; sigma_1^2 + sigma_2^2 for disjoint ones; the bootstrap
+  correlation for overlaps), z and the two-sided p-value (`tests`); for three or more cut values the generalized
+  least squares slope test with the subset covariance (`trend`); the `decision` (decisive test, level, the variations
+  listed as systematic with their reasons). Routes in-process to `variation-bootstrap` when a precondition fails
+  (inefficient estimator, dependent complement, sigma_sub not above sigma_full, overlap correlation unknown).
+- `variation-bootstrap` (same inputs, `--n-boot B --seed S` for `cutflow/1` event tables): the same tests from
+  Poisson-bootstrap replicas (UNC-2 weights); without replicas or event tables the run is `incomplete` (exit 3).
+
+Exit codes: 0 ok; 1 failed (non-finite output); 2 rejected input; 3 incomplete. Conditions: the operations
+`variation` and `variation-bootstrap` of `contracts/tool_contracts/cutflow_stats.json`.
