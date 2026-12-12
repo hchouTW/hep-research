@@ -269,6 +269,47 @@ proof `units-head4.argproof.json`: exact cover, timeout 1800 s.
 | SEL-5-privacy-head4-30 | pilot (single chunk, own pilot) | 0d9f31a19 | privacy-head4 (config e4b301492dc2, bundle 622968aa5dab) | requested | | | max 3 | | |
 | SEL-5-units-head4-32 | pilot (c0000 of 33) | 0d9f31a19 | units-head4 (834 modules, throttle 12; config 4ee5fd1242a4, bundle a00615ed6b1e) | requested | | | max 67 | | |
 
+Collected 2026-12-12 ~10:40Z (all 7 approved requests ran; every chunk COMPLETED, exit 0):
+
+| Campaign | Job | Node | Start-end (UTC) | Elapsed | Max RSS | Result |
+|---|---|---|---|---|---|---|
+| static-fork | 8364999_0 | hpa-wn14 | 09:05:52-09:15:13 | 9:21 | | 32 checks: 29 pass, 2 skip, 1 fail (packaging_scan) |
+| static-head4 | 8365011_0 | hpa-wn14 | 09:28:58-09:38:09 | 9:11 | | identical per check to static-fork |
+| privacy-fork | 8365004_0 | hpa-wn15 | 09:09:20-09:13:04 | 3:44 | | 4 tests, 1 failure (README size drift) |
+| privacy-head4 | 8365012_0 | hpa-wn15 | 09:33:20-09:37:35 | 4:15 | | the same failure |
+| units-fork c0000 | 8365007_0 | hpa-wn14 | 09:16:20-09:23:15 | 6:55 | 147 MB | 26 OK |
+| units-head4 c0000 | 8365014_0 | hpa-wn15 | 09:37:01-09:45:18 | 8:17 | 219 MB | 26 OK, the same test counts per module |
+| variation-null c0000 | 8365008_0 | hpa-wn14 | 09:22:20-09:25:57 | 3:37 | 80 MB | 140000 toys merged, verdict pass |
+
+- Scan: 170 files, no NUL byte; no "Failed to find font", TimeoutExpired or timeout; every units log ends OK; no
+  module timed out. wn14 and wn15 have no drain event since 2026-12-12T00:00 (`sacctmgr show event`) and are not in
+  `sinfo -R`. The 2-h window runs to 11:45:18Z for the latest chunk: to be rechecked before the evidence is final.
+- Static: the 32 checks have the same outcome at FORK and HEAD. packaging_scan fails at both with the known README
+  size drift (62.3 MB stated; zip 70.5 MB at FORK, 70.6 MB at HEAD; 6145 against 6149 files scanned; the
+  orchestrator's line, A3.1).
+- Privacy: test_batch_privacy fails identically at both commits, in test_planted_account_fails_the_packaging_check
+  on the same README drift; nothing else differs.
+- Study verdict: run with the frozen run worktree at 1b6e98a0f (`variation_null.py verdict` on
+  `variation-null.merged.json`; `$HUB/.hepstats/SEL-5/variation_null.verdict.json`): PASS.
+  - All 12 uniformity comparisons pass. Largest |fraction - q| / band: U3 at q = 0.01, 0.010957 against a band of
+    0.00176 (0.54 of the band).
+  - Fractions at q = 0.01, 0.05, 0.10, 0.50:
+    - U1: 0.010186, 0.049464, 0.099479, 0.500800.
+    - U2: 0.010514, 0.051364, 0.101421, 0.502086.
+    - U3: 0.010957, 0.050750, 0.100007, 0.499186.
+  - The power condition holds at every quantile.
+  - The negative control is rejected (P(p <= 0.05) = 0.000757 against the band 0.0067) and its error meets the R1
+    requirement.
+  - Detection: P1 0.97986 (predicted 0.980) and P2 0.95264 (predicted 0.95), both >= 0.80.
+  - 0 routed or undefined toys in every setting.
+- Units full requests, each the latest request of its campaign, with the pilot's list, chunking, config hash and
+  bundle and the 8-node exclude list:
+  - SEL-5-units-fork-34 (aa2455991, c0001-c0032, config 8ee22c9a75df, bundle 0fa80b93bd68).
+  - SEL-5-units-head4-36 (0d9f31a19, c0001-c0032, config 4ee5fd1242a4, bundle a00615ed6b1e).
+  - Resources from the pilots: 1 CPU, 2000 MB (pilot peak 219 MB), 01:00:00 (pilot chunks 415 and 497 s against
+    their estimates; largest estimated chunk 1525 s). Throttle 12; max 67 core-hours each.
+  - The plain block-5 requests -33 and -35 are superseded.
+
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
   to change `systematics.md` line 40-41 from `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` to the version with
