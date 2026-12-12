@@ -227,6 +227,12 @@ As specified, narrowed in three recorded ways:
   three killed:600 s placeholders dropped (`tmax_build2.py`, `tmax2.json`, 880 modules); 6 chunks of 25, each
   1456-1502 s estimated, exactly one module over 300 s in each (checked chunk by chunk); the frozen token equals
   `readers.list`.
+- Collection 2026-12-12 13:12Z: static-final-39 (8365374), batch-privacy-final-41 (8365375) and the readers-final3
+  pilot c0000 (8365381), all COMPLETED on hpa-wn15, ending 12:10:06Z to 12:32:30Z. No drain event on wn15 since
+  12:00Z and it is not in `sinfo -R`; the readers pilot's 2-h window closes at 14:32:30Z (recheck at the next
+  collection). Content scan clean (no NUL, JSON parses, no font error, no timeout; the static `stdout.log` is the
+  complete JSON summary, the same form at FORK, not a unittest log). static-final equals static-fork check by check;
+  batch-privacy-final equals batch-privacy-fork.
 - Full checks: static-head, units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
   pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
@@ -326,9 +332,11 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-head3-35 | full | 503ba9397 | units-head3 c0001-c0032 (config 475e1c8f5750, bundle f75a5529eb2a; pilot 330 s, 141 MB; throttle 12, 8-node exclusion) | requested | | | | | |
 | MOD-1-mc-statistics-37 | full | 48ce258f0 | mc-statistics c0001-c0007 (config 8b395706c156, bundle 325852396667; pilot 50 s, 37 MB; throttle 8, 8-node exclusion) | requested | | | | | |
 | MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
-| MOD-1-static-final-39 | full | 411e33b1c | static-final (step 10; check, static layout; config 11353f6242ed, bundle de37cce1944d; 8-node exclusion) | requested | | | | | |
-| MOD-1-batch-privacy-final-41 | pilot (single chunk, own pilot) | 411e33b1c | batch-privacy-final (config 612b4bcf177d, bundle bfcfc4f9675e) | requested | | | | | |
-| MOD-1-readers-final3-47 | pilot (c0000 of 6) | 411e33b1c | readers-final3: readers-final2's 147 plus test_extract_names (148 modules, `$HUB/.hepstats/MOD-1/readers3.mods`, 6 chunks of 25 (last 23), estimated 1536-1562 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json` (test_extract_names 155 s); throttle 6, 8-node exclusion; config 38c5b179b30c, bundle b9db3531f8e9; argparse proof: token equals readers3.list, set equals readers3.mods) | requested | | | | | |
+| MOD-1-static-final-39 | full | 411e33b1c | static-final (step 10; check, static layout; config 11353f6242ed, bundle de37cce1944d; 8-node exclusion) | s001 | 8365374 | COMPLETED (455 s, 2426 MB, hpa-wn15, ended 12:10:53Z) | 0.13 | complete (1/1) | equal to static-fork check by check (29 pass, 2 skip, packaging_scan fail: the known size drift) |
+| MOD-1-batch-privacy-final-41 | pilot (single chunk, own pilot) | 411e33b1c | batch-privacy-final (config 612b4bcf177d, bundle bfcfc4f9675e) | s001 | 8365375 | COMPLETED (233 s, 373 MB, hpa-wn15, ended 12:10:06Z) | 0.06 | complete (1/1) | equal to batch-privacy-fork (the same planted-account packaging failure, 4 tests) |
+| MOD-1-readers-final3-49 | full | 411e33b1c | readers-final3 c0001-c0005 (same list, chunking, config 38c5b179b30c, bundle b9db3531f8e9; pilot resources kept: pilot 354 s, 159 MB, worst chunk estimated 1562 s; throttle 6, 8-node exclusion) | requested | | | | | |
+| MOD-1-readers-final3-48 | | | (plain block-5 request) | superseded by the 8-node exclusion request -49 | | | | | |
+| MOD-1-readers-final3-47 (ran: job 8365381 c0000, COMPLETED 354 s, 159 MB, hpa-wn15, ended 12:32:30Z; 24 of 25 OK, test_python_api fails test_default_column_of_the_step0_table (look_elsewhere_2d euler), the known FORK failure, identical at FORK in units-fork) | pilot (c0000 of 6) | 411e33b1c | readers-final3: readers-final2's 147 plus test_extract_names (148 modules, `$HUB/.hepstats/MOD-1/readers3.mods`, 6 chunks of 25 (last 23), estimated 1536-1562 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json` (test_extract_names 155 s); throttle 6, 8-node exclusion; config 38c5b179b30c, bundle b9db3531f8e9; argparse proof: token equals readers3.list, set equals readers3.mods) | requested | | | | | |
 | MOD-1-readers-final3-46 | | | (plain block-5 request) | superseded by the 8-node exclusion request -47 | | | | | |
 | MOD-1-readers-final2-45 (REJECTED by the approver, closed) | pilot (c0000 of 6) | 411e33b1c | readers-final2: the 145 readers plus test_cosmic_ray_flux and test_coupled_backgrounds_m4 (review r4 C1; 147 modules, `$HUB/.hepstats/MOD-1/readers2.mods`, 6 chunks of 25 (last 22), estimated 1506-1537 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json`; throttle 6, 8-node exclusion; config fc44f98cf7e3, bundle 694ff7318273; argparse proof: token equals readers2.list, set equals readers2.mods) | requested | | | | | |
 | MOD-1-readers-final-43 | | 411e33b1c | | superseded by readers-final2 (review r4 C1); never submitted | | | | | |
