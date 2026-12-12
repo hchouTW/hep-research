@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 463866,
+   "bytes": 463922,
    "uncited": 0
   },
   "hep-theory": {
@@ -5554,7 +5554,7 @@
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
-   "bytes": 25991,
+   "bytes": 26047,
    "lines": 313,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5577,7 +5577,7 @@
     "hep-computing",
     "hep-measurement"
    ],
-   "last_commit": "4d07e5985 2026-12-12"
+   "last_commit": "800a04390 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",

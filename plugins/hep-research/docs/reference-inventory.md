@@ -371,7 +371,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |
 | `nonparametric-background.md` | hep-statistics | 10.2 | no | 3 | - | 2076edb83 2026-12-10 |
-| `nuisance-modeling.md` | hep-statistics | 26.0 | yes | 14 | hep-computing, hep-measurement | 4d07e5985 2026-12-12 |
+| `nuisance-modeling.md` | hep-statistics | 26.0 | yes | 14 | hep-computing, hep-measurement | 800a04390 2026-12-12 |
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
 | `python-api.md` | hep-statistics | 8.8 | no | 3 | - | fae5f963f 2026-12-10 |
 | `resampling.md` | hep-statistics | 16.2 | no | 6 | - | 8560613a4 2026-12-10 |
