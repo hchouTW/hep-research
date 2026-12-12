@@ -1,0 +1,1501 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "data_driven_background",
+ "entry": "skills/hep-statistics/scripts/data_driven_background.py",
+ "operations": [
+  {
+   "operation_id": "abcd",
+   "summary": "joint four-region ABCD likelihood: b_A = kappa b_B b_C / b_D with the signal in every region (contamination), kappa log-normal from MC, validation regions or sidebands; mu with its profile-likelihood interval and sqrt(q0), or, blinded, b_A predicted from B, C, D; the region-by-region subtraction for comparison",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--counts",
+      "input": "counts"
+     },
+     {
+      "flag": "--signal",
+      "input": "signal"
+     },
+     {
+      "flag": "--kappa",
+      "input": "kappa"
+     },
+     {
+      "flag": "--kappa-rel-unc",
+      "input": "kappa_rel_unc"
+     },
+     {
+      "flag": "--kappa-source",
+      "input": "kappa_source"
+     },
+     {
+      "flag": "--blind-mu",
+      "input": "blind_mu"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "counts",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "nA,nB,nC,nD integers >= 0; nA 'blind' when region A is blinded"
+    },
+    {
+     "name": "signal",
+     "kind": "yield",
+     "unit": "1",
+     "required": true,
+     "constraint": "sA,sB,sC,sD expected signal at mu = 1, >= 0, sA > 0 unless blinded (contamination of B, C, D enters the fit)"
+    },
+    {
+     "name": "kappa",
+     "kind": "ratio",
+     "unit": "1",
+     "required": true,
+     "constraint": "non-independence factor (A D)/(B C) of the background, > 0 (the kappa operation estimates it)"
+    },
+    {
+     "name": "kappa_rel_unc",
+     "kind": "ratio",
+     "unit": "1",
+     "required": true,
+     "constraint": "its relative (log-normal) uncertainty, > 0 (kappa-uncertainty)"
+    },
+    {
+     "name": "kappa_source",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "mc, validation or sideband: where kappa was estimated (never the blinded region A)"
+    },
+    {
+     "name": "blind_mu",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "blinded: the signal strength assumed for the contamination of B, C, D",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1) of the profile-likelihood interval (-2 Delta ln L = z^2, Wilks, one parameter)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "mu",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "background_A",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "region_by_region",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a control region is empty (control-regions-nonempty, refused) or a nuisance fit did not converge (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "abcd-joint-likelihood",
+    "conditions": [
+     {
+      "id": "kappa-uncertainty",
+      "check": {
+       "computed": "kappa_rel_unc_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "ABCD always includes the non-independence correction factor kappa with its uncertainty, estimated in MC, validation regions or sidebands (spec 6.4 MOD-7); kappa = 1 without uncertainty is the independence assumption, not an estimate"
+     },
+     {
+      "id": "signal-contamination",
+      "check": {
+       "declared": "no-signal-contamination"
+      },
+      "on_fail": "warn",
+      "reason": "no signal yield is given for B, C or D: the fit assumes the control regions are signal-free; give the contamination (it then enters the fit and this condition does not apply) or declare no-signal-contamination with a justification, since leaked signal biases b_A and mu (typically b_A up and mu down, when the leakage into B and C dominates, s_B/b_B + s_C/b_C > s_D/b_D; leakage into D biases them the other way)"
+     },
+     {
+      "id": "control-regions-nonempty",
+      "check": {
+       "computed": "min_control_count_at_least_one",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an empty control region leaves b_A unidentified (b_D -> 0 makes b_A unbounded); the joint likelihood cannot repair it"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood interval reads -2 Delta ln L as chi2 with one degree of freedom (Wilks); with the smallest region count below 10 its coverage is not assured (check with toys)"
+     },
+     {
+      "id": "estimate-nonnegative",
+      "check": {
+       "computed": "estimate_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "mu is negative: it is reported as it is and never truncated to 0 (spec 6.4 MOD-7); a limit is a separate computation from the full likelihood"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "profile_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test takes an extremum over a parameter undefined under the null: the significance sqrt(q0) is for one region with fixed regions and yields"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by this operation; the auxiliary measurements enter as constraint terms of the likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided profile-likelihood interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "counts",
+      "limit": 1000000000.0,
+      "unit": "1",
+      "overridable": false,
+      "note": "counts of one run: the double-precision Poisson terms (numerical accuracy, not overridable)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_data_driven_background.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "kappa",
+   "summary": "non-independence factor kappa = (A D)/(B C) from four region yields (counts, or weight sums and sums of squared weights) or a cutflow/1 event table: delta-method uncertainty on ln kappa, a test of kappa = 1 (Fisher exact or Wald) and the deviation it detects with 80% power",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--yields",
+      "input": "yields"
+     },
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--pair",
+      "input": "pair"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--base",
+      "input": "base"
+     },
+     {
+      "flag": "--source",
+      "input": "source"
+     },
+     {
+      "flag": "--level",
+      "input": "level"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "yields",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON {\"regions\": {\"A\": count or {sumw, sumw2}, ...}} (one of yields and cutflow)"
+    },
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "cutflow/1 document with an event table with predicate flags (needs NumPy and SciPy; one of yields and cutflow)"
+    },
+    {
+     "name": "pair",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "X:Y, the two cuts of the ABCD plane (A = both pass); with cutflow"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "sample name of the cutflow"
+    },
+    {
+     "name": "base",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "base step of the cutflow; default the root"
+    },
+    {
+     "name": "source",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "mc, validation or sideband (never the blinded region A)"
+    },
+    {
+     "name": "level",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "test level in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1) of the profile-likelihood interval (-2 Delta ln L = z^2, Wilks, one parameter)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "kappa",
+     "kind": "ratio",
+     "unit": "1"
+    },
+    {
+     "name": "for_abcd",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "extra_systematic_indicated",
+     "kind": "decision",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a region yield is not positive, so kappa is not defined (kappa-defined)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no event table or predicates not evaluated (cutflow), NumPy or SciPy missing for cutflow, or the applicability declaration missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "abcd-kappa",
+    "conditions": [
+     {
+      "id": "kappa-defined",
+      "check": {
+       "computed": "all_region_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "kappa = (A D)/(B C) and the delta-method uncertainty on ln kappa need every region yield > 0"
+     },
+     {
+      "id": "independence-test-power",
+      "check": {
+       "computed": "detectable_deviation_if_not_rejected",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.25,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the test of kappa = 1 did not reject but detects only a deviation larger than the threshold factor with 80% power: not rejecting does not show independence (spec 6.4 MOD-7); kappa and its uncertainty stay in the model"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test takes an extremum over a parameter undefined under the null: the significance sqrt(q0) is for one region with fixed regions and yields"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by this operation; the auxiliary measurements enter as constraint terms of the likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided profile-likelihood interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "counts",
+      "limit": 1000000000.0,
+      "unit": "1",
+      "overridable": false,
+      "note": "counts of one run: the double-precision Poisson terms (numerical accuracy, not overridable)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_data_driven_background.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "transfer",
+   "summary": "background in a signal region from a control count and a transfer factor alpha (given, geometric widths, two sidebands with a flat or linear shape, or an MC ratio): estimate with its statistical, transfer-factor and shape terms; with n_SR the Gaussian signal, routed to the ON/OFF likelihood at low counts",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n-cr",
+      "input": "n_cr"
+     },
+     {
+      "flag": "--n-sr",
+      "input": "n_sr"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--alpha-rel-unc",
+      "input": "alpha_rel_unc"
+     },
+     {
+      "flag": "--sr-width",
+      "input": "sr_width"
+     },
+     {
+      "flag": "--cr-width",
+      "input": "cr_width"
+     },
+     {
+      "flag": "--sidebands",
+      "input": "sidebands"
+     },
+     {
+      "flag": "--signal-window",
+      "input": "signal_window"
+     },
+     {
+      "flag": "--n-left",
+      "input": "n_left"
+     },
+     {
+      "flag": "--n-right",
+      "input": "n_right"
+     },
+     {
+      "flag": "--shape",
+      "input": "shape"
+     },
+     {
+      "flag": "--mc-sr",
+      "input": "mc_sr"
+     },
+     {
+      "flag": "--mc-cr",
+      "input": "mc_cr"
+     },
+     {
+      "flag": "--shape-rel-unc",
+      "input": "shape_rel_unc"
+     },
+     {
+      "flag": "--syst",
+      "input": "syst"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n_cr",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "control-region count (not with sidebands)"
+    },
+    {
+     "name": "n_sr",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "signal-region count, for the signal estimate"
+    },
+    {
+     "name": "alpha",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "transfer factor, > 0 (one source of alpha)"
+    },
+    {
+     "name": "alpha_rel_unc",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "relative uncertainty of a given alpha, >= 0"
+    },
+    {
+     "name": "sr_width",
+     "kind": "length",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "signal-window width (flat background, geometric alpha = w_SR / w_CR)"
+    },
+    {
+     "name": "cr_width",
+     "kind": "length",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "control (sideband) width"
+    },
+    {
+     "name": "sidebands",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "LO,HI,LO,HI of the left and right sidebands"
+    },
+    {
+     "name": "signal_window",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "LO,HI of the signal window (with sidebands)"
+    },
+    {
+     "name": "n_left",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "left-sideband count"
+    },
+    {
+     "name": "n_right",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "right-sideband count"
+    },
+    {
+     "name": "shape",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flat or linear background shape across the sidebands; the other shape gives the shape term",
+     "default": "linear"
+    },
+    {
+     "name": "mc_sr",
+     "kind": "yield",
+     "unit": "1",
+     "required": false,
+     "constraint": "W,S: MC weight sum and sum of squared weights in the signal region"
+    },
+    {
+     "name": "mc_cr",
+     "kind": "yield",
+     "unit": "1",
+     "required": false,
+     "constraint": "W,S in the control region"
+    },
+    {
+     "name": "shape_rel_unc",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "declared relative uncertainty from the background shape assumed in alpha, >= 0"
+    },
+    {
+     "name": "syst",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "NAME=REL, a relative transfer-factor systematic (repeatable)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1) of the profile-likelihood interval (-2 Delta ln L = z^2, Wilks, one parameter)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "background_SR",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "signal_gaussian",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "on_off",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the routed ON/OFF fit did not converge (fit-converged of on-off; failed), or the two-sideband estimate gives no positive ON/OFF transfer factor on the low-count route (routable-transfer; refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "transfer-factor-propagation",
+    "conditions": [
+     {
+      "id": "shape-term",
+      "check": {
+       "computed": "shape_term_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the transfer factor assumes a background shape (flat for geometric widths); its uncertainty (for example linearity) is part of Var(b_SR): give --shape-rel-unc or two sidebands (an MC ratio passes: the simulated shape is in the ratio, its modelling uncertainty belongs in --syst)"
+     },
+     {
+      "id": "estimate-nonnegative",
+      "check": {
+       "computed": "estimate_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the background estimate is negative: it is reported as it is and never truncated to 0 (spec 6.4 MOD-7); a limit is a separate computation from the full likelihood"
+     },
+     {
+      "id": "gaussian-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "on-off",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "at low counts n_SR - b_SR with Gaussian errors is not valid (subtracted counts are not Poisson): the joint ON/OFF likelihood of n_SR and n_CR is used"
+     },
+     {
+      "id": "control-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "below 10 control counts the Gaussian sigma_stat = alpha sqrt(n_CR) of the background is not valid (it is 0 at n_CR = 0): use the exact (Garwood) interval stat_interval_exact, and for a signal the ON/OFF likelihood"
+     },
+     {
+      "id": "sideband-extrapolation",
+      "check": {
+       "computed": "linear_coefficients_same_sign",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "on the low-count route of two sidebands with linear coefficients of opposite signs (an extrapolation), the ON/OFF likelihood uses one common alpha, with the variance of the linear estimate beyond alpha^2 n_CR folded into alpha's log-normal width: an approximation"
+     },
+     {
+      "id": "routable-transfer",
+      "check": {
+       "computed": "sideband_estimate_positive",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "on the low-count route of two sidebands the ON/OFF transfer factor is b_SR / (n_left + n_right); a non-positive linear extrapolation (or empty sidebands) leaves no alpha > 0, and the Gaussian subtraction is not valid at these counts: refused"
+     },
+     {
+      "id": "signal-nonnegative",
+      "check": {
+       "computed": "signal_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "n_SR - b_SR is negative: reported as it is, never truncated to 0"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test takes an extremum over a parameter undefined under the null: the significance sqrt(q0) is for one region with fixed regions and yields"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by this operation; the auxiliary measurements enter as constraint terms of the likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided profile-likelihood interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "counts",
+      "limit": 1000000000.0,
+      "unit": "1",
+      "overridable": false,
+      "note": "counts of one run: the double-precision Poisson terms (numerical accuracy, not overridable)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_data_driven_background.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "on-off",
+   "summary": "joint ON/OFF likelihood n_on ~ Poisson(s + alpha b), n_off ~ Poisson(b), alpha exact or log-normal: s with its profile-likelihood interval and the signed significance sqrt(q0) (Li & Ma eq. 17 for exact alpha)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n-on",
+      "input": "n_on"
+     },
+     {
+      "flag": "--n-off",
+      "input": "n_off"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--alpha-rel-unc",
+      "input": "alpha_rel_unc"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n_on",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "ON (signal-region) count, integer >= 0"
+    },
+    {
+     "name": "n_off",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "OFF (control) count, integer >= 0"
+    },
+    {
+     "name": "alpha",
+     "kind": "ratio",
+     "unit": "1",
+     "required": true,
+     "constraint": "ON/OFF exposure ratio (Li-Ma alpha, 1/tau), > 0"
+    },
+    {
+     "name": "alpha_rel_unc",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "relative (log-normal) uncertainty of alpha, >= 0",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1) of the profile-likelihood interval (-2 Delta ln L = z^2, Wilks, one parameter)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "signal",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "significance",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a nuisance fit did not converge (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "on-off-likelihood",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood interval reads -2 Delta ln L as chi2 with one degree of freedom (Wilks); with n_on or n_off below 10 its coverage is not assured (check with toys)"
+     },
+     {
+      "id": "estimate-nonnegative",
+      "check": {
+       "computed": "estimate_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "s is negative: it is reported as it is and never truncated to 0 (spec 6.4 MOD-7); a limit is a separate computation from the full likelihood"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "profile_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test takes an extremum over a parameter undefined under the null: the significance sqrt(q0) is for one region with fixed regions and yields"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by this operation; the auxiliary measurements enter as constraint terms of the likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided profile-likelihood interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "counts",
+      "limit": 1000000000.0,
+      "unit": "1",
+      "overridable": false,
+      "note": "counts of one run: the double-precision Poisson terms (numerical accuracy, not overridable)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_data_driven_background.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "matrix-method",
+   "summary": "fakes among tight objects: the traditional matrix-method inversion with its delta-method error (can be negative; variance ~ 1/(r - f)^2) and the likelihood form with nu_r, nu_f >= 0 and r, f constrained (primary estimate, profile-likelihood interval)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n-tight",
+      "input": "n_tight"
+     },
+     {
+      "flag": "--n-loose-not-tight",
+      "input": "n_loose_not_tight"
+     },
+     {
+      "flag": "--real-eff",
+      "input": "real_eff"
+     },
+     {
+      "flag": "--real-counts",
+      "input": "real_counts"
+     },
+     {
+      "flag": "--fake-eff",
+      "input": "fake_eff"
+     },
+     {
+      "flag": "--fake-counts",
+      "input": "fake_counts"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n_tight",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "tight count N_T"
+    },
+    {
+     "name": "n_loose_not_tight",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "loose-not-tight count N_L"
+    },
+    {
+     "name": "real_eff",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "R,S: real efficiency and its uncertainty (one of real_eff, real_counts)"
+    },
+    {
+     "name": "real_counts",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "K/N: tight over loose in the real measurement region (binomial)"
+    },
+    {
+     "name": "fake_eff",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "F,S: fake efficiency and its uncertainty (one of fake_eff, fake_counts)"
+    },
+    {
+     "name": "fake_counts",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "K/N in the fake measurement region (binomial)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1) of the profile-likelihood interval (-2 Delta ln L = z^2, Wilks, one parameter)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "traditional",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "likelihood",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "estimate",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a nuisance fit did not converge (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "matrix-method-likelihood",
+    "conditions": [
+     {
+      "id": "efficiencies-ordered",
+      "check": {
+       "computed": "real_above_fake",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the matrix method needs the real efficiency above the fake efficiency; otherwise the loose/tight split does not separate real from fake objects"
+     },
+     {
+      "id": "efficiency-separation",
+      "check": {
+       "computed": "real_minus_fake",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "as r - f approaches 0 the inversion becomes singular and the variance of the traditional estimate grows as 1/(r - f)^2; the likelihood form (the primary estimate) stays defined"
+     },
+     {
+      "id": "estimate-nonnegative",
+      "check": {
+       "computed": "estimate_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the traditional matrix-method estimate is negative: it is reported as it is and never truncated to 0 (spec 6.4 MOD-7); a limit is a separate computation from the full likelihood"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood interval reads -2 Delta ln L as chi2 with one degree of freedom (Wilks); with N_T or N_L below 10 its coverage is not assured (check with toys)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "profile_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test takes an extremum over a parameter undefined under the null: the significance sqrt(q0) is for one region with fixed regions and yields"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by this operation; the auxiliary measurements enter as constraint terms of the likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided profile-likelihood interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "counts",
+      "limit": 1000000000.0,
+      "unit": "1",
+      "overridable": false,
+      "note": "counts of one run: the double-precision Poisson terms (numerical accuracy, not overridable)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_data_driven_background.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "fake-factor",
+   "summary": "fakes in the tight region F (N - p): the traditional estimate with its delta-method error and the likelihood form N ~ Poisson(t / F + p), t >= 0, with F and the prompt contamination p constrained (primary estimate, profile-likelihood interval)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n-anti",
+      "input": "n_anti"
+     },
+     {
+      "flag": "--fake-factor",
+      "input": "fake_factor"
+     },
+     {
+      "flag": "--fake-factor-rel-unc",
+      "input": "fake_factor_rel_unc"
+     },
+     {
+      "flag": "--fake-counts",
+      "input": "fake_counts"
+     },
+     {
+      "flag": "--prompt",
+      "input": "prompt"
+     },
+     {
+      "flag": "--prompt-rel-unc",
+      "input": "prompt_rel_unc"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n_anti",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "anti-tight (loose-not-tight) count N of the application region"
+    },
+    {
+     "name": "fake_factor",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "fake factor F, > 0 (one of fake_factor, fake_counts)"
+    },
+    {
+     "name": "fake_factor_rel_unc",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "its relative (log-normal) uncertainty, > 0 (fake-factor-uncertainty)"
+    },
+    {
+     "name": "fake_counts",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "T,A: tight and anti-tight counts of the measurement region, F = T/A"
+    },
+    {
+     "name": "prompt",
+     "kind": "yield",
+     "unit": "1",
+     "required": false,
+     "constraint": "prompt (real) contamination of the anti-tight count, from MC, >= 0",
+     "default": 0.0
+    },
+    {
+     "name": "prompt_rel_unc",
+     "kind": "ratio",
+     "unit": "1",
+     "required": false,
+     "constraint": "its relative (log-normal) uncertainty, >= 0",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1) of the profile-likelihood interval (-2 Delta ln L = z^2, Wilks, one parameter)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "traditional",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "likelihood",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "estimate",
+     "kind": "yield",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a nuisance fit did not converge (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "fake-factor-likelihood",
+    "conditions": [
+     {
+      "id": "fake-factor-uncertainty",
+      "check": {
+       "computed": "fake_factor_rel_unc_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the fake factor is a measurement: its uncertainty is part of the result (give --fake-factor-rel-unc > 0 or the measurement counts)"
+     },
+     {
+      "id": "estimate-nonnegative",
+      "check": {
+       "computed": "estimate_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the traditional fake-factor estimate is negative: it is reported as it is and never truncated to 0 (spec 6.4 MOD-7); a limit is a separate computation from the full likelihood"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood interval reads -2 Delta ln L as chi2 with one degree of freedom (Wilks); with N below 10 its coverage is not assured (check with toys)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "profile_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test takes an extremum over a parameter undefined under the null: the significance sqrt(q0) is for one region with fixed regions and yields"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by this operation; the auxiliary measurements enter as constraint terms of the likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided profile-likelihood interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "counts",
+      "limit": 1000000000.0,
+      "unit": "1",
+      "overridable": false,
+      "note": "counts of one run: the double-precision Poisson terms (numerical accuracy, not overridable)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_data_driven_background.py"
+    ]
+   }
+  }
+ ]
+}

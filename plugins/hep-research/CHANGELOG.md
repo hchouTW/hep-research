@@ -46,6 +46,48 @@ Software checks establish contract consistency only, not physical validity.
   incomplete (exit 3); a function above the declared threshold is rejected, and the measured spurious signal is
   carried as a systematic (`total_error`). Discrete profiling needs a declared penalty per parameter and coverage
   toys from each candidate (exit 3 without them). No existing tool changes behaviour.
+- hep-statistics MOD-7 (study result): the preregistered bias and coverage study `abcd_bias_coverage3` (development
+  record) passes: 8 of 8 profile-likelihood coverages (ABCD with and without contamination, blinded b_A, ON/OFF, matrix
+  method, fake factor, and the low-count ABCD and ON/OFF configurations) at or above 0.6527 with 4000 toys, the joint
+  ABCD fit's bias within the preregistered bound tau + z sigma_comb (0.123 without contamination, 0.135 with it;
+  tau = 0.1, and the mean error -0.104 with contamination slightly exceeds tau itself), and the region-by-region
+  subtraction rejected as the
+  negative control (bias -0.36 against -0.10 of the joint fit with contamination). The capability-matrix grade of the
+  data-driven backgrounds row is now tested (VALIDATION HEPSTATS-MOD7). `core-stats-commands.md` and
+  `backgrounds.md` state the limits of the grid post-check, of the routed two-sideband interval and at very small
+  control counts.
+- hep-statistics MOD-7 (data-driven backgrounds): new skill script `skills/hep-statistics/scripts/data_driven_background.py`
+  (standard library; `kappa --cutflow` needs NumPy and SciPy) with tool contract
+  `contracts/tool_contracts/data_driven_background.json` (1.2.0; applicability on all six operations;
+  `core/stats/applicability_table.json` regenerated). `abcd`: the joint four-region Poisson likelihood with
+  b_A = kappa b_B b_C / b_D, the signal in every region (contamination of B, C, D fitted, not subtracted) and kappa
+  always in the model with a log-normal constraint (kappa without uncertainty is rejected); mu with its
+  profile-likelihood interval and sqrt(q0), or, with region A blinded, the prediction of b_A from B, C, D; the
+  region-by-region subtraction is printed beside it for comparison; an empty control region is refused (exit 1).
+  `kappa`: kappa = (A D)/(B C) with its delta-method uncertainty from region yields or a cutflow/1 event table (the odds
+  ratio of `cutflow_factorization.py`), a test of kappa = 1 (Fisher exact or Wald) with the deviation it detects at
+  80% power, a warning when the test does not reject but is weak (factor above 1.25 `[Proposal]`). `transfer`:
+  sideband subtraction and transfer factors (geometric alpha, two sidebands with the linear-minus-flat shape term, MC
+  ratio, declared systematics), routed to the joint ON/OFF likelihood below 10 counts `[Proposal]`. `on-off`: the ON/OFF
+  profile likelihood (sqrt(q0) equals Li & Ma eq. 17 for exact alpha). `matrix-method` and `fake-factor`: the
+  traditional estimates with their delta-method errors (negative values reported, never truncated; a warning when
+  r - f < 0.1 `[Proposal]`) and the likelihood forms with non-negative fakes as the primary estimate. Every threshold is
+  an overridable contract threshold. hep-measurement `references/backgrounds.md` gains the section "Statistical
+  treatment of data-driven estimates" (the practice; hep-statistics links to it); command reference section
+  "Data-driven backgrounds" in `core-stats-commands.md` (Contents item 37). Tests:
+  `tests/skills/hep_statistics/test_data_driven_background.py` and
+  `tests/skills/hep_statistics/test_data_driven_background_study.py`. Review r1: the interval endpoint search is a
+  true Illinois regula falsi with a convergence flag, every endpoint is re-checked against z^2 (else `fit-converged`
+  fails), ABCD starts are feasible at negative mu, the ON/OFF background is profiled in closed form, nuisance minima
+  on lambda = 0 of an empty region are valid (`boundary-minimum`), `transfer --n-cr 0` routes like `on-off`, a
+  non-positive two-sideband estimate on the low-count route is refused (`routable-transfer`, exit 1), and a weighted
+  kappa region with sumw != 0 and sumw2 = 0 is rejected. Review r2: a profile grid post-check (13 points over the
+  interval and beyond its ends; a point below the minimum restarts the minimization, else `fit-converged` fails) and
+  a multi-start in the matrix-method efficiencies (a small-t basin had given a wrong `ok`), lambda_on = 0 exactly on
+  the ON/OFF boundary root (n_on = 0 with an uncertain alpha no longer fails), `boundary-minimum` also for on-off,
+  `transfer` warns below 10 control counts (`control-counts`) and on an opposite-sign two-sideband extrapolation
+  (`sideband-extrapolation`, its excess variance folded into alpha's width), marks the Gaussian signal not valid
+  when routed, and a refused route no longer records a method switch.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

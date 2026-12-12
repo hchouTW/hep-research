@@ -3805,3 +3805,88 @@ timeouts and truncation.
   warm-started signal-plus-background fit can fail on a smooth template (fail-safe: the candidate is not measured).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD7 (2026-12-12, Slurm E6): data-driven backgrounds, the bias and coverage study (task hep-statistics MOD-7)
+
+`skills/hep-statistics/scripts/data_driven_background.py` (hep-statistics MOD-7, Part B section 6.4): the joint ABCD
+likelihood with signal contamination and the non-independence factor kappa, kappa and its test, sideband and
+transfer-factor propagation, the ON/OFF profile likelihood, the matrix method and fake factors. Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/skills/hep_statistics/test_data_driven_background.py` and `test_data_driven_background_study.py`, 58 tests OK
+  at c970a3e94 and later.
+  - Oracles: the saturated ABCD solution; endpoints at -2 Delta ln L = z^2; the blinded interval against the delta
+    method at large counts; the ON/OFF significance equal to `li_ma_significance.py` and its interval against a
+    closed-form profile; the matrix-method likelihood equal to the 2x2 inversion; Fisher exact against SciPy; kappa equal
+    to the `cutflow_factorization.py` odds ratio; linear sidebands exact on a linear density; Garwood against chi2.
+  - Negative benchmarks: kappa without uncertainty rejected; an empty control region refused; a zero kappa cell failed;
+    r <= f rejected; negative estimates reported negative with a warning; low counts routed to the ON/OFF likelihood.
+  - Review regressions (r1, r2): interval endpoints against independent SciPy profiles, small-count ABCD and ON/OFF
+    inputs (boundary minima on lambda = 0), the matrix-method small-t basin, transfer at n_CR = 0.
+- Review history: step-8 review r1 REJECT (B1 wrong-ok interval endpoints from a stalled root search; B2 failed runs at
+  routine low counts), fixed in dcd562867; r2 REJECT (B1-r2 a matrix-method wrong ok at small tight counts; B2-r2 ON/OFF
+  n_on = 0 with an uncertain alpha failed), fixed in c970a3e94; r3 ACCEPT. Each fix came before any study-stream run,
+  so two preregistrations were superseded unrun: `abcd_bias_coverage.prereg.json` (3f4d314a9, code 01486eed2, seed
+  202653001) and `abcd_bias_coverage2.prereg.json` (aa6800df5, code 47ac1b0e5, seed 202653101); their requests
+  (MOD-7-bias-coverage-14, -bias-coverage2-28) were never submitted. The user approved a new preregistration after r1
+  (A4 #5, option a: the same design plus a low-count configuration); after r2 the orchestrator extended that approval
+  to the third file, with the same design.
+- Study `abcd_bias_coverage3` (section 7.1 coverage, CMB-2 pattern, in two families; R1 approximation rule with a
+  negative control): preregistration `docs/dev/hep-statistics-plan/studies/MOD-7/abcd_bias_coverage3.prereg.json`,
+  committed in ca8c0b57f before any request; code commit c970a3e94; script `abcd_bias_coverage2.py`; run commit
+  ca8c0b57f. Campaign `bias-coverage3`: pilot MOD-7-bias-coverage3-36 (job 8363250, c0000, hpa-wn05) and full
+  MOD-7-bias-coverage3-42 (job 8365056, c0001-c0007, hpa-wn18 and hpa-wn20), 1 CPU, 2000 MB, 01:00:00, partition
+  `edr1-al9_short_serial`; config hash `f06bd18a0184…`, bundle `1c43496aca81…`; merged file sha256 `9550eea8ac96…`;
+  merge complete, 8 of 8 chunks, no problems. Content scan clean (no NUL, truncation or timeout); no drain event on
+  hpa-wn05, wn18 or wn20 since 2026-12-12 00:00Z.
+  - Design: 4000 toys, seed 202653201 (toy_seed(202653201, j)), auxiliary measurements fluctuated with the counts
+    (conditional-fluctuated-aux). A0: ABCD b = (100, 200, 200, 400), s_A = 30, mu 1, kappa 1 +- 10%; A1: the same with
+    contamination s = (30, 10, 10, 2); O: ON/OFF s 20, b 100, alpha 0.2 +- 10%; M: matrix method r 0.9, f 0.2 (counts
+    of 500), nu_r 200, nu_f 300; F: fake factor 0.25 from counts (a = 400), nu 100, prompt 20 +- 20%; L (low count):
+    ABCD b = (8, 20, 20, 50), s_A 6; Q (low count): ON/OFF s 2, b 10, alpha 0.1 +- 10%.
+  - Every count: 4000 runs per test, 0 failed.
+  - Environment of the study jobs (`env.lock`, worker Python of the campaign configuration; chunk metadata): Python
+    3.13.18, NumPy 2.4.6, SciPy 1.17.1, the same environment as the fast tier.
+  - Requests of the superseded studies, none submitted: MOD-7-bias-coverage-14 and -bias-coverage2-28 (and their plain
+    block-5 duplicates -13, -27; -35 and -41 were the plain duplicates of this study's requests -36 and -42).
+  - Note (review r3 N4): the prereg's `fit` field, copied from the earlier file, describes the convergence
+    requirement at the estimate and both endpoints; the code of c970a3e94 also applies the r2 grid post-check (named in
+    the prereg's `script_note` and `timing`). The design is unchanged.
+
+| Coverage test (C = 0.6827, delta 0.03) | Family (m) | Covered | Coverage | Binomial error | Threshold | Result | Pull mean, sd (descriptive) |
+|---|---|---|---|---|---|---|---|
+| ABCD mu, no contamination (A0) | main (6) | 2743 | 0.6857 | 0.0073 | 0.6527 | pass | 0.016, 0.993 |
+| ABCD mu, contamination (A1) | main | 2723 | 0.6807 | 0.0074 | 0.6527 | pass | 0.068, 0.975 |
+| blinded b_A (A0) | main | 2744 | 0.6860 | 0.0073 | 0.6527 | pass | -0.084, 1.002 |
+| ON/OFF s (O) | main | 2722 | 0.6805 | 0.0074 | 0.6527 | pass | -0.085, 1.009 |
+| matrix-method fakes (M) | main | 2703 | 0.6757 | 0.0074 | 0.6527 | pass | -0.093, 1.032 |
+| fake-factor fakes (F) | main | 2731 | 0.6827 | 0.0074 | 0.6527 | pass | -0.108, 1.010 |
+| ABCD mu, low count (L) | low-count (2) | 2746 | 0.6865 | 0.0073 | 0.6527 | pass | -0.007, 0.951 |
+| ON/OFF s, low count (Q) | low-count | 2677 | 0.6693 | 0.0074 | 0.6527 | pass | -0.427, 1.621 |
+
+| Bias of mu (tau 0.1, m 2, z 2.241) | mean error | sd | sigma_comb | bound tau + z sigma_comb | Result |
+|---|---|---|---|---|---|
+| joint fit, no contamination (A0) | -0.0285 | 0.639 | 0.0101 | 0.1226 | pass |
+| joint fit, contamination (A1) | -0.1042 | 0.988 | 0.0156 | 0.1350 | pass |
+| region-by-region subtraction, A1 (negative control) | -0.3598 | 0.676 | 0.0107 | 0.1240 | rejected (requirement 0.157 met) |
+
+- Verdict: **pass** (script `verdict` on the merged file), no inconclusive reason; power conditions met. With
+  contamination the joint fit's bias (-0.104) is smaller than the subtraction's (-0.360) in absolute value.
+- Reading: the A1 joint bias (-0.104) lies within the preregistered bound tau + z sigma_comb (0.135; at A0 0.123) but
+  slightly exceeds tau = 0.1 itself, and it is larger than the first-order expectation (about -0.03) of the
+  preregistration, and the A1 spread is wider (0.99 against 0.64 without contamination): the contaminated control
+  regions cost information. The low-count ON/OFF pulls (Q) are skewed and wider than 1 (half-width pulls of asymmetric
+  intervals at E[n_on] = 3), while the coverage passes; pulls are descriptive only.
+- Targeted modules, FORK (aa2455991: units-fork, requests MOD-7-units-fork-10 and -38, jobs 8363252 and 8365021,
+  hpa-wn14, wn15) against HEAD (ca8c0b57f: units-head4, requests -34 and -40, jobs 8362564 and 8365034, hpa-wn11, 14, 15,
+  18, 20): FORK 735 modules, 731 OK; HEAD 737, 731 OK. The two new modules are OK at HEAD. Not OK on both sides alike:
+  `test_python_api` (the same Step 0 table test), `test_run_all_checks` (timing coverage), `test_check_packaging_size`
+  (the README size drift), the event-display `test_page` (no tests ran). Not OK at HEAD only, both known flakes outside
+  MOD-7: `test_t04_evaluation_tasks.TimedOutIsIncomplete` (timing under load) and
+  `test_g4sim_digi_assess ... saving_core_minutes` (-0.047, a timing assertion). Static checks
+  (`run_all_checks --part static`, static-fork 8362568 and static-head4 8363253) equal check by check: 29 pass, 2 skip,
+  1 fail (`packaging_scan`, README size drift 62.3 MB stated, 70.5 and 70.6 MB). `test_batch_privacy` fails alike at
+  both (the same drift).
+- Limits, stated in the command reference: the grid post-check is a heuristic (it sees a missed minimum only at its 15
+  points); the routed two-sideband interval is conservative and approximate at a large folded width; at very small
+  control counts a fit can end `failed`, and the verdict at such inputs can depend on the warm start.

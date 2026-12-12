@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 129422,
+   "bytes": 132972,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 465081,
+   "bytes": 471761,
    "uncited": 0
   },
   "hep-theory": {
@@ -3858,8 +3858,8 @@
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
    "owner": "hep-measurement",
-   "bytes": 5883,
-   "lines": 66,
+   "bytes": 9433,
+   "lines": 103,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/index.md",
@@ -3886,11 +3886,15 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/scripts/review_measurement_spec.py",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/scripts/data_driven_background.py",
     "tests/skills/hep_measurement/test_coupled_backgrounds_m4.py",
-    "tests/skills/hep_measurement/test_method_references.py"
+    "tests/skills/hep_measurement/test_method_references.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-statistics"
    ],
    "last_commit": "ccc1eb2a8 2026-10-17"
   },
@@ -3918,8 +3922,7 @@
     "tests/skills/hep_detector/test_survival_feeddown.py",
     "tests/skills/hep_measurement/test_coupled_backgrounds_m4.py",
     "tests/skills/hep_measurement/test_method_references.py",
-    "tests/skills/hep_theory/test_nuclear_cross_sections_th1.py",
-    "tools/skill_scripts.json"
+    "tests/skills/hep_theory/test_nuclear_cross_sections_th1.py"
    ],
    "cited_by_other_skills": [
     "hep-detector",
@@ -5203,6 +5206,7 @@
     "contracts/tool_contracts/cutflow_factorization.json",
     "contracts/tool_contracts/cutflow_optimize.json",
     "contracts/tool_contracts/cutflow_stats.json",
+    "contracts/tool_contracts/data_driven_background.json",
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/fisher_forecast.json",
@@ -5326,8 +5330,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 164740,
-   "lines": 1715,
+   "bytes": 170991,
+   "lines": 1779,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5335,6 +5339,7 @@
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/system-design-workflow.md",
     "skills/hep-measurement/references/analysis-design.md",
+    "skills/hep-measurement/references/backgrounds.md",
     "skills/hep-measurement/references/correction-chain.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -5350,6 +5355,7 @@
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/unfolding.md",
     "skills/hep-statistics/scripts/cutflow_factorization.py",
+    "skills/hep-statistics/scripts/data_driven_background.py",
     "skills/hep-theory/references/recasting-toolchain.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5661,8 +5667,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 9899,
-   "lines": 45,
+   "bytes": 10328,
+   "lines": 46,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
