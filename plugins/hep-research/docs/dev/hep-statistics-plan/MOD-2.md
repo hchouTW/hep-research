@@ -237,6 +237,20 @@ docs edit and the evidence write-up:
   recorded, the failed toys are split by reason in a post-verdict diagnostic rerun of those toy indices only, and the
   record states the prereg commit 03be35fd9 and the run commit e7841d78e.
 
+Step 10 readers (docs commits e7841d78e..f1500db31: CHANGELOG, VALIDATION, capability-matrix, reference inventory,
+core-stats-commands, nuisance-modeling, the record): `$HUB/.hepstats/T2/modlist2.py` over e7841d78e..f1500db31 gives
+724 modules (`$HUB/.hepstats/MOD-2/readers/modlist2.tsv`). Kept 121 (`readers.mods`): class1 name readers (35), class3
+whole-tree scanners and fixed list (47), class2 closures to real readers (check_instruction_text, reference_inventory,
+test_ci_plan, test_core_stats_guide, workflow_check), UNC-4 `valreaders.list` and the brief's step-10 list
+(test_handoffs, test_batch_privacy, test_check_packaging_size, test_reference_inventory, test_reference_soft_budget,
+VALIDATION path readers, test_documented_output_claims, test_shipped_links, test_doc_consistency,
+test_reference_links, test_validation_volumes). Excluded 603 (`readers.excluded.tsv`): class2 closures through
+examples/bc-usine-reproduction/run.py (554), propagation_fit.py (43) and extract_names.py (16), which name VALIDATION.md
+or CHANGELOG.md only in comments, docstrings or a file-name set and read neither; 9 help-runners (no script changed).
+Chunked by the per-module MAX table (the three killed placeholders are not in it; their non-killed values 86, 234 and
+24 s apply and none is a reader): three single-chunk campaigns of about 2100 s, at most one module over 300 s each,
+and test_batch_privacy alone; argparse proof `$HUB/.hepstats/MOD-2/readers/argparse_proof.txt`.
+
 Step 10 (final docs commit): C1-r2 documented in section 32 and `nuisance-modeling.md` (the one-sidedness checks are
 global; a variation one-sided bin by bin needs `one-sided` or the raw templates); N4-r2 lines rewrapped. Left for a
 later package (code changes need a new review and reruns): N1-r2 (a `--poi-lower` remedy in the
@@ -278,6 +292,13 @@ drift) is not in the MOD-2 diff and is left to the orchestrator.
 | MOD-2-units-head4-34 | full (c0001-c0031) | e7841d78e | units-head4 full: config 3b1fa175b65b, bundle 73886b7daf56 (as the pilot; pilot 294 s, 157 MB) | requested | | | | | |
 | MOD-2-units-fork3-31, MOD-2-units-head4-33 | | | (plain block-5 full requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork3-27, MOD-2-units-head4-29 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-2-units-fork3-32 / MOD-2-units-head4-34 (results) | | | | approved, submitted | 8363256 / 8363272 | all 31 + pilot COMPLETED (hpa-wn05, wn15, wn20) | | complete (32/32 each), closed by block 7 | FORK 725 OK, 2 failed, 1 no tests; HEAD 726 OK, 3 failed, 1 no tests: only difference the Sidak tie flake in test_multiple_testing (see Verification) |
+| MOD-2-static-final-36 | full | f1500db31 | static-final (step 10; check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config 11353f6242ed, bundle 329d8f6503ed) | requested | | | | | |
+| MOD-2-readers-final-a-38 | pilot (single chunk, own pilot) | f1500db31 | readers-final-a: 39 step-10 readers (list `$HUB/.hepstats/MOD-2/readers/readers-a.list`; est 2098 s by the per-module MAX `tmax.json`, one module over 300 s); S6 pilot resources; throttle 1; 8-node exclusion; config 25e2aad2bcc9, bundle 88f85416c9a6 | requested | | | | | |
+| MOD-2-readers-final-b-40 | pilot (single chunk, own pilot) | f1500db31 | readers-final-b: 40 readers (est 2097 s, one over 300 s); config ed7292e9a68f, bundle c05ec294bcf3 | requested | | | | | |
+| MOD-2-readers-final-c-42 | pilot (single chunk, own pilot) | f1500db31 | readers-final-c: 41 readers (est 2101 s, none over 300 s); config 8a4f658c378a, bundle f8135e712a9d | requested | | | | | |
+| MOD-2-privacy-final-44 | pilot (single chunk, own pilot) | f1500db31 | privacy-final: tests.adapters.test_batch_privacy alone; config 5055bcf76190, bundle e2874f0e1096 | requested | | | | | |
+| MOD-2-static-final-35, -readers-final-a-37, -b-39, -c-41, -privacy-final-43 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
