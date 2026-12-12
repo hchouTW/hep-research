@@ -4,7 +4,8 @@
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
 - Status: in progress (step 10: final docs commit e6caa2773; readers-final4 found a stale generated file, fixed in
-  d57f096e4; static-final3-58, privacy-final3-60, readers-final5-62 WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
+  d57f096e4; static-final3 and privacy-final3 equal to FORK;
+  readers-final5 pilot 13/13 OK; readers-final5-64 (full) WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
   new failure
 
 ## Current state check
@@ -360,6 +361,11 @@ omission). Fixed in d57f096e4 (generated file only); its readers, static and pri
 | MOD-2-privacy-final3-60 | single chunk, own pilot | d57f096e4 | privacy-final3 (test_batch_privacy alone; config 601918149884, bundle 160bda8dccc6) | requested | | | | | |
 | MOD-2-readers-final5-62 | pilot (c0000 of 22) | d57f096e4 | readers-final5: readers of tools/skill_scripts.json (modlist2 over e6caa2773..d57f096e4: 313 modules; kept 286 = class1 test_skill_scripts and test_python_compat, 32 fixed and 253 glob scanners, minus test_batch_privacy run alone; 26 help-runners excluded, no script changed); 22 chunks of 13 by tmax2.json (worst 1138 s, at most one module over 300 s); 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 7d1800b63a9b, bundle d077134e0e56; argparse proof `$HUB/.hepstats/MOD-2/readers5/argparse_proof5.txt` | requested | | | | | |
 | MOD-2-static-final3-57, -privacy-final3-59, -readers-final5-61 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-2-static-final3-58 (result) | full | d57f096e4 | static-final3 | approved, submitted | 8366728 | COMPLETED (460 s, 2091 MB) | 1.02 (hpa-wn11) | complete (1/1) | equal to static-fork check by check (29 pass, 2 skip, packaging_scan README drift on both) |
+| MOD-2-privacy-final3-60 (result) | single chunk | d57f096e4 | privacy-final3 | approved, submitted | 8366729 | COMPLETED (235 s, 374 MB) | 0.07 (hpa-wn15) | complete (1/1) | the same single README-drift failure as batch-privacy-fork: equal |
+| MOD-2-readers-final5-62 (result) | pilot c0000 | d57f096e4 | readers-final5 | approved, submitted | 8366732 | COMPLETED (298 s, 133 MB) | 0.08 (hpa-wn15) | 1/22 | 13/13 OK |
+| MOD-2-readers-final5-64 | full (c0001-c0021) | d57f096e4 | readers-final5 full: the pilot's list, chunking, config 7d1800b63a9b and bundle d077134e0e56 (1 CPU, 2000 MB, 1 h kept: pilot 298 s against a worst-chunk estimate of 1138 s; expected about 2 core-hours); throttle 12; 8-node exclusion | requested | | | | | |
+| MOD-2-readers-final5-63 | | | (plain block-5 full request) | superseded by the 8-node exclusion request | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
