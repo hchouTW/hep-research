@@ -190,9 +190,19 @@ As specified, narrowed in three recorded ways:
   naive -0.548 rejected (requirements about 0.206 met); large MC L eff +0.044, bb +0.044, naive -0.006 (pass).
   Details and the diagnosis after the result: VALIDATION HEPSTATS-MOD1. Grade not raised.
 - Step-10 readers (411e33b1c against 503ba9397, the last full-check commit; `template_fit.py` kept at 503ba9397 for
-  this reason): the list rule (`modlist2.py`, empty earlier list) gives 732 modules, 604 of them only through the
-  closures of `examples/bc-usine-reproduction/run.py` and `skills/hep-statistics/scripts/propagation_fit.py`, which
-  name VALIDATION.md in comments and docstrings only (no file read): excluded (`readers.excluded`). Readers set
+  this reason): the list rule (`modlist2.py`, empty earlier list) gives 732 modules, 604 of them through the closures
+  of `examples/bc-usine-reproduction/run.py` and `skills/hep-statistics/scripts/propagation_fit.py`, which name
+  VALIDATION.md in comments, docstrings and two output-label strings (run.py:790, propagation_fit.py:2264), never as a
+  file read (review r4 N1). 17 of the 604 are re-added by the other lists, so 587 are left out (`readers.excluded`
+  minus `readers.mods`; review r4 N3). Exclusion rule extended (review r4 C1): every left-out module is also scanned
+  for its own recursive file routes (`rglob('*.md')`, `rglob('*.json')`, `glob.glob` with `**`, `"…/**/…"` patterns)
+  and kept when the route's root holds a changed file. 16 left-out modules have such routes; 14 are rooted in folders
+  without a changed file (profile modules, examples outputs and recorded specs, contracts/fixtures, csv inputs,
+  review rounds); 2 reach changed files and are added: `tests.skills.hep_measurement.test_cosmic_ray_flux`
+  (`(ROOT / 'skills').rglob('*.md')` reads the changed references) and
+  `tests.skills.hep_measurement.test_coupled_backgrounds_m4` (`glob.glob(ROOT / "**" / "*.json", recursive=True)`
+  reads skill_scripts.json and reference-inventory.json). Readers set after r4: `readers2.mods`, 147 modules, campaign
+  readers-final2 at the same commit 411e33b1c (readers-final-43 superseded). Readers set
   (`readers.mods`, 145): the other list entries (class1 name readers of VALIDATION, CHANGELOG, capability-matrix,
   core-stats-commands, nuisance-modeling, reference-inventory, skill_scripts; class3 whole-tree scanners and help
   runners; the tool-reader closures of check_instruction_text, reference_inventory, extract_names), UNC-4's
@@ -270,6 +280,15 @@ As specified, narrowed in three recorded ways:
   - N3-r3: `toy-failure-rate` uses lost/toys and `boundary-fits` boundary/used with the same limit; this is
     intended and is not to be aligned.
   - Carried: "eq. 3.15" stays unverified and is not cited as verified.
+- r4 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-1-r4/review-r4.md`): ACCEPT-CONDITIONAL, no B findings; the verdict
+  reproduced byte-identical. C1-r4 (two readers missed): fixed by the readers-final2 campaign above. N1-r4 and N3-r4:
+  wording fixed above. N2-r4: the frozen study script reads `merged.get("counts", merged)` while block 7 writes the
+  counts under `merged`; the extraction of that member is disclosed with both sha256 values (Verification). Future
+  study scripts should accept `merged` (or the study template should name the key). N4-r4: the nuisance-modeling.md
+  sentence says "because they treat ..." with the label "(diagnosis after the result, not tested)"; "probably
+  because" would match the label better. Not changed: an edit of that line at a new commit would move the docs commit
+  and the readers off 411e33b1c; left for the next docs edit. N5-r4: step 10 completes only after static-final-39,
+  batch-privacy-final-41 and readers-final2 pass.
 
 ## Step 0 default tools
 
@@ -297,6 +316,9 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-static-final-39 | full | 411e33b1c | static-final (step 10; check, static layout; config 11353f6242ed, bundle de37cce1944d; 8-node exclusion) | requested | | | | | |
 | MOD-1-batch-privacy-final-41 | pilot (single chunk, own pilot) | 411e33b1c | batch-privacy-final (config 612b4bcf177d, bundle bfcfc4f9675e) | requested | | | | | |
+| MOD-1-readers-final2-45 | pilot (c0000 of 6) | 411e33b1c | readers-final2: the 145 readers plus test_cosmic_ray_flux and test_coupled_backgrounds_m4 (review r4 C1; 147 modules, `$HUB/.hepstats/MOD-1/readers2.mods`, 6 chunks of 25 (last 22), estimated 1506-1537 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json`; throttle 6, 8-node exclusion; config fc44f98cf7e3, bundle 694ff7318273; argparse proof: token equals readers2.list, set equals readers2.mods) | requested | | | | | |
+| MOD-1-readers-final-43 | | 411e33b1c | | superseded by readers-final2 (review r4 C1); never submitted | | | | | |
+| MOD-1-readers-final2-44 | | | (plain block-5 request) | superseded by the 8-node exclusion request -45 | | | | | |
 | MOD-1-readers-final-43 | pilot (c0000 of 6) | 411e33b1c | readers-final: readers of 503ba9397..411e33b1c (145 modules, `$HUB/.hepstats/MOD-1/readers.mods`, 6 chunks of 25, throttle 6; config 1f424cf51805, bundle 4beeafaab20d; max 13 core-hours) | requested | | | | | |
 | MOD-1-static-final-38, -batch-privacy-final-40, -readers-final-42 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-units-fork-33 (ran) | full | aa2455991 | units-fork c0001-c0032 | submitted | 8364653 | all COMPLETED | see VALIDATION | complete (33/33) | 735 OK of 739; compared with HEAD3 |
