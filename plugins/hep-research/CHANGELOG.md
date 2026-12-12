@@ -25,7 +25,11 @@ Software checks establish contract consistency only, not physical validity.
   subcommands are unchanged. References: `nuisance-modeling.md` MC statistics, `likelihood-fitting.md` weighted
   unbinned fits, `core-stats-commands.md` section 37 (linking hep-measurement's `weights-normalization.md` for negative
   weights). New tests: `tests/core/test_effective_likelihood.py`, `tests/adapters/test_unbinned_weighted.py`; study
-  files under `docs/dev/hep-statistics-plan/studies/MOD-1/` (development record).
+  files under `docs/dev/hep-statistics-plan/studies/MOD-1/` (development record). Study result (VALIDATION
+  HEPSTATS-MOD1): fail on the POI-variance family; with fixed-size MC fully inside the fit range, the effective and
+  the full Barlow-Beeston likelihoods overstate the signal-yield variance by about 35% at k = 0.5 (conservative:
+  coverage 0.75), so the capability stays demonstrated-on-synthetic-data. `eff-toys` (review): yields on their bound
+  are counted (`boundary_fits`) and left out of the pulls (`pulls_used`), with the warn condition `boundary-fits`.
 
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative

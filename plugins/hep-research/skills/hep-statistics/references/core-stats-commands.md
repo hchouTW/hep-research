@@ -248,7 +248,8 @@ Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hes
   ([effective likelihood](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)).
 - `eff-toys --input FILE --toys N --seed S [--mc-fluctuation scaled-poisson | bootstrap] [--applicability FILE]`:
   toys for it (bias, pull width, coverage of both fits; a yield on its bound is counted in `boundary_fits` and left out
-  of the pulls and coverage, whose toy count is `pulls_used`; `boundary-fits` warns when that is frequent).
+  of the pulls and coverage; `pulls_used` counts the toys with a pull; `boundary-fits` (effective-likelihood fit) warns
+  when that is frequent).
 
 Limits: up to 6 templates, 8 nuisances and 60 bins; Hessian errors are unreliable for a yield near zero. Every fit
 reports its diagnostics (minimizer convergence, a finite likelihood at the optimum, covariance quality, yields at the
@@ -1698,7 +1699,7 @@ naive yields over Poisson-bootstrap replicas of the MC at fixed data, and its qu
 `eff-toys --input F --toys N --seed S [--mc-fluctuation scaled-poisson | bootstrap]` gives bias, pull width and
 1-sigma coverage of both fits with the MC redrawn; pulls and coverage leave out fits with a yield on its bound
 (`boundary_fits`, `pulls_used`), so they are conditional on being off the boundary, and the warn condition
-`boundary-fits` fires when a template's boundary fraction exceeds the binomial error of a 1-sigma coverage. Assumes independent bins and data counts; errors are symmetric
+`boundary-fits` fires when a template's boundary fraction in the effective-likelihood fit exceeds the binomial error of a 1-sigma coverage. Assumes independent bins and data counts; errors are symmetric
 Hessian errors (unreliable near a boundary). Use `bb-fit` (unweighted) or `wbb-fit` (positive weights, effective-count
 Barlow-Beeston) for the profiled per-bin nuisances; `eff-fit` for weighted MC without per-bin nuisances, for signed
 templates under declared rules, and for bins without MC. Exit 0 ok, 1 fit failed, 2 rejected (including a reject

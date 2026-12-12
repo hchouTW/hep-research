@@ -169,6 +169,26 @@ As specified, narrowed in three recorded ways:
     0 failed; 50 s, 37 MB.
   - Full requests frozen from the pilots with the same list, chunking, config, bundle and 8-node exclusion; the
     pilot resources are kept (1 CPU, 2000 MB, 1 h; the worst units chunk is estimated at about 1425 s).
+- Collection of the full runs 2026-12-12 ~10:50Z: units-fork-33 (job 8364653), units-head3-35 (8364679),
+  mc-statistics-37 (8364743): 71 array tasks, all COMPLETED on hpa-wn11, wn14, wn15, wn18, wn19, ending 08:38:39Z to
+  08:57:31Z; `sacctmgr show event` for those nodes since 08:00Z: none, none listed in `sinfo -R` (rechecked at 11:07Z, after the last
+  window closed at 10:57:31Z: still no event, none drained); 12-11 07:20-07:50Z: not applicable. Content scan
+  (`$HUB/.hepstats/MOD-1/full_scan.txt`): no NUL, all JSON parses, no font error, no timeout, every unittest log has its
+  final line. No suspect chunk.
+- units FORK (739) against HEAD3 (742) (`$HUB/.hepstats/MOD-1/compare_units.txt`): FORK 735 OK, HEAD 736 OK; the three
+  new modules OK at HEAD; equal on every common module except (1) `tests.contracts.test_reconstruction_old_recipes`:
+  the new contracts template_fit.json and unbinned_fit.json were missing from its LATER_CONTRACTS registry (a MOD-1
+  omission; fixed in the step-10 commit by one appended line, then 4 tests OK on the login node); (2)
+  `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete` failed at HEAD only: the known timing flake (brief),
+  42 tests OK on the login-node rerun. Failing alike at FORK and HEAD: `test_python_api` (step 0 default column),
+  `test_check_packaging_size` (README size drift), `test_run_all_checks` (timing coverage), event-display `test_page`
+  (no tests ran).
+- Study verdict (frozen script in the run worktree at 48ce258f0, on the merged counts; the merged file's `merged`
+  member written unchanged to `$HUB/.hepstats/MOD-1/mc-statistics.counts.json` because the frozen script reads the top
+  level): **fail**, no inconclusive reason. Coverage U 0.7475, W 0.7538 (pass, threshold 0.6527); approximation Delta
+  U eff +0.360, U bb +0.337, W eff +0.363, W wbb +0.339 against bounds about 0.225 (fail); controls U naive -0.550, W
+  naive -0.548 rejected (requirements about 0.206 met); large MC L eff +0.044, bb +0.044, naive -0.006 (pass).
+  Details and the diagnosis after the result: VALIDATION HEPSTATS-MOD1. Grade not raised.
 - Full checks: static-head, units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
   pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
@@ -228,7 +248,9 @@ As specified, narrowed in three recorded ways:
     "(effective-likelihood fit)" to the condition's sentence in core-stats-commands.md.
   - N2-r3: a non-failed fit off the bound without a positive Hessian variance (covariance-warning) is in neither
     `pulls_used` nor `boundary_fits`, so their sum can be below `toys_used` (never seen in 25 probes). The docs
-    commit says "pulls_used counts the toys with a pull" instead of "counts the rest".
+    commit says "pulls_used counts the toys with a pull" in core-stats-commands.md; the eff-toys output note
+    ("pulls_used counts the rest") is left as it is, so that `template_fit.py` stays at 503ba9397 and the step-10
+    readers stay the real readers of the docs change (its closure is about 270 modules).
   - N3-r3: `toy-failure-rate` uses lost/toys and `boundary-fits` boundary/used with the same limit; this is
     intended and is not to be aligned.
   - Carried: "eq. 3.15" stays unverified and is not cited as verified.
@@ -257,6 +279,9 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-head3-35 | full | 503ba9397 | units-head3 c0001-c0032 (config 475e1c8f5750, bundle f75a5529eb2a; pilot 330 s, 141 MB; throttle 12, 8-node exclusion) | requested | | | | | |
 | MOD-1-mc-statistics-37 | full | 48ce258f0 | mc-statistics c0001-c0007 (config 8b395706c156, bundle 325852396667; pilot 50 s, 37 MB; throttle 8, 8-node exclusion) | requested | | | | | |
 | MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-1-units-fork-33 (ran) | full | aa2455991 | units-fork c0001-c0032 | submitted | 8364653 | all COMPLETED | see VALIDATION | complete (33/33) | 735 OK of 739; compared with HEAD3 |
+| MOD-1-units-head3-35 (ran) | full | 503ba9397 | units-head3 c0001-c0032 | submitted | 8364679 | all COMPLETED | see VALIDATION | complete (33/33) | 736 OK of 742; two differences (above) |
+| MOD-1-mc-statistics-37 (ran) | full | 48ce258f0 | mc-statistics c0001-c0007 | submitted | 8364743 | all COMPLETED (about 77 s each, hpa-wn19) | about 0.15 | complete (8/8), sha256 fd7adddc939c | fail (VALIDATION HEPSTATS-MOD1) |
 | MOD-1-static-head3-27 | full | 503ba9397 | static-head3 (check, static layout; after review r2; config 775d12fce07e, bundle 08cba6230946; 8-node exclusion) | s001 | 8361669 | COMPLETED (504 s, 2410 MB, hpa-wn15) | 0.14 | complete (1/1) | equal to static-fork check by check |
 | MOD-1-batch-privacy-head3-29 | pilot (single chunk, own pilot) | 503ba9397 | batch-privacy-head3 (test_batch_privacy alone; config c5f4b8535d8a, bundle 588fd0c969ce) | s001 | 8361658 | COMPLETED (191 s, 389 MB, hpa-wn20) | 0.05 | complete (1/1) | 1 module failed: test_planted_account_fails_the_packaging_check, identical to FORK |
 | MOD-1-units-head3-31 | pilot (c0000 of 33) | 503ba9397 | units-head3 (the same 742 modules and order; FORK..503ba9397 gives the same set; config 475e1c8f5750, bundle f75a5529eb2a; token equals units-head.list) | s001 (c0000) | 8361660 | COMPLETED (330 s, 141 MB, hpa-wn15) | 0.09 | 1/33 | 23 modules OK |
@@ -271,6 +296,15 @@ As specified, narrowed in three recorded ways:
 | MOD-1-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12, -mc-statistics-14 | | | (8-node exclusion requests written with kind full: the first request of a campaign must be a pilot) | superseded by the pilot requests -15 to -19 (same config and bundle) | | | | | |
 
 ## Open issues
+- Study result (2026-12-12): `mc_statistics` fails its POI-variance family on the conservative side (both the
+  effective likelihood and full Barlow-Beeston overstate the variance by about 35% with fixed-size fully contained MC
+  at k = 0.5). A failed verdict is a result; no toys are added. Options for the user (A4 #5, a new preregistration):
+  (a) accept the result, keep the grade at demonstrated-on-synthetic-data and the documented conservativeness;
+  (b) a new preregistered study with nearly Poisson MC counts (open acceptance), the configuration the
+  Barlow-Beeston model assumes, to test the method there (diagnosis run, seed 999, 400 toys: Delta about +0.07);
+  (c) both. Recommendation: (c), with (b) as a new study file, never an edit of this prereg.
+- Disclosure: the fresh-context approver of MOD-1-mc-statistics-37 read the pilot output with the covered counts of
+  500 items (orchestrator report); the package subagent did not.
 - Decision 2026-12-12 (coordinator, under the user's auto-continue; review r1 C3): option (a) below, keep the
   warning and do not route; recorded spec deviation (T2 precedent); the condition is not claimed in any capability
   grade; multibin-limit gets no condition. Still open for the user's final decision.

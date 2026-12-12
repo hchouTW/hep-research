@@ -187,7 +187,12 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   `sigma^2 = wbar^2` gives `L = 0`) uses `alpha = 1`, `beta = 1 / wbar` (zero events of the effective mean weight)
   or is merged. `eff-toys` checks pulls and coverage with the MC redrawn as scaled Poisson counts or as Poisson-bootstrap
   replicas of event-level templates; `eff-fit --mc-bootstrap` gives the MC-statistical error of the naive yields from
-  the same replicas (the weight scheme of `poisson_bootstrap.py`). Commands:
+  the same replicas (the weight scheme of `poisson_bootstrap.py`). Measured in the MOD-1 study (VALIDATION
+  HEPSTATS-MOD1; 8 bins, two templates, 4000 toys): with a fixed-size MC sample that lies entirely inside the fit
+  range and MC/data ratio k = 0.5, both the full Barlow-Beeston likelihood and the effective likelihood overstate the
+  signal-yield variance by about 35% (1-sigma coverage 0.75), because they treat the per-bin MC counts as
+  independent Poisson counts while the sample's total is fixed (diagnosis after the result, not tested); at k = 20 both
+  agree with the toys within 5%. Commands:
   [core/stats commands](core-stats-commands.md#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit). Negative weights themselves
   (generator weights, cancellations, what to report) are covered by hep-measurement's
   [weights and normalization](../../hep-measurement/references/weights-normalization.md#negative-weights).

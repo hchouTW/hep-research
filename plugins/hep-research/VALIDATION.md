@@ -3745,3 +3745,77 @@ timeouts and truncation.
 - Static check (`run_all_checks --part static`): 32 checks with the same outcome at both commits. 30 pass; 2 skip
   at both.
 - `test_batch_privacy`: 1 OK at both commits.
+
+## HEPSTATS-MOD1 (2026-12-12, Slurm E6): effective likelihood for weighted MC, weighted unbinned fits (task hep-statistics MOD-1)
+
+`core/stats/template_fit.py` `eff-fit` and `eff-toys` (Argüelles-Schneider-Yuan effective likelihood, declared rules for
+bins with net weight <= 0, mixed signs and no MC, the Poisson-bootstrap MC error), `adapters/unbinned-fit/assets/unbinned_fit.py`
+`weighted-fit` (sandwich and sWeights covariances) and the `bb-lite-mc-statistics` warn condition of `likelihood_limits.py`
+(hep-statistics MOD-1, Part B section 6.4). Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1): `tests/core/test_effective_likelihood.py`
+  30 OK, `tests/adapters/test_unbinned_weighted.py` 11 OK, `tests/core/test_mc_statistics_study.py` 2 OK; the same 43 tests
+  OK at HEAD in the units campaign (Slurm). Oracles: the negative-binomial closed form for equal weights (1e-9), the
+  Poisson limit, alpha 1e12 without cancellation, the zero-event prescription; the general sWeights covariance equals
+  `sweighted_fit.py` to 1e-6; efficiency-weight toys (200; sandwich pull width in [0.85, 1.15], naive above 1.2) and
+  sWeights toys (150; [0.85, 1.15]), thresholds fixed before the first run.
+- Study `mc_statistics` (section 7.1 coverage, CMB-2 pattern; R1 approximation rule with the R2 MOD-1 negative control;
+  large-MC extra check): preregistration `docs/dev/hep-statistics-plan/studies/MOD-1/mc_statistics.prereg.json`,
+  committed in 48ce258f0 before any request (code commit 4d07e5985); run commit 48ce258f0 (the later commits change
+  `template_fit.py` outside the study path only: AST closure check in the development record). Campaign
+  `mc-statistics`: pilot MOD-1-mc-statistics-19 (job 8361668, c0000, hpa-wn15) and full MOD-1-mc-statistics-37 (job
+  8364743, c0001-c0007, hpa-wn19), 1 CPU, 2000 MB, 01:00:00, partition `edr1-al9_short_serial`; config `8b395706c156…`,
+  bundle `325852396667…`; merge complete, 8 of 8 chunks, no problems or provenance warnings; merged file sha256
+  `fd7adddc939c…` (the counts object passed to `verdict`, sha256 `0d683017ed11…`, is its `merged` member unchanged:
+  the frozen script reads the top level). Content scan clean; no drain event on the nodes within 2 h of any chunk.
+  - Design: 8 bins, signal p_i = (i + 1)/36, background (8 - i)/36, true yields 1500 + 1500 (mu_true 1); U unit-weight
+    MC, 750 generated events per template (k = 0.5); W weights Uniform(0.25, 1.75), 891 events (k = 0.500); L unit
+    weights, 30000 events (k = 20); every toy a fresh fixed-size MC sample (all events inside the fit range) and Poisson
+    data. 4000 toys, seed 202654001. Every test: 4000 runs, 0 failed fits.
+  - Verdict (`mc_statistics.py verdict`, frozen code, login node): **fail**, no inconclusive reason.
+
+| Coverage test (C = 0.6827, delta 0.03, m 2) | Covered | Coverage | Binomial error | Threshold | Result |
+|---|---|---|---|---|---|
+| U_eff | 2990 | 0.7475 | 0.0069 | 0.6527 | pass |
+| W_eff | 3015 | 0.7538 | 0.0068 | 0.6527 | pass |
+
+| Test | Family | Delta = mean reported variance / toy variance - 1 | sigma_comb | bound (tau 0.15 + z sigma) | control requirement | Result |
+|---|---|---|---|---|---|---|
+| U_eff | approximation | +0.3604 | 0.0304 | 0.2260 | - | fail |
+| U_bb | approximation | +0.3365 | 0.0299 | 0.2247 | - | fail |
+| W_eff | approximation | +0.3625 | 0.0303 | 0.2257 | - | fail |
+| W_wbb | approximation | +0.3388 | 0.0298 | 0.2244 | - | fail |
+| U_naive | negative-control | -0.5496 | 0.0101 | 0.1752 | 0.206 | rejected |
+| W_naive | negative-control | -0.5481 | 0.0100 | 0.1751 | 0.206 | rejected |
+| L_eff | large-mc | +0.0442 | 0.0234 | 0.2059 | - | pass |
+| L_bb | large-mc | +0.0444 | 0.0234 | 0.2059 | - | pass |
+| L_naive | large-mc | -0.0056 | 0.0222 | 0.2032 | - | pass |
+
+- Reading: coverage passes (above nominal), the controls are rejected and the large-MC limit agrees, but every
+  approximation row fails on the conservative side: the effective likelihood and the full (or effective-count)
+  Barlow-Beeston likelihood report POI variances 34-36% above the toy variance. The two methods agree with each other
+  (mean reported variance ratio eff/BB 0.974 in U, 0.974 in W, 0.9994 in L, descriptive).
+  The naive control error is -0.55 rather than the -0.667 the R2 formula gives for independent Poisson MC.
+- Diagnosis after the result (not evidence, not part of the verdict): the study's MC samples have a fixed size with
+  every event inside the fit range, so their per-bin counts are multinomial, while both likelihoods treat them as
+  independent Poisson counts. A login-node check outside the study stream (seed 999, 400 toys, U only, 7500
+  generated events with 10% inside the range, nearly Poisson per bin) gave Delta +0.07 (eff) and +0.06 (BB), within
+  the tolerance. A new preregistered study would be needed to establish this; it is not run (user decision, A4 #5).
+- Disclosure: the fresh-context approver of the full study request read the pilot chunk's output, which holds the
+  covered counts of 500 items, when checking continuity (orchestrator report, 2026-12-12); the package subagent read
+  only the run and failure counts and the timing of the pilot. The verdict rule, toy count and tolerances were fixed in
+  the preregistration before any request. Before the preregistration, seed-999 development runs were made and disclosed
+  in its disclosure field.
+- Grade: not raised; the capability-matrix row stays demonstrated-on-synthetic-data with this result. The BB-lite
+  condition warns instead of routing (spec deviation decided by the orchestrator under the user's auto-continue, T2
+  precedent) and is not claimed by any grade; `multibin-limit` gets no condition.
+- Targeted modules (Slurm, 742 at HEAD 503ba9397 against 739 at FORK aa2455991, 33 chunks each; jobs 8361660 and
+  8364679 (HEAD), 8361670 and 8364653 (FORK); nodes hpa-wn11, wn14, wn15, wn18, wn19, wn20, none drained within 2 h):
+  equal status and test count on every common module except `tests.contracts.test_reconstruction_old_recipes` (the
+  two new tool contracts missing from its LATER_CONTRACTS registry; fixed in the docs commit, then OK on the login
+  node) and `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete` (the known timing flake; OK on rerun).
+  Failing alike on both sides: `test_python_api` (step 0 default column), `test_check_packaging_size` and
+  `test_run_all_checks` timing coverage (known), the event-display `test_page` (no tests ran). Static check
+  (`run_all_checks --part static`, jobs 8361656 and 8361669): 29 pass, 2 skip, 1 fail (packaging_scan README size
+  drift, known) at both commits; `test_batch_privacy` (jobs 8361666, 8361658): the same planted-account packaging
+  failure at both commits.

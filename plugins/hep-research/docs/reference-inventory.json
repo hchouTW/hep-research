@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 464376,
+   "bytes": 464977,
    "uncited": 0
   },
   "hep-theory": {
@@ -5329,8 +5329,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 164009,
-   "lines": 1707,
+   "bytes": 164079,
+   "lines": 1708,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5363,7 +5363,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "4d07e5985 2026-12-12"
+   "last_commit": "503ba9397 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5554,8 +5554,8 @@
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
-   "bytes": 26055,
-   "lines": 313,
+   "bytes": 26586,
+   "lines": 318,
    "linked_from_skill_md": true,
    "cited_by": [
     "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py",
@@ -5577,7 +5577,7 @@
     "hep-computing",
     "hep-measurement"
    ],
-   "last_commit": "800a04390 2026-12-12"
+   "last_commit": "503ba9397 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
