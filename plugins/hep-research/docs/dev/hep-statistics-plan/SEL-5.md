@@ -3,7 +3,7 @@
 - Spec: Part B §6.6 SEL-5 (`cutflow_stats.py variation`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2, UNC-2
   (merged); coordination hep-measurement (`systematics.md`)
 - Branch / FORK: hepstats/sel-5 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
-- Status: review r2 fixes done (head 9eb81fe05); WAITING_JOBS (see Batch runs)
+- Status: review r3 fixes done (head 0d9f31a19); WAITING_JOBS (see Batch runs)
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -n -i 'barlow\|subset test\|sigma_sub\|cut variation'` (minus
@@ -255,6 +255,19 @@ superseded). Module list recomputed FORK..9eb81fe05: identical (834, same token 
 | SEL-5-privacy-head3-24 | pilot (single chunk, own pilot) | 9eb81fe05 | privacy-head3 (config 3b25ae1d96ff, bundle 889413023194) | requested | | | max 3 | | |
 | SEL-5-units-head3-26 | pilot (c0000 of 33) | 9eb81fe05 | units-head3 (834 modules, throttle 12; config 475e1c8f5750, bundle 7319fb2e6179) | requested | | | max 67 | | |
 
+
+After review r3 (fix head 0d9f31a19): FORK side and study (variation-null-14 at 1b6e98a0f; AST identity
+re-verified, `$HUB/.hepstats/SEL-5/study_closure_diff.r4.txt`) kept. HEAD-side r2 requests SEL-5-static-head3-22,
+-privacy-head3-24, -units-head3-26 withdrawn and re-frozen at 0d9f31a19 (plain block-5 requests -27, -29, -31
+superseded). Module list FORK..0d9f31a19 identical (834, same token as units-fork; `r4/`); timing `r4/tmax.json`
+(same sources, placeholders dropped): 33 chunks of 26, at most one slow module per chunk, largest 1525 s. Argparse
+proof `units-head4.argproof.json`: exact cover, timeout 1800 s.
+
+| Request | Kind | Commit | Campaign | Submission | Slurm job ids | States | Core-hours | Merged | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| SEL-5-static-head4-28 | full (check) | 0d9f31a19 | static-head4 (config a68cc17f7fb5, bundle 98d093767e5b) | requested | | | max 48 | | |
+| SEL-5-privacy-head4-30 | pilot (single chunk, own pilot) | 0d9f31a19 | privacy-head4 (config e4b301492dc2, bundle 622968aa5dab) | requested | | | max 3 | | |
+| SEL-5-units-head4-32 | pilot (c0000 of 33) | 0d9f31a19 | units-head4 (834 modules, throttle 12; config 4ee5fd1242a4, bundle a00615ed6b1e) | requested | | | max 67 | | |
 
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
