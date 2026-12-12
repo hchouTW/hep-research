@@ -375,6 +375,22 @@ docs commit; the record commits after it change only this file.
 | SEL-5-privacy-final2-46 | pilot (single chunk, own pilot) | eaa4fda35 | privacy-final2 (config 978933ec57dd, bundle 90795a5a6fc9) | requested | | | max 3 | | |
 | SEL-5-readers-final2-48 | pilot (c0000 of 31) | eaa4fda35 | readers-final2 (728 modules, throttle 12; config 2132ca369d6f, bundle fa7f412eafa9) | requested | | | max 63 | | |
 
+Step-10 collection 2026-12-12 14:14Z (campaign commit eaa4fda35; N4: the later commits f40b52fbf and after change only
+this record):
+| Campaign | Job | Node | Start-end (UTC) | Elapsed | Result |
+|---|---|---|---|---|---|
+| static-final2 | 8365464_0 | hpa-wn15 | 13:15:17-13:22:46 | 7:29 | 32 checks, the same outcome as static-fork and static-head4 (29 pass, 2 skip, packaging_scan README drift, 70.6 MB) |
+| privacy-final2 | 8365468_0 | hpa-wn15 | 13:19:48-13:23:14 | 3:26 | the same single failure (README drift, 70.6 MB) as at FORK (70.5 MB) and step-7 HEAD |
+| readers-final2 c0000 | 8365469_0 | hpa-wn15 | 13:23:27-13:30:08 | 6:41 | 24 OK, 254 MB |
+
+- Scans: no NUL byte, no truncation, no timeout, no retries.
+- hpa-wn15 has no drain event since 00:00Z at 14:14Z; the 2-h windows close at 15:30:08Z (latest).
+- The units fulls' window closed clean at 13:25Z (orchestrator).
+- Readers full request SEL-5-readers-final2-50 (latest of its campaign): c0001-c0030, the pilot's list, chunking,
+  config 2132ca369d6f and bundle fa7f412eafa9. Resources from the pilot: 1 CPU, 2000 MB (peak 254 MB), 1 h (pilot
+  401 s; largest estimated chunk 1496 s). Throttle 12, 8-node exclude list, max 63 core-hours. The plain block-5
+  request -49 is superseded.
+
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
   to change `systematics.md` line 40-41 from `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` to the version with
