@@ -327,6 +327,31 @@ Units fulls collected 2026-12-12 12:15Z: units-fork-34 (33 chunks on hpa-wn14, 8
 (11 chunks on hpa-wn14, 22 on hpa-wn15; 829 OK, 5 not OK); both merges complete, 33 of 33 chunks, no retries, no
 timeouts. Campaigns closed by block 7.
 
+Step 10 (docs commit 485f4dcf6: VALIDATION, capability-matrix grade, record; no code change since 7469816f9):
+- Readers list: changed files since the last full-check commit 0d9f31a19 are VALIDATION.md,
+  docs/capability-matrix.md and this record.
+  - `step10/modlist2.tsv` (the T2 rule, no old list): 729 modules (class 1: 28, class 2: 645, class 3 fixed and
+    glob: 47, help runners: 9; whole-tree and glob readers of references, **/*.md and **/*.json included).
+  - Added: UNC-4's `valreaders.list`, the eight `test_extract_names` modules (extract_n16 walks the plugin),
+    test_theory_routing, test_skill_scripts, test_cosmic_ray_flux and test_coupled_backgrounds_m4.
+  - Union 729; without test_batch_privacy (its own campaign) 728 (`step10/readers.mods`).
+- Timing: per-module MAX over every approver tmax*.json under `.hepstats/tmp` (all approver folders, not only the
+  named ones; tmax.withkilled.json excluded) and every .summ outside tmp, the three killed:600 s placeholders
+  dropped in every copy (only tmax_corrected.json's 86, 234, 24 s kept): 870 modules, 70 sources
+  (`step10/tmax.json`, `tmax_all.py`).
+  - order_max: 31 chunks of 24, at most one module over 300 s per chunk, largest 1496 s, 2980 s if its slow module
+    ran to the 1800 s timeout.
+  - Argparse proof `readers-final.argproof.json`: exact cover, timeout 1800 s.
+
+| Request | Kind | Commit | Campaign | Submission | Slurm job ids | States | Core-hours | Merged | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| SEL-5-static-final-38 | full (check) | 485f4dcf6 | static-final (config 11353f6242ed, bundle fbad000f2db9) | requested | | | max 48 | | |
+| SEL-5-privacy-final-40 | pilot (single chunk, own pilot) | 485f4dcf6 | privacy-final (config 5055bcf76190, bundle 6d432095747c) | requested | | | max 3 | | |
+| SEL-5-readers-final-42 | pilot (c0000 of 31) | 485f4dcf6 | readers-final (728 modules, throttle 12; config 8be42da26724, bundle 9f762a7888e9) | requested | | | max 63 | | |
+
+Plain block-5 requests -37, -39, -41 superseded. The readers full request (c0001-c0030) follows the pilot.
+Node recheck 12:36Z: hpa-wn14 and hpa-wn15 have no drain event since 00:00Z; the fulls' window closes 13:24:52Z.
+
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
   to change `systematics.md` line 40-41 from `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` to the version with
