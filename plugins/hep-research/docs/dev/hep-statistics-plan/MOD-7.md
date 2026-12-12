@@ -172,7 +172,11 @@ at both endpoints are reported and decide `fit-converged`):
   no inconclusive reason. Coverage 0.6857, 0.6807, 0.6860, 0.6805, 0.6757, 0.6827 (main), 0.6865, 0.6693 (low count)
   against 0.6527; bias A0 -0.0285 (bound 0.1226), A1 -0.1042 (bound 0.1350), control -0.3598 rejected (requirement
   0.157); 0 failed in every test. Details: VALIDATION HEPSTATS-MOD7. Grade raised to tested.
-- Full checks: step-10 campaigns at the docs commit 3b24c1779 (changed since ca8c0b57f: CHANGELOG, VALIDATION,
+- Review r4 (ACCEPT-CONDITIONAL, no B; `$HUB/.hepstats/tmp/review-MOD-7-r4/review-r4.md`): C1 the A1 bias statement
+  corrected (within tau + z sigma_comb, -0.104 slightly beyond tau 0.1) in CHANGELOG, matrix row and VALIDATION; N3 study
+  environment; N4 grid wording; N5 duplicates named; C2/N1/N2 below. Docs commit 6a01f6fff; append-only against
+  aa2455991 and 4fb4f67f7 (CHANGELOG 42/0 and 182/0, VALIDATION 85/0 and 472/0).
+- Full checks: step-10 campaigns at the docs commit 6a01f6fff (first prepared at 3b24c1779 (changed since ca8c0b57f: CHANGELOG, VALIDATION,
   capability-matrix, reference-inventory, backgrounds.md, core-stats-commands.md and this record; no code):
   static-final (check, static layout), batch-privacy-final (test_batch_privacy alone) and readers-final.
   - Readers rule (real readers only, core-hour budget): modlist2 FORK=ca8c0b57f..3b24c1779 class 1 (36 modules that
@@ -255,9 +259,11 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | submitted | 8365021 | all COMPLETED (max 745 s, 933 MB) | hpa-wn14, wn15 | complete (32/32) | compared with HEAD, closed |
 | MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | submitted | 8365034 | all COMPLETED (max 619 s, 704 MB) | hpa-wn11, 14, 15, 18, 20 | complete (33/33) | 731 of 737 OK, as FORK plus two known flakes |
 | MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | submitted | 8365056 | all COMPLETED (max 201 s, 45 MB) | hpa-wn18, wn20 | complete (8/8), merged sha256 9550eea8ac96 | pass (VALIDATION HEPSTATS-MOD7) |
-| MOD-7-static-final-44 | full | 3b24c1779 | static-final (check, static layout; config 11353f6242ed, bundle d93fdc580d80) | requested | | | | | |
-| MOD-7-batch-privacy-final-46 | pilot (single chunk, own pilot) | 3b24c1779 | batch-privacy-final (config 612b4bcf177d, bundle 43f35c025270) | requested | | | | | |
-| MOD-7-readers-final-48 | pilot (c0000 of 4) | 3b24c1779 | readers-final (71 modules, 4 chunks of 18, throttle 4, 8-node exclusion; config 736911c20fd5, bundle 9e0f82b1d4ed) | requested | | | | | |
+| MOD-7-static-final2-50 | full | 6a01f6fff | static-final2 (check, static layout; config a4f82019d7e3, bundle 961aa07d0f62) | requested | | | | | |
+| MOD-7-batch-privacy-final2-52 | pilot (single chunk, own pilot) | 6a01f6fff | batch-privacy-final2 (config bfa469cb4f71, bundle c0c312098b2e) | requested | | | | | |
+| MOD-7-readers-final2-54 | pilot (c0000 of 4) | 6a01f6fff | readers-final2 (74 modules, 4 chunks of 19, throttle 4, 8-node exclusion; config c3979e20d196, bundle 03f12d3bbd69; argparse proof: the parsed --list token holds 74 unique modules equal to readers.list, `$HUB/.hepstats/MOD-7/argparse_proof_final2.txt`) | requested | | | | | |
+| MOD-7-static-final-44, -batch-privacy-final-46, -readers-final-48 | | 3b24c1779 | | superseded after review r4 (docs fixed in 6a01f6fff, readers extended); never submitted | | | | | |
+| MOD-7-static-final2-49, -batch-privacy-final2-51, -readers-final2-53 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-final-43, -batch-privacy-final-45, -readers-final-47 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-units-fork-37, -units-head4-39, -bias-coverage3-41 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-head3-22, -batch-privacy-head3-24, -units-head3-26 | | aa6800df5 | | superseded after review r2 (code fixed in c970a3e94); never submitted | | | | | |
