@@ -359,9 +359,9 @@ def pdf_toy(rng, n_data: int, v0: float):
     theta = rng.multivariate_normal(PDF_THETA0, PDF_SIGMA0, size=PDF_REPLICAS + 1)
     truth, reps = theta[0], theta[1:]
     cov = v0 * n_data * np.eye(n_data)
-    data = a @ truth + rng.normal(0.0, math.sqrt(v0 * n_data), size=n_data)
+    observed = a @ truth + rng.normal(0.0, math.sqrt(v0 * n_data), size=n_data)
     doc = {"set": "synthetic", "kind": "replicas", "origin": "native-replicas", "predictions": reps @ a.T,
-           "data": data, "covariance": cov, "observables": {"O": reps.sum(axis=1)}}
+           "data": observed, "covariance": cov, "observables": {"O": reps.sum(axis=1)}}
     return doc, float(truth.sum())
 
 
@@ -395,7 +395,7 @@ class PdfReweightingCoverage(unittest.TestCase):
             with self.subTest(n_data=n):
                 self.assertGreaterEqual(r["giele_keller"], FLOOR68)
 
-    def test_nnpdf_form_is_recorded_without_a_verdict(self):
+    def test_alternative_form_is_recorded_without_a_verdict(self):
         """D4: the NNPDF form is computed from the same toys and recorded, with no pass or fail."""
         for r in self.results.values():
             self.assertTrue(0.0 <= r["nnpdf"] <= 1.0)
@@ -445,7 +445,7 @@ def project(doc: dict, k: str) -> tuple[int, dict]:
         return run(pu.main, [str(p), "--k", k])
 
 
-def bootstrap_sd(rng, values, stat, resamples: int) -> float:
+def bootstrap_std(rng, values, stat, resamples: int) -> float:
     import numpy as np
     idx = rng.integers(0, len(values), size=(resamples, len(values)))
     return float(np.std([stat(values[i]) for i in idx], ddof=1))
@@ -482,7 +482,7 @@ class ProjectionClosure(unittest.TestCase):
             with self.subTest(scaling_class=name):
                 draws = self.toy_sigma(name)
                 toy = float(np.std(draws))
-                comb = bootstrap_sd(boot, draws, np.std, PROJ_BOOT) / toy
+                comb = bootstrap_std(boot, draws, np.std, PROJ_BOOT) / toy
                 self.assertLessEqual((z + NormalDist().inv_cdf(0.8)) * comb, 0.02, comb)   # power condition
                 self.assertLessEqual(abs(got[name] - toy) / toy, z * comb, (got[name], toy, comb))
 
@@ -495,7 +495,7 @@ class ProjectionClosure(unittest.TestCase):
             q0 = np.where(n > b, 2.0 * (n * np.log(n / b) - (n - b)), 0.0)
         zs = np.sqrt(q0)
         med = float(np.median(zs))
-        comb = bootstrap_sd(np.random.default_rng(202650035), zs, np.median, PROJ_BOOT) / med
+        comb = bootstrap_std(np.random.default_rng(202650035), zs, np.median, PROJ_BOOT) / med
         tol = 0.10 + z_two_sided(1) * comb
         self.assertLessEqual(abs(self.row["asimov_z"] - med) / med, tol, (self.row["asimov_z"], med, comb))
         control = s / math.sqrt(b)
