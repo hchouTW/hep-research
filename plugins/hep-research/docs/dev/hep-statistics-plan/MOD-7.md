@@ -192,6 +192,18 @@ at both endpoints are reported and decide `fit-converged`):
     docstring or constant, for example bc-usine `run.py` and `extract_names.py`, which read none of them), the class-3
     globs over `spec_from_file_location`, `run_path` and `tool_contracts` (no script or contract changed) and the help
     runners (no script changed).
+  - Approver rejection of readers-final2-54 (2026-12-12): `tests.skills.hep_computing.test_extract_names` was missing:
+    its `test_n16_reads_the_plugin_vocabulary` calls `extract_n16(ROOT, ["."])`, and `core/naming/extract.py`
+    (`walk()`, `TextIndex`) reads every .md, .json and .py of the plugin, the changed docs included. Added (MAX 155 s):
+    75 modules (`$HUB/.hepstats/MOD-7/readers2.list`), new campaign readers-final3. Exclusion reasoning extended:
+    besides the static readers, a module is a reader when it calls a helper that walks the plugin tree
+    (`walk()`, `files_of()`, `extract_n*(ROOT, ...)`, `copytree(ROOT)`, `TextIndex` and the like) and opens what it
+    finds; such helpers read every changed file whatever its name. The approver's tree-walk survey
+    (`$HUB/.hepstats/tmp/approver-MOD-7-final/treewalk.txt`) found no other gap: the other tree walkers in it are
+    either already in the set or walk only .py files or folders without a changed file. Chunks of 19 (4 chunks):
+    1392, 1387, 1386 and 1381 s estimated, at most one module over 300 s per chunk; argparse proof
+    `$HUB/.hepstats/MOD-7/argparse_proof_final3.txt` (75 unique modules equal to the list, test_extract_names
+    included, nothing unparsed).
   - Timing: per-module MAX over every `tmax*.json` under `$HUB/.hepstats/tmp` (44 files, the newest approver-SEL-5-fulls
     and approver-MOD-3-final2 included), every `.summ` outside tmp and module_timings.json, with the three killed:600 s
     placeholders dropped, also their copies in derived tables (review r4 N1, `tmax_all.py` fixed): test_acts_track_outputs
@@ -259,9 +271,11 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | submitted | 8365021 | all COMPLETED (max 745 s, 933 MB) | hpa-wn14, wn15 | complete (32/32) | compared with HEAD, closed |
 | MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | submitted | 8365034 | all COMPLETED (max 619 s, 704 MB) | hpa-wn11, 14, 15, 18, 20 | complete (33/33) | 731 of 737 OK, as FORK plus two known flakes |
 | MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | submitted | 8365056 | all COMPLETED (max 201 s, 45 MB) | hpa-wn18, wn20 | complete (8/8), merged sha256 9550eea8ac96 | pass (VALIDATION HEPSTATS-MOD7) |
-| MOD-7-static-final2-50 | full | 6a01f6fff | static-final2 (check, static layout; config a4f82019d7e3, bundle 961aa07d0f62) | requested | | | | | |
-| MOD-7-batch-privacy-final2-52 | pilot (single chunk, own pilot) | 6a01f6fff | batch-privacy-final2 (config bfa469cb4f71, bundle c0c312098b2e) | requested | | | | | |
-| MOD-7-readers-final2-54 | pilot (c0000 of 4) | 6a01f6fff | readers-final2 (74 modules, 4 chunks of 19, throttle 4, 8-node exclusion; config c3979e20d196, bundle 03f12d3bbd69; argparse proof: the parsed --list token holds 74 unique modules equal to readers.list, `$HUB/.hepstats/MOD-7/argparse_proof_final2.txt`) | requested | | | | | |
+| MOD-7-static-final2-50 | full | 6a01f6fff | static-final2 (check, static layout; config a4f82019d7e3, bundle 961aa07d0f62) | approved and submitted | | | | | |
+| MOD-7-batch-privacy-final2-52 | pilot (single chunk, own pilot) | 6a01f6fff | batch-privacy-final2 (config bfa469cb4f71, bundle c0c312098b2e) | approved and submitted | | | | | |
+| MOD-7-readers-final2-54 | pilot (c0000 of 4) | 6a01f6fff | readers-final2 (74 modules, 4 chunks of 19, throttle 4, 8-node exclusion; config c3979e20d196, bundle 03f12d3bbd69; argparse proof: the parsed --list token holds 74 unique modules equal to readers.list, `$HUB/.hepstats/MOD-7/argparse_proof_final2.txt`) | REJECTED by the approver (missed reader test_extract_names); closed in the ledger, never submitted | | | | | |
+| MOD-7-readers-final3-56 | pilot (c0000 of 4) | 6a01f6fff | readers-final3 (75 modules: readers-final2 plus test_extract_names; 4 chunks of 19, throttle 4, 8-node exclusion; config f3f1fbf16e00, bundle 4681f10217a8) | requested | | | | | |
+| MOD-7-readers-final3-55 | | | (plain block-5 request) | superseded by the 8-node exclusion request -56 | | | | | |
 | MOD-7-static-final-44, -batch-privacy-final-46, -readers-final-48 | | 3b24c1779 | | superseded after review r4 (docs fixed in 6a01f6fff, readers extended); never submitted | | | | | |
 | MOD-7-static-final2-49, -batch-privacy-final2-51, -readers-final2-53 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-final-43, -batch-privacy-final-45, -readers-final-47 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
