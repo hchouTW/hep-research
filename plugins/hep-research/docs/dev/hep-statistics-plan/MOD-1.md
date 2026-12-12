@@ -4,7 +4,7 @@
   §3.5-§3.8 (applicability, ledger, guards), §5, §7.1-§7.4
 - Branch / FORK: hepstats/mod-1 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
 - Status: in progress (WAITING_JOBS MOD-1-static-fork-2, -batch-privacy-fork-15, -units-fork-17, -mc-statistics-19
-  (study, frozen at 48ce258f0: study path unchanged), -static-head2-21, -batch-privacy-head2-23, -units-head2-25)
+  (study, frozen at 48ce258f0: study path unchanged), -static-head3-27, -batch-privacy-head3-29, -units-head3-31)
 
 ## Current state check
 - Search commands: `rg -n -il 'weighted_unbinned|weighted unbinned|effective.likelihood|arg[uü]elles|L_?eff|wbb'`,
@@ -225,6 +225,11 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-fork-17 | pilot (c0000 of 33) | aa2455991 | units-fork (739 modules, 33 chunks of 23, throttle 12; config 8ee22c9a75df, bundle bbcf09430e37; max 67 core-hours) | requested | | | | | |
 | MOD-1-units-head-18 | pilot (c0000 of 33) | 48ce258f0 | units-head (742 modules, 33 chunks of 23, throttle 12; config 68a3c5ed0307, bundle e3b876073aa6; max 67 core-hours) | requested | | | | | |
 | MOD-1-mc-statistics-19 | pilot (c0000 of 8) | 48ce258f0 | mc-statistics (study, 4000 items, 8 chunks of 500, seed 202654001, throttle 8; config 8b395706c156, bundle 325852396667; max 17 core-hours) | requested | | | | | |
+| MOD-1-static-head3-27 | full | 503ba9397 | static-head3 (check, static layout; after review r2; config 775d12fce07e, bundle 08cba6230946; 8-node exclusion) | requested | | | | | |
+| MOD-1-batch-privacy-head3-29 | pilot (single chunk, own pilot) | 503ba9397 | batch-privacy-head3 (test_batch_privacy alone; config c5f4b8535d8a, bundle 588fd0c969ce) | requested | | | | | |
+| MOD-1-units-head3-31 | pilot (c0000 of 33) | 503ba9397 | units-head3 (the same 742 modules and order; FORK..503ba9397 gives the same set; config 475e1c8f5750, bundle f75a5529eb2a; token equals units-head.list) | requested | | | | | |
+| MOD-1-static-head2-21, -batch-privacy-head2-23, -units-head2-25 | | ce6e3d354 | | superseded after review r2 (fix commit 503ba9397); never submitted | | | | | |
+| MOD-1-static-head3-26, -batch-privacy-head3-28, -units-head3-30 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-static-head2-21 | full | ce6e3d354 | static-head2 (check, static layout; after review r1; config afb8b298f469, bundle 7acc6cdf121c; 8-node exclusion) | requested | | | | | |
 | MOD-1-batch-privacy-head2-23 | pilot (single chunk, own pilot) | ce6e3d354 | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; config 66c1f8b99240, bundle 2a78d917c433) | requested | | | | | |
 | MOD-1-units-head2-25 | pilot (c0000 of 33) | ce6e3d354 | units-head2 (the same 742 modules and order as units-head: FORK..800a04390 with the earlier list gives the same set, and ce6e3d354 adds only the regenerated reference inventory, already a changed file; per-module MAX table and 8-node exclusion; config bd729da55678, bundle df6c67e1db70; argparse proof: token equals units-head.list) | requested | | | | | |
