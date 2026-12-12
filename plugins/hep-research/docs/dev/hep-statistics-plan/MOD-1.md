@@ -3,7 +3,8 @@
 - Spec: Part B §6.4 MOD-1 (A5.2 row 3.2); rules: §4 R2 acceptance (R1 approximation rule, MOD-1 negative control),
   §3.5-§3.8 (applicability, ledger, guards), §5, §7.1-§7.4
 - Branch / FORK: hepstats/mod-1 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
-- Status: in progress (WAITING_JOBS: baseline/after campaigns and the study pilot; see Batch runs)
+- Status: in progress (WAITING_JOBS MOD-1-static-fork-2, -static-head-4, -batch-privacy-fork-15,
+  -batch-privacy-head-16, -units-fork-17, -units-head-18, -mc-statistics-19)
 
 ## Current state check
 - Search commands: `rg -n -il 'weighted_unbinned|weighted unbinned|effective.likelihood|arg[uü]elles|L_?eff|wbb'`,
@@ -91,8 +92,44 @@ As specified, narrowed in three recorded ways:
   4000 items in 8 chunks of 500.
 
 ## Verification
-- Baseline: static and targeted-module campaigns at FORK prepared with the HEAD-side campaigns (Batch runs); results
-  pending.
+- Baseline: campaigns static-fork, units-fork and batch-privacy-fork at FORK aa2455991, prepared together with the
+  HEAD-side campaigns at 48ce258f0 (Batch runs); results pending.
+- Targeted modules (brief rule; `$HUB/.hepstats/T2/modlist2.py` as copied by MOD-7 to `$HUB/.hepstats/MOD-1/`,
+  FORK..48ce258f0, fixed list `$HUB/.hepstats/T2/fixed.list`): 743 modules (`$HUB/.hepstats/MOD-1/modlist2.tsv`:
+  class1 93, class2 603, class3 47 (fixed 4, glob 34, help-runner 9); class 2 includes
+  the about 230 closures of `contracts/design.py` and the closures of `core/stats/applicability.py` because the table
+  was regenerated, and `tests.core.test_intervals_studies` (class 2 through likelihood_limits.py; orchestrator rule
+  2026-12-10)). `tests.adapters.test_batch_privacy` runs alone (batch-privacy campaigns). units-head 742, units-fork
+  739 (without the three new modules). 172 excluded (`modlist2.excluded.tsv`): 66 registered-profile tests (static
+  campaigns' profile-tests check, ruling 2026-12-07) and 106 "no edge"; every excluded module was grepped for the
+  changed file names and stems and for sys.path.insert / import_module / run_path / spec_from_file_location /
+  run_module (`$HUB/.hepstats/MOD-1/excluded_dyn.txt`, 120 hits): only `tests.core.test_robust` names a changed stem
+  ("applicability" in its docstring; robust.py does not import applicability.py); the dynamic hits are generic
+  plugin-root insertions resolved by the list rule, the profile run_path tests of their own scripts, the
+  geometry-cases gate scripts and `tests.adapters.test_calo_scenarios` (calo assets); none reaches a changed file.
+- Chunking (orchestrator rule): per-module MAX over approver-SEL-3c, -SEL-2b, -SEL-3d, -UNC-2-final tmax.json,
+  approver-multi-0611/tmax_corrected.json, approver-SEL-4-e/tmax.json, every .summ under `$HUB/.hepstats` outside tmp
+  (MOD-2/ and MOD-3/ included) and module_timings.json (`$HUB/.hepstats/MOD-1/tmax.json`, 868 modules, NUL-checked,
+  built by MOD-2's `tmax_build.py`); modules absent from it estimated at 30 s (the three new ones, measured 2-23 s,
+  and four poisson_bootstrap/cutflow_compare modules); `order_max.py`: 23 modules per chunk, at most one module over
+  300 s per chunk (32 such modules), worst chunk 1417 s (head) / 1425 s (fork), 1 CPU, 2000 MB, 1 h, throttle 12.
+  Argparse proof: the frozen `--list` tokens equal `units-fork.list` / `units-head.list` (739 / 742 modules, no
+  duplicates, set equal to the module lists).
+- Login-node reader runs before freezing (lrun): 19 modules, 286 tests (template_fit, weighted MC, mc statistics,
+  unbinned fit, model spec, applicability tools and contracts, tool contract, protected entry points, capability map,
+  reference links, shipped links, documented output claims, core-stats guide, adapter declarations,
+  test_intervals_studies, step0 robust, doc consistency, check_wiring): one failure, `test_core_stats_guide`
+  (eff-fit not named in the template_fit section), fixed in 4d07e5985 before the commit, then OK; second batch
+  (test_cli_robustness, test_reference_inventory, test_skill_scripts, test_stats_likelihood_limits,
+  test_fault_injection, test_applicability_step0, test_sweighted_fit, test_weighted_unbinned_fit and the new module):
+  184 tests OK (2 skips); the fuzz cases of `test_cli_input_fuzz` restricted to template_fit.py and
+  likelihood_limits.py: OK. Step-7 checks: check_layering, check_wiring --since FORK, check_instruction_text,
+  build_applicability_table --check, capability_map --check, skill_scripts --check, reference_inventory --check,
+  insert_interpreter_guard --check, measure_entrypoints --no-cli, check_routing_static, scifix_ledger report,
+  tool_contract check of both new contracts, append-only CHANGELOG/VALIDATION, signed-off sci-fixes unchanged,
+  path-join check: all pass; check_naming --base BASE_COMMIT: 17 findings on the first run (wnll, eff_bin_ll*,
+  `data` names, `uf` in tests, the `--data` flag of weighted-fit), all renamed (weighted_nll,
+  eff_bin_log_likelihood*, counts, fitter, `--events`) before the commit; then pass.
 - Tests (login node, lrun):
   - `tests/core/test_effective_likelihood.py` (27 tests, about 3 s): oracles (negative binomial closed form for equal
     weights to 1e-9, Poisson limit, no cancellation at alpha 1e12 and across alpha 10, zero-event prescription closed
@@ -113,7 +150,8 @@ As specified, narrowed in three recorded ways:
     pull within 0.25, naive width above 1.2, thresholds from the population value E_gen[1/eff] = 2.0 computed before
     the run); sWeights toys (150; asymptotic pull width in [0.85, 1.15]); CLI ledger, rejections, declaration.
   - `tests/core/test_mc_statistics_study.py` (2 tests, about 2 s): prereg keys, partial runs add up (seed 999, 4 items).
-- Full checks: pending (Batch runs).
+- Full checks: static-head, units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
+  pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
 ## Independent review
 
@@ -130,6 +168,15 @@ As specified, narrowed in three recorded ways:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| MOD-1-static-fork-2 | full | aa2455991 | static-fork (check, static layout; config cce849fcad50, bundle 8e6ff92d75e1; 8-node exclusion) | requested | | | | | |
+| MOD-1-static-head-4 | full | 48ce258f0 | static-head (check, static layout; config 2d01268f8932, bundle bdeb4952de24; 8-node exclusion) | requested | | | | | |
+| MOD-1-batch-privacy-fork-15 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources, throttle 1; config af5d9cc016f4, bundle 8cfd5670136c) | requested | | | | | |
+| MOD-1-batch-privacy-head-16 | pilot (single chunk, own pilot) | 48ce258f0 | batch-privacy-head (same; config 521da2316ab0, bundle 30499b552bf6) | requested | | | | | |
+| MOD-1-units-fork-17 | pilot (c0000 of 33) | aa2455991 | units-fork (739 modules, 33 chunks of 23, throttle 12; config 8ee22c9a75df, bundle bbcf09430e37; max 67 core-hours) | requested | | | | | |
+| MOD-1-units-head-18 | pilot (c0000 of 33) | 48ce258f0 | units-head (742 modules, 33 chunks of 23, throttle 12; config 68a3c5ed0307, bundle e3b876073aa6; max 67 core-hours) | requested | | | | | |
+| MOD-1-mc-statistics-19 | pilot (c0000 of 8) | 48ce258f0 | mc-statistics (study, 4000 items, 8 chunks of 500, seed 202654001, throttle 8; config 8b395706c156, bundle 325852396667; max 17 core-hours) | requested | | | | | |
+| MOD-1-static-fork-1, -static-head-3, -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mc-statistics-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-1-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12, -mc-statistics-14 | | | (8-node exclusion requests written with kind full: the first request of a campaign must be a pilot) | superseded by the pilot requests -15 to -19 (same config and bundle) | | | | | |
 
 ## Open issues
 - Spec deviation for the user (A4 #8 option, not blocking): BB-lite bins with few equivalent MC events are warned
