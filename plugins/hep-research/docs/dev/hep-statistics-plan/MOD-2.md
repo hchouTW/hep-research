@@ -3,10 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (step 10: final docs commit e6caa2773; readers-final4 found a stale generated file, fixed in
-  d57f096e4; static-final3 and privacy-final3 equal to FORK;
-  readers-final5 pilot 13/13 OK; readers-final5-64 (full) WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
-  new failure
+- Status: DONE_READY (record head below; code and docs at d57f096e4, FORK 4fb4f67f7): study PASS; static,
+  batch-privacy, units and step-10 readers compared with FORK, no new failure; reviews r1-r4 handled
 
 ## Current state check
 - Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
@@ -299,6 +297,14 @@ shifted four line numbers recorded in the generated `tools/skill_scripts.json`, 
 omission). Fixed in d57f096e4 (generated file only); its readers, static and privacy campaigns are frozen there
 (Batch runs). Not DONE_READY until they pass.
 
+Final readers result (readers-final5 at d57f096e4, collected 2026-12-12 ~18:08Z): 22 chunks (jobs 8366732, 8368079;
+hpa-wn15 18, hpa-wn11 4), content scan clean; the windows of static-final3 (17:25:23Z), privacy-final3 (17:28:27Z) and
+the pilot (17:36:20Z) closed with no event; the full's last chunk ended 17:02:08Z on wn11 (window to 19:02:08Z; no
+event and no drain on wn11 or wn15 at 18:08Z). Module by module (`$HUB/.hepstats/MOD-2/readers5_compare.txt`): 284 of
+286 OK, test_skill_scripts now passes; the two failures (test_check_packaging_size, test_run_all_checks) fail
+identically in readers-final4, units-head4 and at FORK. No new failure: DONE_READY at this record commit (code and
+docs final at d57f096e4).
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -366,6 +372,7 @@ omission). Fixed in d57f096e4 (generated file only); its readers, static and pri
 | MOD-2-readers-final5-62 (result) | pilot c0000 | d57f096e4 | readers-final5 | approved, submitted | 8366732 | COMPLETED (298 s, 133 MB) | 0.08 (hpa-wn15) | 1/22 | 13/13 OK |
 | MOD-2-readers-final5-64 | full (c0001-c0021) | d57f096e4 | readers-final5 full: the pilot's list, chunking, config 7d1800b63a9b and bundle d077134e0e56 (1 CPU, 2000 MB, 1 h kept: pilot 298 s against a worst-chunk estimate of 1138 s; expected about 2 core-hours); throttle 12; 8-node exclusion | requested | | | | | |
 | MOD-2-readers-final5-63 | | | (plain block-5 full request) | superseded by the 8-node exclusion request | | | | | |
+| MOD-2-readers-final5-64 (result) | full | d57f096e4 | readers-final5 c0001-c0021 | approved, submitted | 8368079 | all COMPLETED (hpa-wn15 18, hpa-wn11 4 incl. the pilot) | | complete (22/22) | 284 OK; test_skill_scripts and test_python_compat OK; failing only test_check_packaging_size and test_run_all_checks, as in readers-final4, units-head4 and FORK: no new failure |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
