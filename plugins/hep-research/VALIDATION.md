@@ -3749,7 +3749,8 @@ timeouts and truncation.
 ## HEPSTATS-SEL5-CUT-VARIATIONS (2026-12-12, login node and Slurm, E6): systematic uncertainties from cut variations, cutflow_stats.py variation (task hep-statistics SEL-5)
 
 - Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (`env.lock`).
-- `tests.skills.hep_statistics.test_cutflow_variation`: 34 tests, about 3 s test time (login node, lrun). It covers:
+- `tests.skills.hep_statistics.test_cutflow_variation`: 34 tests, 11.56 s in the units-head4 Slurm run (array
+  8365314); on the login node 13.6 s under lrun, 5.96 s with OMP_NUM_THREADS=1. It covers:
   - oracles: the subset formula against the exact variance of a Gaussian mean, disjoint and overlap forms, the
     simulation part, the trend against a direct generalized-least-squares computation, efficiency-corrected yields
     and the multinomial efficiency variance from a cutflow, the cutflow bootstrap within 12% of the subset formula;
@@ -3764,7 +3765,10 @@ timeouts and truncation.
   hash 922a50825477, bundle e04b7be6c0aa; Slurm job 8365008_0, partition edr1-al9_short_serial, node hpa-wn14,
   2026-12-12 09:22:20-09:25:57Z (3 min 37 s, 80 MB). 140000 toys in one chunk, seed 202655001; 0 failed, 0 routed,
   0 undefined in every setting.
-  - Uniformity, R1 approximation rule (tau 0.10 relative, m = 12, z = 2.8653), fraction with p <= q at
+  - Raw merged counts of toys with p <= q (q = 0.01, 0.05, 0.10, 0.50; N = 140000): U1 1426, 6925, 13927, 70112; U2
+    1472, 7191, 14199, 70292; U3 1534, 7105, 14001, 69886; NC 0, 106, 640, 34019; P1 129478, 137180, 138719, 139942;
+    P2 119694, 133370, 136692, 139786; routed 0 and undefined 0 in every setting.
+  - Uniformity, R1 approximation rule (tau 0.10 relative `[Proposal]`, m = 12, z = 2.8653), fraction with p <= q at
     q = 0.01, 0.05, 0.10, 0.50:
     - U1, Barlow half-subset test (Gaussian means, plug-in errors): 0.010186, 0.049464, 0.099479, 0.500800.
     - U2, trend test of a four-point nested scan: 0.010514, 0.051364, 0.101421, 0.502086.
@@ -3774,13 +3778,16 @@ timeouts and truncation.
   - Negative control (sqrt(sigma_1^2 + sigma_2^2) on the U1 samples): P(p <= 0.05) = 0.000757, rejected (band
     0.00667); its error meets the R1 requirement.
   - Injected cut-dependent biases (beta = 0.23): detection rate at level 0.05 P1 (trend) 0.97986, P2 (Barlow) 0.95264,
-    criterion >= 0.80 [Proposal].
+    criterion >= 0.80 `[Proposal]`.
   - Verdict: pass.
 - FORK/HEAD campaigns (FORK aa2455991, HEAD 0d9f31a19, 8-node exclude list), every chunk COMPLETED, scans clean (no
   NUL byte, no font error, no timeout):
   - Static (`run_all_checks --part static`): 32 checks with the same outcome at both; 29 pass, 2 skip,
     packaging_scan fails at both (README size drift, zip 70.5 MB at FORK, 70.6 MB at HEAD).
   - `test_batch_privacy`: the same single failure at both (the same README drift).
+  - Slurm jobs: static 8364999 (FORK) and 8365011 (HEAD), privacy 8365004 and 8365012, units pilots 8365007 and
+    8365014, units fulls 8365298 (FORK, all 33 chunks on hpa-wn14) and 8365314 (HEAD, 11 chunks on hpa-wn14 and 22
+    on hpa-wn15); static and units-fork pilot on hpa-wn14, privacy and units-head pilot on hpa-wn15.
   - Targeted modules, 834 in 33 chunks (pilots 8365007_0 and 8365014_0, fulls units-fork-34 and units-head4-36;
     hpa-wn14, hpa-wn15): 833 with the same outcome. The one difference is `test_cutflow_variation` (new: import error
     at FORK, 34 OK at HEAD). Not OK at both, with the same failing test: `test_python_api`, `test_check_packaging_size`

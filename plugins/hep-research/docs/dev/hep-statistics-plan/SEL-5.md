@@ -352,6 +352,18 @@ Step 10 (docs commit 485f4dcf6: VALIDATION, capability-matrix grade, record; no 
 Plain block-5 requests -37, -39, -41 superseded. The readers full request (c0001-c0030) follows the pilot.
 Node recheck 12:36Z: hpa-wn14 and hpa-wn15 have no drain event since 00:00Z; the fulls' window closes 13:24:52Z.
 
+Review r5 (`$HUB/.hepstats/tmp/review-SEL-5-r5/review-r5.md`, ACCEPT-CONDITIONAL, no B findings), fixed in a new
+docs commit:
+- C1: test_cutflow_variation has 34 tests at HEAD: 11.56 s in the units-head4 Slurm log; 13.6 s on the login node
+  under lrun, 5.96 s with OMP_NUM_THREADS=1. This replaces the earlier "25 OK, 7.0 s" figure for the first version.
+- C2: all job ids and nodes are now in VALIDATION.
+- N2: tau and the 0.80 detection criterion are marked `[Proposal]` in the matrix row and in VALIDATION.
+- N3: the raw merged counts are in VALIDATION.
+- N1: the prereg's `detection_rule` and P1 model state the predicted P1 rate as "about 0.99"; 0.980 is the corrected
+  normal-approximation value (review r1 N1). The prereg is not changed and the verdict does not depend on it.
+- The step-10 requests -38, -40 and -42 were never submitted; they are superseded by the re-freeze at the new docs
+  commit (below).
+
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
   to change `systematics.md` line 40-41 from `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` to the version with
