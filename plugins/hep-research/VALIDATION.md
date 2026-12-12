@@ -4107,3 +4107,39 @@ assertion (N_eff inf, not below 10); both pass at the fix and at the rework. Pyt
   affected range (from 0.36.0) pdf_reweighting.py has no default N_eff check, so the overflow made N_eff read
   Infinity and silenced the user's --min-neff warning; the default N_eff < 10 warning and its effective-replicas
   ledger items are new in hep-statistics T2 and unreleased. The advisory SFA-2026-080 and the ledger entry say so.
+## HEPSTATS-MOD2 (2026-12-12, Slurm E6): systematic templates (task hep-statistics MOD-2)
+
+Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `smooth`, `symmetrize`, `prune`,
+`decorrelate`, `morph`), tool contract `contracts/tool_contracts/syst_templates.json`. SYNTHETIC inputs only.
+
+- Fast tier (login node, Linux EL9 x86_64, Python 3.13.18): `tests/skills/hep_statistics/test_syst_templates.py` (47
+  tests: code4p undershoot -1/9 at theta = -1/3; single-histosys threshold, with down 0.05 up 11 positive and up 12
+  not; additive shifts; normsys code0; the guard on totals mu s + b and normalization factors; smoothing,
+  symmetrization, pruning, decorrelation and morphing oracles; every reject, refuse, fail, route and calibrate; with
+  versus without for every treatment; ledger to the publication gate), `test_syst_templates_study.py` (4),
+  `tests/core/metamorphic_cases_mod2.py` (bin reordering, era order): OK.
+- Coverage study `template_coverage` (preregistration
+  `docs/dev/hep-statistics-plan/studies/MOD-2/template_coverage.prereg.json`, development record; source repository
+  only; prereg commit 03be35fd9, run commit e7841d78e, study script and prereg unchanged between them): coverage of
+  mu_hat +- sigma_mu (Hessian, 68.27% CL), conditional-fluctuated-aux at mu = 1, theta = 0, 2400 toys, seeds 202652001
+  (two-era model A) and 202652002 (one-channel model B), section 7.1 CMB-2 rule (m = 4, delta 0.03, threshold 0.6527).
+  Campaign template-coverage2: one chunk, Slurm job 8361517 on hpa-wn20 (partition edr1-al9_short_serial), 187 s,
+  max RSS 39 MB; config 786f94e0f022, bundle 2e4e133a90e8; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock; the
+  tool needs neither NumPy nor SciPy). Content scan clean; hpa-wn20 had no drain within 2 h after the chunk.
+  - declared (decorrelate, jes partial rho 0.5): 1632 / 2400 = 0.6800 (binomial error 0.0095);
+  - pruned (prune adopted the set without `tiny`): 1636 / 2400 = 0.6817 (0.0095);
+  - smoothed (smooth, poly degree 1, model B): 1580 / 2400 = 0.6583 (0.0097);
+  - raw (model B unsmoothed, the without-smoothing comparison): 1579 / 2400 = 0.6579 (0.0097).
+  - Failures: 0 in every test (0 guard-fired, 0 not converged); setup mismatches 0.
+  - Verdict: pass (all four at or above 0.6527).
+- FORK (4fb4f67f7) versus HEAD (e7841d78e): static checks equal check by check (29 pass, 2 skip, packaging_scan fails
+  on both sides with the README size-statement drift); `tests.adapters.test_batch_privacy` fails identically on both
+  sides (the same packaging drift). Targeted units campaigns units-fork3 and units-head4 (728 and 730 modules): pilots
+  23 of 23 OK on each side; the remaining chunks follow.
+- Units result (2026-12-12): units-fork3 (Slurm 8361523, 8363256) and units-head4 (8361526, 8363272), 32 of 32 chunks
+  each on hpa-wn05, wn15, wn20, no suspect chunk: the two new modules OK at HEAD; on both sides test_check_packaging_size
+  (README size drift) and test_run_all_checks (module timings) fail and the hyphenated event-display test_page runs no
+  tests; the only difference is test_multiple_testing at HEAD (the known Sidak tie flake, p = [0.25] at level 0.25),
+  which MOD-2 does not touch: no new failure.
+
+Passing checks show software consistency, not physical validity.

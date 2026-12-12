@@ -144,6 +144,31 @@ Software checks establish contract consistency only, not physical validity.
   default N_eff check, so the overflow showed N_eff = Infinity and silenced only the user's `--min-neff` warning; the
   default N_eff < 10 warning and its `effective-replicas` ledger items are new in hep-statistics T2 (unreleased).
   Advisory SFA-2026-080 and the ledger entry PDF-REWEIGHTING-NEFF-OVERFLOW are worded accordingly.
+- hep-statistics MOD-2 (handling of systematic templates): new `skills/hep-statistics/scripts/syst_templates.py`
+  (standard library; operations `fit`, `positivity`, `smooth`, `symmetrize`, `prune`, `decorrelate`, `morph`) with the
+  tool contract `contracts/tool_contracts/syst_templates.json` (1.2.0; applicability on every operation, regenerated
+  into `core/stats/applicability_table.json`). The template set is a `shape-limit` input, and changed sets are printed
+  as `shape_input` for `shape-limit` and `model_adapters.shape_spec`. Every shape and hi/lo nuisance must declare its
+  interpolation code. Expected yields are guarded at every evaluated fit point (the total mu s + b, every
+  normalization factor and, stricter, each sample; a non-positive yield fails, never clipped). `positivity` gives the
+  safe box to declare as a bound (`--nuisance-bound`, ledgered). `smooth` keeps the raw templates when the smoothing
+  removes a real shape and fails a smoothed content <= 0. `symmetrize` refuses averaging a one-sided or a
+  same-direction variation, applies the two-point rules and fails a mirrored content <= 0. `prune` decides by Asimov
+  impact and keeps the full set when the POI moves. `decorrelate` reads `systematics[].era_correlation` (eras only; no
+  new field) and gives alternatives and a rho scan. `morph` does vertical, horizontal, moment and quadratic (EFT,
+  `eft_scan.py` input) morphing with leave-one-out closure. Each treatment reports the POI result with and without it.
+  Guidance: `references/nuisance-modeling.md`; commands: `references/core-stats-commands.md` section 32. Tests:
+  `tests/skills/hep_statistics/test_syst_templates.py`, `tests/skills/hep_statistics/test_syst_templates_study.py`,
+  `tests/core/metamorphic_cases_mod2.py`. Study (development record, source repository only):
+  `docs/dev/hep-statistics-plan/studies/MOD-2/`. New files only; `likelihood_limits.py` and every existing tool are
+  unchanged (the `shape-limit` default path is untouched).
+
+- hep-statistics MOD-2 (study result): the preregistered coverage study `template_coverage` (development record)
+  passes: mu_hat +- sigma_mu covers 0.680 (declared two-era scheme), 0.682 (pruned set), 0.658 (smoothed) and 0.658
+  (raw) at 68.27% CL against 0.6527, 2400 toys (VALIDATION HEPSTATS-MOD2); the capability-matrix grade of the
+  systematic-templates row is tested. Caveat: the one-sidedness checks of `symmetrize` are global; a variation
+  one-sided bin by bin needs `one-sided` or the raw templates.
+
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

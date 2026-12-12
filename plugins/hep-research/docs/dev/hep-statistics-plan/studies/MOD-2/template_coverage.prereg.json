@@ -1,0 +1,361 @@
+{
+ "study": "MOD-2 template_coverage",
+ "package": "MOD-2",
+ "date": "2026-12-11",
+ "criterion_part_b_6_4_mod2_verbatim": "Acceptance: every treatment has a \"with versus without\" comparison test.",
+ "section_7_1_part_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors.",
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "tests": {
+  "declared": "model A, declared scheme (jes partial rho 0.5, lumi uncorrelated, tiny correlated) built by syst_templates.build_eras: mu_hat +- sigma_mu (Hessian) covers mu_true",
+  "pruned": "the set adopted by syst_templates.prune on the declared set (Asimov decision at mu = 1, impact threshold 0.05), fitted on the toys of model A (generated from the full set): covers mu_true",
+  "smoothed": "model B with the jes MC templates smoothed by syst_templates.smooth (poly, degree 1), toys from the truth templates: covers mu_true",
+  "raw": "model B with the noisy jes MC templates unsmoothed (the without-smoothing comparison): covers mu_true"
+ },
+ "cl": 0.6827,
+ "family_alpha": 0.05,
+ "m": 4,
+ "toy_count_derivation": "C = 0.6827, delta = min(0.03, 0.3 x 0.3173) = 0.03; N >= z_(1-0.05/4)^2 C (1 - C) / delta^2 = 2.2414^2 x 0.21662 / 0.0009 = 1209.2; the binomial error <= 0.01 needs N >= C (1 - C) / 1e-4 = 2166.2; N = 2400 (binomial error at nominal 0.0095)",
+ "items": 2400,
+ "mu_true": 1.0,
+ "poi_lower": -3.0,
+ "seed_a": 202652001,
+ "seed_b": 202652002,
+ "seed_rule": "toy i: model A counts and auxiliary data from random.Random(toy_ensemble.toy_seed(seed_a, i)), model B from random.Random(toy_ensemble.toy_seed(seed_b, i)); counts first (one uniform per bin through the Poisson quantile), then one Gaussian per nuisance (aux = L z, L the Cholesky factor of the constraint correlation); no other offsets",
+ "ensemble": "conditional-fluctuated-aux",
+ "ensemble_note": "generated at the truth mu = 1, theta = 0: Poisson counts at the expected yields, auxiliary data redrawn N(0, C); the fits take the drawn auxiliary data as observed",
+ "model_a": {
+  "eras": {
+   "e1": {
+    "bins": [
+     {
+      "n": 123,
+      "b": 120.0,
+      "s": 3.0
+     },
+     {
+      "n": 103,
+      "b": 95.0,
+      "s": 8.0
+     },
+     {
+      "n": 84,
+      "b": 70.0,
+      "s": 14.0
+     },
+     {
+      "n": 60,
+      "b": 50.0,
+      "s": 10.0
+     },
+     {
+      "n": 39,
+      "b": 34.0,
+      "s": 5.0
+     },
+     {
+      "n": 24,
+      "b": 22.0,
+      "s": 2.0
+     }
+    ]
+   },
+   "e2": {
+    "bins": [
+     {
+      "n": 144,
+      "b": 140.0,
+      "s": 4.0
+     },
+     {
+      "n": 119,
+      "b": 110.0,
+      "s": 9.0
+     },
+     {
+      "n": 96,
+      "b": 80.0,
+      "s": 16.0
+     },
+     {
+      "n": 70,
+      "b": 58.0,
+      "s": 12.0
+     },
+     {
+      "n": 46,
+      "b": 40.0,
+      "s": 6.0
+     },
+     {
+      "n": 28,
+      "b": 26.0,
+      "s": 2.0
+     }
+    ]
+   }
+  },
+  "nuisances": [
+   {
+    "name": "xs",
+    "kind": "background_norm",
+    "hi": 1.05,
+    "lo": 0.95,
+    "interpolation": "code4"
+   }
+  ],
+  "systematics": [
+   {
+    "name": "jes",
+    "kind": "background_shape",
+    "interpolation": "code4p",
+    "era_correlation": "partial",
+    "rho": 0.5,
+    "up": {
+     "e1": [
+      123.6,
+      98.23,
+      72.66,
+      52.1,
+      35.564,
+      23.1
+     ],
+     "e2": [
+      144.2,
+      113.74,
+      83.04,
+      60.436,
+      41.84,
+      27.3
+     ]
+    },
+    "down": {
+     "e1": [
+      117.12,
+      92.416,
+      67.872,
+      48.32,
+      32.7488,
+      21.12
+     ],
+     "e2": [
+      136.64,
+      107.008,
+      77.568,
+      56.0512,
+      38.528,
+      24.96
+     ]
+    }
+   },
+   {
+    "name": "lumi",
+    "kind": "background_shape",
+    "interpolation": "code0",
+    "era_correlation": "uncorrelated",
+    "up": {
+     "e1": [
+      123.0,
+      97.375,
+      71.75,
+      51.25,
+      34.85,
+      22.55
+     ],
+     "e2": [
+      144.2,
+      113.3,
+      82.4,
+      59.74,
+      41.2,
+      26.78
+     ]
+    },
+    "down": {
+     "e1": [
+      117.0,
+      92.625,
+      68.25,
+      48.75,
+      33.15,
+      21.45
+     ],
+     "e2": [
+      135.8,
+      106.7,
+      77.6,
+      56.26,
+      38.8,
+      25.22
+     ]
+    }
+   },
+   {
+    "name": "tiny",
+    "kind": "background_shape",
+    "interpolation": "code0",
+    "era_correlation": "correlated",
+    "up": {
+     "e1": [
+      120.12,
+      95.095,
+      70.07,
+      50.05,
+      34.034,
+      22.022
+     ],
+     "e2": [
+      140.14,
+      110.11,
+      80.08,
+      58.058,
+      40.04,
+      26.026
+     ]
+    },
+    "down": {
+     "e1": [
+      119.88,
+      94.905,
+      69.93,
+      49.95,
+      33.966,
+      21.978
+     ],
+     "e2": [
+      139.86,
+      109.89,
+      79.92,
+      57.942,
+      39.96,
+      25.974
+     ]
+    }
+   }
+  ]
+ },
+ "model_b": {
+  "bins": [
+   {
+    "n": 104,
+    "b": 100.0,
+    "s": 4.0
+   },
+   {
+    "n": 92,
+    "b": 80.0,
+    "s": 12.0
+   },
+   {
+    "n": 76,
+    "b": 60.0,
+    "s": 16.0
+   },
+   {
+    "n": 54,
+    "b": 44.0,
+    "s": 10.0
+   },
+   {
+    "n": 34,
+    "b": 30.0,
+    "s": 4.0
+   },
+   {
+    "n": 22,
+    "b": 20.0,
+    "s": 2.0
+   }
+  ],
+  "smoothed_nuisance": "jes",
+  "smoothing_degree": 1,
+  "truth_nuisances": [
+   {
+    "name": "bnorm",
+    "kind": "background_norm",
+    "hi": 1.04,
+    "lo": 0.96,
+    "interpolation": "code4"
+   },
+   {
+    "name": "jes",
+    "kind": "background_shape",
+    "interpolation": "code4p",
+    "up": [
+     96.0,
+     78.08,
+     59.52,
+     44.352,
+     30.72,
+     20.8
+    ],
+    "down": [
+     104.0,
+     81.92,
+     60.48,
+     43.648,
+     29.28,
+     19.2
+    ]
+   }
+  ],
+  "mc_nuisances": [
+   {
+    "name": "bnorm",
+    "kind": "background_norm",
+    "hi": 1.04,
+    "lo": 0.96,
+    "interpolation": "code4"
+   },
+   {
+    "name": "jes",
+    "kind": "background_shape",
+    "interpolation": "code4p",
+    "up": [
+     97.2,
+     77.28,
+     60.0,
+     43.78,
+     31.05,
+     20.62
+    ],
+    "down": [
+     103.1,
+     82.88,
+     59.82,
+     43.956,
+     28.92,
+     19.4
+    ],
+    "up_err": [
+     1.2,
+     0.96,
+     0.72,
+     0.528,
+     0.36,
+     0.24
+    ],
+    "down_err": [
+     1.2,
+     0.96,
+     0.72,
+     0.528,
+     0.36,
+     0.24
+    ]
+   }
+  ]
+ },
+ "prune_impact_threshold": 0.05,
+ "pruned_expected": [
+  "tiny"
+ ],
+ "failure_policy": "a fit that is not ok (not converged, Hessian not positive definite, or the positivity guard fired) counts as failed and as not covered in its test; a setup mismatch (the pruned set or the smoothing adoption differs from the preregistered values) fails every test of the chunk; more than max_failed_fraction failed toys in any test, or any setup mismatch, makes the verdict inconclusive",
+ "max_failed_fraction": 0.02,
+ "verdict_rule": "pass when all four tests have coverage point estimate >= 0.6827 - 0.03 = 0.6527; fail otherwise; inconclusive when the merged toy count differs from the preregistered one, a setup mismatch occurred, a test has more than 2% failed toys, or the merge status is not complete. Over-coverage is not tested (one-sided rule)",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "chunk_size": 2400,
+ "seed_disjointness": "MOD-2 range 202652000-202652999 (assigned by the orchestrator 2026-12-11 after 202649 was found in use); bases 202652001 and 202652002, no in-study offsets. Scanned 2026-12-11 on all 58 hepstats/* branches (every .json and .py under docs/dev/hep-statistics-plan/studies, 8285 numbers of the form 2026xxxx[xx]): the largest is 202649999, none in 202650000-202659999; the in-study offset rules found (INF-1 seed + 100 c + offset, c <= 10, offset <= 75, bases near 202614000) stay below 202616000; MOD-6 adds offsets to toy_seed outputs (63-bit hashes), not to bases. toy_seed hashes (base, i), so only an equal base could collide. Reserved neighbours: 202651xxx (MOD-3), 202653xxx (MOD-7).",
+ "timing": "login-node micro-benchmark (lrun, one process) 2026-12-11: 40 toys in 5.3 s (0.13 s per toy, four fits per toy); 2400 toys about 5.5 min, so one chunk of 2400 at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the single chunk is its own pilot (standing ruling 2026-12-07)",
+ "pilot": "the timing runs below used seeds 7 (model A) and 8 (model B), outside the study streams; no study seed was evaluated before this file was committed",
+ "disclosure": "Before this file was committed: (1) build() was run once with this file's model (no random numbers) to read the pruning decision (['tiny']) and the smoothing adoption (smoothed), entered as pruned_expected; (2) three timing runs of 40 toys at seeds 7 and 8: the first stopped at the missing pruned_expected key; the second showed 1 of 40 failed fits in declared and pruned, traced (reasons only) to mu_hat on the bound mu >= 0 (toy 34 of seed 7), which led to poi_lower = -3 (interior fits); the third gave 0 failures in every test. These runs wrote coverage counts into a temporary file; only the toy, failure and setup-mismatch counts were looked at, and the files were deleted. No other quantity of the study was computed. The tool's fast-tier tests (tests/skills/hep_statistics/test_syst_templates.py) use other models and no study seed."
+}

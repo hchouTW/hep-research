@@ -105,6 +105,13 @@ for an asymmetric one by 3%. The difference grows with the asymmetry of the vari
 confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, and peaks near `|theta| ~ 0.3` (for
 1.3/0.95 the `code4` yield factor there is about 1.5% below `code1`).
 
+Positivity: an expected yield can reach zero or below through extrapolation at `|theta| > 1` (histosys `code0` and
+`code4p`, normsys `code0`), through the additive sum of several histosys shifts even at `|theta| <= 1`, and through the
+`code4p` polynomial (nominal 1, up 15, down 0.5 gives -0.11 at `theta = -1/3`). Declare the code per nuisance, run
+`syst_templates.py positivity` for the safe box, and declare a bound (`--nuisance-bound`, recorded in the ledger)
+rather than letting a fit clip or step around a negative yield; its fits fail at any evaluated non-positive yield
+([commands](core-stats-commands.md#systematic-templates-syst_templatespy)).
+
 ## Two-point and one-sided systematics
 
 - **Two-point variations** (two generators, two tunes): there is no `-1` side. Options are a one-sided nuisance (the
@@ -116,6 +123,11 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   pair and needs a source-level explanation from hep-measurement.
 - **Symmetrization** (`(up - down)/2` around the nominal, or the larger shift both ways) changes the curvature and the
   center of the nuisance. It is a modeling choice: quantify its effect on the POI (fit with and without) and record it.
+- `syst_templates.py symmetrize` applies these rules: `average` is refused when both shifts move the same way in most
+  of the shift, or when one side carries almost none of it (one-sided); both checks are global, so a variation that is
+  one-sided bin by bin still averages and needs `one-sided` or the raw templates; mirroring warns unless the symmetric
+  effect is declared; `larger-side` picks one side for the whole template; a two-point variation takes `mirror-up` or
+  `one-sided`; each run reports the POI with and without.
 - "Max of up and down" applied per bin mixes directions bin by bin and destroys the correlation across bins: never.
 - **Quoting a total with asymmetric errors** outside a likelihood (several asymmetric sources on one number, or
   several results with asymmetric errors): adding the up and down shifts in quadrature separately has no justification.
@@ -241,6 +253,14 @@ on a binned spectrum, in this order:
   a nuisance can matter through its correlation with others.
 - After pruning, smoothing or symmetrization, rerun the post-fit diagnostics below and report the POI shift of each
   step.
+- `syst_templates.py` implements the three steps with these rules. `smooth`: smoothing of the relative variation with
+  its MC errors; raw templates kept when the residuals are significant. `prune`: decision by Asimov impact; the full
+  set is refitted and kept when the POI moves beyond the declared threshold. Each step reports the POI with and
+  without it.
+- Morphing in a continuous parameter (mass, width) interpolates between template points: vertical (bin contents),
+  horizontal (quantile functions) or moment morphing (mean and width), and the quadratic basis of EFT morphing
+  (`eft_scan.py` input). Vertical morphing of a moving peak produces two bumps; use horizontal or moment morphing.
+  Every morphing needs closure on a template point left out of the interpolation (`syst_templates.py morph`).
 
 ## Correlation scheme
 
@@ -252,6 +272,10 @@ on a binned spectrum, in this order:
   equivalent when the constraint is multivariate Gaussian.
 - Decomposed sources (a calibration split into eigenvector components) stay decomposed; recombining them in quadrature
   loses the shape correlations.
+- Across eras, take the scheme from `systematics[].era_correlation` of the measurement spec (correlated, uncorrelated,
+  partial with a stated rho). `syst_templates.py decorrelate` builds the joint template set and reports the result
+  under all-correlated, all-uncorrelated and a rho scan beside the declared scheme. Channels and experiments have no
+  such field yet: that needs a contract change, never a parallel field.
 - Correlations across experiments or datasets need evidence; without it, results may be compared but not combined
   (combination plan, hep-statistics `combine_measurements.py`).
 
