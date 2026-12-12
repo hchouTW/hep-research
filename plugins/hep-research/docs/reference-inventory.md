@@ -296,7 +296,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 17 | - | a1267715b 2026-10-25 |
 | `analysis-design.md` | hep-measurement | 16.7 | yes | 21 | hep-computing, hep-detector, hep-statistics | e129325cb 2026-12-11 |
 | `analysis-validation.md` | hep-measurement | 4.4 | yes | 6 | hep-computing, hep-detector | 9257d7b5d 2026-10-15 |
-| `backgrounds.md` | hep-measurement | 9.3 | yes | 29 | hep-detector, hep-statistics | dcd562867 2026-12-12 |
+| `backgrounds.md` | hep-measurement | 9.4 | yes | 29 | hep-detector, hep-statistics | c970a3e94 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 17.1 | yes | 18 | hep-detector, hep-statistics, hep-theory | c0745bc91 2026-12-10 |
 | `cosmic-ray-measurements.md` | hep-measurement | 23.5 | yes | 5 | - | 3c10ac23f 2026-10-22 |
 | `hep-measurement-guide.md` | hep-measurement | 15.9 | yes | 11 | hep-detector | 31fa14988 2026-12-10 |
@@ -362,7 +362,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 15.9 | no | 77 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 166.6 | yes | 25 | hep-detector, hep-measurement, hep-theory | dcd562867 2026-12-12 |
+| `core-stats-commands.md` | hep-statistics | 167.1 | yes | 25 | hep-detector, hep-measurement, hep-theory | c970a3e94 2026-12-12 |
 | `core-stats-guide.md` | hep-statistics | 7.2 | yes | 25 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
 | `cutflow-statistics.md` | hep-statistics | 12.1 | no | 5 | - | 073f482c5 2026-12-11 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |

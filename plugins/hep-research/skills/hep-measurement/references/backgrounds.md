@@ -91,7 +91,8 @@ The practice they implement:
   Cousins-Linnemann-Tucker `tau = 1 / alpha`), `Var = alpha^2 n_SB`, plus the term from the shape assumed in `alpha`
   (with two sidebands, the difference between the linear and flat estimates) and any transfer-factor systematics. At
   low counts use the joint ON/OFF likelihood of `n_SR` and `n_SB`, not `n_SR - b_SR` with Gaussian errors
-  (`transfer` routes there; `on-off` directly).
+  (`transfer` routes there; `on-off` directly). With two sidebands extrapolated linearly (coefficients of opposite
+  signs) that route is approximate and conservative: its interval can be much wider than the linear Gaussian one.
 - **Matrix method and fake factors.** The inversion `f ((r - 1) N_T + r N_L) / (r - f)` gives negative estimates and a
   variance that grows as `1 / (r - f)^2` when the real and fake efficiencies approach each other. The likelihood form
   (Poisson terms for the tight and loose-not-tight counts with non-negative real and fake yields, and the efficiency

@@ -1729,7 +1729,12 @@ with n_on = 0, ABCD with n_A = 0) is valid and recorded as `boundary-minimum` (o
 of non-empty regions approach 0 in log space as limits, unrecorded); an interval that reaches the lower bound 0 of a
 non-negative target carries `at_bound`. After the interval search the profile is scanned on 13 points over the
 interval and beyond each end; a point below the minimum restarts the minimization (twice at most), and if one remains
-`fit-converged` fails. Very small control counts can end `failed` (never a wrong `ok`). Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3
+`fit-converged` fails. The scan is a heuristic: it sees a missed minimum only where the profile lies below it at one of
+those 15 points (a narrow dip between them or a basin beyond the margins is not seen), so it does not prove a global
+minimum. Very small control counts can end `failed` (never a wrong `ok`), and at such inputs the verdict can depend on
+the warm start of the nuisance fits. On the low-count two-sideband route with a large folded relative width of alpha
+the interval is conservative and approximate (wide and asymmetric). Coverage and bias are checked in the study of
+VALIDATION HEPSTATS-MOD7 at the counts it states. Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3
 incomplete. Tests:
 `tests/skills/hep_statistics/test_data_driven_background.py`; bias and coverage study:
 `docs/dev/hep-statistics-plan/studies/MOD-7/` (development record; source repository only).

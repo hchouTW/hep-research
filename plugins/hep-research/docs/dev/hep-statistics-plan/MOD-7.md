@@ -158,7 +158,21 @@ at both endpoints are reported and decide `fit-converged`):
   45 MB for the study; worst estimated units chunk 1437 s): units-fork-38 (c0001-c0031, throttle 12, config
   ff0bc7ba2e7e, bundle e64d32d79834), units-head4-40 (c0001-c0032, throttle 12, config 4ee5fd1242a4, bundle
   7e187da9a58e), bias-coverage3-42 (c0001-c0007, throttle 7, config f06bd18a0184, bundle 1c43496aca81).
-- Full checks: pending (campaigns below).
+- Collection 2026-12-12 11:04Z of the full runs (closed by block 7): units-fork-38 (job 8365021, hpa-wn14 and wn15),
+  units-head4-40 (job 8365034, wn11, 14, 15, 18, 20), bias-coverage3-42 (job 8365056, wn18, wn20): 70 array tasks
+  COMPLETED. Scan: no NUL; the only "truncated" flags are the event-display `test_page` ("NO TESTS RAN", both sides);
+  the timeout text in `test_t04_evaluation_tasks` is that test's own subject (TimedOutIsIncomplete flake). No drain
+  event on wn05, 11, 14, 15, 18, 20 since 2026-12-12 00:00Z; last ends 10:01:28Z, so the 2-h windows close by
+  12:01:28Z (rechecked before the readers campaign; recheck at its collection).
+- FORK/HEAD (`$HUB/.hepstats/MOD-7/compare_units.txt`): FORK 735 modules, 731 OK; HEAD 737, 731 OK; the two new
+  modules OK. Not OK alike: test_python_api (same failing test), test_run_all_checks, test_check_packaging_size
+  (README size drift), test_page. HEAD only, known flakes outside MOD-7: test_t04_evaluation_tasks TimedOutIsIncomplete,
+  test_g4sim_digi_assess saving_core_minutes -0.047 (timing). Static and batch-privacy equal (above).
+- Study verdict (committed script at ca8c0b57f in the run worktree, prereg v3, merged sha256 9550eea8ac96): **pass**,
+  no inconclusive reason. Coverage 0.6857, 0.6807, 0.6860, 0.6805, 0.6757, 0.6827 (main), 0.6865, 0.6693 (low count)
+  against 0.6527; bias A0 -0.0285 (bound 0.1226), A1 -0.1042 (bound 0.1350), control -0.3598 rejected (requirement
+  0.157); 0 failed in every test. Details: VALIDATION HEPSTATS-MOD7. Grade raised to tested.
+- Full checks: step-10 static, readers and batch-privacy campaigns (below).
 
 ## Independent review
 - r1 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-7-r1/review-r1.md`): REJECT, two B findings in the profile engine.
@@ -216,9 +230,9 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-batch-privacy-head4-32 | pilot (single chunk, own pilot) | ca8c0b57f | batch-privacy-head4 (config 452a602eccfe, bundle 8fef0a9ec5c2) | submitted | 8362561 | COMPLETED (164 s, 366 MB) | 0.05 (hpa-wn15) | complete (1/1) | same failure as fork (README drift); closed |
 | MOD-7-units-head4-34 | pilot (c0000 of 33) | ca8c0b57f | units-head4 (modlist2 rerun FORK..ca8c0b57f: the same 738 modules, 737 without test_batch_privacy; re-chunked with the rebuilt per-module MAX table `$HUB/.hepstats/MOD-7/tmax.r3.json` (868 modules, the six approver tables, every .summ outside tmp, module_timings.json): 23 per chunk, at most one module over 300 s, worst chunk 1431 s; config 4ee5fd1242a4, bundle 7e187da9a58e; throttle 12) | submitted (c0000) | 8362564 | COMPLETED (417 s, 268 MB) | 0.12 (hpa-wn15) | 1/33 | 23 modules ok |
 | MOD-7-bias-coverage3-36 | pilot (c0000 of 8) | ca8c0b57f | bias-coverage3 (study abcd_bias_coverage3 with the abcd_bias_coverage2 script, 4000 items, 8 chunks of 500 (about 5 min each), seed 202653201, S6 pilot resources 1 CPU, 2000 MB, 1 h, throttle 7, 8-node exclusion; config f06bd18a0184, bundle 1c43496aca81) | submitted (c0000) | 8363250 | COMPLETED (166 s, 45 MB) | 0.05 (hpa-wn05) | 1/8 | 500 runs per test, 0 failed (outcome counts not read) |
-| MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | requested | | | | | |
-| MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | requested | | | | | |
-| MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | requested | | | | | |
+| MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | submitted | 8365021 | all COMPLETED (max 745 s, 933 MB) | hpa-wn14, wn15 | complete (32/32) | compared with HEAD, closed |
+| MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | submitted | 8365034 | all COMPLETED (max 619 s, 704 MB) | hpa-wn11, 14, 15, 18, 20 | complete (33/33) | 731 of 737 OK, as FORK plus two known flakes |
+| MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | submitted | 8365056 | all COMPLETED (max 201 s, 45 MB) | hpa-wn18, wn20 | complete (8/8), merged sha256 9550eea8ac96 | pass (VALIDATION HEPSTATS-MOD7) |
 | MOD-7-units-fork-37, -units-head4-39, -bias-coverage3-41 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-head3-22, -batch-privacy-head3-24, -units-head3-26 | | aa6800df5 | | superseded after review r2 (code fixed in c970a3e94); never submitted | | | | | |
 | MOD-7-bias-coverage2-28 | | aa6800df5 | | withdrawn: abcd_bias_coverage2 superseded unrun after review r2; never submitted | | | | | |
