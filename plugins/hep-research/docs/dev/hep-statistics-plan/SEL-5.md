@@ -106,7 +106,8 @@ Study (A9.6 tier decision at step 5: study, one chunk; a toy study is job class)
 trend, U3 efficiency-corrected counting with the simulation part; uniformity at q = 0.01, 0.05, 0.10, 0.50 by the R1
 approximation rule (tau 0.10 relative [Proposal], m = 12, alpha 0.05, beta 0.2; 140000 toys from N >= 136036);
 negative control sqrt(sigma_1^2 + sigma_2^2) (predicted P(p <= 0.05) = 0.00069, requirement met with margin 0.049 vs
-0.0085); injected biases P1 (trend) and P2 (Barlow), detection rate >= 0.80 [Proposal] (predicted 0.99, 0.95). Seed
+0.0085); injected biases P1 (trend) and P2 (Barlow), detection rate >= 0.80 [Proposal] (predicted 0.980 and 0.95 under the
+normal approximation; the prereg's "about 0.99" for P1 is corrected here, review r1 N1; the criterion is unaffected). Seed
 202655001, one stream, scanned disjoint from every prereg on all 60 hepstats/* branches
 (`$HUB/.hepstats/SEL-5/seedcheck.py`). Timing micro-benchmark seed 999 only (disclosed). The third acceptance clause
 (sigma_sub < sigma_full switched with `action: method-switched`) is the committed test
@@ -150,6 +151,23 @@ Study code path (must not change after 1b6e98a0f): `variation_set_from_document`
 - Full checks: pending (campaigns).
 
 ## Independent review
+- r1 (orchestrator step 8, `$HUB/.hepstats/tmp/review-SEL-5-r1/review-r1.md`): ACCEPT-CONDITIONAL, no B findings.
+  Fixed in the r1 fix commit (each with a regression test in class `ReviewR1` of `test_cutflow_variation.py`):
+  - C1: undefined simulation replicas are now counted (`bootstrap.dropped_undefined`, `used_simulation`) and enter
+    `replicas-defined` (the larger of the data and simulation undefined fractions; warned).
+  - C2: `mc_replicas` (and `replicas`) are documented as RESULT values recomputed per replica (reference, contract
+    input constraint, error text); new condition `replicas-are-results` (reject when a replica mean lies more than
+    5 [Proposal] replica standard deviations from its result: replicas of a correction factor are caught).
+  - C3: an override of the level of `shift-consistent-with-statistics` outside (0, 1) is rejected (exit 2).
+  - C4: done (see Open issues: orchestrator decision, A4 #2 option a).
+  - N1: corrected in Design (P1 predicted 0.980). N3: declared disjoint children now get relation `disjoint`.
+  - N6 not changed: its reason text is inside `difference_tests`, which is on the frozen study code path; routing
+    disjoint and overlap comparisons on the efficiency/complement preconditions is conservative (kept). N2, N4, N5,
+    N7, N8: notes, no change.
+  - Study path identity: `$HUB/.hepstats/SEL-5/study_closure_diff.py` (AST dump of every module-level definition
+    reachable by name from the study's entry points, 21 names) gives no change between 1b6e98a0f and the fix commit;
+    the study script, prereg and `core/stats/toy_ensemble.py` are unchanged. SEL-5-variation-null-14 stays frozen at
+    1b6e98a0f.
 
 ## Step 0 default tools
 Not applicable (R4 only).
@@ -200,3 +218,5 @@ The full requests for units c0001-c0032 (FORK and HEAD) follow the pilots, with 
   value." Options: (a) approve this one-line edit in SEL-5 (recommended: it is the consistency the spec asks for, and
   the appended paragraph already points to the tool); (b) leave it to a hep-measurement follow-up; (c) keep the line.
   Not done; the rest of the package does not depend on it.
+  - Decision 2026-12-12 (orchestrator, under the user's standing instruction "auto continue with your
+    recommendation"; A4 #2, option a): make the edit. Done in the r1 fix commit with the draft above.
