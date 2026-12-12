@@ -27,7 +27,8 @@ Software checks establish contract consistency only, not physical validity.
   preconditions and without the absolute value (Poisson bootstrap otherwise), and a paragraph links the new section.
   `variation-bootstrap` rejects (exit 2) replica sets whose means lie more than 5 replica standard deviations
   (`[Proposal]`) from the results (`replicas-are-results`: replicas must be recomputed result values, not replicas of a
-  correction factor); with fewer than 10 replicas (`[Proposal]`) that check is skipped and warned. Undefined
+  correction factor); a part (data or simulation replicas) with fewer than 10 replicas (`[Proposal]`) is left out of that check, warned,
+  and the other part is still checked; `bootstrap-replicates` warns on the smaller of the two replica counts. Undefined
   simulation replicas are counted in `replicas-defined`. An override of the significance level outside (0, 1) is
   rejected (exit 2).
 

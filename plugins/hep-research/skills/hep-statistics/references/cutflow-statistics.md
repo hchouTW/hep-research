@@ -199,7 +199,7 @@ every result needs `mc_sigma`). Without `nested`, each variation names its `rela
 recomputed on each replica (`mc_replicas`: with the nominal data and the simulation correction of each simulation
 replica), never replicas of the correction factor itself; their covariances are added as the covariance of the
 results. Replica means far from the results (more than 5 replica standard deviations, `[Proposal]`) are rejected;
-the check needs at least 10 replicas (`[Proposal]`; fewer: not checked, warned) and catches only replicas whose scale
+the check needs at least 10 replicas per part (`[Proposal]`; a shorter data or simulation set is not checked, warned, and the other part still is) and catches only replicas whose scale
 differs that much from the result (ratio-to-nominal replicas of a result near 1 pass it). Or a `cutflow/1` document (`--cutflow FILE --sample DATA
 --mc-sample MC --nominal STEP --varied STEP,... [--cut-value STEP=VALUE]`): the results are the efficiency-corrected
 yields x_k = W_k / E_k with E_k the cumulative simulation efficiency; the tree gives the relations; weighted samples

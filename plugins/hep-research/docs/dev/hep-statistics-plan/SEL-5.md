@@ -179,6 +179,14 @@ Study code path (must not change after 1b6e98a0f): `variation_set_from_document`
   block); N9 and N13 systematics.md wording ("of the same quantity", raw yields) and wrapping; N14 exit-2 meanings and
   the `bootstrap` output declared; N10 record wording. Study path AST identity re-verified at the fix commit.
 
+- r3 (focused, `$HUB/.hepstats/tmp/review-SEL-5-r3/review-r3.md`): ACCEPT-CONDITIONAL, no B findings. Fixed (tests in
+  `ReviewR3`): C7 (regression of the C6 fix) the 10-replica rule applies per part, so a short simulation set no
+  longer skips the data check (probe: 1000 efficiency replicas as data with 5 or 9 simulation replicas exits 2 again);
+  only the short part is not checked (`bootstrap.centring_not_checked`) and the warning names it; N16
+  `bootstrap-replicates` warns on the smaller of the data and simulation counts; N17 a negative override of
+  `replicas-centring-checkable` is rejected; N18 systematics.md reflow and "end of this paragraph"; N15 the skipped
+  part is named in the centring warning and in the bootstrap block. Study path AST identity re-verified.
+
 ## Step 0 default tools
 Not applicable (R4 only).
 

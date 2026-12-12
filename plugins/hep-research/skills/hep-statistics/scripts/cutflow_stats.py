@@ -1498,6 +1498,8 @@ def _cutflow_replicas(vs: VariationSet, n_boot: int, seed: int):
 def run_variation_bootstrap(a, opts, loaded=None):
     ctx = _context("variation-bootstrap", opts)
     _check_level(ctx)
+    if not ctx.threshold("replicas-centring-checkable") >= 0:
+        raise CutflowStatsError("the replica count of replicas-centring-checkable must not be negative")
     vs, out = loaded or _load_variations(a)
     out.update(operation="variation-bootstrap", mc_correction=vs.mc_correction, points=_points_out(vs))
     names = vs.names()
@@ -1533,7 +1535,12 @@ def run_variation_bootstrap(a, opts, loaded=None):
                                  "of each simulation replica; not replicas of the correction factor itself")
                 return _finish(ctx, out, "incomplete", ["mc-replicas-missing"])
             mc_reps = _replica_matrix(block, names, "mc_replicas")
-        ctx.check("bootstrap-replicates", reps.shape[0])
+        counts = {"data": int(reps.shape[0])}
+        if mc_reps is not None:
+            counts["simulation"] = int(mc_reps.shape[0])
+        ctx.check("bootstrap-replicates", min(counts.values()),
+                  message=f"replica counts {counts}: a standard error of a difference from fewer replicas has visible "
+                          "Monte Carlo noise, and so has the trend covariance")
         boot = {"replicas": int(reps.shape[0]), "scheme_digest": pb.scheme_digest(scheme),
                 "first_replica": block.get("first_replica", 0), "chain": block.get("chain")}
     good = np.all(np.isfinite(reps), axis=1)
@@ -1555,16 +1562,23 @@ def run_variation_bootstrap(a, opts, loaded=None):
         gap = np.abs(np.mean(mat, axis=0) - values)
         off = np.where(sd > 0, gap / np.where(sd > 0, sd, 1.0), np.where(gap > 0, np.inf, 0.0))
         offsets[part] = float(np.max(off))
-    n_min = min(m.shape[0] for m in (reps, mc_reps) if m is not None)
-    ctx.check("replicas-centring-checkable", n_min)
-    if offsets and ctx.fired.get("replicas-centring-checkable") == "warn":
-        ctx.check("replicas-are-results", None)   # too few replicas: the replica mean itself is too noisy (r2 C6)
-    elif offsets:
-        worst = max(offsets.values())
+    # the 10-replica rule applies per part (review r3 C7): a short simulation set never skips the data check
+    sizes = {part: int(mat.shape[0]) for part, mat in (("data", reps), ("simulation", mc_reps)) if mat is not None}
+    short = sorted(part for part, n in sizes.items() if n < ctx.threshold("replicas-centring-checkable"))
+    ctx.check("replicas-centring-checkable", min(sizes.values()),
+              message=f"too few replicas in {short} ({ {k: sizes[k] for k in short} }) for the replicas-are-results "
+                      "check of that part: the replica mean is itself too noisy; that part is not checked")
+    checked = {part: off for part, off in offsets.items() if part not in short}
+    boot["centring_not_checked"] = [part for part in short if part in offsets]
+    if checked:
+        worst = max(checked.values())
         ctx.check("replicas-are-results", worst if math.isfinite(worst) else 1e300,
-                  message=f"with {n_min} replicas the replica means lie {offsets} replica standard deviations from the "
-                          "results, far beyond their sampling spread: the replicas are probably not the RESULT values "
-                          "(same units as value) recomputed per replica, for example replicas of a correction factor")
+                  message=f"the replica means lie {checked} replica standard deviations from the results (replica "
+                          f"counts { {k: sizes[k] for k in checked} }), far beyond their sampling spread: the replicas "
+                          "are probably not the RESULT values (same units as value) recomputed per replica, for example "
+                          "replicas of a correction factor")
+    elif offsets:
+        ctx.check("replicas-are-results", None)   # every part too short: see replicas-centring-checkable (r2 C6)
     boot["dropped_undefined"] = dropped
     boot["used"] = int(reps.shape[0])
     if mc_reps is not None:

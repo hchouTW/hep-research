@@ -570,7 +570,7 @@ class ReviewR2(Base):
         doc = results_doc(pts, bootstrap={"scheme": {"scope": "single-analysis", "seed": 7}, "replicas": reps})
         code, out = self.run_doc(doc, op="variation-bootstrap")
         self.assertEqual(code, 2, out)
-        self.assertIn("with 20 replicas", out["error"])
+        self.assertIn("(replica counts {'data': 20})", out["error"])
 
     def test_n12_level_guard_applies_before_a_route(self):
         pts = scan()[:2]
@@ -579,6 +579,49 @@ class ReviewR2(Base):
                                                             "value": 1.5, "justification": "test"}]})
         code, out = self.run_doc(results_doc(pts), "--applicability", opts)
         self.assertEqual(code, 2, out)
+
+
+class ReviewR3(Base):
+    """Regression tests of the focused review r3 findings C7, N16 and N17."""
+
+    def doc(self, n_mc):
+        pts = [dict(p, mc_sigma=0.01 * (k + 1)) for k, p in enumerate(scan()[:2])]
+        rng = np.random.default_rng(21)
+        eff = {"nom": rng.normal(0.8, 0.004, 1000).tolist(), "t1": rng.normal(0.6, 0.005, 1000).tolist()}
+        mc = {"nom": (1.0 + 0.01 * rng.normal(size=n_mc)).tolist(), "t1": (1.01 + 0.01 * rng.normal(size=n_mc)).tolist()}
+        return results_doc(pts, mc="changes-with-cut", bootstrap={"scheme": {"scope": "single-analysis", "seed": 7},
+                                                                  "replicas": eff, "mc_replicas": mc})
+
+    def test_c7_short_simulation_set_does_not_skip_the_data_check(self):
+        for n_mc in (5, 9):
+            code, out = self.run_doc(self.doc(n_mc), op="variation-bootstrap")
+            self.assertEqual(code, 2, (n_mc, out))
+            self.assertIn("replicas-are-results", out["error"])
+
+    def test_c7_only_the_short_part_is_not_checked(self):
+        pts = [dict(p, mc_sigma=0.01 * (k + 1)) for k, p in enumerate(scan()[:2])]
+        rng = np.random.default_rng(22)
+        nom = rng.normal(1.0, 0.05, 1000)
+        reps = {"nom": nom.tolist(), "t1": (nom + 0.01 + rng.normal(0, 0.03, 1000)).tolist()}
+        mc = {"nom": [1.0, 1.01, 0.99, 1.0, 1.02], "t1": [1.01, 1.0, 1.02, 1.01, 1.0]}
+        doc = results_doc(pts, mc="changes-with-cut", bootstrap={"scheme": {"scope": "single-analysis", "seed": 7},
+                                                                 "replicas": reps, "mc_replicas": mc})
+        code, out = self.run_doc(doc, op="variation-bootstrap")
+        self.assertEqual(code, 0, out)
+        led = ledger(out)
+        self.assertEqual(out["bootstrap"]["centring_not_checked"], ["simulation"])
+        self.assertIn("['simulation']", led["replicas-centring-checkable"]["note"])
+        self.assertEqual(led["replicas-are-results"]["result"], "pass")
+        # N16: the short simulation set is warned by bootstrap-replicates too
+        self.assertEqual(led["bootstrap-replicates"]["action"], "warned")
+        self.assertIn("'simulation': 5", led["bootstrap-replicates"]["note"])
+
+    def test_n17_negative_replica_count_override_is_rejected(self):
+        opts = self.write("neg.json", {"overrides": [{"condition": "replicas-centring-checkable", "value": -1,
+                                                      "justification": "test"}]})
+        code, out = self.run_doc(self.doc(20), "--applicability", opts, op="variation-bootstrap")
+        self.assertEqual(code, 2, out)
+        self.assertIn("must not be negative", out["error"])
 
 
 class Metamorphic(Base):

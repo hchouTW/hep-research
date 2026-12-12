@@ -4673,7 +4673,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "a standard error of a difference from fewer replicas has visible Monte Carlo noise, and so has the trend covariance"
+      "reason": "the smaller of the data and simulation replica counts: a standard error of a difference from fewer replicas has visible Monte Carlo noise, and so has the trend covariance"
      },
      {
       "id": "replicas-defined",
@@ -4701,7 +4701,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "with fewer replicas the replica mean is itself too noisy for the replicas-are-results check (at 2 replicas about 9% of legitimate results lie beyond 5 replica standard deviations, 1.3% at 3, 0.2% at 4): that check is not made (not-checked) and this warning is given"
+      "reason": "per part (data replicas, simulation replicas): with fewer replicas in a part its replica mean is itself too noisy for the replicas-are-results check (at 2 replicas about 9% of legitimate results lie beyond 5 replica standard deviations, 1.3% at 3, 0.2% at 4): that part is left out of that check (not-checked when no part remains), the other part is still checked, and this warning names the short part; a negative override is rejected"
      },
      {
       "id": "replicas-are-results",
