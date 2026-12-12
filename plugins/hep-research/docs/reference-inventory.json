@@ -5378,7 +5378,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "e98f23477 2026-12-12"
+   "last_commit": "e87ad6991 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5597,7 +5597,7 @@
     "hep-computing",
     "hep-measurement"
    ],
-   "last_commit": "9e975a7b9 2026-12-12"
+   "last_commit": "e87ad6991 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
@@ -5695,7 +5695,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "68867a7c3 2026-12-12"
+   "last_commit": "e87ad6991 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
