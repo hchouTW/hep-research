@@ -93,7 +93,9 @@ ENTRY = "skills/hep-statistics/scripts/data_driven_background.py"  # key of the 
 DEFAULT_CL = 0.6827
 POWER = 0.8              # power at which kappa reports the detectable deviation (the usual design value)
 REL_TOL = 1e-7           # relative tolerance of the one-dimensional searches (in units of the step scale)
-Q_TOL = 1e-4             # tolerance on -2 Delta ln L at an interval endpoint
+Q_TOL = 1e-4             # tolerance on -2 Delta ln L of the endpoint search (|g| < Q_TOL / 2 in -ln L)
+ENDPOINT_Q_TOL = 1e-3    # re-evaluated q at a returned endpoint must equal z^2 within this (refit noise ~ EDM 1e-5)
+MINIMUM_SLACK = 1e-4          # a profile point below the minimum by more than this means the minimum was not found
 MAX_EXPAND = 60          # doublings of the search step before an endpoint is declared unbounded
 FISHER_RTOL = 1e-7       # tables as probable as the observed one within this relative tolerance count (scipy's choice)
 REGIONS = ("A", "B", "C", "D")
@@ -196,13 +198,17 @@ def _exp(x: float) -> float:
 # ------------------------------------------------------------------------------------------------- profile engine
 class Profile:
     """Profile likelihood of a scalar target t: nll(t, nuisances) -> -ln L (+inf outside the domain). value(t) is
-    min over the nuisances (newton_fit with the target fixed), warm-started from the last good point, then from
-    start(t) when that fails. The target's own domain is [lo, hi]."""
+    min over the nuisances (newton_fit with the target fixed) from two starts, the last good point and start(t) (a
+    feasible point of the model), keeping the lowest converged fit. boundary(t), when the model has one, gives the
+    nuisance minimum on a face of the domain where a region with zero observed events has expectation 0 (a valid
+    boundary minimum, section 7.4; it is used when no interior fit converges or when it is lower) as (value,
+    nuisances, FitResult). The target's own domain is [lo, hi]."""
 
-    def __init__(self, nll, start, lo: float = -math.inf, hi: float = math.inf):
-        self.nll, self.start, self.lo, self.hi = nll, start, lo, hi
+    def __init__(self, nll, start, lo: float = -math.inf, hi: float = math.inf, boundary=None):
+        self.nll, self.start, self.lo, self.hi, self.boundary = nll, start, lo, hi, boundary
         self.last = None
         self.evaluations = 0
+        self.on_boundary: set = set()
         self._fd = _import("core.stats.fit_diagnostics")
 
     def fit(self, t: float):
@@ -210,17 +216,22 @@ class Profile:
         if t < self.lo or t > self.hi or not math.isfinite(t):
             return math.inf, None, None
         self.evaluations += 1
-        starts = [s for s in (self.last, self.start(t)) if s is not None]
-        if not starts[-1]:  # no nuisance
-            v = self.nll(t, [])
-            return v, [], None
+        cold = self.start(t)
+        if not cold:  # no nuisance
+            return self.nll(t, []), [], None
         best = None
-        for s in starts:
+        for s in [x for x in (self.last, cold) if x is not None]:
             res = self._fd.newton_fit(lambda x: self.nll(x[0], x[1:]), [t] + list(s), fixed_first=True)
             if best is None or (res.ok and not best[2].ok) or (res.ok == best[2].ok and res.fval < best[0]):
                 best = (res.fval, res.x[1:], res)
-            if res.ok:
-                break
+        if self.boundary is not None:
+            cand = self.boundary(t)
+            if cand is not None and cand[2] is not None and cand[2].ok and math.isfinite(cand[0]) and (
+                    not best[2].ok or cand[0] < best[0]):
+                best = cand
+                self.on_boundary.add(t)
+            else:
+                self.on_boundary.discard(t)
         if best[2].ok:
             self.last = list(best[1])
         return best
@@ -318,7 +329,10 @@ def _minimize(prof: Profile, t0: float, step: float) -> tuple[float, float, bool
 
 
 def _endpoint(prof: Profile, t_hat: float, f_hat: float, half: float, step: float, side: int) -> dict:
-    """The endpoint on one side (side -1 or +1) where the profile rises by half = z^2 / 2 above its minimum."""
+    """The endpoint on one side (side -1 or +1) where the profile rises by half = z^2 / 2 above its minimum: bracket,
+    then bisection while the outer end is outside the domain and the Illinois variant of regula falsi (the function
+    value of an end kept twice in a row is halved). converged is False unless |g| < Q_TOL / 2 at the returned point
+    (a domain edge or the lower bound inside the interval are reported as such)."""
     def g(t):
         return prof.value(t) - f_hat - half
     inner, g_in = t_hat, -half
@@ -327,7 +341,7 @@ def _endpoint(prof: Profile, t_hat: float, f_hat: float, half: float, step: floa
         if side < 0 and t <= prof.lo:
             g_lo = g(prof.lo)
             if math.isfinite(g_lo) and g_lo < 0:
-                return {"value": prof.lo, "at_bound": True}
+                return {"value": prof.lo, "at_bound": True, "converged": True}
             t = prof.lo
         gt = g(t)
         if not math.isfinite(gt) or gt >= 0:
@@ -335,28 +349,42 @@ def _endpoint(prof: Profile, t_hat: float, f_hat: float, half: float, step: floa
             break
         inner, g_in = t, gt
     else:
-        return {"value": None, "unbounded": True}
-    # bisection while the outer end is outside the domain, then the Illinois variant of regula falsi
-    for _ in range(200):
+        return {"value": None, "unbounded": True, "converged": True}
+    best_t, best_g = (outer, g_out) if math.isfinite(g_out) and abs(g_out) < abs(g_in) else (inner, g_in)
+    kept = None
+    for _ in range(300):
+        if abs(best_g) < Q_TOL / 2:
+            return {"value": best_t, "converged": True}
         if abs(outer - inner) <= REL_TOL * (abs(inner) + abs(step)):
             break
         if math.isfinite(g_out):
-            t = outer - g_out * (outer - inner) / (g_out - g_in)
+            t = (inner * g_out - outer * g_in) / (g_out - g_in)
             if not (min(inner, outer) < t < max(inner, outer)):
                 t = 0.5 * (inner + outer)
         else:
             t = 0.5 * (inner + outer)
         gt = g(t)
-        if math.isfinite(gt) and abs(gt) < Q_TOL / 2:
-            return {"value": t}
+        if math.isfinite(gt) and abs(gt) < abs(best_g):
+            best_t, best_g = t, gt
         if not math.isfinite(gt) or gt > 0:
             outer, g_out = t, gt
-            g_in *= 0.5 if math.isfinite(g_out) else 1.0
+            if kept == "inner" and math.isfinite(g_out):
+                g_in *= 0.5
+            kept = "inner"
         else:
             inner, g_in = t, gt
-    if not math.isfinite(g_out):
-        return {"value": inner, "at_domain_edge": True}
-    return {"value": 0.5 * (inner + outer)}
+            if kept == "outer" and math.isfinite(g_out):
+                g_out *= 0.5
+            kept = "outer"
+    if abs(best_g) < Q_TOL / 2:
+        return {"value": best_t, "converged": True}
+    if side < 0 and g_in < 0 and math.isfinite(prof.lo) and \
+            abs(inner - prof.lo) <= REL_TOL * (abs(inner) + abs(step)) + 1e-9 * abs(step):
+        # the profile stays below z^2 / 2 up to the lower bound, where the likelihood is only a limit
+        return {"value": prof.lo, "at_bound": True, "limit": True, "converged": True, "q_inner": 2 * (g_in + half)}
+    if not math.isfinite(g_out) and g_in < 0:
+        return {"value": inner, "at_domain_edge": True, "converged": True, "g": g_in}
+    return {"value": best_t, "converged": False, "g": best_g}
 
 
 def profile_estimate(prof: Profile, t0: float, step: float, cl: float) -> dict:
@@ -368,17 +396,30 @@ def profile_estimate(prof: Profile, t0: float, step: float, cl: float) -> dict:
     lo = _endpoint(prof, t_hat, f_hat, half, step, -1)
     hi = _endpoint(prof, t_hat, f_hat, half, step, +1)
     fits = {}
-    converged = True
-    for key, t in (("estimate", t_hat), ("lower", lo.get("value")), ("upper", hi.get("value"))):
-        if t is None:
+    converged = lo["converged"] and hi["converged"]
+    boundary = []
+    for key, t, end in (("estimate", t_hat, None), ("lower", lo.get("value"), lo), ("upper", hi.get("value"), hi)):
+        if t is None or (end is not None and end.get("limit")):
             continue
         v, nuis, res = prof.fit(t)
         fits[key] = res.as_dict() if res is not None else {"status": "converged", "reasons": [], "note": "no nuisance"}
+        if t in prof.on_boundary:
+            fits[key]["boundary_minimum"] = True
+            boundary.append(key)
         converged = converged and math.isfinite(v) and (res is None or res.ok)
+        if math.isfinite(v) and v < f_hat - MINIMUM_SLACK:  # a lower point than the minimum: the search did not find it
+            converged = False
+            fits[key]["below_minimum"] = v - f_hat
+        if end is not None and math.isfinite(v):  # self-consistency of every crossing endpoint: q = z^2
+            end["q"] = 2 * (v - f_hat)
+            crossing = not (end.get("at_bound") or end.get("at_domain_edge"))
+            if (crossing and abs(end["q"] - 2 * half) > ENDPOINT_Q_TOL) or end["q"] > 2 * half + ENDPOINT_Q_TOL:
+                end["converged"] = False
+                converged = False
     v, nuis, _ = prof.fit(t_hat)
     return {"estimate": t_hat, "interval": [lo.get("value"), hi.get("value")], "cl": cl, "nll_min": f_hat,
             "estimate_at_lower_bound": at_lo, "lower": lo, "upper": hi, "nuisances_at_estimate": nuis,
-            "fits": fits, "converged": converged, "evaluations": prof.evaluations}
+            "fits": fits, "converged": converged, "boundary_minimum_at": boundary, "evaluations": prof.evaluations}
 
 
 def _q_at(prof: Profile, t: float, f_hat: float):
@@ -400,25 +441,48 @@ def abcd_unblinded(n: dict, s: dict, kappa: float, rel: float):
         return (pois(n["A"], mu * s["A"] + ba) + pois(n["B"], mu * s["B"] + bb) + pois(n["C"], mu * s["C"] + bc)
                 + pois(n["D"], mu * s["D"] + bd) + 0.5 * th * th)
 
-    def start(mu):
-        return [math.log(max(n[x] - mu * s[x], 0.5)) for x in ("B", "C", "D")] + [0.0]
-    return nll, start
+    def start(mu):  # feasible: lambda_X >= n_X >= 0 for B, C, D and lambda_A > 0 (b_D lowered when mu s_A < 0)
+        bb, bc, bd = (max(n[x] - mu * s[x], 0.5) for x in ("B", "C", "D"))
+        need = 0.5 - mu * s["A"]
+        if kappa * bb * bc / bd < need:
+            bd = kappa * bb * bc / need
+        return [math.log(bb), math.log(bc), math.log(bd), 0.0]
+
+    if not (n["A"] == 0 and s["A"] > 0):
+        return nll, start, None
+    b_nll, b_start = abcd_blinded(n, s, kappa, rel, None)
+    fd = _import("core.stats.fit_diagnostics")
+
+    def boundary(mu):
+        """lambda_A = 0 (n_A = 0): b_A = -mu s_A > 0, the other regions profiled at signal strength mu."""
+        ba = -mu * s["A"]
+        if not ba > 0:
+            return None
+        res = fd.newton_fit(lambda x: b_nll(ba, x[1:], mu), [ba] + b_start(ba, mu), fixed_first=True)
+        if not res.ok:
+            return None
+        lb, lc, th = res.x[1:]
+        ld = lk + rel * th + lb + lc - math.log(ba)
+        return res.fval, [lb, lc, ld, th], res
+    return nll, start, boundary
 
 
 def abcd_blinded(n: dict, s: dict, kappa: float, rel: float, mu_c: float):
     """Profile of b_A: nuisances ln b_B, ln b_C, theta; b_D = kappa b_B b_C / b_A; A not used."""
     lk = math.log(kappa)
 
-    def nll(ba, x):
+    def nll(ba, x, mu=None):
+        m = mu_c if mu is None else mu
         if not ba > 0:
             return math.inf
         bb, bc, th = _exp(x[0]), _exp(x[1]), x[2]
         bd = math.exp(lk + rel * th) * bb * bc / ba
-        return (pois(n["B"], mu_c * s["B"] + bb) + pois(n["C"], mu_c * s["C"] + bc) + pois(n["D"], mu_c * s["D"] + bd)
+        return (pois(n["B"], m * s["B"] + bb) + pois(n["C"], m * s["C"] + bc) + pois(n["D"], m * s["D"] + bd)
                 + 0.5 * th * th)
 
-    def start(ba):
-        return [math.log(max(n[x] - mu_c * s[x], 0.5)) for x in ("B", "C")] + [0.0]
+    def start(ba, mu=None):
+        m = mu_c if mu is None else mu
+        return [math.log(max(n[x] - m * s[x], 0.5)) for x in ("B", "C")] + [0.0]
     return nll, start
 
 
@@ -479,6 +543,9 @@ def run_abcd(a, opts):
         res = profile_estimate(prof, b0, step, a.cl)
         res["target"] = "b_A"
         res["assumed_mu"] = a.blind_mu
+        if contaminated and a.blind_mu == 0:
+            out["contamination_note"] = ("the contamination of B, C, D is given but enters only at --blind-mu != 0: "
+                                         "at the default 0 the prediction of b_A is the background-only one")
         out["background_A"] = _public(res)
         bb, bc, th = (_exp(res["nuisances_at_estimate"][0]), _exp(res["nuisances_at_estimate"][1]),
                       res["nuisances_at_estimate"][2]) if res["nuisances_at_estimate"] else (None, None, None)
@@ -486,11 +553,11 @@ def run_abcd(a, opts):
             out["background_A"]["profiled"] = {"b_B": bb, "b_C": bc, "kappa": a.kappa * math.exp(rel * th),
                                                "b_D": a.kappa * math.exp(rel * th) * bb * bc / res["estimate"]}
     else:
-        nll, start = abcd_unblinded(counts, sig, a.kappa, rel)
+        nll, start, boundary = abcd_unblinded(counts, sig, a.kappa, rel)
         rr = region_by_region(counts, sig, a.kappa, rel)
         mu0 = rr.get("estimate") if rr.get("estimate") is not None else 0.0
         step = rr.get("sigma") or 1.0
-        prof = Profile(nll, start)
+        prof = Profile(nll, start, boundary=boundary)
         res = profile_estimate(prof, mu0, step, a.cl)
         res["target"] = "mu"
         q0 = _q_at(prof, 0.0, res["nll_min"])
@@ -506,8 +573,27 @@ def run_abcd(a, opts):
         ctx.check("estimate-nonnegative", res["estimate"] >= 0, evidence={"estimate": res["estimate"]},
                   message=("mu is negative: reported as it is, never truncated to 0; a limit is computed from the "
                            "full likelihood" if res["estimate"] < 0 else None))
-    ctx.check("fit-converged", res["converged"], evidence={k: v["status"] for k, v in res["fits"].items()})
+    ctx.check("fit-converged", res["converged"], evidence=_fit_evidence(res))
+    _boundary_item(ctx, res)
     return ctx.finish(out)
+
+
+def _fit_evidence(res: dict) -> dict:
+    ev = {k: v["status"] for k, v in res["fits"].items()}
+    for side in ("lower", "upper"):
+        if not res[side].get("converged", True):
+            ev[f"{side}_endpoint"] = "not converged"
+    return ev
+
+
+def _boundary_item(ctx, res: dict) -> None:
+    """The ledger item boundary-minimum (numerical guard, section 7.4) when a nuisance minimum lay on lambda = 0 of a
+    region with no observed events at the estimate or an endpoint."""
+    if res.get("boundary_minimum_at"):
+        ctx.guard_item({"name": "boundary-minimum", "source": "numerical-guard", "result": "pass", "action": "none",
+                        "summary": True, "evidence": {"at": res["boundary_minimum_at"]},
+                        "note": "the nuisance minimum lies on the boundary lambda = 0 of a region with n = 0 (a valid "
+                                "boundary minimum); the profile value there is exact"})
 
 
 def _public(res: dict) -> dict:
@@ -555,7 +641,9 @@ def kappa_from_cells(w: dict, s: dict, counts: dict | None, cl: float, level: fl
     return {"value": k, "sigma_log": sig, "interval": [k * math.exp(-z * sig), k * math.exp(z * sig)], "cl": cl,
             "method": "delta method on ln kappa over the four regions (Var = sum S_c / W_c^2)", "test": kappa_test,
             "detectable_deviation": math.exp((za + zp) * sig),
-            "detectable_deviation_definition": (f"the factor kappa (or 1/kappa) that the test at level {level} detects "
+            "detectable_deviation_definition": (f"approximate (Wald on ln kappa, also for the Fisher test, which is "
+                                                f"conservative, so its real factor is somewhat larger): the factor "
+                                                f"kappa (or 1/kappa) that the test at level {level} detects "
                                                 f"with power {POWER}: exp((z_(1-level/2) + z_power) sigma_log)")}
 
 
@@ -582,6 +670,9 @@ def _yields(path: str):
             if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in (sw, s2)) \
                     or s2 < 0:
                 raise BackgroundError(f"region {x}: sumw and sumw2 must be finite numbers, sumw2 >= 0")
+            if sw != 0 and s2 <= 0:  # sumw2 >= sumw^2 / N > 0 for any non-empty weighted region
+                raise BackgroundError(f"region {x}: sumw {sw} with sumw2 {s2} is inconsistent (sumw2 > 0 when "
+                                      "sumw != 0)")
             w[x], s[x] = float(sw), float(s2)
     if any(not isinstance(doc["regions"][x], int) for x in REGIONS):
         counts = None
@@ -649,20 +740,31 @@ def run_kappa(a, opts):
 
 
 # ------------------------------------------------------------------------------------------------- transfer, on-off
+def on_off_b_hat(n_on: int, n_off: int, sv: float, al: float) -> float:
+    """The b maximizing Poisson(n_on | s + alpha b) Poisson(n_off | b) at fixed s and alpha, on the domain
+    s + alpha b >= 0, b >= 0: the larger root of alpha (1 + alpha) b^2 + ((1 + alpha) s - alpha (n_on + n_off)) b -
+    n_off s = 0 (with n_on = 0 the roots are n_off / (1 + alpha) and -s / alpha, so the boundary s + alpha b = 0 is the
+    root when it is the larger one: a valid boundary minimum)."""
+    qa = al * (1 + al)
+    qb = (1 + al) * sv - al * (n_on + n_off)
+    qc = -n_off * sv
+    disc = max(qb * qb - 4 * qa * qc, 0.0)
+    root = (-qb + math.sqrt(disc)) / (2 * qa)
+    return max(root, 0.0, -sv / al)
+
+
 def on_off_profile(n_on: int, n_off: int, alpha: float, rel: float):
+    """Profile of s: b in closed form (on_off_b_hat); theta (alpha = A exp(R theta)) the only nuisance when R > 0."""
     la = math.log(alpha)
 
-    def nll(sv, x):  # nuisances: ln b, and theta (alpha = A exp(R theta)) only when R > 0
-        b = _exp(x[0])
-        al = math.exp(la + rel * x[1]) if rel > 0 else alpha
+    def nll(sv, x):
+        al = math.exp(la + rel * x[0]) if rel > 0 else alpha
+        b = on_off_b_hat(n_on, n_off, sv, al)
         out = pois(n_on, sv + al * b) + pois(n_off, b)
-        return out + (0.5 * x[1] * x[1] if rel > 0 else 0.0)
+        return out + (0.5 * x[0] * x[0] if rel > 0 else 0.0)
 
     def start(sv):
-        b = max(n_off, 0.5)
-        if sv + alpha * b <= 0:
-            b = max(b, (0.5 - sv) / alpha)
-        return [math.log(b)] + ([0.0] if rel > 0 else [])
+        return [0.0] if rel > 0 else []
     return nll, start
 
 
@@ -723,11 +825,12 @@ def run_on_off(a, opts, ctx=None, extra=None):
            "significance_definition": "sqrt(q0) with the sign of s_hat, q0 = -2 ln lambda(s = 0) (Li & Ma eq. 17 when "
                                       "alpha is exact); read as a normal deviate it is asymptotic"}
     x = res["nuisances_at_estimate"]
-    if x:
-        out["signal"]["profiled"] = {"b": _exp(x[0]), "alpha": alpha * math.exp(rel * x[1]) if rel > 0 else alpha}
+    if x is not None:
+        al = alpha * math.exp(rel * x[0]) if rel > 0 else alpha
+        out["signal"]["profiled"] = {"b": on_off_b_hat(n_on, n_off, res["estimate"], al), "alpha": al}
     ctx2.check("estimate-nonnegative", res["estimate"] >= 0, evidence={"estimate": res["estimate"]},
                message=("s is negative: reported as it is, never truncated to 0" if res["estimate"] < 0 else None))
-    ctx2.check("fit-converged", res["converged"], evidence={k: v["status"] for k, v in res["fits"].items()})
+    ctx2.check("fit-converged", res["converged"], evidence=_fit_evidence(res))
     if extra is not None:  # routed from transfer: the origin's ledger first, then this one's
         out = ctx2.finish(out)
         extra["on_off"] = out
@@ -883,14 +986,28 @@ def run_transfer(a, opts):
                               "definition": "n_SR - b_SR with sigma^2 = n_SR + Var(b_SR) (Gaussian approximation)"}
     item = ctx.check("gaussian-counts", min(a.n_sr, n_cr), evidence={"min_count": min(a.n_sr, n_cr)})
     if ctx.fired.get("gaussian-counts") == "route":
-        tot_rel = math.sqrt(sum((v / abs(b)) ** 2 for v in abs_terms.values())) if b > 0 else 0.0
-        if not (b > 0 and n_cr > 0):
-            raise BackgroundError("the ON/OFF likelihood needs a positive transfer factor and a control count > 0")
-        routed = argparse.Namespace(n_on=a.n_sr, n_off=n_cr, alpha=b / n_cr, alpha_rel_unc=tot_rel, cl=a.cl)
+        if modes[2]:  # two sidebands: one common alpha = b_SR / (n_left + n_right)
+            usable = b > 0 and n_cr > 0
+            ctx.check("routable-transfer", usable, evidence={"background": b, "n_control": n_cr},
+                      message=(None if usable else "the two-sideband estimate is not positive (or the sidebands are "
+                               "empty): no ON/OFF transfer factor alpha > 0 exists, and n_SR - b_SR with Gaussian "
+                               "errors is not valid at these counts; refused"))
+            if not usable:
+                return ctx.finish(out)
+            alpha_on = b / n_cr
+            tot_rel = math.sqrt(sum((v / b) ** 2 for v in abs_terms.values()))
+        else:  # alpha known without the control count (also for n_CR = 0)
+            alpha_on = alpha
+            tot_rel = math.sqrt(sum(r * r for r in comps.values()))
+        routed = argparse.Namespace(n_on=a.n_sr, n_off=n_cr, alpha=alpha_on, alpha_rel_unc=tot_rel, cl=a.cl)
         out["routed_note"] = item.get("note")
         if modes[2]:
             out["routed_note"] += ("; with two sidebands alpha = b_SR / (n_left + n_right), which approximates the "
                                    "linear coefficients by one common factor")
+            if c_l * c_r < 0:
+                out["routed_note"] += (" (here the linear coefficients have opposite signs, an extrapolation: the "
+                                       "common factor misstates the variance; the linear sigma_stat above is the "
+                                       "Gaussian one)")
         return run_on_off(routed, opts, ctx=ctx, extra=out)
     ctx.check("signal-nonnegative", sig >= 0, evidence={"signal": sig},
               message=("n_SR - b_SR is negative: reported as it is, never truncated to 0" if sig < 0 else None))
@@ -983,7 +1100,10 @@ def run_matrix(a, opts):
     ctx.check("asymptotic-counts", min(nt, nl), evidence={"min_count": min(nt, nl)})
     nll = matrix_profile(nt, nl, _eff_nll(r, sr, rc), _eff_nll(f, sf, fc))
     lr, lf = _logit(r), _logit(f)
-    prof = Profile(nll, lambda t: [lr, lf], lo=0.0)
+    def start(t):  # f no larger than the loose-not-tight count allows for t fakes: (1 - f) t / f >= N_L
+        f0 = min(f, t / (t + max(nl, 0.5))) if t > 0 else f
+        return [lr, _logit(max(f0, 1e-12))]
+    prof = Profile(nll, start, lo=0.0)
     step = max(math.sqrt(var_stat + var_eff), 1.0)
     res = profile_estimate(prof, max(trad, 0.0), step, a.cl)
     res["target"] = "fakes in the tight sample (f nu_f)"
@@ -999,7 +1119,7 @@ def run_matrix(a, opts):
     out["estimate"] = res["estimate"]
     out["default_reason"] = ("the likelihood form is the primary estimate: it is non-negative by construction and stays "
                              "defined as r - f -> 0, where the inversion's variance grows as 1 / (r - f)^2")
-    ctx.check("fit-converged", res["converged"], evidence={k: v["status"] for k, v in res["fits"].items()})
+    ctx.check("fit-converged", res["converged"], evidence=_fit_evidence(res))
     return ctx.finish(out)
 
 
@@ -1084,7 +1204,7 @@ def run_fake_factor(a, opts):
     out["likelihood"]["model"] = "N ~ Poisson(t / F + p), t >= 0, F and p constrained"
     out["estimate"] = res["estimate"]
     out["default_reason"] = "the likelihood form is the primary estimate: non-negative by construction"
-    ctx.check("fit-converged", res["converged"], evidence={k: v["status"] for k, v in res["fits"].items()})
+    ctx.check("fit-converged", res["converged"], evidence=_fit_evidence(res))
     return ctx.finish(out)
 
 

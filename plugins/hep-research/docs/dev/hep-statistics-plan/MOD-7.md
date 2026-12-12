@@ -139,7 +139,40 @@ at both endpoints are reported and decide `fit-converged`):
 - Full checks: pending (campaigns below).
 
 ## Independent review
-<orchestrator, step 8>
+- r1 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-7-r1/review-r1.md`): REJECT, two B findings in the profile engine.
+  Fixed after r1 (code commit in the step after 3f4d314a9; regression tests in `ReviewR1Regressions` of
+  `test_data_driven_background.py`, 45 tests with the study module, OK):
+  - B1 (wrong ok endpoints): `_endpoint` is a true Illinois regula falsi (the value of an end kept twice is halved),
+    returns the best point and `converged`; `profile_estimate` re-evaluates -2 Delta ln L at each crossing endpoint and
+    fails `fit-converged` unless it equals z^2 within ENDPOINT_Q_TOL 1e-3 (numerical, not a decision threshold), and
+    when a profile point lies below the minimum by more than 1e-4; `Profile.fit` always tries the warm and the cold
+    start and keeps the lowest converged fit. An endpoint whose profile stays below z^2 / 2 down to the lower bound 0
+    of a non-negative target is reported `at_bound` (`limit`). Regressions: on-off 1, 0, 2 (lower -0.189, r1 -0.594);
+    abcd 30,6,25,10 / 10,1,1,0.2 / 1.1 +- 15% (upper 3.0736 against a SciPy Nelder-Mead profile, r1 3.0176); the four
+    matrix-method cases against an independent profile (q = z^2 within 5e-3, or below z^2 at the bound).
+  - B2 (failed at low counts): ABCD cold starts are feasible (b_D lowered so lambda_A > 0 at negative mu); the ON/OFF b
+    is profiled in closed form (larger root of the quadratic, which is the boundary s + alpha b = 0 when n_on = 0); for
+    n_A = 0 the nuisance minimum on lambda_A = 0 (b_A = -mu s_A, the blinded three-region fit) is a candidate and,
+    when used, the ledger item `boundary-minimum` (numerical guard, pass) is written; the matrix-method cold start
+    keeps (1 - f) t / f >= N_L. Regressions: abcd 1,20,20,40, 3,20,20,40, 2,3,4,5 and 0,20,20,40 (boundary-minimum)
+    ok; on-off n_on 0 ok; transfer --n-cr 5 --n-sr 0 routed and ok.
+  - C1: `transfer` routes with the known alpha (also n_CR = 0, equal to on-off); on the two-sideband route a
+    non-positive estimate is refused (new condition `routable-transfer`, refuse, exit 1). C2: the direction of the
+    subtraction bias is stated with its condition (backgrounds.md, contract reason). C3: a weighted kappa region with
+    sumw != 0 and sumw2 = 0 is rejected.
+  - N1 "approximate (Wald)" in `detectable_deviation_definition`; N3 `contamination_note` in blinded mode at
+    --blind-mu 0; N4 the MC route of `shape-term` explained in the contract reason, and the routed note warns when the
+    linear coefficients have opposite signs; N5 CHANGELOG names the study test, README line has its link. N2 (any
+    R > 0 accepted) recorded, not changed (within the spec). N6 (pull widths, family structure) goes into the new
+    preregistration if the user approves it (Open issues). N7 needs nothing.
+  - Re-run of the r1 probes on the fixed code (`$HUB/.hepstats/tmp/MOD-7/endpoint_scan.fix.out`,
+    `wrong_ok_scan.fix.out`): endpoint self-consistency 0 status-ok endpoints off z^2 (abcd 109 ok / 11 failed, on-off
+    329 / 7, matrix-method 174 / 6, fake-factor 45 / 0; r1: 12 + 1 wrong). The independent-profile scan flags 26
+    endpoints, all with n_A = 0 (abcd) or n_on = 0 (on-off), i.e. on the boundary lambda = 0: there the tool's value
+    is the boundary minimum, which interior points approach (checked: counts 0,1,1,2, mu -0.751, boundary 3.113771,
+    interior with b_D lowered by 1e-3, 1e-6, 1e-9: 3.116719, 3.113774, 3.113771), while the probe's Nelder-Mead stops
+    at its 1e30 wall (3.630, and 2e30 for on-off): probe limitation, not a tool error. Remaining failed runs are
+    `failed` (exit 1), never ok.
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_data_driven_background` about 2 s and
@@ -164,6 +197,13 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-static-fork-1, -static-head-3, -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -bias-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
+- **Study question (A4 #5, asked by the orchestrator 2026-12-12, waiting for the user):** the prereg
+  `abcd_bias_coverage.prereg.json` names code 01486eed2 and its campaign bias-coverage-14 is frozen at 3f4d314a9,
+  before the r1 fixes of the profile engine; nothing of the study stream has run (no submission). Options: (a) a new
+  prereg file with the same design at the fixed code commit (request -14 superseded, the reason recorded),
+  recommended by r1 with a low-count configuration added (ABCD at b_A about 5-10, ON/OFF with n_on about 3) and pull
+  widths (N6); (b) the same design only; (c) run the old prereg (not recommended: it would test unfixed code).
+  Recommendation: (a). No new prereg is written until the user answers.
 - Study prereg committed at 3f4d314a9 (code 01486eed2): `studies/MOD-7/abcd_bias_coverage.prereg.json`; seed
   disjointness scanned on all 58 branches just before the commit (none in 202653xxx).
 - `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, independence-test-power 1.25, efficiency-separation

@@ -1716,8 +1716,14 @@ control region (`control-regions-nonempty`, exit 1), warns without contamination
 declared, below 10 counts (`asymptotic-counts`) and on a negative mu (`estimate-nonnegative`), and fails when a
 nuisance fit does not converge (`fit-converged`); `kappa` fails without four positive yields (`kappa-defined`) and warns
 when the test does not reject but detects only deviations above a factor 1.25 (`independence-test-power`); `transfer`
-warns without a shape term (`shape-term`) and routes to `on-off` below 10 counts (`gaussian-counts`); `matrix-method`
+warns without a shape term (`shape-term`) and routes to `on-off` below 10 counts (`gaussian-counts`; also with
+`--n-cr 0` when alpha is known; a non-positive two-sideband estimate there is refused, `routable-transfer`, exit 1);
+`matrix-method`
 rejects r <= f and warns when r - f < 0.1 (`efficiency-separation`); `fake-factor` rejects a fake factor without
-uncertainty. Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3 incomplete. Tests:
+uncertainty. `fit-converged` also fails when an endpoint search does not converge or -2 Delta ln L re-evaluated at
+an endpoint is not z^2 within 1e-3; a nuisance minimum on the boundary lambda = 0 of a region with no events (ON/OFF
+with n_on = 0, ABCD with n_A = 0) is valid and recorded as `boundary-minimum`; an interval that reaches the lower
+bound 0 of a non-negative target carries `at_bound`. Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3
+incomplete. Tests:
 `tests/skills/hep_statistics/test_data_driven_background.py`; bias and coverage study:
 `docs/dev/hep-statistics-plan/studies/MOD-7/` (development record; source repository only).

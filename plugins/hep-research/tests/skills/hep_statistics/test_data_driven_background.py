@@ -107,7 +107,7 @@ class AbcdOracles(unittest.TestCase):
         self.assertEqual(code, 0, out)
         counts = {"A": 130, "B": 210, "C": 190, "D": 400}
         sig = {"A": 30.0, "B": 6.0, "C": 6.0, "D": 1.0}
-        nll, start = BACKGROUND_TOOL.abcd_unblinded(counts, sig, 1.0, 0.1)
+        nll, start, _ = BACKGROUND_TOOL.abcd_unblinded(counts, sig, 1.0, 0.1)
         prof = BACKGROUND_TOOL.Profile(nll, start)
         fmin = prof.value(out["mu"]["estimate"])
         for t in out["mu"]["interval"]:
@@ -419,6 +419,117 @@ class Ledger(unittest.TestCase):
         from contracts.tool_contract import check
         res = check(contract, help_check=False)
         self.assertEqual(res["status"], "pass", res["findings"])
+
+
+def independent_profile(nll, starts, t):
+    """min over the nuisances of nll(t, x) by Nelder-Mead from several starts (SciPy), independent of Profile."""
+    from scipy.optimize import minimize
+    best = math.inf
+    for x0 in starts:
+        r = minimize(lambda x: nll(t, list(x)), x0, method="Nelder-Mead",
+                     options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 40000, "maxfev": 40000})
+        best = min(best, r.fun)
+    return best
+
+
+class ReviewR1Regressions(unittest.TestCase):
+    """Cases of the step-8 review r1 (B1: wrong ok endpoints from a stalled root search; B2: failed runs at routine
+    low counts; C1, C3)."""
+
+    def test_on_off_endpoint_with_empty_off_region(self):
+        code, out = run("on-off", "--n-on", "1", "--n-off", "0", "--alpha", "2")
+        self.assertEqual((code, out["status"]), (0, "ok"), out)
+        self.assertAlmostEqual(out["signal"]["interval"][0], -0.189, delta=2e-3)  # closed form; r1 found -0.594
+        nll, start = BACKGROUND_TOOL.on_off_profile(1, 0, 2.0, 0.0)
+        f0 = nll(out["signal"]["estimate"], [])
+        for t in out["signal"]["interval"]:
+            self.assertAlmostEqual(2 * (nll(t, []) - f0), Z68 ** 2, delta=1e-3)
+
+    @unittest.skipIf(stats is None, "SciPy is needed for the independent profile")
+    def test_abcd_upper_endpoint_against_an_independent_profile(self):
+        code, out = abcd("30,6,25,10", "10,1,1,0.2", "1.1", "0.15")
+        self.assertEqual((code, out["status"]), (0, "ok"), out)
+        self.assertAlmostEqual(out["mu"]["interval"][1], 3.0736, delta=2e-3)  # r1: 3.0176 with status ok
+        counts = {"A": 30, "B": 6, "C": 25, "D": 10}
+        sig = {"A": 10.0, "B": 1.0, "C": 1.0, "D": 0.2}
+        nll, start, _ = BACKGROUND_TOOL.abcd_unblinded(counts, sig, 1.1, 0.15)
+        f0 = independent_profile(nll, [start(out["mu"]["estimate"])], out["mu"]["estimate"])
+        for t in out["mu"]["interval"]:
+            q = 2 * (independent_profile(nll, [start(t), start(out["mu"]["estimate"])], t) - f0)
+            self.assertAlmostEqual(q, Z68 ** 2, delta=5e-3)
+
+    @unittest.skipIf(stats is None, "SciPy is needed for the independent profile")
+    def test_matrix_method_endpoints_against_an_independent_profile(self):
+        cases = [("0", "200", ["--real-eff", "0.9,0.03", "--fake-eff", "0.2,0.03"]),
+                 ("3", "200", ["--real-eff", "0.9,0.03", "--fake-counts", "30/100"]),
+                 ("20", "200", ["--real-eff", "0.9,0.03", "--fake-eff", "0.5,0.05"]),
+                 ("400", "5", ["--real-eff", "0.7,0.05", "--fake-counts", "30/100"])]
+        for nt, nl, eff in cases:
+            with self.subTest(nt=nt, nl=nl, eff=eff):
+                code, out = run("matrix-method", "--n-tight", nt, "--n-loose-not-tight", nl, *eff)
+                self.assertEqual((code, out["status"]), (0, "ok"), out)
+                lik = out["likelihood"]
+                r, sr, rc = BACKGROUND_TOOL._eff_input(eff[1] if eff[0] == "--real-eff" else None, None, "real")
+                f_val = eff[3] if eff[2] == "--fake-eff" else None
+                f_cnt = eff[3] if eff[2] == "--fake-counts" else None
+                f, sf, fc = BACKGROUND_TOOL._eff_input(f_val, f_cnt, "fake")
+                nll = BACKGROUND_TOOL.matrix_profile(int(nt), int(nl), BACKGROUND_TOOL._eff_nll(r, sr, rc),
+                                                     BACKGROUND_TOOL._eff_nll(f, sf, fc))
+
+                def starts(t):
+                    f0 = min(f, t / (t + float(nl))) if t > 0 else f
+                    return [[BACKGROUND_TOOL._logit(r), BACKGROUND_TOOL._logit(max(f0, 1e-9))],
+                            [BACKGROUND_TOOL._logit(r), BACKGROUND_TOOL._logit(f)]]
+                est = lik["estimate"]
+                fmin = independent_profile(nll, starts(max(est, 1e-9)), max(est, 1e-9))
+                for side, t in zip(("lower", "upper"), lik["interval"]):
+                    end = lik[side]
+                    if end.get("at_bound"):
+                        q = 2 * (independent_profile(nll, starts(1e-6), 1e-6) - fmin)
+                        self.assertLess(q, Z68 ** 2)  # the profile stays below z^2 down to the bound 0
+                    else:
+                        q = 2 * (independent_profile(nll, starts(t), t) - fmin)
+                        self.assertAlmostEqual(q, Z68 ** 2, delta=5e-3)
+
+    def test_routine_low_counts_are_ok(self):
+        for counts in ("1,20,20,40", "3,20,20,40", "2,3,4,5"):
+            with self.subTest(counts=counts):
+                code, out = abcd(counts, "5,0,0,0", appl=NO_CONTAMINATION)
+                self.assertEqual((code, out["status"]), (0, "ok"), out)
+                lo, hi = out["mu"]["interval"]
+                self.assertTrue(lo < out["mu"]["estimate"] < hi)
+        for n_off in ("1", "5", "30"):
+            with self.subTest(n_off=n_off):
+                code, out = run("on-off", "--n-on", "0", "--n-off", n_off, "--alpha", "0.5")
+                self.assertEqual((code, out["status"]), (0, "ok"), out)
+                self.assertAlmostEqual(out["signal"]["estimate"], -0.5 * int(n_off), delta=1e-6)
+        code, out = run("transfer", "--n-cr", "5", "--alpha", "0.2", "--alpha-rel-unc", "0.1", "--n-sr", "0")
+        self.assertEqual((code, out["status"]), (0, "ok"), out)
+        self.assertEqual(items(out)["gaussian-counts"]["action"], "method-switched")
+
+    def test_empty_signal_region_is_a_valid_boundary_minimum(self):
+        code, out = abcd("0,20,20,40", "5,0,0,0", appl=NO_CONTAMINATION)
+        self.assertEqual((code, out["status"]), (0, "ok"), out)
+        self.assertAlmostEqual(out["mu"]["estimate"], -2.0, delta=1e-4)  # lambda_A = 0 at the saturated b_A = 10
+        self.assertEqual(items(out)["boundary-minimum"]["result"], "pass")
+
+    def test_zero_control_count_routes_like_on_off(self):
+        code, tr = run("transfer", "--n-cr", "0", "--alpha", "0.5", "--alpha-rel-unc", "0.1", "--n-sr", "3")
+        self.assertEqual((code, tr["status"]), (0, "ok"), tr)
+        _, oo = run("on-off", "--n-on", "3", "--n-off", "0", "--alpha", "0.5", "--alpha-rel-unc", "0.1")
+        self.assertEqual(tr["on_off"]["signal"]["interval"], oo["signal"]["interval"])
+
+    def test_negative_sideband_extrapolation_is_refused(self):
+        code, out = run("transfer", "--sidebands", "0,1,1,2", "--signal-window", "4,5", "--n-left", "8",
+                        "--n-right", "2", "--n-sr", "3")
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        self.assertEqual(items(out)["routable-transfer"]["result"], "fail")
+
+    def test_zero_sumw2_with_nonzero_sumw_is_rejected(self):
+        p = Path(tempfile.mkdtemp()) / "y.json"
+        p.write_text(json.dumps({"regions": {x: {"sumw": 10.0, "sumw2": 0.0} for x in "ABCD"}}))
+        code, out = run("kappa", "--yields", str(p), "--source", "mc")
+        self.assertEqual((code, out["status"]), (2, "rejected"))
 
 
 class Metamorphic(unittest.TestCase):

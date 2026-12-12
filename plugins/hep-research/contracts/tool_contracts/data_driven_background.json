@@ -177,7 +177,7 @@
        "declared": "no-signal-contamination"
       },
       "on_fail": "warn",
-      "reason": "no signal yield is given for B, C or D: the fit assumes the control regions are signal-free; give the contamination (it then enters the fit and this condition does not apply) or declare no-signal-contamination with a justification, since leaked signal biases b_A upward and mu downward"
+      "reason": "no signal yield is given for B, C or D: the fit assumes the control regions are signal-free; give the contamination (it then enters the fit and this condition does not apply) or declare no-signal-contamination with a justification, since leaked signal biases b_A and mu (typically b_A up and mu down, when the leakage into B and C dominates, s_B/b_B + s_C/b_C > s_D/b_D; leakage into D biases them the other way)"
      },
      {
       "id": "control-regions-nonempty",
@@ -218,7 +218,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian); otherwise the estimate and interval do not hold"
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
      }
     ],
     "shared": {
@@ -702,7 +702,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "the routed ON/OFF fit did not converge (fit-converged of on-off)"
+     "meaning": "the routed ON/OFF fit did not converge (fit-converged of on-off; failed), or the two-sideband estimate gives no positive ON/OFF transfer factor on the low-count route (routable-transfer; refused)"
     },
     {
      "exit_code": 2,
@@ -736,7 +736,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the transfer factor assumes a background shape (flat for geometric widths); its uncertainty (for example linearity) is part of Var(b_SR): give --shape-rel-unc or two sidebands"
+      "reason": "the transfer factor assumes a background shape (flat for geometric widths); its uncertainty (for example linearity) is part of Var(b_SR): give --shape-rel-unc or two sidebands (an MC ratio passes: the simulated shape is in the ratio, its modelling uncertainty belongs in --syst)"
      },
      {
       "id": "estimate-nonnegative",
@@ -761,6 +761,15 @@
        "overridable": true
       },
       "reason": "at low counts n_SR - b_SR with Gaussian errors is not valid (subtracted counts are not Poisson): the joint ON/OFF likelihood of n_SR and n_CR is used"
+     },
+     {
+      "id": "routable-transfer",
+      "check": {
+       "computed": "sideband_estimate_positive",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "on the low-count route of two sidebands the ON/OFF transfer factor is b_SR / (n_left + n_right); a non-positive linear extrapolation (or empty sidebands) leaves no alpha > 0, and the Gaussian subtraction is not valid at these counts: refused"
      },
      {
       "id": "signal-nonnegative",
@@ -962,7 +971,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian); otherwise the estimate and interval do not hold"
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
      }
     ],
     "shared": {
@@ -1204,7 +1213,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian); otherwise the estimate and interval do not hold"
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
      }
     ],
     "shared": {
@@ -1434,7 +1443,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian); otherwise the estimate and interval do not hold"
+      "reason": "the nuisance fits at the estimate and at the interval endpoints must converge (core/stats/fit_diagnostics.py: EDM <= 1e-5, positive-definite Hessian; a nuisance minimum on lambda = 0 of a region with no events is a valid boundary minimum, ledger boundary-minimum), the endpoint search must converge, and -2 Delta ln L re-evaluated at each crossing endpoint must equal z^2 within 1e-3; otherwise the estimate and interval do not hold"
      }
     ],
     "shared": {

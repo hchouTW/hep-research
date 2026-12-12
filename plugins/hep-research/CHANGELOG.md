@@ -24,7 +24,13 @@ Software checks establish contract consistency only, not physical validity.
   an overridable contract threshold. hep-measurement `references/backgrounds.md` gains the section "Statistical
   treatment of data-driven estimates" (the practice; hep-statistics links to it); command reference section
   "Data-driven backgrounds" in `core-stats-commands.md` (Contents item 37). Tests:
-  `tests/skills/hep_statistics/test_data_driven_background.py`.
+  `tests/skills/hep_statistics/test_data_driven_background.py` and
+  `tests/skills/hep_statistics/test_data_driven_background_study.py`. Review r1: the interval endpoint search is a
+  true Illinois regula falsi with a convergence flag, every endpoint is re-checked against z^2 (else `fit-converged`
+  fails), ABCD starts are feasible at negative mu, the ON/OFF background is profiled in closed form, nuisance minima
+  on lambda = 0 of an empty region are valid (`boundary-minimum`), `transfer --n-cr 0` routes like `on-off`, a
+  non-positive two-sideband estimate on the low-count route is refused (`routable-transfer`, exit 1), and a weighted
+  kappa region with sumw != 0 and sumw2 = 0 is rejected.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

@@ -72,8 +72,9 @@ The practice they implement:
 
 - **ABCD as one likelihood.** Fit the four regions together, `lambda_X = mu s_X + b_X` with `b_A = kappa b_B b_C / b_D`,
   so that signal leaking into B, C and D is fitted rather than subtracted as background. Region-by-region subtraction
-  `n_A - kappa n_B n_C / n_D` ignores that leakage and biases `mu` low (`abcd` reports it beside the joint fit only for
-  comparison). When the control regions are signal-free, say so as a declaration with its reason.
+  `n_A - kappa n_B n_C / n_D` ignores that leakage and biases `mu`: low when the leakage into B and C dominates
+  (`s_B/b_B + s_C/b_C > s_D/b_D`, the usual case), high when the leakage into D dominates (`abcd` reports it beside
+  the joint fit only for comparison). When the control regions are signal-free, say so as a declaration with its reason.
 - **kappa is always in the model.** Estimate the non-independence factor `kappa = (A D)/(B C)` and its uncertainty in
   simulation, validation regions or sidebands (`kappa`), never in the blinded region A, and give it to the fit as a
   constrained parameter. `kappa = 1` with no uncertainty is the independence assumption, not an estimate.
@@ -82,8 +83,9 @@ The practice they implement:
   does not show independence: at low statistics the test detects only large deviations (`kappa` reports the deviation
   it detects with 80% power).
 - **Empty or small control regions.** An empty B, C or D leaves `b_A` unidentified; no ratio formula or substitution
-  (D = 1) repairs it. With small counts the joint likelihood still propagates the Poisson errors correctly, but its
-  interval is asymptotic: check its coverage with toys.
+  (D = 1) repairs it. With small counts (also an empty A, whose expectation may reach 0 at negative `mu`) the joint
+  likelihood still propagates the Poisson errors correctly, but its interval is asymptotic: check its coverage with
+  toys.
 - **Sideband subtraction.** `b_SR = alpha n_SB` with `alpha = w_SR / w_SB` for a flat background (the Li-Ma `alpha`;
   Cousins-Linnemann-Tucker `tau = 1 / alpha`), `Var = alpha^2 n_SB`, plus the term from the shape assumed in `alpha`
   (with two sidebands, the difference between the linear and flat estimates) and any transfer-factor systematics. At
