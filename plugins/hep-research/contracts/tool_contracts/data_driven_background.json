@@ -763,6 +763,29 @@
       "reason": "at low counts n_SR - b_SR with Gaussian errors is not valid (subtracted counts are not Poisson): the joint ON/OFF likelihood of n_SR and n_CR is used"
      },
      {
+      "id": "control-counts",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "below 10 control counts the Gaussian sigma_stat = alpha sqrt(n_CR) of the background is not valid (it is 0 at n_CR = 0): use the exact (Garwood) interval stat_interval_exact, and for a signal the ON/OFF likelihood"
+     },
+     {
+      "id": "sideband-extrapolation",
+      "check": {
+       "computed": "linear_coefficients_same_sign",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "on the low-count route of two sidebands with linear coefficients of opposite signs (an extrapolation), the ON/OFF likelihood uses one common alpha, with the variance of the linear estimate beyond alpha^2 n_CR folded into alpha's log-normal width: an approximation"
+     },
+     {
       "id": "routable-transfer",
       "check": {
        "computed": "sideband_estimate_positive",

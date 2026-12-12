@@ -85,7 +85,8 @@ The practice they implement:
 - **Empty or small control regions.** An empty B, C or D leaves `b_A` unidentified; no ratio formula or substitution
   (D = 1) repairs it. With small counts (also an empty A, whose expectation may reach 0 at negative `mu`) the joint
   likelihood still propagates the Poisson errors correctly, but its interval is asymptotic: check its coverage with
-  toys.
+  toys. At very small control counts (a control region with one event, with contamination) or extreme downward
+  fluctuations the fit can end `failed`: a result the tool does not report, never a wrong one.
 - **Sideband subtraction.** `b_SR = alpha n_SB` with `alpha = w_SR / w_SB` for a flat background (the Li-Ma `alpha`;
   Cousins-Linnemann-Tucker `tau = 1 / alpha`), `Var = alpha^2 n_SB`, plus the term from the shape assumed in `alpha`
   (with two sidebands, the difference between the linear and flat estimates) and any transfer-factor systematics. At

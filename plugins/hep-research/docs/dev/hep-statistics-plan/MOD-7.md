@@ -189,23 +189,15 @@ at both endpoints are reported and decide `fit-converged`):
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | MOD-7-static-fork-2 | full | aa2455991 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle b1d9d9868ff1) | requested | | | | | |
-| MOD-7-static-head-4 | full | 3f4d314a9 | static-head (same; config 2d01268f8932, bundle 2ea12eef66ea) | requested | | | | | |
 | MOD-7-batch-privacy-fork-6 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | requested | | | | | |
-| MOD-7-batch-privacy-head-8 | pilot (single chunk, own pilot) | 3f4d314a9 | batch-privacy-head (same; config 521da2316ab0) | requested | | | | | |
 | MOD-7-units-fork-10 | pilot (c0000 of 32) | aa2455991 | units-fork (735 modules, 32 chunks of 23, throttle 12; config ff0bc7ba2e7e, bundle e64d32d79834) | requested | | | | | |
-| MOD-7-units-head-12 | pilot (c0000 of 33) | 3f4d314a9 | units-head (737 modules, 33 chunks of 23, throttle 12; config 68a3c5ed0307, bundle 9558deb5d3f0) | requested | | | | | |
-| MOD-7-bias-coverage-14 | pilot (c0000 of 8) | 3f4d314a9 | bias-coverage (study abcd_bias_coverage, 4000 items, 8 chunks of 500, seed 202653001, throttle 7; config 1e61441ef643, bundle 3c1ed5f0ea90) | requested | | | | | |
 | MOD-7-static-head3-22 | full | aa6800df5 | static-head3 (after the new prereg; config 775d12fce07e, bundle e089f32cc72f) | requested | | | | | |
 | MOD-7-batch-privacy-head3-24 | pilot (single chunk, own pilot) | aa6800df5 | batch-privacy-head3 (config c5f4b8535d8a, bundle 6dee577b1523) | requested | | | | | |
 | MOD-7-units-head3-26 | pilot (c0000 of 33) | aa6800df5 | units-head3 (the same 737-module list: the new study files are read by test_data_driven_background_study, already listed, and the whole-tree scanners; config 475e1c8f5750, bundle 570e7bb98ed9; throttle 12) | requested | | | | | |
 | MOD-7-bias-coverage2-28 | pilot (c0000 of 8) | aa6800df5 | bias-coverage2 (study abcd_bias_coverage2, 4000 items, 8 chunks of 500, seed 202653101, S6 pilot resources 1 CPU, 2000 MB, 1 h, throttle 7, 8-node exclusion; config e173a6eabcd5, bundle 747bf642f02e) | requested | | | | | |
 | MOD-7-static-head2-16, -batch-privacy-head2-18, -units-head2-20 | | dcd562867 | | superseded: the study script, prereg and fast-tier test changed after them (tool code identical); never submitted | | | | | |
 | MOD-7-static-head3-21, -batch-privacy-head3-23, -units-head3-25, -bias-coverage2-27 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
-| MOD-7-static-head2-16 | full | dcd562867 | static-head2 (after review r1; same layout and resources; config afb8b298f469, bundle 0eed99db530a) | requested | | | | | |
-| MOD-7-batch-privacy-head2-18 | pilot (single chunk, own pilot) | dcd562867 | batch-privacy-head2 (config 66c1f8b99240, bundle 744faeffdb41) | requested | | | | | |
-| MOD-7-units-head2-20 | pilot (c0000 of 33) | dcd562867 | units-head2 (the same 737-module list and chunking: FORK..dcd562867 changes the same file set as FORK..3f4d314a9; config bd729da55678, bundle 1029d28507d8; throttle 12) | requested | | | | | |
 | MOD-7-static-head-4, -batch-privacy-head-8, -units-head-12 | | 3f4d314a9 | | superseded after review r1 (code fixed in dcd562867); never submitted | | | | | |
-| MOD-7-bias-coverage-14 | | 3f4d314a9 | | withdrawn: its prereg names the unfixed code 01486eed2; new prereg waits for the user (A4 #5, Open issues); never submitted | | | | | |
 | MOD-7-static-head2-15, -batch-privacy-head2-17, -units-head2-19 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-fork-1, -static-head-3, -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -bias-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 

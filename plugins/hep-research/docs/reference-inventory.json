@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 132593,
+   "bytes": 132791,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 462870,
+   "bytes": 463500,
    "uncited": 0
   },
   "hep-theory": {
@@ -3858,8 +3858,8 @@
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
    "owner": "hep-measurement",
-   "bytes": 9054,
-   "lines": 101,
+   "bytes": 9252,
+   "lines": 102,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/index.md",
@@ -3896,7 +3896,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "01486eed2 2026-12-12"
+   "last_commit": "dcd562867 2026-12-12"
   },
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
@@ -5328,8 +5328,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 165924,
-   "lines": 1730,
+   "bytes": 166554,
+   "lines": 1736,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5363,7 +5363,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "01486eed2 2026-12-12"
+   "last_commit": "dcd562867 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

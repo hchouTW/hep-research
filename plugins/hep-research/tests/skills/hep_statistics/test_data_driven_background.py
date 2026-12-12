@@ -532,6 +532,76 @@ class ReviewR1Regressions(unittest.TestCase):
         self.assertEqual((code, out["status"]), (2, "rejected"))
 
 
+class ReviewR2Regressions(unittest.TestCase):
+    """Cases of the step-8 review r2: B1-r2 (matrix-method small-t basin gave a wrong ok), B2-r2 (on-off n_on = 0 with
+    an uncertain alpha failed), C1 (on-off boundary-minimum), C2 (transfer low-count outputs)."""
+
+    @unittest.skipIf(stats is None, "SciPy is needed for the independent profile")
+    def test_matrix_method_small_tight_counts(self):
+        from scipy.optimize import minimize
+        for nt in ("0", "1", "2"):
+            with self.subTest(n_tight=nt):
+                code, out = run("matrix-method", "--n-tight", nt, "--n-loose-not-tight", "30", "--real-eff",
+                                "0.6,0.05", "--fake-eff", "0.45,0.05")
+                self.assertEqual((code, out["status"]), (0, "ok"), out)
+                lik = out["likelihood"]
+                self.assertGreater(lik["estimate"], 5.0)  # r2: 0 with interval [0, 22.9]
+                nll = BACKGROUND_TOOL.matrix_profile(int(nt), 30, BACKGROUND_TOOL._eff_nll(0.6, 0.05, None),
+                                                     BACKGROUND_TOOL._eff_nll(0.45, 0.05, None))
+
+                def ind(t):
+                    best = math.inf
+                    for r0 in (0.3, 0.46, 0.6, 0.8):
+                        for f0 in (0.05, 0.2, 0.3, 0.45):
+                            if f0 < r0:
+                                x = minimize(lambda x: nll(t, list(x)), [BACKGROUND_TOOL._logit(r0),
+                                             BACKGROUND_TOOL._logit(f0)], method="Nelder-Mead",
+                                             options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 20000})
+                                best = min(best, x.fun)
+                    return best
+                fmin = ind(lik["estimate"])
+                for t in [lik["interval"][0] + k * (lik["interval"][1] - lik["interval"][0]) / 8 for k in range(9)]:
+                    self.assertGreaterEqual(ind(t), fmin - 1e-4)  # no point below the reported minimum
+                for t in lik["interval"]:
+                    self.assertAlmostEqual(2 * (ind(t) - fmin), Z68 ** 2, delta=5e-3)
+                self.assertIsNone(lik.get("grid_check", {}).get("below_minimum_at"))
+
+    def test_on_off_empty_on_region_with_uncertain_alpha(self):
+        failed = 0
+        for n_off in range(0, 31, 3):
+            for alpha in (0.07, 0.1, 0.13):
+                code, out = run("on-off", "--n-on", "0", "--n-off", str(n_off), "--alpha", str(alpha),
+                                "--alpha-rel-unc", "0.1")
+                failed += out["status"] != "ok"
+                if n_off > 0 and out["status"] == "ok":
+                    self.assertEqual(items(out)["boundary-minimum"]["result"], "pass")
+        self.assertEqual(failed, 0)
+
+    def test_transfer_low_control_counts_warn(self):
+        code, out = run("transfer", "--n-cr", "0", "--alpha", "0.5", "--shape-rel-unc", "0.1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(items(out)["control-counts"]["action"], "warned")
+        self.assertIsNotNone(out["background_SR"]["stat_interval_exact"])
+
+    def test_routed_extrapolation_warns_and_widens(self):
+        code, out = run("transfer", "--sidebands", "0,1,1,2", "--signal-window", "4,5", "--n-left", "4",
+                        "--n-right", "4", "--n-sr", "3")
+        self.assertEqual((code, out["status"]), (0, "ok"), out)
+        self.assertEqual(items(out)["sideband-extrapolation"]["action"], "warned")
+        self.assertTrue(any(w.startswith("sideband-extrapolation") for w in out["warnings"]))
+        self.assertFalse(out["signal_gaussian"]["valid"])
+        lo, hi = out["on_off"]["signal"]["interval"]
+        self.assertGreater(hi - lo, 2 * out["background_SR"]["sigma"])  # not narrower than the linear error (r2)
+
+    def test_refused_route_records_no_switch(self):
+        code, out = run("transfer", "--sidebands", "0,1,1,2", "--signal-window", "4,5", "--n-left", "8",
+                        "--n-right", "4", "--n-sr", "3")
+        self.assertEqual((code, out["status"]), (1, "refused"))
+        g = items(out)["gaussian-counts"]
+        self.assertEqual(g["action"], "none")
+        self.assertNotIn("method_switched_to", g)
+
+
 class Metamorphic(unittest.TestCase):
     """Relabelling the two ABCD axes (B <-> C with their signal yields) leaves every result unchanged; kappa is the
     same under the swap of the axes, and inverts under the swap of pass and fail of one axis (A <-> B, C <-> D)."""

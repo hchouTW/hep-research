@@ -30,7 +30,13 @@ Software checks establish contract consistency only, not physical validity.
   fails), ABCD starts are feasible at negative mu, the ON/OFF background is profiled in closed form, nuisance minima
   on lambda = 0 of an empty region are valid (`boundary-minimum`), `transfer --n-cr 0` routes like `on-off`, a
   non-positive two-sideband estimate on the low-count route is refused (`routable-transfer`, exit 1), and a weighted
-  kappa region with sumw != 0 and sumw2 = 0 is rejected.
+  kappa region with sumw != 0 and sumw2 = 0 is rejected. Review r2: a profile grid post-check (13 points over the
+  interval and beyond its ends; a point below the minimum restarts the minimization, else `fit-converged` fails) and
+  a multi-start in the matrix-method efficiencies (a small-t basin had given a wrong `ok`), lambda_on = 0 exactly on
+  the ON/OFF boundary root (n_on = 0 with an uncertain alpha no longer fails), `boundary-minimum` also for on-off,
+  `transfer` warns below 10 control counts (`control-counts`) and on an opposite-sign two-sideband extrapolation
+  (`sideband-extrapolation`, its excess variance folded into alpha's width), marks the Gaussian signal not valid
+  when routed, and a refused route no longer records a method switch.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

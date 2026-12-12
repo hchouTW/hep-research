@@ -1717,13 +1717,19 @@ declared, below 10 counts (`asymptotic-counts`) and on a negative mu (`estimate-
 nuisance fit does not converge (`fit-converged`); `kappa` fails without four positive yields (`kappa-defined`) and warns
 when the test does not reject but detects only deviations above a factor 1.25 (`independence-test-power`); `transfer`
 warns without a shape term (`shape-term`) and routes to `on-off` below 10 counts (`gaussian-counts`; also with
-`--n-cr 0` when alpha is known; a non-positive two-sideband estimate there is refused, `routable-transfer`, exit 1);
+`--n-cr 0` when alpha is known; a non-positive two-sideband estimate there is refused, `routable-transfer`, exit 1;
+with linear coefficients of opposite signs the excess linear variance enters alpha's width, `sideband-extrapolation`
+warns), and warns below 10 control counts (`control-counts`: the Gaussian sigma_stat is not valid there, use
+`stat_interval_exact`);
 `matrix-method`
 rejects r <= f and warns when r - f < 0.1 (`efficiency-separation`); `fake-factor` rejects a fake factor without
 uncertainty. `fit-converged` also fails when an endpoint search does not converge or -2 Delta ln L re-evaluated at
 an endpoint is not z^2 within 1e-3; a nuisance minimum on the boundary lambda = 0 of a region with no events (ON/OFF
-with n_on = 0, ABCD with n_A = 0) is valid and recorded as `boundary-minimum`; an interval that reaches the lower
-bound 0 of a non-negative target carries `at_bound`. Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3
+with n_on = 0, ABCD with n_A = 0) is valid and recorded as `boundary-minimum` (only that face is recorded; yields
+of non-empty regions approach 0 in log space as limits, unrecorded); an interval that reaches the lower bound 0 of a
+non-negative target carries `at_bound`. After the interval search the profile is scanned on 13 points over the
+interval and beyond each end; a point below the minimum restarts the minimization (twice at most), and if one remains
+`fit-converged` fails. Very small control counts can end `failed` (never a wrong `ok`). Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3
 incomplete. Tests:
 `tests/skills/hep_statistics/test_data_driven_background.py`; bias and coverage study:
 `docs/dev/hep-statistics-plan/studies/MOD-7/` (development record; source repository only).
