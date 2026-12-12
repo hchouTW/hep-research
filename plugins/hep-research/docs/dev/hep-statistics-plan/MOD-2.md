@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (WAITING_APPROVAL units-fork3-32, units-head4-34): r2 ACCEPT; study PASS; static and
-  batch-privacy FORK/HEAD equal; units pilots OK
+- Status: in progress (step 10: final docs commit; static-final and readers campaigns WAITING_APPROVAL): r2 ACCEPT;
+  study PASS; static, batch-privacy and units FORK/HEAD compared, no new failure
 
 ## Current state check
 - Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
@@ -171,7 +171,20 @@ capability-matrix row and seven applicability rows, capability-map item `MOD-2` 
   setup mismatches 0; declared 1632 covered (0.6800, binomial error 0.0095), pruned 1636 (0.6817), smoothed 1580
   (0.6583, 0.0097), raw 1579 (0.6579); threshold 0.6527. Failures by outcome: 0 in every test, so 0 guard-fired and 0
   not converged (N6-r2: no diagnostic rerun needed). VALIDATION HEPSTATS-MOD2; the capability-matrix row now cites it.
-- Full checks: units full runs pending.
+- Collection 2026-12-12 ~09:05Z: units-fork3 (jobs 8361523, 8363256; 32 chunks on hpa-wn20 1, hpa-wn05 20, hpa-wn15
+  11) and units-head4 (jobs 8361526, 8363272; hpa-wn20 4, hpa-wn15 3, hpa-wn05 25), every chunk done; last chunk ended
+  06:13:36Z; `sacctmgr show event` for wn05, wn15, wn20 since 00:00Z: none; every 2-h window closed by 08:13:36Z; content
+  scan: no NUL, no timeout; the one "truncated" flag on each side is
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", the hyphenated module, known in earlier
+  packages). No suspect chunk.
+- Full checks, units FORK (728) vs HEAD (730), module by module (`$HUB/.hepstats/MOD-2/units_compare.txt`): the two new
+  modules OK at HEAD; 726 modules OK on both sides except: on both sides `test_check_packaging_size`
+  (test_the_plugin_readme_is_within_margin: the integration-wide README size drift) and `test_run_all_checks`
+  (test_at_most_a_tenth_of_the_modules_lack_a_timing: the phase's new modules lack timings until the orchestrator adds
+  them), and `test_page` NO TESTS RAN; one difference: `tests.skills.hep_statistics.test_multiple_testing`
+  Properties.test_adjusted_bounds_and_nesting fails at HEAD with the Hypothesis example p = [0.25], level = 0.25
+  (bonferroni against sidak at the rejection edge), the known Sidak tie flake of the brief; MOD-2 does not touch
+  `multiple_testing` or `core/stats/multiplicity.py`. No new failure from MOD-2.
 
 ## Independent review
 r1 (orchestrator, `$HUB/.hepstats/tmp/review-MOD-2-r1/review-r1.md`): ACCEPT-CONDITIONAL; shape-limit byte-identical,
@@ -223,6 +236,13 @@ docs edit and the evidence write-up:
   seed). The study script counts guard-fired and non-converged fits together (`<test>_failed`); when the verdict is
   recorded, the failed toys are split by reason in a post-verdict diagnostic rerun of those toy indices only, and the
   record states the prereg commit 03be35fd9 and the run commit e7841d78e.
+
+Step 10 (final docs commit): C1-r2 documented in section 32 and `nuisance-modeling.md` (the one-sidedness checks are
+global; a variation one-sided bin by bin needs `one-sided` or the raw templates); N4-r2 lines rewrapped. Left for a
+later package (code changes need a new review and reruns): N1-r2 (a `--poi-lower` remedy in the
+`expected-yield-positive` message and section 32) and N2-r2 (specificity tests: a negative-mu fit that stays ok; an
+asymmetric two-sided variation just above the 0.05 share that averages). The README size statement (integration-wide
+drift) is not in the MOD-2 diff and is left to the orchestrator.
 
 ## Step 0 default tools
 

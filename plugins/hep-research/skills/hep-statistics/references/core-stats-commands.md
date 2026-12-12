@@ -415,7 +415,8 @@ each: index, outcome, `main`, `aux`, `theta_gen`) with the ensemble and model re
 `--theta` a JSON object by name (default: the init column). Its applicability conditions (contract
 `toy_ensemble.json`, [applicability](applicability.md)) are evaluated on every `run_model` call, Python or CLI:
 `generator-provides-kind`, `declared-ensemble-matches`, `generator-rng-matches` (reject: the refusals above),
-`theta-inside-domain` (reject: theta finite, inside the bounds, finite -ln L), `toy-failure-rate` (warn above 0.01 failed, [Proposal]) and the shared `ensemble-consistency` on the first 50 toys'
+`theta-inside-domain` (reject: theta finite, inside the bounds, finite -ln L), `toy-failure-rate` (warn above 0.01
+failed, [Proposal]) and the shared `ensemble-consistency` on the first 50 toys'
 `Toy` records (wrong generation scheme: `failed`, exit 1; fewer than two toys, or `unconditional-prior` without a
 visible generation point or constrained nuisance: not checked). The result carries `assumption_ledger`; `merge`
 keeps each item's worst outcome across tasks (so `ensemble-consistency` is not checked when any task has fewer than
@@ -1478,7 +1479,8 @@ treatment, and the change in units of sigma_mu.
 
 - `fit`: mu_hat and sigma_mu of one set.
 - `positivity`: the minimum expected content of each sample in each bin over the box |theta| <= A (A the declared
-  bound, else `--range`, default 5 `[Proposal]`), per nuisance and jointly. The shape shifts are additive and separable, so the
+  bound, else `--range`, default 5 `[Proposal]`), per nuisance and jointly. The shape shifts are additive and
+  separable, so the
   joint minimum is exact. It also gives `safe_symmetric_bound`, the largest box in which every content stays
   positive. Example (from the spec): nominal 1, up 15, down 0.5 with `code4p` reaches -0.111 at theta = -1/3; with
   down 0.05 a single shape stays positive up to about 11 times the nominal.
@@ -1489,15 +1491,18 @@ treatment, and the change in units of sigma_mu.
   n - trace(S) degrees of freedom, p below 0.01 `[Proposal]`), the smoothing removed a real shape: that nuisance keeps
   its raw templates. One ledger item covers all smoothed nuisances (the smallest p, with each nuisance's p and those
   kept raw). A smoothed content <= 0 fails (`template-nonnegative`), never clipped.
-- `symmetrize --nuisance N --method average|mirror-up|mirror-down|larger-side|one-sided`: `average` gives
-  nominal +- (up - down) / 2. It is refused when up and down move the same way in more than half of the total shift,
-  because averaging would cancel the effect, and for a one-sided variation (one side under 5% `[Proposal]` of the
-  total shift, for example down = nominal), because averaging would halve it. `larger-side` mirrors the side with the larger total |shift|, chosen for
-  the whole template and never bin by bin. The mirror methods warn unless `symmetric-effect` is declared. A two-point
-  variation (`"two_point": true`) takes only `mirror-up` or `one-sided` (down = nominal). A mirrored content <= 0
-  where the nominal is > 0 fails and is never clipped.
+- `symmetrize --nuisance N --method average|mirror-up|mirror-down|larger-side|one-sided`: `average` gives nominal +-
+  (up - down) / 2. It is refused when up and down move the same way in more than half of the total shift, because
+  averaging would cancel the effect, and for a one-sided variation (one side under 5% `[Proposal]` of the total shift,
+  for example down = nominal), because averaging would halve it. Both checks are global over the template: a variation
+  that is one-sided bin by bin (up moves only some bins, down only others) passes them and is still averaged; use
+  `one-sided` or keep the raw templates for it. `larger-side` mirrors the side with the larger total |shift|, chosen
+  for the whole template and never bin by bin. The mirror methods warn unless `symmetric-effect` is declared. A
+  two-point variation (`"two_point": true`) takes only `mirror-up` or `one-sided` (down = nominal). A mirrored content
+  <= 0 where the nominal is > 0 fails and is never clipped.
 - `prune`: decides with impacts by refit on the Asimov data set: each nuisance is fixed at +-1 with the others
-  refitted, and the POI shift is divided by sigma_mu. Nuisances below `--impact-threshold` (0.05 `[Proposal]`) are candidates. The
+  refitted, and the POI shift is divided by sigma_mu. Nuisances below `--impact-threshold` (0.05 `[Proposal]`) are
+  candidates. The
   decision uses the impact on the result, never the template size. The pruned and the full set are then fitted on the
   analysis data. If mu_hat or sigma_mu moves by more than 0.1 sigma_mu `[Proposal]`, the pruning is not adopted and
   the full set is the result. Decisions on observed data (`--decision-data observed`) need the declaration
@@ -1523,12 +1528,14 @@ treatment, and the change in units of sigma_mu.
 Guard and bound: at every parameter point (mu, theta) a fit evaluates, the total mu s + b of every bin must be > 0 (>= 0
 where the nominal background is 0) and every normalization factor > 0; deliberately stricter than spec 3.7, every
 sample must also keep a content > 0 in each bin where its nominal is > 0. A failing point gives `failed` (exit 1) and
-is never clipped. `positivity` checks the samples and factors (with mu >= 0 their positivity implies the total's). `--nuisance-bound A` declares the
+is never clipped. `positivity` checks the samples and factors (with mu >= 0 their positivity implies the total's).
+`--nuisance-bound A` declares the
 parameter-space restriction |theta| <= A and needs the declaration `nuisance-bound`; the ledger records it as
 `declared`. Applicability (tool contract `contracts/tool_contracts/syst_templates.json`): `interpolation-declared`,
 `nuisance-bound-declared`, `pruning-frozen-before-unblinding`, `era-correlation-declared` and `target-inside-range`
 reject; `expected-yield-positive`, `fit-converged`, `template-nonnegative` and `morphing-closure` fail;
-`variation-two-sided` and `variation-not-one-sided` refuse; `smoothing-keeps-shape` and `pruning-poi-change` route to `fit`; `poi-shift-small` and
+`variation-two-sided` and `variation-not-one-sided` refuse; `smoothing-keeps-shape` and `pruning-poi-change` route to
+`fit`; `poi-shift-small` and
 `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`; `symmetric-effect` warns; `closure-point-available`
 calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected input, 3 incomplete. Guidance:
 [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).

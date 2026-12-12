@@ -14,14 +14,15 @@ Software checks establish contract consistency only, not physical validity.
   normalization factor and, stricter, each sample; a non-positive yield fails, never clipped). `positivity` gives the
   safe box to declare as a bound (`--nuisance-bound`, ledgered). `smooth` keeps the raw templates when the smoothing
   removes a real shape and fails a smoothed content <= 0. `symmetrize` refuses averaging a one-sided or a
-  same-direction variation, applies the two-point rules and fails a mirrored content <= 0. `prune` decides by Asimov impact and keeps the full set when the POI
-  moves. `decorrelate` reads `systematics[].era_correlation` (eras only; no new field) and gives alternatives and a rho
-  scan. `morph` does vertical, horizontal, moment and quadratic (EFT, `eft_scan.py` input) morphing with leave-one-out
-  closure. Each treatment reports the POI result with and without it. Guidance: `references/nuisance-modeling.md`;
-  commands: `references/core-stats-commands.md` section 32. Tests: `tests/skills/hep_statistics/test_syst_templates.py`,
-  `tests/skills/hep_statistics/test_syst_templates_study.py`, `tests/core/metamorphic_cases_mod2.py`. Study
-  (development record, source repository only): `docs/dev/hep-statistics-plan/studies/MOD-2/`. New files only;
-  `likelihood_limits.py` and every existing tool are unchanged (the `shape-limit` default path is untouched).
+  same-direction variation, applies the two-point rules and fails a mirrored content <= 0. `prune` decides by Asimov
+  impact and keeps the full set when the POI moves. `decorrelate` reads `systematics[].era_correlation` (eras only; no
+  new field) and gives alternatives and a rho scan. `morph` does vertical, horizontal, moment and quadratic (EFT,
+  `eft_scan.py` input) morphing with leave-one-out closure. Each treatment reports the POI result with and without it.
+  Guidance: `references/nuisance-modeling.md`; commands: `references/core-stats-commands.md` section 32. Tests:
+  `tests/skills/hep_statistics/test_syst_templates.py`, `tests/skills/hep_statistics/test_syst_templates_study.py`,
+  `tests/core/metamorphic_cases_mod2.py`. Study (development record, source repository only):
+  `docs/dev/hep-statistics-plan/studies/MOD-2/`. New files only; `likelihood_limits.py` and every existing tool are
+  unchanged (the `shape-limit` default path is untouched).
 
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative

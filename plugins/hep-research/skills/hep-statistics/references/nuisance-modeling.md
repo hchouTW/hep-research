@@ -124,8 +124,10 @@ rather than letting a fit clip or step around a negative yield; its fits fail at
 - **Symmetrization** (`(up - down)/2` around the nominal, or the larger shift both ways) changes the curvature and the
   center of the nuisance. It is a modeling choice: quantify its effect on the POI (fit with and without) and record it.
 - `syst_templates.py symmetrize` applies these rules: `average` is refused when both shifts move the same way in most
-  of the shift; mirroring warns unless the symmetric effect is declared; `larger-side` picks one side for the whole
-  template; a two-point variation takes `mirror-up` or `one-sided`; each run reports the POI with and without.
+  of the shift, or when one side carries almost none of it (one-sided); both checks are global, so a variation that is
+  one-sided bin by bin still averages and needs `one-sided` or the raw templates; mirroring warns unless the symmetric
+  effect is declared; `larger-side` picks one side for the whole template; a two-point variation takes `mirror-up` or
+  `one-sided`; each run reports the POI with and without.
 - "Max of up and down" applied per bin mixes directions bin by bin and destroys the correlation across bins: never.
 - **Quoting a total with asymmetric errors** outside a likelihood (several asymmetric sources on one number, or
   several results with asymmetric errors): adding the up and down shifts in quadrature separately has no justification.
