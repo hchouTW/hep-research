@@ -3,8 +3,9 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (step 10: final docs commit; static-final and readers campaigns WAITING_APPROVAL): r2 ACCEPT;
-  study PASS; static, batch-privacy and units FORK/HEAD compared, no new failure
+- Status: in progress (step 10: final docs commit e6caa2773; static-final2, privacy-final2, readers-final2
+  WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
+  new failure
 
 ## Current state check
 - Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
@@ -314,6 +315,11 @@ prereg, so it is not edited; later study files should align the two.
 | MOD-2-readers-final-c-42 | pilot (single chunk, own pilot) | f1500db31 | readers-final-c: 41 readers (est 2101 s, none over 300 s); config 8a4f658c378a, bundle f8135e712a9d | requested | | | | | |
 | MOD-2-privacy-final-44 | pilot (single chunk, own pilot) | f1500db31 | privacy-final: tests.adapters.test_batch_privacy alone; config 5055bcf76190, bundle e2874f0e1096 | requested | | | | | |
 | MOD-2-static-final-35, -readers-final-a-37, -b-39, -c-41, -privacy-final-43 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-2-static-final2-46 | full | e6caa2773 | static-final2 (final docs commit after r3; check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config a4f82019d7e3, bundle 35e82040f0ff) | requested | | | | | |
+| MOD-2-privacy-final2-48 | pilot (single chunk, own pilot) | e6caa2773 | privacy-final2: tests.adapters.test_batch_privacy alone; S6 pilot resources; config 978933ec57dd, bundle 1d85fa1d9fdf | requested | | | | | |
+| MOD-2-readers-final2-50 | pilot (c0000 of 23) | e6caa2773 | readers-final2: 344 step-10 readers (121 + the 224 masked modules of r3, `$HUB/.hepstats/MOD-2/readers/readers2.list`), 23 chunks of 15 by the per-module MAX `tmax.json` (worst 1178 s, at most one module over 300 s per chunk); 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 3aba1703c4b9, bundle 9e995d96a2f1; argparse proof `readers/argparse_proof2.txt` | requested | | | | | |
+| MOD-2-static-final-36, -readers-final-a-38, -b-40, -c-42, -privacy-final-44 | | f1500db31 | (step-10 campaigns before r3) | superseded by the final docs commit e6caa2773, never submitted | | | | | not run |
+| MOD-2-static-final2-45, -privacy-final2-47, -readers-final2-49 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
