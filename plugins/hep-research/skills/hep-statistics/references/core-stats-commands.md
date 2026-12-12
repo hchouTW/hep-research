@@ -1728,7 +1728,7 @@ an endpoint is not z^2 within 1e-3; a nuisance minimum on the boundary lambda = 
 with n_on = 0, ABCD with n_A = 0) is valid and recorded as `boundary-minimum` (only that face is recorded; yields
 of non-empty regions approach 0 in log space as limits, unrecorded); an interval that reaches the lower bound 0 of a
 non-negative target carries `at_bound`. After the interval search the profile is scanned on 13 points over the
-interval and beyond each end; a point below the minimum restarts the minimization (twice at most), and if one remains
+interval plus one point beyond each end (a quarter of the interval width out); a point below the minimum restarts the minimization (twice at most), and if one remains
 `fit-converged` fails. The scan is a heuristic: it sees a missed minimum only where the profile lies below it at one of
 those 15 points (a narrow dip between them or a basin beyond the margins is not seen), so it does not prove a global
 minimum. Very small control counts can end `failed` (never a wrong `ok`), and at such inputs the verdict can depend on

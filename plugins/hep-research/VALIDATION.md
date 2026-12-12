@@ -3785,6 +3785,10 @@ transfer-factor propagation, the ON/OFF profile likelihood, the matrix method an
     of 500), nu_r 200, nu_f 300; F: fake factor 0.25 from counts (a = 400), nu 100, prompt 20 +- 20%; L (low count):
     ABCD b = (8, 20, 20, 50), s_A 6; Q (low count): ON/OFF s 2, b 10, alpha 0.1 +- 10%.
   - Every count: 4000 runs per test, 0 failed.
+  - Environment of the study jobs (`env.lock`, worker Python of the campaign configuration; chunk metadata): Python
+    3.13.18, NumPy 2.4.6, SciPy 1.17.1, the same environment as the fast tier.
+  - Requests of the superseded studies, none submitted: MOD-7-bias-coverage-14 and -bias-coverage2-28 (and their plain
+    block-5 duplicates -13, -27; -35 and -41 were the plain duplicates of this study's requests -36 and -42).
   - Note (review r3 N4): the prereg's `fit` field, copied from the earlier file, describes the convergence
     requirement at the estimate and both endpoints; the code of c970a3e94 also applies the r2 grid post-check (named in
     the prereg's `script_note` and `timing`). The design is unchanged.
@@ -3808,7 +3812,8 @@ transfer-factor propagation, the ON/OFF profile likelihood, the matrix method an
 
 - Verdict: **pass** (script `verdict` on the merged file), no inconclusive reason; power conditions met. With
   contamination the joint fit's bias (-0.104) is smaller than the subtraction's (-0.360) in absolute value.
-- Reading: the A1 joint bias lies within tau but is larger than the first-order expectation (about -0.03) of the
+- Reading: the A1 joint bias (-0.104) lies within the preregistered bound tau + z sigma_comb (0.135; at A0 0.123) but
+  slightly exceeds tau = 0.1 itself, and it is larger than the first-order expectation (about -0.03) of the
   preregistration, and the A1 spread is wider (0.99 against 0.64 without contamination): the contaminated control
   regions cost information. The low-count ON/OFF pulls (Q) are skewed and wider than 1 (half-width pulls of asymmetric
   intervals at E[n_on] = 3), while the coverage passes; pulls are descriptive only.

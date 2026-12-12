@@ -180,17 +180,21 @@ at both endpoints are reported and decide `fit-converged`):
     pyproject, subprocess timeouts, documented claims, shipped links, doc consistency, reference links, the VALIDATION
     readers acts_tracking, calo_records, photon_likelihood_records and docs.dev.cr-propagation.test_workflow_check,
     validation volumes, skill resources, capability map, routing tables, hep-measurement reference links, no-bytecode,
-    the two MOD-7 modules) and UNC-4's `valreaders.list`: 71 modules (`$HUB/.hepstats/MOD-7/readers.list`).
-    Left out with reasons: modlist2's class 2 (638: closures through modules that only mention a changed file name in a
-    docstring or constant, for example bc-usine `run.py` and `extract_names.py`; none reads it), the class-3 globs
-    over `spec_from_file_location`, `run_path` and `tool_contracts` (no script or contract changed) and the help
+    the two MOD-7 modules), UNC-4's `valreaders.list`, and (review r4 C2) three readers the first list missed:
+    `tests.routing.test_theory_routing` and `tests.tools.test_skill_scripts` (whole-tree readers of skill references and
+    scripts) and `tests.skills.hep_measurement.test_cosmic_ray_flux` (reads hep-measurement references): 74 modules
+    (`$HUB/.hepstats/MOD-7/readers.list`). Left out with reasons: 612 of modlist2's 638 class-2 modules (26 are in the
+    set through the fixed list; the rest reach a changed file only through modules that mention its name in a
+    docstring or constant, for example bc-usine `run.py` and `extract_names.py`, which read none of them), the class-3
+    globs over `spec_from_file_location`, `run_path` and `tool_contracts` (no script or contract changed) and the help
     runners (no script changed).
   - Timing: per-module MAX over every `tmax*.json` under `$HUB/.hepstats/tmp` (44 files, the newest approver-SEL-5-fulls
     and approver-MOD-3-final2 included), every `.summ` outside tmp and module_timings.json, with the three killed:600 s
-    placeholders dropped (test_acts_track_outputs, test_simcal_phase5_gates, test_calibration_solver):
-    `$HUB/.hepstats/MOD-7/tmax.final.json` (866 modules, `tmax_all.py`); the two MOD-7 modules absent, estimated at 30 s.
-    Chunks of 18 (4 chunks): 1298, 1293, 1293 and 1287 s estimated, at most one module over 300 s per chunk
-    (test_cr_propagation 602, test_no_bytecode 358, test_modulation_series_fit_t2 328 s), each under 1 h.
+    placeholders dropped, also their copies in derived tables (review r4 N1, `tmax_all.py` fixed): test_acts_track_outputs
+    235, test_simcal_phase5_gates 25, test_calibration_solver 87 s, as the reviewer's table; otherwise identical
+    (`$HUB/.hepstats/MOD-7/tmax.final.json`, 866 modules). The two MOD-7 modules are absent, estimated at 30 s (measured
+    4.4 and 6.2 s). Chunks of 19 (4 chunks): 1354, 1350, 1350 and 1337 s estimated, at most one module over 300 s per
+    chunk (test_cr_propagation 602, test_no_bytecode 358, test_modulation_series_fit_t2 328 s), each under 1 h.
 
 ## Independent review
 - r1 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-7-r1/review-r1.md`): REJECT, two B findings in the profile engine.

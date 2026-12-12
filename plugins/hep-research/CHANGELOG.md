@@ -8,7 +8,9 @@ Software checks establish contract consistency only, not physical validity.
 - hep-statistics MOD-7 (study result): the preregistered bias and coverage study `abcd_bias_coverage3` (development
   record) passes: 8 of 8 profile-likelihood coverages (ABCD with and without contamination, blinded b_A, ON/OFF, matrix
   method, fake factor, and the low-count ABCD and ON/OFF configurations) at or above 0.6527 with 4000 toys, the joint
-  ABCD fit's bias within 0.1 with and without contamination, and the region-by-region subtraction rejected as the
+  ABCD fit's bias within the preregistered bound tau + z sigma_comb (0.123 without contamination, 0.135 with it;
+  tau = 0.1, and the mean error -0.104 with contamination slightly exceeds tau itself), and the region-by-region
+  subtraction rejected as the
   negative control (bias -0.36 against -0.10 of the joint fit with contamination). The capability-matrix grade of the
   data-driven backgrounds row is now tested (VALIDATION HEPSTATS-MOD7). `core-stats-commands.md` and
   `backgrounds.md` state the limits of the grid post-check, of the routed two-sideband interval and at very small
