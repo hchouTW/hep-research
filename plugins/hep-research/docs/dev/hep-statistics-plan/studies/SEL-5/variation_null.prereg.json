@@ -1,0 +1,94 @@
+{
+ "study": "SEL-5 variation_null",
+ "package": "SEL-5",
+ "date": "2026-12-12",
+ "criterion_part_b_6_6_sel5_verbatim": "Acceptance: with purely statistical cut variations, the p-values of the test are uniform (each tested quantile within τ_approx + z_{1−α/(2m)}·σ_comb of its nominal value: the R1 approximation rule); real cut-dependent biases, when injected, are detected; cases with σ_sub < σ_full are switched to the Poisson bootstrap (`action: method-switched`).",
+ "scope": "the first two clauses; the third is the committed fast-tier test Preconditions.test_subset_error_smaller_switches_to_the_poisson_bootstrap in tests/skills/hep_statistics/test_cutflow_variation.py",
+ "implementation": "skills/hep-statistics/scripts/cutflow_stats.py at code commit 9bfeabec4 (the operation variation): variation_set_from_document (with _point, _number, _relation_pairs), VariationSet (covariance, part_cov, nested_excess, pair), _test_pairs, difference_tests, _trend and trend_fit; the study script variation_null.py in this folder. These functions do not change after this file is committed.",
+ "settings": {
+  "U1": {
+   "test": "Barlow subset test of one variation (difference test)",
+   "events": 4000,
+   "cuts": [
+    0.0,
+    0.5
+   ],
+   "model": "x ~ N(0, 1), c ~ U(0, 1) for 4000 events; the result at cut t is the mean of x over c > t with the plug-in error s / sqrt(n) (s the sample standard deviation, ddof 1): the maximum-likelihood estimator of a Gaussian mean; the variation c > 0.5 is a half-sample subset of the nominal c > 0"
+  },
+  "U2": {
+   "test": "trend (slope) test of a nested scan, generalized least squares with the covariance from the subset structure",
+   "events": 4000,
+   "cuts": [
+    0.0,
+    0.2,
+    0.4,
+    0.6
+   ],
+   "model": "as U1, nominal c > 0 and variations c > 0.2, 0.4, 0.6 (fractions 1, 0.8, 0.6, 0.4)"
+  },
+  "U3": {
+   "test": "Barlow subset test of efficiency-corrected counts, with the simulation part (mc_correction changes-with-cut, estimator kind counting)",
+   "expected_events": 5000,
+   "mc_events": 10000,
+   "cuts": [
+    0.2,
+    0.6
+   ],
+   "model": "N ~ Poisson(5000) data events and 10000 simulation events, c ~ U(0, 1) for both; at cut t: n_t data events with c > t, eps_t = m_t / 10000 from the simulation, x_t = n_t / eps_t, sigma = sqrt(n_t) / eps_t, mc_sigma = x_t sqrt(eps_t (1 - eps_t) / 10000) / eps_t; nominal c > 0.2, variation c > 0.6"
+  },
+  "P1": {
+   "test": "trend test with an injected cut-dependent bias",
+   "events": 4000,
+   "cuts": [
+    0.0,
+    0.2,
+    0.4,
+    0.6
+   ],
+   "beta": 0.23,
+   "model": "as U2 with x ~ N(0.23 c, 1): the mean over c > t is 0.23 (1 + t) / 2, a slope of 0.115 per unit cut value; predicted detection rate at level 0.05 about 0.99 (slope error about 0.0287 from the subset covariance)"
+  },
+  "P2": {
+   "test": "Barlow subset test with an injected cut-dependent bias",
+   "events": 4000,
+   "cuts": [
+    0.0,
+    0.5
+   ],
+   "beta": 0.23,
+   "model": "as U1 with x ~ N(0.23 c, 1): expected shift 0.23 / 4 = 0.0575 against sigma_diff = 1 / sqrt(4000) = 0.0158; predicted detection rate at level 0.05 about 0.95"
+  },
+  "NC": {
+   "test": "negative control (R1 approximation rule, Part B R2 acceptance: SEL-5's default control)",
+   "model": "on the U1 samples: the error of the difference taken as sqrt(sigma_1^2 + sigma_2^2) in place of the subset form; at a half-sample subset P(p <= 0.05) is about 0.0007 (z scaled by 1/sqrt(3))"
+  }
+ },
+ "generation": "per toy i: numpy Generator(PCG64(toy_seed(seed, i))) draws, in this order, U1 (c then x), U2 (c then x), U3 (N, the data c, the simulation c), P1 (c then x), P2 (c then x); NC reuses the U1 samples",
+ "routing_and_failures": "a toy whose Barlow precondition subset-error-larger fails for a pair the test uses (the tool switches to variation-bootstrap) is counted in <setting>_routed and as not rejected at every quantile; a trend that is unavailable (covariance not positive definite) is counted in <setting>_undefined and as not rejected; nothing else can fail (a failure raises and fails the chunk)",
+ "tests": {
+  "uniformity": "for U1, U2, U3 and each quantile q in {0.01, 0.05, 0.10, 0.50}: the fraction of toys with p <= q passes when |fraction - q| <= tau_approx q + z_{1-alpha/(2m)} sigma_comb, sigma_comb = sqrt(q (1 - q) / N) (the toys' binomial error; the nominal value has none); m = 12 comparisons, alpha = 0.05 family-wise (z = 2.8653)",
+  "tau_approx_relative": 0.1,
+  "tau_basis": "[Proposal] 10% relative per quantile. The Barlow test is asymptotic: with plug-in errors its tail behaves like a t distribution; for U1 the plug-in variance of the difference has relative variance about 5 / n_sub, an effective 0.4 n_sub = 800 degrees of freedom, which predicts +1.8% at q = 0.01 and less at larger q (theory only, no toy was evaluated)",
+  "family_alpha": 0.05,
+  "beta": 0.2,
+  "power_condition": "(z_{1-alpha/(2m)} + z_{1-beta}) sigma_comb <= tau_approx q at every tested quantile (binding at q = 0.01: N >= 136036); the verdict checks it",
+  "control_quantile": 0.05,
+  "control_rule": "NC must be rejected by the same rule at q = 0.05: |fraction - 0.05| > tau_approx 0.05 + z sigma_comb; its predicted error 0.0493 exceeds the R1 requirement tau_approx q + (z + 3.1) sigma_comb = 0.0085 at N = 140000",
+  "detection_level": 0.05,
+  "detection_rate_min": 0.8,
+  "detection_rule": "[Proposal] P1 and P2: the fraction of toys with p <= 0.05 (the default level of the condition shift-consistent-with-statistics) is at least 0.80 (predicted 0.99 and 0.95)",
+  "routed_fraction_max": 0.001,
+  "verdict": "fail when a uniformity comparison fails, when NC is not rejected, or when a detection rate is below 0.80; inconclusive when all pass but the power condition fails at a quantile, the NC error is below the R1 requirement, or more than 0.001 of the toys of a setting are routed or undefined; pass otherwise"
+ },
+ "items": 140000,
+ "toy_count": "m = 12: z_{1-0.05/24} = 2.8653, z_{0.8} = 0.8416; N >= ((2.8653 + 0.8416) / 0.10)^2 (1 - 0.01) / 0.01 = 136036 at q = 0.01 (the binding quantile); 140000 used",
+ "seed": 202655001,
+ "seed_streams": "toy_seed(202655001, i) for i in [0, 140000); one base, no in-study offsets (every setting draws from the toy's own generator)",
+ "seed_disjointness": "SEL-5 range 202655000-202655999 (orchestrator). Scanned 2026-12-12 on all 60 hepstats/* branches, integration included (every .prereg.json and .py under docs/dev/hep-statistics-plan/studies; script $HUB/.hepstats/SEL-5/seedcheck.py): no 7-12 digit number in 202655000-202655999; the nearest are 202654999 (MOD-1 range end) and 202659999 (a range end). toy_seed hashes (base, i), so only an equal base could collide, and no study's in-study offset reaches 202655001.",
+ "chunk_size": 140000,
+ "chunks": "one chunk at the S6 pilot resources (1 CPU, 2000 MB, 01:00:00), which is its own pilot (standing ruling 2026-12-07)",
+ "ensemble": "toys from the exact generating model (no fitted or nuisance parameters); not a statistical-model ensemble",
+ "outputs": "additive counts only: toys, <setting>_le_<q> for q in 0p01, 0p05, 0p10, 0p50, <setting>_routed, <setting>_undefined for U1, U2, U3, P1, P2, NC",
+ "pilot": "timing only (A9.6 micro-benchmark), before this file was committed: 2026-12-12 05:45:24Z, the working tree later committed unchanged as 9bfeabec4 (tool) and in this commit (script), run() on a copy of this preregistration with seed 999 (outside every stream), toys 0-500, under lrun with OMP_NUM_THREADS=1; only the exit code and the time were printed and the output file was deleted unread: wall 16.6 s (including the lrun queue), user 2.44 s, system 0.23 s, about 3.5 ms CPU per toy with imports; 140000 toys about 8 CPU-minutes. Tier: study (one chunk at the S6 pilot resources).",
+ "disclosure": "Complete (2026-12-12). (1) No uniformity, detection or control fraction of this study was computed on any seed before this file was committed. (2) The only execution of study code before the commit is the timing run above (seed 999). (3) The fast-tier test StudyScript in tests/skills/hep_statistics/test_cutflow_variation.py runs run() at seeds 31 and 32 on 6 toys (keys, determinism and merging only; no fraction is compared with a criterion); it ran for the first time after this commit. (4) The tolerances, toy count, settings and bias size were chosen from theory only (the t-distribution approximation of the plug-in errors and the subset covariance of the slope, recorded in tau_basis and in P1, P2); the unit tests use single synthetic documents, never a toy ensemble."
+}

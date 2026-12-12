@@ -729,6 +729,627 @@
      "tests/skills/hep_statistics/test_cutflow_stats.py"
     ]
    }
+  },
+  {
+   "operation_id": "variation",
+   "summary": "whether the shift of a result under a cut variation is statistical: Barlow's subset test sigma_diff^2 = sigma_sub^2 - sigma_full^2 for nested selections (data and, when it changes with the cut, the simulation-derived correction), the ordinary difference error for disjoint ones, the UNC-2 correlation for overlaps, and one trend (slope) test over a scan with the covariance from the subset structure; a shift is listed as systematic only when the decisive test is significant or a physics reason is given",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--variations",
+      "input": "variations"
+     },
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--mc-sample",
+      "input": "mc_sample"
+     },
+     {
+      "flag": "--nominal",
+      "input": "nominal"
+     },
+     {
+      "flag": "--varied",
+      "input": "varied"
+     },
+     {
+      "flag": "--cut-value",
+      "input": "cut_value"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "variations",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "results document (exactly one of variations and cutflow): estimator {kind, efficient}, mc_correction (none, fixed, changes-with-cut), complement_independent, optional nested and tighter (higher or lower) for a one-sided cut scan, nominal and variations [{name, cut, value, sigma, mc_sigma, events, relation (subset, superset, disjoint, overlap), correlation, mc_correlation, physics_reason}], optional bootstrap {scheme, first_replica, replicas, mc_replicas, chain}: replicas and mc_replicas are {name: [RESULT values]} in the units of value, the result recomputed per replica (mc_replicas: with the nominal data and the simulation correction of each simulation replica), never replicas of a correction factor (skills/hep-statistics/references/cutflow-statistics.md#cut-variations)"
+    },
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; the results are the efficiency-corrected yields W_k / E_k at the compared steps; event tables are read relative to its folder"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: the data sample (kind data or mc)"
+    },
+    {
+     "name": "mc_sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: the mc sample whose cumulative efficiency E_k corrects the yields (required with cutflow)"
+    },
+    {
+     "name": "nominal",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: the nominal step"
+    },
+    {
+     "name": "varied",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: comma-separated varied steps; the tree gives each one's relation to the nominal (descendant: subset, ancestor: superset, otherwise overlap)"
+    },
+    {
+     "name": "cut_value",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: STEP=VALUE, repeatable; the cut values of all compared steps enable the trend test"
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "replicas of the cutflow Poisson bootstrap, integer in [100, 100000] (variation-bootstrap with cutflow)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the single-analysis UNC-2 weight scheme of the cutflow bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "points",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "tests",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "trend",
+     "kind": "fit-result",
+     "unit": "n/a"
+    },
+    {
+     "name": "decision",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the output would hold a non-finite number (an internal error, never a result): stdout carries {\"status\": \"failed\", ...}"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input document is missing, malformed or out of range (also a missing estimator, mc_correction or complement_independent declaration, a relation that contradicts the cut values of a nested scan, or a rejected cutflow/1 document), a significance-level override outside (0, 1); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a test cannot be computed (an overlap correlation missing in the bootstrap's absence), the bootstrap replicas or event tables are missing, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "barlow-subset-variation",
+    "conditions": [
+     {
+      "id": "estimator-efficient",
+      "check": {
+       "computed": "estimator_efficient",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "reason": "Barlow's subset formula holds only for efficient estimators (maximum likelihood, least squares, counting: the full-sample result is the inverse-variance combination of the subset and its complement; with weights the estimator must still be efficient); otherwise the covariance of the two results is not the full-sample variance. With cutflow input, weighted samples are not taken as efficient"
+     },
+     {
+      "id": "complement-independent",
+      "check": {
+       "computed": "complement_independent",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "reason": "the formula needs the events removed by the tighter cut to be statistically independent of the subset (no shared fit or data-driven step coupling them); with cutflow input the Poisson counting model makes them independent"
+     },
+     {
+      "id": "subset-error-larger",
+      "check": {
+       "computed": "min_subset_variance_excess",
+       "op": ">"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "for every nested pair the test uses (and for the simulation part when the correction changes with the cut) sigma_sub must exceed sigma_full: otherwise the estimator is not efficient or the errors were estimated from fluctuating data, and sigma_sub^2 - sigma_full^2 is no variance; never hidden with an absolute value (the evidence is the smallest relative excess (sigma_sub^2 - sigma_full^2) / sigma_full^2)"
+     },
+     {
+      "id": "overlap-correlation-given",
+      "check": {
+       "computed": "overlap_correlations_known",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "variation-bootstrap",
+      "reason": "when neither selection is a subset of the other the error of the difference needs their correlation, from the Poisson bootstrap of UNC-2 (core/stats/poisson_bootstrap.py) or, for cutflow input, the cross-step products C_ab of the event table; sqrt(sigma_1^2 + sigma_2^2) is never used for overlapping selections"
+     },
+     {
+      "id": "large-sample",
+      "check": {
+       "computed": "min_events_subset_or_complement",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal approximation of a shift needs many events both in the subset and in the complement removed by the tighter cut (Barlow's large-sample condition); with few removed events the difference is a small-count fluctuation and its p-value is approximate; not checked when the event counts are not given"
+     },
+     {
+      "id": "simulation-correction-treated",
+      "check": {
+       "computed": "simulation_part_treated",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a simulation-derived correction declared fixed is treated as common to all selections, so its statistical error cancels in the differences; if it is rederived at each cut value its statistical part needs the same subset treatment: declare mc_correction changes-with-cut and give mc_sigma"
+     },
+     {
+      "id": "trend-available",
+      "check": {
+       "computed": "trend_test_available",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "several variations without a trend test (cut values or pairwise correlations missing): Bonferroni over the difference tests is used, which is conservative because the results at different cut values are highly correlated; give the cut values of a nested scan, or bootstrap replicas"
+     },
+     {
+      "id": "shift-consistent-with-statistics",
+      "check": {
+       "computed": "decisive_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the decisive test (the trend test of a scan, the difference test of one variation, Bonferroni over several without a trend) is significant at this level: the shift is not a statistical fluctuation and is an effect to explain before it is quoted; the variations are listed as systematic in the decision block"
+     },
+     {
+      "id": "systematic-listing",
+      "check": {
+       "computed": "listing_recorded",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a change is listed as a systematic uncertainty only when the decisive test is significant or a physics reason is given (Barlow, hep-ex/0207026: a shift within its uncorrelated statistics is not added, which would double-count the statistical error); the evidence names every listed variation with its reason and every variation not listed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null: the slope and the shifts are defined at every cut value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a model: asymptotic normal tests, or nonparametric Poisson-bootstrap replicas of the observed events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of a shift; no interval whose sidedness is chosen"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_variation.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "variation-bootstrap",
+   "summary": "the cut-variation tests and the trend from Poisson-bootstrap replicas paired by replica index (given with UNC-2 weights, or computed from the cutflow event tables); the route target when a Barlow precondition fails; without replicas the run is incomplete",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--variations",
+      "input": "variations"
+     },
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--mc-sample",
+      "input": "mc_sample"
+     },
+     {
+      "flag": "--nominal",
+      "input": "nominal"
+     },
+     {
+      "flag": "--varied",
+      "input": "varied"
+     },
+     {
+      "flag": "--cut-value",
+      "input": "cut_value"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "variations",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "results document (exactly one of variations and cutflow): estimator {kind, efficient}, mc_correction (none, fixed, changes-with-cut), complement_independent, optional nested and tighter (higher or lower) for a one-sided cut scan, nominal and variations [{name, cut, value, sigma, mc_sigma, events, relation (subset, superset, disjoint, overlap), correlation, mc_correlation, physics_reason}], optional bootstrap {scheme, first_replica, replicas, mc_replicas, chain}: replicas and mc_replicas are {name: [RESULT values]} in the units of value, the result recomputed per replica (mc_replicas: with the nominal data and the simulation correction of each simulation replica), never replicas of a correction factor (skills/hep-statistics/references/cutflow-statistics.md#cut-variations)"
+    },
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; the results are the efficiency-corrected yields W_k / E_k at the compared steps; event tables are read relative to its folder"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: the data sample (kind data or mc)"
+    },
+    {
+     "name": "mc_sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: the mc sample whose cumulative efficiency E_k corrects the yields (required with cutflow)"
+    },
+    {
+     "name": "nominal",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: the nominal step"
+    },
+    {
+     "name": "varied",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: comma-separated varied steps; the tree gives each one's relation to the nominal (descendant: subset, ancestor: superset, otherwise overlap)"
+    },
+    {
+     "name": "cut_value",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "with cutflow: STEP=VALUE, repeatable; the cut values of all compared steps enable the trend test"
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "replicas of the cutflow Poisson bootstrap, integer in [100, 100000] (variation-bootstrap with cutflow)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the single-analysis UNC-2 weight scheme of the cutflow bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "points",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "tests",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "trend",
+     "kind": "fit-result",
+     "unit": "n/a"
+    },
+    {
+     "name": "decision",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "bootstrap",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the output would hold a non-finite number (an internal error, never a result): stdout carries {\"status\": \"failed\", ...}"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input document is missing, malformed or out of range (also a missing estimator, mc_correction or complement_independent declaration, a relation that contradicts the cut values of a nested scan, or a rejected cutflow/1 document), a significance-level override outside (0, 1), or replicas whose means lie far from the results (replicas-are-results: not result values); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a test cannot be computed (an overlap correlation missing in the bootstrap's absence), the bootstrap replicas or event tables are missing, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "poisson-bootstrap-variation",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_replicas",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the smaller of the data and simulation replica counts: a standard error of a difference from fewer replicas has visible Monte Carlo noise, and so has the trend covariance"
+     },
+     {
+      "id": "replicas-defined",
+      "check": {
+       "computed": "undefined_replica_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicas in which a result is undefined (a failed fit, an empty selection), in the data replicas or in the simulation replicas, are left out of every result, which conditions the covariance on the result being defined; the evidence counts the dropped replicas of each part"
+     },
+     {
+      "id": "replicas-centring-checkable",
+      "check": {
+       "computed": "min_replica_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "per part (data replicas, simulation replicas): with fewer replicas in a part its replica mean is itself too noisy for the replicas-are-results check (at 2 replicas about 9% of legitimate results lie beyond 5 replica standard deviations, 1.3% at 3, 0.2% at 4): that part is left out of that check (not-checked when no part remains), the other part is still checked, and this warning names the short part; a negative override is rejected"
+     },
+     {
+      "id": "replicas-are-results",
+      "check": {
+       "computed": "max_replica_mean_offset_in_sd",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the replicas (data and simulation) must be the result values recomputed per replica: their covariance is used directly as the covariance of the results, so the replica mean of every result must lie near its value; a mean more than this many replica standard deviations away means replicas of another quantity (for example of a correction factor) and is rejected"
+     },
+     {
+      "id": "large-sample",
+      "check": {
+       "computed": "min_events_subset_or_complement",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal approximation of a shift needs many events both in the subset and in the complement removed by the tighter cut (Barlow's large-sample condition); with few removed events the difference is a small-count fluctuation and its p-value is approximate; not checked when the event counts are not given"
+     },
+     {
+      "id": "trend-available",
+      "check": {
+       "computed": "trend_test_available",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "several variations without a trend test (cut values or pairwise correlations missing): Bonferroni over the difference tests is used, which is conservative because the results at different cut values are highly correlated; give the cut values of a nested scan, or bootstrap replicas"
+     },
+     {
+      "id": "shift-consistent-with-statistics",
+      "check": {
+       "computed": "decisive_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the decisive test (the trend test of a scan, the difference test of one variation, Bonferroni over several without a trend) is significant at this level: the shift is not a statistical fluctuation and is an effect to explain before it is quoted; the variations are listed as systematic in the decision block"
+     },
+     {
+      "id": "systematic-listing",
+      "check": {
+       "computed": "listing_recorded",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a change is listed as a systematic uncertainty only when the decisive test is significant or a physics reason is given (Barlow, hep-ex/0207026: a shift within its uncorrelated statistics is not added, which would double-count the statistical error); the evidence names every listed variation with its reason and every variation not listed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null: the slope and the shifts are defined at every cut value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a model: asymptotic normal tests, or nonparametric Poisson-bootstrap replicas of the observed events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of a shift; no interval whose sidedness is chosen"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_variation.py"
+    ]
+   }
   }
  ]
 }

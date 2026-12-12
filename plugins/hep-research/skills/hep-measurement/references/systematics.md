@@ -37,8 +37,12 @@ with a reason instead of silently dropping them.
 ## Is a variation's shift significant?
 
 A varied selection shares most events with the nominal one, so the statistical spread of the shift is the
-uncorrelated part only. For the data, Barlow's subset/superset approximation `sigma_diff^2 ~ |sigma_var^2 -
-sigma_nom^2|` is a common estimate. The simulation is overlapping too: rebuild nominal and varied corrections on the
+uncorrelated part only. For the data, Barlow's subset form `sigma_diff^2 = sigma_sub^2 - sigma_full^2` (sub: the
+tighter, subset selection) holds for efficient estimators of the same quantity, large samples and a complement
+independent of the subset; when sigma_sub is not larger than sigma_full for estimates of the same quantity, the
+estimator is not efficient or the errors fluctuate, and the paired (Poisson) bootstrap is used instead, never an
+absolute value (raw nested yields are not estimates of one quantity: see the end of this paragraph). The simulation is
+overlapping too: rebuild nominal and varied corrections on the
 same bootstrap replicas of the simulated sample (paired bootstrap) and take the spread of their difference. Leaving the
 simulation part out can make a stable variation look significant: in a synthetic test where simulation and data
 statistics were comparable, a data-only test flagged 8 of 22 bins of one variation, and the paired test 3 of 99 bins
@@ -48,6 +52,11 @@ checks: a shift consistent with its uncorrelated statistics is not added as a sy
 evaluated effect; adding it penalizes diligence), and for raw nested yields, where the varied selection is a subset of
 the nominal one, Var(difference) = N_removed ([Barlow, hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026),
 Sec. 4).
+
+The statistical test is hep-statistics' `cutflow_stats.py variation`
+([cut variations](../../hep-statistics/references/cutflow-statistics.md#cut-variations)): Barlow's subset form
+sigma_sub^2 - sigma_full^2 with its preconditions (efficient estimator, independent complement, sigma_sub above
+sigma_full, else a Poisson bootstrap), the same treatment of the simulation part, and one trend test over a scan.
 
 ## Systematics budget
 
