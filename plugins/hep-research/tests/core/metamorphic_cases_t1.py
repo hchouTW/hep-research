@@ -519,8 +519,4 @@ CASES = [
     Case("multistart-start-permutation", "multistart-start-permutation", multistart_start_permutation),
 ]
 
-PENDING = [
-    Pending("adjacent-cut-swap", "R10b (deterministic part), SEL-2 / SEL-3 (statistical part)",
-            "no cutflow/1 implementation exists at this commit; R10a design §9 assigns the deterministic swap test to "
-            "R10b and the swap of independent cuts' efficiencies within errors to SEL-2 / SEL-3"),
-]
+PENDING = []

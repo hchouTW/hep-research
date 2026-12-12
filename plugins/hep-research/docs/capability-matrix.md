@@ -504,46 +504,6 @@ resolve to exactly the declared operations of `core/stats/applicability_table.js
 | `skills/hep-statistics/scripts/data_driven_background.py on-off` | declared | on-off-likelihood | `asymptotic-counts` (warn), `estimate-nonnegative` (warn), `fit-converged` (fail) | none |
 | `skills/hep-statistics/scripts/data_driven_background.py matrix-method` | declared | matrix-method-likelihood | `efficiencies-ordered` (reject), `efficiency-separation` (warn), `estimate-nonnegative` (warn), `asymptotic-counts` (warn), `fit-converged` (fail) | none |
 | `skills/hep-statistics/scripts/data_driven_background.py fake-factor` | declared | fake-factor-likelihood | `fake-factor-uncertainty` (reject), `estimate-nonnegative` (warn), `asymptotic-counts` (warn), `fit-converged` (fail) | none |
-
-## Robust Step 0 default tools (hep-statistics T2)
-
-The 26 Step 0 default tools of the hep-statistics plan (R4, "### All"; amended 2026-12-10 by the user's decision: the
-efficiency default is `efficiency.py interval`, and `pcl_efficiency_ratio.py efficiency` stays experimental) are
-listed here with their contract operation and their property (§7.2), metamorphic (§7.3) and fault-injection (§7.4)
-tests. Part B §8 defines robust as tested-in-declared-environment plus those three kinds of test. For hep-statistics
-rows, tested-in-declared-environment needs the four-part test set (§7.1) and the applicability declaration and
-ledger (R6a-design §7). That grade is carried by the tool's Capabilities row above, and this table does not
-replace it. Status `robust` is given only to a tool whose Capabilities row is graded tested-in-declared-environment and names its contract, as confirmed by the T2 four-part audit (2026-12-10). There are 8 such tools: simcal `check` and `p4`, `closure`, `fc-interval`, `contour`, `diagnose`, `efficiency.py interval` and `result_artifact.py`. Status `pending` marks the other 18 tools, which are below robust whatever their property, metamorphic and fault-injection tests. For 17 of them, the audit found a four-part part missing or not asserted, or evidence only at too few toys or in slow-tier tests. Their Capabilities grades (mostly graded before R6) are not raised, and each is an open gate-3 item of the T2 record (audit table). The 18th, `modulation_series_fit.py c90-fit`, failed its preregistered closure study (Delta t bias -0.134 sigma against |bias| <= 0.1; VALIDATION HEPSTATS-T2). `tests/core/test_step0_robust.py` holds the registry of these tests and checks this
-table against it and against R4's list.
-
-| # | Entry | Operation | Status | Contract |
-|---|---|---|---|---|
-| 1 | `core/stats/poisson_diagnostics.py` | `cls-limit` | robust | `contracts/tool_contracts/poisson_diagnostics.json` |
-| 2 | `core/stats/poisson_diagnostics.py` | `fc-interval` | robust | `contracts/tool_contracts/poisson_diagnostics.json` |
-| 3 | `core/stats/likelihood_limits.py` | `profile-cls` | pending | `contracts/tool_contracts/likelihood_limits.json` |
-| 4 | `core/stats/likelihood_limits.py` | `shape-limit` | pending | `contracts/tool_contracts/likelihood_limits.json` |
-| 5 | `core/stats/likelihood_limits.py` | `contour` | robust | `contracts/tool_contracts/likelihood_limits.json` |
-| 6 | `skills/hep-statistics/scripts/covariance_fit.py` | `fit` | pending | `contracts/tool_contracts/covariance_fit.json` |
-| 7 | `skills/hep-statistics/scripts/pdf_reweighting.py` | `reweight` | robust | `contracts/tool_contracts/pdf_reweighting.json` |
-| 8 | `skills/hep-statistics/scripts/modulation_series_fit.py` | `c90-fit` | pending | `contracts/tool_contracts/modulation_series_fit.json` |
-| 9 | `core/stats/statistical_toys.py` | `ratio-cov` | robust | `contracts/tool_contracts/statistical_toys.json` |
-| 10 | `skills/hep-statistics/scripts/bayes_diagnostics.py` | `diagnose` | robust | `contracts/tool_contracts/bayes_diagnostics.json` |
-| 11 | `skills/hep-statistics/scripts/simcal_chain.py` | `check` | robust | `contracts/tool_contracts/simcal_chain.json` |
-| 12 | `skills/hep-statistics/scripts/simcal_chain.py` | `p4` | robust | `contracts/tool_contracts/simcal_chain.json` |
-| 13 | `core/stats/likelihood_limits.py` | `profile-significance` | pending | `contracts/tool_contracts/likelihood_limits.json` |
-| 14 | `core/stats/likelihood_limits.py` | `shape-significance` | pending | `contracts/tool_contracts/likelihood_limits.json` |
-| 15 | `skills/hep-statistics/scripts/li_ma_significance.py` | `significance` | pending | `contracts/tool_contracts/li_ma_significance.json` |
-| 16 | `skills/hep-statistics/scripts/look_elsewhere.py` | `brute` | pending | `contracts/tool_contracts/look_elsewhere.json` |
-| 17 | `skills/hep-statistics/scripts/look_elsewhere.py` | `gross-vitells` | pending | `contracts/tool_contracts/look_elsewhere.json` |
-| 18 | `skills/hep-statistics/scripts/sensitivity_and_gof.py` | `gof` | pending | `contracts/tool_contracts/sensitivity_and_gof.json` |
-| 19 | `skills/hep-statistics/scripts/split_consistency.py` | `gaussian` | pending | `contracts/tool_contracts/split_consistency.json` |
-| 20 | `skills/hep-statistics/scripts/combine_measurements.py` | `combine` | robust | `contracts/tool_contracts/combine_measurements.json` |
-| 21 | `core/stats/statistical_toys.py` | `unfold-scan` | robust | `contracts/tool_contracts/statistical_toys.json` |
-| 22 | `core/stats/unfolding_diagnostics.py` | `closure` | robust | `contracts/tool_contracts/unfolding_diagnostics.json` |
-| 23 | `skills/hep-statistics/scripts/project_uncertainty.py` | `projection` | robust | `contracts/tool_contracts/project_uncertainty.json` |
-| 24 | `skills/hep-statistics/scripts/tail_extrapolation.py` | `extrapolate` | pending | `contracts/tool_contracts/tail_extrapolation.json` |
-| 25 | `skills/hep-statistics/scripts/efficiency.py` | `interval` | robust | `contracts/tool_contracts/efficiency.json` |
-| 26 | `skills/hep-statistics/scripts/result_artifact.py` | `write` | robust | `contracts/tool_contracts/result_artifact.json` |
 | `skills/hep-statistics/scripts/partial_pooling.py reml` | declared | partial-pooling-reml | `groups-min` (warn), `groups-independent` (warn), `tau-identified` (fail), `tau-boundary-kkt` (fail), `group-intervals-plugin` (route to bayes), `stage1-converged` (fail), `stage1-interior` (refuse), `stage1-gaussian` (warn) | none |
 | `skills/hep-statistics/scripts/partial_pooling.py bayes` | declared | partial-pooling-bayes | `chains-min` (reject), `draws-min` (reject), `rhat-max` (fail), `ess-bulk-min` (fail), `ess-tail-min` (fail), `quantile-mcse` (fail), `stage1-converged` (fail), `stage1-interior` (refuse), `stage1-gaussian` (warn) | none |
 | `skills/hep-statistics/scripts/unfolding_coverage_gate.py plan` | declared | unfolding-coverage-toy-count | `delta-default` (warn) | none |
@@ -599,6 +559,46 @@ table against it and against R4's list.
 | `skills/hep-statistics/scripts/syst_templates.py prune` | declared | nuisance-pruning | `interpolation-declared` (reject), `nuisance-bound-declared` (reject), `pruning-frozen-before-unblinding` (reject), `pruning-poi-change` (route), `expected-yield-positive` (fail), `fit-converged` (fail) | none |
 | `skills/hep-statistics/scripts/syst_templates.py decorrelate` | declared | era-decorrelation | `era-correlation-declared` (reject), `interpolation-declared` (reject), `nuisance-bound-declared` (reject), `scheme-sensitivity` (warn), `expected-yield-positive` (fail), `fit-converged` (fail) | none |
 | `skills/hep-statistics/scripts/syst_templates.py morph` | declared | template-morphing | `target-inside-range` (reject), `closure-point-available` (calibrate), `morphing-closure` (fail), `expected-yield-positive` (fail) | none |
+
+## Robust Step 0 default tools (hep-statistics T2)
+
+The 26 Step 0 default tools of the hep-statistics plan (R4, "### All"; amended 2026-12-10 by the user's decision: the
+efficiency default is `efficiency.py interval`, and `pcl_efficiency_ratio.py efficiency` stays experimental) are
+listed here with their contract operation and their property (§7.2), metamorphic (§7.3) and fault-injection (§7.4)
+tests. Part B §8 defines robust as tested-in-declared-environment plus those three kinds of test. For hep-statistics
+rows, tested-in-declared-environment needs the four-part test set (§7.1) and the applicability declaration and
+ledger (R6a-design §7). That grade is carried by the tool's Capabilities row above, and this table does not
+replace it. Status `robust` is given only to a tool whose Capabilities row is graded tested-in-declared-environment and names its contract, as confirmed by the T2 four-part audit (2026-12-10). There are 8 such tools: simcal `check` and `p4`, `closure`, `fc-interval`, `contour`, `diagnose`, `efficiency.py interval` and `result_artifact.py`. Status `pending` marks the other 18 tools, which are below robust whatever their property, metamorphic and fault-injection tests. For 17 of them, the audit found a four-part part missing or not asserted, or evidence only at too few toys or in slow-tier tests. Their Capabilities grades (mostly graded before R6) are not raised, and each is an open gate-3 item of the T2 record (audit table). The 18th, `modulation_series_fit.py c90-fit`, failed its preregistered closure study (Delta t bias -0.134 sigma against |bias| <= 0.1; VALIDATION HEPSTATS-T2). `tests/core/test_step0_robust.py` holds the registry of these tests and checks this
+table against it and against R4's list.
+
+| # | Entry | Operation | Status | Contract |
+|---|---|---|---|---|
+| 1 | `core/stats/poisson_diagnostics.py` | `cls-limit` | robust | `contracts/tool_contracts/poisson_diagnostics.json` |
+| 2 | `core/stats/poisson_diagnostics.py` | `fc-interval` | robust | `contracts/tool_contracts/poisson_diagnostics.json` |
+| 3 | `core/stats/likelihood_limits.py` | `profile-cls` | pending | `contracts/tool_contracts/likelihood_limits.json` |
+| 4 | `core/stats/likelihood_limits.py` | `shape-limit` | pending | `contracts/tool_contracts/likelihood_limits.json` |
+| 5 | `core/stats/likelihood_limits.py` | `contour` | robust | `contracts/tool_contracts/likelihood_limits.json` |
+| 6 | `skills/hep-statistics/scripts/covariance_fit.py` | `fit` | pending | `contracts/tool_contracts/covariance_fit.json` |
+| 7 | `skills/hep-statistics/scripts/pdf_reweighting.py` | `reweight` | robust | `contracts/tool_contracts/pdf_reweighting.json` |
+| 8 | `skills/hep-statistics/scripts/modulation_series_fit.py` | `c90-fit` | pending | `contracts/tool_contracts/modulation_series_fit.json` |
+| 9 | `core/stats/statistical_toys.py` | `ratio-cov` | robust | `contracts/tool_contracts/statistical_toys.json` |
+| 10 | `skills/hep-statistics/scripts/bayes_diagnostics.py` | `diagnose` | robust | `contracts/tool_contracts/bayes_diagnostics.json` |
+| 11 | `skills/hep-statistics/scripts/simcal_chain.py` | `check` | robust | `contracts/tool_contracts/simcal_chain.json` |
+| 12 | `skills/hep-statistics/scripts/simcal_chain.py` | `p4` | robust | `contracts/tool_contracts/simcal_chain.json` |
+| 13 | `core/stats/likelihood_limits.py` | `profile-significance` | pending | `contracts/tool_contracts/likelihood_limits.json` |
+| 14 | `core/stats/likelihood_limits.py` | `shape-significance` | pending | `contracts/tool_contracts/likelihood_limits.json` |
+| 15 | `skills/hep-statistics/scripts/li_ma_significance.py` | `significance` | pending | `contracts/tool_contracts/li_ma_significance.json` |
+| 16 | `skills/hep-statistics/scripts/look_elsewhere.py` | `brute` | pending | `contracts/tool_contracts/look_elsewhere.json` |
+| 17 | `skills/hep-statistics/scripts/look_elsewhere.py` | `gross-vitells` | pending | `contracts/tool_contracts/look_elsewhere.json` |
+| 18 | `skills/hep-statistics/scripts/sensitivity_and_gof.py` | `gof` | pending | `contracts/tool_contracts/sensitivity_and_gof.json` |
+| 19 | `skills/hep-statistics/scripts/split_consistency.py` | `gaussian` | pending | `contracts/tool_contracts/split_consistency.json` |
+| 20 | `skills/hep-statistics/scripts/combine_measurements.py` | `combine` | robust | `contracts/tool_contracts/combine_measurements.json` |
+| 21 | `core/stats/statistical_toys.py` | `unfold-scan` | robust | `contracts/tool_contracts/statistical_toys.json` |
+| 22 | `core/stats/unfolding_diagnostics.py` | `closure` | robust | `contracts/tool_contracts/unfolding_diagnostics.json` |
+| 23 | `skills/hep-statistics/scripts/project_uncertainty.py` | `projection` | robust | `contracts/tool_contracts/project_uncertainty.json` |
+| 24 | `skills/hep-statistics/scripts/tail_extrapolation.py` | `extrapolate` | pending | `contracts/tool_contracts/tail_extrapolation.json` |
+| 25 | `skills/hep-statistics/scripts/efficiency.py` | `interval` | robust | `contracts/tool_contracts/efficiency.json` |
+| 26 | `skills/hep-statistics/scripts/result_artifact.py` | `write` | robust | `contracts/tool_contracts/result_artifact.json` |
 
 MOD-1 also adds `bb-lite-mc-statistics` (warn; 10 equivalent MC events, `[Proposal]`) to `likelihood_limits.py` `shape-limit`, `contour` and `shape-significance`; their rows above list the conditions before MOD-1. The spec's correctness condition asks those bins to `route` to full Barlow-Beeston or the effective likelihood; MOD-1 only warns (recorded deviation, the user's decision pending), so that condition is not claimed by any grade here; `multibin-limit`, which also takes `mc_stat`, gets no condition.
 

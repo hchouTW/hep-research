@@ -57,8 +57,4 @@ CASES = [
     Case("r10b-adjacent-cut-swap", "adjacent-cut-swap", adjacent_cut_swap),
 ]
 
-PENDING = [
-    Pending("adjacent-cut-swap", "SEL-2 / SEL-3 (statistical part)",
-            "independent cuts swap their conditional efficiencies within statistical errors: needs the cutflow "
-            "efficiencies and their covariance (SEL-2) or N-1 factorization (SEL-3)"),
-]
+PENDING = []
