@@ -244,10 +244,30 @@ at both endpoints are reported and decide `fit-converged`):
   -bias-coverage2-28 withdrawn; `abcd_bias_coverage3.prereg.json` at code c970a3e94 with the same design (the v2 script
   unchanged, L/Q family and pulls), new seed stream 202653201 (rescanned on all 59 branches; MOD-1's 202654001 now on
   a branch, disjoint).
+- **Review r3 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-7-r3/review-r3.md`): ACCEPT, no B findings**; prereg v3
+  passes every check. Per the orchestrator, no code change now (the prereg pins c970a3e94); these items go into the
+  step-10 docs commit after the study:
+  - C1: the 13-point grid post-check (15 points with the two margins) is a heuristic: it detects a missed minimum only
+    where the profile lies below it at one of those points; narrow dips between points or a basin beyond the margins
+    are not seen (adversarial probe). State this in the command reference.
+  - C2: the routed two-sideband interval with a large folded relative width R is wide and asymmetric (r2's case: R about
+    2.5, [-45.7, 3.7] against a linear half-width of about 10); conservative and approximate at large R. Document it in
+    backgrounds.md and the command reference; a refusal above a stated R (for example 0.5 [Proposal]) is for a later
+    package.
+  - C3: the fit verdict at the reported points can depend on the warm start left by the grid scan (2 of 576 ABCD inputs
+    newly failed, 3 newly ok; values bit-identical, never a wrong ok; outside every study configuration). Record and
+    document; a later package may refit from the estimate's stored nuisances and keep the best converged fit.
+  - N1: `sideband-extrapolation` also warns with `--shape flat`, where no excess is folded (check c_l c_r only with
+    `--shape linear`; later code package). N2: in sideband mode the `control-counts` message names a null
+    `stat_interval_exact` and the linear sigma_stat (reword in a later package). N3: current test count 58 in the two
+    MOD-7 modules (`test_data_driven_background` and `_study`); the `[Proposal]` list adds `control-counts` 10. N4:
+    the prereg v3 `fit` field (copied from v2) does not mention the r2 grid post-check (the `script_note` and `timing`
+    fields and the code do); note it when the study is reported. N5: the seed scan covered study files only;
+    202650999 also appears in the T2-F1 tests, no study base, no effect on 202653201.
 - Study prereg committed at 3f4d314a9 (code 01486eed2): `studies/MOD-7/abcd_bias_coverage.prereg.json`; seed
   disjointness scanned on all 58 branches just before the commit (none in 202653xxx).
-- `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, independence-test-power 1.25, efficiency-separation
-  0.1 (all overridable contract thresholds); study tau_approx 0.1.
+- `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, control-counts 10, independence-test-power 1.25,
+  efficiency-separation 0.1 (all overridable contract thresholds); study tau_approx 0.1.
 - Merge notes: README count line (sixty-four), `core-stats-commands.md` Contents number 37, capability-map
   fits-and-limits items (MOD-2 and MOD-3 also append there), capability-matrix rows, `applicability_table.json`
   (regenerate after merging siblings), CHANGELOG, LATER_CONTRACTS and MISSING_FILE_ARGS lines may meet sibling edits.
