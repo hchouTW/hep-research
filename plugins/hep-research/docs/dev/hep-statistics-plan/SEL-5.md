@@ -3,7 +3,7 @@
 - Spec: Part B §6.6 SEL-5 (`cutflow_stats.py variation`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2, UNC-2
   (merged); coordination hep-measurement (`systematics.md`)
 - Branch / FORK: hepstats/sel-5 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
-- Status: review r3 fixes done (head 0d9f31a19); WAITING_JOBS (see Batch runs)
+- Status: step 10 (review r4 ACCEPT; study pass; full checks compared); WAITING_JOBS for the step-10 campaigns
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -n -i 'barlow\|subset test\|sigma_sub\|cut variation'` (minus
@@ -148,7 +148,20 @@ Study code path (must not change after 1b6e98a0f): `variation_set_from_document`
   `sys.path.insert` of the plugin root or a script folder, no literal dynamic import; traced in `excl_dyn_trace.txt`;
   the three hep-statistics script-folder users, test_eft_scan, test_periodicity_scan, test_sweighted_fit, import no
   changed module).
-- Full checks: pending (campaigns).
+- Full checks (step 7), FORK aa2455991 against HEAD 0d9f31a19:
+  - Static: the same outcome for all 32 checks.
+  - Privacy: the same single failure at both.
+  - Units: 834 modules, 833 with the same outcome. The one difference is the new `test_cutflow_variation`: import
+    error at FORK, 34 OK at HEAD.
+  - Not OK at both, with the same failing test: test_python_api, test_check_packaging_size (README size drift, 70.5
+    against 70.6 MB), test_run_all_checks (modules without a timing, 101 against 102: the new module), test_published_sets
+    and event-display test_page (no tests ran).
+  - Comparison file `$HUB/.hepstats/SEL-5/units-compare.json`.
+  - Scans: NUL-free, no font error, no timeout. The only "truncation" flag is event-display test_page, which prints no
+    unittest summary at both commits.
+  - Nodes: hpa-wn14 and hpa-wn15 only, neither drained since 2026-12-12T00:00. The pilots' 2-h windows closed with no
+    drain. The fulls' window closes 13:24:52Z (last chunk end 11:24:52Z): to be rechecked before final.
+- Study verdict pass (see Batch runs; VALIDATION HEPSTATS-SEL5-CUT-VARIATIONS).
 
 ## Independent review
 - r1 (orchestrator step 8, `$HUB/.hepstats/tmp/review-SEL-5-r1/review-r1.md`): ACCEPT-CONDITIONAL, no B findings.
@@ -309,6 +322,10 @@ Collected 2026-12-12 ~10:40Z (all 7 approved requests ran; every chunk COMPLETED
   - Resources from the pilots: 1 CPU, 2000 MB (pilot peak 219 MB), 01:00:00 (pilot chunks 415 and 497 s against
     their estimates; largest estimated chunk 1525 s). Throttle 12; max 67 core-hours each.
   - The plain block-5 requests -33 and -35 are superseded.
+
+Units fulls collected 2026-12-12 12:15Z: units-fork-34 (33 chunks on hpa-wn14, 828 OK, 6 not OK) and units-head4-36
+(11 chunks on hpa-wn14, 22 on hpa-wn15; 829 OK, 5 not OK); both merges complete, 33 of 33 chunks, no retries, no
+timeouts. Campaigns closed by block 7.
 
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement

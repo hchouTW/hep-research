@@ -3745,3 +3745,44 @@ timeouts and truncation.
 - Static check (`run_all_checks --part static`): 32 checks with the same outcome at both commits. 30 pass; 2 skip
   at both.
 - `test_batch_privacy`: 1 OK at both commits.
+
+## HEPSTATS-SEL5-CUT-VARIATIONS (2026-12-12, login node and Slurm, E6): systematic uncertainties from cut variations, cutflow_stats.py variation (task hep-statistics SEL-5)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (`env.lock`).
+- `tests.skills.hep_statistics.test_cutflow_variation`: 34 tests, about 3 s test time (login node, lrun). It covers:
+  - oracles: the subset formula against the exact variance of a Gaussian mean, disjoint and overlap forms, the
+    simulation part, the trend against a direct generalized-least-squares computation, efficiency-corrected yields
+    and the multinomial efficiency variance from a cutflow, the cutflow bootstrap within 12% of the subset formula;
+  - each precondition routing to `variation-bootstrap` (sigma_sub < sigma_full: `action: method-switched`, the
+    third acceptance clause), rejected inputs, replica checks, the review r1 to r3 regression classes;
+  - metamorphic tests (scale, translation, reordering, swapping nominal and variation) and the ledger reaching
+    `result_artifact.build`, `validate_artifact` and `publication_gate`.
+- Pre-registered study `variation_null` (Part B 6.6 SEL-5 acceptance, first two clauses). Preregistration
+  `docs/dev/hep-statistics-plan/studies/SEL-5/variation_null.prereg.json` (development record; source repository
+  only), committed 1b6e98a0f before any run on its stream; run commit 1b6e98a0f (code path frozen at 9bfeabec4; its
+  AST closure is unchanged at every later commit). Campaign `variation-null`, request SEL-5-variation-null-14, config
+  hash 922a50825477, bundle e04b7be6c0aa; Slurm job 8365008_0, partition edr1-al9_short_serial, node hpa-wn14,
+  2026-12-12 09:22:20-09:25:57Z (3 min 37 s, 80 MB). 140000 toys in one chunk, seed 202655001; 0 failed, 0 routed,
+  0 undefined in every setting.
+  - Uniformity, R1 approximation rule (tau 0.10 relative, m = 12, z = 2.8653), fraction with p <= q at
+    q = 0.01, 0.05, 0.10, 0.50:
+    - U1, Barlow half-subset test (Gaussian means, plug-in errors): 0.010186, 0.049464, 0.099479, 0.500800.
+    - U2, trend test of a four-point nested scan: 0.010514, 0.051364, 0.101421, 0.502086.
+    - U3, efficiency-corrected counting with the simulation part: 0.010957, 0.050750, 0.100007, 0.499186.
+    - All 12 within their bands (0.00176, 0.00667, 0.01230, 0.05383); the largest uses 0.54 of its band (U3, q = 0.01).
+      The power condition holds at every quantile.
+  - Negative control (sqrt(sigma_1^2 + sigma_2^2) on the U1 samples): P(p <= 0.05) = 0.000757, rejected (band
+    0.00667); its error meets the R1 requirement.
+  - Injected cut-dependent biases (beta = 0.23): detection rate at level 0.05 P1 (trend) 0.97986, P2 (Barlow) 0.95264,
+    criterion >= 0.80 [Proposal].
+  - Verdict: pass.
+- FORK/HEAD campaigns (FORK aa2455991, HEAD 0d9f31a19, 8-node exclude list), every chunk COMPLETED, scans clean (no
+  NUL byte, no font error, no timeout):
+  - Static (`run_all_checks --part static`): 32 checks with the same outcome at both; 29 pass, 2 skip,
+    packaging_scan fails at both (README size drift, zip 70.5 MB at FORK, 70.6 MB at HEAD).
+  - `test_batch_privacy`: the same single failure at both (the same README drift).
+  - Targeted modules, 834 in 33 chunks (pilots 8365007_0 and 8365014_0, fulls units-fork-34 and units-head4-36;
+    hpa-wn14, hpa-wn15): 833 with the same outcome. The one difference is `test_cutflow_variation` (new: import error
+    at FORK, 34 OK at HEAD). Not OK at both, with the same failing test: `test_python_api`, `test_check_packaging_size`
+    (README drift), `test_run_all_checks` (modules without a timing, 101 against 102: the new module), the profile
+    test `test_published_sets` and the event-display `test_page` (no tests ran). All are outside SEL-5.
