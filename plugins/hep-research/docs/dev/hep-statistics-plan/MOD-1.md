@@ -202,7 +202,19 @@ As specified, narrowed in three recorded ways:
   (`(ROOT / 'skills').rglob('*.md')` reads the changed references) and
   `tests.skills.hep_measurement.test_coupled_backgrounds_m4` (`glob.glob(ROOT / "**" / "*.json", recursive=True)`
   reads skill_scripts.json and reference-inventory.json). Readers set after r4: `readers2.mods`, 147 modules, campaign
-  readers-final2 at the same commit 411e33b1c (readers-final-43 superseded). Readers set
+  readers-final2 at the same commit 411e33b1c (readers-final-43 superseded).
+  Approver rejection of readers-final2-45 (first rejection of that campaign, 2026-12-12): it missed
+  `tests.skills.hep_computing.test_extract_names`, whose `test_n16_reads_the_plugin_vocabulary` calls
+  `extract_n16(ROOT, ["."])`; `core/naming/extract.py` `walk()` / `TextIndex` reads every .md, .json and .py of the
+  plugin, changed files included. Exclusion scan extended to helper tree walks (`walk(`, `files_of(`,
+  `extract_n*(ROOT, ...)`, `copytree(ROOT ...)`, `os.walk(ROOT ...)`) and rerun over the 585 modules still left out
+  (`$HUB/.hepstats/MOD-1/helper_walk_scan.txt`): 30 hits. 25 are `ast.walk` over a parsed source, recursive walks over
+  in-memory JSON or geometry, or local functions named walk (no file reads); `tests.contracts.test_geant4_a1` copies an
+  examples folder and `tests.tools.test_outputs_keep_their_version` copies `.claude-plugin`, `contracts`, `core` and a
+  theory profile, none holding a file changed since 503ba9397; `tests.adapters.test_batch_privacy` (copytree(ROOT))
+  runs in batch-privacy-final; `tests.skills.hep_computing.test_extract_names` is added. Readers set after the
+  rejection: `readers3.mods`, 148 modules, campaign readers-final3 at 411e33b1c (readers-final2-45 rejected and closed
+  by the orchestrator). Readers set
   (`readers.mods`, 145): the other list entries (class1 name readers of VALIDATION, CHANGELOG, capability-matrix,
   core-stats-commands, nuisance-modeling, reference-inventory, skill_scripts; class3 whole-tree scanners and help
   runners; the tool-reader closures of check_instruction_text, reference_inventory, extract_names), UNC-4's
@@ -316,7 +328,9 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-static-final-39 | full | 411e33b1c | static-final (step 10; check, static layout; config 11353f6242ed, bundle de37cce1944d; 8-node exclusion) | requested | | | | | |
 | MOD-1-batch-privacy-final-41 | pilot (single chunk, own pilot) | 411e33b1c | batch-privacy-final (config 612b4bcf177d, bundle bfcfc4f9675e) | requested | | | | | |
-| MOD-1-readers-final2-45 | pilot (c0000 of 6) | 411e33b1c | readers-final2: the 145 readers plus test_cosmic_ray_flux and test_coupled_backgrounds_m4 (review r4 C1; 147 modules, `$HUB/.hepstats/MOD-1/readers2.mods`, 6 chunks of 25 (last 22), estimated 1506-1537 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json`; throttle 6, 8-node exclusion; config fc44f98cf7e3, bundle 694ff7318273; argparse proof: token equals readers2.list, set equals readers2.mods) | requested | | | | | |
+| MOD-1-readers-final3-47 | pilot (c0000 of 6) | 411e33b1c | readers-final3: readers-final2's 147 plus test_extract_names (148 modules, `$HUB/.hepstats/MOD-1/readers3.mods`, 6 chunks of 25 (last 23), estimated 1536-1562 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json` (test_extract_names 155 s); throttle 6, 8-node exclusion; config 38c5b179b30c, bundle b9db3531f8e9; argparse proof: token equals readers3.list, set equals readers3.mods) | requested | | | | | |
+| MOD-1-readers-final3-46 | | | (plain block-5 request) | superseded by the 8-node exclusion request -47 | | | | | |
+| MOD-1-readers-final2-45 (REJECTED by the approver, closed) | pilot (c0000 of 6) | 411e33b1c | readers-final2: the 145 readers plus test_cosmic_ray_flux and test_coupled_backgrounds_m4 (review r4 C1; 147 modules, `$HUB/.hepstats/MOD-1/readers2.mods`, 6 chunks of 25 (last 22), estimated 1506-1537 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json`; throttle 6, 8-node exclusion; config fc44f98cf7e3, bundle 694ff7318273; argparse proof: token equals readers2.list, set equals readers2.mods) | requested | | | | | |
 | MOD-1-readers-final-43 | | 411e33b1c | | superseded by readers-final2 (review r4 C1); never submitted | | | | | |
 | MOD-1-readers-final2-44 | | | (plain block-5 request) | superseded by the 8-node exclusion request -45 | | | | | |
 | MOD-1-readers-final-43 | pilot (c0000 of 6) | 411e33b1c | readers-final: readers of 503ba9397..411e33b1c (145 modules, `$HUB/.hepstats/MOD-1/readers.mods`, 6 chunks of 25, throttle 6; config 1f424cf51805, bundle 4beeafaab20d; max 13 core-hours) | requested | | | | | |
