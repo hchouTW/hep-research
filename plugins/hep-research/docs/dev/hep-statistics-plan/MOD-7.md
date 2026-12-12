@@ -4,9 +4,8 @@
   (applicability, ledger, guards, vocabularies), §4 R2 (R1 approximation rule), §7.1-§7.3
 - Branch / FORK: hepstats/mod-7 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration; the branch was
   created at 4fb4f67f7 and fast-forwarded to aa2455991 before any commit, FORK file updated)
-- Status: in progress (step 7 after review r2: WAITING_JOBS, requests MOD-7-static-fork-2, -batch-privacy-fork-6,
-  -units-fork-10 (FORK, unchanged), -static-head4-30, -batch-privacy-head4-32, -units-head4-34 and the study pilot
-  -bias-coverage3-36 (HEAD ca8c0b57f))
+- Status: in progress (step 7: the seven approved requests ran 2026-12-12 05:22-05:56Z, pilots valid; WAITING_APPROVAL
+  of the full requests MOD-7-units-fork-38, -units-head4-40 and -bias-coverage3-42)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -n -i -l 'abcd|fake.factor|matrix.method|sideband.subtract|transfer.factor|non-?closure|kappa'`
@@ -137,6 +136,28 @@ at both endpoints are reported and decide `fit-converged`):
   modules absent from it estimated at 30 s (the four poisson_bootstrap/cutflow_compare modules and the new ones,
   measured 2 s); `order_max.py` (MOD-2): 23 modules per chunk, at most one module over 300 s per chunk (31 such
   modules), worst chunk 1431 s (head) / 1437 s (fork), 1 CPU, 2000 MB, 1 h, throttle 12.
+- Collection 2026-12-12 08:30Z (A9.6, suspect-chunk rule): all seven chunks COMPLETED, exit 0 (sacct): static-fork
+  8362568_0 (hpa-wn05, 05:31:52-05:39:43, 471 s, 2591 MB), static-head4 8363253_0 (hpa-wn15, -05:55:32, 445 s),
+  batch-privacy-fork 8362563_0 and -head4 8362561_0 (hpa-wn15, 183 s and 164 s), units-fork c0000 8363252_0 (hpa-wn15,
+  360 s, 130 MB), units-head4 c0000 8362564_0 (hpa-wn15, 417 s, 268 MB), bias-coverage3 c0000 8363250_0 (hpa-wn05,
+  166 s, 45 MB). Scan (`scan_campaign.py` plus a grep for timeouts): no NUL byte, no truncated log, no timeout, no
+  font error. `sacctmgr show event` for hpa-wn05 and hpa-wn15 since 2026-12-12 00:00Z: none; `sinfo -R` lists only the
+  earlier drains (wn01, 12, 13, 16, 17, 21, 22, 24, 30, 32); every 2-h window closed by 07:55:32Z; none overlaps 12-11
+  07:20-07:50Z. No chunk is suspect.
+  - static-head4 equals static-fork check by check (29 pass, 2 skip, 1 fail): the fail is `packaging_scan`,
+    size-statement-drift of the plugin README (62.3 MB stated, 70.5 MB at FORK, 70.6 MB at HEAD), the known
+    integration-wide condition (the orchestrator updates that line).
+  - batch-privacy fork and head fail identically: `test_planted_account_fails_the_packaging_check` asserts a clean
+    packaging check first and meets the same README drift (6145 vs 6155 files scanned); equal on both sides, closed.
+  - units pilots: 23 of 23 modules OK on each side.
+  - Study pilot (only run and failure counts and timing read): 500 runs per coverage test, 0 failed in every test,
+    bias tests 0 failed; 166 s for 500 items (0.33 CPU-s per item).
+- Full requests frozen as the latest request of each campaign, with the pilot's list, chunking, configuration and
+  bundle (configuration hash equal to the pilot's: the plain block-5 requests -37, -39, -41 are superseded by the
+  8-node exclusion requests), resources 1 CPU, 2000 MB, 1 h kept (pilots 417 s and 268 MB at most for units, 166 s and
+  45 MB for the study; worst estimated units chunk 1437 s): units-fork-38 (c0001-c0031, throttle 12, config
+  ff0bc7ba2e7e, bundle e64d32d79834), units-head4-40 (c0001-c0032, throttle 12, config 4ee5fd1242a4, bundle
+  7e187da9a58e), bias-coverage3-42 (c0001-c0007, throttle 7, config f06bd18a0184, bundle 1c43496aca81).
 - Full checks: pending (campaigns below).
 
 ## Independent review
@@ -188,13 +209,17 @@ at both endpoints are reported and decide `fit-converged`):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-7-static-fork-2 | full | aa2455991 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle b1d9d9868ff1) | requested | | | | | |
-| MOD-7-batch-privacy-fork-6 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | requested | | | | | |
-| MOD-7-units-fork-10 | pilot (c0000 of 32) | aa2455991 | units-fork (735 modules, 32 chunks of 23, throttle 12; config ff0bc7ba2e7e, bundle e64d32d79834) | requested | | | | | |
-| MOD-7-static-head4-30 | full | ca8c0b57f | static-head4 (after review r2; config a68cc17f7fb5, bundle 30bf10665119) | requested | | | | | |
-| MOD-7-batch-privacy-head4-32 | pilot (single chunk, own pilot) | ca8c0b57f | batch-privacy-head4 (config 452a602eccfe, bundle 8fef0a9ec5c2) | requested | | | | | |
-| MOD-7-units-head4-34 | pilot (c0000 of 33) | ca8c0b57f | units-head4 (modlist2 rerun FORK..ca8c0b57f: the same 738 modules, 737 without test_batch_privacy; re-chunked with the rebuilt per-module MAX table `$HUB/.hepstats/MOD-7/tmax.r3.json` (868 modules, the six approver tables, every .summ outside tmp, module_timings.json): 23 per chunk, at most one module over 300 s, worst chunk 1431 s; config 4ee5fd1242a4, bundle 7e187da9a58e; throttle 12) | requested | | | | | |
-| MOD-7-bias-coverage3-36 | pilot (c0000 of 8) | ca8c0b57f | bias-coverage3 (study abcd_bias_coverage3 with the abcd_bias_coverage2 script, 4000 items, 8 chunks of 500 (about 5 min each), seed 202653201, S6 pilot resources 1 CPU, 2000 MB, 1 h, throttle 7, 8-node exclusion; config f06bd18a0184, bundle 1c43496aca81) | requested | | | | | |
+| MOD-7-static-fork-2 | full | aa2455991 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle b1d9d9868ff1) | submitted | 8362568 | COMPLETED (471 s, 2591 MB) | 1.05 (hpa-wn05) | complete (1/1) | 29 pass, 2 skip, 1 fail (packaging_scan README size drift, known) |
+| MOD-7-batch-privacy-fork-6 | pilot (single chunk, own pilot) | aa2455991 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | submitted | 8362563 | COMPLETED (183 s, 372 MB) | 0.05 (hpa-wn15) | complete (1/1) | 1 module failed: README size drift (known), equal to head; closed |
+| MOD-7-units-fork-10 | pilot (c0000 of 32) | aa2455991 | units-fork (735 modules, 32 chunks of 23, throttle 12; config ff0bc7ba2e7e, bundle e64d32d79834) | submitted (c0000) | 8363252 | COMPLETED (360 s, 130 MB) | 0.10 (hpa-wn15) | 1/32 | 23 modules ok |
+| MOD-7-static-head4-30 | full | ca8c0b57f | static-head4 (after review r2; config a68cc17f7fb5, bundle 30bf10665119) | submitted | 8363253 | COMPLETED (445 s, 2375 MB) | 0.99 (hpa-wn15) | complete (1/1) | equal to static-fork check by check |
+| MOD-7-batch-privacy-head4-32 | pilot (single chunk, own pilot) | ca8c0b57f | batch-privacy-head4 (config 452a602eccfe, bundle 8fef0a9ec5c2) | submitted | 8362561 | COMPLETED (164 s, 366 MB) | 0.05 (hpa-wn15) | complete (1/1) | same failure as fork (README drift); closed |
+| MOD-7-units-head4-34 | pilot (c0000 of 33) | ca8c0b57f | units-head4 (modlist2 rerun FORK..ca8c0b57f: the same 738 modules, 737 without test_batch_privacy; re-chunked with the rebuilt per-module MAX table `$HUB/.hepstats/MOD-7/tmax.r3.json` (868 modules, the six approver tables, every .summ outside tmp, module_timings.json): 23 per chunk, at most one module over 300 s, worst chunk 1431 s; config 4ee5fd1242a4, bundle 7e187da9a58e; throttle 12) | submitted (c0000) | 8362564 | COMPLETED (417 s, 268 MB) | 0.12 (hpa-wn15) | 1/33 | 23 modules ok |
+| MOD-7-bias-coverage3-36 | pilot (c0000 of 8) | ca8c0b57f | bias-coverage3 (study abcd_bias_coverage3 with the abcd_bias_coverage2 script, 4000 items, 8 chunks of 500 (about 5 min each), seed 202653201, S6 pilot resources 1 CPU, 2000 MB, 1 h, throttle 7, 8-node exclusion; config f06bd18a0184, bundle 1c43496aca81) | submitted (c0000) | 8363250 | COMPLETED (166 s, 45 MB) | 0.05 (hpa-wn05) | 1/8 | 500 runs per test, 0 failed (outcome counts not read) |
+| MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | requested | | | | | |
+| MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | requested | | | | | |
+| MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | requested | | | | | |
+| MOD-7-units-fork-37, -units-head4-39, -bias-coverage3-41 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-head3-22, -batch-privacy-head3-24, -units-head3-26 | | aa6800df5 | | superseded after review r2 (code fixed in c970a3e94); never submitted | | | | | |
 | MOD-7-bias-coverage2-28 | | aa6800df5 | | withdrawn: abcd_bias_coverage2 superseded unrun after review r2; never submitted | | | | | |
 | MOD-7-bias-coverage-14 | | 3f4d314a9 | | withdrawn: abcd_bias_coverage superseded unrun after review r1; never submitted | | | | | |
