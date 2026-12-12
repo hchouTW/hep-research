@@ -211,6 +211,13 @@ at both endpoints are reported and decide `fit-converged`):
   recommended by r1 with a low-count configuration added (ABCD at b_A about 5-10, ON/OFF with n_on about 3) and pull
   widths (N6); (b) the same design only; (c) run the old prereg (not recommended: it would test unfixed code).
   Recommendation: (a). No new prereg is written until the user answers.
+  - **User decision 2026-12-12 (relayed by the orchestrator): option (a)**, a new preregistration at the fixed code
+    with the same design plus a low-count configuration. Carried out: `studies/MOD-7/abcd_bias_coverage2.py` (code
+    commit 47ac1b0e5; the tool is unchanged since dcd562867) and `abcd_bias_coverage2.prereg.json` (committed after
+    it): the same rules, families, m, toy count (4000, 8 chunks of 500) and negative control; a separate low-count
+    coverage family (L: ABCD b_A = 8 from 20, 20, 50, s_A = 6; Q: ON/OFF s = 2, b = 10, alpha = 0.1, E[n_on] = 3; m 2,
+    N_min 925); descriptive half-width pulls for every coverage test (N6); a new seed stream 202653101 (rescanned on
+    all 59 branches). The superseded file and its request MOD-7-bias-coverage-14 are recorded as unrun.
 - Study prereg committed at 3f4d314a9 (code 01486eed2): `studies/MOD-7/abcd_bias_coverage.prereg.json`; seed
   disjointness scanned on all 58 branches just before the commit (none in 202653xxx).
 - `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, independence-test-power 1.25, efficiency-separation
