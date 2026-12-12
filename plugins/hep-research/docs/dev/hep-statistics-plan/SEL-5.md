@@ -3,7 +3,7 @@
 - Spec: Part B §6.6 SEL-5 (`cutflow_stats.py variation`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2, UNC-2
   (merged); coordination hep-measurement (`systematics.md`)
 - Branch / FORK: hepstats/sel-5 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
-- Status: in progress, WAITING_JOBS (campaigns frozen at code head 1b6e98a0f; see Batch runs)
+- Status: review r1 fixes done (head a2256a77d); WAITING_JOBS (see Batch runs)
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -n -i 'barlow\|subset test\|sigma_sub\|cut variation'` (minus
@@ -207,6 +207,22 @@ its chunk is expected).
 | SEL-5-variation-null-14 | pilot (single chunk, own pilot) | 1b6e98a0f | variation-null (study, 140000 toys in one chunk, seed 202655001; 1 CPU, 2000 MB, 1 h; config 922a50825477, bundle e04b7be6c0aa) | requested | | | max 3 | | |
 
 The full requests for units c0001-c0032 (FORK and HEAD) follow the pilots, with their own approval.
+
+After review r1 (fix head a2256a77d): the FORK side (static-fork-2, privacy-fork-6, units-fork-10) and the study
+(variation-null-14, frozen at 1b6e98a0f; study path AST identity, `$HUB/.hepstats/SEL-5/study_closure_diff.txt`)
+are kept. The HEAD side is withdrawn (SEL-5-static-head-4, -privacy-head-8, -units-head-12, never submitted as
+far as this package knows) and re-frozen at a2256a77d. Module list recomputed FORK..a2256a77d (modlist2 with the
+old list, all-edge closure; readers of systematics.md and the other changed files included): identical, 834
+modules, the same list token as units-fork (`$HUB/.hepstats/SEL-5/r2/`). Timing table rebuilt
+(`r2/tmax.json`, same sources, killed:600 placeholders dropped): 33 chunks of 26, at most one module over 300 s per
+chunk, largest chunk 1525 s, 3015 s if its slow module ran to the 1800 s timeout. Argparse proof
+`units-head2.argproof.json`: exact cover, timeout 1800 s. Plain block-5 requests -15, -17, -19 superseded.
+
+| Request | Kind | Commit | Campaign | Submission | Slurm job ids | States | Core-hours | Merged | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| SEL-5-static-head2-16 | full (check) | a2256a77d | static-head2 (config afb8b298f469, bundle 738ca836e2fc) | requested | | | max 48 | | |
+| SEL-5-privacy-head2-18 | pilot (single chunk, own pilot) | a2256a77d | privacy-head2 (config a3021d05082b, bundle 134911c1f6c1) | requested | | | max 3 | | |
+| SEL-5-units-head2-20 | pilot (c0000 of 33) | a2256a77d | units-head2 (834 modules, throttle 12; config bd729da55678, bundle 269995ebfe75) | requested | | | max 67 | | |
 
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
