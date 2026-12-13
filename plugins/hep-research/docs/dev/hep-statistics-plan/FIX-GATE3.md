@@ -70,8 +70,27 @@ present, any frozen Step 0 tool, VALIDATION.md (no new evidence beyond this reco
     `insert_interpreter_guard.py --check`, `check_wiring.py --since ef83c055a`: exit 0.
   - `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"`: status pass, exit 0; `check_instruction_text.py`,
     `check_layering.py`: exit 0; append-only check: CHANGELOG 5 added, 0 deleted, VALIDATION unchanged.
-- Step-7/10 Slurm campaigns (units FORK and HEAD over the readers of the touched files, static, batch-privacy) follow
-  after the step-8 review (orchestrator instruction).
+- Step-7/10 Slurm campaigns, prepared after review r1 and its C1 fix (orchestrator instruction): see Batch runs.
+- Reader list (brief-common "Module lists"; `$HUB/.hepstats/FIX-GATE3/step10/`): `modlist2.py` (INF-3's v2 rule:
+  class 1 names a changed file, class 2 import or string-literal closure reaches a changed .py or a reader .py,
+  class 3 whole-tree globs, tree walks, loaders and `--help` runners) over `git diff --name-only ef83c055a HEAD`,
+  plus a fixed list (`fixed.txt`): the brief's whole-tree scanners, the step-10 VALIDATION-path readers, the
+  capability-matrix readers, and the review r1 item-5 readers (test_extract_names of hep_statistics and
+  hep_computing, test_skill_scripts, test_theory_routing, test_cosmic_ray_flux, test_coupled_backgrounds_m4,
+  test_reconstruction_reader, test_four_part_t2f1_toys, test_step0_robust, test_stats_benchmarks, test_ci_plan,
+  test_python_compat and the rest). 349 modules: 23 class 1, 85 class 2, 215 class 3 (glob), 21 `--help` runners,
+  5 fixed-only. test_batch_privacy leaves the units list for its own single-chunk campaigns: 348 in the units list.
+- Excluded (`modlist2.excluded.tsv`): 510 "no edge"; 66 test modules of registered profiles (covered by the static
+  campaign's profile-tests checks, ruling 2026-12-07). Each excluded module was grepped for `import_module(`, the
+  hep_statistics package, test_four_part_t2f1, python-api, capability-matrix, CHANGELOG and reference-inventory. Hits:
+  importlib loads of unchanged study and asset modules (test_intervals_studies, test_calo_scenarios,
+  test_toy_ensemble_model `run` of coverage-grid, test_pyroot_floor, test_communication, test_simcal_compat), and a
+  CHANGELOG mention in a comment of test_modulation_series_fit_t2. None reaches a changed file.
+- Chunking (`tmax.py`, `order.py`): the per-module MAX over the 52 approver `tmax*.json` under `.hepstats/tmp` and
+  the 25 `.summ` files outside tmp, 866 modules. The three killed:600 placeholders (test_acts_track_outputs,
+  test_simcal_phase5_gates, test_calibration_solver) are dropped, leaving 235, 25 and 87 s. The 13 modules without
+  a MAX fall back to `tools/module_timings.json`. Result: 29 chunks of 12, each with at most one module over 300 s
+  (24 such modules); largest chunk 964 s; 26,232 s in all per side. 1 CPU, 2 GB, 1 h, throttle 12.
 
 ## Independent review
 
@@ -99,6 +118,14 @@ No new test modules. test_four_part_t2f1 about 25 s, test_python_api about 100 s
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| (planned) static-head | full, check | HEAD | `--layout static --shards 1 --jobs 2` | requested | | | | | |
+| (planned) batch-privacy-fork | pilot (single chunk, own pilot) | ef83c055a | tests.adapters.test_batch_privacy | requested | | | | | |
+| (planned) batch-privacy-head | pilot (single chunk, own pilot) | HEAD | the same | requested | | | | | |
+| (planned) readers-fork | pilot (1 of 29 chunks) | ef83c055a | 348 reader modules, chunks of 12 | requested | | | | | |
+| (planned) readers-head | pilot (1 of 29 chunks) | HEAD | the same list and order | requested | | | | | |
+
+The FORK static baseline is the login-node run under Verification (30 pass, 2 skip). HEAD is the commit that holds
+this table. Request ids are in `$HUB/.hepstats/jobs/FIX-GATE3/requests.jsonl` and `resume.json`.
 
 ## Open issues
 
