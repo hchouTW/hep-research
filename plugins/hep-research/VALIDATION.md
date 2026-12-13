@@ -4153,7 +4153,9 @@ Passing checks show software consistency, not physical validity.
 - Rules: size, P(p <= alpha | H0) <= alpha + delta, delta = min(0.03, 0.3 alpha) (alpha 0.05 and 0.00135, the 3 sigma
   level); gof, the TST-1 rule one-sided (alpha + z_(1-0.05/9) sqrt(alpha (1 - alpha) / N)); split_consistency, the
   TST-1 rule two-sided. Every run that is not ok, gives no p-value or crashes counts as a rejection.
-- Default tier (thresholds and seeds in the module docstrings, committed in 0f49e435d before the first run):
+- Default tier (thresholds, configurations and seeds in the module docstrings, committed in 0f49e435d before the first
+  run; the module changed later only in test code: 104361bbd, an oracle call from 10 to 100 toys, and d392976cc, the
+  smoke runs to 100 toys and the crash-path test; no threshold, configuration or seed changed):
   - li_ma, exact double Poisson sums: asymptotic size at (alpha_onoff, mu_off) (1, 10) 0.05138 / 0.0015327, (1, 100)
     0.05016 / 0.0013523, (0.2, 100) 0.04799 / 0.0012612 (alpha 0.05 / 0.00135; bounds 0.065 / 0.001755), pass;
     (0.2, 10), mean ON count 2, recorded: 0.04417 / 0.0013907. --exact-conditional: every conditional size <= alpha,
@@ -4187,10 +4189,14 @@ Passing checks show software consistency, not physical validity.
 - Defect found, not fixed: `shape-significance --toys` with a log-normal normalization can raise an uncaught
   OverflowError in `_ShapeModel._factor` (`math.exp(sigma * t)`) when a Newton step of an inner-toy fit proposes a very
   large nuisance value; the fitter catches exceptions only around its step solve, and the command line ends with a
-  traceback and exit 1 (no JSON). Seen in 3 of 1210 runs on card F (5 bins, 4 nuisances, 1000 toys) and in
+  traceback and exit 1 (no JSON), which contradicts the contract's declared failure state (exit 3 `incomplete` with
+  bounded toy quantities when toy fits fail). Seen in 3 of 1210 runs on card F (5 bins, 4 nuisances, 1000 toys) and in
   none on card S (no log-normal factor). The first campaign of that study (job 8374406) lost 3 chunks to it because
   the study harness did not catch tool exceptions; the harness was fixed to count every crash as a rejection, the
-  whole study rerun at the same seeds, and the 21 chunks the first campaign completed reproduced exactly on every
-  common count. A tool fix, a sci-fix entry and a new preregistration are an open follow-up.
+  whole study rerun at the same seeds, and the 22 chunk records of the first campaign (pilot c0000 and 21 full
+  chunks) reproduced exactly on every common count. The same `_ShapeModel._factor` path is on the fit path of
+  `shape-limit`, `shape-gof` and `contour` (not observed there); a tool fix covering all of them, a sci-fix entry and
+  a new preregistration are an open follow-up. The robust grade of `shape-significance` stands under the
+  orchestrator's ruling (b) of 2026-12-13 and is reviewed again when the fix lands.
 
 Passing checks show software consistency, not physical validity.
