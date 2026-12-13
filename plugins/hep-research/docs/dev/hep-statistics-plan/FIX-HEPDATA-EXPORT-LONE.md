@@ -131,6 +131,8 @@ not. Today both of its sides are dropped.
   - test_scifix_ledger, test_scifix_advisories and test_scifix_schemas: 58 OK. `scifix_advisories.py check`
     exit 0. test_run_required_backends, test_hepdata_export, test_shipped_links and test_doc_consistency: 51 OK,
     2 skipped.
+- At HEAD 1bab4aba5: the signed-off sci-fix check prints none (exit 0); the path-join check finds no lines (exit 0);
+  `check_naming.py --base "$(cat $HUB/BASE_COMMIT)"` (`after/naming.txt`) gives status pass and new_findings [].
 - Full checks: the step-7/10 Slurm campaigns (static, units at FORK and HEAD for the readers, batch-privacy) are
   prepared after review, as the orchestrator instructed.
 
