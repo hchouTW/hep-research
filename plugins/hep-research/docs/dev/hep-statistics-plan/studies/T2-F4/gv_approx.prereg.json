@@ -1,0 +1,76 @@
+{
+ "package": "T2-F4",
+ "date": "2026-12-13",
+ "study": "T2-F4 gv_approx",
+ "plan_t2_f4_verbatim": "Look-elsewhere calibration (Slurm studies)\nTools (2):\n- `look_elsewhere.py brute`: size and calibration missing.\n  - Global p non-rejection >= 1 - alpha - delta at alpha 0.05 and 0.01.\n  - 1D scans: narrow signal, wide signal, and low-count background (brute stays valid there). m = 6, so N = 6305\n    outer per configuration.\n  - Inner tool toys >= 2000.\n- `look_elsewhere.py gross-vitells`: slow-tier only (20000 brute toys; tolerance max(3 se, 0.2 p); no negative\n  control).\n  - R1 approximation rule against brute global p at p = 0.1, 1e-2 and 1e-3, with tau 0.15 / 0.20 / 0.20 (the TST-5\n    values, 1D).\n  - Negative control: the local p without the trials factor, at a threshold with TF >= 3 (error 1/TF - 1).\n  - m about 7: 2 configurations x 3 thresholds plus the control.\n  - Brute reference about 3.3e5 scans per configuration, set by p = 1e-3. The error of the GV coefficients is\n    included in sigma_comb.\n\nAlready planned elsewhere: partly. TST-5 (running; ec_2d and ec_2d2 preregs) runs the same rule and control design\nfor the 2D Euler-characteristic method. It does not cover 1D look_elsewhere.py. Reuse its prereg template.\n\nCost: about 10-20 core-hours with checks.\n\nDependency: start after TST-5 merges. It changes global_significance.py and the `trials_method` contract, so the 1D\nwording and contract stay consistent; there is no file conflict on look_elsewhere.py.",
+ "rule_verbatim_part_b_r2": "R1 approximation rule: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison; the toy count is chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx; every acceptance-test use is paired with a pre-registered negative control whose error satisfies |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb, run at the same τ_approx and toy count, which must be rejected; default control TST-5: the s = 1 Euler-characteristic form on an s = 2 field, in the setting given in TST-5. Relative tolerances are relative to the toy value.",
+ "criterion_part_b_6_3_tst5_1d_verbatim": "For 1D scans the expansion is P(χ²_s > u) + N₁u^{(s−1)/2}e^{−u/2} (Gross–Vitells 2010), and ½P(χ²₁ > u) + N₁e^{−u/2} for q₀; check which s the existing `look_elsewhere.py` supports.",
+ "davies_control_verbatim_part_b_r2": "Davies case with a two-sided local null, or the χ̄² / fixed-position mixture used as the control (the INF-4 Davies negative test; DOM-7 with free position: the fixed-position ½χ²₀ + ½χ²₁ used for the global p-value): error 1/TF − 1, so require an effective trials factor TF ≥ 3 at the compared threshold. [...] TF is p_global/p_local at the compared threshold u, with p_local computed from the reference's own correct local null [...] DOM-8 (bump-scan global p): the local p without the look-elsewhere correction, with TF ≥ 3 at the compared p.",
+ "tool": "skills/hep-statistics/scripts/look_elsewhere.py gross-vitells: p_gv(c) = min(1, Phi_bar(sqrt(c)) + <N(c0)> exp(-(c - c0)/2)), the q0 (s = 1, one-sided) form 1/2 P(chi2_1 > c) + N1 e^(-c/2) with N1 = <N(c0)> e^(c0/2); <N(c0)> = mean number of upcrossings of c0 by q0 along the scan (the tool's upcrossings()), c0 = 1 (the tool's default --ref-level). The study evaluates the tool's own q0_scan, upcrossings and formula with <N(c0)> from all study toys; the tool's own run uses --toys 1000 by default, whose extra coefficient error it reports as mean_upcrossings_mc_error (the study records the per-toy spread of nu, from which that error at 1000 toys follows)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 7,
+ "m_derivation": "2 configurations x 3 target p (0.1, 1e-2, 1e-3) + the negative control (plan: 'm about 7'); the control is evaluated with the same z",
+ "z": 2.690109527158866,
+ "z_derivation": "z_(1 - alpha/(2m)) = 2.6901 with alpha = 0.05, m = 7; z_(1 - beta) = 0.8416",
+ "configurations": [
+  {
+   "name": "narrow",
+   "width": 3.0,
+   "background": 50.0
+  },
+  {
+   "name": "wide",
+   "width": 8.0,
+   "background": 50.0
+  }
+ ],
+ "geometry": "50 bins of width 2 on [0, 100] (centers 1..99), flat known background per bin, Gaussian signal template of the given width (the tool's own, unit total over the bins) on the 46 grid points 5, 7, ..., 95 (the S05 geometry of tests/skills/hep_statistics/test_look_elsewhere.py)",
+ "reference_level_c0": 1.0,
+ "targets": [
+  {
+   "p": 0.1,
+   "tau_approx": 0.15
+  },
+  {
+   "p": 0.01,
+   "tau_approx": 0.2
+  },
+  {
+   "p": 0.001,
+   "tau_approx": 0.2
+  }
+ ],
+ "tau_basis": "plan: tau 0.15 / 0.20 / 0.20 at p = 0.1 / 1e-2 / 1e-3 (the TST-5 values, 1D); 0.15 at 0.1 allows the expansion's known overestimate near p = 0.1 (about +6% in a 1D chi2_1 check, Part B TST-5). The relative difference is p_gv / p_brute - 1 (relative to the toy value)",
+ "level_grid": {
+  "step": 0.01,
+  "count": 3001,
+  "note": "levels g_l = 0.01 l, l = 0..3000 (q0 from 0 to 30)"
+ },
+ "level_placement": "in the verdict, from the merged counts: for each configuration and target p the compared level is the smallest grid level g_l with p_gv(g_l) <= target, p_gv with <N(c0)> from all merged toys (the expansion's own level, as TST-5 placed its levels at the expansion's target p); p_gv and the brute p (toys with qmax >= g_l over all toys) are then both evaluated at g_l. No level was placed from toys before this commit. Rice estimates (continuous Gaussian process, correlation exp(-d^2/(4 w^2)), scan length 90): narrow <N(c0 = 1)> 2.05, levels 7.12 / 11.71 / 16.30, local p 3.8e-3 / 3.1e-4 / 2.7e-5; wide 0.77, levels 5.30 / 9.86 / 14.44; the 2-unit grid lowers the sampled upcrossings somewhat",
+ "items": 400000,
+ "toys_per_configuration": 400000,
+ "toy_count_derivation": "set by p = 1e-3, tau 0.2: brute error alone sigma_rel = sqrt((1 - p)/(N p)) = 0.0500 at N = 400000, (z + z_beta) sigma_rel = 0.176 <= 0.20; the power condition holds for a brute p down to 0.000779 (room for a toy p about 22% below the target, e.g. if the expansion overestimates by up to 20%). The <N(c0)> error adds about CV(nu)^2 / N = O(1e-6) to sigma_rel^2 and its covariance with the exceedances lowers sigma_comb: negligible. Minimum at the exact target: about 311,500 toys (plan: about 3.3e5). At p = 1e-2: sigma_rel 0.0157, (z + z_beta) sigma = 0.056 <= 0.20; at 0.1: 0.0047, 0.017 <= 0.15",
+ "sigma_comb": "var(p_gv) = E^2 var(nu)/N with E = exp(-(c - c0)/2), var(p_b) = p_b (1 - p_b)/N, cov = E (sum(nu over exceeding toys)/N - <nu> p_b)/N; var(r) = var_gv / p_b^2 + p_gv^2 var_b / p_b^4 - 2 p_gv cov / p_b^3 (delta method for r = p_gv / p_b; the same toys feed both)",
+ "negative_control": {
+  "configuration": "narrow",
+  "target_p": 0.01,
+  "tau_approx": 0.2,
+  "min_trials_factor": 3.0,
+  "form": "the local p without the trials factor, Phi_bar(sqrt(c)) (the correct one-sided half-chi2 local null of q0), compared with the brute p at the narrow scan's p = 1e-2 level",
+  "expected": "relative error 1/TF - 1 with TF about 30 (Rice estimate 32 at p = 0.01): about -0.97; the design requirement tau + (z + 3.1) sigma_comb is about 0.29 at this toy count",
+  "requirement": "TF = p_brute / p_local >= 3 at the compared level (else the verdict is inconclusive), and |p_local / p_brute - 1| > tau_approx + z sigma_comb (rejected)"
+ },
+ "verdict_rule": "pass when each of the 6 tested comparisons has exceedances > 0 and |p_gv / p_brute - 1| <= tau_approx + z sigma_comb, and the negative control has TF >= 3 and |p_local / p_brute - 1| > tau_approx + z sigma_comb; fail otherwise; inconclusive when the merged toys differ from items, when a target has no grid level, or when the control's TF < 3. Recorded without verdict: the relative difference at p = 0.1 (bias_at_p_0_1), the power condition (z + z_beta) sigma_comb <= tau_approx per row, <N(c0)> and its error",
+ "seed": 202663101,
+ "seed_rule": "toy i of configuration k (0 narrow, 1 wide): numpy default_rng(toy_seed(202663101 + k, i)).poisson(background), 50 counts",
+ "seed_disjointness": "T2-F4 range 202663000-202663999 (assigned by the orchestrator: 202663001 and up; T2-F2 uses 202660xxx, T2-F5 202661xxx, T2-F3 202662xxx). Scanned 2026-12-13 17:03Z with git grep on 69 refs (hepstats/integration, main and all 67 hepstats/* branches) over studies/** (every *.prereg.json and script), tests/** and the docs/dev/hep-statistics-plan/*.md records, every 9-digit number 20266xxxx: in use 202660000-202660999 (T2-F2), 202661000-202661999 (T2-F5), 202662000-202662999 (T2-F3) and 202669999 (a range end); in 202663xxx only the digit strings 202663560 and 202663881, which are inside floating-point numbers of two JSON fixtures (tests/adapters/fixtures/cr_propagation/c2uf/emulator-model.json, r4/c90_joint_golden.json: 0.014202663881592812), not seeds. In-study offsets of other studies stay inside their own ranges (largest INF-1 202615135; T2-F3 bases + k <= 202662803). toy_seed hashes (base, index), so only an equal base could collide. T2-F4 bases: brute_size 202663001-202663003 (base + k, k = 0..2), gv_approx 202663101-202663102 (base + k, k = 0, 1); smoke and test seeds of the default-tier tests 202663901-202663999; none of these has been run.",
+ "chunk_size": 400000,
+ "chunking": "one chunk (c0000) of 400,000 items: its own pilot under the single-chunk ruling",
+ "ensemble": "unconditional background-only Poisson toys of the known background (the oracle is the brute-force fraction of the same toys); no fit, no toy can fail",
+ "failure_policy": "no toy can fail (closed-form scan); a missing chunk leaves toys != items: inconclusive",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "environment": "Slurm study campaign (A9.6), 1 CPU and 2000 MB, time limit 1 h, 8-node exclude list",
+ "cost_estimate": "bench2: q0_scan of 20000 toys 8.99 s (narrow), 7.75 s (wide), i.e. about 0.42 ms per toy: 2 x 400,000 x 0.42 ms = about 5.6 min plus the seeding and level counting, about 0.15 core-hours, one chunk well under 1 h",
+ "pilot_and_disclosure": "Everything run before this file's commit, all on the login node on 2026-12-13 by the T2-F4 package agent: (1) bench1.py ($HUB/.hepstats/T2-F4/dev/bench1.py, under lrun, 16:59:15Z-17:00:11Z): for each of the three brute_size configurations (in this order: narrow, wide, lowcount; same geometry as here) 3 calls of the tool's q0_scan on 2001 Poisson background toys drawn from numpy default_rng(9001), then 3 in-process runs of look_elsewhere.py brute (main) with --toys 2000 and --seed 9100, 9101, 9102 on observed counts drawn from the same generator; (2) bench2.py (17:00:30Z-17:01:38Z): per configuration 5 in-process brute runs, --toys 2000, --seed 9200-9204, observed from default_rng(9002), then one q0_scan of 20000 toys from the same generator. Both scripts printed only wall times and exit codes: the q0 values were not kept, and the JSON each brute run printed (with its global p) was captured into a StringIO and dropped unread; no p-value, rejection count, size, upcrossing count, Gross-Vitells value or comparison was printed, kept or read. Total: 9 + 15 = 24 brute runs and 3 x 3 x 2001 + 3 x 20000 + 24 x 2000 q0 scans, none on a study seed. Every line the two scripts printed, verbatim (also $HUB/.hepstats/T2-F4/dev/bench-printed-lines.txt): q0_scan narrow 2001 toys rep 0 s 0.8116 | q0_scan narrow 2001 toys rep 1 s 0.8016 | q0_scan narrow 2001 toys rep 2 s 0.7994 | main brute narrow toys 2000 runs 3 s/run 8.6073 exit [0, 0, 0] | q0_scan wide 2001 toys rep 0 s 0.8176 | q0_scan wide 2001 toys rep 1 s 0.7006 | q0_scan wide 2001 toys rep 2 s 0.7018 | main brute wide toys 2000 runs 3 s/run 1.2351 exit [0, 0, 0] | q0_scan lowcount 2001 toys rep 0 s 1.0203 | q0_scan lowcount 2001 toys rep 1 s 1.0214 | q0_scan lowcount 2001 toys rep 2 s 1.0128 | main brute lowcount toys 2000 runs 3 s/run 6.1128 exit [0, 0, 0] | main brute narrow toys 2000 runs 5 s [0.854, 0.828, 0.817, 0.803, 0.794] exit [0, 0, 0, 0, 0] | q0_scan narrow 20000 toys s 8.985 | main brute wide toys 2000 runs 5 s [0.813, 0.82, 0.806, 0.943, 0.926] exit [0, 0, 0, 0, 0] | q0_scan wide 20000 toys s 7.748 | main brute lowcount toys 2000 runs 5 s [1.0, 1.108, 1.005, 1.027, 1.005] exit [0, 0, 0, 0, 0] | q0_scan lowcount 20000 toys s 9.956. The slow first runs of bench1 (8.6 s and 6.1 s) were not repeated in bench2 (0.79-1.11 s per run); bench2 sets the cost estimate. (3) Arithmetic only, no toys: the toy counts, z values and bounds of this file, and the analytic Gaussian-process estimates quoted in it (Rice formula; make_preregs.py and an inline python3 call), and the seed scan. No test module was run, no study script was run, and no FORK baseline ran before this commit (the step-2/7 FORK and HEAD campaigns are prepared after it). Prior information read: the repository's own record of the existing slow test (skills/hep-statistics/references/inference-recipes.md lines 89-93: on the narrow geometry, Gross-Vitells 0.110, 0.0337, 0.0111, 0.00289, 0.00127 against 20,000 brute toys, <N(c0 = 1)> = 1.96 from 1,000 toys) and the T2 audit table. Read against the brute values 0.1, 0.03, 0.01, 0.003, 0.001 these are +10%, +12%, +11%, -4% and +27% (the last with a brute Monte Carlo error of about 22% at 20,000 toys). The tau values are the plan's (fixed 2026-12-10, before this package) and were not changed for this record; nothing in this file was chosen from a computed outcome."
+}
