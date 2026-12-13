@@ -9,7 +9,7 @@ docs/dev/hep-statistics-plan/studies/T2-F5/{covfit,tail}_coverage (development r
 - The preregistrations: toy counts follow the CMB-2 rule, items = toys x configurations, bounded_line's derived
   numbers equal setup(), and their seed bases equal no seed base of any other studies/**/*.prereg.json in the tree.
 - The study scripts at small N with smoke seeds outside both study streams (202661901 and 202661911, not
-  202661001-202661003 or 202661101-202661103): every key in every chunk, two partial runs sum to the one-run counts,
+  202661201-202661203 or 202661301-202661303, nor the replaced 202661001-202661003 or 202661101-202661103): every key in every chunk, two partial runs sum to the one-run counts,
   and the verdict of an incomplete run is inconclusive.
 """
 import contextlib
@@ -45,8 +45,13 @@ def load(name):
     return module
 
 
+# the study scripts and the preregistrations they run (the first preregs, seeds 202661001/101, were replaced before
+# any run by covfit_coverage2 and tail_coverage2: incomplete pilot disclosure, orchestrator ruling 2026-12-13)
+PREREG = {"covfit_coverage": "covfit_coverage2", "tail_coverage": "tail_coverage2"}
+
+
 def prereg(name):
-    return json.loads((OWN / f"{name}.prereg.json").read_text(encoding="utf-8"))
+    return json.loads((OWN / f"{PREREG[name]}.prereg.json").read_text(encoding="utf-8"))
 
 
 def cf_run(cf, doc):
@@ -152,7 +157,7 @@ class Preregistrations(unittest.TestCase):
                 yield node
         others = set()
         for path in STUDIES.glob("**/*.prereg.json"):
-            if path.parent != OWN:
+            if path.stem not in {f"{v}.prereg" for v in PREREG.values()}:   # the replaced T2-F5 preregs included
                 others |= set(ints(json.loads(path.read_text(encoding="utf-8"))))
         self.assertTrue(own.isdisjoint(others), sorted(own & others))
 
