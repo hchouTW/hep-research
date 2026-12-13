@@ -62,11 +62,25 @@ not. Today both of its sides are dropped.
 - Changed default behaviour: an input accepted today is refused (A4 #8). This is approved by the user as this
   package (Q-R9-2, 2026-12-10), so it is not a pre-approval under Q6.
 - CHANGELOG: one Unreleased entry (appended under the heading).
-- Sci-fix registration (as R9 did for BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT): proposed id
-  HEPDATA-EXPORT-LONE-SIDE-DROPPED, S2 (the export reported `written` for a table missing a component), C1
-  (behavioural assertions), D2 (parent record). The ids are asked of the orchestrator (sci-fix id and SFA advisory
-  id or waiver). The entry and a VALIDATION section follow in a second commit, once the fix commit hash exists. See
-  Open issues O2.
+- Sci-fix registration (as R9 did for BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT), in a second commit after the
+  fix commit d4bf7cec9:
+  - `docs/evidence/sci-fixes.json` entry HEPDATA-EXPORT-LONE-SIDE-DROPPED (the orchestrator accepted the id,
+    2026-12-13): S2 (the export reported `written` for a table missing a component), C1 (behavioural assertions),
+    D2 (parent record), parent e7fcb957a, fix d4bf7cec9, evidence test
+    `tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused`. No `review`.
+  - Advisory `docs/evidence/advisories/SFA-2026-081.json`, id allocated by the orchestrator on 2026-12-13
+    (FIX-GEANT4-ASYM gets 082). Affected from 0.5.0, introduced_commit b41c2e80d (T21), fixed_commit d4bf7cec9.
+    `applies_to.outputs` only, with no artifact type, because the affected output is a HEPData table and not a
+    contract artifact.
+  - The advisory is registered in `tests/tools/test_scifix_advisories.py` (both id sets of
+    `test_scripts_without_artifacts_are_listed_apart`) and `tests/tools/fixtures/advisory_matrix.json`
+    (`outputs_only`), as R9 did for SFA-2026-079.
+  - VALIDATION section HEPSTATS-FIX-HEPDATA-EXPORT-LONE.
+  - C1 is below the S2 minimum C2 (listed by `scifix_ledger.py report` under below_minimum), as with R9 F3: a
+    refusal has no independent oracle kind.
+  - Merge note: like 079 and 080, the advisory id is added after the line `"SFA-2026-080"})` of
+    `test_scifix_advisories.py` and after the last entry of `advisory_matrix.json`. FIX-GEANT4-ASYM (082) will edit
+    the same lines, so block 3's resolver may need a hand merge (keep both ids).
 - Tests (`tests/adapters/test_hepdata_export.py`, `ExportTests`):
   - `test_lone_non_gaussian_side_is_refused` checks both sides "(+)" and "(-)" (subTests): CLI exit 1, status
     failed, reason starts with `Refused: ` and names the component, no output folder. The API `build_tables`
@@ -109,6 +123,14 @@ not. Today both of its sides are dropped.
   `reference_inventory.py --check`, `capability_map.py --check`, `check_wiring.py --since e7fcb957a`,
   `check_layering.py`, `check_instruction_text.py`. Append-only check: CHANGELOG 8 lines added, 0 deleted;
   VALIDATION unchanged.
+- Sci-fix commit:
+  - Parent record (`$HUB/.hepstats/tmp/FIX-HEPDATA-EXPORT-LONE/parent-record.txt`): full checkout of e7fcb957a
+    (temporary index and checkout-index; a first try with `git archive` lacked `contracts/fixtures` because of
+    export-ignore and errored, so it was discarded), plus the test file at d4bf7cec9. The test fails by assertion
+    for both subTests and passes at d4bf7cec9 (`fix-record.txt`).
+  - test_scifix_ledger, test_scifix_advisories and test_scifix_schemas: 58 OK. `scifix_advisories.py check`
+    exit 0. test_run_required_backends, test_hepdata_export, test_shipped_links and test_doc_consistency: 51 OK,
+    2 skipped.
 - Full checks: the step-7/10 Slurm campaigns (static, units at FORK and HEAD for the readers, batch-privacy) are
   prepared after review, as the orchestrator instructed.
 
@@ -142,7 +164,6 @@ None yet (step 7/10 campaigns after review).
     `asymerror` (formats calls it a pair whatever its flag; but then a both-`gaussian: true` pair, today two
     `symerror`s, would be inconsistent); (c) leave it.
   - Recommendation: (a), as a further user decision (refusing an input accepted today, A4 #8).
-- O2 (orchestrator): sci-fix id and advisory. Asked by SendMessage on 2026-12-13: confirm the id
-  HEPDATA-EXPORT-LONE-SIDE-DROPPED (S2, C1, D2), and allocate an SFA advisory id or choose an `advisory_waiver`
-  (`test_s1_and_s2_have_an_advisory_or_a_waiver`). Affected from 0.5.0, introduced_commit b41c2e80d. C1 is below
-  the S2 minimum C2, as with R9 F3: there is no independent oracle kind for a refusal.
+- O2 (orchestrator), answered 2026-12-13: the id HEPDATA-EXPORT-LONE-SIDE-DROPPED with S2, C1, D2 is accepted,
+  advisory SFA-2026-081 is allocated, and the affected range is from 0.5.0, introduced_commit b41c2e80d. Done (see
+  Design).

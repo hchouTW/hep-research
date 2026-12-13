@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-081",
+ "published": "2026-12-13T00:00:00Z",
+ "modified": "2026-12-13T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "HEPDATA-EXPORT-LONE-SIDE-DROPPED"
+ ],
+ "summary": "hepdata_export.py left one side of a non-Gaussian asymmetric uncertainty, given without its other side, out of the HEPData table without a message and reported status written.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/hepdata/assets/hepdata_export.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.5.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b41c2e80d71c9e531eb5a7dee606a9cd9b013f85",
+    "fixed_commit": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
+    "introduced_basis": "the '(+)'/'(-)' pairing of _errors, and with it the dropped lone side, is in hepdata_export.py since the file was added by b41c2e80d (T21), first released in 0.5.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the uncertainty components (errors) of the HEPData table written by hepdata_export.py"
+  ],
+  "bias": "the component was missing from the table, so the table carried fewer uncertainty components than the artifact (an understated total uncertainty if read as complete), and the export reported written",
+  "trigger": "a dataset-record or binned prediction whose uncertainties hold a component named '<name> (+)' or '<name> (-)' with gaussian false and per-bin values, and no component named for its other side; the committed records have no such component"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/hepdata/assets/hepdata_export.py"
+   ],
+   "how_to_recognize": "a HEPData table written from an artifact with such a lone '(+)' or '(-)' component, where no error carries that component's label"
+  }
+ },
+ "remedy": "export again with the fixed version: it refuses the artifact and names the component; give both sides of the asymmetric uncertainty (or a symmetric component with its stated rule) and export again",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d4bf7cec90dc02c0f24815eeafdb74eda03da58b"
+ ]
+}

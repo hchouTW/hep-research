@@ -4143,3 +4143,34 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   which MOD-2 does not touch: no new failure.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-HEPDATA-EXPORT-LONE (2026-12-13, login node E6): sci-fix entry of the HEPData export lone-side fix
+
+Ledger entry HEPDATA-EXPORT-LONE-SIDE-DROPPED (S2, C1, D2; `docs/evidence/sci-fixes.json`):
+`adapters/hepdata/assets/hepdata_export.py` refuses a component that is one side of a non-Gaussian asymmetric error
+("<name> (+)" or "<name> (-)" with `gaussian: false` and per-bin values) given without its other side. The refusal
+is exit 1 with status failed and a `Refused: ...` reason that names the component. Before the fix, the component
+was left out of the HEPData table and the export reported `written`. Fix d4bf7cec9 (R9 follow-up F2, user decision
+2026-12-10).
+
+Parent record: the evidence test file at d4bf7cec9 was copied into a full checkout (temporary index and
+checkout-index) of the parent e7fcb957a, with no adaptation. There, the contract fixture `dataset_record.json` plus
+`jes (+)` (or `jes (-)`) exports with exit 0, status written, and only `stat` in the table. The test fails by
+assertion for both sides, `(0, 'written') != (1, 'failed')`, and passes at d4bf7cec9. Python 3.13.18, standard
+library only.
+
+Unchanged outputs: 109 committed dataset-record and prediction files of the source tree (examples, profiles,
+contract fixtures; 40 written, 69 refused) and 7 synthetic fixture variants give the same exit code, stdout and
+table files byte for byte at e7fcb957a and d4bf7cec9. The variants are: pair, pair with `gaussian: true`, lone side
+with no flag or with `gaussian: true`, pair plus a flagless lone side, mid-name "(+)", and a mixed-flag pair. Only
+the two lone-side inputs changed.
+
+Advisory SFA-2026-081 (affected from 0.5.0, where `hepdata_export.py` was added by b41c2e80d). Not signed off (no
+`review`). C1 is below the S2 minimum (C2): the evidence is behavioral. A mixed-flag pair (one side with `gaussian:
+false`, the other without) is still left out without a message; it is open for a user decision.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: (0, 'written') != (1, 'failed'), both sides) | pass at d4bf7cec9 | no | E6 |
+
+Passing checks show software consistency, not physical validity.

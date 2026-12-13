@@ -13524,6 +13524,53 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "HEPDATA-EXPORT-LONE-SIDE-DROPPED",
+   "title": "hepdata_export.py left one side of a non-Gaussian asymmetric uncertainty (a \"<name> (+)\" or \"<name> (-)\" dataset-record or prediction component with gaussian false and per-bin values, given without its other side) out of the HEPData table without a message and reported status written; it now refuses such a component (exit 1, Refused, naming it) (FIX-HEPDATA-EXPORT-LONE, hep-statistics R9 follow-up F2, user decision 2026-12-10)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "HEPData adapter FIX-HEPDATA-EXPORT-LONE"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): behavioral assertions only (exit code, status, the refusal message naming the component, no output written)",
+    "the fix commit is on the hepstats/fix-hepdata-export-lone branch; its hash holds only if the branch is merged with a merge commit",
+    "a mixed-flag pair (one side gaussian false, the other not) is still left out without a message (record Open issues O1)",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 Q-R9-2 F2; the user approved the fix on 2026-12-10). Fix d4bf7cec9. Parent record: the evidence test file at d4bf7cec9 copied into a checkout of the parent e7fcb957a; it fails there by assertion for both sides (exit 0, status written, the side left out) and passes on the fix. Every other input gives the same exit code, message and files byte for byte (109 committed dataset-record and prediction files, 7 synthetic inputs). VALIDATION HEPSTATS-FIX-HEPDATA-EXPORT-LONE. Advisory SFA-2026-081 (affected from 0.5.0, where hepdata_export.py was introduced).",
+   "independence": [],
+   "commits": {
+    "parent": "e7fcb957aa16d9cc579001cae625e0b21cc6cd2a",
+    "fix": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-HEPDATA-EXPORT-LONE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [
