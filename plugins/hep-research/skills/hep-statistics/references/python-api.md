@@ -46,6 +46,7 @@ One per tool in the Default column of the Step 0 table (the frozen list and the 
 | `simcal_check`, `simcal_p4` | `simcal_chain.py check`, `p4` (`input=` is the contract) |
 | `li_ma_significance` | `li_ma_significance.py` |
 | `look_elsewhere_brute`, `look_elsewhere_gross_vitells` | `look_elsewhere.py brute`, `gross-vitells` (`input=`) |
+| `look_elsewhere_2d_euler` | `look_elsewhere_2d.py euler` (`input=`) |
 | `gof` | `sensitivity_and_gof.py gof` (`input=`) |
 | `split_consistency` | `split_consistency.py` (`input=`) |
 | `combine_measurements` | `combine_measurements.py` (`input=`, positional) |

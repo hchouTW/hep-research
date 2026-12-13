@@ -172,14 +172,19 @@ def hybrid_coverage(b: float, sigma_b: float, s: float, grid: int = 200, tol: fl
             "weight": math.fsum(w for w, _ in segments)}
 
 
+COVERAGE_GRID_RESULTS = ROOT / "examples" / "stats-benchmarks" / "coverage-grid" / "output" / "results.json"
+
+
 @NEEDS_SCIPY
 class ClsLimitCoverage(unittest.TestCase):
+    # the AMS-optional check (tools/check_ams_optional.py) copies the plugin without the examples' output folders;
+    # tests.examples.test_stats_benchmarks reads the same file unconditionally in the full tree
+    @unittest.skipUnless(COVERAGE_GRID_RESULTS.is_file(), "no committed output in this copy")
     def test_known_background_exact_coverage_on_the_committed_grid(self):
         """sigma_b = 0: every point of the committed coverage-grid benchmark covers at >= 0.95 (exact sum), and an
         independent recomputation from the critical count agrees with the committed column."""
         from scipy.stats import poisson
-        res = json.loads((ROOT / "examples" / "stats-benchmarks" / "coverage-grid" / "output" / "results.json")
-                         .read_text())
+        res = json.loads(COVERAGE_GRID_RESULTS.read_text())
         self.assertEqual(len(res["exact"]), 28)
         for row in res["exact"]:
             with self.subTest(s=row["s"], b=row["b"]):
