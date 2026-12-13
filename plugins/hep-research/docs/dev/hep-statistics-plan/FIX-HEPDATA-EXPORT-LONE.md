@@ -4,7 +4,7 @@
   2026-12-10): F1 and F2 go to their owners as separate fix packages; this is F2. A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-hepdata-export-lone / e7fcb957a (e7fcb957aa16d9cc579001cae625e0b21cc6cd2a, the
   integration head)
-- Status: in progress (steps 2-7 done; ready for review)
+- Status: in progress (steps 2-7 done; review r1 ACCEPT-CONDITIONAL handled, ready for review r2)
 
 ## Current state check
 
@@ -43,35 +43,59 @@ non-Gaussian side that `_errors` drops today. Unchanged:
 - a lone `gaussian: false` side given as a covariance only (still the covariance diagonal; it was never dropped);
 - the mid-name "(+)" component (F1's).
 
-Not in scope, see Open issues O1: a mixed-flag pair, where one side has `gaussian: false` and the other side does
-not. Today both of its sides are dropped.
+Widened by the user's decision of 2026-12-13 on O1 (option a): a mixed-flag pair is also refused. That is a pair
+where one side has `gaussian: false` with per-bin values and the other side is not marked `gaussian: false`.
+- At FORK, with "(+)" flagged, both sides were dropped without a message, exit 0.
+- At FORK, with "(-)" flagged, the export failed with exit 1 and `KeyError: '+'`, because the second loop read
+  `paired[label]["+"]`.
+
+Still not in scope (outside both user decisions; Open issues O3 and O4):
+- a `gaussian: false` pair whose other side is given only as a covariance (`covariance_ref`, no per-bin values).
+  Both sides are still lost, exit 0.
+- a side given twice. It still writes two identical `asymerror` entries.
 
 ## Design
 
-- `adapters/hepdata/assets/hepdata_export.py` `_errors`: after `paired` is built, check each label that has
-  exactly one side in `paired`. If no component with the other side's full name exists, raise `Refused`:
-  `uncertainty '<label> (<side>)' is one side of a non-Gaussian asymmetric error without its '<label> (<other>)'
-  side; it is neither written nor symmetrized: give both sides`.
+- `adapters/hepdata/assets/hepdata_export.py` `_errors`: after `paired` is built (the `gaussian: false` sides with
+  per-bin values), check each label that has exactly one side in `paired`:
+  - If no component has the other side's full name (lone side), raise `Refused`: `uncertainty '<label> (<side>)'
+    is one side of a non-Gaussian asymmetric error without its '<label> (<other>)' side; it is neither written nor
+    symmetrized: give both sides`.
+  - If components with that name exist and none is marked `gaussian: false` (mixed-flag pair, review r1 round,
+    user decision 2026-12-13), raise `Refused`: `uncertainties '<label> (<side>)' (gaussian false) and
+    '<label> (<other>)' (not marked gaussian false) are the two sides of one asymmetric error with different
+    gaussian flags; neither is written nor symmetrized: give both sides gaussian false with per-bin values`.
+  - If the other side is marked `gaussian: false` but has no per-bin values (covariance only), the code does
+    nothing new (O3).
   - `main` already maps `Refused` (a ValueError) to exit 1 with `{"status": "failed", "reason": "Refused: ..."}`.
     `build_tables` raises it before anything is written, so no output folder is created.
-- The rule is the same as formats and F3: lone means that the other full name is absent, and only for sides with
-  `gaussian: false`. Pairs are not touched.
-- Module docstring: the written-errors item names the refusal, and exit 1 lists "a lone asymmetric side". The
-  usage and exit-code lines are rewrapped.
+- The rule follows formats and F3:
+  - lone means that the other full name is absent, and only for sides with `gaussian: false`;
+  - a mixed-flag pair is a pair, and it is refused as F3 refuses pairs.
+  Pairs of two `gaussian: false` per-bin sides are not touched.
+- Module docstring (review r1 C2): the written-errors item says "a lone gaussian:false side with per-bin values
+  ..., or such a side whose other side is not marked gaussian false, is refused, naming it"; exit 1 lists "a lone or
+  mixed-flag asymmetric side". The usage and exit-code lines are rewrapped.
 - No new script, CLI flag, contract, vocabulary, dependency, applicability condition or ledger item.
-- Changed default behaviour: an input accepted today is refused (A4 #8). This is approved by the user as this
-  package (Q-R9-2, 2026-12-10), so it is not a pre-approval under Q6.
-- CHANGELOG: one Unreleased entry (appended under the heading).
+- Changed default behaviour: inputs accepted today are refused (A4 #8). The user approved it: the lone side on
+  2026-12-10 (Q-R9-2, this package) and the mixed-flag pair on 2026-12-13 (O1, option a). Neither is a
+  pre-approval under Q6.
+- CHANGELOG: one Unreleased entry (appended under the heading; rewritten in the review r1 round, since it was added
+  on this branch).
 - Sci-fix registration (as R9 did for BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT), in a second commit after the
   fix commit d4bf7cec9:
   - `docs/evidence/sci-fixes.json` entry HEPDATA-EXPORT-LONE-SIDE-DROPPED (the orchestrator accepted the id,
     2026-12-13): S2 (the export reported `written` for a table missing a component), C1 (behavioural assertions),
-    D2 (parent record), parent e7fcb957a, fix d4bf7cec9, evidence test
-    `tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused`. No `review`.
+    D2 (parent record), parent e7fcb957a, fix d4bf7cec9, follow_up 6b2a8035d (mixed-flag pair). Evidence tests:
+    `tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused` and
+    `::test_mixed_flag_pair_is_refused`, one parent record each. The `gaps` name O3 and O4 as not fixed. No
+    `review`.
   - Advisory `docs/evidence/advisories/SFA-2026-081.json`, id allocated by the orchestrator on 2026-12-13
     (FIX-GEANT4-ASYM gets 082). Affected from 0.5.0, introduced_commit b41c2e80d (T21), fixed_commit d4bf7cec9.
     `applies_to.outputs` only, with no artifact type, because the affected output is a HEPData table and not a
-    contract artifact.
+    contract artifact. In the review r1 round, the summary, bias and trigger fields were widened to the mixed-flag
+    pair, including the KeyError orientation. The remedy (review N4) is now only "give both sides, each marked
+    gaussian false with per-bin values".
   - The advisory is registered in `tests/tools/test_scifix_advisories.py` (both id sets of
     `test_scripts_without_artifacts_are_listed_apart`) and `tests/tools/fixtures/advisory_matrix.json`
     (`outputs_only`), as R9 did for SFA-2026-079.
@@ -88,6 +112,10 @@ not. Today both of its sides are dropped.
   - `test_pair_and_flagless_lone_side_unchanged`: a `gaussian: false` pair gives one `asymerror` (plus 0.2,
     minus -0.3) in every bin. A lone side with no flag, and one with `gaussian: true`, each give a `symerror` with
     its own label.
+  - `test_mixed_flag_pair_is_refused` (review r1 round) checks both orders ("(+)" flagged with "(-)" unflagged,
+    and the reverse) in subTests: exit 1, status failed, a `Refused: ` reason naming both components and the
+    remedy, no output folder.
+  - Review N3: the lone-side test asserts that the reason ends with ": give both sides".
   - The existing `test_per_bin_and_asymmetric_errors` and `test_refusals` are unchanged.
 
 ## Verification
@@ -133,6 +161,27 @@ not. Today both of its sides are dropped.
     2 skipped.
 - At HEAD 1bab4aba5: the signed-off sci-fix check prints none (exit 0); the path-join check finds no lines (exit 0);
   `check_naming.py --base "$(cat $HUB/BASE_COMMIT)"` (`after/naming.txt`) gives status pass and new_findings [].
+- Review r1 round (follow-up 6b2a8035d, then the record, ledger, advisory and VALIDATION commit):
+  - Parent record r2 (`$HUB/.hepstats/tmp/FIX-HEPDATA-EXPORT-LONE/parent-record-r2.txt`): a full checkout of
+    e7fcb957a (temporary index and checkout-index, node-local TMPDIR, removed afterwards), plus the HEAD test file.
+    8 tests, 4 subTest failures, all by assertion: lone "+" and "-", and mixed with "(+)" flagged, by `(0,
+    'written') != (1, 'failed')`; mixed with "(-)" flagged by the `KeyError: '+'` reason. At HEAD: 8 tests OK, 2
+    skipped.
+  - Byte probe r2. The same script gains 5 synthetic inputs: the reverse mixed orientation, a pair whose other
+    side is covariance only, a lone `gaussian: false` side given as a covariance only, a side given twice, and a
+    second mixed variant. Results:
+    - 123 inputs, 118 identical (exit code, stdout, table files), including all 109 committed files (40 written).
+    - The 5 changed inputs are lone "+", lone "-", the mixed pair with "(+)" `gaussian: false` and "(-)"
+      `gaussian: true`, the mixed pair with "(-)" flagged and "(+)" unflagged, and the reverse.
+    - The covariance-only-other-side pair still writes only `stat` (O3). The covariance-only lone side still writes
+      its covariance diagonal. The duplicate side still writes two `asymerror` "jes" (O4).
+  - Units r2 (`after-r2/units.txt`): the ten baseline modules plus test_shipped_links,
+    test_documented_output_claims, test_scifix_ledger, test_scifix_advisories, test_scifix_schemas and
+    test_run_required_backends: 184 tests OK, 7 skipped (the baseline's skips).
+  - All exit 0: insert_interpreter_guard, skill_scripts, reference_inventory and capability_map `--check`,
+    `check_wiring --since e7fcb957a`, check_layering, check_instruction_text, `scifix_advisories.py check`.
+  - `check_naming.py --base BASE_COMMIT` (`after-r2/naming.txt`): status pass, new_findings [].
+  - Append-only check against FORK: CHANGELOG +14/-0, VALIDATION +43/-0.
 - Full checks: the step-7/10 Slurm campaigns (static, units at FORK and HEAD for the readers, batch-privacy) are
   prepared after review, as the orchestrator instructed.
 
@@ -157,15 +206,20 @@ None yet (step 7/10 campaigns after review).
 
 ## Open issues
 
-- O1 (A4 #2/#8, not decided; recommendation only): mixed-flag pair. Example: "x (+)" with `gaussian: false` and
-  "x (-)" without it.
-  - Today `_errors` drops both sides without a message. Reproduced with input `synthetic__mixed-pair`: the table
-    holds only `stat`. Under the formats/F3 rule this is a pair, not a lone side, so it is outside the approved
-    outline. The fix leaves it unchanged (byte-identical).
-  - Options: (a) refuse it as well, naming the pair (smallest change; as F3 refuses pairs); (b) write it as
-    `asymerror` (formats calls it a pair whatever its flag; but then a both-`gaussian: true` pair, today two
-    `symerror`s, would be inconsistent); (c) leave it.
-  - Recommendation: (a), as a further user decision (refusing an input accepted today, A4 #8).
+- O1 (A4 #2/#8): the mixed-flag pair, a pair with exactly one side among the `gaussian: false` per-bin sides and
+  the other side not marked `gaussian: false`. At FORK it fails in one of two ways, depending on which side has
+  the flag:
+  - "(+)" flagged: dropped with exit 0, the table holds only `stat`;
+  - "(-)" flagged: exit 1 with `KeyError: '+'` (review r1 C1 corrected the first description, which named only the
+    drop).
+  Options were (a) refuse, (b) write as `asymerror`, (c) leave. **User decision 2026-12-13 (relayed by the
+  orchestrator): option (a), in this package.** Done in 6b2a8035d.
 - O2 (orchestrator), answered 2026-12-13: the id HEPDATA-EXPORT-LONE-SIDE-DROPPED with S2, C1, D2 is accepted,
   advisory SFA-2026-081 is allocated, and the affected range is from 0.5.0, introduced_commit b41c2e80d. Done (see
   Design).
+- O3 (not fixed; outside the user's decisions; a candidate for its own decision, A4 #8): a `gaussian: false` pair
+  where one side has per-bin values and the other side has only `covariance_ref`. Both sides are lost, exit 0, at
+  FORK and at HEAD; the table holds only `stat` (probe `synthetic__pair-gF-other-cov-only`; review r1 C1).
+- O4 (not fixed; outside the user's decisions; review r1 N2): a side given twice (two "a (+)" and one "a (-)", all
+  `gaussian: false`) writes two identical `asymerror` "a" entries, exit 0, at FORK and at HEAD.
+  `formats.asymmetric_pairs` refuses it.
