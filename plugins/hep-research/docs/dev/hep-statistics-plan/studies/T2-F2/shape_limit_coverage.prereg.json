@@ -1,0 +1,199 @@
+{
+ "package": "T2-F2",
+ "date": "2026-12-13",
+ "criterion_part_b_7_1_item_2_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "plan": "T2 follow-up plan, section T2-F2 (.hepstats/tmp/plan-T2-followup/plan.md): one prereg per tool, 95% CL, upper-limit coverage end to end through the tool; the CLS-LOGINTERP interpolation and the MC-range status are part of what is tested; failure policy count-as-noncovering, incomplete runs counted and reported; reuse INF-1's neyman_coverage_common.py and the S/P model cards. User decisions 2026-12-10: D1 (c) a passed A9.6 preregistered study may support a tested row.",
+ "cl": 0.95,
+ "alpha_familywise": 0.05,
+ "delta": 0.015,
+ "threshold_per_configuration": 0.935,
+ "rule": "for every configuration, covered / toys >= 0.95 - 0.015 = 0.935 (one-sided: CLs over-covers by design; over-coverage is reported, not judged). Verdict pass if every configuration passes with its full toy count; fail if any configuration with its full toy count is below 0.935; inconclusive if any configuration lacks toys.",
+ "covered_definition": "the tool exits 0 (status ok) and its reported 95% CL upper limit is at least the true signal",
+ "failure_policy": "count-as-noncovering: exit 1 (failed), 2 (rejected), 3 (incomplete) and an ok run without a limit count as not covering; each kind is counted (<config>_failed, _rejected, _incomplete, _limit_missing) and reported",
+ "secondary_no_verdict": [
+  "covered_any_status: limit >= truth whatever the status (shows how much incomplete runs cost)",
+  "mc_upper_covered: the upper end of observed_limit_mc_range >= truth (the MC-range status)"
+ ],
+ "negative_control": "none: the CMB-2 coverage rule needs none (the R1 approximation rule, which requires one, is not used); the tool's negative benchmarks are committed tests (Capabilities row)",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "ensemble_kind": "outer pseudo-experiments drawn from the truth with fluctuated auxiliary measurements; the tool's own inner toys (conditional-fluctuated-aux) as the tool runs them",
+ "seed_disjointness": "T2-F2 range 202660000-202660999 (assigned by the orchestrator: 202660001 and up; the highest base in use is 202655001, SEL-5). Scanned 2026-12-13 on every hepstats/* branch (every integer field named *seed* in every studies/**/*.prereg.json, and every 9-digit 2026xxxxx number in every prereg): the largest bases are 202651001-202651016 (MOD-3), 202652001/2 (MOD-2), 202653001/101/201 (MOD-7), 202654001 (MOD-1), 202655001 (SEL-5); 202659999 is a range end in the MOD-2/MOD-3 statements; no number in 202660000-202669999 on any branch. toy_seed hashes (base, index), so only an equal base could collide; no other study's in-study offset reaches 202660000. profile_cls_coverage uses bases 202660001-202660005 and shape_limit_coverage 202660101-202660103; the tool seed of each run is the 63-bit value drawn from the same generator after the data (no second stream).",
+ "more_toys": "never: the toy count is fixed here; a failed verdict is a result",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU per chunk, time limit 1 h, 8-node exclude list",
+ "study": "T2-F2 shape_limit_coverage",
+ "tool": "core/stats/likelihood_limits.py shape-limit --cls-toys",
+ "tool_arguments": [
+  "--cls-toys",
+  "300"
+ ],
+ "tool_arguments_note": "--cls-points (16), --cls-max-runtime (600 s), --cl (0.95) and --toys (0) at the tool defaults. --cls-toys has no default: 300 is the smallest round count with CLb x toys >= 90 (T2 review r2 floor) for CLb >= 0.3. Every card has a bin below 10 expected background events, so asymptotic-counts method-switches to toy_cls and the reported limit is toy_cls.observed_upper_limit (the first log-CLs interpolated crossing, sci-fix CLS-LOGINTERP); a run where the ledger shows no switch to toy_cls is counted (not_method_switched). A refusal of the runtime estimate is exit 2, counted as rejected.",
+ "truth": "n_i ~ Poisson(mu_true s_i + b_i) with every nuisance true at 0, and one auxiliary measurement a_k ~ N(0, 1) per nuisance; the card is recentered on a (toy_cls_coverage_common.recentered, exact for these nuisance kinds; tests/core/test_four_part_t2f2.py) and written as the tool's --input",
+ "mu_true_rule": "the tool's asymptotic Asimov median expected CLs limit of the card (shape-limit without toys, asymptotic_expected_limits.cls.median; deterministic), rounded to 2 decimals: F 1.56, S 1.49, P 4.89",
+ "models": [
+  {
+   "name": "F",
+   "source": "new for T2-F2: 5 bins, 4 nuisances (Gaussian background normalization 0.10, log-normal signal normalization 0.10, a linear background tilt of +-8% and a signal tilt of -+10%, both code0 with equal and opposite shifts)",
+   "doc": {
+    "bins": [
+     {
+      "n": 8,
+      "b": 8.0,
+      "s": 0.4
+     },
+     {
+      "n": 6,
+      "b": 6.0,
+      "s": 0.9
+     },
+     {
+      "n": 4,
+      "b": 4.5,
+      "s": 1.6
+     },
+     {
+      "n": 3,
+      "b": 3.0,
+      "s": 1.8
+     },
+     {
+      "n": 2,
+      "b": 2.0,
+      "s": 1.3
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.1
+     },
+     {
+      "name": "sn",
+      "kind": "signal_norm",
+      "constraint": "lognormal",
+      "sigma": 0.1
+     },
+     {
+      "name": "bt",
+      "kind": "background_shape",
+      "up": [
+       7.36,
+       5.76,
+       4.5,
+       3.12,
+       2.16
+      ],
+      "down": [
+       8.64,
+       6.24,
+       4.5,
+       2.88,
+       1.84
+      ]
+     },
+     {
+      "name": "st",
+      "kind": "signal_shape",
+      "up": [
+       0.44000000000000006,
+       0.9450000000000001,
+       1.6,
+       1.71,
+       1.17
+      ],
+      "down": [
+       0.36,
+       0.855,
+       1.6,
+       1.8900000000000001,
+       1.4300000000000002
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "S",
+   "source": "INF-1 toy_cls_agreement2.prereg.json model S (3 bins, Gaussian background normalization 0.15); n replaced per toy",
+   "doc": {
+    "bins": [
+     {
+      "n": 6,
+      "b": 4.5,
+      "s": 1.5
+     },
+     {
+      "n": 9,
+      "b": 7.0,
+      "s": 3.0
+     },
+     {
+      "n": 4,
+      "b": 3.5,
+      "s": 2.0
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.15
+     }
+    ]
+   }
+  },
+  {
+   "name": "P",
+   "source": "INF-1 toy_cls_agreement2.prereg.json model P (1 bin, Gaussian background normalization 0.20); n replaced per toy",
+   "doc": {
+    "bins": [
+     {
+      "n": 5,
+      "b": 3.0,
+      "s": 1.0
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.2
+     }
+    ]
+   }
+  }
+ ],
+ "configurations": [
+  {
+   "name": "F",
+   "model": "F",
+   "mu_true": 1.56
+  },
+  {
+   "name": "S",
+   "model": "S",
+   "mu_true": 1.49
+  },
+  {
+   "name": "P",
+   "model": "P",
+   "mu_true": 4.89
+  }
+ ],
+ "m": 3,
+ "toy_count_derivation": "CMB-2 pattern at C = 0.95, m = 3: z_{1-0.05/3} = 2.1280, N >= 2.1280^2 x 0.95 x 0.05 / 0.015^2 = 956.3 -> 957 (binomial-error clause 475); rounded up to 960 per configuration (plan). Binomial error at C = 0.95: 0.0070 <= 0.01.",
+ "toys_per_configuration": 960,
+ "items": 2880,
+ "chunk_size": 15,
+ "chunk_note": "15 runs per chunk (192 chunks); configuration F first, so the pilot chunk c0000 is the most expensive kind",
+ "seed": 202660101,
+ "seed_streams": "configuration k (0 F, 1 S, 2 P), outer toy j: random.Random(toy_seed(202660101 + k, j)) draws the n_i, then the a_k, then the tool seed (getrandbits(63))",
+ "extra_counts": [
+  "unresolved",
+  "not_reached",
+  "not_method_switched",
+  "inner_failed_fit_toys"
+ ],
+ "pilot_and_disclosure": "Login-node micro-benchmark 2026-12-13 (lrun, loaded node, timing and exit codes only; no limit was compared with any truth): 3 runs per card with --cls-toys 200, data drawn at the mu_true above with seeds toy_seed(7010, j) outside every study stream: P 6.5-6.8 s, S 6.7-8.5 s, F 61.8-62.2 s per run, all exit 0, 0 toys with a failed fit, runtime estimates 1.0-21.2 s (below 600 s). The cards' asymptotic expected limits (no toys, seed irrelevant) were computed to set mu_true. One structural run on the S card with its INF-1 counts (--cls-toys 200, seed 7) was read for the output and ledger field names only. The study stream was never run before this file was committed.",
+ "cost_estimate": "at --cls-toys 300 (1.5 x the benchmark): F 960 x about 93 s = 24.8 h, S and P 960 x about 11 s = 2.9 h each; about 31 core-hours (login-node speed; compute nodes are usually faster). Per chunk: F about 23 min, S/P about 3 min, within the 1 h limit."
+}

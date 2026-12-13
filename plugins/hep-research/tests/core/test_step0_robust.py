@@ -180,6 +180,8 @@ TESTED_ROWS = {
     "core/stats/statistical_toys.py ratio-cov": "Per-bin ratio uncertainties with correlated systematics:",
     S + "project_uncertainty.py": "Uncertainty and Asimov-significance projection to k times the exposure:",
     "core/stats/statistical_toys.py unfold-scan": "Iterative unfolding bias and spread scan:",
+    # row added by T2-F2 (user decision D1 (c)): the passed preregistered study studies/T2-F2/profile_cls_coverage
+    "core/stats/likelihood_limits.py profile-cls": "Toy-CLs upper limit for one count with a profiled background:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
 PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "

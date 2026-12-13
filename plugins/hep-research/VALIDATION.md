@@ -4236,3 +4236,39 @@ behavioral.
 | `tests/adapters/test_simreco.py::RecoTablePlumbing::test_table_keeps_the_interval_asymmetric` (GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM) | behavioral | fail (assertion: one component holding the half-sum) | pass at f96276983 | no | E6 |
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-T2-F2 (2026-12-13, Slurm E6): toy-CLs limit coverage of profile-cls and shape-limit --cls-toys (task hep-statistics T2-F2)
+
+- Scope: `core/stats/likelihood_limits.py profile-cls` and `shape-limit --cls-toys`, open gate-3 items of
+  HEPSTATS-T2 (coverage missing). User decision D1 (c) of 2026-12-10: a passed A9.6 preregistered study is evidence.
+  Synthetic inputs only. Environment E6: Slurm partition edr1-al9_short_serial, 1 CPU per chunk, Python 3.13.18,
+  NumPy 2.4.6, SciPy 1.17.1 (env.lock).
+- Pre-registration: `docs/dev/hep-statistics-plan/studies/T2-F2/profile_cls_coverage.prereg.json` and
+  `shape_limit_coverage.prereg.json` (development records), committed at 2a79d77b6 before any run and approved by the
+  user on 2026-12-13 (A4 #5); run commit 74549fe75. Rule (CMB-2 pattern): every configuration's coverage of the 95% CL
+  upper limit is at least 0.935; a run covers when it exits ok and its limit is at least the truth; incomplete,
+  failed and rejected runs count as not covering. Seed bases 202660001-202660005 and 202660101-202660103.
+- profile_cls_coverage: PASS. Campaign profile-cls-cov (config 959f3282d1dd, bundle 8cfae6be7d8c), Slurm jobs
+  8372684 and 8373079 (5 chunks; nodes hpa-wn18, wn15, wn14), 0.62 core-hours. Tool defaults (1000 toys,
+  cl 0.95), `--expected-toys 0`; n ~ Poisson(s + b), b0 = max(b + sigma_b z, 0); s at the median expected
+  known-background CLs limit; 1150 pseudo-experiments per configuration, m = 5:
+  (b 1, sigma_b/b 0.1, s 4.11) 0.9643; (3, 0.1, 5.40) 0.9678; (3, 0.3, 5.40) 0.9783; (10, 0.1, 8.08) 0.9722;
+  (10, 0.3, 8.08) 0.9887 (binomial errors 0.003-0.006). Failures by outcome: 1 and 4 incomplete runs at b = 10
+  (counted as not covering), none failed or rejected.
+- shape_limit_coverage: FAIL. Campaign shape-limit-cov (config ef397b6a95b7, bundle 7ec9a17a0a5f), Slurm jobs 8372685
+  and 8373072 (192 chunks; nodes hpa-wn11, wn14, wn18, wn19, wn20), 18.8 core-hours. `--cls-toys 300`, other options
+  at the defaults (16 grid points); every card has a bin below 10 background events, so the reported limit is the
+  toy CLs limit (asymptotic-counts method-switched in every run); auxiliary measurements drawn N(0, 1) and folded into
+  the card by an exact recentering; mu_true at the asymptotic median expected CLs limit; 960 pseudo-experiments per
+  card, m = 3:
+  F (5 bins, 4 nuisances incl. two shape nuisances, mu_true 1.56) 0.9760, 960 ok;
+  S (3 bins, background normalization 0.15, mu_true 1.49) 0.9760, 4 incomplete;
+  P (1 bin, b = 3, s = 1, background normalization 0.2, mu_true 4.89) 0.9187 (882 of 960), FAIL.
+  On P, 61 of 960 runs are incomplete through inner-fit failures (2167 inner toys with a failed fit; any failed toy
+  fit makes the run incomplete) and count as not covering; the reported limit covers 0.980 of all runs and 0.981 of the
+  ok runs (secondary, no verdict). Unresolved toy-CLs limits (reported): F 6, S 2, P 9. `shape-limit` stays pending. Not done here
+  (follow-up for the user): diagnose and fix the inner-fit failures, then a new preregistered study.
+- Content scan: all chunks at attempt 1 with exit 0; no NUL byte, bad JSON, non-empty log, Traceback, timeout or
+  font error; no drain of a node used at 16:52Z (windows open until 18:23Z).
+
+Passing checks show software consistency, not physical validity.

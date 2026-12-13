@@ -1,0 +1,74 @@
+{
+ "package": "T2-F2",
+ "date": "2026-12-13",
+ "criterion_part_b_7_1_item_2_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "plan": "T2 follow-up plan, section T2-F2 (.hepstats/tmp/plan-T2-followup/plan.md): one prereg per tool, 95% CL, upper-limit coverage end to end through the tool; the CLS-LOGINTERP interpolation and the MC-range status are part of what is tested; failure policy count-as-noncovering, incomplete runs counted and reported; reuse INF-1's neyman_coverage_common.py and the S/P model cards. User decisions 2026-12-10: D1 (c) a passed A9.6 preregistered study may support a tested row.",
+ "cl": 0.95,
+ "alpha_familywise": 0.05,
+ "delta": 0.015,
+ "threshold_per_configuration": 0.935,
+ "rule": "for every configuration, covered / toys >= 0.95 - 0.015 = 0.935 (one-sided: CLs over-covers by design; over-coverage is reported, not judged). Verdict pass if every configuration passes with its full toy count; fail if any configuration with its full toy count is below 0.935; inconclusive if any configuration lacks toys.",
+ "covered_definition": "the tool exits 0 (status ok) and its reported 95% CL upper limit is at least the true signal",
+ "failure_policy": "count-as-noncovering: exit 1 (failed), 2 (rejected), 3 (incomplete) and an ok run without a limit count as not covering; each kind is counted (<config>_failed, _rejected, _incomplete, _limit_missing) and reported",
+ "secondary_no_verdict": [
+  "covered_any_status: limit >= truth whatever the status (shows how much incomplete runs cost)",
+  "mc_upper_covered: the upper end of observed_limit_mc_range >= truth (the MC-range status)"
+ ],
+ "negative_control": "none: the CMB-2 coverage rule needs none (the R1 approximation rule, which requires one, is not used); the tool's negative benchmarks are committed tests (Capabilities row)",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "ensemble_kind": "outer pseudo-experiments drawn from the truth with fluctuated auxiliary measurements; the tool's own inner toys (conditional-fluctuated-aux) as the tool runs them",
+ "seed_disjointness": "T2-F2 range 202660000-202660999 (assigned by the orchestrator: 202660001 and up; the highest base in use is 202655001, SEL-5). Scanned 2026-12-13 on every hepstats/* branch (every integer field named *seed* in every studies/**/*.prereg.json, and every 9-digit 2026xxxxx number in every prereg): the largest bases are 202651001-202651016 (MOD-3), 202652001/2 (MOD-2), 202653001/101/201 (MOD-7), 202654001 (MOD-1), 202655001 (SEL-5); 202659999 is a range end in the MOD-2/MOD-3 statements; no number in 202660000-202669999 on any branch. toy_seed hashes (base, index), so only an equal base could collide; no other study's in-study offset reaches 202660000. profile_cls_coverage uses bases 202660001-202660005 and shape_limit_coverage 202660101-202660103; the tool seed of each run is the 63-bit value drawn from the same generator after the data (no second stream).",
+ "more_toys": "never: the toy count is fixed here; a failed verdict is a result",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU per chunk, time limit 1 h, 8-node exclude list",
+ "study": "T2-F2 profile_cls_coverage",
+ "tool": "core/stats/likelihood_limits.py profile-cls",
+ "tool_arguments": [
+  "--expected-toys",
+  "0"
+ ],
+ "tool_arguments_note": "--toys and --cl at the tool defaults (1000 toys per ensemble, 0.95); the expected band is skipped (it draws after the observed limit's toys, so the observed limit and status do not depend on it) to save cost. Inner toys: CLb x toys >= 90 holds at the default 1000 toys whenever CLb >= 0.09 (T2 review r2 floor); below it the tool reports incomplete (cls-undetermined), counted as not covering.",
+ "truth": "n ~ Poisson(s_true + b_true); auxiliary b0 = max(b_true + sigma_b z, 0), z ~ N(0, 1) (the tool's own auxiliary model, _aux1); the tool runs with --n n --b b0 --sigma-b sigma_b",
+ "s_true_rule": "the median expected known-background CLs limit at b_true (poisson_diagnostics.cls_limit(n, b_true) expected_under_background_only.median, exact, no toys), rounded to 2 decimals: 4.11 (b 1), 5.40 (b 3), 8.08 (b 10)",
+ "configurations": [
+  {
+   "name": "b1_r01",
+   "b_true": 1.0,
+   "sigma_b": 0.1,
+   "s_true": 4.11
+  },
+  {
+   "name": "b3_r01",
+   "b_true": 3.0,
+   "sigma_b": 0.3,
+   "s_true": 5.4
+  },
+  {
+   "name": "b3_r03",
+   "b_true": 3.0,
+   "sigma_b": 0.9,
+   "s_true": 5.4
+  },
+  {
+   "name": "b10_r01",
+   "b_true": 10.0,
+   "sigma_b": 1.0,
+   "s_true": 8.08
+  },
+  {
+   "name": "b10_r03",
+   "b_true": 10.0,
+   "sigma_b": 3.0,
+   "s_true": 8.08
+  }
+ ],
+ "m": 5,
+ "toy_count_derivation": "CMB-2 pattern at C = 0.95, m = 5: z_{1-0.05/5} = 2.3263, N >= 2.3263^2 x 0.95 x 0.05 / 0.015^2 = 1142.6 -> 1143 (binomial-error clause 475); rounded up to 1150 per configuration (plan). Binomial error at C = 0.95: 0.0064 <= 0.01.",
+ "toys_per_configuration": 1150,
+ "items": 5750,
+ "chunk_size": 1150,
+ "seed": 202660001,
+ "seed_streams": "configuration k (0..4), outer toy j: random.Random(toy_seed(202660001 + k, j)) draws n, then z, then the tool seed (getrandbits(63))",
+ "pilot_and_disclosure": "Login-node micro-benchmark 2026-12-13 (lrun, timing and exit codes only; no limit was compared with any truth): 4 runs per configuration with seeds toy_seed(7000 + k, j) outside every study stream, s_true as above, --expected-toys 0: 0.40-0.74 s per run, all exit 0. The study stream was never run before this file was committed. The Slurm pilot is chunk c0000 (configuration b1_r01) at the S6 pilot resources, part of the study.",
+ "cost_estimate": "5750 runs x 0.4-0.75 s = 0.6-1.2 core-hours (5 chunks of about 8-15 min)",
+ "extra_counts": []
+}
