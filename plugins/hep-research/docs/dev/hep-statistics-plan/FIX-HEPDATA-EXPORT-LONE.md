@@ -267,13 +267,20 @@ superseded by the `add_exclude_wn10.sh` re-freeze (8-node exclude list wn06-09, 
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| FIX-HEPDATA-EXPORT-LONE-static-head-2 | full, check | 7039e4873 | static-head: `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 2d01268f8932, bundle 09695f36057f) | | | | | n/a | |
-| FIX-HEPDATA-EXPORT-LONE-batch-privacy-fork-4 | pilot (single chunk, own pilot) | e7fcb957a | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (af5d9cc016f4) | | | | | n/a | |
-| FIX-HEPDATA-EXPORT-LONE-batch-privacy-head-6 | pilot (single chunk, own pilot) | 7039e4873 | the same (521da2316ab0) | | | | | n/a | |
-| FIX-HEPDATA-EXPORT-LONE-readers-fork-8 | pilot (c0000 of 30) | e7fcb957a | 357 reader modules, chunks of 12, 1 CPU, 2 GB, 1 h, throttle 12 (91ba067c2c83) | | | | | n/a | |
-| FIX-HEPDATA-EXPORT-LONE-readers-head-10 | pilot (c0000 of 30) | 7039e4873 | the same list and order (3bbc1bd1358f) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-static-head-2 | full, check | 7039e4873 | static-head: `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 2d01268f8932, bundle 09695f36057f) | s001 | 8373339 | COMPLETED (hpa-wn11, 15:23:46-15:31:17Z) | | n/a | 30 pass, 2 skip, 0 fail (comparison at step 10) |
+| FIX-HEPDATA-EXPORT-LONE-batch-privacy-fork-4 | pilot (single chunk, own pilot) | e7fcb957a | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (af5d9cc016f4) | s001 | 8373358 | COMPLETED (hpa-wn19, ended 15:41:56Z) | | n/a | 1/1 module OK |
+| FIX-HEPDATA-EXPORT-LONE-batch-privacy-head-6 | pilot (single chunk, own pilot) | 7039e4873 | the same (521da2316ab0) | s001 | 8373452 | COMPLETED (hpa-wn20, ended 15:51:05Z) | | n/a | 1/1 module OK |
+| FIX-HEPDATA-EXPORT-LONE-readers-fork-8 | pilot (c0000 of 30) | e7fcb957a | 357 reader modules, chunks of 12, 1 CPU, 2 GB, 1 h, throttle 12 (91ba067c2c83) | s001 | 8373474 | COMPLETED (hpa-wn11, 15:56:17-16:00:42Z) | | n/a | 12/12 OK |
+| FIX-HEPDATA-EXPORT-LONE-readers-head-10 | pilot (c0000 of 30) | 7039e4873 | the same list and order (3bbc1bd1358f) | s001 | 8373638 | COMPLETED (hpa-wn11, 16:08:54-16:12:57Z) | | n/a | 12/12 OK |
+| FIX-HEPDATA-EXPORT-LONE-readers-fork-12 (-11 superseded) | full (c0001-c0029) | e7fcb957a | as the pilot (config 91ba067c2c83, bundle 9eaa94578124) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-readers-head-14 (-13 superseded) | full (c0001-c0029) | 7039e4873 | as the pilot (config 3bbc1bd1358f, bundle afb4d0281c74) | | | | | n/a | |
 
-The readers fulls (c0001-c0029, both sides) follow after the pilots, as a separate request. The static check at
+Pilots and checks were collected by the orchestrator (block 7) on 2026-12-13. Content scan (`step10/scan-pilots.txt`):
+no NUL bytes, no bad or empty JSON, no font errors, no timeouts, and every module log has a unittest status line.
+The only empty file is the static stderr.log. Every attempt exited 0. `sinfo -R` at 16:39:47Z shows no drain on
+hpa-wn11, hpa-wn19 or hpa-wn20. The 2-h windows end at 18:12:57Z (wn11), 17:41:56Z (wn19) and 17:51:05Z (wn20).
+The readers fulls use the pilots' configuration and resources: the pilot chunk took 4.5 min against 964 s predicted.
+The static, privacy and pilot comparisons are done at step 10, after the fulls. The static check at
 FORK is the login-node baseline (Verification).
 
 ## Open issues
