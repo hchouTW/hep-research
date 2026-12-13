@@ -4,6 +4,7 @@ import contextlib
 import copy
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -106,6 +107,48 @@ class ExportTests(unittest.TestCase):
             art.write_text(json.dumps(doc))  # the covariance file is not next to this copy
             code, rep = export(art, self.out / name)
             self.assertEqual((code, rep["status"]), (1, "failed"), name)
+
+    def _with(self, *components):
+        doc = json.loads(FIXTURE.read_text())
+        doc["extension"]["data"]["uncertainties"] += list(components)
+        art = Path(self.tmp.name) / "a.json"
+        art.write_text(json.dumps(doc))
+        return art
+
+    def test_lone_non_gaussian_side_is_refused(self):
+        # FIX-HEPDATA-EXPORT-LONE (R9 Q-R9-2 F2): one side of an asymmetric error without its other side was dropped
+        # from the table without a message; it is refused (exit 1) and named, and nothing is written
+        for side in ("+", "-"):
+            with self.subTest(side=side):
+                out = self.out / side
+                art = self._with({"name": f"jes ({side})", "kind": "systematic", "values": [0.2] * 4,
+                                  "correlation": "fully-correlated", "gaussian": False})
+                code, rep = export(art, out)
+                self.assertEqual((code, rep["status"]), (1, "failed"))
+                self.assertTrue(rep["reason"].startswith("Refused: "), rep["reason"])
+                self.assertIn(f"'jes ({side})'", rep["reason"])
+                self.assertFalse(out.exists())
+                with self.assertRaisesRegex(hx.Refused, rf"'jes \({re.escape(side)}\)'"):
+                    hx.build_tables(json.loads(art.read_text()), art.parent, "t", "d")
+
+    def test_pair_and_flagless_lone_side_unchanged(self):
+        # a full pair is still one asymerror; a lone side without gaussian false is not an asymmetric error by the
+        # record contract (hep_statistics.formats.asymmetric_pairs) and is still written as a symerror
+        pair = [{"name": "jes (+)", "kind": "systematic", "values": [0.2] * 4, "correlation": "fully-correlated",
+                 "gaussian": False},
+                {"name": "jes (-)", "kind": "systematic", "values": [0.3] * 4, "correlation": "fully-correlated",
+                 "gaussian": False}]
+        lone = {"name": "pdf (+)", "kind": "systematic", "values": [0.4] * 4, "correlation": "fully-correlated"}
+        for name, comps, want in (
+                ("pair", pair, [{"asymerror": {"plus": 0.2, "minus": -0.3}, "label": "jes"}]),
+                ("lone, no flag", [lone], [{"symerror": 0.4, "label": "pdf (+)"}]),
+                ("lone, gaussian true", [dict(lone, gaussian=True)], [{"symerror": 0.4, "label": "pdf (+)"}])):
+            with self.subTest(name):
+                out = self.out / name.replace(" ", "_").replace(",", "")
+                self.assertEqual(export(self._with(*comps), out)[0], 0)
+                table = json.loads((out / "Table_5.yaml").read_text())
+                for row in table["dependent_variables"][0]["values"]:
+                    self.assertEqual(row["errors"], [{"symerror": 0.1, "label": "stat"}] + want)
 
     @unittest.skipUnless(FullSubmissionValidator, "hepdata-validator not installed: the submission format is unverified")
     def test_hepdata_validator_accepts_both_engines(self):

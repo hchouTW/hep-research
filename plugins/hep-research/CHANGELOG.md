@@ -5,6 +5,14 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- HEPData adapter FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 follow-up F2, user decision 2026-12-10):
+  `adapters/hepdata/assets/hepdata_export.py` refuses (exit 1, status failed, reason `Refused: ...` naming the
+  component) a dataset-record or prediction whose uncertainties hold one side of a non-Gaussian asymmetric error
+  ("x (+)" or "x (-)" with `gaussian: false` and per-bin values) without its other side. Before, that component was
+  left out of the HEPData table without a message. A "(+)"/"(-)" pair is still written as `asymerror`, and a lone
+  side without `gaussian: false` still as `symerror`; every other input gives the same exit code, message and files
+  byte for byte (checked on the 109 committed dataset-record and prediction files of the source tree, 40 of them
+  written, and 7 synthetic inputs).
 - hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
   (`look_elsewhere_2d.py euler`), the 2D default of the Step 0 row "Scan look-elsewhere" since TST-5, so every tool in
   the Default column has an entry point again (`references/python-api.md` lists it). The T2-F1 test of the committed

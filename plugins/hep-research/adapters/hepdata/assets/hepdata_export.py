@@ -11,7 +11,8 @@ What it writes into --out:
   dependent variable with the quantity and unit as header, qualifiers from the observable (process, level, phase
   space, normalization and the record's conditions), and each uncertainty component as a labelled error: per-bin
   values as `symerror`, a "(+)"/"(-)" pair of non-Gaussian components as `asymerror`, and a component that exists only
-  as a covariance as the square root of its diagonal (labelled "..., from the covariance diagonal");
+  as a covariance as the square root of its diagonal (labelled "..., from the covariance diagonal"); one side of a
+  non-Gaussian pair ("x (+)" or "x (-)" with gaussian false) without its other side is refused, naming it;
 - `<table>-covariance.yaml`, when the artifact's covariance is present: the full matrix, one entry per pair of bins,
   each bin given by its range, so hepdata_record.py reads it back by labels.
 Status labels are never dropped: a synthetic, asimov, preliminary or unvalidated artifact says so in the submission
@@ -23,8 +24,9 @@ to upload, archive the folder's files (tar czf submission.tar.gz -C DIR .).
 
 Usage: hepdata_export.py --artifact RECORD.json --out DIR [--table-name "Table 1"] [--description TEXT]
        [--engine plain|hepdata_lib]
-Exit 0 written, 1 refused (invalid artifact, unsupported shape, missing covariance file), 2 bad arguments or an
-unreadable --artifact file (status rejected), 3 --engine hepdata_lib without hepdata_lib (status missing-dependency).
+Exit 0 written, 1 refused (invalid artifact, unsupported shape, missing covariance file, a lone asymmetric side), 2
+bad arguments or an unreadable --artifact file (status rejected), 3 --engine hepdata_lib without hepdata_lib (status
+missing-dependency).
 Standard library only for the plain engine.
 """
 from __future__ import annotations
@@ -104,6 +106,13 @@ def _errors(payload: dict, n: int, base: Path) -> tuple[list[list[dict]], dict |
         m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])
         if m and c.get("gaussian") is False and "values" in c:
             paired.setdefault(m.group(1), {})[m.group(2)] = c["values"]
+    names = {c["name"] for c in comps}
+    for label, sides in paired.items():  # one side alone is refused, never dropped (FIX-HEPDATA-EXPORT-LONE)
+        side = next(iter(sides))
+        other = "-" if side == "+" else "+"
+        if len(sides) == 1 and f"{label} ({other})" not in names:
+            raise Refused(f"uncertainty '{label} ({side})' is one side of a non-Gaussian asymmetric error without its "
+                          f"'{label} ({other})' side; it is neither written nor symmetrized: give both sides")
     cov = None
     for c in comps:
         m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])
