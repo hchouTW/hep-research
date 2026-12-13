@@ -4143,3 +4143,54 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   which MOD-2 does not touch: no new failure.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-HEPDATA-EXPORT-LONE (2026-12-13, login node E6): sci-fix entry of the HEPData export asymmetric-side fix
+
+Ledger entry HEPDATA-EXPORT-LONE-SIDE-DROPPED (S2, C1, D2; `docs/evidence/sci-fixes.json`).
+`adapters/hepdata/assets/hepdata_export.py` refuses a component that is one side of a non-Gaussian asymmetric error
+("<name> (+)" or "<name> (-)" with `gaussian: false` and per-bin values) in two cases: given without its other side,
+or with an other side that is not marked `gaussian: false`. The refusal is exit 1 with status failed and a
+`Refused: ...` reason that names the components and the remedy. Before the fix:
+- a lone side, and a mixed-flag pair with "(+)" flagged, were left out of the HEPData table and the export reported
+  `written`;
+- a mixed-flag pair with "(-)" flagged failed with `KeyError: '+'`.
+
+Fix d4bf7cec9 (lone side; R9 follow-up F2, user decision 2026-12-10). Follow-up 6b2a8035d (mixed-flag pair, user
+decision 2026-12-13, review r1).
+
+Parent record: the evidence test file at 6b2a8035d was copied into a full checkout (temporary index and
+checkout-index) of the parent e7fcb957a, with no adaptation. The fixture is the contract fixture
+`dataset_record.json` plus the side or pair. There, both evidence tests fail by assertion in all four subTests:
+- lone "+" or "-": `(0, 'written') != (1, 'failed')`;
+- mixed pair with "(+)" flagged: `(0, 'written') != (1, 'failed')`;
+- mixed pair with "(-)" flagged: exit 1, but the reason is `KeyError: '+'` and not a refusal.
+They pass at 6b2a8035d. Python 3.13.18, standard library only.
+
+Unchanged outputs (same exit code, stdout and table files byte for byte at e7fcb957a and 6b2a8035d):
+- 109 committed dataset-record and prediction files of the source tree (examples, profiles, contract fixtures; 40
+  written, 69 refused);
+- 9 synthetic fixture variants: pair, pair with `gaussian: true`, lone side with no flag or with `gaussian: true`,
+  pair plus a flagless lone side, mid-name "(+)", a lone `gaussian: false` side given as a covariance only, a
+  `gaussian: false` pair whose other side is given as a covariance only, and a side given twice.
+
+Only the five lone-side and mixed-flag inputs changed. The reviewer's independent probe (771 inputs, all 745
+committed artifact JSONs identical) also finds three more refused mixed-flag variants, where the other side is
+unflagged and given as a covariance only.
+
+Not fixed, and open for a user decision; the same at FORK and HEAD:
+- A `gaussian: false` pair whose other side is given only as a covariance.
+  - With the values on "(+)", both sides are lost (exit 0).
+  - With the values on "(-)", the export fails with `KeyError: '+'` (exit 1).
+- A side given twice.
+  - A doubled "(+)" writes two identical `asymerror` entries.
+  - A doubled "(-)" keeps only the last values, without a message.
+
+Advisory SFA-2026-081 (affected from 0.5.0, where `hepdata_export.py` was added by b41c2e80d). Not signed off (no
+`review`). C1 is below the S2 minimum (C2): the evidence is behavioral.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: (0, 'written') != (1, 'failed'), both sides) | pass at 6b2a8035d | no | E6 |
+| `tests/adapters/test_hepdata_export.py::ExportTests::test_mixed_flag_pair_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: "(+)" flagged (0, 'written') != (1, 'failed'); "(-)" flagged reason KeyError: '+') | pass at 6b2a8035d | no | E6 |
+
+Passing checks show software consistency, not physical validity.

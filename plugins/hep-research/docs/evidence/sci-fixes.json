@@ -13524,6 +13524,69 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "HEPDATA-EXPORT-LONE-SIDE-DROPPED",
+   "title": "hepdata_export.py left one side of a non-Gaussian asymmetric uncertainty (a \"<name> (+)\" or \"<name> (-)\" dataset-record or prediction component with gaussian false and per-bin values) out of the HEPData table without a message and reported status written, when it was given without its other side or when its other side was not marked gaussian false (with \"(-)\" flagged and \"(+)\" not, it failed with KeyError '+' instead); it now refuses both (exit 1, Refused, naming the components) (FIX-HEPDATA-EXPORT-LONE, hep-statistics R9 follow-up F2, user decisions 2026-12-10 and 2026-12-13)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "HEPData adapter FIX-HEPDATA-EXPORT-LONE"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_mixed_flag_pair_is_refused"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): behavioral assertions only (exit code, status, the refusal message naming the components and the remedy, no output written)",
+    "the fix commits are on the hepstats/fix-hepdata-export-lone branch; their hashes hold only if the branch is merged with a merge commit",
+    "not fixed (outside the user's decisions, record open items O3 and O4): a gaussian false pair whose other side is given as a covariance only (covariance_ref, no per-bin values) still loses both sides with exit 0 when '(+)' has the values, and fails with KeyError '+' (exit 1) when '(-)' has them; a side given twice writes two identical asymerror entries ('(+)' doubled) or keeps only the last values without a message ('(-)' doubled)",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 Q-R9-2 F2; the user approved the lone-side fix on 2026-12-10 and the mixed-flag pair refusal on 2026-12-13, record O1). Fix d4bf7cec9 (lone side); follow-up 6b2a8035d (review r1: mixed-flag pair in both orders, docstring). Parent record: the evidence test file at 6b2a8035d copied into a full checkout (temporary index and checkout-index) of the parent e7fcb957a; the lone-side test fails there by assertion for both sides (exit 0, status written, the side left out); the mixed-flag test fails by assertion for both orders ('(+)' flagged: exit 0, status written, both sides left out; '(-)' flagged: exit 1 with reason KeyError: '+'); both pass on the follow-up. Every other input gives the same exit code, message and files byte for byte (109 committed dataset-record and prediction files, 9 other synthetic inputs). VALIDATION HEPSTATS-FIX-HEPDATA-EXPORT-LONE. Advisory SFA-2026-081 (affected from 0.5.0, where hepdata_export.py was introduced).",
+   "independence": [],
+   "commits": {
+    "parent": "e7fcb957aa16d9cc579001cae625e0b21cc6cd2a",
+    "fix": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
+    "follow_up": [
+     "6b2a8035db7b96c0c29f610324a8522e55d5cd82"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-HEPDATA-EXPORT-LONE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_mixed_flag_pair_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-HEPDATA-EXPORT-LONE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [
