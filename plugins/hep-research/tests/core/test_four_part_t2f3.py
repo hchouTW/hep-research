@@ -249,9 +249,9 @@ class ProfileSignificanceSize(unittest.TestCase):
                 while math.exp(log_poisson_sf(n, b)) > a:
                     n += 1
                 rate = math.exp(log_poisson_sf(n, b))
-                tool = ll.profile_significance(n, b, 0.0, 10, 1)["p_value_exact_poisson"]
+                tool = ll.profile_significance(n, b, 0.0, 100, 1)["p_value_exact_poisson"]
                 self.assertAlmostEqual(tool, float(stats.poisson.sf(n - 1, b)), delta=1e-9 * tool)
-                self.assertGreater(ll.profile_significance(n - 1, b, 0.0, 10, 1)["p_value_exact_poisson"], a)
+                self.assertGreater(ll.profile_significance(n - 1, b, 0.0, 100, 1)["p_value_exact_poisson"], a)
                 print(f"\nprofile-significance exact Poisson b={b} alpha={a}: n* = {n}, P(p<=alpha) = {rate:.6g}")
                 with self.subTest(b=b, alpha=a):
                     self.assertLessEqual(rate, a)
@@ -304,7 +304,7 @@ class Recentering(unittest.TestCase):
     def test_recentered_card_has_the_same_likelihood(self):
         common = load("size_study_common")
         rng = random.Random(202662906)
-        for name in ("shape_significance_asymptotic_size", "shape_significance_toy_size"):
+        for name in ("shape_significance_asymptotic_size2", "shape_significance_toy_size2"):
             for card in prereg(name)["models"]:
                 doc = card["doc"]
                 k = len(doc["nuisances"])
@@ -322,7 +322,7 @@ class Recentering(unittest.TestCase):
 @unittest.skipUnless(STUDIES.is_dir(), "development records are absent (installed package)")
 class StudyScripts(unittest.TestCase):
     def small(self, name, per, seed, **extra):
-        p = prereg(name)
+        p = prereg(name + "2")   # the replacement preregistrations (2026-12-13) are the ones run
         p.update(seed=seed, toys_per_configuration=per, items=per * len(p["configurations"]), **extra)
         return p
 

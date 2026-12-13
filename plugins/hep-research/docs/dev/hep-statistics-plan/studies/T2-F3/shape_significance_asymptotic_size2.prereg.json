@@ -1,0 +1,172 @@
+{
+ "package": "T2-F3",
+ "date": "2026-12-13",
+ "criterion_part_b_7_1_item_2_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "plan": "T2 follow-up plan, section T2-F3 (.hepstats/tmp/plan-T2-followup/plan.md) and its toy-count rules: size read as INF-4 nonnested_size, C = 1 - alpha, the non-rejection rate under H0 >= 1 - alpha - delta (one-sided: conservative p-values allowed, over-conservatism recorded); for gof the TST-1 rule, one-sided. User decisions 2026-12-10: 'All 5, in order'; D1 (c) a passed A9.6 preregistered study may support a tested row.",
+ "family_alpha": 0.05,
+ "seed_disjointness": "T2-F3 range 202662000-202662999 (assigned by the orchestrator: 202662001 and up; T2-F2 uses 202660xxx, T2-F5 202661xxx). Scanned 2026-12-13 on every hepstats/* branch (every 9-digit 2026xxxxx number in every studies/**/*.prereg.json and in tests/**/*.py): the numbers at or above 202655000 are 202655000/001/999 (SEL-5), 202656000 and 202659999 (range ends in MOD-2/MOD-3 statements), 202660000-202660999 (T2-F2), 202661000-202661999 (T2-F5), 202669999 (a range end) and, in 202662xxx, only T2-F3's own first preregs and tests: 202662001-002 (default-tier split test), 202662101-103, 202662201-202, 202662301-302, 202662401-403 (the replaced preregs, never run), 202662901-202662906 (smoke and oracle seeds of the fast-tier tests). No number in 202662500-202662899 on any branch. toy_seed hashes (base, index), so only an equal base could collide. Replacement bases: 202662501-503 (profile_significance_toy_size2), 202662601-602 (shape_significance_asymptotic_size2), 202662701-702 (shape_significance_toy_size2), 202662801-803 (gof_size2). The tool seed of each run is drawn from the same generator after the data (no second stream).",
+ "pilot_and_disclosure": "Login-node micro-benchmark 2026-12-13 (lrun), timing and exit codes only: no p-value, rejection count, rate or verdict was computed or read. Scripts $HUB/.hepstats/T2-F3/dev/bench1.py and bench2.py; every line they printed is quoted verbatim below (also $HUB/.hepstats/T2-F3/dev/bench-printed-lines.txt). Run counts per configuration: bench1 profile-significance --toys 1000: 5 runs per (b, sigma_b/b), seeds toy_seed(7100, j), j < 5; bench1 shape-significance --toys 0 (S, F, S x 3, F x 5): 20 runs each, and --toys 1000 (S, F): 2 runs each, seeds toy_seed(7110, j); in bench1 the shape cards had their counts drawn at b and were not recentered (no auxiliary measurement was drawn); bench2 gof --toys 999 (m20 = 200 background + 60 signal, two templates; m50 = 100 + 10 on 50 bins; m20b = 200 background, one template): 10 runs each, seeds toy_seed(7120, j); split_consistency analyse: 500 runs each for K = 2 and K = 4 (seeds toy_seed(7130, j), toy_seed(7131, j)), and 'split main' = 20 in-process runs of the split_consistency CLI on one fixed input (output discarded); shape-significance S x 3 --toys 0 again: 40 runs, seeds toy_seed(7111, j). In each printed line the bracketed list is the set of exit codes. Printed lines: profile-significance toys1000 5 0.1 s/run 0.029 [0, 0, 0, 0, 0] | profile-significance toys1000 5 0.3 s/run 0.0198 [0, 0, 0, 0, 0] | profile-significance toys1000 20 0.3 s/run 0.021 [0, 0, 0, 0, 0] | shape-significance S toys 0 s/run 0.0307 [0] | shape-significance F toys 0 s/run 0.0644 [0] | shape-significance S3 toys 0 s/run 0.8143 [0] | shape-significance F5 toys 0 s/run 0.0314 [0] | shape-significance S toys 1000 s/run 1.6118 [0] | shape-significance F toys 1000 s/run 12.5098 [0] | gof m20 s/run 2.1595 [0] | gof m50 s/run 0.1663 [0] | gof m20b s/run 0.7584 [0] | split analyse k2 s/run 0.0008 | split analyse k4 s/run 0.00225 | split main k2 s/run 0.44128 | shape S3 toys0 s/run mean 0.0898 max 0.1 min 0.0862. These seeds lie outside every study stream. Besides the benchmarks, before the first preregistration's commit only toy counts and tolerances (make_preregs.py) and check_naming were computed. After that commit and before this file, the default-tier tests tests/core/test_four_part_t2f3.py and _toys.py (their own seeds 202662001-002, 202662901-906, not any stream of this study) and the study scripts' smoke tests (smoke seeds 202662901-904 at 2 runs per configuration) were run; no study stream was ever run. The Slurm pilot is chunk c0000 at the S6 pilot resources, part of the study.",
+ "failure_policy": "count-as-rejection: a run that exits 1 (failed), 2 (rejected) or 3 (incomplete), or that reports no p-value, counts as a rejection at every level (the worst case for a size criterion); each kind is counted (<config>_failed, _rejected, _incomplete, _p_missing) and reported. A toy p-value that no toy reached (estimate None, an upper bound) counts as p = 0.",
+ "more_toys": "never: the toy count is fixed here; a failed verdict is a result",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU per chunk, time limit 1 h, 8-node exclude list",
+ "study": "T2-F3 shape_significance_asymptotic_size2",
+ "tool": "core/stats/likelihood_limits.py shape-significance (asymptotic_p_value, no toys)",
+ "tool_arguments": [
+  "--toys",
+  "0"
+ ],
+ "tool_arguments_note": "no toys: the p-value graded is the half-chi2 asymptotic_p_value, which the tool reports as its result when every bin's background is at least the asymptotic-counts threshold (10)",
+ "models": [
+  {
+   "name": "S4",
+   "source": "INF-1 toy_cls_agreement2.prereg.json model S (3 bins, Gaussian background normalization 0.15), as the T2-F2 shape_limit_coverage card S; n replaced per toy; every b, s and shape template times 4 (b 18, 28, 14), so that the card lies in the asymptotic-counts domain",
+   "doc": {
+    "bins": [
+     {
+      "n": 6,
+      "b": 18.0,
+      "s": 6.0
+     },
+     {
+      "n": 9,
+      "b": 28.0,
+      "s": 12.0
+     },
+     {
+      "n": 4,
+      "b": 14.0,
+      "s": 8.0
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.15
+     }
+    ]
+   }
+  },
+  {
+   "name": "F6",
+   "source": "T2-F2 shape_limit_coverage card F (5 bins, 4 nuisances: Gaussian background normalization 0.10, log-normal signal normalization 0.10, a background tilt of +-8% and a signal tilt of -+10%, code0 with equal and opposite shifts); n replaced per toy; every b, s and shape template times 6 (b 48, 36, 27, 18, 12)",
+   "doc": {
+    "bins": [
+     {
+      "n": 8,
+      "b": 48.0,
+      "s": 2.4000000000000004
+     },
+     {
+      "n": 6,
+      "b": 36.0,
+      "s": 5.4
+     },
+     {
+      "n": 4,
+      "b": 27.0,
+      "s": 9.600000000000001
+     },
+     {
+      "n": 3,
+      "b": 18.0,
+      "s": 10.8
+     },
+     {
+      "n": 2,
+      "b": 12.0,
+      "s": 7.800000000000001
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.1
+     },
+     {
+      "name": "sn",
+      "kind": "signal_norm",
+      "constraint": "lognormal",
+      "sigma": 0.1
+     },
+     {
+      "name": "bt",
+      "kind": "background_shape",
+      "up": [
+       44.160000000000004,
+       34.56,
+       27.0,
+       18.72,
+       12.96
+      ],
+      "down": [
+       51.84,
+       37.44,
+       27.0,
+       17.28,
+       11.040000000000001
+      ]
+     },
+     {
+      "name": "st",
+      "kind": "signal_shape",
+      "up": [
+       2.6400000000000006,
+       5.67,
+       9.600000000000001,
+       10.26,
+       7.02
+      ],
+      "down": [
+       2.16,
+       5.13,
+       9.600000000000001,
+       11.34,
+       8.580000000000002
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "models_note": "the plan's models S and F lie below the asymptotic-counts threshold (b 2-8 per bin), where the tool warns that the asymptotic p-value is outside its domain and points to --toys; the asymptotic p-value is therefore graded on the same cards scaled into the domain, and the toy p-value on the original cards (shape_significance_toy_size, which also records the asymptotic p-value there). A recentered toy card can still have a bin below 10 after the normalization shift; such runs are counted (<config>_counts_condition_failed) and kept",
+ "truth": "mu = 0, every nuisance at 0: n_i ~ Poisson(b_i), auxiliary measurements a_k ~ N(0, 1), the card recentered on a (size_study_common.recentered); a draw that leaves the card's domain is a refused run (count-as-rejection)",
+ "configurations": [
+  {
+   "name": "S4",
+   "model": "S4"
+  },
+  {
+   "name": "F6",
+   "model": "F6"
+  }
+ ],
+ "alphas": [
+  0.05,
+  0.00135
+ ],
+ "m": 6,
+ "size_rule": "size",
+ "rule": "for every configuration and level alpha, the rejection rate P(p <= alpha) under H0 is at most alpha + delta, delta = min(0.03, 0.3 alpha) (0.015 at 0.05, 0.000405 at 0.00135), i.e. the non-rejection rate is at least 1 - alpha - delta (one-sided; a conservative p-value passes and its over-conservatism is reported). Verdict pass if every comparison passes with the full toy count; fail if any comparison with the full toy count exceeds its bound; inconclusive if any configuration lacks toys.",
+ "toy_count_derivation": "m = 6 toy-judged tests of this tool (this study: 2 cards x 2 levels; shape_significance_toy_size: 2 cards x 1 level). At alpha = 0.00135 (3 sigma, delta 0.000405): N >= z^2_(1-0.05/6) x 0.99865 x 0.00135 / 0.000405^2 = 47107; at 0.05 the same toys exceed the 1210 needed. Binomial error at 0.00135: 0.000169.",
+ "toys_per_configuration": 47107,
+ "items": 94214,
+ "chunk_size": 6000,
+ "seed": 202662601,
+ "seed_streams": "configuration k (0..1), toy j: random.Random(toy_seed(202662601 + k, j)) draws the counts bin by bin, then the auxiliary measurements, then the tool seed (getrandbits(63), unused with --toys 0)",
+ "recorded_rejections": {},
+ "extra_counts": [
+  "counts_condition_failed",
+  "failed_inner_toys"
+ ],
+ "negative_control": "none: the CMB-2 size rule needs none (the R1 approximation rule is not used); the naive-form controls are the exact sums of tests/core/test_four_part_t2f3.py",
+ "ensemble_kind": "outer pseudo-experiments under H0 with fluctuated auxiliary measurements (recentered cards)",
+ "cost_estimate": "94214 runs x 0.03-0.10 s = 1.0-2.7 core-hours; 16 chunks of 6000 runs, at most about 10 min each at login-node speed",
+ "replaces": {
+  "file": "docs/dev/hep-statistics-plan/studies/T2-F3/shape_significance_asymptotic_size.prereg.json",
+  "commit": "0f49e435d",
+  "reason": "disclosure wording (orchestrator ruling 2026-12-13): (a) its pilot_and_disclosure said the benchmark lines were 'quoted here in full' while it summarized them and left out the line 'split main k2 s/run 0.44128'; (b) it said 'j < 20' while the run counts were 5 / 2 / 20; (c) the not-recentered note is kept. Rules, configurations, N, thresholds and chunking are unchanged; new seed bases. The first file stays as history and was never run on its seeds."
+ }
+}
