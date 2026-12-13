@@ -4183,3 +4183,23 @@ Passing checks show software consistency, not physical validity.
   operations (`tests/core/test_step0_robust.py`).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-T2-F4-R1 (2026-12-13, login node E6): review r1 rework of hep-statistics T2-F4
+
+- Unmet power condition at gv_approx narrow p = 1e-3 (HEPSTATS-T2-F4), explained (prereg design error): the
+  preregistration's toy-count derivation used the brute relative error alone, sqrt((1 - p)/(N p)) (0.197 x (z + z_beta)
+  at p_b = 8.0e-4 would pass), and omitted the factor p_gv / p_b (1.246 here) of its own delta-method sigma_comb for
+  r = p_gv / p_b; its 'room for a 20% overestimate' claim was therefore wrong (a 20% overestimate already multiplies
+  sigma by 1.2). With the factor, (z + z_beta) sigma_comb = 0.246 > tau 0.20. The verdict (pass) stands as
+  preregistered (the power condition is recorded without verdict); the preregistration allows no more toys, so there
+  is no rerun. At this row the point estimate +0.246 is above tau by 0.66 sigma: the comparison does not show an
+  error <= tau there; the error is an overestimate (conservative), and the tool at its default 1000 toys warns that it
+  extrapolates beyond the toy-checked levels at such p.
+- Coefficient error at the tool's default: <N(c0)> in the study came from 400,000 toys; at the tool's default 1000
+  toys its relative error is about 1.8% (narrow) and 3.0% (wide), reported by the tool as mean_upcrossings_mc_error.
+- Row wording: the brute row now cites the brute low-count ledger test (`tests/core/test_applicability_step0.py`
+  LookElsewhere.test_low_counts_warn_for_both_operations) and marks narrow 0.0128 at alpha 0.01 as marginal; the
+  Gross-Vitells row and the CHANGELOG say that narrow 1e-3 exceeds tau and passes only within the statistical
+  allowance.
+
+Passing checks show software consistency, not physical validity.
