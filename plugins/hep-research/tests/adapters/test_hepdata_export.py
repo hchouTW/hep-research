@@ -127,9 +127,28 @@ class ExportTests(unittest.TestCase):
                 self.assertEqual((code, rep["status"]), (1, "failed"))
                 self.assertTrue(rep["reason"].startswith("Refused: "), rep["reason"])
                 self.assertIn(f"'jes ({side})'", rep["reason"])
+                self.assertTrue(rep["reason"].endswith(": give both sides"), rep["reason"])
                 self.assertFalse(out.exists())
                 with self.assertRaisesRegex(hx.Refused, rf"'jes \({re.escape(side)}\)'"):
                     hx.build_tables(json.loads(art.read_text()), art.parent, "t", "d")
+
+    def test_mixed_flag_pair_is_refused(self):
+        # user decision 2026-12-13 (record O1): a pair with exactly one side marked gaussian false was dropped without
+        # a message ("(+)" flagged) or crashed with KeyError '+' ("(-)" flagged); both orders are refused, named
+        for flagged, plain in (("+", "-"), ("-", "+")):
+            with self.subTest(flagged=flagged):
+                out = self.out / f"mixed{flagged}"
+                art = self._with({"name": f"jes ({flagged})", "kind": "systematic", "values": [0.2] * 4,
+                                  "correlation": "fully-correlated", "gaussian": False},
+                                 {"name": f"jes ({plain})", "kind": "systematic", "values": [0.3] * 4,
+                                  "correlation": "fully-correlated"})
+                code, rep = export(art, out)
+                self.assertEqual((code, rep["status"]), (1, "failed"))
+                self.assertTrue(rep["reason"].startswith("Refused: "), rep["reason"])
+                self.assertIn(f"'jes ({flagged})' (gaussian false) and 'jes ({plain})' (not marked gaussian false)",
+                              rep["reason"])
+                self.assertTrue(rep["reason"].endswith(": give both sides gaussian false with per-bin values"))
+                self.assertFalse(out.exists())
 
     def test_pair_and_flagless_lone_side_unchanged(self):
         # a full pair is still one asymerror; a lone side without gaussian false is not an asymmetric error by the
