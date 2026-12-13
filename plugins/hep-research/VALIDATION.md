@@ -4171,8 +4171,10 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
 
   The verdict judges the ok runs (the tool reports no background estimate for a failed run). The all-run and any-status
   columns are recorded without a verdict: a correct nominal model fails its validation in about 5% of runs (alpha 0.05),
-  so over every run the single-model intervals fall below the 0.6527 and 0.935 thresholds. exp_envelope: 644 ok runs
-  had one passing model (zero-width envelope) and 46 runs no interval.
+  so over every run 5 of the 6 tests fall below the 0.6527 and 0.935 thresholds: the single-model intervals and the
+  envelope at 0.95 (0.9213). exp_envelope: 644 ok runs had one passing model (zero-width envelope) and 46 runs no
+  interval; the other 81 failed runs still printed an `envelope.interval` over the other passing models, which is not
+  an estimate and covered 11/81 = 0.136 (0.6827) and 19/81 = 0.235 (0.95).
 - Sample mode (request T2-F5-sample-slow-6, Slurm job 8373683 on hpa-wn11, 0.049 core-hours):
   `test_sample_covariance_coverage` and `test_sample_covariance_acceptance` with HEP_SLOW_TESTS=1, both OK. C1-C5
   coverage 0.6847, 0.6703, 0.6681, 0.6644, 0.6847 (the module's R1 rule, and the one-sided 0.6527 reading fixed in the
