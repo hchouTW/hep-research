@@ -1,0 +1,127 @@
+{
+ "package": "T2-F5",
+ "date": "2026-12-13",
+ "criterion_part_b_7_1_item_2_verbatim": "**Coverage**: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "alpha_familywise": 0.05,
+ "study": "T2-F5 tail_coverage",
+ "tool": "skills/hep-statistics/scripts/tail_extrapolation.py (operation extrapolate; in process through main(); as it is after MOD-3, which moved its families into core/stats/background_families.py)",
+ "plan": "T2 follow-up plan section T2-F5: configurations exponential truth with the exponential model, power-law truth with the power-law model, and the envelope over passing models (exponential truth, all three families); intervals at cl 0.6827 and 0.95 from the same toys; m = 6, N = 2167 at 68% and 1210 at 95%, 2200 per configuration (raised here to 2400, see toy_count_derivation); the size of the validation test at validation_alpha is recorded. User decision D1 (2026-12-10): (c) a passed A9.6 preregistered study may support a tested row.",
+ "cls": [
+  0.6827,
+  0.95
+ ],
+ "m": 6,
+ "delta": {
+  "0.6827": 0.03,
+  "0.95": 0.015
+ },
+ "threshold_per_test": {
+  "0.6827": 0.6527,
+  "0.95": 0.935
+ },
+ "tests": "for each configuration, the envelope interval at cl 0.6827 and at cl 0.95: 3 x 2 = 6",
+ "rule": "for each of the 6 tests, covered / ok >= cl - delta (0.6527 at 0.6827, 0.935 at 0.95; one-sided, over-coverage reported, not judged), where ok is the number of runs with exit 0. Verdict pass if every test passes with its full toy count and ok >= the required count (2167 at 0.6827, 1210 at 0.95); fail if any such test is below its threshold; inconclusive if any configuration lacks toys or any ok count is below its required count.",
+ "covered_definition": "the run exits 0 (status ok) and envelope.interval[0] <= mu_SR <= envelope.interval[1], mu_SR the exact truth integral over the signal region",
+ "denominator_reason": "the tool states that a failed run (the nominal model's fit failed or it failed its validation, exit 1) is not a background estimate; its interval is not a claim, so coverage is counted over the ok runs. The failed share (the validation size at validation_alpha for a correct nominal model) is recorded per configuration, with no verdict, and so are the coverage with every toy in the denominator and the coverage whatever the status (secondary, no verdict)",
+ "failure_policy": "runs with exit 1, 2 or 3 are counted by kind (_failed, _rejected, _incomplete) and are outside the denominator of the rule; a run with no envelope interval is counted (_interval_missing); an ok run without an interval does not cover",
+ "negative_control": "none: the CMB-2 coverage rule needs none; the wrong-model rejection is a committed test (test_tail_extrapolation Oracles.test_validation_size_and_power, test_fault_injection_step0 ModelInfeasible)",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "ensemble_kind": "bin counts n_i ~ Poisson(mu_i) drawn independently with core/stats/model_spec.py poisson_draw (inversion, exact), mu_i the exact bin integral of the truth; the same counts are given to the tool at both cls",
+ "edges": [
+  100,
+  105,
+  110,
+  115,
+  120,
+  125,
+  130,
+  135,
+  140,
+  145,
+  150,
+  155,
+  160,
+  165,
+  170,
+  175,
+  180,
+  185,
+  190,
+  195,
+  200
+ ],
+ "control_region": [
+  100,
+  160
+ ],
+ "validation_region": [
+  145,
+  160
+ ],
+ "signal_region": [
+  160,
+  200
+ ],
+ "max_extrapolation": 60.0,
+ "validation_alpha": 0.05,
+ "layout_note": "the layout of tests/skills/hep_statistics/test_tail_extrapolation.py (edges 100-200 in 5-unit bins, CR [100, 160], VR [145, 160], SR [160, 200], max_extrapolation 60, validation_alpha 0.05); the tool's x0 is the CR start 100",
+ "configurations": [
+  {
+   "name": "exp_envelope",
+   "truth": {
+    "family": "exponential",
+    "norm": 4000.0,
+    "lam": 0.04
+   },
+   "models": [
+    "exponential",
+    "power-law",
+    "exp+power"
+   ],
+   "nominal": "exponential",
+   "note": "the envelope over the models that pass their validation; mu_SR = 4000 (e^-2.4 - e^-4) = 289.6"
+  },
+  {
+   "name": "pow_pow",
+   "truth": {
+    "family": "power-law",
+    "norm": 4000.0,
+    "gamma": 5.0
+   },
+   "models": [
+    "power-law"
+   ],
+   "nominal": "power-law",
+   "note": "N (gamma - 1) / x0 (x / x0)^-gamma normalized to N = 4000 above x0 = 100; mu_SR = 4000 (1.6^-4 - 2^-4) = 360.6"
+  },
+  {
+   "name": "exp_exp",
+   "truth": {
+    "family": "exponential",
+    "norm": 4000.0,
+    "lam": 0.04
+   },
+   "models": [
+    "exponential"
+   ],
+   "nominal": "exponential",
+   "note": "one model: the envelope is the nominal model's statistical interval (the tool warns that the model uncertainty was not assessed); mu_SR = 289.6"
+  }
+ ],
+ "configuration_order_note": "the most expensive configuration first, so that the pilot chunk c0000 measures the longest chunk",
+ "toy_count_derivation": "CMB-2 pattern, m = 6: z_{1-0.05/6} = 2.394; at C = 0.6827, N >= 2.394^2 x 0.6827 x 0.3173 / 0.03^2 = 1379 and the binomial-error clause needs 2167 (sets it); at C = 0.95, N >= 2.394^2 x 0.95 x 0.05 / 0.015^2 = 1210 (binomial-error clause 475). The rule's denominator is the ok runs, about 1 - validation size of the toys, so 2400 toys per configuration give about 2280 ok runs at a 5% size; the plan's 2200 would leave about 2090 < 2167.",
+ "required_toys": {
+  "0.6827": 2167,
+  "0.95": 1210
+ },
+ "toys_per_configuration": 2400,
+ "items": 7200,
+ "chunk_size": 400,
+ "seed": 202661101,
+ "seed_streams": "configuration k (0 exp_envelope, 1 pow_pow, 2 exp_exp), toy j: random.Random(toy_seed(202661101 + k, j)) draws the 20 bin counts in bin order with poisson_draw; the tool draws nothing",
+ "seed_disjointness": "T2-F5 block 202661001 and up (assigned by the orchestrator; T2-F2 uses 202660001-202660911). Scanned 2026-12-13 on every hepstats/* branch (every 9-digit 2026xxxxx number in every studies/**/*.prereg.json): the numbers at or above 202656000 are 202659999 (a range end in the MOD-2/MOD-3 statements), 202660000, 202660001, 202660005, 202660101, 202660103, 202660999 and 202669999 (T2-F2's bases and range statements); none in 202661000-202661999. toy_seed hashes (base, index), so only an equal base could collide. covfit_coverage uses bases 202661001-202661003 and tail_coverage 202661101-202661103.",
+ "more_toys": "never: the toy count is fixed here; a failed or inconclusive verdict is a result",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU per chunk, 18 chunks of 400 toys (each chunk in one configuration), pilot c0000 (exp_envelope) at the S6 pilot resources (1 CPU, 2000 MB, 1 h), then a full request for c0001-c0017; throttle <= 10; 8-node exclude list",
+ "pilot_and_disclosure": "Login-node micro-benchmark 2026-12-13 (lrun; timing and exit codes only): 5 and then 20 toys per configuration with a smoke copy of these configurations at seed 7201 (bases 7201-7203, outside every study stream; configuration order exponential, power-law, envelope), output read only for the toys/ok/failed counts and the count of ok runs whose envelope held one model, never for any covered count: all 150 runs exit 0; in the envelope smoke, 4 of the 5 first toys had more than one model in the envelope. 20 toys (two tool runs each) took 8.0 s (exp_exp), 40.7 s (pow_pow) and 66.4 s (exp_envelope) including the import. The study stream (202661101-202661103) was never run before this file was committed.",
+ "cost_estimate": "2400 x (0.4 + 2.0 + 3.3) s = about 3.8 core-hours; the longest chunk (exp_envelope, 400 toys) about 22 min on the login node"
+}
