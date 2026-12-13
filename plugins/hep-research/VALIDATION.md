@@ -4184,5 +4184,13 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   18:27Z.
 - Grades: both tools have Capabilities rows graded tested-in-declared-environment and are `robust`; on this branch 16
   of the 26 Step 0 tools are robust and 10 pending.
+- Step-10 campaigns (2026-12-13, Slurm E6, hpa-wn11; FORK e7fcb957a, HEAD 3258fdc1c): units over the 742 readers of the
+  touched files (740 at FORK without the new test module; test_batch_privacy apart) 739 ok on each side, the hyphenated
+  event-display test_page running no tests on both; static checks 30 pass, 2 skip, 0 fail at HEAD, identical to the
+  FORK static (gate-3 g2 chunk c0004); test_batch_privacy ok on both sides. One HEAD-only failure, the known flake
+  tests.adapters.test_t04_evaluation_tasks TimedOutIsIncomplete (units-head chunk c0004, Slurm job 8374642_3:
+  "'started' not found" in the run log after "TIMED OUT after 1 s"), OK at FORK. Accepted by the orchestrator's ruling:
+  the same test failed at FORK only in hep-statistics T2-F2's step 10 the same day, it reads nothing T2-F5 changed (no
+  `adapters/` change), and three login-node reruns at HEAD pass (42 tests OK each).
 
 Passing checks show software consistency, not physical validity.
