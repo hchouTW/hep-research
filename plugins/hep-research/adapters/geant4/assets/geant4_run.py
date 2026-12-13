@@ -1356,7 +1356,7 @@ def _reco_summaries(rec: dict, work_arg) -> list[dict]:
 # The table's uncertainty: the "<name> (+)" / "<name> (-)" pair of the dataset-record convention (hepdata_record.py,
 # import_published_table.py, hepdata_export.py), plus = upper and minus = lower half-width of the coverage-0.90
 # central interval of f4-results (statistical combined with the replica spread). Never their half-sum (FIX-GEANT4-ASYM).
-TABLE_UNCERTAINTY = "statistical and replica spread, coverage 0.90"
+TABLE_UNCERTAINTY = "statistical and replica spread (coverage 0.90)"
 
 
 def cmd_table(args) -> tuple[str, dict]:

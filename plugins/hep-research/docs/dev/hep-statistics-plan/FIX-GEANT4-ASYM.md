@@ -28,8 +28,10 @@
   0.03808983580483846, so read as a symmetric error the interval reaches below zero. The other 18 have minus == plus.
 - Differences from the R9 record: none in the defect. The fix proposal names the sides "statistical (+)" /
   "statistical (-)". This package keeps the interval's description in the base name (Design); `build_covariance.py`
-  F3 refuses a pair or a lone side whose name ends in " (+)"/" (-)", so at FORK the old component was NOT refused (its
-  name does not end in a side marker) and entered C as a symmetric source.
+  F3 refuses a pair or a lone side whose name ends in " (+)"/" (-)", so at FORK the old component was not refused as
+  a side (its name does not end in a side marker). The committed tables carry no time class, so `build_covariance.py
+  dataset` refused them for that reason ("time class None"). Only a record given a time class put the half-sum into C
+  as a symmetric source (review r1 C2).
 
 ## Scope
 
@@ -42,15 +44,22 @@ below).
 
 ## Design
 
-- `adapters/geant4/assets/geant4_run.py`: new constant `TABLE_UNCERTAINTY = "statistical and replica spread, coverage
-  0.90"`. `cmd_table` writes two components `f"{TABLE_UNCERTAINTY} (+)"` = `uncertainty.plus` and `"... (-)"` =
+- `adapters/geant4/assets/geant4_run.py`: new constant `TABLE_UNCERTAINTY = "statistical and replica spread
+  (coverage 0.90)"`. `cmd_table` writes two components `f"{TABLE_UNCERTAINTY} (+)"` = `uncertainty.plus` and `"... (-)"` =
   `uncertainty.minus`, kind statistical, correlation uncorrelated, `gaussian: false`, plus first. That is the order
   and sign convention (positive magnitudes) of `import_published_table.py` and `hepdata_record.py`. Nothing else in
   the record, the f4-results file or the printed JSON changes.
 - Name: the base keeps "replica spread" and "coverage 0.90" and drops the "(+)" meaning "combined with", which
   `formats.ONE_SIDE` would otherwise flag and readers would confuse with a side. The R9 proposal's bare "statistical"
   would lose the coverage. hepdata_export.py would then label a 90 % interval "statistical" and it would read as 1
-  sigma. This is a deviation in wording from the proposal, not in the convention.
+  sigma. The base holds no comma: `build_covariance.py dataset --exclude` splits its value on commas, so a base
+  with a comma (round 1: "statistical and replica spread, coverage 0.90") could never be excluded, and the remedy
+  the F3 refusal names could not be carried out from the CLI (review r1 C1; orchestrator ruling under the standing
+  "auto continue with your recommendation": "statistical and replica spread (coverage 0.90)").
+- **Wording deviation from the user-approved R9 proposal (for the user):** R9 Q-R9-2 proposed the sides "statistical
+  (+)" / "statistical (-)". This package writes "statistical and replica spread (coverage 0.90) (+)" / "... (-)".
+  The convention is the same: a "<name> (+)"/"<name> (-)" pair, plus = upper and minus = lower half-width, gaussian
+  false. Only the base name differs, and it keeps the coverage. The orchestrator reports it to the user.
 - Geant4 adapter version 0.21.0 -> 0.22.0 (`adapters/geant4/adapter.json`; `tests/adapters/test_geant4.py` asserts it,
   with a comment line), following the adapter convention that every behaviour change of an asset takes a new version.
 - Committed records: rewritten by `$HUB/.hepstats/tmp/FIX-GEANT4-ASYM/derive_pairs.py` (outside the tree; output in
@@ -71,7 +80,7 @@ below).
 | Consumer | FORK | HEAD | Action |
 |---|---|---|---|
 | `hep_statistics.formats.read_dataset_record` / `asymmetric_pairs` / `require_symmetric` | one `one_sided` component; refused for symmetric use | one pair in `asymmetric`, `one_sided` empty; still refused for symmetric use | `test_format_readers.DatasetRecordRoundTrip.test_committed_example_records` now expects the pair (hep-statistics test); `asymmetric_record()` docstring updated (it uses `uncertainties[0].values`, which still exist) |
-| `skills/hep-statistics/scripts/build_covariance.py dataset`/`series` (R9 F3) | accepted: the half-sum entered C as a symmetric source (name has no side suffix) | refused (exit 2, rejected) unless both sides are `--exclude`d; with both excluded it builds | none; checked on N6-CC500 old/new with `_refuse_asymmetric_sides` (record `$HUB/.hepstats/tmp/FIX-GEANT4-ASYM/consumers/`). No test or example runs build_covariance on these records |
+| `skills/hep-statistics/scripts/build_covariance.py dataset`/`series` (R9 F3) | committed tables refused (no time class: "time class None", exit 2); with a time class added, accepted: the half-sum entered C as a symmetric source (name has no side suffix) | refused (exit 2, rejected) unless both sides are `--exclude`d (`--exclude "<base> (+),<base> (-)"`); with both excluded it builds from the other components | new CLI test `test_format_readers.DatasetRecordRoundTrip.test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli` (N6-CC500 with a time class and a symmetric `scale` component added: exit 2 unexcluded and with one side, exit 0 with both). No example or workflow runs build_covariance on these records |
 | `adapters/hepdata/assets/hepdata_export.py` | `symerror` of the half-sum, label "statistical (+) replica spread, coverage 0.90" (exit 0) | `asymerror` {plus, minus: -minus}, label the base name (exit 0) | none; checked on N6-CC500 old/new. The sibling FIX-HEPDATA-EXPORT-LONE (lone-side refusal) does not fire: both sides present |
 | `contracts/validate.py`, `tests/contracts/gate_verdicts.json` (`test_gate_verdict_snapshot`) | ok/strict_ok | ok/strict_ok (19 of 19 validate) | none |
 | `contracts/dependencies.py` (simulated dataset chain, `test_simreco`, `test_simulated_dataset`) | as before | as before (no field it reads changed) | none |
@@ -119,8 +128,10 @@ below).
     same fixture chain at FORK and HEAD in the same work directory: the momentum-resolution-core table call with
     f4-results, geometry and a variation, and the refused charge-confusion-rate call. The printed JSON of both calls
     is byte-identical. The f4-results file and every table field other than `extension.data.uncertainties` are
-    identical up to the sha256 of the input reco record. That record (and the run record) embed geant4_run.py's path
-    and sha256, which the fix changes. The FORK component equals (minus + plus) / 2 of the HEAD pair.
+    identical up to the sha256 of the input reco record. The run and reco records differ between the two checkouts
+    in geant4_run.py's path and sha256 (which the fix changes), and in the sha256 and version of the test's fake
+    element_sim binary (`a5c5e6ef...` vs `000b67b8...`; built per checkout, not from the fix). The FORK component equals
+    (minus + plus) / 2 of the HEAD pair.
   - Targeted at HEAD (login node, lrun): test_simreco, test_format_readers, test_hepdata_export, test_geant4,
     test_simulated_dataset, test_gate_verdict_snapshot: 108 tests OK (11 skipped; the 6 test_geant4 skips need a
     Geant4 installation). test_scifix_advisories, test_scifix_ledger, test_scifix_schemas,
@@ -133,6 +144,14 @@ below).
   `contracts/validate.py` on the 19 records: ok; `scifix_advisories.py check`: passed (75 advisories);
   `scifix_ledger.py report`: passed (new entry only under below_minimum, C1D2); `check_naming.py --base
   BASE_COMMIT`: passed.
+- Round r2 (after review r1, working tree before its commit): the 19 records re-derived from FORK with the new base
+  (differ from FORK only in `extension.data.uncertainties`, names as expected, output/ == recorded/, 19 of 19
+  validate). Targeted (lrun): test_simreco, test_format_readers (with the new CLI test), test_hepdata_export,
+  test_geant4, test_simulated_dataset, test_gate_verdict_snapshot, test_scifix_advisories, test_scifix_ledger,
+  test_scifix_schemas, test_run_required_backends, test_statistics_evidence, test_shipped_links,
+  test_build_covariance: 203 tests OK (12 skipped). FORK-vs-HEAD table comparison rerun at HEAD: same result.
+  Step-7 checks: append-only ok; scifix_advisories check passed; scifix_ledger report passed; check_wiring,
+  skill_scripts, reference_inventory, capability_map, interpreter guard: exit 0; check_naming --base: passed.
 - Full checks (step 7/10 campaigns, after review): units at FORK and HEAD over the module list below, static at HEAD,
   batch-privacy (FORK and HEAD).
 - Module list (brief-common rule; `$HUB/.hepstats/FIX-GEANT4-ASYM/modlist2.py`, the SEL-5 copy of the R10b/INF-3 v2
@@ -148,6 +167,19 @@ below).
   test_simcal_toy_ppf, test_partial_pooling, test_unfolding_coverage_gate), at most one per chunk.
 
 ## Independent review
+
+- r1 (fresh context, 2026-12-13, `$HUB/.hepstats/tmp/review-FIX-GEANT4-ASYM-r1/review-r1.md`): ACCEPT-CONDITIONAL.
+  - C1 (the base name had a comma; `--exclude` cannot name it): fixed. The base is "statistical and replica spread
+    (coverage 0.90)"; the 19 records are re-derived from FORK with the same script. test_simreco,
+    test_format_readers, the advisory_matrix negative, the ledger title, CHANGELOG and VALIDATION use the new name.
+    New CLI test of the exclusion. The advisory remedy names the `--exclude` form.
+  - C2: corrected. The FORK build_covariance behaviour (refused for no time class; half-sum in C only with one added)
+    is stated in the record, CHANGELOG, VALIDATION and advisory. The advisory bias is stated per figure of merit
+    (the shorter side overstated: the lower side for charge-confusion-rate, the upper side for
+    tracking-selection-efficiency). "Other outputs identical" names the fixture-binary sha256/version difference
+    (record, VALIDATION, ledger note).
+  - N1 (no upper clip at 1 for counting efficiencies), N2 (kind statistical for a component with the replica spread):
+    pre-existing, adapter owner, outside scope; not changed. N3 (merge with FIX-HEPDATA-EXPORT-LONE): noted for block 3.
 
 ## Test timings and optional modules
 

@@ -35,7 +35,7 @@
    "the uncertainty components of the simulated dataset-record written by geant4_run.py table (detector-level figures of merit of a Geant4 study)",
    "what a reader of that record (hepdata_export.py, build_covariance.py dataset, a fit) takes as its uncertainty"
   ],
-  "bias": "the record held one component equal to (minus + plus) / 2 of the coverage-0.90 central interval: where the sides differ (for example a proportion whose lower side is clipped at zero) the lower side was overstated and the upper side understated; hepdata_export.py wrote it as a symmetric error, and build_covariance.py dataset entered it in C as a symmetric source. The f4-results file of the same call, which F4 design evaluations read, kept both sides and is unaffected",
+  "bias": "the record held one component equal to (minus + plus) / 2 of the coverage-0.90 central interval: where the sides differ the shorter side was overstated and the longer side understated (for a charge-confusion-rate near zero, whose lower side is clipped at the value, the lower side; for a tracking-selection-efficiency near one, the upper side); hepdata_export.py wrote it as a symmetric error, and build_covariance.py dataset, once the component was given a time class (the tables carry none, so it refused them before), entered it in C as a symmetric source. The f4-results file of the same call, which F4 design evaluations read, kept both sides and is unaffected",
   "trigger": "any geant4_run.py table output; its value differs from the computed interval only where minus and plus differ (of the 19 committed example tables, N6-CC500 of examples/design-minimal-spectrometer: 0.0381 stored for minus 0.0336 and plus 0.0426)"
  },
  "applies_to": {
@@ -54,7 +54,7 @@
   "match_basis": "only geant4_run.py table writes a component of that name; the fixed version writes the '(+)'/'(-)' pair instead",
   "no_trace": "possibly-affected"
  },
- "remedy": "rewrite the table with the fixed version (geant4_run.py table on the same reco record), or replace the component by the pair from the f4-results file of the same call: '<name> (+)' = uncertainty.plus and '<name> (-)' = uncertainty.minus, gaussian false; do not use the stored half-sum as a symmetric error",
+ "remedy": "rewrite the table with the fixed version (geant4_run.py table on the same reco record), or replace the component by the pair from the f4-results file of the same call: 'statistical and replica spread (coverage 0.90) (+)' = uncertainty.plus and '... (-)' = uncertainty.minus, gaussian false; do not use the stored half-sum as a symmetric error; to build a covariance from such a record, exclude both sides (build_covariance.py dataset --exclude '<base> (+),<base> (-)') and carry the interval in the fit",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/f96276983153f1b143405de3e8867c438a517529"
  ]

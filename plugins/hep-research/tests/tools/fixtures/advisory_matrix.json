@@ -766,10 +766,10 @@
    "data": {
     "uncertainties": [
      {
-      "name": "statistical and replica spread, coverage 0.90 (+)"
+      "name": "statistical and replica spread (coverage 0.90) (+)"
      },
      {
-      "name": "statistical and replica spread, coverage 0.90 (-)"
+      "name": "statistical and replica spread (coverage 0.90) (-)"
      }
     ]
    }

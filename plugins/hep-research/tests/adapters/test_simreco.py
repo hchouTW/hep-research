@@ -511,7 +511,7 @@ class RecoTablePlumbing(unittest.TestCase):
         self.assertEqual(out["result"]["uncertainty"], unc)
         table = json.loads(table_path.read_text())
         self.assertTrue(validate_artifact(table).ok, validate_artifact(table).as_dict())
-        base = "statistical and replica spread, coverage 0.90"
+        base = "statistical and replica spread (coverage 0.90)"
         self.assertEqual(table["extension"]["data"]["uncertainties"], [
             {"name": f"{base} (+)", "kind": "statistical", "values": [unc["plus"]], "correlation": "uncorrelated",
              "gaussian": False},
