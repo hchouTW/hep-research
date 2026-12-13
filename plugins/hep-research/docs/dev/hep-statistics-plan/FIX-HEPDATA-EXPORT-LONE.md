@@ -4,7 +4,7 @@
   2026-12-10): F1 and F2 go to their owners as separate fix packages; this is F2. A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-hepdata-export-lone / e7fcb957a (e7fcb957aa16d9cc579001cae625e0b21cc6cd2a, the
   integration head)
-- Status: in progress (steps 2-7 done; review r1 ACCEPT-CONDITIONAL handled, ready for review r2)
+- Status: done-ready (step 10 campaigns collected and compared 2026-12-13; reviews r1 and r2 ACCEPT-CONDITIONAL, conditions handled)
 
 ## Current state check
 
@@ -267,20 +267,45 @@ superseded by the `add_exclude_wn10.sh` re-freeze (8-node exclude list wn06-09, 
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| FIX-HEPDATA-EXPORT-LONE-static-head-2 | full, check | 7039e4873 | static-head: `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 2d01268f8932, bundle 09695f36057f) | s001 | 8373339 | COMPLETED (hpa-wn11, 15:23:46-15:31:17Z) | | n/a | 30 pass, 2 skip, 0 fail (comparison at step 10) |
-| FIX-HEPDATA-EXPORT-LONE-batch-privacy-fork-4 | pilot (single chunk, own pilot) | e7fcb957a | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (af5d9cc016f4) | s001 | 8373358 | COMPLETED (hpa-wn19, ended 15:41:56Z) | | n/a | 1/1 module OK |
-| FIX-HEPDATA-EXPORT-LONE-batch-privacy-head-6 | pilot (single chunk, own pilot) | 7039e4873 | the same (521da2316ab0) | s001 | 8373452 | COMPLETED (hpa-wn20, ended 15:51:05Z) | | n/a | 1/1 module OK |
-| FIX-HEPDATA-EXPORT-LONE-readers-fork-8 | pilot (c0000 of 30) | e7fcb957a | 357 reader modules, chunks of 12, 1 CPU, 2 GB, 1 h, throttle 12 (91ba067c2c83) | s001 | 8373474 | COMPLETED (hpa-wn11, 15:56:17-16:00:42Z) | | n/a | 12/12 OK |
-| FIX-HEPDATA-EXPORT-LONE-readers-head-10 | pilot (c0000 of 30) | 7039e4873 | the same list and order (3bbc1bd1358f) | s001 | 8373638 | COMPLETED (hpa-wn11, 16:08:54-16:12:57Z) | | n/a | 12/12 OK |
-| FIX-HEPDATA-EXPORT-LONE-readers-fork-12 (-11 superseded) | full (c0001-c0029) | e7fcb957a | as the pilot (config 91ba067c2c83, bundle 9eaa94578124) | | | | | n/a | |
-| FIX-HEPDATA-EXPORT-LONE-readers-head-14 (-13 superseded) | full (c0001-c0029) | 7039e4873 | as the pilot (config 3bbc1bd1358f, bundle afb4d0281c74) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-static-head-2 | full, check | 7039e4873 | static-head: `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 2d01268f8932, bundle 09695f36057f) | s001 | 8373339 | COMPLETED (hpa-wn11, 15:23:46-15:31:17Z) | 1.00 | n/a | 30 pass, 2 skip, 0 fail; equal to the FORK baseline except naming (FORK timed out at 600 s; standalone rerun passes at FORK and HEAD) |
+| FIX-HEPDATA-EXPORT-LONE-batch-privacy-fork-4 | pilot (single chunk, own pilot) | e7fcb957a | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (af5d9cc016f4) | s001 | 8373358 | COMPLETED (hpa-wn19, ended 15:41:56Z) | 0.06 | n/a | 4 OK |
+| FIX-HEPDATA-EXPORT-LONE-batch-privacy-head-6 | pilot (single chunk, own pilot) | 7039e4873 | the same (521da2316ab0) | s001 | 8373452 | COMPLETED (hpa-wn20, ended 15:51:05Z) | 0.06 | n/a | 4 OK, same as FORK |
+| FIX-HEPDATA-EXPORT-LONE-readers-fork-8 | pilot (c0000 of 30) | e7fcb957a | 357 reader modules, chunks of 12, 1 CPU, 2 GB, 1 h, throttle 12 (91ba067c2c83) | s001 | 8373474 | COMPLETED (hpa-wn11, 15:56:17-16:00:42Z) | 0.07 | n/a | 12/12 OK |
+| FIX-HEPDATA-EXPORT-LONE-readers-head-10 | pilot (c0000 of 30) | 7039e4873 | the same list and order (3bbc1bd1358f) | s001 | 8373638 | COMPLETED (hpa-wn11, 16:08:54-16:12:57Z) | 0.07 | n/a | 12/12 OK, same as FORK |
+| FIX-HEPDATA-EXPORT-LONE-readers-fork-12 (-11 superseded) | full (c0001-c0029) | e7fcb957a | as the pilot (config 91ba067c2c83, bundle 9eaa94578124) | s002 | 8373977 | 29 COMPLETED (hpa-wn19; last ended 17:04:14Z) | 1.48 | n/a | 344 OK, 1 FAILED: test_multiple_testing (known flake) |
+| FIX-HEPDATA-EXPORT-LONE-readers-head-14 (-13 superseded) | full (c0001-c0029) | 7039e4873 | as the pilot (config 3bbc1bd1358f, bundle afb4d0281c74) | s002 | 8374085 | 29 COMPLETED (hpa-wn19; last ended 17:18:25Z) | 1.46 | n/a | 345 OK |
 
 Pilots and checks were collected by the orchestrator (block 7) on 2026-12-13. Content scan (`step10/scan-pilots.txt`):
 no NUL bytes, no bad or empty JSON, no font errors, no timeouts, and every module log has a unittest status line.
 The only empty file is the static stderr.log. Every attempt exited 0. `sinfo -R` at 16:39:47Z shows no drain on
 hpa-wn11, hpa-wn19 or hpa-wn20. The 2-h windows end at 18:12:57Z (wn11), 17:41:56Z (wn19) and 17:51:05Z (wn20).
 The readers fulls use the pilots' configuration and resources: the pilot chunk took 4.5 min against 964 s predicted.
-The static, privacy and pilot comparisons are done at step 10, after the fulls. The static check at
+The static, privacy and pilot comparisons are done at step 10, after the fulls.
+
+Total 4.2 core-hours. Step 10 results (`$HUB/.hepstats/FIX-HEPDATA-EXPORT-LONE/step10/scan-full.txt`,
+`readers-results.json`):
+- Content scan of every chunk of all five campaigns (61 attempts): no NUL bytes, no bad JSON, no font errors, no
+  module timeouts. Every attempt exited 0, and every module log has a unittest status line.
+- Readers, FORK against HEAD over all 357 modules (pilot plus full): per-module status and test count are identical
+  except two expected differences:
+  - `tests.adapters.test_hepdata_export`: 5 tests at FORK, 8 at HEAD (the three new tests), OK with 2 skips on both
+    sides.
+  - `tests.skills.hep_statistics.test_multiple_testing`: FAILED (failures=1) at FORK, OK at HEAD. This is
+    `Properties.test_adjusted_bounds_and_nesting` (Hypothesis), the known Sidak tie flake (brief-common, Known
+    flakes); this package does not touch it.
+  No HEAD-only failure. HEAD: 357 of 357 OK.
+- Static at HEAD equals the FORK baseline in all 32 statuses except `naming`: fail (timed out at 600 s under login
+  load) at FORK, pass at HEAD. The standalone `check_naming.py --base BASE_COMMIT` passes at FORK
+  (`baseline/naming.txt`) and at HEAD (`after-r2/naming.txt`).
+- Batch privacy: 4 OK at FORK and at HEAD.
+- Drains (suspect-chunk rule (a), 2 h after each chunk end). Nodes used: hpa-wn11, hpa-wn19, hpa-wn20. At
+  17:52:43Z, `sinfo -R` shows no drain on any of them and `sacctmgr show event` lists no event since 15:00Z. The
+  windows end at:
+  - hpa-wn20: 17:51:05Z (closed, clean);
+  - hpa-wn11: 18:12:57Z;
+  - hpa-wn19: 19:18:25Z (the last readers-head chunk).
+  The wn11 and wn19 windows were still open at the time of writing; their evidence holds once they close without a
+  drain. The static check at
 FORK is the login-node baseline (Verification).
 
 ## Open issues
