@@ -40,7 +40,9 @@ likelihood_limits.py profile-significance (ProfileSignificanceSize):
   points (n, b0, sigma_b) drawn from random.Random(202662905).
 
 Study scripts (StudyScripts; A9.6 fast tier, never the acceptance criterion): every study at a small N with a smoke
-seed outside the study streams (202662901-202662904, not 202662101-103, 202662201-202, 202662301-302, 202662401-403):
+seed outside the study streams (202662901-202662904, and 202662908 for the crash path; the streams are 202662101-103,
+202662201-202, 202662301-302, 202662401-403 of the first preregistrations and 202662501-503, 202662601-602,
+202662701-702, 202662801-803 of the replacements):
 every key in every chunk, only additive integer counts, two partial runs merge to the one-run counts, the same seed
 gives the same counts, and an incomplete merge gives the verdict inconclusive. The verdict rules on hand-made counts
 (no study output). Recentering: the T2-F3 copy of the T2-F2 recentering keeps the tool's likelihood (relative 1e-9,
@@ -200,7 +202,8 @@ B_MAX = 200.0   # the tool's input range of b (likelihood_limits._inputs1)
 
 
 def asymptotic_rates(b, r):
-    """Exact P(p_half_chi2 <= alpha) for alpha in LEVELS: n ~ Poisson(b), b0 ~ Normal(b, r b) truncated to (0, B_MAX]."""
+    """Exact P(p_half_chi2 <= alpha) for alpha in LEVELS: n ~ Poisson(b), b0 ~ Normal(b, r b) truncated to
+    (0, B_MAX]."""
     sig = r * b
     norm = truncated_mass(b, sig, 0.0, B_MAX)
     top = limit(b, 15)
@@ -339,22 +342,53 @@ class StudyScripts(unittest.TestCase):
             self.assertFalse(any(w in key for w in ("seed", "mean", "median")), key)
             self.assertIsInstance(whole[key], int)
         self.assertEqual(sum(whole[f"{c['name']}_toys"] for c in p["configurations"]), p["items"])
+        # every smoke run is a real run of the tool (ok, with a p-value), not a refused input
+        self.assertEqual(sum(whole[f"{c['name']}_ok"] for c in p["configurations"]), p["items"])
+        self.assertEqual(sum(whole[f"{c['name']}_p_missing"] for c in p["configurations"]), 0)
         self.assertEqual(study.verdict(p, parts[0])["verdict"], "inconclusive")
 
     def test_profile_significance_script(self):
         self.check("profile_significance_toy_size",
-                   self.small("profile_significance_toy_size", 2, 202662901, tool_arguments=["--toys", "50"]))
+                   self.small("profile_significance_toy_size", 2, 202662901, tool_arguments=["--toys", "100"]))
 
     def test_shape_asymptotic_script(self):
         self.check("shape_significance_asymptotic_size", self.small("shape_significance_asymptotic_size", 2, 202662902))
 
     def test_shape_toy_script(self):
         self.check("shape_significance_toy_size",
-                   self.small("shape_significance_toy_size", 2, 202662903, tool_arguments=["--toys", "20"]))
+                   self.small("shape_significance_toy_size", 2, 202662903, tool_arguments=["--toys", "100"]))
 
     @unittest.skipIf(np is None, "NumPy and SciPy needed")
     def test_gof_script(self):
         self.check("gof_size", self.small("gof_size", 2, 202662904, tool_arguments=["--toys", "49"]))
+
+    def test_a_tool_crash_is_a_counted_failed_run(self):
+        """Harness fix of 2026-12-13 (job 8374406: an OverflowError inside shape-significance ended three chunks): a
+        tool exception is caught per run and tallied as failed with no p-value (a rejection at every level) and as
+        crashed_<type>; the other runs of the chunk are still counted. Smoke seed 202662908, 2 runs per card, the
+        first call of the tool made to raise, --toys 100."""
+        common = load("size_study_common")
+        self.assertEqual(common.run_main(lambda argv: 1 / 0, []), (1, {"crashed": "ZeroDivisionError"}))
+        p = self.small("shape_significance_toy_size", 2, 202662908, tool_arguments=["--toys", "100"])
+        real, calls = common.ll.main, []
+
+        def flaky(argv):
+            calls.append(argv)
+            if len(calls) == 1:
+                raise OverflowError("math range error")
+            return real(argv)
+        common.ll.main = flaky
+        try:
+            out = common.run_shape_toys(p, 0, p["items"])
+        finally:
+            common.ll.main = real
+        self.assertEqual(len(calls), 4)
+        self.assertEqual((out["S_crashed"], out["S_crashed_OverflowError"], out["S_crashed_other"]), (1, 1, 0))
+        self.assertEqual((out["S_failed"], out["S_p_missing"], out["S_reject_a05"] >= 1), (1, 1, True))
+        self.assertEqual((out["S_ok"], out["F_ok"], out["F_p_missing"]), (1, 2, 0))
+        self.assertEqual((out["S_toys"], out["F_toys"], out["F_crashed"]), (2, 2, 0))
+        row = common.verdict(p, out)["rows"][0]
+        self.assertEqual((row["outcomes"]["crashed"], row["outcomes"]["crashed_OverflowError"]), (1, 1))
 
     def test_verdict_rules_on_hand_made_counts(self):
         common = load("size_study_common")

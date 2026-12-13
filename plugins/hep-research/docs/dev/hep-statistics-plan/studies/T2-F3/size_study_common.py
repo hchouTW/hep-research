@@ -65,14 +65,26 @@ def binomial_tolerance(alpha: float, m: int, toys: int, family_alpha: float = 0.
 
 
 # ------------------------------------------------------------------ running a tool in process
+CRASH_KINDS = ("OverflowError", "other")  # the exception types counted separately (crashed_<kind>)
+
+
 def run_main(main, argv: list) -> tuple[int, dict]:
-    """main(argv) in process: (exit code, the JSON it printed). A SystemExit is read as the exit code."""
+    """main(argv) in process: (exit code, the JSON it printed). A SystemExit is read as the exit code. Any other
+    exception the tool raises (a crash: a CLI user gets a traceback and exit 1, no JSON) is caught per run and
+    returned as exit 1 with no output fields and "crashed" set to the exception's type name, so that the run is
+    tallied as failed with no p-value (a rejection under the preregistered failure policy) instead of ending the
+    chunk. (Harness fix of 2026-12-13, after job 8374406; T2-F3 record, Batch runs.)"""
     buf = io.StringIO()
+    crashed = None
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
         try:
             code = main([str(a) for a in argv])
         except SystemExit as exc:
             code = exc.code if isinstance(exc.code, int) else 2
+        except Exception as exc:  # noqa: BLE001 - every tool crash is a counted run outcome
+            code, crashed = 1, type(exc).__name__
+    if crashed is not None:
+        return 1, {"crashed": crashed}
     try:
         doc = json.loads(buf.getvalue())
     except json.JSONDecodeError:
@@ -154,15 +166,20 @@ def keys_for(prereg: dict) -> list:
     names = [c["name"] for c in prereg["configurations"]]
     levels = [LEVEL_KEYS[a] for a in prereg["alphas"]]
     recorded = [f"{r}_{LEVEL_KEYS[a]}" for r, alphas in prereg.get("recorded_rejections", {}).items() for a in alphas]
-    base = ("toys", *EXIT_OUTCOMES.values(), "p_missing", *(f"reject_{x}" for x in levels),
+    base = ("toys", *EXIT_OUTCOMES.values(), "p_missing", "crashed", *(f"crashed_{x}" for x in CRASH_KINDS),
+            *(f"reject_{x}" for x in levels),
             *(f"recorded_{x}" for x in recorded), *prereg.get("extra_counts", ()))
     return [f"{c}_{w}" for c in names for w in base]
 
 
-def tally(out: dict, prereg: dict, name: str, code: int, p, recorded: dict | None = None) -> None:
+def tally(out: dict, prereg: dict, name: str, code: int, p, recorded: dict | None = None,
+          crashed: str | None = None) -> None:
     """Add one run's outcome: p is the graded p-value (None when the run gave none); recorded maps a recorded
-    p-value's name to its value (no verdict)."""
+    p-value's name to its value (no verdict); crashed is the exception type of a run that crashed (run_main)."""
     out[f"{name}_toys"] += 1
+    if crashed is not None:
+        out[f"{name}_crashed"] += 1
+        out[f"{name}_crashed_{crashed if crashed in CRASH_KINDS else 'other'}"] += 1
     out[f"{name}_{EXIT_OUTCOMES.get(code, 'rejected')}"] += 1
     if p is None:
         out[f"{name}_p_missing"] += 1
@@ -195,7 +212,8 @@ def verdict(prereg: dict, merged: dict) -> dict:
                          "binomial_error": math.sqrt(max(rate * (1.0 - rate), 0.0) / n) if n else float("nan"),
                          "bound": bound, "pass": passed,
                          "outcomes": {w: counts.get(f"{name}_{w}", 0) for w in
-                                      (*EXIT_OUTCOMES.values(), "p_missing", *prereg.get("extra_counts", ()))}})
+                                      (*EXIT_OUTCOMES.values(), "p_missing", "crashed",
+                                       *(f"crashed_{x}" for x in CRASH_KINDS), *prereg.get("extra_counts", ()))}})
         for r, alphas in prereg.get("recorded_rejections", {}).items():
             for a in alphas:
                 k = counts.get(f"{name}_recorded_{r}_{LEVEL_KEYS[a]}", 0)
@@ -254,7 +272,7 @@ def run_profile_significance(prereg: dict, start: int, stop: int) -> dict:
         code, res = run_main(ll.main, ["profile-significance", "--n", n, "--b", repr(b0), "--sigma-b",
                                        repr(c["sigma_b"]), "--seed", tool_seed, *prereg["tool_arguments"]])
         tally(out, prereg, c["name"], code, toy_p(res.get("toy_tail")),
-              {"half_chi2": res.get("p_value_half_chi2_asymptotic")})
+              {"half_chi2": res.get("p_value_half_chi2_asymptotic")}, res.get("crashed"))
     return out
 
 
@@ -280,7 +298,7 @@ def _shape_run(prereg: dict, start: int, stop: int, graded: str) -> dict:
             path.unlink()
             asym = res.get("asymptotic_p_value")
             p = asym if graded == "asymptotic" else toy_p(res.get("toy_tail"))
-            tally(out, prereg, name, code, p, {"asymptotic": asym})
+            tally(out, prereg, name, code, p, {"asymptotic": asym}, res.get("crashed"))
             item = next((x for x in res.get("assumption_ledger", []) if x.get("name") == "asymptotic-counts"), {})
             out[f"{name}_counts_condition_failed"] += int(item.get("result") == "fail")
             out[f"{name}_failed_inner_toys"] += int(res.get("toys_failed") or 0)
@@ -321,7 +339,8 @@ def run_gof(prereg: dict, start: int, stop: int) -> dict:
             if code == 0 and res.get("status") == "ok":
                 p = 0.0 if res.get("p_value") is None else float(res["p_value"])
             tally(out, prereg, c["name"], code, p,
-                  {"chi2_reference": (res.get("asymptotic_reference") or {}).get("p_value")})
+                  {"chi2_reference": (res.get("asymptotic_reference") or {}).get("p_value")},
+                  res.get("crashed"))
             out[f"{c['name']}_toy_fits_not_converged"] += int(res.get("toy_fits_not_converged") or 0)
     finally:
         for p in workdir.glob("*"):
