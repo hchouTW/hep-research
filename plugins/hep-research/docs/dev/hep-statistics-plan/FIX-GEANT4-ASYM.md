@@ -162,9 +162,15 @@ below).
   (`modlist2.excluded.tsv`): 66 profile tests of registered profiles (static profile-tests check, ruling 2026-12-07)
   and 116 with no edge. A hand trace of the excluded modules for import_module/run_module/run_path/
   spec_from_file_location found only tests.adapters.test_calo_scenarios. It loads t08_scenarios
-  (adapters/calo-cluster), which imports calo_recipe and reaches none of the changed files. Recorded times: about
-  12,700 s per side (64 modules without a timing). Four modules are over 300 s (test_photon_likelihood_topology,
-  test_simcal_toy_ppf, test_partial_pooling, test_unfolding_coverage_gate), at most one per chunk.
+  (adapters/calo-cluster), which imports calo_recipe and reaches none of the changed files. Timing: the units campaigns
+  run 742 modules (the 743 without tests.adapters.test_batch_privacy, run as its own single-chunk campaigns
+  privacy-fork/privacy-head). The per-module MAX table (`$HUB/.hepstats/FIX-GEANT4-ASYM/tmax.json`, built by
+  `tmax_build.py`, a copy of the FIX-GATE3 approver's script) takes every tmax*.json under .hepstats/tmp and every
+  .summ outside tmp, with the 12 copies of the three killed:600 placeholders dropped, and module_timings.json as
+  fallback. Every module has an entry. Pessimistic total about 45,853 s per side. 31 modules are over 300 s; the
+  largest is tests.skills.hep_statistics.test_propagation_fit_m1, 924 s. `order_max.py` places them one per chunk,
+  in 33 chunks of 23 (`units.ch23.list`); the largest chunk estimate is 1,408 s (c0000). The pilots ran c0000 in
+  393 s (FORK) and 318 s (HEAD), max RSS 134 MB, all 23 modules ok.
 
 ## Independent review
 
@@ -192,6 +198,21 @@ below).
   (three build_covariance.py subprocess calls; both together 10.9 s in review r2's run). No module needs pyhf or ROOT.
 
 ## Batch runs
+
+| request | kind | commit | campaign | Slurm job ids | states | merged | verdict |
+|---|---|---|---|---|---|---|---|
+| FIX-GEANT4-ASYM-static-head-2 | full (check) | d3f1e97e0 | static-head | 8373470 (wn11, 450 s) | done | complete, closed | 30 pass, 2 skip, 0 fail (baseline at FORK: 30 pass, 2 skip) |
+| FIX-GEANT4-ASYM-privacy-fork-4 | single chunk | e7fcb957a | privacy-fork | 8373652 (wn11, 227 s) | done | complete, closed | test_batch_privacy ok |
+| FIX-GEANT4-ASYM-privacy-head-6 | single chunk | d3f1e97e0 | privacy-head | 8373758 (wn11, 212 s) | done | complete, closed | test_batch_privacy ok (same as FORK) |
+| FIX-GEANT4-ASYM-units-fork-8 | pilot c0000 | e7fcb957a | units-fork | 8373795 (wn11, 393 s) | done, 23/23 ok | open (full pending) | — |
+| FIX-GEANT4-ASYM-units-head-10 | pilot c0000 | d3f1e97e0 | units-head | 8373945 (wn19, 318 s) | done, 23/23 ok | open (full pending) | — |
+| FIX-GEANT4-ASYM-units-fork-12 | full c0001-c0032 (1 CPU, 2000 MB, 1 h; same config hash 8ee22c9a75df) | e7fcb957a | units-fork | waiting approval | | | |
+| FIX-GEANT4-ASYM-units-head-14 | full c0001-c0032 (1 CPU, 2000 MB, 1 h; same config hash 68a3c5ed0307) | d3f1e97e0 | units-head | waiting approval | | | |
+
+Scan of the collected chunks (2026-12-13 17:13Z): no NUL bytes, every JSON parses, every module log ends with OK or
+FAILED, no timeout, font or kill message. The 2-h drain windows end at 18:00:43Z, 18:15:34Z, 18:27:21Z, 18:38:24Z
+(wn11) and 18:48:35Z (wn19); no drain event on either node at the scan. The runs are at d3f1e97e0; later commits
+change only this record (docs/dev, development record).
 
 ## Open issues
 
