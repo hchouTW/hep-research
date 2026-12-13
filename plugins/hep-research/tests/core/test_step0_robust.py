@@ -180,6 +180,10 @@ TESTED_ROWS = {
     "core/stats/statistical_toys.py ratio-cov": "Per-bin ratio uncertainties with correlated systematics:",
     S + "project_uncertainty.py": "Uncertainty and Asimov-significance projection to k times the exposure:",
     "core/stats/statistical_toys.py unfold-scan": "Iterative unfolding bias and spread scan:",
+    # rows added by T2-F5 (user decision D1 (b), (c)): preregistered studies covfit_coverage2, tail_coverage2 and the
+    # UNC-1 slow modules as a --slow campaign (T2-F5 record, Verification)
+    S + "covariance_fit.py fit": "Correlated-measurement fits with a known covariance:",
+    S + "tail_extrapolation.py": "Background tail extrapolation with its validation and envelope:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
 PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "

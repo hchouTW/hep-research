@@ -54,13 +54,13 @@ def prereg(name):
     return json.loads((OWN / f"{PREREG[name]}.prereg.json").read_text(encoding="utf-8"))
 
 
-def cf_run(cf, doc):
+def run_covariance_fit(tool, doc):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "in.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            code = cf.main(["fit", "--input", str(path)])
+            code = tool.main(["fit", "--input", str(path)])
     return code, json.loads(buf.getvalue())
 
 
@@ -79,7 +79,7 @@ class LinearOracle(unittest.TestCase):
     def setUpClass(cls):
         cls.common = load("fit_coverage_common")
         cls.study = load("covfit_coverage")
-        cls.cf = cls.common.load_tool("covariance_fit")
+        cls.tool = cls.common.load_tool("covariance_fit")
         cls.confs = {c["name"]: c for c in prereg("covfit_coverage")["configurations"]}
 
     def test_plain_fit_is_the_closed_form_gls(self):
@@ -88,7 +88,7 @@ class LinearOracle(unittest.TestCase):
         rng = random.Random(202661921)
         for _ in range(10):
             y = d["mu"] + d["chol"] @ np.array([rng.gauss(0.0, 1.0) for _ in range(c["n"])])
-            code, out = cf_run(self.cf, self.study.tool_input(c, d, y))
+            code, out = run_covariance_fit(self.tool, self.study.tool_input(c, d, y))
             self.assertEqual(code, 0, out)
             theta, err, chi2 = gls(d["x"], d["cov"], y)
             np.testing.assert_allclose(out["theta"], theta, rtol=0, atol=1e-6)
@@ -103,7 +103,7 @@ class LinearOracle(unittest.TestCase):
         for slope_pull in (0.0, 0.8, -3.0):    # off, off, on the bound (bound at -1.6 sigma)
             with self.subTest(slope_pull=slope_pull):
                 y = d["mu"] + slope_pull * d["sigma_slope"] * d["x"] + 0.3 * d["chol"] @ np.linspace(-1, 1, c["n"])
-                code, out = cf_run(self.cf, self.study.tool_input(c, d, y))
+                code, out = run_covariance_fit(self.tool, self.study.tool_input(c, d, y))
                 self.assertEqual(code, 0, out)
                 theta, err, chi2 = gls(d["x"], d["cov"], y)
                 if theta[1] > d["bound"]:

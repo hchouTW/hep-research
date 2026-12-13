@@ -4142,4 +4142,45 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   tests; the only difference is test_multiple_testing at HEAD (the known Sidak tie flake, p = [0.25] at level 0.25),
   which MOD-2 does not touch: no new failure.
 
+## HEPSTATS-T2-F5 (2026-12-13, Slurm E6): fit coverage of covariance_fit.py fit and tail_extrapolation.py (task hep-statistics T2-F5)
+
+- Scope: the open gate-3 items 6 and 24 of HEPSTATS-T2 (coverage only in the slow tier; 60 default toys). Synthetic
+  inputs only; no tool code changed. User decision D1 of 2026-12-10: (b) a slow-tier module run as a `--slow` campaign
+  and (c) a passed preregistered study are evidence. Environment E6: Slurm partition edr1-al9_short_serial, Linux EL9
+  x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock).
+- Preregistrations (development records): `docs/dev/hep-statistics-plan/studies/T2-F5/covfit_coverage2.prereg.json`
+  and `tail_coverage2.prereg.json` (commit 9be51a537; they replace the first preregs of 9ff97835e, never run, whose
+  pilot disclosure was incomplete; same rules and toy counts, new seeds 202661201 + k and 202661301 + k). Run commit
+  7d04349e5. Rule: the CMB-2 pattern of Part B section 7.1, every test's coverage >= C - delta.
+- covfit_coverage2 (request T2-F5-covfit-cov2-8, config dc2c0e593332ca8d...,
+  bundle 1fe377cc55b9c442..., Slurm job 8373800 on hpa-wn11, 0.016 core-hours): 2200 toys per configuration,
+  m = 9, threshold 0.6527; all 6600 runs ok. Per-parameter p0 / p1 / joint coverage: linear_known
+  0.6645 / 0.6809 / 0.6709; power_law (plugin, single start, the documented warning on every run) 0.6873 / 0.6973 /
+  0.6964; bounded_line (slope bound 1.6 sigma under the truth; 138 toys at the bound, where the slope error is null and
+  counts as not covering) 0.6759 / 0.6850 / 0.6677. Binomial errors 0.0098-0.0101. Verdict: pass.
+- tail_coverage2 (requests T2-F5-tail-cov2-10 pilot and -12 full, config 77f166aeb7c7d801..., bundle
+  4caddd7768888729..., Slurm jobs 8373930 (hpa-wn19) and 8374270 (hpa-wn20, hpa-wn11), 18 chunks, 2.08 core-hours):
+  2400 toys per configuration, m = 6, each toy run at cl 0.6827 and 0.95; coverage of the envelope interval over the
+  ok runs, thresholds 0.6527 and 0.935. Verdict: pass.
+
+  | configuration | ok runs | validation failed | cl 0.6827: ok runs / all runs / any status | cl 0.95: ok runs / all runs / any status |
+  |---|---|---|---|---|
+  | exp_envelope (exponential truth, three families) | 2273 | 0.0529 | 0.8011 / 0.7588 / 0.7633 | 0.9727 / 0.9213 / 0.9292 |
+  | pow_pow | 2283 | 0.0488 | 0.6772 / 0.6442 / 0.6442 | 0.9474 / 0.9012 / 0.9012 |
+  | exp_exp | 2283 | 0.0488 | 0.6798 / 0.6467 / 0.6467 | 0.9505 / 0.9042 / 0.9042 |
+
+  The verdict judges the ok runs (the tool reports no background estimate for a failed run). The all-run and any-status
+  columns are recorded without a verdict: a correct nominal model fails its validation in about 5% of runs (alpha 0.05),
+  so over every run the single-model intervals fall below the 0.6527 and 0.935 thresholds. exp_envelope: 644 ok runs
+  had one passing model (zero-width envelope) and 46 runs no interval.
+- Sample mode (request T2-F5-sample-slow-6, Slurm job 8373683 on hpa-wn11, 0.049 core-hours):
+  `test_sample_covariance_coverage` and `test_sample_covariance_acceptance` with HEP_SLOW_TESTS=1, both OK. C1-C5
+  coverage 0.6847, 0.6703, 0.6681, 0.6644, 0.6847 (the module's R1 rule, and the one-sided 0.6527 reading fixed in the
+  T2-F5 record before the run); Sellentin-Heavens-curvature controls 0.4466, 0.5850, 0.5641, 0.2916 rejected; K1-K3
+  0.0090, 0.0070, 0.0177 pass, the K1 control 0.146 rejected. Identical to HEPSTATS-UNC1-FINAL.
+- Chunk scans: no NUL byte, no empty or unparsable output, no font error; no drain event on hpa-wn11, wn19 or wn20 at
+  18:27Z.
+- Grades: both tools have Capabilities rows graded tested-in-declared-environment and are `robust`; on this branch 16
+  of the 26 Step 0 tools are robust and 10 pending.
+
 Passing checks show software consistency, not physical validity.
