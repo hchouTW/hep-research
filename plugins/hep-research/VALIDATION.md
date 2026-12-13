@@ -4194,3 +4194,45 @@ Advisory SFA-2026-081 (affected from 0.5.0, where `hepdata_export.py` was added 
 | `tests/adapters/test_hepdata_export.py::ExportTests::test_mixed_flag_pair_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: "(+)" flagged (0, 'written') != (1, 'failed'); "(-)" flagged reason KeyError: '+') | pass at 6b2a8035d | no | E6 |
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-GEANT4-ASYM (2026-12-13, login node E6): sci-fix entry of the Geant4 table asymmetric-interval fix
+
+Ledger entry GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM (S2, C1, D2; `docs/evidence/sci-fixes.json`):
+`adapters/geant4/assets/geant4_run.py table` writes the coverage-0.90 central interval of the figure of merit as the
+dataset-record pair "statistical and replica spread (coverage 0.90) (+)" = plus and "... (-)" = minus (`gaussian:
+false`). The name holds no comma, so `build_covariance.py dataset --exclude` (comma-separated) can name both sides
+(review r1 C1). Before the fix it wrote one component "statistical (+) replica spread, coverage 0.90" holding (minus + plus)
+/ 2. Fix f96276983 (R9 follow-up F1, user decision 2026-12-10; Geant4 adapter 0.22.0).
+
+Parent record: the evidence test file at f96276983 was copied into a full checkout (temporary index and
+checkout-index) of the parent e7fcb957a, with no adaptation. The test runs the table in process on the fake
+element_sim run of `RecoTablePlumbing`, with the interval made asymmetric (minus halved, plus times 1.5). At the parent
+the table holds one component, 5.80381957652554e-05, the half-sum of minus 2.90190978826277e-05 and plus
+8.70572936478831e-05; the test fails by assertion and passes at f96276983. Python 3.13.18, standard library only.
+
+Unchanged outputs: on the same fixture chain (symmetric interval, the momentum-resolution-core call and the refused
+charge-confusion-rate call), the f4-results file, the printed JSON of both calls and every table field other than
+the uncertainties are the same at e7fcb957a and f96276983, up to the sha256 of the input reco record. The run and
+reco records differ between the two checkouts in geant4_run.py's path and sha256 and in the sha256 and version of the
+test's fake element_sim binary; neither comes from the table code. Committed tables: the 19 example records are rewritten from the f4-results file of the
+same call; for each, the stored value equals (minus + plus) / 2 of that file exactly, and nothing outside
+`extension.data.uncertainties` changes. Only N6-CC500 (charge-confusion-rate at 500 GV, the lower side clipped at zero)
+has unequal sides: 0.03808983580483846 stored, minus 0.03360996112879524, plus 0.042569710480881685.
+
+Consumers: `hep_statistics.formats` lists the pair (before: one `one_sided` component); `hepdata_export.py` writes an
+`asymerror` (before: a `symerror` of the half-sum). `build_covariance.py dataset` refused the committed tables at
+e7fcb957a because they carry no time class; with one added, it entered the half-sum in C as a symmetric source, and it
+now refuses the pair unless both sides are excluded.
+`test_format_readers.DatasetRecordRoundTrip.test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli` runs the CLI
+on N6-CC500 with a time class and a symmetric `scale` component added: exit 2 with no exclusion or one side excluded,
+exit 0 (status ok, both sides `in_matrix` false) with `--exclude "<base> (+),<base> (-)"`.
+
+Advisory SFA-2026-082 (affected from 0.39.0, where the table subcommand was added by 2d86c2f84; dataset-records
+matched by the old component name). Not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is
+behavioral.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_simreco.py::RecoTablePlumbing::test_table_keeps_the_interval_asymmetric` (GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM) | behavioral | fail (assertion: one component holding the half-sum) | pass at f96276983 | no | E6 |
+
+Passing checks show software consistency, not physical validity.

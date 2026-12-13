@@ -749,6 +749,38 @@
  "SFA-2026-078": {
   "outputs_only": true
  },
+ "SFA-2026-082": {
+  "artifact_type": "dataset-record",
+  "in_range": "0.40.0",
+  "out_of_range": "0.30.0",
+  "positive": {
+   "data": {
+    "uncertainties": [
+     {
+      "name": "statistical (+) replica spread, coverage 0.90"
+     }
+    ]
+   }
+  },
+  "negative": {
+   "data": {
+    "uncertainties": [
+     {
+      "name": "statistical and replica spread (coverage 0.90) (+)"
+     },
+     {
+      "name": "statistical and replica spread (coverage 0.90) (-)"
+     }
+    ]
+   }
+  },
+  "expect": {
+   "positive_in_range": "affected",
+   "positive_in_range_with_trace": "affected",
+   "positive_out_of_range": null,
+   "negative_in_range": null
+  }
+ },
  "SFA-2026-079": {
   "outputs_only": true
  },

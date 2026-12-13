@@ -48,8 +48,8 @@ def ams_records() -> list[Path]:
 
 
 def asymmetric_record(td: Path) -> Path:
-    """A real committed record with an asymmetric '(+)'/'(-)' pair added from its own numbers: the one-sided
-    replica-spread component split into its two sides (plus = the stored value, minus = half of it)."""
+    """A real committed record with its uncertainties replaced by an asymmetric '(+)'/'(-)' pair made from its own
+    numbers (plus = the first stored component's values, minus = half of them) and a symmetric component."""
     doc = json.loads(EXAMPLE_RECORDS[0].read_text(encoding="utf-8"))
     for var in doc["extension"]["observable"].get("variables", []):
         var.pop("points", None)     # the readers of binned tables add the edges; a variable gives edges or points
@@ -108,11 +108,49 @@ class DatasetRecordRoundTrip(unittest.TestCase):
                 self.assertEqual(formats.dataset_payload(table), doc["extension"]["data"])
                 self.assertEqual(table["status"], doc["status"])
                 self.assertEqual(table["unit"], doc["extension"]["data"].get("unit"))
-                # the replica-spread component is one-sided: listed, kept as stored, refused for symmetric use
-                self.assertEqual(table["asymmetric"], [])
-                self.assertEqual(len(table["one_sided"]), 1)
+                # the Geant4 tables' coverage-0.90 interval is one asymmetric pair (FIX-GEANT4-ASYM): listed, kept
+                # as stored, refused for symmetric use
+                base = "statistical and replica spread (coverage 0.90)"
+                self.assertEqual(table["asymmetric"], [{"name": base, "plus": f"{base} (+)", "minus": f"{base} (-)"}])
+                self.assertEqual(table["one_sided"], [])
                 with self.assertRaises(formats.AsymmetricErrors):
                     formats.require_symmetric(table)
+
+    @unittest.skipUnless(have("numpy"), "build_covariance.py dataset needs NumPy")
+    def test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli(self):
+        # FIX-GEANT4-ASYM r1 C1: the Geant4 table pair is refused in C (R9 F3), and the remedy the refusal names
+        # (--exclude both sides, comma-separated) can be carried out: the base name holds no comma. The committed
+        # record carries no time class, so the test adds one (a namespaced key) to each side, and a symmetric
+        # component (an excluded pair leaves C to the other components; with none left C is zero and fails).
+        script = PLUGIN / "skills" / "hep-statistics" / "scripts" / "build_covariance.py"
+        base = "statistical and replica spread (coverage 0.90)"
+        src = next(p for p in EXAMPLE_RECORDS if p.parent.name == "N6-CC500" and "recorded" in p.parts)
+        doc = json.loads(src.read_text(encoding="utf-8"))
+        comps = doc["extension"]["data"]["uncertainties"]
+        self.assertEqual([c["name"] for c in comps], [f"{base} (+)", f"{base} (-)"])   # the committed pair
+        comps.append({"name": "scale", "kind": "systematic", "values": [0.001], "correlation": "fully-correlated"})
+        for c in comps:
+            c["probe:time_class"] = "statistical"
+        with tempfile.TemporaryDirectory() as td:
+            rec, lengths = Path(td) / "rec.json", Path(td) / "lengths.json"
+            rec.write_text(json.dumps(doc), encoding="utf-8")
+            lengths.write_text(json.dumps({"kernel": "log10-gauss", "assumptions": ["test"], "components": {
+                c["name"]: {"length": 0, "basis": "test"} for c in comps}}), encoding="utf-8")
+
+            def build(*extra):
+                cp = subprocess.run([sys.executable, "-B", str(script), "dataset", "--record", str(rec), "--lengths",
+                                     str(lengths), *extra], capture_output=True, text=True, timeout=300)
+                return cp.returncode, json.loads(cp.stdout)
+            code, out = build()
+            self.assertEqual(code, 2, out)
+            self.assertIn("two sides of one asymmetric", json.dumps(out))
+            code, out = build("--exclude", f"{base} (+)")
+            self.assertEqual(code, 2, out)
+            code, out = build("--exclude", f"{base} (+),{base} (-)")
+            self.assertEqual(code, 0, out)
+            self.assertEqual({c["name"]: c["in_matrix"] for c in out["components"]},
+                             {f"{base} (+)": False, f"{base} (-)": False, "scale": True})
+            self.assertEqual(out["status"], "ok")
 
     def test_profile_records(self):
         records = [p for p in ams_records()

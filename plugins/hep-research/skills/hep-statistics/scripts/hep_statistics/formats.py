@@ -12,8 +12,8 @@ with units and asymmetric errors (tests check each listed file and function exis
   mark them `"gaussian": false`; a pair is listed whatever its flag, the rule of build_covariance.py's refusal) is
   listed in `asymmetric`, never merged or averaged. A
   non-Gaussian component named as one side ("(+)" or "(-)" in its name) without its other side is listed in
-  `one_sided`: its numbers are kept as stored, and it is never treated as a symmetric error (for example the
-  "statistical (+) replica spread ..." component of adapters/geant4/assets/geant4_run.py's tables).
+  `one_sided`: its numbers are kept as stored, and it is never treated as a symmetric error (adapters/geant4/assets/
+  geant4_run.py's tables wrote one, "statistical (+) replica spread ...", until FIX-GEANT4-ASYM; they write the pair).
 - require_symmetric(table): raise AsymmetricErrors naming the pairs and one-sided components, for a caller that needs
   symmetric errors (so it refuses instead of symmetrizing).
 - dataset_payload(table): the `extension.data` object back, equal to the one read (the round trip).

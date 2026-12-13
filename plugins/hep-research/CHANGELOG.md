@@ -19,6 +19,24 @@ Software checks establish contract consistency only, not physical validity.
   Every other input gives the same exit code, message and files byte for byte. This was checked on the 109
   committed dataset-record and prediction files of the source tree (40 of them written) and on 9 more synthetic
   inputs.
+- Geant4 adapter FIX-GEANT4-ASYM (hep-statistics R9 follow-up F1, user decision 2026-12-10; adapter 0.22.0):
+  `adapters/geant4/assets/geant4_run.py table` writes the coverage-0.90 central interval of the figure of merit into
+  the simulated dataset-record as the pair "statistical and replica spread (coverage 0.90) (+)" (the upper
+  half-width) and "... (-)" (the lower half-width), both `gaussian: false`, the dataset-record convention for
+  asymmetric errors; the name holds no comma, so `build_covariance.py dataset --exclude` can name both sides.
+  Before, it wrote one component "statistical (+) replica spread, coverage 0.90" holding the half-sum of the two
+  sides, without saying so. The f4-results file, the printed JSON and every other field of the table are unchanged
+  (the f4-results file up to the sha256 of its input reco record, which hashes `geant4_run.py`).
+  The 19 committed example tables (the `table*.dataset-record.json` files under
+  `examples/design-minimal-spectrometer/{recorded,output}/artifacts/studies/` and
+  `examples/design-search-j16/recorded/artifacts/studies/F937-TRK1000/table.dataset-record.json`) are rewritten from
+  the f4-results file of the same call (no Geant4 rerun); only N6-CC500 had unequal sides (0.0381 stored; minus
+  0.0336, plus 0.0426). Readers: `hep_statistics.formats` now lists one asymmetric pair in each (before: one
+  `one_sided` component); `hepdata_export.py` writes an `asymerror` (before: a `symerror` of the half-sum);
+  `build_covariance.py dataset` refuses the pair unless both sides are excluded (`--exclude "<base> (+),<base>
+  (-)"`). Before, it refused the committed tables because they carry no time class; given one, the half-sum entered C
+  as a symmetric source. Sci-fix GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM, advisory SFA-2026-082 (added file
+  `docs/evidence/advisories/SFA-2026-082.json`).
 - hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
   (`look_elsewhere_2d.py euler`), the 2D default of the Step 0 row "Scan look-elsewhere" since TST-5, so every tool in
   the Default column has an entry point again (`references/python-api.md` lists it). The T2-F1 test of the committed

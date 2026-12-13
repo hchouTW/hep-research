@@ -239,8 +239,9 @@ class Declaration(unittest.TestCase):
         # 0.20.0: the S6 and S7 cases gates and their card extracts are assets (upload package), and
         # g4sim_inventory.py collect refuses a short source; 0.21.0 (simcal task g4sim-digi): g4sim_digi bit-identical with
         # the Python digitization on large counts, squares and refusals, --no-times, --quantile-draws/--quantile-channels,
-        # --conditions, --source-sha256 and sources.txt, g5_confirmed.txt; g4sim_simcal_eval.py calls it (evaluator.digitizer)
-        self.assertEqual(doc["version"], "0.21.0")
+        # --conditions, --source-sha256 and sources.txt, g5_confirmed.txt; g4sim_simcal_eval.py calls it (evaluator.digitizer);
+        # 0.22.0 (FIX-GEANT4-ASYM): geant4_run.py table writes the coverage-0.90 interval as a '(+)'/'(-)' pair
+        self.assertEqual(doc["version"], "0.22.0")
         on_disk = {f"assets/{p.relative_to(ASSETS)}" for d in ("g4sim", "schemas", "element_sim", "simroot", "simreco")
                    for p in (ASSETS / d).iterdir() if p.is_file()}
         self.assertLessEqual(on_disk | {"assets/summary_from_csv.py", "assets/element_spec.py",
