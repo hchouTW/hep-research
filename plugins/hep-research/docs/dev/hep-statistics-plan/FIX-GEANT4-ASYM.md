@@ -3,7 +3,7 @@
 - Spec: hep-statistics R9 record, section "Q-R9-2" and its answer (user, 2026-12-10): F1 goes to its owner as a
   separate fix package (`docs/dev/hep-statistics-plan/R9.md`, development record; source repository only)
 - Branch / FORK: hepstats/fix-geant4-asym / e7fcb957a (integration head)
-- Status: in progress (ready for review; the step-7/10 Slurm campaigns follow the review)
+- Status: done
 
 ## Current state check
 
@@ -152,7 +152,22 @@ below).
   test_build_covariance: 203 tests OK (12 skipped). FORK-vs-HEAD table comparison rerun at HEAD: same result.
   Step-7 checks: append-only ok; scifix_advisories check passed; scifix_ledger report passed; check_wiring,
   skill_scripts, reference_inventory, capability_map, interpreter guard: exit 0; check_naming --base: passed.
-- Full checks (step 7/10 campaigns, after review): units at FORK and HEAD over the module list below, static at HEAD,
+- Full checks (step 7/10 campaigns at FORK e7fcb957a and HEAD d3f1e97e0; Batch runs):
+  - static-head: 30 pass, 2 skip, 0 fail, the same as the FORK baseline (30/2/0).
+  - test_batch_privacy: ok at FORK (privacy-fork) and at HEAD (privacy-head).
+  - Units, per module, FORK vs HEAD (742 modules, pilots included; `$HUB/.hepstats/FIX-GEANT4-ASYM/units-compare.json`):
+    no HEAD-only failure.
+    - skills.hep-computing.assets.event-display.test_page: "NO TESTS RAN" on both sides (the known hyphenated folder
+      module).
+    - tests.contracts.test_tool_contract: FORK only, `ShippedScopeTests.test_shipped_scopes_pass` (scope
+      fixed-execution) failed in chunk c0023 on the FORK side. It passes at HEAD in the campaign. Rerun of the same
+      command (`contracts/tool_contract.py --scope contracts/tool_scopes/fixed-execution.json`) in the FORK run
+      worktree on the login node: exit 0, status pass. Transient, not touched by this package.
+    - Test counts differ only where this package adds a test: test_simreco 17 -> 18, test_format_readers 20 -> 21.
+  - Scan of all 66 chunks: no NUL bytes, every JSON parses, every module log ends with OK or FAILED (except the
+    event-display test_page, "NO TESTS RAN" on both sides), no timeout, font or kill message.
+  - Drains: see Batch runs; no evidence was used before its 2-h window closed.
+- Earlier plan (step 7/10 campaigns, after review): units at FORK and HEAD over the module list below, static at HEAD,
   batch-privacy (FORK and HEAD).
 - Module list (brief-common rule; `$HUB/.hepstats/FIX-GEANT4-ASYM/modlist2.py`, the SEL-5 copy of the R10b/INF-3 v2
   script, run on `git diff --name-only e7fcb957a abe37f7f3` with T2-F1's `fixed.list`): 743 modules in
@@ -204,14 +219,18 @@ below).
 | FIX-GEANT4-ASYM-static-head-2 | full (check) | d3f1e97e0 | static-head | 8373470 (wn11, 450 s) | done | complete, closed | 30 pass, 2 skip, 0 fail (baseline at FORK: 30 pass, 2 skip) |
 | FIX-GEANT4-ASYM-privacy-fork-4 | single chunk | e7fcb957a | privacy-fork | 8373652 (wn11, 227 s) | done | complete, closed | test_batch_privacy ok |
 | FIX-GEANT4-ASYM-privacy-head-6 | single chunk | d3f1e97e0 | privacy-head | 8373758 (wn11, 212 s) | done | complete, closed | test_batch_privacy ok (same as FORK) |
-| FIX-GEANT4-ASYM-units-fork-8 | pilot c0000 | e7fcb957a | units-fork | 8373795 (wn11, 393 s) | done, 23/23 ok | open (full pending) | — |
-| FIX-GEANT4-ASYM-units-head-10 | pilot c0000 | d3f1e97e0 | units-head | 8373945 (wn19, 318 s) | done, 23/23 ok | open (full pending) | — |
-| FIX-GEANT4-ASYM-units-fork-12 | full c0001-c0032 (1 CPU, 2000 MB, 1 h; same config hash 8ee22c9a75df) | e7fcb957a | units-fork | waiting approval | | | |
-| FIX-GEANT4-ASYM-units-head-14 | full c0001-c0032 (1 CPU, 2000 MB, 1 h; same config hash 68a3c5ed0307) | d3f1e97e0 | units-head | waiting approval | | | |
+| FIX-GEANT4-ASYM-units-fork-8 | pilot c0000 | e7fcb957a | units-fork | 8373795 (wn11, 393 s) | done, 23/23 ok | merged with the full | below |
+| FIX-GEANT4-ASYM-units-head-10 | pilot c0000 | d3f1e97e0 | units-head | 8373945 (wn19, 318 s) | done, 23/23 ok | merged with the full | below |
+| FIX-GEANT4-ASYM-units-fork-12 | full c0001-c0032 (1 CPU, 2000 MB, 1 h; same config hash 8ee22c9a75df) | e7fcb957a | units-fork | 8374249 (wn11, wn19, wn20; chunk max 416 s) | 33/33 done (pilot included), 7,907 s, about 2.2 core-hours | complete, 33 of 33, closed 18:12:49Z | 742 modules: 740 ok, 2 failed (event-display test_page, tool_contract), 0 timed out |
+| FIX-GEANT4-ASYM-units-head-14 | full c0001-c0032 (1 CPU, 2000 MB, 1 h; same config hash 68a3c5ed0307) | d3f1e97e0 | units-head | 8374366 (wn11, wn19, wn20; chunk max 556 s) | 33/33 done (pilot included), 8,942 s, about 2.5 core-hours | complete, 33 of 33, closed 18:44:01Z | 742 modules: 741 ok, 1 failed (event-display test_page), 0 timed out |
 
 Scan of the collected chunks (2026-12-13 17:13Z): no NUL bytes, every JSON parses, every module log ends with OK or
 FAILED, no timeout, font or kill message. The 2-h drain windows end at 18:00:43Z, 18:15:34Z, 18:27:21Z, 18:38:24Z
-(wn11) and 18:48:35Z (wn19); no drain event on either node at the scan. The runs are at d3f1e97e0; later commits
+(wn11) and 18:48:35Z (wn19); no drain event on either node at the scan.
+Units fulls (pilots included): last chunk ends units-fork wn19 18:09:52Z, wn20 18:11:37Z, wn11 18:11:44Z; units-head
+wn19 18:40:26Z, wn11 18:41:34Z, wn20 18:42:44Z. The last 2-h window closed at 20:42:44Z. Drain check at 20:43:10Z:
+`sacctmgr show event start=2026-12-13T16:00` lists no event for wn11, wn19 or wn20; `sinfo -R` lists none of them
+(states mixed, mixed, idle). No chunk is suspect; every campaign's evidence is used only after its window closed. The runs are at d3f1e97e0; later commits
 change only this record (docs/dev, development record).
 
 ## Open issues
