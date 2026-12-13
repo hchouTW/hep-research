@@ -1,0 +1,62 @@
+{
+ "package": "T2-F3",
+ "date": "2026-12-13",
+ "criterion_part_b_7_1_item_2_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "plan": "T2 follow-up plan, section T2-F3 (.hepstats/tmp/plan-T2-followup/plan.md) and its toy-count rules: size read as INF-4 nonnested_size, C = 1 - alpha, the non-rejection rate under H0 >= 1 - alpha - delta (one-sided: conservative p-values allowed, over-conservatism recorded); for gof the TST-1 rule, one-sided. User decisions 2026-12-10: 'All 5, in order'; D1 (c) a passed A9.6 preregistered study may support a tested row.",
+ "family_alpha": 0.05,
+ "seed_disjointness": "T2-F3 range 202662000-202662999 (assigned by the orchestrator: 202662001 and up; T2-F2 uses 202660xxx, T2-F5 202661xxx). Scanned 2026-12-13 on every hepstats/* branch (every 9-digit 2026xxxxx number in every studies/**/*.prereg.json): the numbers at or above 202655000 are 202655000/001/999 (SEL-5), 202656000 and 202659999 (range ends in MOD-2/MOD-3 statements), 202660000-202660999 (T2-F2: bases 202660001-005, 202660101-103, smoke 202660911), 202661000-202661999 (T2-F5: bases 202661001-003, 202661101-103) and 202669999 (a range end); no number in 202662000-202662999. toy_seed hashes (base, index), so only an equal base could collide; no other study's in-study offset (base + configuration index) reaches 202662000. T2-F3 bases: 202662001-002 (default-tier split_consistency test), 202662101-103 (profile_significance_toy_size), 202662201-202 (shape_significance_asymptotic_size), 202662301-302 (shape_significance_toy_size), 202662401-403 (gof_size); smoke seeds of the fast-tier script tests 202662901-202662909. The tool seed of each run is drawn from the same generator after the data (no second stream).",
+ "pilot_and_disclosure": "Login-node micro-benchmark 2026-12-13 (lrun, timing and exit codes only; no p-value, rejection or rate was computed or read): bench1 (likelihood_limits) with seeds toy_seed(7100, j) and toy_seed(7110, j), j < 20: profile-significance --toys 1000 at (b, sigma_b/b) = (5, 0.1), (5, 0.3), (20, 0.3): 0.020-0.029 s per run, all exit 0; shape-significance on the S and F cards with counts drawn at b (not recentered) and on S x 3 and F x 5: --toys 0 0.03-0.81 s per run (S x 3 measured again with toy_seed(7111, j), 40 runs: 0.086-0.100 s), --toys 1000 S 1.6 s and F 12.5 s per run, all exit 0; bench2 (sensitivity_and_gof, split_consistency) with seeds toy_seed(7120, j), toy_seed(7130, j), toy_seed(7131, j): gof --toys 999 on the 20-bin two-template model 2.2 s, the 50-bin model 0.17 s, the 20-bin one-template model 0.76 s per run (10 runs each, the first including the SciPy import), all exit 0; split_consistency analyse 0.8 ms (K = 2) and 2.3 ms (K = 4). Outputs in $HUB/.hepstats/T2-F3/dev/bench1.py and bench2.py (the scripts; their printed lines are quoted here in full). The study streams were never run before this file was committed. The Slurm pilot is chunk c0000 at the S6 pilot resources, part of the study.",
+ "failure_policy": "count-as-rejection: a run that exits 1 (failed), 2 (rejected) or 3 (incomplete), or that reports no p-value, counts as a rejection at every level (the worst case for a size criterion); each kind is counted (<config>_failed, _rejected, _incomplete, _p_missing) and reported. A toy p-value that no toy reached (estimate None, an upper bound) counts as p = 0.",
+ "more_toys": "never: the toy count is fixed here; a failed verdict is a result",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU per chunk, time limit 1 h, 8-node exclude list",
+ "study": "T2-F3 profile_significance_toy_size",
+ "tool": "core/stats/likelihood_limits.py profile-significance (p_value_toys, toy_tail)",
+ "tool_arguments": [
+  "--toys",
+  "1000"
+ ],
+ "tool_arguments_note": "1000 inner toys (plan: toy p, inner 1000), the p-value graded is the tool's toy p-value toy_tail.estimate; the half-chi2 asymptotic p of the same runs is recorded (no verdict)",
+ "truth": "n ~ Poisson(b_true); b0 = b_true + sigma_b z, z ~ N(0, 1), redrawn while b0 <= 0 (counted as <config>_aux_redrawn); the tool runs with --n n --b b0 --sigma-b sigma_b",
+ "configurations": [
+  {
+   "name": "p5r01",
+   "b_true": 5.0,
+   "sigma_b": 0.5
+  },
+  {
+   "name": "p5r03",
+   "b_true": 5.0,
+   "sigma_b": 1.5
+  },
+  {
+   "name": "p20r03",
+   "b_true": 20.0,
+   "sigma_b": 6.0
+  }
+ ],
+ "configurations_note": "plan: toy p at alpha 0.05 at 3 configurations; b = 5 lies below the asymptotic-counts threshold 10 (where the tool calibrates the asymptotic p with its toys), b = 20 with sigma_b/b = 0.3 is the largest relative uncertainty of the plan's grid",
+ "alphas": [
+  0.05
+ ],
+ "m": 3,
+ "size_rule": "size",
+ "rule": "for every configuration and level alpha, the rejection rate P(p <= alpha) under H0 is at most alpha + delta, delta = min(0.03, 0.3 alpha) (0.015 at 0.05, 0.000405 at 0.00135), i.e. the non-rejection rate is at least 1 - alpha - delta (one-sided; a conservative p-value passes and its over-conservatism is reported). Verdict pass if every comparison passes with the full toy count; fail if any comparison with the full toy count exceeds its bound; inconclusive if any configuration lacks toys.",
+ "toy_count_derivation": "m = 3 toy-judged tests (the asymptotic and exact-Poisson size tests of this tool are exact sums in tests/core/test_four_part_t2f3.py and need no toys): N >= z^2_(1-0.05/3) x 0.95 x 0.05 / 0.015^2 = 957 (binomial-error clause 475); the plan's 1210 per configuration is used (more than the minimum). Binomial error at 0.05: 0.0063 <= 0.01.",
+ "toys_per_configuration": 1210,
+ "items": 3630,
+ "chunk_size": 3630,
+ "seed": 202662101,
+ "seed_streams": "configuration k (0..2), toy j: random.Random(toy_seed(202662101 + k, j)) draws n, then z (and redraws), then the tool seed (getrandbits(63))",
+ "recorded_rejections": {
+  "half_chi2": [
+   0.05
+  ]
+ },
+ "extra_counts": [
+  "aux_redrawn"
+ ],
+ "negative_control": "none in this study: the naive (n - b)/sqrt(b) control at b = 5, 3 sigma is an exact sum in tests/core/test_four_part_t2f3.py (ProfileSignificanceSize)",
+ "ensemble_kind": "outer pseudo-experiments under H0 (s = 0) with a fluctuated auxiliary measurement; the tool's inner toys (conditional-fluctuated-aux at s = 0) as the tool runs them",
+ "cost_estimate": "3630 runs x 0.02-0.03 s = 1.2-1.8 min: one chunk (its own pilot under the single-chunk ruling)"
+}
