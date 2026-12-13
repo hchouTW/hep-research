@@ -4,7 +4,7 @@
   rest". F1 and F3 of the gate-3 findings; F2 (README packaging size) was fixed by the orchestrator at FORK.
 - Branch / FORK: hepstats/fix-gate3 / ef83c055a (ef83c055a4375918cd707c55165c7f628ea48996, the integration head with
   all of phase 3 merged)
-- Status: done-ready-for-review
+- Status: done-ready-for-review (step 10 campaigns collected 2026-12-13)
 
 ## Current state check
 
@@ -118,14 +118,31 @@ No new test modules. test_four_part_t2f1 about 25 s, test_python_api about 100 s
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| (planned) static-head | full, check | HEAD | `--layout static --shards 1 --jobs 2` | requested | | | | | |
-| (planned) batch-privacy-fork | pilot (single chunk, own pilot) | ef83c055a | tests.adapters.test_batch_privacy | requested | | | | | |
-| (planned) batch-privacy-head | pilot (single chunk, own pilot) | HEAD | the same | requested | | | | | |
-| (planned) readers-fork | pilot (1 of 29 chunks) | ef83c055a | 348 reader modules, chunks of 12 | requested | | | | | |
-| (planned) readers-head | pilot (1 of 29 chunks) | HEAD | the same list and order | requested | | | | | |
+| FIX-GATE3-static-head-2 (-1 superseded) | full, check | 722e480f4 | static-head: `--layout static --shards 1 --jobs 2`, 8 CPU | s001 | 8368607 | COMPLETED (hpa-wn19, ended 00:50:13Z) | 1.16 | n/a | 30 pass, 2 skip; all 32 statuses equal to the FORK baseline |
+| FIX-GATE3-batch-privacy-fork-4 (-3 superseded) | pilot (single chunk, own pilot) | ef83c055a | tests.adapters.test_batch_privacy | s001 | 8368610 | COMPLETED (hpa-wn19, ended 00:47:54Z) | 0.06 | n/a | 4 OK |
+| FIX-GATE3-batch-privacy-head-6 (-5 superseded) | pilot (single chunk, own pilot) | 722e480f4 | the same | s001 | 8368613 | COMPLETED (hpa-wn19, ended 00:51:07Z) | 0.07 | n/a | 4 OK, same as FORK |
+| FIX-GATE3-readers-fork-8 (-7 superseded) | pilot (c0000 of 29) | ef83c055a | 348 reader modules, chunks of 12, 1 CPU, 2 GB, 1 h | s001 | 8368717 | COMPLETED (hpa-wn19, ended 00:54:46Z; MaxRSS 147 MB) | 0.08 | n/a | 12/12 OK |
+| FIX-GATE3-readers-head-10 (-9 superseded) | pilot (c0000 of 29) | 722e480f4 | the same list and order | s001 | 8368719 | COMPLETED (hpa-wn19, ended 00:55:27Z; MaxRSS 138 MB) | 0.08 | n/a | 12/12 OK, identical to FORK |
+| FIX-GATE3-readers-fork-12 (-11 superseded) | full (c0001-c0028) | ef83c055a | as the pilot (config c0730ef48aaf, bundle 36985767abf5) | s001 | 8368765 | 28 COMPLETED (hpa-wn14, hpa-wn15; last ended 01:38:33Z; max MaxRSS 813 MB) | 1.51 | n/a | 335 OK, 1 FAILED: test_python_api (F1) |
+| FIX-GATE3-readers-head-14 (-13 superseded) | full (c0001-c0028) | 722e480f4 | as the pilot (config 0b2908dc34ce, bundle 579afb758650) | s001 | 8368738 | 28 COMPLETED (hpa-wn14, hpa-wn15; last ended 01:34:14Z; max MaxRSS 883 MB) | 1.54 | n/a | 336 OK |
 
-The FORK static baseline is the login-node run under Verification (30 pass, 2 skip). HEAD is the commit that holds
-this table. Request ids are in `$HUB/.hepstats/jobs/FIX-GATE3/requests.jsonl` and `resume.json`.
+Total 4.5 core-hours. Superseded requests are the plain block-5 freezes, re-frozen by `add_exclude_wn10.sh` (8-node
+exclude list).
+
+Results (`$HUB/.hepstats/FIX-GATE3/step10/readers-results.json`, `scan-pilots.txt`):
+- Readers, FORK against HEAD over all 348 modules (pilot plus full): the per-module status and the test count are
+  identical except `tests.skills.hep_statistics.test_python_api`. That module is FAILED (failures=1) at FORK, in
+  test_default_column_of_the_step0_table with `look_elsewhere_2d.py euler` missing (F1), and OK at HEAD with the
+  same 14 tests. HEAD: 348 of 348 OK. FORK: 347 OK. No other new failure.
+- F3 does not show in these runs: the full tree has the committed output, so `test_four_part_t2f1` is OK on both
+  sides. Its evidence is the copy without output folders under Verification: 1 error at FORK, OK with 1 skip at HEAD.
+- Content scan of every record and output file: no NUL bytes, no font errors, no module timeouts, every attempt
+  exit 0. Every module log has a unittest status line. In 9 modules, test output was printed after the summary,
+  identically on both sides; the scan used the last status line in those logs.
+- Suspect-chunk rule (a), node drained within 2 h after a chunk ended: no drain or event on hpa-wn14, hpa-wn15 or
+  hpa-wn19 when checked at 01:50Z (`sinfo -R`, `sacctmgr show event`). The windows close at about 02:56Z for the
+  hpa-wn19 pilots and 03:38:33Z for the last full chunk; recheck at that time.
+- Static at HEAD equals the FORK baseline, and batch privacy at HEAD equals FORK.
 
 ## Open issues
 
