@@ -4143,3 +4143,54 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   which MOD-2 does not touch: no new failure.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-T2-F3 (2026-12-13, login node and Slurm E6): p-value size and calibration of five Step 0 default tools (task hep-statistics T2-F3)
+
+- Scope: `likelihood_limits.py profile-significance` and `shape-significance`, `li_ma_significance.py`,
+  `sensitivity_and_gof.py gof`, `split_consistency.py` (Gaussian mode), open gate-3 items of HEPSTATS-T2 (size and
+  calibration). User decisions of 2026-12-10: D1 (a default-tier test or a passed preregistered study is evidence).
+  Synthetic inputs only. Environment E6: Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock).
+- Rules: size, P(p <= alpha | H0) <= alpha + delta, delta = min(0.03, 0.3 alpha) (alpha 0.05 and 0.00135, the 3 sigma
+  level); gof, the TST-1 rule one-sided (alpha + z_(1-0.05/9) sqrt(alpha (1 - alpha) / N)); split_consistency, the
+  TST-1 rule two-sided. Every run that is not ok, gives no p-value or crashes counts as a rejection.
+- Default tier (thresholds and seeds in the module docstrings, committed in 0f49e435d before the first run):
+  - li_ma, exact double Poisson sums: asymptotic size at (alpha_onoff, mu_off) (1, 10) 0.05138 / 0.0015327, (1, 100)
+    0.05016 / 0.0013523, (0.2, 100) 0.04799 / 0.0012612 (alpha 0.05 / 0.00135; bounds 0.065 / 0.001755), pass;
+    (0.2, 10), mean ON count 2, recorded: 0.04417 / 0.0013907. --exact-conditional: every conditional size <= alpha,
+    unconditional 0.0258-0.0432 / 0.00069-0.00109. Negative control, the known-background form at (1, 100) and 3 sigma:
+    0.02472, rejected. Recorded without a verdict at 3 sigma: Li-Ma eq. 5 0.00100, 0.00132, 0.00020, 7.0e-7 and eq. 9
+    0.00100, 0.00132, 0.00237, 0.00483 at (1, 10), (1, 100), (0.2, 100), (0.2, 10).
+  - profile-significance, exact sum over n and integral over b0 ~ Normal(b, sigma_b) truncated to (0, 200]:
+    half-chi2 size at (b, sigma_b/b) (20, 0.1) 0.04762 / 0.0012619, (20, 0.3) 0.04895 / 0.0011194, (100, 0.1)
+    0.04946 / 0.0013286, (100, 0.3) 0.04956 / 0.0009743, pass; b = 5 recorded: 0.04486 / 0.0011706 (0.1), 0.04681 /
+    0.0011794 (0.3). Exact Poisson p-value (sigma_b 0): at most alpha at b 5, 20, 100. Negative control (n - b)/sqrt(b)
+    at b 5 and 3 sigma: 0.005453, rejected. q0 equals a SciPy profile at 40 points.
+  - split_consistency, 6400 toys per configuration (seeds 202662001-002): K 2 0.01063, 0.04719, 0.09516; K 4
+    0.00766, 0.05219, 0.10047 at alpha 0.01, 0.05, 0.1 (tolerances 0.00298, 0.00652, 0.00898), pass; negative control
+    (shared block not subtracted) 0.00672 at 0.05, detected.
+- Studies (preregistrations `docs/dev/hep-statistics-plan/studies/T2-F3/<name>2.prereg.json`, committed in 104361bbd
+  and approved by the orchestrator under the user's standing instruction; they replace the files of 0f49e435d, whose
+  disclosure text misdescribed the login-node benchmark lines, with new seeds and the same rules; partition
+  edr1-al9_short_serial; nodes hpa-wn11, hpa-wn19, hpa-wn20, no drain within 2 h of any chunk's end):
+  - campaign `ps-toy-size2`: run commit 764f2cafc, Slurm jobs 8374007, nodes hpa-wn19, config hash 3152947a47dd2bbc, bundle 3770ffd1bed22c9a.
+  - campaign `shape-asym-size2`: run commit 764f2cafc, Slurm jobs 8374041, 8374347, nodes hpa-wn11, hpa-wn19, hpa-wn20, config hash 60ac4c1ab49b26b1, bundle 53394ad8040a8e64.
+  - campaign `gof-size2`: run commit 764f2cafc, Slurm jobs 8374162, 8374466, nodes hpa-wn11, hpa-wn19, config hash 3a44fe9bab9701af, bundle 2549cc9412392113.
+  - campaign `shape-toy-size2b`: run commit d392976cc, Slurm jobs 8374511, 8374515, nodes hpa-wn11, config hash 8276c8d08ec44ed0, bundle d607f3a483e17a2a.
+  - profile_significance_toy_size2 (toy p-value, 1000 toys; 1210 runs per configuration): p5r01 0.04380; p5r03 0.04463; p20r03 0.04711 at alpha 0.05 (bound
+    0.065): pass. Incomplete runs (counted as rejections): p5r01 1, p5r03 3, p20r03 2.
+  - shape_significance_asymptotic_size2 (half-chi2 p-value; cards S x 4 and F x 6, 47107 runs each): S4 alpha 0.05: 0.04887; S4 alpha 0.00135: 0.00119; F6 alpha 0.05: 0.05033; F6 alpha 0.00135: 0.00132 (bounds 0.065 /
+    0.001755): pass. Runs whose recentered card had a bin below the asymptotic-counts threshold, kept: S4 1333, F6 4405.
+  - shape_significance_toy_size2 (toy p-value, 1000 toys; cards S and F, 1210 runs each): S 0.05537; F 0.04628 at alpha 0.05 (bound
+    0.065): pass. Crashes counted as rejections: S 0, F 3. Recorded asymptotic
+    p-value (outside its domain on these cards): S alpha 0.05: 0.05537; S alpha 0.00135: 0.00083; F alpha 0.05: 0.03884; F alpha 0.00135: 0.00083.
+  - gof_size2 (B = 999 toys; 7100 datasets per configuration): g20 alpha 0.01: 0.00944 (bound 0.01300); g20 alpha 0.05: 0.04704 (bound 0.05657); g20 alpha 0.1: 0.10127 (bound 0.10904); g50 alpha 0.01: 0.00915 (bound 0.01300); g50 alpha 0.05: 0.05028 (bound 0.05657); g50 alpha 0.1: 0.09901 (bound 0.10904); g20b alpha 0.01: 0.01099 (bound 0.01300); g20b alpha 0.05: 0.05282 (bound 0.05657); g20b alpha 0.1: 0.10507 (bound 0.10904): pass. Recorded chi2(ndof) reference: g20 alpha 0.01: 0.01282; g20 alpha 0.05: 0.06310; g20 alpha 0.1: 0.12746; g50 alpha 0.01: 0.03380; g50 alpha 0.05: 0.14155; g50 alpha 0.1: 0.24648; g20b alpha 0.01: 0.01676; g20b alpha 0.05: 0.07127; g20b alpha 0.1: 0.13155.
+- Defect found, not fixed: `shape-significance --toys` with a log-normal normalization can raise an uncaught
+  OverflowError in `_ShapeModel._factor` (`math.exp(sigma * t)`) when a Newton step of an inner-toy fit proposes a very
+  large nuisance value; the fitter catches exceptions only around its step solve, and the command line ends with a
+  traceback and exit 1 (no JSON). Seen in 3 of 1210 runs on card F (5 bins, 4 nuisances, 1000 toys) and in
+  none on card S (no log-normal factor). The first campaign of that study (job 8374406) lost 3 chunks to it because
+  the study harness did not catch tool exceptions; the harness was fixed to count every crash as a rejection, the
+  whole study rerun at the same seeds, and the 21 chunks the first campaign completed reproduced exactly on every
+  common count. A tool fix, a sci-fix entry and a new preregistration are an open follow-up.
+
+Passing checks show software consistency, not physical validity.
