@@ -1353,6 +1353,12 @@ def _reco_summaries(rec: dict, work_arg) -> list[dict]:
     return out
 
 
+# The table's uncertainty: the "<name> (+)" / "<name> (-)" pair of the dataset-record convention (hepdata_record.py,
+# import_published_table.py, hepdata_export.py), plus = upper and minus = lower half-width of the coverage-0.90
+# central interval of f4-results (statistical combined with the replica spread). Never their half-sum (FIX-GEANT4-ASYM).
+TABLE_UNCERTAINTY = "statistical and replica spread, coverage 0.90"
+
+
 def cmd_table(args) -> tuple[str, dict]:
     """B2.4, B2.6: a figure of merit from a reco record's replica summaries, as a simulated dataset-record and, with
     --f4-results, an f4-results/1 file (value, statistical uncertainty, the coverage-0.90 uncertainty object, model
@@ -1403,7 +1409,7 @@ def cmd_table(args) -> tuple[str, dict]:
     xv = float(x) if isinstance(x, (int, float)) else 0.0
     edges = [xv * (1 - 1e-9) - 1e-12, xv * (1 + 1e-9) + 1e-12]
     rule = RS.FOM[args.figure_of_merit]
-    half = (res["uncertainty"]["minus"] + res["uncertainty"]["plus"]) / 2
+    unc = res["uncertainty"]  # the coverage-0.90 central interval, kept asymmetric (FIX-GEANT4-ASYM)
     doc = record_skeleton(f"geant4-table-{args.id}", f"Simulated {args.figure_of_merit} from {rec['artifact_id']} "
                           "(detector level; unvalidated unless an input study record is validated in scope)", created,
                           labels)
@@ -1419,8 +1425,9 @@ def cmd_table(args) -> tuple[str, dict]:
                        "phase_space": {"definition": json.dumps(den, sort_keys=True)}, "level": "detector",
                        "normalization": {"kind": "shape-only"}, "bin_semantics": "point", "unit": "1"},
         "data": {"edges": edges, "values": [res["value"]], "unit": "1",
-                 "uncertainties": [{"name": "statistical (+) replica spread, coverage 0.90", "kind": "statistical",
-                                    "values": [half], "correlation": "uncorrelated", "gaussian": False}]},
+                 "uncertainties": [{"name": f"{TABLE_UNCERTAINTY} ({side})", "kind": "statistical",
+                                    "values": [unc[key]], "correlation": "uncorrelated", "gaussian": False}
+                                   for side, key in (("+", "plus"), ("-", "minus"))]},
         "covariance": {"status": "absent"}, "status": "simulated",
         "conditions": f"tail sources simulated: {rx['tail_sources_simulated']}; replicas {rx['replicas']}"}
     write_json(out, doc)

@@ -48,8 +48,8 @@ def ams_records() -> list[Path]:
 
 
 def asymmetric_record(td: Path) -> Path:
-    """A real committed record with an asymmetric '(+)'/'(-)' pair added from its own numbers: the one-sided
-    replica-spread component split into its two sides (plus = the stored value, minus = half of it)."""
+    """A real committed record with its uncertainties replaced by an asymmetric '(+)'/'(-)' pair made from its own
+    numbers (plus = the first stored component's values, minus = half of them) and a symmetric component."""
     doc = json.loads(EXAMPLE_RECORDS[0].read_text(encoding="utf-8"))
     for var in doc["extension"]["observable"].get("variables", []):
         var.pop("points", None)     # the readers of binned tables add the edges; a variable gives edges or points
@@ -108,9 +108,11 @@ class DatasetRecordRoundTrip(unittest.TestCase):
                 self.assertEqual(formats.dataset_payload(table), doc["extension"]["data"])
                 self.assertEqual(table["status"], doc["status"])
                 self.assertEqual(table["unit"], doc["extension"]["data"].get("unit"))
-                # the replica-spread component is one-sided: listed, kept as stored, refused for symmetric use
-                self.assertEqual(table["asymmetric"], [])
-                self.assertEqual(len(table["one_sided"]), 1)
+                # the Geant4 tables' coverage-0.90 interval is one asymmetric pair (FIX-GEANT4-ASYM): listed, kept
+                # as stored, refused for symmetric use
+                base = "statistical and replica spread, coverage 0.90"
+                self.assertEqual(table["asymmetric"], [{"name": base, "plus": f"{base} (+)", "minus": f"{base} (-)"}])
+                self.assertEqual(table["one_sided"], [])
                 with self.assertRaises(formats.AsymmetricErrors):
                     formats.require_symmetric(table)
 

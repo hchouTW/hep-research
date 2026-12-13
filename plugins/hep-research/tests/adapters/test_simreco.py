@@ -477,6 +477,50 @@ class RecoTablePlumbing(unittest.TestCase):
                                   "--out", self.d / "tables" / "bad.json", "--id", "bad")
         self.assertEqual(code, 2, out)  # charge confusion needs a proportion observable, not the core
 
+    def test_table_keeps_the_interval_asymmetric(self):
+        """FIX-GEANT4-ASYM (hep-statistics R9 Q-R9-2 F1): the table writes the coverage-0.90 central interval of
+        f4-results as the '(+)'/'(-)' pair of the dataset-record convention, each side as computed, never one
+        component holding the half-sum of the two sides. In process, with the interval made asymmetric (a proportion
+        clipped at zero, as N6-CC500 of examples/design-minimal-spectrometer, has minus < plus)."""
+        import contextlib
+        import io
+        from unittest import mock
+        import geant4_run
+        sys.path.insert(0, str(PLUGIN / "skills" / "hep-statistics" / "scripts"))
+        from hep_statistics import formats
+        self.assertEqual(self.reco(self.spec())[0], 0)
+        real = RS.fom_result
+
+        def asymmetric(*a, **k):
+            res = real(*a, **k)
+            u = res["uncertainty"]
+            res["uncertainty"] = dict(u, minus=u["minus"] / 2, plus=u["plus"] * 1.5)
+            return res
+
+        table_path, f4_path = self.d / "tables" / "asym.json", self.d / "f4-asym.json"
+        with mock.patch.object(geant4_run.RS, "fom_result", asymmetric), \
+                contextlib.redirect_stdout(io.StringIO()) as buf:
+            code = geant4_run.main(["table", "--reco-record", str(self.d / "runs" / "r1.json"), "--figure-of-merit",
+                                    "momentum-resolution-core", "--observable", "res", "--denominator",
+                                    "rigidity_GV=1", "--out", str(table_path), "--id", "asym", "--f4-results",
+                                    str(f4_path), "--project-root", str(self.d), "--created", "2026-10-24"])
+        out = json.loads(buf.getvalue())
+        self.assertEqual(code, 0, out)
+        unc = json.loads(f4_path.read_text())["results"]["momentum-resolution-core"]["uncertainty"]
+        self.assertLess(unc["minus"], unc["plus"])
+        self.assertEqual(out["result"]["uncertainty"], unc)
+        table = json.loads(table_path.read_text())
+        self.assertTrue(validate_artifact(table).ok, validate_artifact(table).as_dict())
+        base = "statistical and replica spread, coverage 0.90"
+        self.assertEqual(table["extension"]["data"]["uncertainties"], [
+            {"name": f"{base} (+)", "kind": "statistical", "values": [unc["plus"]], "correlation": "uncorrelated",
+             "gaussian": False},
+            {"name": f"{base} (-)", "kind": "statistical", "values": [unc["minus"]], "correlation": "uncorrelated",
+             "gaussian": False}])
+        read = formats.read_dataset_record(table_path)   # the reader sees one asymmetric pair, nothing one-sided
+        self.assertEqual((read["asymmetric"], read["one_sided"]),
+                         ([{"name": base, "plus": f"{base} (+)", "minus": f"{base} (-)"}], []))
+
 
 if __name__ == "__main__":
     unittest.main()
