@@ -13548,12 +13548,14 @@
     "the 19 committed example table records were rewritten from their f4-results files, not by rerunning Geant4; their provenance (created, plugin 0.38.0) is kept as written",
     "no maintainer sign-off (review)"
    ],
-   "note": "FIX-GEANT4-ASYM (hep-statistics R9 Q-R9-2 F1; the user approved the fix on 2026-12-10). Fix f96276983. Parent record: the evidence test file at f96276983 copied into a full checkout (temporary index, checkout-index) of the parent e7fcb957a; it fails there by assertion (one component holding the half-sum) and passes on the fix. The stdout of both calls is byte-identical; the f4-results file and every table field other than the uncertainties are the same at both commits up to the sha256 of the input reco record (the upstream run and reco records hash geant4_run.py, and the fake element_sim fixture binary of the test differs in sha256 and version between the two checkouts; neither comes from the table code). Review r1 C1: the base name holds no comma, so build_covariance.py dataset --exclude (comma-separated) can name both sides; tests/skills/hep_statistics/test_format_readers.py::DatasetRecordRoundTrip::test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli. Of the 19 committed tables only N6-CC500 (charge-confusion-rate, minus 0.0336 clipped at zero, plus 0.0426) had unequal sides; it stored 0.0381 for both. VALIDATION HEPSTATS-FIX-GEANT4-ASYM. Advisory SFA-2026-082 (affected from 0.39.0, where the table subcommand was introduced).",
+   "note": "FIX-GEANT4-ASYM (hep-statistics R9 Q-R9-2 F1; the user approved the fix on 2026-12-10). Fix f96276983. Parent record: the evidence test file at f96276983 copied into a full checkout (temporary index, checkout-index) of the parent e7fcb957a; it fails there by assertion (one component holding the half-sum) and passes on the fix. The stdout of both calls is byte-identical; the f4-results file and every table field other than the uncertainties are the same at both commits up to the sha256 of the input reco record (the upstream run and reco records hash geant4_run.py, and the fake element_sim fixture binary of the test differs in sha256 and version between the two checkouts; neither comes from the table code). Follow-up 0f701a761 (review r1) gives the shipped name 'statistical and replica spread (coverage 0.90)': the base name holds no comma, so build_covariance.py dataset --exclude (comma-separated) can name both sides; tests/skills/hep_statistics/test_format_readers.py::DatasetRecordRoundTrip::test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli. Of the 19 committed tables only N6-CC500 (charge-confusion-rate, minus 0.0336 clipped at zero, plus 0.0426) had unequal sides; it stored 0.0381 for both. VALIDATION HEPSTATS-FIX-GEANT4-ASYM. Advisory SFA-2026-082 (affected from 0.39.0, where the table subcommand was introduced).",
    "independence": [],
    "commits": {
     "parent": "e7fcb957aa16d9cc579001cae625e0b21cc6cd2a",
     "fix": "f96276983153f1b143405de3e8867c438a517529",
-    "follow_up": []
+    "follow_up": [
+     "0f701a761b7dd28bf14c09b434ebc25f12fc8c26"
+    ]
    },
    "parent_records": [
     {

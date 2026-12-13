@@ -180,10 +180,16 @@ below).
     (record, VALIDATION, ledger note).
   - N1 (no upper clip at 1 for counting efficiencies), N2 (kind statistical for a component with the replica spread):
     pre-existing, adapter owner, outside scope; not changed. N3 (merge with FIX-HEPDATA-EXPORT-LONE): noted for block 3.
+- r2 (fresh context, `$HUB/.hepstats/tmp/review-FIX-GEANT4-ASYM-r2/review-r2.md`): ACCEPT. Handled in step 9 with no
+  further review (orchestrator): C3, 0f701a761 added to the ledger entry's `commits.follow_up` and the note says the
+  shipped name comes from it; N4, the second test method named under Test timings; N5, the advisory remedy says that
+  the exclusion builds only when the record has other components.
 
 ## Test timings and optional modules
 
-- No new test module (one test method added to tests.adapters.test_simreco, about 8 s). No module needs pyhf or ROOT.
+- No new test module. Two test methods added: tests.adapters.test_simreco.RecoTablePlumbing.test_table_keeps_the_interval_asymmetric
+  (about 8 s) and tests.skills.hep_statistics.test_format_readers.DatasetRecordRoundTrip.test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli
+  (three build_covariance.py subprocess calls; both together 10.9 s in review r2's run). No module needs pyhf or ROOT.
 
 ## Batch runs
 

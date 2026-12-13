@@ -54,7 +54,7 @@
   "match_basis": "only geant4_run.py table writes a component of that name; the fixed version writes the '(+)'/'(-)' pair instead",
   "no_trace": "possibly-affected"
  },
- "remedy": "rewrite the table with the fixed version (geant4_run.py table on the same reco record), or replace the component by the pair from the f4-results file of the same call: 'statistical and replica spread (coverage 0.90) (+)' = uncertainty.plus and '... (-)' = uncertainty.minus, gaussian false; do not use the stored half-sum as a symmetric error; to build a covariance from such a record, exclude both sides (build_covariance.py dataset --exclude '<base> (+),<base> (-)') and carry the interval in the fit",
+ "remedy": "rewrite the table with the fixed version (geant4_run.py table on the same reco record), or replace the component by the pair from the f4-results file of the same call: 'statistical and replica spread (coverage 0.90) (+)' = uncertainty.plus and '... (-)' = uncertainty.minus, gaussian false; do not use the stored half-sum as a symmetric error; to build a covariance from such a record, exclude both sides (build_covariance.py dataset --exclude '<base> (+),<base> (-)') and carry the interval in the fit; this builds when the record has other components (with only the pair, C is empty and the build fails)",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/f96276983153f1b143405de3e8867c438a517529"
  ]
