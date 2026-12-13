@@ -201,8 +201,49 @@ Still not in scope (outside both user decisions; Open issues O3 and O4):
     `check_wiring --since e7fcb957a`, check_layering, check_instruction_text, `scifix_advisories.py check`.
   - `check_naming.py --base BASE_COMMIT` (`after-r2/naming.txt`): status pass, new_findings [].
   - Append-only check against FORK: CHANGELOG +14/-0, VALIDATION +43/-0.
-- Full checks: the step-7/10 Slurm campaigns (static, units at FORK and HEAD for the readers, batch-privacy) are
-  prepared after review, as the orchestrator instructed.
+- Review r2 round (7039e4873, text only, no .py change since 6b2a8035d): the doc/scifix checks rerun and are all
+  OK. test_scifix_ledger, test_scifix_advisories, test_scifix_schemas, test_run_required_backends,
+  test_doc_consistency, test_shipped_links and test_documented_output_claims pass; `scifix_advisories.py check`,
+  check_instruction_text and check_layering exit 0. CHANGELOG +14/-0 and VALIDATION +51/-0 against FORK.
+- Full checks: the step-7/10 Slurm campaigns, prepared after review r2 as the orchestrator instructed (see Batch
+  runs).
+- Reader list (brief-common "Module lists"; `$HUB/.hepstats/FIX-HEPDATA-EXPORT-LONE/step10/`): FIX-GATE3's
+  `modlist2.py` run over `git diff --name-only e7fcb957a 7039e4873`.
+  - The fixed list (`fixed.txt`, 66) is FIX-GATE3's fixed list plus review r1's readers list. It covers the
+    brief's whole-tree scanners, the VALIDATION path readers, test_extract_names, test_skill_scripts,
+    test_theory_routing, test_cosmic_ray_flux and test_coupled_backgrounds_m4.
+  - The earlier list (`old.list`) is review r1's `readers-run2.list`.
+  - tests.adapters.test_hepdata_record is added by hand as the adapter sibling.
+  - Two changes to the copy of `modlist2.py`, both commented in the script:
+    - (1) a bare `import run` (likewise main, setup, conftest) resolves only against the importer's folder and
+      the standard bases. It no longer resolves to every `run.py` in the tree; this follows the orchestrator rule
+      of 2026-12-10 on dotless names. The first run linked 567 modules to `examples/bc-usine-reproduction/run.py`
+      through that fallback.
+    - (2) six files are not counted as VALIDATION.md readers: bc-usine `run.py`, `propagation_fit.py`, and four
+      `tests/adapters/fixtures/cr_propagation/*` drivers. They name "VALIDATION.md <section>" only in label or
+      message strings. A hand grep found no open, read_text, glob or path join of the file in any of them. With
+      them counted, 577 modules entered through `propagation_fit.py`.
+  - Result: 358 modules (34 class 1, the rest class 2 and class 3 with 25 `--help` runners). test_batch_privacy
+    leaves the list for its own single-chunk campaigns, so 357 modules are in the readers list.
+  - Excluded (`modlist2.excluded.tsv`, 568): 502 "no edge", and 66 test modules of registered profiles (covered
+    by the static campaign's profile-tests checks, ruling 2026-12-07). Every excluded module was grepped for
+    hepdata, VALIDATION, CHANGELOG, sci-fixes, advisories, bc-usine, propagation_fit and cr_propagation. The
+    hits were checked by hand:
+    - VALIDATION appears only in docstrings: test_g4sim_digi_assess, test_geant4_register,
+      test_simulation_toys, test_design_b2, test_anisotropy_cl_range, the p2 and periodicity tests, th13;
+    - hepdata names the importer side only: test_pyhf_*, test_advisory_signals, test_dependencies,
+      test_import_published_table;
+    - "advisory" means hep-review advisories, not `docs/evidence/advisories`;
+    - propagation_fit and cr_propagation are not readers (see (2)).
+    None reaches a changed file.
+- Chunking (FIX-GATE3's `tmax.py` and `order.py`; the timing rule):
+  - the per-module MAX over the 78 approver `tmax*.json` under `.hepstats/tmp` and the `.summ` files outside
+    tmp, 866 modules;
+  - the three killed:600 placeholders (test_acts_track_outputs, test_simcal_phase5_gates, test_calibration_solver)
+    are dropped, and 13 modules fall back to `tools/module_timings.json`;
+  - result: 30 chunks of 12 (the last has 9), each with at most one module over 300 s; largest chunk 964 s;
+    27,136 s in all per side;
+  - 1 CPU, 2 GB, 1 h, throttle 12.
 
 ## Independent review
 
@@ -221,7 +262,19 @@ None (not a P1 item).
 
 ## Batch runs
 
-None yet (step 7/10 campaigns after review).
+Frozen 2026-12-13 after review r2; waiting for approval. Each plain block-5 request (-1, -3, -5, -7, -9) is
+superseded by the `add_exclude_wn10.sh` re-freeze (8-node exclude list wn06-09, wn21, wn23, wn24, wn10).
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FIX-HEPDATA-EXPORT-LONE-static-head-2 | full, check | 7039e4873 | static-head: `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 2d01268f8932, bundle 09695f36057f) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-batch-privacy-fork-4 | pilot (single chunk, own pilot) | e7fcb957a | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (af5d9cc016f4) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-batch-privacy-head-6 | pilot (single chunk, own pilot) | 7039e4873 | the same (521da2316ab0) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-readers-fork-8 | pilot (c0000 of 30) | e7fcb957a | 357 reader modules, chunks of 12, 1 CPU, 2 GB, 1 h, throttle 12 (91ba067c2c83) | | | | | n/a | |
+| FIX-HEPDATA-EXPORT-LONE-readers-head-10 | pilot (c0000 of 30) | 7039e4873 | the same list and order (3bbc1bd1358f) | | | | | n/a | |
+
+The readers fulls (c0001-c0029, both sides) follow after the pilots, as a separate request. The static check at
+FORK is the login-node baseline (Verification).
 
 ## Open issues
 
