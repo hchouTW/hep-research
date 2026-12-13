@@ -75,6 +75,22 @@ present, any frozen Step 0 tool, VALIDATION.md (no new evidence beyond this reco
 
 ## Independent review
 
+Review r1 (2026-12-12, fresh-context reviewer, `$HUB/.hepstats/tmp/review-FIX-GATE3-r1/review-r1.md`):
+ACCEPT-CONDITIONAL, no B findings.
+- C1 (stale count in the shipped capability matrix): the R9 row of `docs/capability-matrix.md` said "all 30 entry
+  points (26 frozen, 3 Default-column tools added since, the RooFitResult reader)". Fixed: "31 entry points (26 frozen,
+  4 Default-column tools added since, the RooFitResult reader)", and `look_elsewhere_2d.json` added to the row's tool
+  contract list (both of its operations have applicability blocks, so the R6a row test holds). VALIDATION.md is left
+  unchanged (HEPSTATS-R9-API is dated historical evidence; orchestrator instruction).
+- N1 (noted, out of scope): `tests/core/test_toy_ensemble_model.py:267`
+  (`test_committed_coverage_grid_reproduced_through_run_model`) also reads `coverage-grid/output/results.json`
+  without a guard; it runs only under HEP_SLOW_TESTS=1, so a no-output copy breaks only with slow tests on. It
+  predates this package and is not changed (scope: "fix 3, accept rest").
+- N2 (noted): in the full tree a missing results.json would make the T2-F1 grid test skip, but
+  `tests/examples/test_stats_benchmarks.py:55` (`CoverageGrid.setUpClass`, no skip) reads the same file
+  unconditionally and would fail; the comment above the test says so. No change.
+- N3: the step-7/10 campaigns follow (Batch runs).
+
 ## Test timings and optional modules
 
 No new test modules. test_four_part_t2f1 about 25 s, test_python_api about 100 s on the login node.
