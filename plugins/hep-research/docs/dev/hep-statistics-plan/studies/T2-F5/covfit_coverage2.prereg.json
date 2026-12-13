@@ -1,0 +1,103 @@
+{
+ "package": "T2-F5",
+ "date": "2026-12-13",
+ "criterion_part_b_7_1_item_2_verbatim": "**Coverage**: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "alpha_familywise": 0.05,
+ "study": "T2-F5 covfit_coverage2",
+ "tool": "skills/hep-statistics/scripts/covariance_fit.py fit (in process through main(); no code change, A4 #8)",
+ "plan": "T2 follow-up plan section T2-F5 (.hepstats/tmp/plan-T2-followup/plan.md): known-covariance mode, a linear 2-parameter model (also checkable exactly), a nonlinear power law with a correlated covariance, and a bounded parameter near the boundary (the KKT path); per-parameter and joint 68.27% coverage, m = 9, N = 2167. User decision D1 (2026-12-10): (c) a passed A9.6 preregistered study may support a tested row.",
+ "cl": 0.6827,
+ "m": 9,
+ "delta": 0.03,
+ "threshold_per_test": 0.6527,
+ "tests": "for each configuration: p0 (first parameter), p1 (second parameter), joint (both); 3 configurations x 3 = 9",
+ "rule": "for each of the 9 tests, covered / toys >= 0.6827 - 0.03 = 0.6527 (one-sided; over-coverage is reported, not judged). Verdict pass if every test passes with its full toy count; fail if any test with its full toy count is below 0.6527; inconclusive if any configuration lacks toys.",
+ "covered_definition": {
+  "per_parameter": "the tool exits 0 (status ok), theta_errors[p] is not null and |theta[p] - theta_true[p]| <= theta_errors[p]; a null error (a parameter at its bound) is not covering",
+  "joint": "the tool exits 0 and chi2(theta_true) - chi2 <= -2 ln(1 - 0.6827) = 2.2958 (the 68.27% region of a chi2 with 2 degrees of freedom), chi2 the tool's reported minimum and chi2(theta_true) = r' C^-1 r, r = y - mu(theta_true), computed by the study"
+ },
+ "failure_policy": "count-as-noncovering: exit 1 (refused or failed), 2 (rejected) and 3 (incomplete) count as not covering in every test of the toy; each kind is counted (<config>_failed, _rejected, _incomplete), and so are the runs with warnings (_warned), parameters at a bound (_at_bound) and null errors (_error_missing_p0/p1)",
+ "expected_if_correct": "linear_known and bounded_line are linear-Gaussian, so a correct tool covers 0.6827 exactly in every test: in bounded_line the estimates are uncorrelated (Fisher off-diagonal 5e-15 at the centred abscissa), the bound is active only when the unconstrained slope lies more than 1.6 sigma below the truth, where neither the slope interval nor the joint region (which needs |z| <= 1.515) would cover anyway, and the intercept is then unchanged. power_law is nonlinear: its coverage is approximate, which is what the study measures.",
+ "negative_control": "none: the CMB-2 coverage rule needs none (the R1 approximation rule, which requires one, is not used); the tool's negative benchmarks are committed tests (test_fault_injection Boundary and NearSingularCovariance, test_applicability_tools)",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "ensemble_kind": "y = mu(theta_true) + L z, z ~ N(0, I_n), L the Cholesky factor of the known covariance C; C is given to the tool as cov (known covariance, the plain fit or the datasets mode); no auxiliary measurements",
+ "configurations": [
+  {
+   "name": "linear_known",
+   "kind": "plain",
+   "model": "line",
+   "n": 10,
+   "x_from": 0.0,
+   "x_to": 1.0,
+   "theta_true": [
+    1.0,
+    2.0
+   ],
+   "sigma": 0.1,
+   "rho": 0.5,
+   "common_offset": 0.05,
+   "note": "x = linspace(0, 1, 10); C_ij = 0.1^2 0.5^|i-j| + 0.05^2 (AR(1) plus a fully correlated offset); the tool's default start"
+  },
+  {
+   "name": "power_law",
+   "kind": "plain",
+   "model": "plugin",
+   "n": 12,
+   "log10_x_from": 0.0,
+   "log10_x_to": 2.0,
+   "theta_true": [
+    6.907755278982137,
+    2.7
+   ],
+   "relative_sigma": 0.05,
+   "rho": 0.3,
+   "normalization": 0.03,
+   "note": "F(x) = exp(theta0 - theta1 ln x) (power_law_plugin.py, --allow-plugin), theta_true = [ln 1000, 2.7], x = 10^linspace(0, 2, 12); C = diag(0.05 mu) R diag(0.05 mu) + (0.03 mu)(0.03 mu)', R_ij = 0.3^|i-j|, mu = F(x; theta_true) (a fixed known covariance); start: the log-log line through the first and last points (what a user would give; the plain fit is one start)"
+  },
+  {
+   "name": "bounded_line",
+   "kind": "bounded",
+   "model": "line",
+   "n": 8,
+   "x_from": 0.0,
+   "x_to": 1.0,
+   "theta_true": [
+    0.5,
+    1.0
+   ],
+   "sigma": 0.2,
+   "rho": 0.6,
+   "common_offset": 0.0,
+   "bound_distance": 1.6,
+   "derived": {
+    "x_centred": [
+     -0.5,
+     -0.357143,
+     -0.214286,
+     -0.071429,
+     0.071429,
+     0.214286,
+     0.357143,
+     0.5
+    ],
+    "sigma_slope": 0.2732520204255893,
+    "slope_lower_bound": 0.562796767319057,
+    "fisher_offdiagonal": 5.3e-15
+   },
+   "note": "C_ij = 0.2^2 0.6^|i-j|; x = x_raw - (1' C^-1 x_raw) / (1' C^-1 1), x_raw = linspace(0, 1, 8); input keys bounds [null, [truth - 1.6 sigma_slope, null]] (the datasets mode, L-BFGS-B, active-set polish, first- and second-order KKT checks) and start [0, bound + sigma_slope]; expected share of toys at the bound 0.0548 (Phi(-1.6))"
+  }
+ ],
+ "toy_count_derivation": "CMB-2 pattern at C = 0.6827, m = 9: z_{1-0.05/9} = 2.539, N >= 2.539^2 x 0.6827 x 0.3173 / 0.03^2 = 1551; the binomial-error clause sqrt(C (1 - C) / N) <= 0.01 needs N >= 2167 and sets N; rounded up to 2200 per configuration (design binomial error 0.0099)",
+ "required_toys": 2167,
+ "toys_per_configuration": 2200,
+ "items": 6600,
+ "chunk_size": 6600,
+ "seed": 202661201,
+ "seed_streams": "configuration k (0 linear_known, 1 power_law, 2 bounded_line), toy j: random.Random(toy_seed(202661201 + k, j)) draws z_1..z_n with gauss(0, 1) in order; the tool draws nothing (its fits are deterministic)",
+ "seed_disjointness": "New bases 202661201-202661203 inside the T2-F5 block 202661000-202661999. Rescanned 2026-12-13 16:1xZ on every hepstats/* branch (every 9-digit 2026xxxxx number in every studies/**/*.prereg.json): the numbers at or above 202660500 are 202660911, 202660999, 202669999 (T2-F2), 202661000, 202661999 (this package's range statements), 202661001, 202661003, 202661101 and 202661103 (the first T2-F5 preregs). None of them lies in 202661200-202661399. The smoke seeds used so far (7101-7103, 7201-7203, 202661901-202661903, 202661911-202661913, 202661921) are not these bases either. toy_seed hashes (base, index), so only an equal base could collide.",
+ "more_toys": "never: the toy count is fixed here; a failed verdict is a result",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU, one chunk of 6600 items at the S6 pilot resources (1 CPU, 2000 MB, 1 h), so the pilot is the whole campaign (standing ruling 2026-12-07); 8-node exclude list",
+ "pilot_and_disclosure": "All pre-commit computations used only seeds outside both study streams (old bases 202661001-202661003 / 202661101-202661103 and new bases 202661201-202661203 / 202661301-202661303 were never run). Files are in $HUB/.hepstats/tmp/T2-F5/ (login node, lrun, Python 3.13). (1) 2026-12-13 15:36-15:38Z: covfit_coverage.py run on smoke_cov.json (bases 7101-7103, 5 toys per configuration, items 0-5, 5-10, 10-15), outputs written to out_0.json, out_5.json and out_10.json, which included covered counts. These files were overwritten a minute later by the tail smoke runs, and the covfit 5-toy covered counts were never printed or read, so their values are unknown. Printed: toys, ok and warned counts (15 ok, 5 power_law runs warned). (2) 15:38:35-15:38:49Z: covfit_coverage.py run on smoke20_cov.json (bases 7101-7103, 20 toys per configuration) -> o_cov_0/1/2.json, with covered counts (computed, not printed at the time). Printed: toys/ok/warned/at_bound only (60 ok, 20 power_law warned, 0 at bound). (3) 15:44:20Z: the three files summed into m_cov.json, and the study's own `verdict` run on smoke20_cov.json + m_cov.json -> v_cov.json (exit 1). Printed: the verdict word 'inconclusive', 9 rows and the row keys. The files hold these smoke covered counts (out of 20, toy-level coverage), first read when this disclosure was written: linear_known p0 17, p1 14, joint 11; power_law p0 13, p1 13, joint 14; bounded_line p0 17, p1 17, joint 19 (coverage 0.85, 0.70, 0.55, 0.65, 0.65, 0.70, 0.85, 0.85, 0.95). (4) about 15:55Z, after commit 9ff97835e and before 2bc358643: tests.core.test_four_part_t2f5 (7 tests) ran the study scripts in memory. Seeds: covfit smoke base 202661901 + k, 3 toys per configuration, whole run and two partial runs; tail smoke base 202661911 + k, exp_exp and pow_pow, 2 toys each; the linear oracle at random.Random(202661921), 10 fits compared with closed-form GLS. The tests also ran `verdict` on the covfit and tail smoke counts against the first preregs (asserted inconclusive). Covered counts were computed in memory, compared only for equality of the sums, and never printed or stored. Nothing else was computed. The rules, configurations, toy counts and thresholds were fixed before (1) and are unchanged from covfit_coverage.prereg.json.",
+ "cost_estimate": "6600 fits x about 0.025 s = about 3 min, under 0.1 core-hour",
+ "replaces": "covfit_coverage.prereg.json (commit 9ff97835e, seed 202661001). Its campaign request was rejected at approval (first rejection, 2026-12-13): the pilot disclosure was incomplete. Before that commit, covered counts had been computed on smoke seeds, merged, and passed through the study's verdict, and the file said only 'never for any covered count'. Orchestrator ruling 2026-12-13 (INF-5 coverage2 and UNC-3 width_coverage2 precedent): a new prereg with the same rules, configurations, N and thresholds, new seed bases and a complete disclosure; the first file stays as history and is never run."
+}

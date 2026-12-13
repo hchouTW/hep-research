@@ -182,6 +182,10 @@ TESTED_ROWS = {
     "core/stats/statistical_toys.py unfold-scan": "Iterative unfolding bias and spread scan:",
     # row added by T2-F2 (user decision D1 (c)): the passed preregistered study studies/T2-F2/profile_cls_coverage
     "core/stats/likelihood_limits.py profile-cls": "Toy-CLs upper limit for one count with a profiled background:",
+    # rows added by T2-F5 (user decision D1 (b), (c)): preregistered studies covfit_coverage2, tail_coverage2 and the
+    # UNC-1 slow modules as a --slow campaign (T2-F5 record, Verification)
+    S + "covariance_fit.py fit": "Correlated-measurement fits with a known covariance:",
+    S + "tail_extrapolation.py": "Background tail extrapolation with its validation and envelope:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
 PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "
