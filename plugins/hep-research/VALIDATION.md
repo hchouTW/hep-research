@@ -4173,7 +4173,7 @@ Passing checks show software consistency, not physical validity.
   P (1 bin, b = 3, s = 1, background normalization 0.2, mu_true 4.89) 0.9187 (882 of 960), FAIL.
   On P, 61 of 960 runs are incomplete through inner-fit failures (2167 inner toys with a failed fit; any failed toy
   fit makes the run incomplete) and count as not covering; the reported limit covers 0.980 of all runs and 0.981 of the
-  ok runs. Unresolved toy-CLs limits (reported, ok): F 6, S 2, P 9. `shape-limit` stays pending. Not done here
+  ok runs (secondary, no verdict). Unresolved toy-CLs limits (reported): F 6, S 2, P 9. `shape-limit` stays pending. Not done here
   (follow-up for the user): diagnose and fix the inner-fit failures, then a new preregistered study.
 - Content scan: all chunks at attempt 1 with exit 0; no NUL byte, bad JSON, non-empty log, Traceback, timeout or
   font error; no drain of a node used at 16:52Z (windows open until 18:23Z).

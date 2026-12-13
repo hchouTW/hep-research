@@ -12,7 +12,8 @@ Software checks establish contract consistency only, not physical validity.
   Step 0 table, with a new Capabilities row. `shape-limit --cls-toys` FAILS its study and stays `pending`: on the
   one-bin card P (b = 3, s = 1, Gaussian background normalization 0.2, mu_true 4.89, --cls-toys 300) the coverage is
   0.9187 < 0.935, because 61 of 960 runs are `incomplete` through inner-fit failures and the preregistration counts
-  them as not covering; the reported limit covers 0.980 of all runs. The 5-bin card F (4 nuisances) and the 3-bin
+  them as not covering; the reported limit covers 0.980 of all runs (secondary, no verdict; it counts the
+  limits of the incomplete runs too). The 5-bin card F (4 nuisances) and the 3-bin
   card S cover 0.976 each. No tool code changed. New test `tests/core/test_four_part_t2f2.py`; study files under
   `docs/dev/hep-statistics-plan/studies/T2-F2/` (development records; source repository only).
 - hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
