@@ -4143,3 +4143,43 @@ Tool: `skills/hep-statistics/scripts/syst_templates.py` (`fit`, `positivity`, `s
   which MOD-2 does not touch: no new failure.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-T2-F4 (2026-12-13, Slurm E6): look-elsewhere calibration of look_elsewhere.py brute and gross-vitells (task hep-statistics T2-F4)
+
+- Scope: open gate-3 items 16 and 17 of HEPSTATS-T2 (brute: size and calibration missing; gross-vitells: evidence
+  slow-tier only). User decision D1 (c) of 2026-12-10: a passed preregistered A9.6 study supports a tested row. No
+  change to the tool. Synthetic inputs only: 50 bins of width 2 on [0, 100], flat known background, Gaussian signal
+  template scanned over the 46 grid points 5, 7, ..., 95.
+- Preregistrations (development records, `docs/dev/hep-statistics-plan/studies/T2-F4/`): `brute_size.prereg.json`
+  (sha256 ccc2c89b605dfc3c) and `gv_approx.prereg.json` (a3455c2136e379a4), committed at 5e412d41f before any run
+  on their seeds and approved by the orchestrator on 2026-12-13; run commit 312f86b48 (preregistrations unchanged).
+  Seeds: bases 202663001-202663003 and 202663101-202663102 (toy_seed(base + k, i)).
+- Environment E6: Slurm partition edr1-al9_short_serial, 1 CPU per chunk, Linux EL9 x86_64, Python 3.13.18,
+  NumPy 2.4.6, SciPy 1.17.1 (env.lock). brute_size: config cb3e6d09 (pilot) / 9b38c2bb (full), bundle 5033a8a9; jobs
+  8374254 (pilot c0000, hpa-wn20) and 8374387 (c0001-c0037; hpa-wn11, hpa-wn19, hpa-wn20), 3.38 core-hours, merged
+  38 of 38 chunks (sha256 of the merged file d8d8da4208f5865d). gv_approx: config f4df5109, bundle a0724ee2, job
+  8374363 (one chunk, hpa-wn11), 0.07 core-hours, merged 1 of 1 (667283f5fcbf08ee). Every chunk scanned: no NUL
+  byte, valid JSON, empty logs, no font error.
+- brute_size (Part B 7.1 item 2, size read as the INF-4 nonnested size; m = 6, N = 6305 per scan): each
+  pseudo-experiment under H0 runs `look_elsewhere.py brute --toys 2000` end to end. Rejection share P(global p <=
+  alpha), bound alpha + min(0.03, 0.3 alpha): lowcount (0.5 per bin, width 3) 336 / 6305 = 0.0533 at 0.05 and
+  62 = 0.0098 at 0.01; narrow (50 per bin, width 3) 329 = 0.0522 and 81 = 0.0128; wide (50 per bin, width 8)
+  317 = 0.0503 and 60 = 0.0095 (bounds 0.065 and 0.013). Negative control, the local p without trials factor on the
+  narrow scan at 0.01: 1218 / 6305 = 0.193, rejected. Verdict: pass. Outcomes: all 18,915 runs ok; no inner toy
+  reached the observed maximum in 1 (lowcount) and 4 (narrow) runs (counted as p = 0); every lowcount run carried the
+  asymptotic-counts warning. The k/N p at 2000 toys has exact size (floor(2000 alpha) + 1)/2001 = 0.0505 and 0.0105
+  (preregistered note); narrow at 0.01 is 0.11 binomial errors below its bound.
+- gv_approx (R1 approximation rule; m = 7, z = 2.690, beta 0.2, 400,000 toys per scan): the tool's q0_scan,
+  upcrossings (c0 = 1) and formula, <N(c0)> from all toys (narrow 1.9449 +- 0.0017, wide 0.7371 +- 0.0011), against
+  the brute fraction of the same toys at the level where the formula gives the target p. Relative difference
+  p_gv / p_brute - 1 and bound tau + z sigma_comb: narrow p = 0.1 +0.131 (0.165), 1e-2 +0.149 (0.252), 1e-3 +0.246
+  (0.387; brute p 8.0e-4, 320 exceedances; the preregistered power condition (z + z_beta) sigma <= tau is not met at
+  this row, recorded, not part of the verdict); wide +0.046 (0.164), +0.030 (0.244), +0.048 (0.345). Negative control,
+  the local p at the narrow p = 1e-2 level (q0 11.61): -0.962 against 0.202, trials factor 26.5 (>= 3), rejected.
+  Verdict: pass. Bias at p = 0.1: +13.1% (narrow), +4.6% (wide); on the narrow scan the formula overestimates the
+  global p by 13-25% (conservative).
+- Default-tier test `tests/core/test_four_part_t2f4.py` (6 tests, about 18 s): the study code at small N on seeds
+  202663901-202663999. Capabilities rows graded tested-in-declared-environment; Robust Step 0 status robust for both
+  operations (`tests/core/test_step0_robust.py`).
+
+Passing checks show software consistency, not physical validity.

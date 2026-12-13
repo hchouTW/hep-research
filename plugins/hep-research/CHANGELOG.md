@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics T2-F4 (look-elsewhere calibration; user decision D1 (c) of 2026-12-10): `look_elsewhere.py brute`
+  and `gross-vitells` are now robust Step 0 tools (`docs/capability-matrix.md`, two new Capabilities rows graded
+  tested-in-declared-environment, and the Robust Step 0 table). Evidence: two preregistered Slurm studies (development
+  records), on 46-point 1D scans over 50 bins with SYNTHETIC known backgrounds: the size of the brute global p at
+  2000 inner toys (6305 pseudo-experiments per scan; low count 0.5 per bin, narrow width 3 and wide width 8 at 50 per
+  bin; rejection share 0.0503-0.0533 at alpha 0.05 and 0.0095-0.0128 at 0.01, within 0.065 and 0.013), and the
+  Gross-Vitells formula against 400,000 brute toys per scan at global p 0.1, 1e-2 and 1e-3 (relative differences
+  +0.030 to +0.246, within the R1 approximation rule, tau 0.15 / 0.20 / 0.20; the formula overestimates there); the
+  local p without trials factor is rejected in both (VALIDATION HEPSTATS-T2-F4). No tool behaviour or output changes.
+  New test `tests/core/test_four_part_t2f4.py` (default tier, the study code at small N); `tests/core/test_step0_robust.py`
+  lists both operations as tested.
 - hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
   (`look_elsewhere_2d.py euler`), the 2D default of the Step 0 row "Scan look-elsewhere" since TST-5, so every tool in
   the Default column has an entry point again (`references/python-api.md` lists it). The T2-F1 test of the committed
