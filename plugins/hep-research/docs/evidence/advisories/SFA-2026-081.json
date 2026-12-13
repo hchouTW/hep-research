@@ -26,7 +26,8 @@
    "database_specific": {
     "introduced_commit": "b41c2e80d71c9e531eb5a7dee606a9cd9b013f85",
     "fixed_commit": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
-    "introduced_basis": "the '(+)'/'(-)' pairing of _errors, and with it the dropped lone side, is in hepdata_export.py since the file was added by b41c2e80d (T21), first released in 0.5.0"
+    "introduced_basis": "the '(+)'/'(-)' pairing of _errors, and with it the dropped lone side, is in hepdata_export.py since the file was added by b41c2e80d (T21), first released in 0.5.0",
+    "fixed_basis": "the lone side is fixed by d4bf7cec9; the mixed-flag pair in the summary and trigger is fixed by its follow-up 6b2a8035d; both ship in the same release"
    }
   }
  ],
@@ -48,6 +49,7 @@
  },
  "remedy": "export again with the fixed version: it refuses the artifact and names the components; give both sides of the asymmetric uncertainty, each marked gaussian false with per-bin values, and export again",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/d4bf7cec90dc02c0f24815eeafdb74eda03da58b"
+  "https://github.com/hchouTW/hep-research/commit/d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
+  "https://github.com/hchouTW/hep-research/commit/6b2a8035db7b96c0c29f610324a8522e55d5cd82"
  ]
 }

@@ -51,8 +51,15 @@ where one side has `gaussian: false` with per-bin values and the other side is n
 
 Still not in scope (outside both user decisions; Open issues O3 and O4):
 - a `gaussian: false` pair whose other side is given only as a covariance (`covariance_ref`, no per-bin values).
-  Both sides are still lost, exit 0.
-- a side given twice. It still writes two identical `asymerror` entries.
+  Two outcomes, unchanged:
+  - "(+)" has the per-bin values: both sides are still lost, exit 0;
+  - "(-)" has the per-bin values and "(+)" only `covariance_ref`: exit 1 with `KeyError: '+'` (review r2 C1).
+- a side given twice. Two outcomes, unchanged:
+  - a doubled "(+)" writes two identical `asymerror` entries;
+  - a doubled "(-)" writes one `asymerror` from the last "(-)", and the first is overwritten without a message
+    (review r2 N3).
+- Orchestrator ruling 2026-12-13 (review r2 N1): O3 stays out of scope. The user's decision, as relayed, was about
+  the mixed-flag pair, and the narrower reading is right.
 
 ## Design
 
@@ -173,8 +180,20 @@ Still not in scope (outside both user decisions; Open issues O3 and O4):
     - 123 inputs, 118 identical (exit code, stdout, table files), including all 109 committed files (40 written).
     - The 5 changed inputs are lone "+", lone "-", the mixed pair with "(+)" `gaussian: false` and "(-)"
       `gaussian: true`, the mixed pair with "(-)" flagged and "(+)" unflagged, and the reverse.
-    - The covariance-only-other-side pair still writes only `stat` (O3). The covariance-only lone side still writes
-      its covariance diagonal. The duplicate side still writes two `asymerror` "jes" (O4).
+    - The covariance-only-other-side pair ("(+)" with values) still writes only `stat` (O3). The covariance-only
+      lone side still writes its covariance diagonal. The duplicate "(+)" side still writes two `asymerror` "jes"
+      (O4).
+    - Review r2's independent probe (771 inputs; `$HUB/.hepstats/tmp/review-FIX-HEPDATA-EXPORT-LONE-r2/`) also
+      names three more variants that are now refused, all inside the mixed-flag rule. In each, the other side is
+      not marked `gaussian: false` and has only a `covariance_ref`: `mixed-gF+noflag-cov-`, `mixed-gF+gT-cov-` and
+      `mixed-gF-noflag-cov+`. At FORK they were silent drops (exit 0) or `KeyError: '+'`; at HEAD they get the
+      mixed-flag refusal.
+    - Unchanged in that probe:
+      - `lonecov-gF+-noflag-values-`: the flagged side has no per-bin values, so it is not a per-bin side;
+      - O3 in both orientations (`pair-gF-other-cov-only`, exit 0; `pair-gF-other-cov-only-rev`, exit 1
+        `KeyError: '+'`);
+      - O4 in both forms (`dup-side-minus` included).
+      All 745 committed artifact JSONs are identical.
   - Units r2 (`after-r2/units.txt`): the ten baseline modules plus test_shipped_links,
     test_documented_output_claims, test_scifix_ledger, test_scifix_advisories, test_scifix_schemas and
     test_run_required_backends: 184 tests OK, 7 skipped (the baseline's skips).
@@ -217,9 +236,16 @@ None yet (step 7/10 campaigns after review).
 - O2 (orchestrator), answered 2026-12-13: the id HEPDATA-EXPORT-LONE-SIDE-DROPPED with S2, C1, D2 is accepted,
   advisory SFA-2026-081 is allocated, and the affected range is from 0.5.0, introduced_commit b41c2e80d. Done (see
   Design).
-- O3 (not fixed; outside the user's decisions; a candidate for its own decision, A4 #8): a `gaussian: false` pair
-  where one side has per-bin values and the other side has only `covariance_ref`. Both sides are lost, exit 0, at
-  FORK and at HEAD; the table holds only `stat` (probe `synthetic__pair-gF-other-cov-only`; review r1 C1).
-- O4 (not fixed; outside the user's decisions; review r1 N2): a side given twice (two "a (+)" and one "a (-)", all
-  `gaussian: false`) writes two identical `asymerror` "a" entries, exit 0, at FORK and at HEAD.
-  `formats.asymmetric_pairs` refuses it.
+- O3 (not fixed; outside the user's decisions; a candidate for its own decision, A4 #8; orchestrator ruling
+  2026-12-13: stays open): a `gaussian: false` pair where one side has per-bin values and the other side has only
+  `covariance_ref`. The same at FORK and at HEAD:
+  - "(+)" has the values: both sides are lost with exit 0, and the table holds only `stat` (probe
+    `synthetic__pair-gF-other-cov-only`; review r1 C1).
+  - "(-)" has the values: exit 1 with `KeyError: '+'`, from the second loop's `paired[label]["+"]` read (review r2
+    probe `pair-gF-other-cov-only-rev`; review r2 C1).
+- O4 (not fixed; outside the user's decisions; review r1 N2, r2 N3): a side given twice, all `gaussian: false`,
+  exit 0, the same at FORK and at HEAD:
+  - a doubled "(+)" (two "a (+)", one "a (-)") writes two identical `asymerror` "a" entries;
+  - a doubled "(-)" (one "a (+)", two "a (-)") writes one `asymerror` from the last "(-)" values; the first is
+    overwritten without a message.
+  `formats.asymmetric_pairs` refuses both forms.

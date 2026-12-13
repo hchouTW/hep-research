@@ -4173,9 +4173,17 @@ Unchanged outputs (same exit code, stdout and table files byte for byte at e7fcb
   pair plus a flagless lone side, mid-name "(+)", a lone `gaussian: false` side given as a covariance only, a
   `gaussian: false` pair whose other side is given as a covariance only, and a side given twice.
 
-Only the five lone-side and mixed-flag inputs changed. Not fixed, and open for a user decision: the
-covariance-only-other-side pair still loses both sides (exit 0), and a side given twice still writes two identical
-`asymerror` entries.
+Only the five lone-side and mixed-flag inputs changed. The reviewer's independent probe (771 inputs, all 745
+committed artifact JSONs identical) also finds three more refused mixed-flag variants, where the other side is
+unflagged and given as a covariance only.
+
+Not fixed, and open for a user decision; the same at FORK and HEAD:
+- A `gaussian: false` pair whose other side is given only as a covariance.
+  - With the values on "(+)", both sides are lost (exit 0).
+  - With the values on "(-)", the export fails with `KeyError: '+'` (exit 1).
+- A side given twice.
+  - A doubled "(+)" writes two identical `asymerror` entries.
+  - A doubled "(-)" keeps only the last values, without a message.
 
 Advisory SFA-2026-081 (affected from 0.5.0, where `hepdata_export.py` was added by b41c2e80d). Not signed off (no
 `review`). C1 is below the S2 minimum (C2): the evidence is behavioral.
