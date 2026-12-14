@@ -288,3 +288,25 @@ two-POI model `_TwoPoiModel` (contour).
 - Full request FIX-SHAPE-LIMIT-FIT-shape-limit-fixed2-18 (-17 plain block 5, superseded): c0001-c0191, commit
   7da6980e3, the same config_hash ccceb1344348... and bundle 0b2dda3d8b8b... as the pilot, 1 CPU, 2000 MB, 1 h,
   throttle 10, cap 385 core-hours, add_exclude_wn11.sh. Estimate about 19-22 core-hours.
+
+### Step-7/10 results so far (collected by block 7, 2026-12-14; scanned: no NUL byte, no "Failed to find font", every meta exit 0 with no runner error or signal, static stderr logs empty)
+- static-fork-6 (job 8379023, hpa-wn21, ended 11:32:19Z) and static-head-12 (8379403, wn22, 12:02:26Z): 32 checks each,
+  30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail; the same status for every check on both sides
+  (`$HUB/.hepstats/FIX-SHAPE-LIMIT-INNERFIT/step10/static-compare.txt`).
+- privacy-fork-8 (8379185, wn17, 227 s, 381 MB) and privacy-head-14 (8379487, wn20, 221 s, 388 MB):
+  tests.adapters.test_batch_privacy OK on both sides.
+- units-fork-10 pilot c0000 (8379251, wn22, 309 s, 268 MB) and units-head-16 pilot c0000 (8379513, wn17, 363 s,
+  153 MB): 24 of 24 modules OK each.
+- Full units requests (sized from the pilots: about 6 min for c0000 against an estimated largest chunk of 1487 s,
+  inside 1 h; resources kept): FIX-SHAPE-LIMIT-FIT-units-fork-20 (c0001-c0031, d747843ae; -19 plain block 5
+  superseded) and FIX-SHAPE-LIMIT-FIT-units-head-22 (c0001-c0031, 0f04cfffb; -21 superseded), the pilots' config
+  hashes (a68d3a96e2d1..., 731cdce53f20...) and bundles, throttle 12, add_exclude_wn11.sh.
+- Drain windows: wn21 to 13:32:19Z, wn17 to 14:20:58Z, wn20 to 14:10:37Z, wn22 to 14:02:26Z; wn21 and wn22 are in
+  service and not excluded (ruling 2026-12-14: a fast failure there is a site fault). Recheck at the final
+  collection.
+
+### Disclosure (study blinding)
+- 2026-12-14 (orchestrator): the submission approver of the study full request (shape-limit-fixed2-18) printed chunk
+  record c0000 of shape-limit-fixed2 to verify it, so it saw that chunk's covered fields (card F, items 0-14). It put
+  no value in its approval file or its report, and none reached this package or the orchestrator. This package read
+  only the outcome kinds of that chunk (Study pilot section). The verdict's blinding is otherwise unaffected.
