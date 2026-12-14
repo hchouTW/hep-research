@@ -150,6 +150,26 @@ The caps come from the default 1 h time limit x 2 attempts per chunk; the expect
   - FIX-T04-FLAKE-units2-fork-18 | pilot (single chunk, own pilot) | 2ca4c7e09 | cf7d5c85ddec | 4a18142db64c | 3
   - FIX-T04-FLAKE-units2-head-20 | pilot (single chunk, own pilot) | 667f02049 | 43fdf5aaebc7 | eff627d66007 | 3
 
+### Step-10 results, first campaigns (collected 2026-12-14 06:49Z)
+| campaign | Slurm job | node | window (UTC) | result |
+|---|---|---|---|---|
+| static-fork-2 | 8377379 | hpa-wn21 | 05:55-06:04 | 30 pass, 2 skip, 0 fail |
+| static-head-4 | 8377500 | hpa-wn19 | 06:09-06:17 | 30 pass, 2 skip, 0 fail (same as FORK) |
+| units2-fork-18 | 8377380 | hpa-wn19 | 06:02-06:14 | 57/57 modules OK |
+| units2-head-20 | 8377532 | hpa-wn19 | 06:18-06:30 | 57/57 modules OK (same as FORK) |
+| repeat-fork-10 pilot (c0000) | 8377542 | hpa-wn19 | 06:22-06:23 | t04 OK (42 tests, 5.8 s); no "'started' not found" |
+| repeat-head-12 pilot (c0000) | 8377567 | hpa-wn18 | 06:28-06:29 | t04 OK (42 tests, 14.8 s); no "'started' not found" |
+
+- Scans: 0 NUL bytes in every record and output file; no empty log; no "Failed to find font"; all sacct states
+  COMPLETED, exit 0. `sinfo -R` at 06:49Z: no drained node. hpa-wn21's ceph_write_problem drain ended 02:20:12Z,
+  before static-fork-2 started, so it is not a suspect under the 2-h rule; the 2-h windows of these chunks are still
+  open at collection and are checked again at the final collection.
+- Repeat fulls (c0001-c0039 each side), frozen with RES "1 2000 00:15:00" (approver's note; partition
+  edr1-al9_short_serial), throttle 10, add_exclude_wn11.sh:
+  - FIX-T04-FLAKE-repeat-fork-22 | full | 2ca4c7e09 | eb0b371ef89e | bundle e93e4841e952 (as pilot) | cap 21
+  - FIX-T04-FLAKE-repeat-head-24 | full | 667f02049 | ec4872dfecd2 | bundle a7ec794ed79e (as pilot) | cap 21
+  (repeat-fork-21 and repeat-head-23 are the plain b5 freezes superseded by the exclude helper.)
+
 ## Open issues
 - N2 (review r1, note for the harness owner, not in this package's scope): `run_script` docstring and this test say
   "what it printed is kept", but on POSIX output still in the pipe at the kill is dropped (`subprocess.run` does
