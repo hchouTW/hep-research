@@ -23,7 +23,8 @@ cls-limit and <plugin root>/core/stats/likelihood_limits.py profile-cls (the SR 
 Assumptions and validity: the CR and SR follow the same smooth shape; bins are fine enough that the shape is
 resolved; the VR test has power only against deviations the VR can show. A warning is printed when the far edge of
 the SR lies more than max_extrapolation from the CR. A failed fit or a failed validation of the nominal model makes
-the run `failed` (exit 1): its prediction is not a background estimate.
+the run `failed` (exit 1): its prediction is not a background estimate, and the envelope gives no numbers (low, high,
+interval and gaussian_sigma null, a note says why), even when other models passed.
 
 Input JSON: {"variable": TEXT, "edges": [increasing bin edges], "counts": [one count per bin],
              "control_region": [lo, hi], "validation_region": [lo, hi] (inside the CR, at the edge facing the SR),
@@ -311,6 +312,11 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
                    f"the envelope was converted with the declared prescription '{m['prescription']}'")
     nom = out_models[m["nominal"]]
     failed = nom["signal_region"] is None or not nom["validation"]["passed"]
+    if failed:  # a range over the other passing models undercovers and is no estimate: no numbers (FIX-TAIL-ENVELOPE-FAILED)
+        env.update(low=None, high=None, interval=None, gaussian_sigma=None)
+        env["note"] = (f"the nominal model '{m['nominal']}' failed its fit or its validation: no envelope is given (low, "
+                       "high, interval and gaussian_sigma are null), because a range over the other models that passed "
+                       "is not a background estimate; the per-model fits under models are diagnostics only")
     handover = None
     if not failed:
         b, s = nom["signal_region"]["prediction"], nom["signal_region"]["sigma_stat"] or 0.0
