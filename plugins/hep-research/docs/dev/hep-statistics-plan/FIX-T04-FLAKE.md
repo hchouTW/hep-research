@@ -87,6 +87,18 @@ None (test-only change).
 Step 10 (after review r1; pilots first; every config gets `add_exclude_wn11.sh`). HEAD below is the step-9 commit
 (the test code is unchanged since 326ea536b). Requests and job ids are filled in at collection.
 
+Frozen 2026-12-14 (`$HUB/.hepstats/FIX-T04-FLAKE/prep_step10.sh`, 8-node exclude list via add_exclude_wn11.sh;
+HEAD = 667f02049). Request | kind | commit | config hash | bundle | max core-hours (cap):
+- FIX-T04-FLAKE-static-fork-2 | full | 2ca4c7e09 | a26641e4f700 | bad29ddd9b0e | 48
+- FIX-T04-FLAKE-static-head-4 | full | 667f02049 | 31c115dee062 | 902c7ea1c405 | 48
+- FIX-T04-FLAKE-units-fork-6 | pilot (single chunk, own pilot) | 2ca4c7e09 | fdc2883401fe | 69c1ea671add | 3
+- FIX-T04-FLAKE-units-head-8 | pilot (single chunk, own pilot) | 667f02049 | 000a0cee24d5 | f31fd2311ecf | 3
+- FIX-T04-FLAKE-repeat-fork-10 | pilot | 2ca4c7e09 | 1296ba8c5b31 | e93e4841e952 | 81
+- FIX-T04-FLAKE-repeat-head-12 | pilot | 667f02049 | 6ef6da56e3d5 | a7ec794ed79e | 81
+- FIX-T04-FLAKE-ctx-fork-14 | pilot | 2ca4c7e09 | 3e6fecaccc25 | 2d3d5048ca48 | 21
+- FIX-T04-FLAKE-ctx-head-16 | pilot | 667f02049 | 3ba78d2ac9d7 | 1f17f48cca82 | 21
+The caps come from the default 1 h time limit x 2 attempts per chunk; the expected use is about 3 core-hours.
+
 | campaign | commit | items / chunk | purpose | pass rule |
 |---|---|---|---|---|
 | repeat-fork / repeat-head | 2ca4c7e09 / HEAD | 40 x tests.adapters.test_t04_evaluation_tasks, 1 per chunk (40 chunks), throttle 10 | real-node failure rate, fresh jobs | HEAD 0 failures; FORK count recorded beside it |
