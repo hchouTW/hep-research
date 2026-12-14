@@ -211,3 +211,8 @@ two-POI model `_TwoPoiModel` (contour).
   equal T2-F2's, the harness is byte-identical, seeds 202665101-103 appear only in this prereg, the disclosure is
   complete. Next: pilot c0000 (card F) of campaign shape-limit-fixed (WP alias FIX-SHAPE-LIMIT-FIT), frozen at the
   commit that records this approval. Step-8 review r1 runs on 14ac89744; fix and tests unchanged until its verdict.
+- 2026-12-14: prereg addendum 1 (`studies/FIX-SHAPE-LIMIT-INNERFIT/shape_limit_coverage_fixed.addendum1.json`):
+  design unchanged; tool commit ac56a8717 (the guard) and why; pilot 8378495 at 1ddca7768 used for timing only (no
+  chunk record read); no coverage read on 202665101-103; the full study runs c0000-c0191 as a new campaign
+  shape-limit-fixed2 at the addendum's commit, same seeds. WAITING_PREREG (addendum) sent to main; campaign
+  shape-limit-fixed to be closed with this reason.
