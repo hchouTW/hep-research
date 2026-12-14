@@ -199,3 +199,12 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   outcomes S and F 1210 ok each, 0 failed, rejected, incomplete, p missing; 0 failed inner toys. Recorded asymptotic
   p (no verdict): S 0.05289 / 0.00083, F 0.04545 / 0.00165 at 0.05 / 0.00135. Used as evidence only after the 2-h
   drain windows close clean (hpa-wn15 04:18:56Z, hpa-wn19 05:41:08Z; `sacctmgr show event` and `sinfo -R` then).
+- Check campaigns collected by the orchestrator (block 7), all on hpa-wn19, scanned 2026-12-14: no NUL byte, empty
+  logs, no "Failed to find font", meta exit 0 without runner error. static-head-7 (job 8376030, ended 04:00:23Z):
+  checks 30 pass, 2 skip, 0 fail; privacy-fork-12 (8376079, 04:09:15Z) and privacy-head-13 (8376092, 04:17:52Z): 1
+  module ok each; units-fork-15 pilot c0000 (8376112, 6.6 min, ended 04:28:42Z) and units-head-17 pilot c0000
+  (8376142, 6.8 min, ended 04:41:51Z): 24 modules ok each. Drain windows (2 h after the last chunk on wn19) close at
+  06:41:51Z for these, 05:41:08Z for the study. FORK static side: FIX-HEPDATA-EXPORT-O3O4-static-fork-4 (job 8376109).
+- Units fulls frozen: FIX-SHAPE-OVERFLOW-units-fork-21 (c0001-c0030, 36878f9cf; -20 plain request superseded) and
+  units-head-23 (c0001-c0030, 802a8d251; -22 superseded), 1 CPU, 2000 MB, 1 h (pilot chunks 6.6-6.8 min; estimated
+  largest chunk 1492 s), throttle 12, add_exclude_wn11.sh.
