@@ -146,6 +146,32 @@ class Basics(unittest.TestCase):
         self.assertEqual(out["status"], "failed")
         self.assertFalse(out["models"]["exponential"]["validation"]["passed"])
 
+    def test_failed_run_prints_no_envelope_over_the_other_models(self):
+        # FIX-TAIL-ENVELOPE-FAILED: a power-law tail, the exponential nominal fails its validation and the power law
+        # passes; the failed run gives no envelope numbers (they would not be a background estimate), only the names of
+        # the models that passed and a note. The per-model fits stay under models as diagnostics.
+        rng = random.Random(5)
+        counts = pow_counts(20000.0, 6.0, rng)
+        for extra in ({}, {"envelope_prescription": "half-range"}):
+            with self.subTest(**extra):
+                code, out, _ = run(doc(counts, models=("exponential", "power-law"), **extra))
+                self.assertEqual((code, out["status"]), (1, "failed"))
+                self.assertFalse(out["models"]["exponential"]["validation"]["passed"])
+                self.assertTrue(out["models"]["power-law"]["validation"]["passed"])
+                env = out["envelope"]
+                self.assertEqual([env[k] for k in ("low", "high", "interval", "gaussian_sigma")], [None] * 4)
+                self.assertEqual(env["models"], ["power-law"])
+                self.assertIn("not a background estimate", env["note"])
+                self.assertFalse([w for w in out["warnings"] if "zero width" in w], out["warnings"])
+                self.assertIsNone(out["handover"])
+                self.assertIsNotNone(out["models"]["power-law"]["signal_region"]["interval"])
+        # Negative control: the same counts with the passing power law as nominal give an ok run with its envelope.
+        code, out, _ = run(doc(counts, models=("power-law", "exponential")))
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertEqual(out["envelope"]["models"], ["power-law"])
+        iv = out["envelope"]["interval"]
+        self.assertLess(iv[0], iv[1])
+
     def test_bad_inputs(self):
         rng = random.Random(1)
         counts = exp_counts(2000.0, 0.05, rng)

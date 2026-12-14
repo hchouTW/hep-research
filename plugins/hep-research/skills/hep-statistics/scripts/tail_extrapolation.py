@@ -23,7 +23,8 @@ cls-limit and <plugin root>/core/stats/likelihood_limits.py profile-cls (the SR 
 Assumptions and validity: the CR and SR follow the same smooth shape; bins are fine enough that the shape is
 resolved; the VR test has power only against deviations the VR can show. A warning is printed when the far edge of
 the SR lies more than max_extrapolation from the CR. A failed fit or a failed validation of the nominal model makes
-the run `failed` (exit 1): its prediction is not a background estimate.
+the run `failed` (exit 1): its prediction is not a background estimate, and the envelope gives no numbers (low, high,
+interval and gaussian_sigma null, a note says why), even when other models passed, and no zero-width warning.
 
 Input JSON: {"variable": TEXT, "edges": [increasing bin edges], "counts": [one count per bin],
              "control_region": [lo, hi], "validation_region": [lo, hi] (inside the CR, at the edge facing the SR),
@@ -291,6 +292,8 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
     distance = (m["sr"][1] - m["cr"][1]) if m["above"] else (m["cr"][0] - m["sr"][0])
     if distance > m["max_extrapolation"]:
         warnings.append(f"extrapolation over {distance:g} exceeds the declared max_extrapolation {m['max_extrapolation']:g}")
+    nom = out_models[m["nominal"]]
+    failed = nom["signal_region"] is None or not nom["validation"]["passed"]
     usable = [k for k, v in out_models.items() if v["signal_region"] and v["validation"]["passed"]]
     if not usable:
         warnings.append("no model passed its validation; the envelope is empty")
@@ -302,15 +305,18 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
                "models": usable, "gaussian_sigma": None}
         if m["prescription"]:
             env["gaussian_sigma"] = (env["high"] - env["low"]) / PRESCRIPTIONS[m["prescription"]]
-        if len(usable) == 1:
+        if len(usable) == 1 and not failed:  # a failed run gives no envelope, so no statement on its width
             warnings.append(f"only the model '{usable[0]}' passed its validation: the envelope has zero width by "
                             "construction (low = high" + (", gaussian_sigma = 0" if m["prescription"] else "")
                             + "); this is not a measured model uncertainty, the model uncertainty was not assessed")
     env["cl"] = m["cl"]
     env["note"] = ("the envelope between models is not converted into a Gaussian" if not m["prescription"] else
                    f"the envelope was converted with the declared prescription '{m['prescription']}'")
-    nom = out_models[m["nominal"]]
-    failed = nom["signal_region"] is None or not nom["validation"]["passed"]
+    if failed:  # a range over the other passing models undercovers and is no estimate: no numbers (FIX-TAIL-ENVELOPE-FAILED)
+        env.update(low=None, high=None, interval=None, gaussian_sigma=None)
+        env["note"] = (f"the nominal model '{m['nominal']}' failed its fit or its validation: no envelope is given (low, "
+                       "high, interval and gaussian_sigma are null), because a range over the other models that passed "
+                       "is not a background estimate; the per-model fits under models are diagnostics only")
     handover = None
     if not failed:
         b, s = nom["signal_region"]["prediction"], nom["signal_region"]["sigma_stat"] or 0.0
