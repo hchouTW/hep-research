@@ -277,3 +277,14 @@ two-POI model `_TwoPoiModel` (contour).
   module; tests.adapters.test_batch_privacy runs alone (privacy-*). Every listed module file exists at its commit.
   Chunks of 24 by `order_max.py` with `tmax_flat.json` (new module 25 s): estimated largest chunk 1485 s (HEAD), 1487 s
   (FORK), at most one module over 300 s per chunk; about 13 core-hours per side.
+
+### Study pilot and full request (shape-limit-fixed2)
+- Pilot c0000 (request -4): job 8378745, hpa-wn15, COMPLETED 0:0, elapsed 907 s (15:07), MaxRSS 39 MB, ended
+  10:54:37Z; attempt a01, items 0-15; meta exit 0, no runner error or signal; no NUL byte in the campaign folder;
+  `sinfo -R` shows no drain of wn15 at collection (2-h window to 12:54:37Z). Only timing and outcome kinds were read,
+  as preregistered: card F 15 runs: ok 15, failed 0, rejected 0, incomplete 0, limit missing 0, inner failed-fit
+  toys 0, not method-switched 0, inner bound minima 0, observed bound runs 0. No covered count was read.
+- Sizing: an F chunk takes about 15 min (T2-F2: 79-1003 s per chunk over all cards), well under 1 h; resources kept.
+- Full request FIX-SHAPE-LIMIT-FIT-shape-limit-fixed2-18 (-17 plain block 5, superseded): c0001-c0191, commit
+  7da6980e3, the same config_hash ccceb1344348... and bundle 0b2dda3d8b8b... as the pilot, 1 CPU, 2000 MB, 1 h,
+  throttle 10, cap 385 core-hours, add_exclude_wn11.sh. Estimate about 19-22 core-hours.
