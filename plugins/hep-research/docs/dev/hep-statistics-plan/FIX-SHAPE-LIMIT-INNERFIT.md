@@ -216,3 +216,8 @@ two-POI model `_TwoPoiModel` (contour).
   chunk record read); no coverage read on 202665101-103; the full study runs c0000-c0191 as a new campaign
   shape-limit-fixed2 at the addendum's commit, same seeds. WAITING_PREREG (addendum) sent to main; campaign
   shape-limit-fixed to be closed with this reason.
+- 2026-12-14, orchestrator (A4 #5, standing instruction): prereg addendum 1 (da1dfa0bf) APPROVED; checked that since
+  0377fda1b only the addendum file was added under studies/. Campaign shape-limit-fixed closed in the ledger as
+  superseded (reason: tool changed after the prereg commit; pilot 8378495 timing only). Next: pilot c0000 (card F) of
+  shape-limit-fixed2, frozen at the commit that records this approval. Review r2 on the guard runs; code unchanged
+  until its verdict.
