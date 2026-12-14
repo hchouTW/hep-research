@@ -13636,6 +13636,55 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE",
+   "title": "tail_extrapolation.py printed the envelope numbers (low, high, interval and, with a prescription, gaussian_sigma) over the models that passed their validation also on a failed run (the nominal model's fit or validation failed; status failed, exit 1, ledger fail on nominal-validated), so a failed run with another passing model carried an envelope.interval that is not a background estimate and undercovers (T2-F5 tail_coverage2, exponential truth with three families: 81 of 127 failed runs printed one, covering the true signal-region expectation in 0.136 of them at cl 0.6827 and 0.235 at 0.95); on a failed run these fields are now null and the envelope note says why; passing runs are unchanged byte for byte (FIX-TAIL-ENVELOPE-FAILED, T2-F5 review r1 C2/N2, user 2026-12-14)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FIX-TAIL-ENVELOPE-FAILED"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): behavioral assertions only (exit 1, status failed, the four envelope fields null, envelope.models and the per-model fits kept, the note; an ok-run control with the envelope present)",
+    "the fix commit is on the hepstats/fix-tail-envelope-failed branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "FIX-TAIL-ENVELOPE-FAILED (T2-F5 step-8 review r1 finding C2 and note N2; user 2026-12-14 \"do Follow-ups\"). Fix 24ab85478. Parent record: the evidence test file at 24ab85478 copied into a full checkout (temporary index and checkout-index) of the parent 36878f9cf, no adaptation; it fails there by assertion in both subTests (low, high, interval and gaussian_sigma are numbers, not null) and passes on the fix. Byte comparison at 36878f9cf and 24ab85478 of 683 inputs (203 inputs captured from the tail test modules, 480 runs of the concluded T2-F5 tail_coverage2 study on its own seed stream, the first 80 toys per configuration at both cl): every ok (580) and rejected (7) output identical; the 96 failed outputs differ only in envelope low, high, interval, gaussian_sigma and note. Severity S2: a failed run's output carried an estimate-kind field (contract output envelope) with a number. VALIDATION HEPSTATS-FIX-TAIL-ENVELOPE-FAILED. Advisory SFA-2026-083 (affected from 0.14.0, where tail_extrapolation.py was introduced).",
+   "independence": [],
+   "commits": {
+    "parent": "36878f9cf9b45e87862fb41683f045e1a9652bcc",
+    "fix": "24ab854781aa55e56fc45ebef04757c8293b382d",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-TAIL-ENVELOPE-FAILED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [
