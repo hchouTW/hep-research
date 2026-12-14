@@ -168,6 +168,10 @@ two-POI model `_TwoPoiModel` (contour).
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | FIX-SHAPE-LIMIT-FIT-shape-limit-fixed-2 (-1 plain block 5, superseded) | pilot c0000 of 192 (card F) | 1ddca7768 | shape-limit-fixed (2880 items, chunks of 15, seed 202665101; 1 CPU, 2000 MB, 1 h, edr1-al9_short_serial; throttle 10; cap 385 core-hours; 8-node exclude list wn06-09, wn23, wn24, wn10, wn11) | | | | | | frozen 2026-12-14 09:26Z |
+| FIX-SHAPE-LIMIT-FIT-shape-limit-fixed2-4 (-3 plain block 5, superseded) | pilot c0000 of 192 (card F) | 7da6980e3 | shape-limit-fixed2 (prereg + addendum 1; same items, chunks, seed, resources, throttle 10, exclude list) | | | | | | frozen 2026-12-14 10:10Z; config_hash ccceb1344348..., bundle 0b2dda3d8b8b... |
+- Campaign shape-limit-fixed (request -2, job 8378495) closed by the orchestrator as superseded (tool changed after
+  the prereg commit); shape-limit-fixed2 at 7da6980e3 (likelihood_limits.py equal to ac56a8717; differs from
+  da1dfa0bf only in this record) runs the whole study.
 - Pilot c0000: job 8378495, hpa-wn17, COMPLETED exit 0, elapsed 815 s (13:35), MaxRSS 41 MB (sacct). Under the
   orchestrator ruling of 2026-12-14 (review r1) the tool changed after the prereg commit, so this pilot is used for
   timing only: only elapsed, exit and memory were read; no limit, coverage or count of its chunk record was read.
