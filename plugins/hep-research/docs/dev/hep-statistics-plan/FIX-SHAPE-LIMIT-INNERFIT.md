@@ -156,3 +156,6 @@ two-POI model `_TwoPoiModel` (contour).
   (reported to the user by the orchestrator): tools/scifix_advisories.py regression_warnings attributes regressions
   per commit, not per advisory, so one commit that fixed several advisories makes every one of them a required
   regression_of link.
+- 2026-12-14: preregistration committed at 0377fda1b (`shape_limit_coverage_fixed.prereg.json`, sha256 86de724d8b33...;
+  script and harness in the same commit); evidence commit a89ac0203; fix b6edb739b. WAITING_PREREG sent to main.
+  After approval: study campaign K=shape-limit-fixed (WP alias FIX-SHAPE-LIMIT-FIT), pilot c0000 (card F) first.
