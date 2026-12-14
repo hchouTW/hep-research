@@ -1,0 +1,211 @@
+"""FIX-SHAPE-LIMIT-INNERFIT (sci-fix SHAPE-NUISANCE-BOUND): a fit of the shape model whose minimum lies where a linear
+normalization factor 1 + sigma theta reaches 0 (the lower end of its domain; a Gaussian or gamma constraint allows it)
+stopped against that edge with the interior verdict failed (invalid_domain_nearby: its central differences leave the
+domain), so shape-limit --cls-toys runs on the one-bin card P of T2-F2 were incomplete. _ShapeModel._edge_fit places
+the nuisance on its bound, refits the other parameters there and accepts the point only under the first- and
+second-order KKT conditions (fit_diagnostics.boundary_minimum); every other failure stays a failure.
+
+Regression inputs: card P of T2-F2 recentered on smoke draws toy_seed(202665901, j), j = 8 and 13 (outside every study
+stream), whose inner toys failed at the parent commit d747843ae (15 and 26 failed toys at --cls-toys 300); the inner
+toy data below are two of those failed toys. Oracles are closed forms: with the background factor at 0 and n events,
+-ln L = mu s - n log(mu s) + const + (theta - a)^2 / 2."""
+import contextlib
+import io
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from core.stats import likelihood_limits as ll  # noqa: E402
+from core.stats.fit_diagnostics import FitResult, newton_fit  # noqa: E402
+
+CARD_J8 = {"bins": [{"n": 2, "b": 2.3748260704907205, "s": 1.0}],
+           "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.25265008139144246}]}
+SEED_J8 = 635995923335027489
+CARD_J13 = {"bins": [{"n": 9, "b": 1.9441011072538004, "s": 1.0}],
+            "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.30862592370391084}]}
+# a failed conditional fit (toy of j = 8) and a failed global fit (toy of j = 13) at the parent commit
+COND_TOY = {"mu": 0.8847119872458439, "ns": [0], "aux": [-3.5457100120019414]}
+GLOB_TOY = {"ns": [5], "aux": [-3.262379881460295]}
+# observed data whose global fit ends on mu = 0 with the background factor at 0 (the mu = 0 branch with a nuisance bound)
+EDGE_OBS = {"bins": [{"n": 0, "b": 3.0, "s": 1.0}],
+            "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.9}]}
+
+
+def edge_of(sigma):
+    """The smallest float theta with 1 + sigma theta > 0, computed here independently of the module."""
+    t = -1.0 / sigma
+    while not 1.0 + sigma * t > 0.0:
+        t = math.nextafter(t, math.inf)
+    return t
+
+
+def shape_model(doc):
+    bins, nuis, chol = ll._load_shape(doc)
+    return ll._ShapeModel(bins, nuis, chol)
+
+
+def run_cli(args, doc):
+    with tempfile.TemporaryDirectory() as scratch_dir:
+        path = Path(scratch_dir) / "card.json"
+        path.write_text(json.dumps(doc))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = ll.main([args[0], "--input", str(path), *args[1:]])
+    return code, json.loads(out.getvalue())
+
+
+class FactorEdge(unittest.TestCase):
+    def test_edge_is_the_smallest_positive_factor(self):
+        for d in ({"kind": "background_norm", "prior": "gaussian", "sigma": 0.30862592370391084},
+                  {"kind": "signal_norm", "prior": "gamma", "sigma": 0.3},
+                  {"kind": "background_norm", "prior": "gaussian", "sigma": 0.2}):
+            t = ll._factor_edge(d)
+            self.assertGreater(1.0 + d["sigma"] * t, 0.0)
+            self.assertLessEqual(1.0 + d["sigma"] * math.nextafter(t, -math.inf), 0.0)
+
+    def test_no_edge_for_other_nuisances(self):
+        self.assertIsNone(ll._factor_edge({"kind": "background_norm", "prior": "lognormal", "sigma": 0.2}))
+        self.assertIsNone(ll._factor_edge({"kind": "background_norm", "prior": "gaussian", "hi": 1.3, "lo": 0.7,
+                                           "interpolation": "code0"}))
+        self.assertIsNone(ll._factor_edge({"kind": "background_shape", "up": [1.0], "down": [1.0]}))
+
+
+class Oracle(unittest.TestCase):
+    """The fits that failed at the parent commit now converge on the bound, at the closed-form minimum (analytic
+    oracle; only the API of the parent is used, so the parent fails these tests by assertion)."""
+
+    def test_conditional_fit_on_the_background_bound(self):
+        m = shape_model(CARD_J8)
+        mu, ns, aux = COND_TOY["mu"], COND_TOY["ns"], COND_TOY["aux"]
+        plain = newton_fit(lambda x: m.nll(mu, x, ns, aux), [0.0])
+        self.assertFalse(plain.ok)                                   # the interior verdict fails here
+        self.assertIn("invalid_domain_nearby", plain.reasons)
+        m.log.context = "toy"
+        th, val = m.cond(mu, ns, aux)
+        self.assertEqual(m.log.failures("toy"), 0)
+        edge = edge_of(CARD_J8["nuisances"][0]["sigma"])
+        self.assertEqual(th, [edge])
+        # n = 0: -ln L = mu s + b f + (theta - a)^2 / 2, f = 1 + sigma theta below 1e-15 on the bound
+        self.assertAlmostEqual(val, mu + 0.5 * (edge - aux[0]) ** 2, delta=1e-12)
+        # the bound is a minimum: the derivative into the domain, b sigma + (theta - a), is positive
+        self.assertGreater(2.3748260704907205 * 0.25265008139144246 + edge - aux[0], 0.1)
+
+    def test_global_fit_on_the_background_bound(self):
+        m = shape_model(CARD_J13)
+        ns, aux = GLOB_TOY["ns"], GLOB_TOY["aux"]
+        m.log.context = "toy"
+        mu_hat, th, val = m.glob(ns, aux)
+        self.assertEqual(m.log.failures("toy"), 0)
+        edge = edge_of(CARD_J13["nuisances"][0]["sigma"])
+        self.assertEqual(list(th), [edge])
+        self.assertAlmostEqual(mu_hat, 5.0, delta=1e-3)               # background 0: mu-hat = n / s
+        exact = 5.0 - 5.0 * math.log(5.0) + 0.5 * (edge - aux[0]) ** 2
+        self.assertAlmostEqual(val, exact, delta=1e-7)
+
+    def test_mu_zero_branch_with_the_nuisance_on_its_bound(self):
+        m = shape_model(EDGE_OBS)
+        mu_hat, th, val = m.glob(m.n, m.aux_obs())
+        self.assertEqual(m.log.failures("observed"), 0)
+        self.assertEqual((mu_hat, list(th)), (0.0, [edge_of(0.9)]))
+        self.assertAlmostEqual(val, 0.5 / 0.81, delta=1e-12)          # n = 0, mu = 0, f = 0: (1 / sigma)^2 / 2
+        self.assertEqual(sum(m.log.summary()["observed"].get("boundary_minima", {}).values()), 1)
+
+    def test_wide_gaussian_limit_is_ok_and_unchanged(self):
+        # tests/core/test_stats_likelihood_limits.py PriorTests with the background width 0.7: 17 observed fits at
+        # large mu failed against the bound at the parent (status failed); the limit itself is the parent's value
+        d = {"bins": [{"n": 4, "b": 3.0, "s": 1.0}, {"n": 9, "b": 7.0, "s": 2.0}, {"n": 14, "b": 13.0, "s": 1.5},
+                      {"n": 6, "b": 6.0, "s": 0.5}], "cl": 0.95,
+             "nuisances": [{"name": "bkg_norm", "kind": "background_norm", "sigma": 0.7, "prior": "gaussian"},
+                           {"name": "sig_norm", "kind": "signal_norm", "sigma": 0.1, "prior": "gaussian"}]}
+        out = ll.shape_limit(d, 0.95, 0, 1)
+        self.assertEqual(out["fit_diagnostics"]["observed"]["failed"], 0)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["asymptotic_observed_upper_limit"], 4.741938550901152)
+
+
+class BoundCounts(unittest.TestCase):
+    """The new output: valid minima on a nuisance bound, by context (fit_diagnostics nuisance_bound_minima)."""
+
+    def test_counted_by_context_with_the_nuisance_name(self):
+        m = shape_model(CARD_J8)
+        self.assertEqual(m.edge, [edge_of(CARD_J8["nuisances"][0]["sigma"])])
+        m.log.context = "toy"
+        m.cond(COND_TOY["mu"], COND_TOY["ns"], COND_TOY["aux"])
+        self.assertEqual(m.bound_minima, {"toy": {"parameters": ["bn"], "strict": 1}})
+        self.assertNotIn("nuisance_bound_minima", ll._fit_summary(m.log))
+        fd = ll._fit_summary(m.log, 0, 0, m.bound_minima)
+        self.assertEqual(fd["nuisance_bound_minima"]["toy"], {"parameters": ["bn"], "strict": 1})
+        self.assertEqual(fd["status"], "ok")
+
+
+class StillFailed(unittest.TestCase):
+    """Negative benchmarks: _edge_fit returns the failed fit unchanged unless the bound is a valid minimum."""
+
+    def setUp(self):
+        self.m = shape_model(CARD_J8)
+        self.edge = self.m.edge[0]
+
+    def failed(self, x, fval):
+        return FitResult([x], fval, "failed", ["invalid_domain_nearby", "line_search_stalled"])
+
+    def test_interior_point_lower_than_the_bound(self):
+        f = lambda x: (x[0] - (self.edge + 0.5)) ** 2   # noqa: E731
+        r = self.failed(self.edge + 1e-5, f([self.edge + 0.5]))
+        self.assertIs(self.m._edge_fit(f, r, 0), r)
+
+    def test_kkt_violated(self):
+        f = lambda x: -x[0]   # noqa: E731  (decreasing into the domain: the bound is not a minimum)
+        r = self.failed(self.edge + 1e-5, f([self.edge + 1e-5]))
+        self.assertIs(self.m._edge_fit(f, r, 0), r)
+
+    def test_factor_far_from_zero(self):
+        f = lambda x: x[0] ** 2   # noqa: E731
+        r = self.failed(-1.0, 1.0)
+        self.assertIs(self.m._edge_fit(f, r, 0), r)
+        self.assertEqual(self.m.bound_minima, {})
+
+    def test_lognormal_card_is_untouched(self):
+        doc = {"bins": CARD_J8["bins"],
+               "nuisances": [{"name": "bn", "kind": "background_norm", "constraint": "lognormal", "sigma": 0.2}]}
+        m = shape_model(doc)
+        r = self.failed(-50.0, 0.0)
+        self.assertIs(m._edge_fit(lambda x: 0.0, r, 0), r)
+
+
+class ToyClsRun(unittest.TestCase):
+    def test_card_p_run_is_ok_with_its_bound_minima_counted(self):
+        out = ll.shape_limit(CARD_J8, 0.95, 0, SEED_J8, cls_toys=300)
+        self.assertEqual(out["status"], "ok")                         # incomplete (15 failed toys) at d747843ae
+        self.assertEqual(out["toy_cls"]["toys_with_a_failed_fit"], 0)
+        nb = out["fit_diagnostics"]["nuisance_bound_minima"]
+        self.assertEqual(nb["toy"]["parameters"], ["bn"])
+        self.assertEqual(nb["toy"]["strict"], 16)
+        self.assertNotIn("observed", nb)
+        self.assertIn("boundary_minimum", nb["criterion"])
+
+
+class LedgerPropagation(unittest.TestCase):
+    def test_cli_names_mu_and_the_nuisance_in_one_boundary_item(self):
+        code, out = run_cli(["shape-limit", "--seed", "3"], EDGE_OBS)
+        self.assertEqual(out["fit_diagnostics"]["status"], "ok")      # failed (178 failed fits) at d747843ae
+        self.assertEqual(out["fit_diagnostics"]["observed"]["failed"], 0)
+        self.assertEqual(code, 3)                                     # incomplete only through asymptotic-counts
+        items = [i for i in out["assumption_ledger"] if i["name"] == "boundary-minimum"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["evidence"]["parameters"], ["mu", "bn"])
+        self.assertEqual(items[0]["result"], "pass")
+        self.assertEqual(sum(items[0]["evidence"]["minima"].values()),
+                         sum(out["fit_diagnostics"]["observed"]["boundary_minima"].values())
+                         + sum(v for k, v in out["fit_diagnostics"]["nuisance_bound_minima"]["observed"].items()
+                               if k != "parameters"))
+        fc = next(i for i in out["assumption_ledger"] if i["name"] == "fit-converged")
+        self.assertEqual(fc["result"], "pass")
+
+
+if __name__ == "__main__":
+    unittest.main()
