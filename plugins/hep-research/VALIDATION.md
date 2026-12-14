@@ -4430,3 +4430,27 @@ Passing checks show software consistency, not physical validity.
   conditional fit agrees to 1.3e-15 (reviewer's multistart check).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW-STUDY (2026-12-14, Slurm E6): size rerun of shape-significance on the fixed tool
+
+- Preregistered study `shape_significance_toy_size_fixed` (development record
+  `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-FACTOR-OVERFLOW/`; source repository only): the T2-F3
+  shape_significance_toy_size2 design unchanged (5-bin card F with Gaussian background and log-normal signal
+  normalizations of width 0.10 and two tilts, and 3-bin card S with one Gaussian background normalization of 0.15;
+  1210 outer pseudo-experiments each under mu = 0 with recentered auxiliary measurements; the toy p-value of
+  `likelihood_limits.py shape-significance --toys 1000`; every run that is not ok, gives no p-value or crashes counts
+  as a rejection), new seeds 202664501-502, commit 53074d5ca (the fix 28fbb40b0 included); campaign shape-toy-fixed,
+  jobs 8375620 (pilot, hpa-wn15) and 8375725 (24 chunks, hpa-wn19). Content scan clean; no drain event on hpa-wn15 or
+  hpa-wn19 within 2 h of the chunks (windows closed 04:18:56Z and 05:41:08Z).
+- Verdict pass. Rejection rate at alpha 0.05 (bound 0.065): S 0.05620 (68 of 1210, binomial error 0.0066), F 0.05372
+  (65 of 1210, 0.0065). Crash criterion pass: 0 crashed runs in S and in F (T2-F3 before the fix: 3 OverflowError
+  crashes in F). Every run of both cards ended ok with a p-value; 0 failed inner toys. Recorded asymptotic p-value
+  (no verdict): S 0.05289 / 0.00083, F 0.04545 / 0.00165 at 0.05 / 0.00135.
+- Step-10 campaigns at FORK 36878f9cf and HEAD 802a8d251 (745 targeted modules by the common modlist2 rule, 31 chunks
+  per side, and tests.adapters.test_batch_privacy alone): the same outcome per module except
+  tests.tools.test_check_layering at HEAD (a FileNotFoundError on `core/simulation/_probe_scan_g4sim_digi.py`, a probe
+  file that tests.tools.test_g4sim_digi_packaging_scan writes and removes in the shared run worktree while another
+  chunk scanned the tree; rerun on the login node at 802a8d251: 28 tests OK); static checks 32 with the same status
+  on both sides.
+
+Passing checks show software consistency, not physical validity.

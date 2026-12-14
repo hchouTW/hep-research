@@ -6,7 +6,7 @@
   behaviour change for failing inputs only).
 - Branch / FORK: hepstats/fix-shape-factor-overflow / 36878f9cf (integration head: T2-F2, T2-F4, T2-F5 and the two
   FIX packages merged; T2-F3 not merged)
-- Status: in progress (fix committed; preregistration approved 2026-12-14; study pilot requested; step-7 campaigns after review)
+- Status: done-ready-for-review (step 10 complete; last drain window, hpa-wn21, closes 07:57:53Z 2026-12-14)
 
 ## Current state check
 - Search commands: `grep -n 'math.exp\|def _factor\|_factor(' core/stats/likelihood_limits.py`;
@@ -102,7 +102,7 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 - Disclosure (study rules l.137/139): every pre-commit run that touched shape-significance or the study code is listed
   in the preregistration's pilot_and_disclosure; no study stream (202664501-502) was run and no rejection count,
   size or verdict was computed on any seed.
-- Full checks: pending (step 7 after review).
+- Full checks: step-10 campaigns, see Batch runs (static: 32 checks, same status FORK and HEAD; units: 745 modules, one HEAD-only error explained as a cross-chunk race and rerun OK; study verdict pass, 0 crashes).
 
 ## Independent review
 - Step 8 r1 (`$HUB/.hepstats/tmp/review-FIX-SHAPE-FACTOR-OVERFLOW-r1/review-r1.md`, reviewed 29b08ffe8): ACCEPT-CONDITIONAL,
@@ -146,7 +146,7 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   THROTTLE=10); bundle c3a13a0b30bd..., config_hash cd53a7350841.... resume.json:
   `$HUB/.hepstats/jobs/FIX-SHAPE-OVERFLOW/resume.json`.
 | FIX-SHAPE-OVERFLOW-shape-toy-fixed-3 | pilot c0000 | 53074d5ca | shape-toy-fixed | | 8375620 (hpa-wn15, 1:38, ended 02:18:56Z) | done | | | collected: S 100 toys, 100 ok, 0 crashed (no rejection or size read) |
-| FIX-SHAPE-OVERFLOW-shape-toy-fixed-5 (-4 superseded) | full c0001-c0024 | 53074d5ca | shape-toy-fixed (1 CPU, 2000 MB, 2 h: F chunks about 21 min in T2-F3; throttle 10) | | 8375725 (all 24 on hpa-wn19, last ended 03:41:08Z) | done; merged and closed by block 7 | | yes | pass (provisional until the drain windows close: wn15 04:18:56Z, wn19 05:41:08Z) |
+| FIX-SHAPE-OVERFLOW-shape-toy-fixed-5 (-4 superseded) | full c0001-c0024 | 53074d5ca | shape-toy-fixed (1 CPU, 2000 MB, 2 h: F chunks about 21 min in T2-F3; throttle 10) | | 8375725 (all 24 on hpa-wn19, last ended 03:41:08Z) | done; merged and closed by block 7 | | yes | pass (final: wn15 and wn19 windows closed clean, 04:18:56Z and 05:41:08Z) |
 | FIX-SHAPE-OVERFLOW-static-fork-19 (-18) | full | 36878f9cf | static-fork; 8 CPU, 16 GB, 2 h | | | | | | superseded, not submitted (orchestrator ruling 2026-12-14): the FORK static side is FIX-HEPDATA-EXPORT-O3O4-static-fork-4, the same commit 36878f9cf, config hash a26641e4... and command |
 | FIX-SHAPE-OVERFLOW-static-head-7 (-6) | full | 802a8d251 | static-head (check --layout static --shards 1 --jobs 2; 8 CPU, 16 GB, 2 h); FORK side: FIX-HEPDATA-EXPORT-O3O4-static-fork-4 (same commit and config hash as -19; reused as T2-F2/F4/F5 reused gate-3 g2 c0004) | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-privacy-fork-12 (-8, -9) | pilot (single chunk) | 36878f9cf | privacy-fork (tests.adapters.test_batch_privacy) | | | | | | frozen |
@@ -212,3 +212,22 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   FIX-HEPDATA-EXPORT-O3O4-static-fork-4 (36878f9cf, job 8376109, `$HUB/.hepstats/jobs/FIX-HEPDATA-EXPORT-O3O4/static-fork/`):
   32 checks each, the same status for every check (30 pass, 2 skip: claude-plugin-validate and codex-plugin-load,
   both skipped on both sides), 0 fail.
+| FIX-SHAPE-OVERFLOW-units-fork-21 (-20) | full c0001-c0030 | 36878f9cf | units-fork | | 8377211 (23 chunks on hpa-wn21, 8 on wn19, pilot included) | done, closed 05:41:38Z | | | 742 ok, 1 not OK (event-display test_page, as at HEAD) |
+| FIX-SHAPE-OVERFLOW-units-head-23 (-22) | full c0001-c0030 | 802a8d251 | units-head | | 8377346 (19 chunks on hpa-wn21, 12 on wn19, pilot included) | done, closed 05:59:52Z | | | 742 ok, 2 not OK (event-display test_page; test_check_layering race, rerun OK) |
+- Step-10 units scan (2026-12-14 06:4xZ): 62 chunk metas exit 0 without runner error or signal; no NUL byte, no
+  non-empty stdout/stderr log, no "Failed to find font", no PermissionError, ENOSPC or "No space left" in either
+  campaign; chunk times 139-686 s, every chunk with its full module count (no fast failure; the hpa-wn21 chunks show
+  no site-fault sign). Drain events (`sacctmgr show event` from 2026-12-14 00:00, `sinfo -R` at 06:43Z): hpa-wn21
+  DRAIN ceph_write_problem 2026-12-13 19:56:15 to 2026-12-14 02:20:12 (the admin undrain, before any chunk of this
+  package ran there); none on hpa-wn15 or hpa-wn19. Windows: wn15 04:18:56Z and wn19 05:41:08Z (study) closed clean,
+  wn19 06:41:51Z (check campaigns) closed clean; wn21 runs to 07:57:53Z (last chunk ended 05:57:53Z) and is checked
+  again by the orchestrator at collection.
+- Per-module comparison (`$HUB/.hepstats/FIX-SHAPE-FACTOR-OVERFLOW/step10/compare.py`, T2-F3's compare with the
+  campaign names changed; output `units-compare.txt`): 743 modules in common, the same status and failing tests
+  except tests.tools.test_check_layering (HEAD c0002: ERROR test_shipped_plugin_is_clean, FileNotFoundError on
+  `core/simulation/_probe_scan_g4sim_digi.py`, the probe file that tests.tools.test_g4sim_digi_packaging_scan creates
+  and deletes in the shared run worktree, read by the layering scan of a concurrent chunk; not a package change; rerun
+  on the login node in the units-head run worktree at 802a8d251 with lrun: 28 tests OK,
+  `step10/rerun-check-layering-head.txt`). skills.hep-computing.assets.event-display.test_page gives no unittest
+  result line on both sides (same at FORK). HEAD-only module tests.core.test_shape_factor_overflow: 10 OK. The known
+  flake test_t04_evaluation_tasks did not appear. test_batch_privacy: OK on both sides. Static: 32 checks, same status.
