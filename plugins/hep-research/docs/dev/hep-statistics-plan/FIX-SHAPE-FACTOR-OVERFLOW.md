@@ -1,0 +1,126 @@
+# FIX-SHAPE-FACTOR-OVERFLOW shape-model normalization factor overflow (T2-F3 follow-up option (c))
+
+- Spec: T2-F3 record, Open issues "Open follow-up for the user, not started (option (c))" (branch hepstats/t2-f3,
+  `docs/dev/hep-statistics-plan/T2-F3.md`, development record; source repository only) and its review r1 section 3
+  (`$HUB/.hepstats/tmp/review-T2-F3-r1/review-r1.md`); user 2026-12-14 "do Follow-ups" (authorises the fix, A4 #8:
+  behaviour change for failing inputs only).
+- Branch / FORK: hepstats/fix-shape-factor-overflow / 36878f9cf (integration head: T2-F2, T2-F4, T2-F5 and the two
+  FIX packages merged; T2-F3 not merged)
+- Status: in progress (fix committed; preregistration waiting for approval; step-7 campaigns after review)
+
+## Current state check
+- Search commands: `grep -n 'math.exp\|def _factor\|_factor(' core/stats/likelihood_limits.py`;
+  `grep -n 'def newton_fit' -A40 core/stats/fit_diagnostics.py`; `grep -rlE 'likelihood_limits' tests --include=*.py`
+  (45 reader modules); `grep -n '_bb_bin_w' core/stats/template_fit.py`; the T2-F3 record, review r1 probes
+  (`crash_probe.py`, `scope_probe.py`) and MOD-1 record (:303, :402) with the MOD-1 review r2 tracebacks
+  (`$HUB/.hepstats/tmp/review-MOD-1-r2/out/wbb_toys_*.err`).
+- Found at FORK: `_ShapeModel._factor` (:961-966) returns `math.exp(d["sigma"] * t)` for a log-normal norm and
+  `_interp_norm` (:815) `hi ** theta` / `lo ** (-theta)` for code1 (and code4 outside |theta| < 1). The domain checks
+  `not self._factor(d, t) > 0.0` (`_ShapeModel.nll` :1033) and `not m._factor(d, x) > 0.0` (`_TwoPoiModel.nll` :1607)
+  call it first. `newton_fit` (fit_diagnostics.py :254) catches exceptions only around the damped-Hessian solve
+  (:269-274), not around `f(z)` (:278); `main` catches only `LikelihoodError`.
+- Reproduced at FORK (login node, lrun): the T2-F3 crash card (F, j = 1191, recentered) with seed
+  2243930772727726817 and `--toys 1000` or `--toys 100`: exit 1, `OverflowError: math range error`. The overflowing
+  inner toy is index 97 (counts [2, 7, 0, 0, 0], aux [-0.79157, -0.45978, -2.65843, -1.14076]). With those data at
+  FORK: `_q0_shape`, `_gof_stat(mu fitted)`, `q(mu)` for mu 0.5, 1, 2, 5 and `glob` raise; `cond(0)` and
+  `_gof_stat(mu 0)` do not. Contour: a search over observed two-POI variants of card F (2000 patterns, generator seed
+  202664001) found counts [0, 7, 0, 0, 0] (s2 [1, 1, 1, 1.70576, 0.2]) on which `contour` exits 1 with a traceback at
+  FORK. Observed-data cards of the single-POI operations did not overflow (3000 patterns of card F, seed 202664002;
+  review r1's 5 patterns), and `shape_gof` of the crash card with 1000 toys did not for tool seeds
+  202664010-202664029: on the CLI those two operations reach the overflow only through specific toy data, which the
+  model-level tests below drive directly.
+- MOD-1's `template_fit.py wbb-toys` OverflowError: a different cause. It is raised by `a[j] ** 2` in
+  `_bb_bin_w` (:588), the Barlow-Beeston bin solver, called from `_ll_w` inside `_bfgs_min`'s line search (:527) with a
+  huge template yield; another function, another optimizer and another tool. Not the same small pattern; recorded
+  here and in the ledger entry's gaps, not fixed (Open issues).
+
+## Scope
+As specified: fix `_factor` so that an overflowing factor gives an INVALID NLL, for all four operations; keep every
+non-overflowing result bit-identical and show it; register the fix in the sci-fix ledger; preregister a rerun of the
+T2-F3 shape_significance_toy_size2 design on the fixed tool; add a fast-tier regression test. The wbb-toys defect is
+out of scope (other cause). T2-F3's branch is not edited (coordination below).
+
+## Design
+- `core/stats/likelihood_limits.py`: `_ShapeModel._factor` wraps the exp / `_interp_norm` evaluation in
+  `try ... except OverflowError: return math.inf`; the domain checks of `_ShapeModel.nll` and `_TwoPoiModel.nll`
+  become `not 0.0 < factor < math.inf`. For a factor the FORK expression computes without raising, the returned value
+  is the same expression; the checks differ from FORK only for a factor equal to +inf (FORK: such a factor passed the
+  check and made a mean inf or nan afterwards). No other function changes. `newton_fit` is unchanged: an INVALID
+  trial point already makes it raise the damping and retry, and `_verdict` judges the end point as before.
+- Severity: S4 (`robust-fix`: a crash becomes a declared outcome; no result of an input whose fits never
+  overflowed changes); maintenance.md minimum C1 and D2. No advisory (only S1 and S2 need one; no SFA id needed).
+- Ledger entry `SHAPE-FACTOR-OVERFLOW` in `docs/evidence/sci-fixes.json` (append): C1 (behavioral), D2 (8 parent
+  records, failure "error"), no mutants.
+- Tests `tests/core/test_shape_factor_overflow.py` (fast tier, about 11 s): Oracle (factor +inf and NLL INVALID for
+  log-normal and code1 at overflow, two-POI NLL INVALID, finite factors equal the old expressions); CrashToyFits (toy
+  97 through `_q0_shape`, `_gof_stat`, `q`); DeclaredFailureStates (main on the crash run --toys 100: (0, ok) or (3,
+  incomplete); gof and limit CLI on the crash card; contour on the two-POI card: (0, ok), (1, failed) or (3,
+  incomplete) with fit_diagnostics).
+- Study (A9.6): `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-FACTOR-OVERFLOW/`
+  `shape_significance_toy_size_fixed.prereg.json` (the T2-F3 shape_significance_toy_size2 design copied unchanged:
+  configurations S and F, N 1210 each, alpha 0.05, rule size, m 6, --toys 1000, chunk 100, failure policy
+  count-as-rejection; new seeds 202664501-502; ruling 2026-12-14 (a) denominator; plus the crash criterion: 0
+  crashed runs, else the verdict fails), `shape_significance_toy_size_fixed.py` (T2-F3's run, a verdict that adds the
+  crash check) and `size_study_common.py` (byte copy of hepstats/t2-f3 c69e34ca4, last changed d392976cc).
+- No contract, schema, vocabulary, applicability or capability-map change. CHANGELOG Unreleased entry and VALIDATION
+  section HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW appended.
+- Coordination with T2-F3 (not merged; its branch is not edited). At the merge of whichever lands second, after this
+  package's study verdict, the orchestrator (block 3 conflict side) updates on the integration branch:
+  (1) docs/capability-matrix.md, the T2-F3 row "Multi-bin discovery significance of a shape model with nuisances:
+  `core/stats/likelihood_limits.py` `shape-significance`": the clause starting "open defect: an inner-toy fit with a
+  log-normal normalization can raise an uncaught OverflowError in `_ShapeModel._factor` ..." through "(VALIDATION
+  HEPSTATS-T2-F3; fix not started)" becomes "the inner-toy OverflowError of T2-F3 is fixed (robust-fix
+  SHAPE-FACTOR-OVERFLOW; size rerun on the fixed tool, VALIDATION HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW-STUDY)";
+  (2) the T2-F3 paragraph below the Robust Step 0 table: "The `shape-significance` row names an open defect (an
+  uncaught OverflowError in an inner-toy fit; VALIDATION HEPSTATS-T2-F3)." becomes "The inner-toy OverflowError named
+  in T2-F3 is fixed by FIX-SHAPE-FACTOR-OVERFLOW."; (3) T2-F3.md Open issues gate-3 carry item: closed with the study
+  verdict. CHANGELOG and VALIDATION are append-only: T2-F3's defect bullets stay; this package's entries supersede
+  them. The contour row (robust at FORK) keeps its grade: its declared failure state is now reached on the overflow
+  input; shape-limit and shape-gof rows are not robust and get no grade change.
+
+## Verification
+- Baseline (FORK 36878f9cf, full checkout via temporary index at `$HUB/.hepstats/tmp/FIX-SHAPE-FACTOR-OVERFLOW/fork_export`;
+  the first attempt with `git archive` dropped tests/ by export-ignore and errored on import, 17 errors, redone):
+  `$HUB/.hepstats/FIX-SHAPE-FACTOR-OVERFLOW/baseline/units.txt`: 17 modules (list in
+  `$HUB/.hepstats/tmp/FIX-SHAPE-FACTOR-OVERFLOW/units.list`: test_stats_likelihood_limits, _saturated_gof, _two_poi,
+  _mc_statistics, test_numerical_guards, test_fault_injection, test_stats_p0_regressions, _edge_cases,
+  _interpolation, _f03_limit_oracle, test_model_spec_consistency, test_effective_likelihood, test_stats_weighted_mc,
+  tests.contracts.test_gate_adversarial, test_step0_robust, test_toy_ensemble_model, test_stats_toy_ensemble), 328
+  tests OK, 4 skipped, 223 s. The full 45-module reader set sums to about 1000 s, above the 300 s login budget: it
+  goes to the step-7 campaigns. Static checks: step-7 campaigns (FORK side as the sibling packages, gate-3 g2 c0004
+  unless the approver asks for a static-fork run).
+- Tests: `tests.core.test_shape_factor_overflow` 10 OK at the fix (lrun, 10.7 s); at FORK (the committed test file
+  copied into the full checkout) 8 errors with OverflowError, 2 OK (test_finite_factors_unchanged,
+  test_shape_gof_and_limit_on_the_crash_card) (`$HUB/.hepstats/tmp/FIX-SHAPE-FACTOR-OVERFLOW/parent_fails.txt`).
+- Bit identity: the 17 modules at the fix under `factor_trace.py` (every `_factor` call also evaluated with the FORK
+  expression): 328 tests OK, 4 skipped; 18,069,140 calls, fork_overflow 0, nonfinite 0, mismatch 0
+  (`trace_head_units.json`). `bytecmp.py`: 31 CLI runs, stdout sha256 FORK vs fix: 30 identical, 1 different (F j
+  1191: exit 1 vs 0) (`bytecmp.txt`). The fix on the crash run: exit 0, status ok, toys_failed 0 with --toys 100 and
+  1000 (only status, exit and toys_failed read).
+- Ledger: `tools/scifix_ledger.py report` status passed; SHAPE-FACTOR-OVERFLOW not below minimum.
+- Naming: `tools/check_naming.py --base BASE_COMMIT` (Full checks).
+- Disclosure (study rules l.137/139): every pre-commit run that touched shape-significance or the study code is listed
+  in the preregistration's pilot_and_disclosure; no study stream (202664501-502) was run and no rejection count,
+  size or verdict was computed on any seed.
+- Full checks: pending (step 7 after review).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- tests.core.test_shape_factor_overflow: 11 s (10.7 s in unittest, lrun, login node). No pyhf or ROOT.
+
+## Deferred metamorphic tests
+- none (S4 robustness fix; the T1 suite is integrated).
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- WAITING_PREREG: `shape_significance_toy_size_fixed.prereg.json` needs approval (A4 #5) before its pilot.
+- Not fixed here (recorded, other cause): `core/stats/template_fit.py` `wbb-toys` with nuisances raises OverflowError
+  in `_bb_bin_w` (`a[j] ** 2` at a huge BFGS line-search yield; MOD-1 record :303, :402). Options: (a) a separate fix
+  package that makes `_ll_w` / `fneg` return the existing 1e300 penalty when the per-bin solver overflows (S4, with
+  template_fit byte-identity evidence); (b) leave it recorded. Recommendation: (a).

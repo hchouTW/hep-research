@@ -4383,3 +4383,35 @@ Passing checks show software consistency, not physical validity.
   allowance.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW (2026-12-14, login node E6): robust-fix entry of the shape-model factor overflow
+
+- Defect (T2-F3 study shape_significance_toy_size2, 3 of 1210 card-F runs; review r1 reproduced item j = 1191):
+  `likelihood_limits.py` `_ShapeModel._factor` computed a log-normal normalization as `math.exp(sigma * t)`. Inner
+  toy 97 of that run (counts [2, 7, 0, 0, 0]) drove the global fit's Newton step to a huge `t`, and the OverflowError
+  escaped `newton_fit` and `main`: exit 1, a traceback, no JSON. The same factor serves `shape-limit`, `shape-gof` and
+  `contour` (`_TwoPoiModel`). At the parent 36878f9cf the toy-97 data also raised in `_gof_stat` (mu fitted) and in
+  `q` at mu 0.5, 1, 2, 5, and `contour` raised on an observed two-POI variant of card F (counts [0, 7, 0, 0, 0]).
+- Fix 28fbb40b0: an overflowing factor (exp, or code1 `hi ** t`) is +inf; `_ShapeModel.nll` and `_TwoPoiModel.nll`
+  return INVALID for a normalization factor outside (0, inf). Sci-fix ledger entry SHAPE-FACTOR-OVERFLOW (S4, C1, D2).
+- Regression and parent records: `tests/core/test_shape_factor_overflow.py` (10 tests, about 11 s): 10 OK at the fix;
+  8 error with OverflowError at the parent (full checkout by temporary index and checkout-index); the finite-factor
+  identity test and the gof/limit CLI smoke on the observed crash card pass on both. After the fix the crash run ends
+  exit 0, status ok, 0 failed inner toys (with 100 and with 1000 toys); the contour input ends exit 1 `failed` with
+  JSON (its rays reach the domain edge), a declared failure state.
+- Bit identity of inputs that never overflowed: (1) 17 targeted test modules (likelihood_limits, saturated gof, two
+  POI, MC statistics, numerical guards, fault injection, P0 regressions, edge cases, interpolation, F03 oracle,
+  model-spec consistency, effective likelihood, weighted MC, gate adversarial, Step 0 robust, toy-ensemble model and
+  toy ensemble): 328 tests, OK, 4 skipped at the parent and at the fix; at the fix under an in-process differential
+  trace of `_factor` (each call also evaluated with the parent's expression): 18,069,140 calls, 0 parent overflows,
+  0 non-finite factors, 0 mismatches, so every likelihood value of those tests is unchanged. (2) CLI JSON stdout,
+  sha256 compared, parent vs fix: `shape-significance --toys 100` on T2-F3 stream items S and F, j 1185-1196 (24
+  runs), and `shape-gof`, `shape-limit`, `shape-significance --toys 0` on the crash card and on the toy-97 card,
+  `contour` on its two-POI variant (7 runs): 30 identical, 1 different (F j 1191: parent exit 1 OverflowError, fix
+  exit 0).
+- Not the same defect: `template_fit.py wbb-toys` OverflowError (MOD-1 record) is raised by `a ** 2` in the
+  Barlow-Beeston bin solver `_bb_bin_w` under a BFGS line search, another function and optimizer; not changed here.
+- Study evidence for the robust rows: preregistered rerun `shape_significance_toy_size_fixed` (the T2-F3 design,
+  new seeds 202664501-502, expected 0 crashes); its result is appended in a later section.
+
+Passing checks show software consistency, not physical validity.

@@ -5,6 +5,19 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-SHAPE-FACTOR-OVERFLOW (robust-fix SHAPE-FACTOR-OVERFLOW; T2-F3 follow-up (c), user 2026-12-14):
+  `core/stats/likelihood_limits.py` `shape-significance`, `shape-limit`, `shape-gof` and `contour` no longer end with
+  an uncaught OverflowError (a traceback and exit 1, no JSON) when a fit step proposes a huge value for a log-normal
+  (or code1 hi/lo) normalization nuisance. The overflowing factor now makes the likelihood invalid at that point, so
+  the fit backs off, or the run reaches a declared failure state with JSON (exit 1 `failed` for an observed-data
+  fit, exit 3 `incomplete` for failed toy fits). Measured on the T2-F3 crash input (5-bin card F with a log-normal
+  signal normalization of width 0.1, item j = 1191, 100 or 1000 inner toys): exit 0, status ok, 0 failed toys,
+  instead of exit 1. Results of inputs whose fits never overflowed are byte-identical (31 CLI runs and 17 test
+  modules compared; VALIDATION HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW). Safe action: none needed; rerun only runs that
+  ended with an OverflowError traceback. Added `tests/core/test_shape_factor_overflow.py`,
+  `docs/dev/hep-statistics-plan/FIX-SHAPE-FACTOR-OVERFLOW.md` and
+  `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-FACTOR-OVERFLOW/` (`shape_significance_toy_size_fixed.py`,
+  `.prereg.json`, and `size_study_common.py` copied from T2-F3) (development records; source repository only).
 - HEPData adapter FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 follow-up F2, user decisions 2026-12-10 and
   2026-12-13): `adapters/hepdata/assets/hepdata_export.py` now refuses two inputs it used to mishandle. The refusal
   is exit 1, status failed, with a reason `Refused: ...` that names the components:
