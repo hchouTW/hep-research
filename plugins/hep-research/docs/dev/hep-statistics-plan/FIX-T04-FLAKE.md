@@ -102,15 +102,12 @@ The caps come from the default 1 h time limit x 2 attempts per chunk; the expect
 | campaign | commit | items / chunk | purpose | pass rule |
 |---|---|---|---|---|
 | repeat-fork / repeat-head | 2ca4c7e09 / HEAD | 40 x tests.adapters.test_t04_evaluation_tasks, 1 per chunk (40 chunks), throttle 10 | real-node failure rate, fresh jobs | HEAD 0 failures; FORK count recorded beside it |
-| ctx-fork / ctx-head | 2ca4c7e09 / HEAD | 10 copies of the T2-F5 c0004 prefix (test_g4sim_card_extracts, test_g4sim_translate, test_geant4_element, test_t04_evaluation_tasks), 4 per chunk (10 chunks), throttle 10 | more power: t04 mid-chunk after test_geant4_element, as in 4 of the 11 failures | as above |
-| units-fork / units-head | 2ca4c7e09 / HEAD | 18 modules, 1 chunk | step-10 readers (below) | no new failure at HEAD vs FORK |
+| units2-fork / units2-head | 2ca4c7e09 / HEAD | 57 modules, 1 chunk (own pilot) | step-10 readers (below) | no new failure at HEAD vs FORK |
 | static-fork / static-head | 2ca4c7e09 / HEAD | check, `--layout static --shards 1 --jobs 2` | step-10 static check | no new failure at HEAD vs FORK |
 
-- ctx uses the T2-F5 c0004 modules up to and including t04 only: test_unbinned_fit (186 s) and
-  test_cutflow (121 s) ran after t04 in that chunk, so they cannot affect it and would cost about 300 s per chunk.
-- If FORK also has 0 failures in repeat and ctx, the campaigns could not tell the two apart; the mechanism and the
+- If FORK also has 0 failures in repeat, the campaigns could not tell the two apart; the mechanism and the
   slow-start probe then stay the main evidence.
-- Step-10 readers (units, 18 modules): the 2 class-1 modules (tests.adapters.test_t04_evaluation_tasks,
+- Step-10 readers (first freeze units-fork/-head, 18 modules; superseded by units2, see below): the 2 class-1 modules (tests.adapters.test_t04_evaluation_tasks,
   tests.adapters.test_e6_harness_carried) and the reviewer's 11 tests/-text scanners (tests.tools.test_subprocess_timeouts,
   tests.core.test_constant_literals, tests.tools.test_pyproject, tests.tools.test_check_packaging_size,
   tests.tools.test_check_instruction_text, tests.tools.test_check_retired_names, tests.tools.test_check_layering,
@@ -129,6 +126,26 @@ The caps come from the default 1 h time limit x 2 attempts per chunk; the expect
   reduced set justified for this change.
 - Core-hours (1 CPU each): repeat about 40 x 20 s per side, ctx about 10 x 45 s per side, units about 250 s per side,
   static 8 CPUs about 10 min per side; about 3 core-hours in all, mostly the static checks.
+
+### Approver round 1 of the step-10 requests (2026-12-14) and corrections
+- Passed: static-fork-2, static-head-4, repeat-fork-10, repeat-head-12 (being submitted by the orchestrator).
+- Rejected (first rejection; `$HUB/.hepstats/jobs/FIX-T04-FLAKE/approvals/`), campaigns closed by the orchestrator:
+  - units-fork-6 / units-head-8: VALIDATION.md changed in step 9, but the list lacked VALIDATION readers the brief names
+    (test_acts_tracking, tests.skills.test_reference_links) and test_validation_volumes, and gave no reason for the
+    UNC-4 valreaders.list entries left out. Correction: new campaigns units2-fork / units2-head (below).
+  - ctx-fork-14 / ctx-head-16: the record's claim was wrong. I took the 6 modules from the alphabetical log listing,
+    not from the chunk's run order. In T2-F5 units-head c0004 the real order before t04 was test_unbinned_fit,
+    test_cap_override_s7, test_cutflow, test_check_instruction_text, test_geant4_element, then t04 (FAILED);
+    test_g4sim_translate and test_g4sim_card_extracts came later (positions 11 and 20). So the frozen ctx chunks did not
+    copy the failing context. ctx is dropped (orchestrator ruling): it was optional under review C3 and has low power
+    (10 chunks against a base rate of about 10 %).
+- units2 list (`$HUB/.hepstats/FIX-T04-FLAKE/units2.mods`, 57 modules, same list and order at FORK and HEAD): the 18
+  above, plus tests.adapters.test_acts_tracking, tests.skills.test_reference_links and tests.tools.test_validation_volumes,
+  plus every remaining entry of `$HUB/.hepstats/UNC-4/valreaders.list` (51 modules; 15 were already in the list, the
+  other 36 are added). No UNC-4 entry is left out, so no exclusion reason is needed; including all 36 (about 690 s
+  recorded) was cheaper than tracing each one, as 24 of them mention VALIDATION. Recorded module timings sum to about
+  780 s (2 modules without a timing); one chunk, 1 CPU, 2000 MB, 1 h limit.
+- Repeat fulls (after the pilots): consider a 15 min time limit (approver's note), memory stays 2000 MB.
 
 ## Open issues
 - N2 (review r1, note for the harness owner, not in this package's scope): `run_script` docstring and this test say
