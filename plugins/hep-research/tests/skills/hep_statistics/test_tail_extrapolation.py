@@ -162,6 +162,7 @@ class Basics(unittest.TestCase):
                 self.assertEqual([env[k] for k in ("low", "high", "interval", "gaussian_sigma")], [None] * 4)
                 self.assertEqual(env["models"], ["power-law"])
                 self.assertIn("not a background estimate", env["note"])
+                self.assertFalse([w for w in out["warnings"] if "zero width" in w], out["warnings"])
                 self.assertIsNone(out["handover"])
                 self.assertIsNotNone(out["models"]["power-law"]["signal_region"]["interval"])
         # Negative control: the same counts with the passing power law as nominal give an ok run with its envelope.
