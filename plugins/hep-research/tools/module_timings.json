@@ -752,6 +752,8 @@
   "tests.core.test_four_part_t2f2": 20.0,
   "tests.core.test_four_part_t2f5": 30.0,
   "tests.core.test_four_part_t2f4": 20.0,
+  "tests.core.test_four_part_t2f3": 35.0,
+  "tests.core.test_four_part_t2f3_toys": 30.0,
   "tests.core.test_mc_statistics_study": 30.0,
   "tests.core.test_nonparametric": 9.0,
   "tests.core.test_poisson_bootstrap": 30.0,

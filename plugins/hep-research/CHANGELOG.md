@@ -63,6 +63,18 @@ Software checks establish contract consistency only, not physical validity.
   local p without trials factor is rejected in both (VALIDATION HEPSTATS-T2-F4). No tool behaviour or output changes.
   New test `tests/core/test_four_part_t2f4.py` (default tier, the study code at small N); `tests/core/test_step0_robust.py`
   lists both operations as tested.
+- hep-statistics T2-F3 (p-value size and calibration of five Step 0 default tools; user decisions D1-D4 of
+  2026-12-10): new test modules `tests/core/test_four_part_t2f3.py` (exact-sum size of `li_ma_significance.py` and of
+  `likelihood_limits.py profile-significance`, negative controls, study-script checks) and
+  `tests/core/test_four_part_t2f3_toys.py` (size of `split_consistency.py`), and four preregistered Slurm studies
+  (development records), give `profile-significance`, `shape-significance`, `li_ma_significance.py`,
+  `sensitivity_and_gof.py gof` and `split_consistency.py` Capabilities rows graded tested-in-declared-environment; the
+  capability matrix lists 19 of the 26 Step 0 tools as robust. Every size test passed, for example the half-chi2
+  p-value of profile-significance at most 0.0496 at alpha 0.05 (b 20 and 100, sigma_b/b 0.1 and 0.3) and the gof
+  toy p-value within the TST-1 bound in all 9 tests (B = 999 toys). Known defect, not fixed: `shape-significance
+  --toys` with a log-normal normalization can end with an uncaught OverflowError (a traceback and exit 1, no JSON)
+  when an inner-toy fit steps to a very large nuisance value; seen in 3 of 1210 runs of a 5-bin card with 4
+  nuisances and 1000 toys. No tool code changed. VALIDATION HEPSTATS-T2-F3.
 - hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
   (`look_elsewhere_2d.py euler`), the 2D default of the Step 0 row "Scan look-elsewhere" since TST-5, so every tool in
   the Default column has an entry point again (`references/python-api.md` lists it). The T2-F1 test of the committed

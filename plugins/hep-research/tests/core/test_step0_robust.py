@@ -189,6 +189,12 @@ TESTED_ROWS = {
     # rows added by T2-F4 (D1 (c): preregistered studies studies/T2-F4/brute_size and gv_approx, VALIDATION HEPSTATS-T2-F4)
     S + "look_elsewhere.py brute": "Look-elsewhere global p of a 1D scan by brute-force toys:",
     S + "look_elsewhere.py gross-vitells": "Look-elsewhere global p of a 1D scan by the Gross-Vitells upcrossing expansion:",
+    # rows added by T2-F3 (p-value size; tests/core/test_four_part_t2f3.py, _toys.py and the studies of studies/T2-F3)
+    "core/stats/likelihood_limits.py profile-significance": "Discovery significance of a single-bin count with a Gaussian-constrained background:",
+    "core/stats/likelihood_limits.py shape-significance": "Multi-bin discovery significance of a shape model with nuisances:",
+    S + "li_ma_significance.py": "ON/OFF significance (Li-Ma) and its p-values:",
+    S + "sensitivity_and_gof.py gof": "Toy-calibrated goodness of fit of a template model:",
+    S + "split_consistency.py": "Split-sample consistency in Gaussian mode:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
 PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "
