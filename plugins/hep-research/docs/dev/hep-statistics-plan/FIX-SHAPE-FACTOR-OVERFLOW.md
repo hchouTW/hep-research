@@ -117,6 +117,10 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| FIX-SHAPE-OVERFLOW-shape-toy-fixed-3 (-1, -2 superseded) | pilot c0000 of 25 (card S) | 53074d5ca | shape-toy-fixed (2420 items, chunks of 100, seed 202664501; 1 CPU, 2000 MB, 1 h; throttle 10; 8-node exclude list wn06-09, wn23, wn24, wn10, wn11) | | | | | | frozen |
+- Requests -1 (plain block 5) and -2 (throttle 25, above the study cap 10) are superseded by -3 (add_exclude_wn11.sh with
+  THROTTLE=10); bundle c3a13a0b30bd..., config_hash cd53a7350841.... resume.json:
+  `$HUB/.hepstats/jobs/FIX-SHAPE-OVERFLOW/resume.json`.
 
 ## Open issues
 - 2026-12-14: the preregistration `shape_significance_toy_size_fixed.prereg.json` (sha256 01d064fec85e..., committed
