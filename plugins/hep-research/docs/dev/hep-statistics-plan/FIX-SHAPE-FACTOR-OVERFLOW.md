@@ -134,3 +134,9 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   in `_bb_bin_w` (`a[j] ** 2` at a huge BFGS line-search yield; MOD-1 record :303, :402). Options: (a) a separate fix
   package that makes `_ll_w` / `fneg` return the existing 1e300 penalty when the per-bin solver overflows (S4, with
   template_fit byte-identity evidence); (b) leave it recorded. Recommendation: (a).
+- 2026-12-14, orchestrator ruling (a): block 5 accepts WP names of at most 24 characters (this one has 25), so every
+  block-5/6 request of this package uses the batch alias WP=FIX-SHAPE-OVERFLOW (jobs folder
+  `$HUB/.hepstats/jobs/FIX-SHAPE-OVERFLOW`, run worktrees `$HUB/run-FIX-SHAPE-OVERFLOW-<K>`); the blocks are not
+  changed. Study campaign K=shape-toy-fixed, MODE=study, ITEMS 2420, CHUNK 100, SEED 202664501, exclude list by
+  add_exclude_wn11.sh. Pilot c0000 (card S) accepted; the full request sizes the F chunks at 2 h (T2-F3 measured about
+  21 min).
