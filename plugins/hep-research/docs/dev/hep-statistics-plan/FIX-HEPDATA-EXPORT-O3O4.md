@@ -126,9 +126,26 @@ As instructed, the safe, simple option for both: refuse with a named `Refused` (
     e7fcb957a in node-local TMPDIR, removed): all 12 subTests fail by assertion (10 `(0, 'written') != (1,
     'failed')`, 2 on the reason `KeyError: '+'`). At HEAD: test_hepdata_export 10 OK, 2 skipped.
   - Ledger note updated to the 12 subTests; VALIDATION section HEPSTATS-FIX-HEPDATA-EXPORT-O3O4-R1 appended.
-- Full checks (step 7/10 campaigns): after review, as instructed. Reader rule: the unmodified common `modlist2.py`
-  (as FIX-GEANT4-ASYM did) over `git diff --name-only 36878f9cf HEAD`, plus glob and tree-walk readers, with the
-  brief's timing rule; test_batch_privacy as a single-chunk campaign; exclude list from `add_exclude_wn11.sh`.
+- Full checks (step 7/10 campaigns, frozen after review r1; see Batch runs). Reader list
+  (`$HUB/.hepstats/FIX-HEPDATA-EXPORT-O3O4/step10/`):
+  - Rule: the unmodified common `modlist2.py` (byte-identical copy of FIX-GEANT4-ASYM's) over
+    `git diff --name-only 36878f9cf 0c8b4f3a4` (hepdata_export.py, test_hepdata_export.py, sci-fixes.json,
+    SFA-2026-081.json, CHANGELOG.md, VALIDATION.md, this record). Earlier list (`old.list`, 740): the sibling's
+    step-10 `readers.mods` and review r1's `unmod.mods`. Fixed list (`fixed.list`, 107): FIX-GEANT4-ASYM's
+    `fixed.list` and the sibling's `fixed.txt`.
+  - Result: 744 modules (`modlist2.tsv`), including test_simreco, test_analysis_to_paper, test_python_api and
+    hep_measurement.test_coupled_backgrounds_m4 (review r1 item 6). Left out: tests.adapters.test_batch_privacy (own
+    single-chunk campaigns) and the 5 `profiles.experiments.eic.tests.*` modules (registered profile, covered by
+    the static campaigns' profile-tests checks, ruling 2026-12-07). `profiles.theory.cr-positron-phenomenology`
+    is not registered and stays (dotted name). 738 modules in `units.mods`.
+  - Excluded by modlist2 (`modlist2.excluded.tsv`, 184): 118 "no edge" and 66 registered-profile modules. Glob and
+    tree-walk check: the 118 were grepped for `rglob(`, `.glob(`, `glob.glob(`, `os.walk(` and `iterdir(`. Two
+    hits, neither a reader: test_recasting_templates iterates `adapters/recasting/assets`, test_calo_zdcsim_root
+    a temporary folder.
+  - Timing (`tmax.units.json`): FIX-GEANT4-ASYM's `tmax_build.py` (per-module MAX over the 79 `tmax*.json`
+    under `.hepstats/tmp` and the `.summ` files outside it, 866 modules, the three killed:600 placeholders
+    dropped); 16 modules fall back to `tools/module_timings.json`, none to a default. `order_max.py`: 33 chunks of
+    23 (last 2), at most one module over 300 s per chunk, largest 1424 s (c0000, the pilot), 45,870 s per side.
 
 ## Independent review
 
@@ -147,7 +164,22 @@ None.
 
 ## Batch runs
 
-None yet (step-7/10 campaigns after review).
+Frozen 2026-12-14 after review r1; waiting for approval. Each plain block-5 request (-1, -3, -5, -7, -9, -11) is
+superseded by the `add_exclude_wn11.sh` re-freeze (exclude wn06-09, wn23, wn24, wn10, wn11). static-fork is run
+because the earlier FORK static (gate-3 g2 c0004) ran at e7fcb957a, not at this FORK.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FIX-HEPDATA-EXPORT-O3O4-static-head-2 | full, check | 0c8b4f3a4 | `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 31c115dee062, bundle 15c40bc01dbc) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-static-fork-4 | full, check | 36878f9cf | the same (a26641e4f700, fb72ef13fa0a) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-privacy-fork-6 | pilot (single chunk, own pilot) | 36878f9cf | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (14d91bf246d9, f352022de4a8) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-privacy-head-8 | pilot (single chunk, own pilot) | 0c8b4f3a4 | the same (0310757baae6, e5ca5e1036d3) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-units-fork-10 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 60ada8d32f24) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-units-head-12 | pilot (c0000 of 33) | 0c8b4f3a4 | the same list and order (aa5af8c4579c, a5340aa98c27) | | | | | | |
+
+Upper bounds (max_core_hours): 48 per static, 3 per privacy, 67 per units campaign. Expected: about 1 core-hour per
+static run, 0.06 per privacy run, about 12.7 per units side (45,870 s estimated). After the pilots: full requests for
+units c0001-c0032 (same resources). Resume file: `$HUB/.hepstats/jobs/FIX-HEPDATA-EXPORT-O3O4/resume.json`.
 
 ## Open issues
 
