@@ -4440,3 +4440,74 @@ Passing checks show software consistency, not physical validity.
   orchestrator's ruling (b) of 2026-12-13 and is reviewed again when the fix lands.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW (2026-12-14, login node E6): robust-fix entry of the shape-model factor overflow
+
+- Defect (T2-F3 study shape_significance_toy_size2, 3 of 1210 card-F runs; review r1 reproduced item j = 1191):
+  `likelihood_limits.py` `_ShapeModel._factor` computed a log-normal normalization as `math.exp(sigma * t)`. Inner
+  toy 97 of that run (counts [2, 7, 0, 0, 0]) drove the global fit's Newton step to a huge `t`, and the OverflowError
+  escaped `newton_fit` and `main`: exit 1, a traceback, no JSON. The same factor serves `shape-limit`, `shape-gof` and
+  `contour` (`_TwoPoiModel`). At the parent 36878f9cf the toy-97 data also raised in `_gof_stat` (mu fitted) and in
+  `q` at mu 0.5, 1, 2, 5, and `contour` raised on an observed two-POI variant of card F (counts [0, 7, 0, 0, 0]).
+- Fix 28fbb40b0: an overflowing factor (exp, or code1 `hi ** t`) is +inf; `_ShapeModel.nll` and `_TwoPoiModel.nll`
+  return INVALID for a normalization factor outside (0, inf). Sci-fix ledger entry SHAPE-FACTOR-OVERFLOW (S4, C1, D2).
+- Regression and parent records: `tests/core/test_shape_factor_overflow.py` (10 tests, about 11 s): 10 OK at the fix;
+  8 error with OverflowError at the parent (full checkout by temporary index and checkout-index); the finite-factor
+  identity test and the gof/limit CLI smoke on the observed crash card pass on both. After the fix the crash run ends
+  exit 0, status ok, 0 failed inner toys (with 100 and with 1000 toys); the contour input ends exit 1 `failed` with
+  JSON (its rays reach the domain edge), a declared failure state.
+- Bit identity of inputs that never overflowed: (1) 17 targeted test modules (likelihood_limits, saturated gof, two
+  POI, MC statistics, numerical guards, fault injection, P0 regressions, edge cases, interpolation, F03 oracle,
+  model-spec consistency, effective likelihood, weighted MC, gate adversarial, Step 0 robust, toy-ensemble model and
+  toy ensemble): 328 tests, OK, 4 skipped at the parent and at the fix; at the fix under an in-process differential
+  trace of `_factor` (each call also evaluated with the parent's expression): 18,069,140 calls, 0 parent overflows,
+  0 non-finite factors, 0 mismatches, so every likelihood value of those tests is unchanged. (2) CLI JSON stdout,
+  sha256 compared, parent vs fix: `shape-significance --toys 100` on T2-F3 stream items S and F, j 1185-1196 (24
+  runs), and `shape-gof`, `shape-limit`, `shape-significance --toys 0` on the crash card and on the toy-97 card,
+  `contour` on its two-POI variant (7 runs): 30 identical, 1 different (F j 1191: parent exit 1 OverflowError, fix
+  exit 0).
+- Not the same defect: `template_fit.py wbb-toys` OverflowError (MOD-1 record) is raised by `a ** 2` in the
+  Barlow-Beeston bin solver `_bb_bin_w` under a BFGS line search, another function and optimizer; not changed here.
+- Study evidence for the robust rows: preregistered rerun `shape_significance_toy_size_fixed` (the T2-F3 design,
+  new seeds 202664501-502, expected 0 crashes); its result is appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW-R1 (2026-12-14, login node E6): review r1 scope addendum
+
+- The fix also covers hi/lo normalizations with the default code4 interpolation at |theta| >= 1 (`_interp_norm` takes
+  the same `hi ** theta` / `lo ** (-theta)` branch as code1 there).
+- A further caller of `_ShapeModel._factor`: `skills/hep-statistics/scripts/syst_templates.py` (`Guard.bad_bins` and
+  `_norm_min`, the positivity guard and the `--range` scan). An overflowing factor raised there at the parent; at the
+  fix it is +inf and is flagged as a non-positive or invalid point (inf is sanitised in the JSON). Finite factors are
+  unchanged; `tests.skills.hep_statistics.test_syst_templates` and `tests.core.test_intervals_studies`: 58 tests OK, 1
+  skipped, at the parent 36878f9cf and at the fix (reviewer, lrun).
+- The backed-off fit of the crash toy 97 is the true minimum: scipy Nelder-Mead and Powell from 60 random starts reach
+  NLL 3.75916046386823; the fix's global fit (mu = 0 on the boundary, KKT ok) is lower by 5.7e-13, and its mu = 0
+  conditional fit agrees to 1.3e-15 (reviewer's multistart check).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW-STUDY (2026-12-14, Slurm E6): size rerun of shape-significance on the fixed tool
+
+- Preregistered study `shape_significance_toy_size_fixed` (development record
+  `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-FACTOR-OVERFLOW/`; source repository only): the T2-F3
+  shape_significance_toy_size2 design unchanged (5-bin card F with Gaussian background and log-normal signal
+  normalizations of width 0.10 and two tilts, and 3-bin card S with one Gaussian background normalization of 0.15;
+  1210 outer pseudo-experiments each under mu = 0 with recentered auxiliary measurements; the toy p-value of
+  `likelihood_limits.py shape-significance --toys 1000`; every run that is not ok, gives no p-value or crashes counts
+  as a rejection), new seeds 202664501-502, commit 53074d5ca (the fix 28fbb40b0 included); campaign shape-toy-fixed,
+  jobs 8375620 (pilot, hpa-wn15) and 8375725 (24 chunks, hpa-wn19). Content scan clean; no drain event on hpa-wn15 or
+  hpa-wn19 within 2 h of the chunks (windows closed 04:18:56Z and 05:41:08Z).
+- Verdict pass. Rejection rate at alpha 0.05 (bound 0.065): S 0.05620 (68 of 1210, binomial error 0.0066), F 0.05372
+  (65 of 1210, 0.0065). Crash criterion pass: 0 crashed runs in S and in F (T2-F3 before the fix: 3 OverflowError
+  crashes in F). Every run of both cards ended ok with a p-value; 0 failed inner toys. Recorded asymptotic p-value
+  (no verdict): S 0.05289 / 0.00083, F 0.04545 / 0.00165 at 0.05 / 0.00135.
+- Step-10 campaigns at FORK 36878f9cf and HEAD 802a8d251 (745 targeted modules by the common modlist2 rule, 31 chunks
+  per side, and tests.adapters.test_batch_privacy alone): the same outcome per module except
+  tests.tools.test_check_layering at HEAD (a FileNotFoundError on `core/simulation/_probe_scan_g4sim_digi.py`, a probe
+  file that tests.tools.test_g4sim_digi_packaging_scan writes and removes in the shared run worktree while another
+  chunk scanned the tree; rerun on the login node at 802a8d251: 28 tests OK); static checks 32 with the same status
+  on both sides.
+
+Passing checks show software consistency, not physical validity.

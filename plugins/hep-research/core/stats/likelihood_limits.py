@@ -959,10 +959,16 @@ class _ShapeModel:
         return [t if g else 0.0 for g, t in zip(self.gamma, self.tau)] + ([1.0] * len(self.b) if self.mc_rel else [])
 
     def _factor(self, d, t):
-        if "hi" in d:
-            return _interp_norm(t, d)
-        if d["kind"].endswith("_norm") and d.get("prior") == "lognormal":
-            return math.exp(d["sigma"] * t)
+        """Normalization factor at the nuisance value t. A factor too large for a float (a log-normal exp(sigma t) or a
+        code1 hi**t at a huge t that a fit step proposed) is +inf, which nll treats as outside the domain (INVALID),
+        so the fit backs off or is judged failed instead of raising OverflowError (FIX-SHAPE-FACTOR-OVERFLOW)."""
+        try:
+            if "hi" in d:
+                return _interp_norm(t, d)
+            if d["kind"].endswith("_norm") and d.get("prior") == "lognormal":
+                return math.exp(d["sigma"] * t)
+        except OverflowError:
+            return math.inf
         return 1.0 + d["sigma"] * t
 
     def constraint(self, th, aux):
@@ -1026,11 +1032,11 @@ class _ShapeModel:
 
     def nll(self, mu, th, ns, aux):
         """Negative log-likelihood; INVALID (+inf) outside the model's domain: a non-finite parameter, a normalization
-        factor <= 0, a negative or non-finite Poisson mean, or a zero mean with events (audit F01)."""
+        factor <= 0 or +inf (overflow), a negative or non-finite Poisson mean, or a zero mean with events (audit F01)."""
         total = 0.0
         if not math.isfinite(mu) or not all(math.isfinite(t) for t in th):
             return INVALID
-        if any(d["kind"].endswith("_norm") and not self._factor(d, t) > 0.0 for t, d in zip(th, self.nuis)):
+        if any(d["kind"].endswith("_norm") and not 0.0 < self._factor(d, t) < math.inf for t, d in zip(th, self.nuis)):
             return INVALID
         if self.mc_rel:
             ss, bs = self.parts(mu, th)
@@ -1604,7 +1610,7 @@ class _TwoPoiModel:
         m = self.m1
         if not (math.isfinite(mu1) and math.isfinite(mu2) and all(math.isfinite(x) for x in th)):
             return INVALID
-        if any(d["kind"].endswith("_norm") and not m._factor(d, x) > 0.0 for x, d in zip(th, m.nuis)):
+        if any(d["kind"].endswith("_norm") and not 0.0 < m._factor(d, x) < math.inf for x, d in zip(th, m.nuis)):
             return INVALID
         sig, bkg = self.means(mu1, mu2, th)
         total = 0.0
