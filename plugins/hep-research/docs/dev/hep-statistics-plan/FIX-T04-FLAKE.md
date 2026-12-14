@@ -51,7 +51,10 @@ Test only. Remove the race between the child's start-up and the 1 s minimum, kee
 - Load run (login node, 32 CPUs, load average about 3 at start): `$HUB/.hepstats/tmp/FIX-T04-FLAKE/load.sh 24 4`
   under one lrun, 24 parallel copies of the single test, 4 rounds: 96/96 OK, each 10.00-10.02 s, wall 52 s. Logs in
   `$HUB/.hepstats/tmp/FIX-T04-FLAKE/load/`.
-- `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"`: see Full checks.
+- `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"` at 326ea536b: status pass, no new findings, no stale gaps
+  (`$HUB/.hepstats/FIX-T04-FLAKE/naming.json`).
+- `tests.adapters.test_e6_harness_carried` (the other class-1 reader; it imports test_t04_evaluation_tasks in
+  `FailedT07CheckReachesTheOutcome.setUp` for `T07Markers` only, never `TimedOutIsIncomplete`) at HEAD with lrun: OK.
 - Full checks: pending (after review). Proposed (see Batch runs).
 
 ## Independent review
@@ -70,7 +73,18 @@ Proposed, not frozen (after review):
   `run_modules` names each log after the module, so repeats inside one chunk would overwrite their logs; 40 chunks
   also spread the runs over many nodes. About 40 x 20 s, under 0.3 core-hours. Expected: 40/40 OK, and no
   "'started' not found" in any log.
-- Step-7/10 readers: see Module list below.
+- Step-7/10 readers. Module list (brief-common rule, the unmodified common `modlist2.py`, copied from
+  `$HUB/.hepstats/FIX-GEANT4-ASYM/` with its `fixed.list`, empty extra and old lists, run on
+  `git diff --name-only 2ca4c7e09 326ea536b`; files in `$HUB/.hepstats/FIX-T04-FLAKE/modlist/`): 333 modules in
+  `modlist2.tsv`: 2 class 1 (tests.adapters.test_t04_evaluation_tasks, tests.adapters.test_e6_harness_carried),
+  0 class 2 (no module imports the changed test file at module level; the e6 import is class 1), 272 class-3 whole-tree
+  scanners/globs/loaders, 33 fixed brief-common modules (test_batch_privacy among them), 26 --help runners. Excluded
+  597 (`modlist2.excluded.tsv`): 531 no edge, 66 test modules of registered profiles (static profile-tests check,
+  ruling 2026-12-07). The rule's class 3 is what makes the set large: for a one-test change, the only modules that can
+  change outcome are the two class-1 modules (the test file is not shipped, read as data, or imported by any tool), and
+  the scanners only see one more test file with no new names, paths or literals. Recommendation for review: run the
+  two class-1 modules plus the repeat campaign, and the full 333-module list only if the reviewer asks for it (FORK
+  and HEAD, test_batch_privacy as its own single-chunk campaign).
 
 ## Open issues
 None.
