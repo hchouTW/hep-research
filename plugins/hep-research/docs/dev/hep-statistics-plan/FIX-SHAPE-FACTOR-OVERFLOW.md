@@ -145,6 +145,28 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 - Requests -1 (plain block 5) and -2 (throttle 25, above the study cap 10) are superseded by -3 (add_exclude_wn11.sh with
   THROTTLE=10); bundle c3a13a0b30bd..., config_hash cd53a7350841.... resume.json:
   `$HUB/.hepstats/jobs/FIX-SHAPE-OVERFLOW/resume.json`.
+| FIX-SHAPE-OVERFLOW-shape-toy-fixed-3 | pilot c0000 | 53074d5ca | shape-toy-fixed | | 8375620 (hpa-wn15, 1:38, ended 02:18:56Z) | done | | | collected: S 100 toys, 100 ok, 0 crashed (no rejection or size read) |
+| FIX-SHAPE-OVERFLOW-shape-toy-fixed-5 (-4 superseded) | full c0001-c0024 | 53074d5ca | shape-toy-fixed (1 CPU, 2000 MB, 2 h: F chunks about 21 min in T2-F3; throttle 10) | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-static-head-7 (-6) | full | 802a8d251 | static-head (check --layout static --shards 1 --jobs 2; 8 CPU, 16 GB, 2 h); FORK side: gate-3 g2 c0004 | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-privacy-fork-12 (-8, -9) | pilot (single chunk) | 36878f9cf | privacy-fork (tests.adapters.test_batch_privacy) | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-privacy-head-13 (-10, -11) | pilot (single chunk) | 802a8d251 | privacy-head | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-units-fork-15 (-14) | pilot c0000 of 31 | 36878f9cf | units-fork (743 modules, chunks of 24; 1 CPU, 2000 MB, 1 h; throttle 12) | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-units-head-17 (-16) | pilot c0000 of 31 | 802a8d251 | units-head (744 modules, chunks of 24) | | | | | | frozen |
+- Pilot scan of shape-toy-fixed c0000 (2026-12-14): no NUL byte in the campaign folder, stdout and stderr logs empty, meta
+  exit 0, runner_error null, item range 0-100; only the outcome kinds and crash counts were read (S: 100 ok, 0 crashed,
+  0 failed inner toys). hpa-wn15 had no drain event; its 2-h window closes at 04:18:56Z (checked again at collection).
+- Step-7/10 module set (review r1 C1): the unmodified common `modlist2.py` (sha256 b91a9f1f681ff8d6..., as T2-F3's)
+  over `git diff --name-only 36878f9cf 802a8d251` with T2-F3's `fixed.list`, an empty extra file and `old.list` (59:
+  the 17 baseline modules, the 45 likelihood_limits readers, the new test, test_intervals_studies, test_syst_templates
+  and the 12 glob and tree-walk readers of T2-F3's old.list: test_skill_scripts, the eight test_extract_names,
+  test_theory_routing, test_cosmic_ray_flux, test_coupled_backgrounds_m4). Output 748 rows; 3 dropped as not test
+  modules (tests.contracts.make_fixtures, tests.core.metamorphic_cases_t1, _t2: helpers, whose importers are in the
+  list) -> 745, the same set as the reviewer's run at 29b08ffe8. tests.adapters.test_batch_privacy runs alone
+  (privacy-*); units-head is the other 744, units-fork 743 (without the new test module). Excluded 184
+  (`modlist2.excluded.tsv`: profile test modules covered by the static profile-tests checks, and "no edge" modules,
+  as in T2-F3). Chunks of 24 by T2-F3's `order_max.py` and `tmax_flat.json` (new module 18 s): estimated largest
+  chunk 1492 s, at most one module over 300 s per chunk; about 12.8 core-hours per side. Files in
+  `$HUB/.hepstats/FIX-SHAPE-FACTOR-OVERFLOW/step10/`.
 
 ## Open issues
 - 2026-12-14: the preregistration `shape_significance_toy_size_fixed.prereg.json` (sha256 01d064fec85e..., committed
