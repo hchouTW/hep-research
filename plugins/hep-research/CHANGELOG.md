@@ -19,6 +19,20 @@ Software checks establish contract consistency only, not physical validity.
   Every other input gives the same exit code, message and files byte for byte. This was checked on the 109
   committed dataset-record and prediction files of the source tree (40 of them written) and on 9 more synthetic
   inputs.
+- HEPData adapter FIX-HEPDATA-EXPORT-O3O4 (follow-up of FIX-HEPDATA-EXPORT-LONE, its open items O3 and O4; user
+  2026-12-14): `adapters/hepdata/assets/hepdata_export.py` now also refuses two more inputs it used to mishandle
+  (exit 1, status failed, a reason `Refused: ...` naming the components):
+  - a `gaussian: false` pair where one side has per-bin values and the other side has none (for example a
+    `covariance_ref` only). Before, with the values on "(+)", both sides were left out of the table and the export
+    reported `written`; with the values on "(-)", it failed with `KeyError: '+'`. Remedy: give both sides
+    `gaussian: false` with per-bin values;
+  - a side of a `gaussian: false` pair given more than once. Before, a doubled "(+)" wrote two `asymerror` entries
+    and a doubled "(-)" kept only the last values, without a message (`hep_statistics.formats` already refused
+    this). Remedy: give each side once.
+  Unchanged: sides given twice where no side is `gaussian: false` with per-bin values (each is still written as
+  its own `symerror` or covariance diagonal), and every other input. Checked byte for byte (exit code, message,
+  files) on the 109 committed dataset-record and prediction files of the source tree (40 written, all unchanged)
+  and 25 synthetic inputs; only the 8 synthetic inputs of the two cases above changed.
 - Geant4 adapter FIX-GEANT4-ASYM (hep-statistics R9 follow-up F1, user decision 2026-12-10; adapter 0.22.0):
   `adapters/geant4/assets/geant4_run.py table` writes the coverage-0.90 central interval of the figure of merit into
   the simulated dataset-record as the pair "statistical and replica spread (coverage 0.90) (+)" (the upper

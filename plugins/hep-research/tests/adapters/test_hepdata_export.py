@@ -150,6 +150,48 @@ class ExportTests(unittest.TestCase):
                 self.assertTrue(rep["reason"].endswith(": give both sides gaussian false with per-bin values"))
                 self.assertFalse(out.exists())
 
+    def test_pair_with_covariance_only_side_is_refused(self):
+        # FIX-HEPDATA-EXPORT-O3O4 (record O3 of FIX-HEPDATA-EXPORT-LONE): a gaussian false pair whose other side has no
+        # per-bin values (a covariance only) lost both sides with exit 0 (values on "(+)") or failed with KeyError '+'
+        # (values on "(-)"); both orders are refused, naming both sides and the remedy, and nothing is written
+        (Path(self.tmp.name) / "cov.json").write_text(json.dumps({"matrix": [[0.04 if i == j else 0.0 for j in range(4)]
+                                                                          for i in range(4)]}))
+        for valued, cov in (("+", "-"), ("-", "+")):
+            with self.subTest(values_on=valued):
+                out = self.out / f"cov{valued}"
+                art = self._with({"name": f"jes ({valued})", "kind": "systematic", "values": [0.2] * 4,
+                                  "correlation": "fully-correlated", "gaussian": False},
+                                 {"name": f"jes ({cov})", "kind": "systematic", "covariance_ref": "cov.json",
+                                  "correlation": "fully-correlated", "gaussian": False})
+                code, rep = export(art, out)
+                self.assertEqual((code, rep["status"]), (1, "failed"))
+                self.assertTrue(rep["reason"].startswith("Refused: "), rep["reason"])
+                self.assertIn(f"'jes ({valued})' (gaussian false, per-bin values) and 'jes ({cov})' (gaussian false, "
+                              "no per-bin values)", rep["reason"])
+                self.assertTrue(rep["reason"].endswith(": give both sides gaussian false with per-bin values"),
+                                rep["reason"])
+                self.assertFalse(out.exists())
+                with self.assertRaisesRegex(hx.Refused, r"'jes \(\+\)'.*'jes \(-\)'|'jes \(-\)'.*'jes \(\+\)'"):
+                    hx.build_tables(json.loads(art.read_text()), art.parent, "t", "d")
+
+    def test_side_given_twice_is_refused(self):
+        # FIX-HEPDATA-EXPORT-O3O4 (record O4 of FIX-HEPDATA-EXPORT-LONE): with a gaussian false pair, a doubled "(+)"
+        # wrote two asymerror entries and a doubled "(-)" kept only the last values, both with exit 0; refused, named
+        # (hep_statistics.formats.asymmetric_pairs refuses a side given twice too)
+        def side(name, v):
+            return {"name": name, "kind": "systematic", "values": [v] * 4, "correlation": "fully-correlated",
+                    "gaussian": False}
+        for twice, once in (("+", "-"), ("-", "+")):
+            with self.subTest(twice=twice):
+                out = self.out / f"dup{twice}"
+                art = self._with(side(f"jes ({twice})", 0.2), side(f"jes ({twice})", 0.25), side(f"jes ({once})", 0.3))
+                code, rep = export(art, out)
+                self.assertEqual((code, rep["status"]), (1, "failed"))
+                self.assertTrue(rep["reason"].startswith("Refused: "), rep["reason"])
+                self.assertIn(f"'jes ({twice})' is given 2 times", rep["reason"])
+                self.assertTrue(rep["reason"].endswith(": give each side once"), rep["reason"])
+                self.assertFalse(out.exists())
+
     def test_pair_and_flagless_lone_side_unchanged(self):
         # a full pair is still one asymerror; a lone side without gaussian false is not an asymmetric error by the
         # record contract (hep_statistics.formats.asymmetric_pairs) and is still written as a symerror
