@@ -30,7 +30,7 @@
   202664010-202664029: on the CLI those two operations reach the overflow only through specific toy data, which the
   model-level tests below drive directly.
 - MOD-1's `template_fit.py wbb-toys` OverflowError: a different cause. It is raised by `a[j] ** 2` in
-  `_bb_bin_w` (:588), the Barlow-Beeston bin solver, called from `_ll_w` inside `_bfgs_min`'s line search (:527) with a
+  `_bb_bin_w` (:590; the function starts at :563), the Barlow-Beeston bin solver, called from `_ll_w` inside `_bfgs_min`'s line search (:527) with a
   huge template yield; another function, another optimizer and another tool. Not the same small pattern; recorded
   here and in the ledger entry's gaps, not fixed (Open issues).
 
@@ -105,6 +105,30 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 - Full checks: pending (step 7 after review).
 
 ## Independent review
+- Step 8 r1 (`$HUB/.hepstats/tmp/review-FIX-SHAPE-FACTOR-OVERFLOW-r1/review-r1.md`, reviewed 29b08ffe8): ACCEPT-CONDITIONAL,
+  no B findings; fix confirmed correct and minimal. Handled in step 9 (text and record only, no code change):
+  - C1 (reader set under-scoped): the step-7/10 targeted-modules set is the full modlist2 output, not the 45 path
+    readers: the unmodified common `modlist2.py` (byte-identical to T2-F3's step-10 copy) over FORK..HEAD with the
+    common `fixed.list` and an `old.list` holding the 17 baseline modules, the 45 readers, the new test module and the
+    brief's glob and tree-walk readers. The reviewer's run gave 745 modules (`modlist2.tsv`; 184 excluded,
+    `modlist2.excluded.tsv`); the package's own run at the final HEAD is under Verification. tests.core.test_intervals_studies
+    (orchestrator rule 2026-12-10) at FORK and at the fix, with tests.skills.hep_statistics.test_syst_templates, by
+    the reviewer with lrun: 58 tests OK, 1 skipped on both (`units2_fork.txt`, `units2_head.txt`).
+  - C2 (unnamed caller): `skills/hep-statistics/scripts/syst_templates.py` calls `_factor` in `Guard.bad_bins` (:243)
+    and `_norm_min` (:430, the `--range` grid). An overflow there raised at FORK; at the fix the factor is +inf and the
+    guard flags the point as non-positive (`not (isfinite(f) and f > 0)`), and `min` over the grid ignores inf unless
+    the whole grid is inf; `_finite_json` sanitises inf. Benign, the same kind of change (a crash becomes a flag);
+    finite factors unchanged. Named in the ledger note, a new CHANGELOG line (insertion) and VALIDATION
+    HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW-R1.
+  - N1: code4 at |theta| >= 1 is covered (same branch as code1); now said in the CHANGELOG addendum, the ledger title
+    and VALIDATION -R1.
+  - N2: the template_fit line is :590 at FORK (corrected above).
+  - N3: model-level tests for shape-limit and shape-gof accepted by the reviewer; no change.
+  - N4: the reviewer's multistart check (60 random starts, scipy Nelder-Mead and Powell) agrees with the backed-off
+    fit of toy 97 to 5.7e-13 (global) and 1.3e-15 (mu = 0); cited in the ledger note and VALIDATION -R1.
+  - N5 (for the merge): the T2-F3 capability row still quotes the pre-fix size figure of F (0.04628, crashes counted
+    as rejections); at the merge the orchestrator replaces it with this package's rerun figure or marks it pre-fix,
+    besides the clause replacement in Design.
 
 ## Step 0 default tools
 
@@ -135,7 +159,7 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   of a `tail` pipe. The real run found `tmp` (forbidden name) in tests/core/test_shape_factor_overflow.py:60, renamed
   `scratch_dir` in the next commit (test bodies unchanged).
 - Not fixed here (recorded, other cause): `core/stats/template_fit.py` `wbb-toys` with nuisances raises OverflowError
-  in `_bb_bin_w` (`a[j] ** 2` at a huge BFGS line-search yield; MOD-1 record :303, :402). Options: (a) a separate fix
+  in `_bb_bin_w` (`a[j] ** 2` at a huge BFGS line-search yield; MOD-1 record :303, :402; at FORK the line is :590). Options: (a) a separate fix
   package that makes `_ll_w` / `fneg` return the existing 1e300 penalty when the per-bin solver overflows (S4, with
   template_fit byte-identity evidence); (b) leave it recorded. Recommendation: (a).
 - 2026-12-14, orchestrator ruling (a): block 5 accepts WP names of at most 24 characters (this one has 25), so every

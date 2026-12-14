@@ -13639,7 +13639,7 @@
   },
   {
    "id": "SHAPE-FACTOR-OVERFLOW",
-   "title": "likelihood_limits.py shape-significance, shape-limit, shape-gof and contour: a fit step that proposed a huge nuisance value for a log-normal (or code1 hi/lo) normalization made _ShapeModel._factor raise OverflowError, which escaped newton_fit and main (a traceback and exit 1, no JSON, against the contract's declared failure states); the factor is now +inf and the NLL INVALID there, so the fit backs off or is judged failed (FIX-SHAPE-FACTOR-OVERFLOW, hep-statistics T2-F3 option (c))",
+   "title": "likelihood_limits.py shape-significance, shape-limit, shape-gof and contour: a fit step that proposed a huge nuisance value for a log-normal normalization, or a hi/lo normalization with code1, or with code4 at |theta| >= 1, made _ShapeModel._factor raise OverflowError, which escaped newton_fit and main (a traceback and exit 1, no JSON, against the contract's declared failure states); the factor is now +inf and the NLL INVALID there, so the fit backs off or is judged failed (FIX-SHAPE-FACTOR-OVERFLOW, hep-statistics T2-F3 option (c))",
    "changelog": {
     "kind": "unreleased",
     "detail": "hep-statistics FIX-SHAPE-FACTOR-OVERFLOW"
@@ -13662,13 +13662,13 @@
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1: behavioral assertions only (INVALID at an overflowing nuisance value, no exception on the crash toy, a declared exit code and status with JSON); no independent oracle of the values the backed-off fits reach",
+    "C1: behavioral assertions only (INVALID at an overflowing nuisance value, no exception on the crash toy, a declared exit code and status with JSON); no independent oracle of the values the backed-off fits reach; the review r1 multistart check of the crash toy is recorded in the note, not as an evidence test",
     "bit identity of non-overflowing inputs is shown by a differential trace of _factor over 17 targeted test modules and by byte comparisons of 31 CLI runs (VALIDATION HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW), not by an exhaustive argument over every caller",
     "no mutant records (D2, not D3)",
     "the fix commit is on the hepstats/fix-shape-factor-overflow branch; its hash holds only if the branch is merged with a merge commit",
     "template_fit.py wbb-toys OverflowError (MOD-1 record, _bb_bin_w) has another cause and is not fixed here"
    ],
-   "note": "robust-fix (hep-statistics T2-F3 Open issues, option (c); user 2026-12-14 'do Follow-ups'). Found by the T2-F3 study shape_significance_toy_size2: 3 of 1210 card-F runs crashed (job 8374406, chunks c0012, c0021, c0024; the T2-F3 review r1 reproduced item j = 1191, inner toy 97). Fix 28fbb40b0: _factor returns +inf when exp or ** overflows, and the domain checks of _ShapeModel.nll and _TwoPoiModel.nll require 0 < factor < inf. A finite factor is computed by the same expression as before; no result of an input whose fits never overflowed changes. Parent records: the evidence test file at the fix copied into a full checkout (temporary index, checkout-index) of the parent 36878f9cf; 8 tests error there with OverflowError and pass on the fix; the two remaining tests of the file (finite factors unchanged, gof and limit CLI on the observed crash card) pass on both.",
+   "note": "robust-fix (hep-statistics T2-F3 Open issues, option (c); user 2026-12-14 'do Follow-ups'). Found by the T2-F3 study shape_significance_toy_size2: 3 of 1210 card-F runs crashed (job 8374406, chunks c0012, c0021, c0024; the T2-F3 review r1 reproduced item j = 1191, inner toy 97). Fix 28fbb40b0: _factor returns +inf when exp or ** overflows, and the domain checks of _ShapeModel.nll and _TwoPoiModel.nll require 0 < factor < inf. A finite factor is computed by the same expression as before; no result of an input whose fits never overflowed changes. Parent records: the evidence test file at the fix copied into a full checkout (temporary index, checkout-index) of the parent 36878f9cf; 8 tests error there with OverflowError and pass on the fix; the two remaining tests of the file (finite factors unchanged, gof and limit CLI on the observed crash card) pass on both. Review r1 (2026-12-14): skills/hep-statistics/scripts/syst_templates.py also calls _factor (Guard.bad_bins, :243; _norm_min, :430, over the --range grid): an overflowing factor there raised at the parent and is now flagged as a non-positive or invalid point (benign; inf is sanitised by _finite_json); finite factors are unchanged there (tests.skills.hep_statistics.test_syst_templates passes at parent and fix). The reviewer's multistart check of the crash toy 97 (scipy Nelder-Mead and Powell, 60 random starts) finds the global minimum NLL 3.75916046386823; the fix's backed-off fit is lower by 5.7e-13 and its mu = 0 conditional fit agrees to 1.3e-15.",
    "independence": [],
    "commits": {
     "parent": "36878f9cf9b45e87862fb41683f045e1a9652bcc",

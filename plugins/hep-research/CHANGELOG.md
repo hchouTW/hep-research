@@ -18,6 +18,12 @@ Software checks establish contract consistency only, not physical validity.
   `docs/dev/hep-statistics-plan/FIX-SHAPE-FACTOR-OVERFLOW.md` and
   `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-FACTOR-OVERFLOW/` (`shape_significance_toy_size_fixed.py`,
   `.prereg.json`, and `size_study_common.py` copied from T2-F3) (development records; source repository only).
+- hep-statistics FIX-SHAPE-FACTOR-OVERFLOW, scope addendum (review r1): the fix also covers hi/lo normalizations with
+  the default code4 interpolation at |theta| >= 1 (the same `hi ** theta` branch as code1), and
+  `skills/hep-statistics/scripts/syst_templates.py` reaches the same factor in its positivity guard and `--range`
+  scan: an overflowing factor there used to raise OverflowError and is now flagged as a non-positive or invalid
+  point (inf, sanitised in the JSON output). Finite factors, and so every result that did not overflow, are
+  unchanged (tests.skills.hep_statistics.test_syst_templates passes at the parent and the fix).
 - HEPData adapter FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 follow-up F2, user decisions 2026-12-10 and
   2026-12-13): `adapters/hepdata/assets/hepdata_export.py` now refuses two inputs it used to mishandle. The refusal
   is exit 1, status failed, with a reason `Refused: ...` that names the components:

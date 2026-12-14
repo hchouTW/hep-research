@@ -4415,3 +4415,18 @@ Passing checks show software consistency, not physical validity.
   new seeds 202664501-502, expected 0 crashes); its result is appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-FACTOR-OVERFLOW-R1 (2026-12-14, login node E6): review r1 scope addendum
+
+- The fix also covers hi/lo normalizations with the default code4 interpolation at |theta| >= 1 (`_interp_norm` takes
+  the same `hi ** theta` / `lo ** (-theta)` branch as code1 there).
+- A further caller of `_ShapeModel._factor`: `skills/hep-statistics/scripts/syst_templates.py` (`Guard.bad_bins` and
+  `_norm_min`, the positivity guard and the `--range` scan). An overflowing factor raised there at the parent; at the
+  fix it is +inf and is flagged as a non-positive or invalid point (inf is sanitised in the JSON). Finite factors are
+  unchanged; `tests.skills.hep_statistics.test_syst_templates` and `tests.core.test_intervals_studies`: 58 tests OK, 1
+  skipped, at the parent 36878f9cf and at the fix (reviewer, lrun).
+- The backed-off fit of the crash toy 97 is the true minimum: scipy Nelder-Mead and Powell from 60 random starts reach
+  NLL 3.75916046386823; the fix's global fit (mu = 0 on the boundary, KKT ok) is lower by 5.7e-13, and its mu = 0
+  conditional fit agrees to 1.3e-15 (reviewer's multistart check).
+
+Passing checks show software consistency, not physical validity.
