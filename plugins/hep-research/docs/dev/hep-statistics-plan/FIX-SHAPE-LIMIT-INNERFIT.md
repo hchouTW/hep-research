@@ -310,3 +310,29 @@ two-POI model `_TwoPoiModel` (contour).
   record c0000 of shape-limit-fixed2 to verify it, so it saw that chunk's covered fields (card F, items 0-14). It put
   no value in its approval file or its report, and none reached this package or the orchestrator. This package read
   only the outcome kinds of that chunk (Study pilot section). The verdict's blinding is otherwise unaffected.
+
+### Step-10 units results (collected and closed by block 7; compared 2026-12-14 13:11Z)
+
+| request | kind | commit | campaign | Slurm job ids | states | merged | result |
+|---|---|---|---|---|---|---|---|
+| FIX-SHAPE-LIMIT-FIT-static-fork-6 | full (check) | d747843ae | static-fork | 8379023 (wn21) | COMPLETED | 1/1 | 30 pass, 2 skip, 0 fail |
+| FIX-SHAPE-LIMIT-FIT-static-head-12 | full (check) | 0f04cfffb | static-head | 8379403 (wn22) | COMPLETED | 1/1 | 30 pass, 2 skip, 0 fail; equal to static-fork in all 32 |
+| FIX-SHAPE-LIMIT-FIT-privacy-fork-8 | pilot (single chunk) | d747843ae | privacy-fork | 8379185 (wn17) | COMPLETED | 1/1 | OK |
+| FIX-SHAPE-LIMIT-FIT-privacy-head-14 | pilot (single chunk) | 0f04cfffb | privacy-head | 8379487 (wn20) | COMPLETED | 1/1 | OK |
+| FIX-SHAPE-LIMIT-FIT-units-fork-10, -20 | pilot c0000, full c0001-c0031 | d747843ae | units-fork | 8379251, 8379584 | 32 COMPLETED, attempt 1 | 32/32 | 746 OK, 1 not OK, 0 timed out |
+| FIX-SHAPE-LIMIT-FIT-units-head-16, -22 | pilot c0000, full c0001-c0031 | 0f04cfffb | units-head | 8379513, 8379655 | 32 COMPLETED, attempt 1 | 32/32 | 747 OK, 1 not OK, 0 timed out |
+
+- Scan (`$HUB/.hepstats/FIX-SHAPE-LIMIT-INNERFIT/step10/units-scan.txt`): 32 + 32 chunk metas exit 0 with no runner
+  error or signal; every chunk ran its full module count (747 and 748); no NUL byte, empty module log, "Failed to find
+  font", "No space left" or PermissionError in either campaign; chunk times up to 9:16.
+- Per-module comparison (`step10/compare.py`, FIX-SHAPE-FACTOR-OVERFLOW's script; output `units-compare.txt`), pilots
+  included: 747 modules in common with the same status and the same failing tests. The only not-OK module is
+  skills.hep-computing.assets.event-display.test_page, which gives no unittest result line on both sides (known, not
+  a package change). HEAD-only module tests.core.test_shape_limit_innerfit: OK, 21 tests. No HEAD-only failure;
+  test_check_layering and test_t04_evaluation_tasks pass on both sides.
+- Nodes (units, all four jobs): hpa-wn15 44 chunks, wn12 16, wn17 3, wn22 1. Drain check at 13:11:30Z (`sinfo -R`
+  empty for these nodes; `sacctmgr show event` since 2026-12-14 00:00: only the drains that the admin ended at 02:20:12Z
+  (wn12, wn17, wn21, ceph_write_problem) and wn22's hardware_issue that ended 04:05:40Z, all before any chunk of this
+  package). 2-h windows after the last chunk end per node: wn22 13:50:11Z, wn12 14:46:14Z, wn17 15:02:43Z (units;
+  privacy-fork 13:40:50Z), wn15 15:08:55Z, wn20 14:10:37Z (privacy-head), wn21 13:32:19Z (static-fork). The units
+  evidence is provisional until 15:08:55Z; the orchestrator rechecks at the study collection.
