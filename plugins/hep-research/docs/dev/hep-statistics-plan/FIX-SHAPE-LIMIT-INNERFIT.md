@@ -159,3 +159,8 @@ two-POI model `_TwoPoiModel` (contour).
 - 2026-12-14: preregistration committed at 0377fda1b (`shape_limit_coverage_fixed.prereg.json`, sha256 86de724d8b33...;
   script and harness in the same commit); evidence commit a89ac0203; fix b6edb739b. WAITING_PREREG sent to main.
   After approval: study campaign K=shape-limit-fixed (WP alias FIX-SHAPE-LIMIT-FIT), pilot c0000 (card F) first.
+- 2026-12-14, orchestrator (A4 #5, standing user instruction "auto continue with recommendation"): preregistration
+  0377fda1b (`shape_limit_coverage_fixed.prereg.json`, sha256 86de724d8b33...) APPROVED. Checks: the design keys
+  equal T2-F2's, the harness is byte-identical, seeds 202665101-103 appear only in this prereg, the disclosure is
+  complete. Next: pilot c0000 (card F) of campaign shape-limit-fixed (WP alias FIX-SHAPE-LIMIT-FIT), frozen at the
+  commit that records this approval. Step-8 review r1 runs on 14ac89744; fix and tests unchanged until its verdict.
