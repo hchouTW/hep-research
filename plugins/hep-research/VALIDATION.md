@@ -4455,3 +4455,13 @@ minimum, the message names 10 s, the child never finished). The runner and the 1
 Login node: a simulated 1.5 s start-up loses "started" at 1 s and keeps it at 10 s. 24 parallel copies x 4 rounds
 pass at HEAD (96/96), but the 1 s FORK condition also passes there (96/96), so the login node does not reproduce the
 flake. Slurm repeat campaigns (FORK 2ca4c7e09 and HEAD; job ids and counts appended at collection):
+- repeat-fork (2ca4c7e09, 1 s minimum): pilot job 8377542, full job 8377668 (c0001-c0039); 40 one-module chunks,
+  t04 40/40 OK, 0 "'started' not found" (4.5-5.8 s per run; 34 chunks on hpa-wn19, 6 on hpa-wn21).
+- repeat-head (667f02049, the fix): pilot job 8377567, full job 8377707 (c0001-c0039); 40 one-module chunks,
+  t04 40/40 OK (14.2-15.3 s per run; 39 chunks on hpa-wn19, 1 on hpa-wn18).
+- No Slurm TIMEOUT; every chunk COMPLETED with exit 0. Pass rule (HEAD 0 failures) met. FORK also had 0 failures,
+  so these campaigns do not separate FORK from HEAD: fresh one-module jobs did not reproduce the mid-chunk failures
+  (11/105 before). The evidence for the fix stays the mechanism and the simulated slow start.
+- Step-10 checks, same at FORK and HEAD: static check jobs 8377379 (FORK) and 8377500 (HEAD), 30 pass, 2 skip
+  (claude-plugin-validate, codex-plugin-load), 0 fail each; reader modules jobs 8377380 (FORK) and 8377532 (HEAD),
+  57/57 OK each, t04 OK on both.

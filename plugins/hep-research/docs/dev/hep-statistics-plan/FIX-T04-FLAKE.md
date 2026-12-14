@@ -2,7 +2,7 @@
 
 - Spec: follow-up (user 2026-12-14 "do Follow-ups"); known flake listed in brief-common "Phase 3"
 - Branch / FORK: hepstats/fix-t04-flake / 2ca4c7e09 (integration head)
-- Status: step 10 campaigns prepared (review r1 ACCEPT-CONDITIONAL, C1-C4 handled in step 9)
+- Status: done, ready for merge (step 10 complete; review r1 ACCEPT-CONDITIONAL, C1-C4 met)
 
 ## Current state check
 - Failing test: `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete.test_a_script_past_the_deadline_is_stopped_and_incomplete`
@@ -73,7 +73,8 @@ Test only. Remove the race between the child's start-up and the 1 s minimum, kee
   (`$HUB/.hepstats/FIX-T04-FLAKE/naming.json`).
 - `tests.adapters.test_e6_harness_carried` (the other class-1 reader; it imports test_t04_evaluation_tasks in
   `FailedT07CheckReachesTheOutcome.setUp` for `T07Markers` only, never `TimedOutIsIncomplete`) at HEAD with lrun: OK.
-- Full checks: pending (after review). Proposed (see Batch runs).
+- Full checks (step 10, Slurm; see Batch runs): static check FORK and HEAD 30 pass, 2 skip, 0 fail, the same 32
+  statuses; units2 57/57 OK at FORK and HEAD, no module differs; repeat t04 40/40 OK at FORK and at HEAD.
 
 ## Independent review
 
@@ -169,6 +170,32 @@ The caps come from the default 1 h time limit x 2 attempts per chunk; the expect
   - FIX-T04-FLAKE-repeat-fork-22 | full | 2ca4c7e09 | eb0b371ef89e | bundle e93e4841e952 (as pilot) | cap 21
   - FIX-T04-FLAKE-repeat-head-24 | full | 667f02049 | ec4872dfecd2 | bundle a7ec794ed79e (as pilot) | cap 21
   (repeat-fork-21 and repeat-head-23 are the plain b5 freezes superseded by the exclude helper.)
+
+### Step-10 final results (block 7 closed all campaigns; scanned 2026-12-14 08:12Z)
+| request | kind | commit | campaign | Slurm job ids | states | core-hours (cap) | merged | verdict |
+|---|---|---|---|---|---|---|---|---|
+| FIX-T04-FLAKE-static-fork-2 | full | 2ca4c7e09 | static-fork | 8377379 (hpa-wn21) | COMPLETED 0:0 | 48 | 30 pass, 2 skip, 0 fail | baseline |
+| FIX-T04-FLAKE-static-head-4 | full | 667f02049 | static-head | 8377500 (hpa-wn19) | COMPLETED 0:0 | 48 | 30 pass, 2 skip, 0 fail | same as FORK |
+| FIX-T04-FLAKE-units2-fork-18 | pilot (1 chunk) | 2ca4c7e09 | units2-fork | 8377380 (hpa-wn19) | COMPLETED 0:0 | 3 | 57/57 OK | baseline |
+| FIX-T04-FLAKE-units2-head-20 | pilot (1 chunk) | 667f02049 | units2-head | 8377532 (hpa-wn19) | COMPLETED 0:0 | 3 | 57/57 OK | same as FORK |
+| FIX-T04-FLAKE-repeat-fork-10 / -22 | pilot / full | 2ca4c7e09 | repeat-fork | 8377542 (c0000, wn19); 8377668_* (c0001-c0039: 33 wn19, 6 wn21) | 40 COMPLETED 0:0 | 81 / 21 | t04 40/40 OK | FORK count: 0 failures |
+| FIX-T04-FLAKE-repeat-head-12 / -24 | pilot / full | 667f02049 | repeat-head | 8377567 (c0000, wn18); 8377707_* (c0001-c0039, wn19) | 40 COMPLETED 0:0 | 81 / 21 | t04 40/40 OK | PASS: HEAD 0 failures |
+
+- t04 failure counts: repeat FORK 0/40, HEAD 0/40; units2 FORK 0/1, HEAD 0/1. No Slurm TIMEOUT chunk, no module
+  timeout. Run time per t04 module: FORK 4.5-5.8 s, HEAD 14.2-15.3 s.
+- Comparisons: static-head vs static-fork, all 32 check statuses equal (skips claude-plugin-validate and
+  codex-plugin-load on both). units2 FORK vs HEAD: all 57 modules OK on both, no difference.
+- FORK also had 0 failures, so the repeat campaigns could not tell FORK from HEAD (recorded per review C3).
+  Fresh one-module jobs (t04 first in the job), even with up to 10 running at once on hpa-wn19, did not reproduce the
+  mid-chunk failures (11/105 before, all at positions 6-23). The mechanism and the slow-start probe stay the main
+  evidence.
+- Scans: every record and output file of the 6 campaigns has 0 NUL bytes; no "Failed to find font", no "'started'
+  not found", no empty module log (the one empty file per static run is its stderr.log); every merged.json is complete
+  with no problems or provenance warnings; sacct `$HUB/.hepstats/FIX-T04-FLAKE/sacct-step10.txt`.
+- Drains (2-h rule): nodes used hpa-wn18 (last end 06:28:51Z, window to 08:28:51Z), hpa-wn21 (last end 07:05:43Z,
+  window to 09:05:43Z), hpa-wn19 (last end 07:09:03Z, window to 09:09:03Z). At 08:12Z `sinfo -R` lists no drained
+  node and `sacctmgr show event Start=2026-12-14T05:00` has no event for these nodes. The last window ends at
+  09:09:03Z; the orchestrator checks it once more after that time.
 
 ## Open issues
 - N2 (review r1, note for the harness owner, not in this package's scope): `run_script` docstring and this test say
