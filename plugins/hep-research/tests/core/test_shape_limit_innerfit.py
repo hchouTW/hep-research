@@ -175,6 +175,77 @@ class IndependentMinimizer(unittest.TestCase):
         self.assertAlmostEqual(mu_hat, float(ref.x[0]), delta=1e-3)
 
 
+# step-8 review r1 probe cards (`$HUB/.hepstats/tmp/review-FIX-SHAPE-LIMIT-INNERFIT-r1/probe.json`, probe seeds 777001)
+PROBE_336 = {"doc": {"bins": [{"n": 0, "b": 0.962, "s": 0.548}, {"n": 3, "b": 5.311, "s": 1.592},
+                              {"n": 2, "b": 5.939, "s": 0.45}],
+                     "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.9, "prior": "gaussian"},
+                                   {"name": "bn2", "kind": "background_norm", "sigma": 0.3, "prior": "gaussian"}]},
+             "ns": [0, 3, 2], "aux": [0.4238251534139523, -1.796211673472789],
+             "ref_f": 26.689805792735005}   # SciPy L-BFGS-B, 31 starts, at mu = 15: bn on its edge, bn2 interior
+PROBE_215 = {"doc": {"bins": [{"n": 9, "b": 1.582, "s": 0.733}],
+                     "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.7, "prior": "gaussian"},
+                                   {"name": "sn", "kind": "signal_norm", "sigma": 0.5, "prior": "gaussian"}]},
+             "ns": [9], "aux": [-2.6653880893522524, -4.135175127205891]}
+PROBE_11 = {"doc": {"bins": [{"n": 1, "b": 0.625, "s": 1.382}, {"n": 0, "b": 1.791, "s": 1.84}],
+                    "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.7, "prior": "gaussian"},
+                                  {"name": "sn", "kind": "signal_norm", "sigma": 0.8, "prior": "gaussian"}]},
+            "ns": [1, 0], "aux": [-2.543966799384396, -1.5615202098973255]}
+
+
+class MultiFactorGuard(unittest.TestCase):
+    """Two linear factors (review r1 C1): the lowest accepted edge placement is kept, and a global fit whose mu-hat
+    runs away while a linear signal factor goes to 0 (no minimum) stays failed. At 14ac89744 these tests fail by
+    assertion: it put the stopped fit's nearest factor on its edge and accepted a higher local point (t = 336), and
+    it accepted mu-hat = 6419 (t = 215) and 155 (t = 11) as converged."""
+
+    def test_two_background_norms_keep_the_lower_edge(self):
+        m = shape_model(PROBE_336["doc"])
+        th, val = m.cond(15.0, PROBE_336["ns"], PROBE_336["aux"])
+        self.assertEqual(m.log.failures("observed"), 0)
+        self.assertEqual(th[0], edge_of(0.9))                         # bn on its edge, not bn2
+        self.assertGreater(1.0 + 0.3 * th[1], 0.4)
+        self.assertAlmostEqual(val, PROBE_336["ref_f"], delta=1e-9)
+
+    def assert_runaway_stays_failed(self, probe):
+        m = shape_model(probe["doc"])
+        m.glob(probe["ns"], probe["aux"])
+        self.assertGreaterEqual(m.log.failures("observed"), 1)
+
+    def test_runaway_mu_with_a_vanishing_signal_factor_stays_failed(self):
+        self.assert_runaway_stays_failed(PROBE_215)
+
+    def test_diverging_mu_two_bin_card_stays_failed(self):
+        self.assert_runaway_stays_failed(PROBE_11)
+
+    def test_mu_above_its_size_bound_is_rejected(self):
+        # a converging but runaway mu on the bound: -ln L with its minimum at mu = 1e6, theta increasing into the domain
+        m = shape_model(CARD_J8)
+        edge = m.edge[0]
+        f = lambda v: 1e-12 * (v[0] - 1e6) ** 2 + (v[1] - edge) if v[1] >= edge else ll.INVALID   # noqa: E731
+        r = FitResult([1e6, edge + 1e-5], f([1e6, edge + 1e-5]), "failed", ["invalid_domain_nearby"])
+        self.assertIsNot(m._edge_fit(f, r, 1), r)                     # no bound on mu: accepted
+        self.assertIs(m._edge_fit(f, r, 1, 1e3), r)
+
+
+class JointBoundBranch(unittest.TestCase):
+    """Negative benchmark of _glob_from's mu = 0 branch with a nuisance on its bound (review r1 N2): the conditional
+    fit at mu = 0 is accepted on the bound, but -ln L falls with mu there, so the joint KKT check fails and the
+    failure is recorded."""
+
+    def test_joint_kkt_failure_is_recorded(self):
+        class Synthetic(ll._ShapeModel):
+            def nll(self, mu, th, ns, aux):
+                if not (math.isfinite(mu) and math.isfinite(th[0])) or mu < 0.0 or not 1.0 + 0.9 * th[0] > 0.0:
+                    return ll.INVALID
+                return (mu - 1.0) ** 2 + (th[0] - self.edge[0])
+        bins, nuis, chol = ll._load_shape(EDGE_OBS)
+        m = Synthetic(bins, nuis, chol)
+        mu_hat, th, val = m._glob_from([0], [0.0], [-1.0, 0.0])      # an invalid start: the mu = 0 branch
+        self.assertEqual((mu_hat, list(th)), (0.0, [m.edge[0]]))
+        self.assertEqual(m.bound_minima["observed"]["parameters"], ["bn"])
+        self.assertEqual(m.log.summary()["observed"]["reasons"], {"boundary_kkt_violated": 1})
+
+
 class BoundCounts(unittest.TestCase):
     """The new output: valid minima on a nuisance bound, by context (fit_diagnostics nuisance_bound_minima)."""
 

@@ -939,6 +939,9 @@ def _chol_pd(c):
 
 
 EDGE_FACTOR_TOL = 1e-3  # a failed fit whose linear normalization factor ends below this is retried on the factor's bound
+EDGE_GUARD_TOL = 1e-2   # an accepted bound refit may leave no other linear factor below this (an unexamined edge)
+EDGE_MAX_LINEAR = 4     # linear factors up to which every subset of bounds is tried; above, such a fit stays failed
+EDGE_MU_SIZE = 100.0    # a global bound refit with mu sum(s) above this times (sum(n) + 1) has a runaway mu-hat
 
 
 def _factor_edge(d: dict):
@@ -1089,25 +1092,51 @@ class _ShapeModel:
         r = self.log.record(r)
         return r.x, r.fval
 
-    def _edge_fit(self, f, r, off):
+    def _edge_fit(self, f, r, off, mu_max=None):
         """r failed against the lower end of a linear normalization factor's domain (1 + sigma theta -> 0, for example
         a background normalization that the data pull to zero further than its Gaussian constraint allows for a
-        positive factor): the minimum over the closed domain then lies on that bound, where the interior verdict
-        cannot hold (its central differences leave the domain). The nuisances whose factor ended below
-        EDGE_FACTOR_TOL are placed on their bound (self.edge), the other coordinates are refitted there (newton_fit
-        verdict), and the result counts as converged only when that refit converged, its value is not above r's by
-        more than DNLL_TOL, mu (off = 1) is not negative, and the first- and second-order KKT conditions hold on the
-        bound (boundary_minimum). Otherwise r is returned unchanged and its failure is recorded. off: the index of the
-        first nuisance in r.x (0 for a conditional fit, 1 for a global fit whose x[0] is mu)."""
+        positive factor): the minimum over the closed domain may then lie on that bound, where the interior verdict
+        cannot hold (its central differences leave the domain). Tried only when some linear factor ended below
+        EDGE_FACTOR_TOL. With one linear factor that nuisance is placed on its bound (self.edge); with two to
+        EDGE_MAX_LINEAR every nonempty subset of the linear factors is placed in turn (the stopped fit's nearest edge
+        need not be the minimum's), and the accepted candidate with the lowest -ln L is kept; with more, r stays
+        failed. A candidate refits the other coordinates on its bounds (newton_fit verdict) and is accepted only when
+        that refit converged, its value is not above r's by more than DNLL_TOL, mu (off = 1) is neither negative nor
+        above mu_max (a mu-hat that runs away, as when a linear signal factor goes to 0 with mu -> inf: no minimum),
+        no other linear factor ends below EDGE_GUARD_TOL (an edge it left unexamined), and the first- and second-order
+        KKT conditions hold on its bounds (boundary_minimum). Otherwise r is returned unchanged and its failure is
+        recorded. off: the index of the first nuisance in r.x (0 for a conditional fit, 1 for a global fit whose x[0]
+        is mu)."""
         if not math.isfinite(r.fval):
             return r
-        x = list(r.x)
-        on = [off + i for i, e in enumerate(self.edge)
-              if e is not None and self._factor(self.nuis[i], x[off + i]) < EDGE_FACTOR_TOL]
-        if not on:
+        lin = [i for i, e in enumerate(self.edge) if e is not None]
+        if not any(self._factor(self.nuis[i], r.x[off + i]) < EDGE_FACTOR_TOL for i in lin):
             return r
+        if len(lin) == 1:
+            subsets = [lin]
+        elif len(lin) <= EDGE_MAX_LINEAR:
+            subsets = [[i for b, i in enumerate(lin) if mask >> b & 1] for mask in range(1, 2 ** len(lin))]
+        else:
+            return r
+        best = None
+        for sub_set in subsets:
+            c = self._edge_candidate(f, r, [off + i for i in sub_set], off, lin, mu_max)
+            if c is not None and (best is None or c[0].fval < best[0].fval):
+                best = c
+        if best is None:
+            return r
+        self._note_bound(best[1], best[2])
+        return best[0]
+
+    def _edge_candidate(self, f, r, on, off, lin, mu_max):
+        """One placement of _edge_fit: the coordinates `on` on their bounds; (FitResult, regime, nuisance indices) or
+        None when a condition of _edge_fit fails."""
+        x = list(r.x)
         for j in on:
             x[j] = self.edge[j - off]
+        for i in lin:   # a free linear factor that the stopped fit left near its own edge restarts at nominal
+            if off + i not in on and self._factor(self.nuis[i], x[off + i]) < EDGE_GUARD_TOL:
+                x[off + i] = 0.0
         free = [j for j in range(len(x)) if j not in on]
         sub = None
         if free:
@@ -1118,24 +1147,27 @@ class _ShapeModel:
                 return f(w)
             sub = newton_fit(g, [x[j] for j in free])
             if not sub.ok:
-                return r
+                return None
             for a, j in enumerate(free):
                 x[j] = sub.x[a]
             val = sub.fval
         else:
             val = f(x)
         if not math.isfinite(val) or val > r.fval + DNLL_TOL or (off and x[0] < 0.0):
-            return r
+            return None
+        if off and mu_max is not None and not x[0] <= mu_max:
+            return None
+        if any(off + i not in on and self._factor(self.nuis[i], x[off + i]) < EDGE_GUARD_TOL for i in lin):
+            return None
         bounds = [self.edge[j - off] for j in on]
         bm = boundary_minimum(f, x, on if len(on) > 1 else on[0], bounds if len(on) > 1 else bounds[0],
                               free_verified=True)
         if not bm.ok:
-            return r
-        self._note_bound(bm.regime, [j - off for j in on])
+            return None
         from core.stats.fit_diagnostics import FitResult
-        return FitResult(x, val, "converged", [], r.iterations + (sub.iterations if sub else 0),
-                         sub.edm if sub else 0.0, "nuisance_bound", list(sub.warnings) if sub else [],
-                         sub.hessian if sub else None)
+        return (FitResult(x, val, "converged", [], r.iterations + (sub.iterations if sub else 0),
+                          sub.edm if sub else 0.0, "nuisance_bound", list(sub.warnings) if sub else [],
+                          sub.hessian if sub else None), bm.regime, [j - off for j in on])
 
     def _note_bound(self, regime, idx):
         """Count a valid minimum on a nuisance bound in the current context (fit_diagnostics nuisance_bound_minima)."""
@@ -1175,7 +1207,8 @@ class _ShapeModel:
                 self.log.fail(bm.reasons[0])
             return 0.0, th, val
         if not r.ok:
-            r = self._edge_fit(lambda v: self.nll(v[0], v[1:], ns, aux), r, 1)
+            r = self._edge_fit(lambda v: self.nll(v[0], v[1:], ns, aux), r, 1,
+                               EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12))
         self.log.record(r)
         return r.x[0], r.x[1:], r.fval
 
