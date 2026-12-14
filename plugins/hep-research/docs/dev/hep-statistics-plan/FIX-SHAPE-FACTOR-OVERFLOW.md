@@ -208,3 +208,7 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 - Units fulls frozen: FIX-SHAPE-OVERFLOW-units-fork-21 (c0001-c0030, 36878f9cf; -20 plain request superseded) and
   units-head-23 (c0001-c0030, 802a8d251; -22 superseded), 1 CPU, 2000 MB, 1 h (pilot chunks 6.6-6.8 min; estimated
   largest chunk 1492 s), throttle 12, add_exclude_wn11.sh.
+- Static comparison (step 10): static-head-7 (802a8d251, job 8376030) against the FORK side
+  FIX-HEPDATA-EXPORT-O3O4-static-fork-4 (36878f9cf, job 8376109, `$HUB/.hepstats/jobs/FIX-HEPDATA-EXPORT-O3O4/static-fork/`):
+  32 checks each, the same status for every check (30 pass, 2 skip: claude-plugin-validate and codex-plugin-load,
+  both skipped on both sides), 0 fail.
