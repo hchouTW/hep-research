@@ -49,6 +49,20 @@ Software checks establish contract consistency only, not physical validity.
   card S cover 0.976 each. No tool code changed. New test `tests/core/test_four_part_t2f2.py`; study files under
   `docs/dev/hep-statistics-plan/studies/T2-F2/` (development records; source repository only).
 - hep-statistics T2-F5 (fit coverage of two Step 0 default tools; user decision D1 of 2026-12-10): `covariance_fit.py fit` and `tail_extrapolation.py` gained Capabilities rows graded tested-in-declared-environment and are `robust` in the capability matrix (16 of the 26 Step 0 tools on this branch). Evidence: the preregistered Slurm studies covfit_coverage2 (known covariance: line, plugin power law, slope bounded near its bound; per-parameter and joint 68.27% coverage 0.665-0.697 at 2200 toys per configuration) and tail_coverage2 (envelope interval over the runs the tool reports as ok, at cl 0.6827 and 0.95, 2400 toys per configuration), and the UNC-1 sample-covariance slow modules rerun as a `--slow` campaign. For tail_extrapolation.py the validation fails a correct nominal model in about 5% of runs at validation_alpha 0.05; counted over every run, a single-model interval covers about 0.645 at 0.6827 and 0.90 at 0.95 and the envelope 0.921 at 0.95, so the coverage claim is for ok runs only; a failed run may still print an envelope interval over the other passing models, which is not an estimate. No tool code changed. New files (development records and tests): `docs/dev/hep-statistics-plan/studies/T2-F5/` (covfit_coverage.py, tail_coverage.py, fit_coverage_common.py, power_law_plugin.py, covfit_coverage.prereg.json, tail_coverage.prereg.json and their replacements covfit_coverage2.prereg.json and tail_coverage2.prereg.json), `docs/dev/hep-statistics-plan/T2-F5.md`, `tests/core/test_four_part_t2f5.py`. VALIDATION HEPSTATS-T2-F5.
+- hep-statistics T2-F4 (look-elsewhere calibration; user decision D1 (c) of 2026-12-10): `look_elsewhere.py brute`
+  and `gross-vitells` are now robust Step 0 tools (`docs/capability-matrix.md`, two new Capabilities rows graded
+  tested-in-declared-environment, and the Robust Step 0 table). Evidence: two preregistered Slurm studies (development
+  records), on 46-point 1D scans over 50 bins with SYNTHETIC known backgrounds: the size of the brute global p at
+  2000 inner toys (6305 pseudo-experiments per scan; low count 0.5 per bin, narrow width 3 and wide width 8 at 50 per
+  bin; rejection share 0.0503-0.0533 at alpha 0.05 and 0.0095-0.0128 at 0.01, within 0.065 and 0.013), and the
+  Gross-Vitells formula against 400,000 brute toys per scan at global p 0.1, 1e-2 and 1e-3 (relative differences
+  +0.030 to +0.246, all within the R1 approximation rule's bound tau + z sigma_comb, tau 0.15 / 0.20 / 0.20; at narrow
+  p = 1e-3 the +0.246 exceeds tau 0.20 and passes only within the statistical allowance (bound 0.387), where the
+  preregistered power condition is not met, so it does not show an error <= tau; the formula overestimates, which is
+  conservative); the
+  local p without trials factor is rejected in both (VALIDATION HEPSTATS-T2-F4). No tool behaviour or output changes.
+  New test `tests/core/test_four_part_t2f4.py` (default tier, the study code at small N); `tests/core/test_step0_robust.py`
+  lists both operations as tested.
 - hep-statistics FIX-GATE3 (gate-3 fixes): the Python API gains `look_elsewhere_2d_euler`
   (`look_elsewhere_2d.py euler`), the 2D default of the Step 0 row "Scan look-elsewhere" since TST-5, so every tool in
   the Default column has an entry point again (`references/python-api.md` lists it). The T2-F1 test of the committed

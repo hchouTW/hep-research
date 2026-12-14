@@ -186,6 +186,9 @@ TESTED_ROWS = {
     # UNC-1 slow modules as a --slow campaign (T2-F5 record, Verification)
     S + "covariance_fit.py fit": "Correlated-measurement fits with a known covariance:",
     S + "tail_extrapolation.py": "Background tail extrapolation with its validation and envelope:",
+    # rows added by T2-F4 (D1 (c): preregistered studies studies/T2-F4/brute_size and gv_approx, VALIDATION HEPSTATS-T2-F4)
+    S + "look_elsewhere.py brute": "Look-elsewhere global p of a 1D scan by brute-force toys:",
+    S + "look_elsewhere.py gross-vitells": "Look-elsewhere global p of a 1D scan by the Gross-Vitells upcrossing expansion:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
 PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "
