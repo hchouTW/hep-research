@@ -11,14 +11,23 @@ Software checks establish contract consistency only, not physical validity.
   or gamma constraint) reaches 0. Such a fit used to stop against that edge with the interior verdict failed, so the
   run was `failed` (observed fit) or `incomplete` (toy fits). It now ends on the bound when the other parameters,
   refitted there, converge, its -ln L is not above the stopped fit's by more than 1e-4, and the first- and
-  second-order KKT conditions hold; every other failure stays a failure. Measured on the one-bin card of the T2-F2
+  second-order KKT conditions hold. With two to four linear factors every combination of bounds is tried and the
+  lowest accepted one kept; a refit that leaves another linear factor near 0, or whose mu-hat runs away (a linear
+  signal factor going to 0 with mu growing: no minimum), stays failed, as does every fit with more than four linear
+  factors and every other failure. Measured on the one-bin card of the T2-F2
   study (b = 3, s = 1, Gaussian background normalization 0.2, recentered on smoke draws; `--cls-toys 300`): 3 of 40
   runs were incomplete (41 failed inner toys), now 0, and each refitted minimum agrees with SciPy's bounded
   minimizers to 2.4e-8. New output, only when such a minimum occurs: `fit_diagnostics.nuisance_bound_minima` (counts
   by context and regime, the nuisances), and in `shape-limit` the `boundary-minimum` ledger item also names those
-  nuisances. Outputs of runs whose fits never failed are byte-identical (CLI and test-module comparisons, VALIDATION
-  HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT). Safe action: rerun runs that were `failed` or `incomplete` with fit reasons
-  `invalid_domain_nearby` and `line_search_stalled` on such a model. Added `tests/core/test_shape_limit_innerfit.py`,
+  nuisances. Outputs of `shape-limit`, `shape-significance` and `shape-gof` runs whose fits never failed are
+  byte-identical (CLI and test-module comparisons, VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT and -R1). Callers
+  that use such a conditional fit without checking its verdict can change where it had failed silently: the
+  conditional ensembles of a model-spec toy_ensemble run (`core/stats/model_adapters.py`) and the conditional point
+  of the shape-limit ensemble-consistency check (`_shape_conditional`) now use the bound minimum. One declared
+  outcome changes: a model with a linear signal normalization (for example width 0.3) whose fits at large mu failed
+  (exit 1 `failed`) is now refused with exit 2 `rejected`, "the expected limit lies beyond the scan range" (the
+  signal factor may reach 0, so the test statistic levels off). Safe action: rerun runs that were `failed` or
+  `incomplete` with fit reasons `invalid_domain_nearby` and `line_search_stalled` on such a model. Added `tests/core/test_shape_limit_innerfit.py`,
   `docs/evidence/advisories/SFA-2026-084.json`, `docs/dev/hep-statistics-plan/FIX-SHAPE-LIMIT-INNERFIT.md` and
   `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-LIMIT-INNERFIT/` (`shape_limit_coverage_fixed.py`, `.prereg.json`,
   and `toy_cls_coverage_common.py` copied from T2-F2) (development records; source repository only).

@@ -9,7 +9,8 @@
   all T2 follow-ups, FIX-SHAPE-FACTOR-OVERFLOW and the two FIX packages merged)
 - Batch alias: WP=FIX-SHAPE-LIMIT-FIT for every block-5/6 request (block 5 caps WP names at 24 characters); jobs
   folder `$HUB/.hepstats/jobs/FIX-SHAPE-LIMIT-FIT`, run worktrees `$HUB/run-FIX-SHAPE-LIMIT-FIT-<K>`.
-- Status: in progress (fix and evidence committed; preregistration committed, WAITING_PREREG)
+- Status: in progress (review r1 ACCEPT-CONDITIONAL handled in step 9: guard ac56a8717; prereg addendum pending
+  approval; study pilot 8378495 at 1ddca7768 used for timing only)
 
 ## Current state check
 - Search commands: `grep -n 'def _fit_summary\|def cond\|def _glob_from\|def _factor\|INVALID' core/stats/likelihood_limits.py`;
@@ -58,6 +59,14 @@ two-POI model `_TwoPoiModel` (contour).
     its -ln L is not above the stopped fit's by more than DNLL_TOL, mu >= 0, and `boundary_minimum` (first- and
     second-order KKT, one-sided from the feasible side, `free_verified`) is ok. Otherwise the failed fit is returned
     unchanged and recorded as before. No side effect unless accepted.
+  - Guard (follow-up ac56a8717, review r1 C1, orchestrator ruling 2026-12-14 "GUARD"): with two to four linear
+    factors (`EDGE_MAX_LINEAR`) every nonempty subset of their bounds is tried and the accepted candidate with the
+    lowest -ln L kept; a free linear factor the stopped fit left below EDGE_GUARD_TOL restarts at nominal; a
+    candidate is rejected when another linear factor ends below `EDGE_GUARD_TOL` = 1e-2 (an unexamined edge) or when
+    the global refit's mu sum(s) exceeds `EDGE_MU_SIZE` (100) x (sum(n) + 1) (a runaway mu-hat: a linear signal
+    factor going to 0 with mu -> inf has no minimum); with more than four linear factors such a fit stays failed.
+    With one linear factor the candidate is the FORK-fix placement and the new checks are vacuous (no other linear
+    factor; the mu bound is far above n / s), so its behaviour equals 14ac89744 (Verification).
   - `_glob_from`'s mu = 0 branch: when the conditional fit at mu = 0 ended on nuisance bounds (theta equal to the edge),
     `boundary_minimum` judges mu = 0 together with those bounds; otherwise the call is the FORK call.
   - Output (additive, only when such a minimum occurred; Q6): `fit_diagnostics.nuisance_bound_minima` =
@@ -114,6 +123,11 @@ two-POI model `_TwoPoiModel` (contour).
     run that was ok at FORK identical; the differing ones were all not ok at FORK (P2 and Pmc). shape-limit
     --cls-toys 100 (48 runs): compared with `toy_cls_runtime_estimate_s` masked (a wall-clock estimate that differs
     between two runs of the same commit): 48 runs (P 30, S 15, F 3), all ok at the parent, 48 identical with the wall-clock field `toy_cls_runtime_estimate_s` masked (it differs between two runs of the same commit; an unmasked first pass differed in exactly that field).
+- After the guard (ac56a8717): tests.core.test_shape_limit_innerfit 21 OK; at 14ac89744 (temporary-index export
+  `r1_export`) the three probe-case tests fail by assertion and the mu-bound test errors (`r1_fails.txt`). Bit
+  identity to 14ac89744: `bytecmp.py` with 14ac89744 as the reference (`bytecmp-r1.json`): 400 of 400 identical
+  (cls runtime field masked); `_edge_fit` trace at the guard (`trace_guard_units.json`): 358 tests OK, 941 calls, 17
+  acceptances in the same PriorTests case, the same counts as at 14ac89744.
 - Ledger: `tools/scifix_ledger.py report` status passed; SHAPE-NUISANCE-BOUND not below minimum. `tools/scifix_advisories.py check`: 0 problems, 0 warnings after the regression_of ruling (Open issues). test_scifix_advisories, test_scifix_ledger, test_scifix_schemas: see the rerun below. Step-7 tools (check_wiring --since FORK, reference_inventory, capability_map, skill_scripts --check, check_layering, check_instruction_text, insert_interpreter_guard --check, build_applicability_table --check): all exit 0 (`step7-pre.txt`).
 - Naming: `tools/check_naming.py --base BASE_COMMIT`: pass, no new findings, no stale gaps.
 - Disclosure (study rules l.137/139): every pre-commit run is listed in the prereg's pilot_and_disclosure; no study
@@ -121,6 +135,25 @@ two-POI model `_TwoPoiModel` (contour).
 - Full checks: step-7/10 campaigns after review (Batch runs).
 
 ## Independent review
+- Step 8 r1 (`$HUB/.hepstats/tmp/review-FIX-SHAPE-LIMIT-INNERFIT-r1/review-r1.md`, reviewed 14ac89744):
+  ACCEPT-CONDITIONAL. Diagnosis confirmed (diag rerun; 353 single-linear-factor acceptances on 400 random cards
+  within 1e-6 of SciPy). Handled in step 9 (orchestrator rulings 2026-12-14):
+  - C1 (two or more linear factors: 7 of 833 acceptances not the constrained minimum, up to 3.4e-3 in -ln L;
+    t = 336 two background norms, the wrong edge; t = 11/215/321/326/380/385 bn with a linear sn, runaway mu-hat
+    155-6875 accepted): GUARD implemented (Design), ac56a8717. Tests MultiFactorGuard (t = 336 conditional at
+    mu = 15, t = 215 and t = 11 global, the mu size bound) fail at 14ac89744 (3 by assertion, 1 error on the new
+    argument; `r1_fails.txt`) and pass after. Reviewer probe rerun at the guard (`probe_r1copy.py`, the reviewer's
+    script with the wrapper signature widened only; `probe-guard.json`): 400 cards, 883 acceptances, 29 rejections,
+    0 errors, fix minus reference -8.9e-16 to 5.3e-7, none above 1e-6. Claims scoped to what the guard covers
+    (ledger title, note and gaps; advisory remedy; CHANGELOG).
+  - C2: the mc_stat (Barlow-Beeston-lite) residual edge failures are in Open issues.
+  - C3: CHANGELOG and SFA-2026-084 bias/remedy scoped (shape-limit/significance/gof outputs; model_adapters
+    toy_ensemble conditional ensembles and `_shape_conditional` can change where a conditional fit had failed
+    silently); CHANGELOG clause for failed (exit 1) -> rejected (exit 2) as on P2.
+  - N1: ledger note now "within 2.4e-8, never higher by more than 1.8e-15". N2: JointBoundBranch test (a synthetic
+    -ln L whose mu = 0 conditional fit is accepted on the bound while -ln L falls with mu: boundary_kkt_violated
+    recorded). N3: the summed counts are by design (LedgerPropagation tests it); no change. N4: noted (temporary
+    index used throughout). N5: tests.core.test_intervals_studies is in the 21-module list at FORK, r1 and guard.
 
 ## Step 0 default tools
 
@@ -135,6 +168,10 @@ two-POI model `_TwoPoiModel` (contour).
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | FIX-SHAPE-LIMIT-FIT-shape-limit-fixed-2 (-1 plain block 5, superseded) | pilot c0000 of 192 (card F) | 1ddca7768 | shape-limit-fixed (2880 items, chunks of 15, seed 202665101; 1 CPU, 2000 MB, 1 h, edr1-al9_short_serial; throttle 10; cap 385 core-hours; 8-node exclude list wn06-09, wn23, wn24, wn10, wn11) | | | | | | frozen 2026-12-14 09:26Z |
+- Pilot c0000: job 8378495, hpa-wn17, COMPLETED exit 0, elapsed 815 s (13:35), MaxRSS 41 MB (sacct). Under the
+  orchestrator ruling of 2026-12-14 (review r1) the tool changed after the prereg commit, so this pilot is used for
+  timing only: only elapsed, exit and memory were read; no limit, coverage or count of its chunk record was read.
+  The full study runs c0000-c0191 at the guard's commit with the same seeds (prereg addendum 1).
 - Request -2: config_hash 5b0b0a0e0e5c..., bundle d63912d3e1d8... (frozen by block 5 then add_exclude_wn11.sh with
   THROTTLE=10). resume.json: `$HUB/.hepstats/jobs/FIX-SHAPE-LIMIT-FIT/resume.json`. Run worktree
   `$HUB/run-FIX-SHAPE-LIMIT-FIT-shape-limit-fixed` at 1ddca7768 (the commit that records the approval; it differs
@@ -146,6 +183,11 @@ two-POI model `_TwoPoiModel` (contour).
   (a) failure policy).
 - 2026-12-14 main: advisory id SFA-2026-084 assigned; ledger id SHAPE-NUISANCE-BOUND (S2) accepted; diagnosis and fix
   direction accepted.
+- Not fixed (review r1 C2, conservative): on the Barlow-Beeston-lite (mc_stat) card Pmc of bytecmp,
+  shape-significance stays incomplete with the same edge signature (theta about -1.6665, edge -1.6667, sigma 0.6) and
+  the bound refit rejected (`$HUB/.hepstats/tmp/review-FIX-SHAPE-LIMIT-INNERFIT-r1/pmc.txt`): the closed-form
+  MC-statistics profile changes the -ln L near the bound and the KKT or value check does not pass. Options: (a) a
+  follow-up for mc_stat models; (b) leave recorded. Recommendation: (b).
 - Not fixed (recorded): a hi/lo normalization whose factor reaches 0 (code0 with lo < 1, or code4) still fails
   such a fit; `_TwoPoiModel` (contour) has the same open edge for its sigma normalizations. Options: (a) a
   follow-up extending `_factor_edge` to code0 hi/lo and the two-POI model; (b) leave recorded. Recommendation: (b)

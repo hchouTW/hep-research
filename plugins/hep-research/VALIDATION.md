@@ -4545,3 +4545,29 @@ Passing checks show software consistency, not physical validity.
   202665101-103); its result is appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-R1 (2026-12-14, login node E6): multi-factor guard after review r1
+
+- Review r1 probe (400 random 1-3 bin cards with Gaussian or gamma background normalizations, some with a second
+  linear factor or a shape, seed 777001; every acceptance compared with SciPy L-BFGS-B over the closed domain from 31
+  starts): at 14ac89744, 833 acceptances, 7 above the reference by up to 3.4e-3 in -ln L, all with two linear factors
+  (two background norms: the stopped fit's nearest edge was not the minimum's; a background norm with a linear signal
+  norm: a runaway mu-hat of 155-6875 accepted as converged, where -ln L has no minimum).
+- Guard ac56a8717: with two to four linear factors every combination of bounds is tried and the lowest accepted one
+  kept; a candidate with another linear factor below 1e-2, or a global refit with mu sum(s) above 100 (sum(n) + 1), is
+  rejected; with more than four the fit stays failed. Same probe at the guard: 883 acceptances, 29 rejections, fix
+  minus reference -8.9e-16 to 5.3e-7 (none above 1e-6); the runaway cases stay failed.
+- Tests `tests/core/test_shape_limit_innerfit.py` (21 tests, about 21 s): the three probe-case tests (t = 336, 215,
+  11) fail by assertion at 14ac89744 and the mu-bound test errors there (argument new in the guard); all 21 pass at
+  the guard.
+- One linear factor unchanged from 14ac89744: CLI stdout sha256 of the 400 runs of the earlier comparison (cards F, S,
+  P, five variants; the --cls-toys runs with the wall-clock runtime estimate masked): 400 of 400 identical between
+  14ac89744 and the guard. The 21 targeted modules under the `_edge_fit` trace at the guard: 358 tests OK, 5 skipped,
+  941 calls, 17 acceptances, all in the same PriorTests case as at 14ac89744 (limit 4.741938550901152).
+- Scope: CHANGELOG and advisory SFA-2026-084 now say that shape-limit, shape-significance and shape-gof outputs of runs
+  whose fits never failed are unchanged, while the model-spec toy_ensemble conditional ensembles
+  (`core/stats/model_adapters.py`) and the `_shape_conditional` check point can change where their conditional fit had
+  failed silently; the failed (exit 1) -> rejected (exit 2) change on a linear signal normalization is listed.
+  Not fixed: mc_stat (Barlow-Beeston-lite) cards that keep the edge signature with the refit rejected (conservative).
+
+Passing checks show software consistency, not physical validity.
