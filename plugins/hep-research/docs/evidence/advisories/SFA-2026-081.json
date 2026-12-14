@@ -44,7 +44,7 @@
    "producer": [
     "adapters/hepdata/assets/hepdata_export.py"
    ],
-   "how_to_recognize": "a HEPData table written from an artifact with such a '(+)' or '(-)' component, where no error carries that component's label, or where two asymerror entries carry the same label"
+   "how_to_recognize": "a HEPData table written from an artifact with such a '(+)' or '(-)' component, where no error carries that component's label, or where two asymerror entries carry the same label; for a '(-)' side given twice in the artifact, the table shows one asymerror whose minus values are those of the last '(-)' copy, so compare the table with the artifact"
   }
  },
  "remedy": "export again with the fixed version: it refuses the artifact and names the components; give both sides of the asymmetric uncertainty once each, each marked gaussian false with per-bin values, and export again",

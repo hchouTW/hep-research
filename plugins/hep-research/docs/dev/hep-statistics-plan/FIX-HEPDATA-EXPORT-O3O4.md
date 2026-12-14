@@ -5,7 +5,7 @@
   A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-hepdata-export-o3o4 / 36878f9cf (36878f9cf9b45e87862fb41683f045e1a9652bcc, the
   integration head, FIX-HEPDATA-EXPORT-LONE and FIX-GEANT4-ASYM merged)
-- Status: done-ready-for-review (steps 2-6 and 9 done; step-7/10 campaigns after review, as instructed)
+- Status: review r1 ACCEPT-CONDITIONAL, conditions handled (step 9); step-7/10 campaigns frozen, waiting for approval
 
 ## Current state check
 
@@ -116,6 +116,16 @@ As instructed, the safe, simple option for both: refuse with a named `Refused` (
   (the baseline's 185 plus the 2 new tests; the same skips). `scifix_advisories.py check`: passed, 76 advisories,
   no problems or warnings. `scifix_ledger.py report`: exit 0; HEPDATA-EXPORT-LONE-SIDE-DROPPED graded C1D2 against
   the S2 minimum C2D2 (below_minimum, as before). Append-only against FORK: CHANGELOG +14/-0, VALIDATION +38/-0.
+- Review r1 round (ACCEPT-CONDITIONAL; step 9, text and tests only, `hepdata_export.py` unchanged since 707d09625):
+  - C1: SFA-2026-081 `how_to_recognize` adds the doubled "(-)" case (one `asymerror` with the minus values of the
+    last copy; compare the table with the artifact).
+  - C2: recorded under Open issues (O5).
+  - N1: the O3 test also covers an other side with neither values nor covariance (4 subTests). N2: the O4 test
+    also covers a copy without a flag, `gaussian: true` or covariance only, and checks `build_tables` (8 subTests).
+  - Parent record r1 (`$HUB/.hepstats/tmp/FIX-HEPDATA-EXPORT-O3O4/parent-record-r1.txt`; full checkout of
+    e7fcb957a in node-local TMPDIR, removed): all 12 subTests fail by assertion (10 `(0, 'written') != (1,
+    'failed')`, 2 on the reason `KeyError: '+'`). At HEAD: test_hepdata_export 10 OK, 2 skipped.
+  - Ledger note updated to the 12 subTests; VALIDATION section HEPSTATS-FIX-HEPDATA-EXPORT-O3O4-R1 appended.
 - Full checks (step 7/10 campaigns): after review, as instructed. Reader rule: the unmodified common `modlist2.py`
   (as FIX-GEANT4-ASYM did) over `git diff --name-only 36878f9cf HEAD`, plus glob and tree-walk readers, with the
   brief's timing rule; test_batch_privacy as a single-chunk campaign; exclude list from `add_exclude_wn11.sh`.
@@ -141,6 +151,15 @@ None yet (step-7/10 campaigns after review).
 
 ## Open issues
 
-- None blocking. Not covered by design: "(+)"/"(-)" sides given twice where no side of the label is
+- O5 (pre-existing, not caused by this package; review r1 C2; a follow-up candidate for the owner, hep-theory,
+  needing a user decision, A4 #8): `_errors` keeps a single `cov` and overwrites it for every component with a
+  `covariance_ref`. With two or more covariance-only components, only the last reaches `<table>-covariance.yaml`;
+  the earlier ones keep only their diagonal (as a `symerror`) and their off-diagonal correlations are dropped
+  without a message, at exit 0. Same at FORK and HEAD (reviewer's probe `ok-both-cov-gF`,
+  `dupok-gF-cov-both-twice`; `extra-checks.txt` with two plain components). Probable framing S2: the correlations
+  are understated for a reader who takes the covariance file as complete. Options: (a) refuse more than one
+  covariance-only component, (b) write one covariance table per component, (c) leave. Recommendation: (b) if
+  HEPData readers accept several covariance tables, else (a).
+- Not covered by design: "(+)"/"(-)" sides given twice where no side of the label is
   `gaussian: false` with per-bin values (written one by one, unchanged; `formats` refuses them). A candidate for a
   later decision if consistency with `formats` is wanted (A4 #8).

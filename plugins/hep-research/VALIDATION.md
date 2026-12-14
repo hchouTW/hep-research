@@ -4421,3 +4421,19 @@ Not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is b
 | `tests/adapters/test_hepdata_export.py::ExportTests::test_side_given_twice_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: (0, 'written') != (1, 'failed'), both sides) | pass at 707d09625 | no | E6 |
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-HEPDATA-EXPORT-O3O4-R1 (2026-12-14, login node E6): review r1 rework of FIX-HEPDATA-EXPORT-O3O4
+
+Test and text changes only; `hepdata_export.py` is unchanged since 707d09625.
+- `test_pair_with_covariance_only_side_is_refused` also covers an other side with neither per-bin values nor a
+  covariance, in both orders (4 subTests).
+- `test_side_given_twice_is_refused` also covers a copy without a flag, with `gaussian: true`, or given as a
+  covariance only, for a doubled "(+)" and a doubled "(-)" (8 subTests), and checks that `build_tables` raises
+  `Refused`.
+- Parent record, as in HEPSTATS-FIX-HEPDATA-EXPORT-O3O4 (full checkout of e7fcb957a plus this test file): all 12
+  subTests fail by assertion. Ten fail with `(0, 'written') != (1, 'failed')`; the two with the values on "(-)"
+  fail on the reason `KeyError: '+'`. At the branch head: 10 tests OK, 2 skipped.
+- Advisory SFA-2026-081 `how_to_recognize`: a doubled "(-)" side is recognised by comparing the table with the
+  artifact, because the single `asymerror` carries the minus values of the last copy.
+
+Passing checks show software consistency, not physical validity.
