@@ -169,15 +169,34 @@ Nothing was requested. Its plan folders, which had no submissions, are kept in
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| FIX-TAIL-ENVELOPE-FAILED-static-head-2 | full, check | 791a6b57c | `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 31c115dee062, bundle b7f1c5415c36) | | | | | n/a | |
-| FIX-TAIL-ENVELOPE-FAILED-privacy-fork-4 | pilot (single chunk, own pilot) | 36878f9cf | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (14d91bf246d9, b783ab8e7dba) | | | | | n/a | |
-| FIX-TAIL-ENVELOPE-FAILED-privacy-head-6 | pilot (single chunk, own pilot) | 791a6b57c | the same (0310757baae6, 2ce6ac8dd6c3) | | | | | n/a | |
-| FIX-TAIL-ENVELOPE-FAILED-units-fork-8 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 3732805ab484) | | | | | n/a | |
-| FIX-TAIL-ENVELOPE-FAILED-units-head-10 | pilot (c0000 of 33) | 791a6b57c | the same list and order (aa5af8c4579c, 80fca04d11b7) | | | | | n/a | |
+| FIX-TAIL-ENVELOPE-FAILED-static-head-2 | full, check | 791a6b57c | `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 31c115dee062, bundle b7f1c5415c36) | s001 | 8377667 | COMPLETED (hpa-wn19, 07:00:11-07:07:59Z) | 1.04 | n/a | 30 pass, 2 skip, 0 fail; all 32 statuses equal to FIX-HEPDATA-EXPORT-O3O4-static-fork-4 |
+| FIX-TAIL-ENVELOPE-FAILED-privacy-fork-4 | pilot (single chunk, own pilot) | 36878f9cf | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (14d91bf246d9, b783ab8e7dba) | s001 | 8377748 | COMPLETED (hpa-wn19, 07:12:22-07:16:06Z) | 0.06 | n/a | OK |
+| FIX-TAIL-ENVELOPE-FAILED-privacy-head-6 | pilot (single chunk, own pilot) | 791a6b57c | the same (0310757baae6, 2ce6ac8dd6c3) | s001 | 8377763 | COMPLETED (hpa-wn19, 07:20:09-07:24:01Z) | 0.06 | n/a | OK, same as FORK |
+| FIX-TAIL-ENVELOPE-FAILED-units-fork-8 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 3732805ab484) | s001 | 8377770 | COMPLETED (hpa-wn19, 07:28:02-07:33:51Z) | 0.10 | n/a | 23/23 OK |
+| FIX-TAIL-ENVELOPE-FAILED-units-head-10 | pilot (c0000 of 33) | 791a6b57c | the same list and order (aa5af8c4579c, 80fca04d11b7) | s001 | 8377810 | COMPLETED (hpa-wn19, 07:38:08-07:43:47Z) | 0.09 | n/a | 23/23 OK; per-module status and test count equal to FORK |
+| FIX-TAIL-ENVELOPE-FAILED-units-fork-12 (-11 superseded) | full (c0001-c0032) | 36878f9cf | as the pilot (config 84a9e502e8fe, bundle 3732805ab484) | | | | | | |
+| FIX-TAIL-ENVELOPE-FAILED-units-head-14 (-13 superseded) | full (c0001-c0032) | 791a6b57c | as the pilot (config aa5af8c4579c, bundle 80fca04d11b7) | | | | | | |
 
 Upper bounds (max_core_hours): 48 for static, 3 per privacy, 67 per units campaign. Expected: about 1 core-hour for
 static, 0.06 per privacy run, about 12.7 per units side. After the pilots: full requests for units c0001-c0032 with
 the same resources. Resume file: `$HUB/.hepstats/jobs/FIX-TAIL-ENVELOPE-FAILED/resume.json`.
+
+Pilots and checks were collected by the orchestrator (block 7) on 2026-12-14.
+- Content scan (`step10/scan-pilots.txt`, `scan-pilots.json`): no NUL bytes, no bad or empty JSON, no font errors,
+  no timeouts. Every module log has a unittest status line, and every attempt exited 0 with no runner error or
+  signal. The only empty files are the Slurm stdout logs.
+- Comparison (`step10/compare-pilots.txt`):
+  - static-head against FIX-HEPDATA-EXPORT-O3O4-static-fork-4: 32 per-check statuses identical (30 pass, 2 skip:
+    claude-plugin-validate and codex-plugin-load), the same as the login-node baseline;
+  - batch privacy: OK at both FORK and HEAD;
+  - units c0000: 23/23 OK on both sides, with equal status lines and test counts.
+  The known non-package failures (the test_t04 flake, test_check_layering beside test_g4sim_digi_packaging_scan)
+  did not appear.
+- Sizing: the pilot c0000 is the largest chunk (1,424 s predicted). It took 5.8 min at FORK and 5.7 min at HEAD, so
+  the fulls keep 1 CPU, 2 GB, 1 h and throttle 12. Full requests units-fork-12 and units-head-14 cover c0001-c0032.
+- Drains: all five campaigns ran on hpa-wn19. At 08:39:46Z `sinfo -R` lists no drained node, and `sacctmgr show
+  event` lists no hpa-wn19 event since 06:00Z. The 2-h windows end at 09:07:59Z (static-head), 09:16:06Z and
+  09:24:01Z (privacy), and 09:33:51Z and 09:43:47Z (units pilots); recheck them at collection.
 
 ## Open issues
 
