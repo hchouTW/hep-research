@@ -250,3 +250,30 @@ two-POI model `_TwoPoiModel` (contour).
   superseded (reason: tool changed after the prereg commit; pilot 8378495 timing only). Next: pilot c0000 (card F) of
   shape-limit-fixed2, frozen at the commit that records this approval. Review r2 on the guard runs; code unchanged
   until its verdict.
+
+### Step-7/10 campaigns (frozen 2026-12-14 at FORK d747843ae and HEAD 0f04cfffb; block 5, then add_exclude_wn11.sh; each plain block-5 request superseded by the next id)
+
+| request | kind | commit | campaign | items / chunk | throttle | resources | cap (core-hours) |
+|---|---|---|---|---|---|---|---|
+| FIX-SHAPE-LIMIT-FIT-static-fork-6 (-5) | full (check) | d747843ae | static-fork | 1 / 1 | 1 | check job (8 CPU, 16000 MB, 2 h) | 48 |
+| FIX-SHAPE-LIMIT-FIT-privacy-fork-8 (-7) | pilot (single chunk, own pilot) | d747843ae | privacy-fork | 1 / 1 | 1 | 1 CPU, 2000 MB, 1 h | 3 |
+| FIX-SHAPE-LIMIT-FIT-units-fork-10 (-9) | pilot (c0000) | d747843ae | units-fork | 747 / 24 (32 chunks) | 12 | 1 CPU, 2000 MB, 1 h | 65 |
+| FIX-SHAPE-LIMIT-FIT-static-head-12 (-11) | full (check) | 0f04cfffb | static-head | 1 / 1 | 1 | check job | 48 |
+| FIX-SHAPE-LIMIT-FIT-privacy-head-14 (-13) | pilot (single chunk, own pilot) | 0f04cfffb | privacy-head | 1 / 1 | 1 | 1 CPU, 2000 MB, 1 h | 3 |
+| FIX-SHAPE-LIMIT-FIT-units-head-16 (-15) | pilot (c0000) | 0f04cfffb | units-head | 748 / 24 (32 chunks) | 12 | 1 CPU, 2000 MB, 1 h | 65 |
+
+- FORK static: no check run at d747843ae exists in any requests.jsonl or the ledger, so static-fork is requested.
+- Module list (`$HUB/.hepstats/FIX-SHAPE-LIMIT-INNERFIT/step10/`): the unmodified common `modlist2.py` (sha256
+  b91a9f1f681ff8d6..., byte copy of FIX-SHAPE-FACTOR-OVERFLOW's and T2-F3's) over `git diff --name-only d747843ae
+  0f04cfffb` (13 files), with FIX-SHAPE-FACTOR-OVERFLOW's `fixed.list`, an empty extra file and `old.list` (63: that
+  package's old.list (the 17 baseline modules, the 45 likelihood_limits readers, test_intervals_studies,
+  test_syst_templates, the glob and tree-walk readers), this package's 21 baseline modules, the new test module,
+  test_scifix_advisories, test_scifix_ledger, test_scifix_schemas and the 12 modules of `treewalk.list`
+  (test_theory_routing, test_skill_scripts, test_cosmic_ray_flux, test_coupled_backgrounds_m4, the eight
+  test_extract_names)). Output 751 rows (`modlist2.tsv`; 184 excluded, `modlist2.excluded.tsv`); 3 dropped because
+  they are helpers, not test modules (tests.contracts.make_fixtures, tests.core.metamorphic_cases_t1, _t2; their
+  importers are listed) -> units-head 748, units-fork 747 (without tests.core.test_shape_limit_innerfit). Against
+  FIX-SHAPE-FACTOR-OVERFLOW's 745: plus test_four_part_t2f3, test_four_part_t2f3_toys (T2-F3, now in FORK) and the new
+  module; tests.adapters.test_batch_privacy runs alone (privacy-*). Every listed module file exists at its commit.
+  Chunks of 24 by `order_max.py` with `tmax_flat.json` (new module 25 s): estimated largest chunk 1485 s (HEAD), 1487 s
+  (FORK), at most one module over 300 s per chunk; about 13 core-hours per side.
