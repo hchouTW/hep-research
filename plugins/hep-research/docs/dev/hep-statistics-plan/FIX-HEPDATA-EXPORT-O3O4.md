@@ -5,7 +5,7 @@
   A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-hepdata-export-o3o4 / 36878f9cf (36878f9cf9b45e87862fb41683f045e1a9652bcc, the
   integration head, FIX-HEPDATA-EXPORT-LONE and FIX-GEANT4-ASYM merged)
-- Status: review r1 ACCEPT-CONDITIONAL, conditions handled (step 9); step-7/10 campaigns frozen, waiting for approval
+- Status: done-ready (review r1 ACCEPT-CONDITIONAL, conditions handled; step 10 campaigns collected and compared 2026-12-14; last drain window ends 08:48:48Z)
 
 ## Current state check
 
@@ -164,7 +164,7 @@ None.
 
 ## Batch runs
 
-Frozen 2026-12-14 after review r1; waiting for approval. Each plain block-5 request (-1, -3, -5, -7, -9, -11) is
+Frozen 2026-12-14 after review r1; all collected and compared (step 10). Each plain block-5 request (-1, -3, -5, -7, -9, -11) is
 superseded by the `add_exclude_wn11.sh` re-freeze (exclude wn06-09, wn23, wn24, wn10, wn11). static-fork is run
 because the earlier FORK static (gate-3 g2 c0004) ran at e7fcb957a, not at this FORK.
 
@@ -176,8 +176,8 @@ because the earlier FORK static (gate-3 g2 c0004) ran at e7fcb957a, not at this 
 | FIX-HEPDATA-EXPORT-O3O4-privacy-head-8 | pilot (single chunk, own pilot) | 0c8b4f3a4 | the same (0310757baae6, e5ca5e1036d3) | s001 | 8376162 | COMPLETED (hpa-wn19, 04:40:57-04:44:35Z) | 0.06 | n/a | OK, same as FORK |
 | FIX-HEPDATA-EXPORT-O3O4-units-fork-10 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 60ada8d32f24) | s001 | 8376172 | COMPLETED (hpa-wn19, 04:49:58-04:55:33Z) | 0.09 | n/a | 23/23 OK |
 | FIX-HEPDATA-EXPORT-O3O4-units-head-12 | pilot (c0000 of 33) | 0c8b4f3a4 | the same list and order (aa5af8c4579c, a5340aa98c27) | s001 | 8376798 | COMPLETED (hpa-wn19, 05:03:33-05:09:24Z) | 0.10 | n/a | 23/23 OK; per-module status and test count equal to FORK |
-| FIX-HEPDATA-EXPORT-O3O4-units-fork-14 (-13 superseded) | full (c0001-c0032) | 36878f9cf | as the pilot (config 84a9e502e8fe, bundle 60ada8d32f24) | | | | | | |
-| FIX-HEPDATA-EXPORT-O3O4-units-head-16 (-15 superseded) | full (c0001-c0032) | 0c8b4f3a4 | as the pilot (config aa5af8c4579c, bundle a5340aa98c27) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-units-fork-14 (-13 superseded) | full (c0001-c0032) | 36878f9cf | as the pilot (config 84a9e502e8fe, bundle 60ada8d32f24) | s002 | 8377510 | 32 COMPLETED (hpa-wn19 19, hpa-wn18 13; 06:13:14-06:28:13Z) | 2.48 | n/a | with the pilot: 737 modules OK, 1 NO TESTS RAN (event-display test_page, see Verification) |
+| FIX-HEPDATA-EXPORT-O3O4-units-head-16 (-15 superseded) | full (c0001-c0032) | 0c8b4f3a4 | as the pilot (config aa5af8c4579c, bundle a5340aa98c27) | s002 | 8377568 | 32 COMPLETED (hpa-wn19 19, hpa-wn18 13; 06:34:00-06:48:48Z) | 2.42 | n/a | the same as FORK; only test_hepdata_export differs (8 -> 10 tests, both OK) |
 
 Upper bounds (max_core_hours): 48 per static, 3 per privacy, 67 per units campaign. Expected: about 1 core-hour per
 static run, 0.06 per privacy run, about 12.7 per units side (45,870 s estimated). After the pilots: full requests for
@@ -193,6 +193,28 @@ status lines and test counts. Pilot sizing: c0000 (the largest chunk, 1,424 s pr
 hpa-wn19; at 05:54Z `sinfo -R` lists no drained node and `sacctmgr show event` lists no hpa-wn19 event since 03:00Z.
 The 2-h window of the last chunk ends at 07:09:24Z. static-fork-4 is also the FORK static side of
 FIX-SHAPE-FACTOR-OVERFLOW and FIX-TAIL-ENVELOPE-FAILED (orchestrator).
+
+Step 10 (fulls collected by the orchestrator, block 7; `step10/scan-full.txt`, `scan-ALL.json`,
+`compare-full.txt`). Total 7.4 core-hours (static 2.16, privacy 0.12, units pilots 0.19, units fulls 4.90).
+- Content scan of all 33 chunks per side (pilot plus full): no NUL bytes, no bad or empty JSON, no font errors, no
+  timeouts; every attempt exited 0 with no runner error or signal; every unittest module log has a status line.
+  The only empty files are the Slurm stdout logs. No chunk ran on hpa-wn21 or hpa-wn22.
+- Units, FORK against HEAD over all 738 modules: status lines and test counts identical except
+  `tests.adapters.test_hepdata_export` (8 tests at FORK, 10 at HEAD, the two new ones; OK, 2 skipped, on both). No
+  module fails or times out on either side; no HEAD-only failure. The known test_t04 and test_check_layering
+  failures did not appear.
+- One module per side counts as failed in the chunk result: `skills.hep-computing.assets.event-display.test_page`
+  prints "NO TESTS RAN" (byte-identical log at FORK and HEAD, chunk c0003). It is a Playwright browser script
+  (`test_page.py BUNDLE_DIR`), not a unittest module; modlist2 lists it by name. A login-node run at HEAD gives the
+  same "NO TESTS RAN" (`step10/test_page-login-head.txt`). This package does not touch it.
+- Static and batch privacy: see the pilot paragraph above (identical at FORK and HEAD).
+- Drains (rule (a), 2 h after each chunk end). Nodes used: hpa-wn19 (all checks, pilots and 19+19 full chunks) and
+  hpa-wn18 (13+13 full chunks). At 07:14:12Z `sinfo -R` lists no drained node and `sacctmgr show event` lists no
+  hpa-wn18 or hpa-wn19 event since 04:00Z. Window ends:
+  - the six check and pilot jobs (hpa-wn19): 06:10:15Z to 07:09:24Z, closed clean at 07:14:12Z;
+  - units-fork-14: hpa-wn19 08:27:23Z, hpa-wn18 08:28:13Z;
+  - units-head-16: hpa-wn19 08:48:17Z, hpa-wn18 08:48:48Z (the last).
+  The evidence holds once these windows close without a drain on hpa-wn18 or hpa-wn19.
 
 ## Open issues
 
