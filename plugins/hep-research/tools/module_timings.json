@@ -755,6 +755,7 @@
   "tests.core.test_four_part_t2f3": 35.0,
   "tests.core.test_four_part_t2f3_toys": 30.0,
   "tests.core.test_shape_factor_overflow": 15.0,
+  "tests.core.test_shape_limit_innerfit": 25.0,
   "tests.core.test_mc_statistics_study": 30.0,
   "tests.core.test_nonparametric": 9.0,
   "tests.core.test_poisson_bootstrap": 30.0,

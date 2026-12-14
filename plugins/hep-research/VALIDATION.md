@@ -4631,3 +4631,97 @@ Not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is b
 | `tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models` (TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE) | behavioral | fail (assertion: envelope low, high, interval, gaussian_sigma numbers, not null; both subTests) | pass at 2eee0a483 | no | E6 |
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT (2026-12-14, login node E6): sci-fix entry of shape-model fits on a nuisance bound
+
+- Defect (T2-F2 study shape_limit_coverage, card P: one bin, b = 3, s = 1, Gaussian background normalization 0.2;
+  61 of 960 runs incomplete through 2167 failed inner toy fits, coverage 0.9187 < 0.935): `likelihood_limits.py`
+  `_ShapeModel` fits whose minimum lies where a linear normalization factor 1 + sigma theta reaches 0 stopped against
+  that edge; `newton_fit`'s interior verdict failed them (`invalid_domain_nearby`, `line_search_stalled`: its central
+  differences leave the domain), so the toy was failed and the run incomplete.
+- Diagnosis at the parent d747843ae (card P recentered on smoke draws toy_seed(202665901, j), j < 40, `--cls-toys
+  300`): 3 runs incomplete (41 failed toys), 53 failed fits (42 conditional, 11 global), all within 1e-4 in factor of
+  the edge. SciPy bounded minimizers over the closed domain (theta >= edge, mu >= 0) put the minimum on the edge in
+  53 of 53; the stopped fits were above that minimum by 3e-7 to 0.045 in -ln L. FIX-SHAPE-FACTOR-OVERFLOW (in the
+  parent) does not touch linear factors.
+- Fix b6edb739b: after a failed fit, the nuisances whose factor ended below 1e-3 are set on the edge (the smallest
+  float with a positive factor), the other parameters are refitted there, and the point is accepted only if that
+  refit converged, -ln L is not above the stopped fit's by more than 1e-4, mu >= 0, and `boundary_minimum`'s first-
+  and second-order KKT conditions hold. Ledger entry SHAPE-NUISANCE-BOUND (S2, C2, D2), advisory SFA-2026-084.
+- Regression and parent records: `tests/core/test_shape_limit_innerfit.py` (16 tests, about 21 s): 16 OK at the
+  fix; at the parent (full checkout by temporary index) the 8 evidence tests fail by assertion, 7 error on API new
+  in the fix, 1 skips. The 53 refitted minima of the diagnosis agree with the SciPy references within -2.4e-8 to
+  +1.8e-15 (the fix never higher by more than 1.8e-15).
+- Bit identity of inputs whose fits never failed: (1) 21 targeted test modules, 358 tests OK, 5 skipped at the parent
+  and at the fix; at the fix under a trace of `_edge_fit`: 941 calls, 17 acceptances, all in one test
+  (test_stats_likelihood_limits PriorTests, the wide Gaussian card of width 0.7: parent status failed with 17 failed
+  observed fits, fix ok, limit 4.741938550901152 on both), 0 mu = 0 branches with a nuisance bound. (2) CLI stdout
+  sha256 parent vs fix on cards F, S, P (recentered smoke draws) and five variants (log-normal, gamma, hi/lo,
+  two-normalization, mc_stat): 352 runs of shape-limit (no toys and --toys 200), shape-significance and shape-gof
+  (--toys 100): every run ok at the parent identical; all differences on runs not ok at the parent (card P2 with a
+  linear signal normalization 0.3: failed becomes rejected "the expected limit lies beyond the scan range", and
+  incomplete becomes ok; mc_stat card: failed toys counted differently). shape-limit --cls-toys 100: 48 runs (P 30, S 15, F 3), all ok at the parent, 48 identical with the wall-clock field `toy_cls_runtime_estimate_s` masked (it differs between two runs of the same commit; an unmasked first pass differed in exactly that field).
+- Study evidence for the shape-limit row: preregistered rerun `shape_limit_coverage_fixed` (the T2-F2 design, new seeds
+  202665101-103); its result is appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-R1 (2026-12-14, login node E6): multi-factor guard after review r1
+
+- Review r1 probe (400 random 1-3 bin cards with Gaussian or gamma background normalizations, some with a second
+  linear factor or a shape, seed 777001; every acceptance compared with SciPy L-BFGS-B over the closed domain from 31
+  starts): at 14ac89744, 833 acceptances, 7 above the reference by up to 3.4e-3 in -ln L, all with two linear factors
+  (two background norms: the stopped fit's nearest edge was not the minimum's; a background norm with a linear signal
+  norm: a runaway mu-hat of 155-6875 accepted as converged, where -ln L has no minimum).
+- Guard ac56a8717: with two to four linear factors every combination of bounds is tried and the lowest accepted one
+  kept; a candidate with another linear factor below 1e-2, or a global refit with mu sum(s) above 100 (sum(n) + 1), is
+  rejected; with more than four the fit stays failed. Same probe at the guard: 883 acceptances, 29 rejections, fix
+  minus reference -8.9e-16 to 5.3e-7 (none above 1e-6); the runaway cases stay failed.
+- Tests `tests/core/test_shape_limit_innerfit.py` (21 tests, about 21 s): the three probe-case tests (t = 336, 215,
+  11) fail by assertion at 14ac89744 and the mu-bound test errors there (argument new in the guard); all 21 pass at
+  the guard.
+- One linear factor unchanged from 14ac89744: CLI stdout sha256 of the 400 runs of the earlier comparison (cards F, S,
+  P, five variants; the --cls-toys runs with the wall-clock runtime estimate masked): 400 of 400 identical between
+  14ac89744 and the guard. The 21 targeted modules under the `_edge_fit` trace at the guard: 358 tests OK, 5 skipped,
+  941 calls, 17 acceptances, all in the same PriorTests case as at 14ac89744 (limit 4.741938550901152).
+- Scope: CHANGELOG and advisory SFA-2026-084 now say that shape-limit, shape-significance and shape-gof outputs of runs
+  whose fits never failed are unchanged, while the model-spec toy_ensemble conditional ensembles
+  (`core/stats/model_adapters.py`) and the `_shape_conditional` check point can change where their conditional fit had
+  failed silently; the failed (exit 1) -> rejected (exit 2) change on a linear signal normalization is listed.
+  Not fixed: mc_stat (Barlow-Beeston-lite) cards that keep the edge signature with the refit rejected (conservative).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-STUDY (2026-12-14, Slurm E6): shape-limit toy-CLs coverage on the fixed tool
+
+- Study `shape_limit_coverage_fixed` (development record `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-LIMIT-INNERFIT/`;
+  source repository only): the T2-F2 shape_limit_coverage design unchanged (95% CL upper limits of
+  `likelihood_limits.py shape-limit --cls-toys 300` end to end through the command line; cards F (5 bins, 4
+  nuisances), S (3 bins, Gaussian background normalization 0.15) and P (1 bin, b = 3, s = 1, Gaussian background
+  normalization 0.2), recentered on drawn auxiliary measurements; mu_true 1.56, 1.49, 4.89; N = 960 per card, m = 3;
+  pass if covered / 960 >= 0.935 in every card, every non-ok run counted as not covering). Preregistration 0377fda1b
+  (sha256 86de724d8b33...), addendum 1 da1dfa0bf (the tool changed to the guard ac56a8717 after the prereg commit; design
+  unchanged), new seeds 202665101-202665103. Run commit 7da6980e3; config hash ccceb1344348..., bundle
+  0b2dda3d8b8b...; Slurm jobs 8378745 (pilot c0000) and 8379035 (c0001-c0191), partition edr1-al9_short_serial, 1 CPU,
+  8-node exclude list; nodes hpa-wn12, wn15, wn17, wn18, wn19, wn20, wn21, wn22; Python 3.13.18, NumPy 2.4.6, SciPy
+  1.17.1; 18.82 core-hours. Content scan: 192 chunks, contiguous items 0-2880, all attempt a01 with exit 0, no runner
+  error, no NUL byte, all 384 logs empty, no Traceback, font or space error.
+- Verdict: PASS.
+
+| card | covered / toys | coverage | binomial error | ok / incomplete | unresolved | inner failed-fit toys | inner bound minima | coverage any status | MC-range upper end |
+|---|---|---|---|---|---|---|---|---|---|
+| F | 923 / 960 | 0.9615 | 0.0062 | 960 / 0 | 6 | 0 | 0 | 0.9615 | 0.9938 |
+| S | 934 / 960 | 0.9729 | 0.0052 | 960 / 0 | 11 | 0 | 34 | 0.9729 | 0.9875 |
+| P | 927 / 960 | 0.9656 | 0.0059 | 958 / 2 | 10 | 2 | 1959 | 0.9677 | 0.9896 |
+
+- Failure kinds: 0 failed, 0 rejected, 0 limit missing, 0 not method-switched and 0 not reached on every card; P has
+  2 incomplete runs (2 inner toys with a failed fit), counted as not covering. observed_bound_runs 0 on every card.
+  Unresolved, not reached, the coverage regardless of status and the MC-range upper end are secondary counts with no
+  verdict.
+- Against T2-F2 on the parent tool (same design, other seeds): card P went from 0.9187 (61 incomplete runs, 2167
+  failed inner toys) to 0.9656 (2 incomplete runs, 2 failed inner toys, 1959 inner fits accepted on the bound).
+- Disclosure: the study-full submission approver printed chunk record c0000 (card F, items 0-14) including its
+  covered fields; no value reached the package or the orchestrator. Pilot 8378745 was read for timing and outcome
+  kinds only before the merge.
+
+Passing checks show software consistency, not physical validity.

@@ -13862,6 +13862,195 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "SHAPE-NUISANCE-BOUND",
+   "title": "likelihood_limits.py shape-limit, shape-significance and shape-gof: a _ShapeModel fit whose minimum lies where a Gaussian- or gamma-constrained linear normalization factor 1 + sigma theta reaches 0 stopped against that edge and was judged failed by the interior verdict (invalid_domain_nearby, line_search_stalled), so the run was reported failed or incomplete; such a fit now ends on the bound when the other parameters refitted there converge, its -ln L is not above the stopped fit's by more than DNLL_TOL, mu >= 0, and the first- and second-order KKT conditions hold; with two to four linear factors every combination of bounds is tried and the lowest kept, and a refit with another linear factor near 0 or a runaway mu-hat stays failed (FIX-SHAPE-LIMIT-INNERFIT, hep-statistics T2-F2 option (b))",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FIX-SHAPE-LIMIT-INNERFIT"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_shape_limit_innerfit.py::Oracle::test_conditional_fit_on_the_background_bound",
+    "tests/core/test_shape_limit_innerfit.py::Oracle::test_global_fit_on_the_background_bound",
+    "tests/core/test_shape_limit_innerfit.py::Oracle::test_mu_zero_branch_with_the_nuisance_on_its_bound",
+    "tests/core/test_shape_limit_innerfit.py::Oracle::test_wide_gaussian_limit_is_ok_and_unchanged",
+    "tests/core/test_shape_limit_innerfit.py::IndependentMinimizer::test_conditional_fit_matches_bounded_scalar_search",
+    "tests/core/test_shape_limit_innerfit.py::IndependentMinimizer::test_global_fit_matches_a_bounded_quasi_newton_search",
+    "tests/core/test_shape_limit_innerfit.py::ToyClsRun::test_card_p_run_is_ok_with_its_bound_minima_counted",
+    "tests/core/test_shape_limit_innerfit.py::LedgerPropagation::test_cli_names_mu_and_the_nuisance_in_one_boundary_item"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "the closed-form oracles (Oracle) are derived for the one-bin card in the test and not registered as a sourced analytic kind; the independent kind is SciPy's bounded minimizers (IndependentMinimizer)",
+    "bit identity of inputs whose fits never failed is shown by a trace of _edge_fit over 21 targeted test modules and by byte comparisons of CLI runs (VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT), not by an exhaustive argument over every caller (model_adapters.py and syst_templates.py also call _ShapeModel.cond)",
+    "the guard's evidence (MultiFactorGuard) has parent records against the first fix 14ac89744, described in the note, not against the ledger parent d747843ae, where those fits failed and the tests pass or fail for other reasons; the multi-factor guard is checked by the review's random probe, not by an exhaustive argument; more than four linear factors stay failed",
+    "with two linear factors, a valid minimum that has one linear factor in (0, 1e-2) next to the other factor's edge is rejected by EDGE_GUARD_TOL and stays failed (review r2: about 4 of the probe's 29 rejections, t = 29, 117, 361, 386; conservative, rare)",
+    "Barlow-Beeston-lite (mc_stat) cards can keep the same edge signature with the refit rejected (review r1 C2): conservative, not fixed",
+    "hi/lo normalizations (code0 with lo < 1, code4) and log-normal ones are not treated: a hi/lo factor can still reach 0 and such a fit stays failed",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fix-shape-limit-innerfit branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "FIX-SHAPE-LIMIT-INNERFIT (hep-statistics T2-F2 Open issues option (b); user 2026-12-14 'do Follow-ups'). Found by the T2-F2 study shape_limit_coverage: card P (one bin, b = 3, s = 1, Gaussian background normalization 0.2) had 61 of 960 runs incomplete through 2167 failed inner toy fits (coverage 0.9187 < 0.935). Diagnosis on smoke seeds toy_seed(202665901, j), j < 40, at the parent: 3 runs incomplete, all 53 failed fits (42 conditional, 11 global) stopped within 1e-4 of the factor edge; SciPy bounded minimizers put the minimum on the edge in 53 of 53; the fixed tool's values agree with them within 2.4e-8 and are never higher by more than 1.8e-15. Fix b6edb739b; the evidence tests were completed in the next commit (IndependentMinimizer, study-script test). Parent records: the evidence test file copied into a full checkout (temporary index) of the parent d747843ae: the 8 evidence tests fail there by assertion (failed fits counted, status incomplete or failed, 17 failed observed fits of the wide-Gaussian PriorTests card); the other tests of the file error there on API new in the fix (_factor_edge, _ShapeModel.edge, _edge_fit, bound_minima). FIX-SHAPE-FACTOR-OVERFLOW (in the parent) does not affect it: linear factors cannot overflow. Advisory SFA-2026-084. VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT. Regression of F01 and F03 (SFA-2026-004 and -006, both fixed by 9f1ee4a9f): F01's domain rule made a factor <= 0 INVALID, which opened the lower end the fits stop at, and F03's fit verdicts judge a minimum there by the interior criterion and so fail it; recorded in regression_of (a person confirms the link at merge). F02 is listed only because the introducing commit 9f1ee4a9f also fixed it; the cause is F01's domain rule plus F03's verdicts, not F02's toy-tail bounds (orchestrator ruling 2026-12-14, option (a)). Follow-up ac56a8717 (step-8 review r1 C1): the review's probe (400 random 1-3 bin cards, seed 777001, every acceptance against SciPy L-BFGS-B over the closed domain from 31 starts) found 7 of 833 acceptances above the reference by up to 3.4e-3, all with two linear factors (two background norms: the stopped fit's nearest edge was not the minimum's; bn with a linear sn: a runaway mu-hat of 155-6875 accepted as converged). The guard tries every bound subset for two to four linear factors, keeps the lowest, restarts a free linear factor left near its edge at nominal, and rejects a candidate with another linear factor below 1e-2 or mu sum(s) above 100 (sum(n) + 1). Same probe at the guard: 883 acceptances, 29 rejections, fix minus reference at most 5.3e-7. One linear factor: unchanged from 14ac89744 (byte comparison and trace, VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-R1). Parent records of the guard's tests against 14ac89744 (not the ledger parent): 3 fail by assertion, the mu-bound test errors (argument new in the guard).",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_shape_limit_innerfit.py::IndependentMinimizer::test_conditional_fit_matches_bounded_scalar_search",
+     "basis": "third-party",
+     "detail": "scipy.optimize.minimize_scalar (bounded, xatol 1e-12, three bracket widths) over theta >= the edge for the conditional fit of a failed inner toy of card P j = 8: its minimizer lies within 1e-6 of the edge and the tool's -ln L is not above it and within 1e-7",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_shape_limit_innerfit.py::IndependentMinimizer::test_global_fit_matches_a_bounded_quasi_newton_search",
+     "basis": "third-party",
+     "detail": "scipy.optimize.minimize L-BFGS-B with bounds mu >= 0, theta >= the edge, 12 starts, for the global fit of a failed inner toy of card P j = 13: minimizer on the edge within 1e-6, -ln L within 1e-7, mu-hat within 1e-3",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "d747843ae07e5cb21787320f1d8bc41ecae6e9e0",
+    "fix": "b6edb739ba28577e491133c699545a2b63b90d78",
+    "follow_up": [
+     "ac56a8717f14c91e28a9697e53bc24268e1fa752"
+    ]
+   },
+   "regression_of": [
+    "F01",
+    "F02",
+    "F03"
+   ],
+   "parent_records": [
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::Oracle::test_conditional_fit_on_the_background_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::Oracle::test_global_fit_on_the_background_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::Oracle::test_mu_zero_branch_with_the_nuisance_on_its_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::Oracle::test_wide_gaussian_limit_is_ok_and_unchanged",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::IndependentMinimizer::test_conditional_fit_matches_bounded_scalar_search",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::IndependentMinimizer::test_global_fit_matches_a_bounded_quasi_newton_search",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::ToyClsRun::test_card_p_run_is_ok_with_its_bound_minima_counted",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_innerfit.py::LedgerPropagation::test_cli_names_mu_and_the_nuisance_in_one_boundary_item",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

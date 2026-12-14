@@ -938,6 +938,24 @@ def _chol_pd(c):
     return cholesky(c, "correlation matrix of the nuisances", error=LikelihoodError)[0]
 
 
+EDGE_FACTOR_TOL = 1e-3  # a failed fit whose linear normalization factor ends below this is retried on the factor's bound
+EDGE_GUARD_TOL = 1e-2   # an accepted bound refit may leave no other linear factor below this (an unexamined edge)
+EDGE_MAX_LINEAR = 4     # linear factors up to which every subset of bounds is tried; above, such a fit stays failed
+EDGE_MU_SIZE = 100.0    # a global bound refit with mu sum(s) above this times (sum(n) + 1) has a runaway mu-hat
+
+
+def _factor_edge(d: dict):
+    """Lower end of the domain of a linear normalization factor 1 + sigma theta (a sigma normalization with a Gaussian
+    or gamma constraint): the smallest float theta whose factor _ShapeModel._factor still computes as positive, so
+    the likelihood is defined there. None for every other nuisance (shapes, log-normal and hi/lo factors)."""
+    if not d["kind"].endswith("_norm") or "hi" in d or d.get("prior") == "lognormal":
+        return None
+    t = -1.0 / d["sigma"]
+    while not 1.0 + d["sigma"] * t > 0.0:
+        t = math.nextafter(t, math.inf)
+    return t
+
+
 class _ShapeModel:
     def __init__(self, bins, nuis, corr_chol=None):
         self.n = [x["n"] for x in bins]
@@ -954,6 +972,10 @@ class _ShapeModel:
             if any(x.get("mc_stat", 0.0) > 0 for x in bins) else None
         self.log = FitLog()  # every fit and its verdict, by context (observed data or toys)
         self.better_global: dict = {}  # counts -> a global fit better than the one a caller passed to q
+        # nuisance bounds (FIX-SHAPE-LIMIT-INNERFIT): the lower end of each linear normalization factor's domain, and
+        # the valid minima found there, by context: counts by regime and the nuisances that were on the bound
+        self.edge = [_factor_edge(d) for d in nuis]
+        self.bound_minima: dict = {}
 
     def aux_obs(self):
         return [t if g else 0.0 for g, t in zip(self.gamma, self.tau)] + ([1.0] * len(self.b) if self.mc_rel else [])
@@ -1064,8 +1086,96 @@ class _ShapeModel:
             val = self.nll(mu, [], ns, aux)
             self.log.record(_verdict_no_free(val))
             return [], val
-        r = self.log.record(newton_fit(lambda x: self.nll(mu, x, ns, aux), th0))
+        r = newton_fit(lambda x: self.nll(mu, x, ns, aux), th0)
+        if not r.ok:
+            r = self._edge_fit(lambda x: self.nll(mu, x, ns, aux), r, 0)
+        r = self.log.record(r)
         return r.x, r.fval
+
+    def _edge_fit(self, f, r, off, mu_max=None):
+        """r failed against the lower end of a linear normalization factor's domain (1 + sigma theta -> 0, for example
+        a background normalization that the data pull to zero further than its Gaussian constraint allows for a
+        positive factor): the minimum over the closed domain may then lie on that bound, where the interior verdict
+        cannot hold (its central differences leave the domain). Tried only when some linear factor ended below
+        EDGE_FACTOR_TOL. With one linear factor that nuisance is placed on its bound (self.edge); with two to
+        EDGE_MAX_LINEAR every nonempty subset of the linear factors is placed in turn (the stopped fit's nearest edge
+        need not be the minimum's), and the accepted candidate with the lowest -ln L is kept; with more, r stays
+        failed. A candidate refits the other coordinates on its bounds (newton_fit verdict) and is accepted only when
+        that refit converged, its value is not above r's by more than DNLL_TOL, mu (off = 1) is neither negative nor
+        above mu_max (a mu-hat that runs away, as when a linear signal factor goes to 0 with mu -> inf: no minimum),
+        no other linear factor ends below EDGE_GUARD_TOL (an edge it left unexamined), and the first- and second-order
+        KKT conditions hold on its bounds (boundary_minimum). Otherwise r is returned unchanged and its failure is
+        recorded. off: the index of the first nuisance in r.x (0 for a conditional fit, 1 for a global fit whose x[0]
+        is mu)."""
+        if not math.isfinite(r.fval):
+            return r
+        lin = [i for i, e in enumerate(self.edge) if e is not None]
+        if not any(self._factor(self.nuis[i], r.x[off + i]) < EDGE_FACTOR_TOL for i in lin):
+            return r
+        if len(lin) == 1:
+            subsets = [lin]
+        elif len(lin) <= EDGE_MAX_LINEAR:
+            subsets = [[i for b, i in enumerate(lin) if mask >> b & 1] for mask in range(1, 2 ** len(lin))]
+        else:
+            return r
+        best = None
+        for sub_set in subsets:
+            c = self._edge_candidate(f, r, [off + i for i in sub_set], off, lin, mu_max)
+            if c is not None and (best is None or c[0].fval < best[0].fval):
+                best = c
+        if best is None:
+            return r
+        self._note_bound(best[1], best[2])
+        return best[0]
+
+    def _edge_candidate(self, f, r, on, off, lin, mu_max):
+        """One placement of _edge_fit: the coordinates `on` on their bounds; (FitResult, regime, nuisance indices) or
+        None when a condition of _edge_fit fails."""
+        x = list(r.x)
+        for j in on:
+            x[j] = self.edge[j - off]
+        for i in lin:   # a free linear factor that the stopped fit left near its own edge restarts at nominal
+            if off + i not in on and self._factor(self.nuis[i], x[off + i]) < EDGE_GUARD_TOL:
+                x[off + i] = 0.0
+        free = [j for j in range(len(x)) if j not in on]
+        sub = None
+        if free:
+            def g(z):
+                w = list(x)
+                for a, j in enumerate(free):
+                    w[j] = z[a]
+                return f(w)
+            sub = newton_fit(g, [x[j] for j in free])
+            if not sub.ok:
+                return None
+            for a, j in enumerate(free):
+                x[j] = sub.x[a]
+            val = sub.fval
+        else:
+            val = f(x)
+        if not math.isfinite(val) or val > r.fval + DNLL_TOL or (off and x[0] < 0.0):
+            return None
+        if off and mu_max is not None and not x[0] <= mu_max:
+            return None
+        if any(off + i not in on and self._factor(self.nuis[i], x[off + i]) < EDGE_GUARD_TOL for i in lin):
+            return None
+        bounds = [self.edge[j - off] for j in on]
+        bm = boundary_minimum(f, x, on if len(on) > 1 else on[0], bounds if len(on) > 1 else bounds[0],
+                              free_verified=True)
+        if not bm.ok:
+            return None
+        from core.stats.fit_diagnostics import FitResult
+        return (FitResult(x, val, "converged", [], r.iterations + (sub.iterations if sub else 0),
+                          sub.edm if sub else 0.0, "nuisance_bound", list(sub.warnings) if sub else [],
+                          sub.hessian if sub else None), bm.regime, [j - off for j in on])
+
+    def _note_bound(self, regime, idx):
+        """Count a valid minimum on a nuisance bound in the current context (fit_diagnostics nuisance_bound_minima)."""
+        rec = self.bound_minima.setdefault(self.log.context, {"parameters": []})
+        rec[regime] = rec.get(regime, 0) + 1
+        for i in idx:
+            if self.nuis[i]["name"] not in rec["parameters"]:
+                rec["parameters"].append(self.nuis[i]["name"])
 
     def _glob_from(self, ns, aux, x0):
         """Global fit over mu >= 0 from x0 = [mu] + theta. An unconstrained optimum below 0 is replaced by the
@@ -1078,8 +1188,14 @@ class _ShapeModel:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
             # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
             # (free_verified); a weakly active bound needs the full Hessian, mu included, positive definite
-            bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
-                                  scale=max(sum(self.s), 1e-12), free_verified=True)
+            on = [1 + i for i, (t, e) in enumerate(zip(th, self.edge)) if e is not None and t == e]
+            if on:   # that fit ended on nuisance bounds (_edge_fit): judge mu = 0 together with them
+                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), [0] + on,
+                                      [0.0] + [self.edge[j - 1] for j in on],
+                                      scale=[max(sum(self.s), 1e-12)] + [1.0] * len(on), free_verified=True)
+            else:
+                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
+                                      scale=max(sum(self.s), 1e-12), free_verified=True)
             if bm.ok:
                 self.log.events["boundary_kkt_ok"] += 1
                 self.log.boundary_minimum(bm.regime)   # by context: the boundary-minimum ledger item (R7b)
@@ -1090,6 +1206,9 @@ class _ShapeModel:
             else:
                 self.log.fail(bm.reasons[0])
             return 0.0, th, val
+        if not r.ok:
+            r = self._edge_fit(lambda v: self.nll(v[0], v[1:], ns, aux), r, 1,
+                               EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12))
         self.log.record(r)
         return r.x[0], r.x[1:], r.fval
 
@@ -1125,10 +1244,11 @@ def _verdict_no_free(val):
     return FitResult([], val, "converged" if math.isfinite(val) else "failed", [] if math.isfinite(val) else ["invalid_domain"])
 
 
-def _fit_summary(log: FitLog, toys_run: int = 0, toys_failed: int = 0) -> dict:
+def _fit_summary(log: FitLog, toys_run: int = 0, toys_failed: int = 0, bound_minima: dict | None = None) -> dict:
     """fit_diagnostics block of a result, and the status it implies: failed when any fit on the observed data (or
     its Asimov data) failed; incomplete when only toy fits failed (the toy quantities are then bounded, not
-    estimated); ok otherwise."""
+    estimated); ok otherwise. bound_minima (a _ShapeModel's): the valid minima on the lower bound of a linear
+    normalization factor, by context, listed as nuisance_bound_minima only when there is one."""
     s = log.summary()
     status = "failed" if s["observed"]["failed"] else ("incomplete" if toys_failed else "ok")
     out = {"status": status, "observed": s["observed"], "toy": s["toy"], "events": s["events"],
@@ -1137,6 +1257,13 @@ def _fit_summary(log: FitLog, toys_run: int = 0, toys_failed: int = 0) -> dict:
     if toys_run:
         out["toys_with_a_failed_fit"] = toys_failed
         out["toys_run"] = toys_run
+    if bound_minima:
+        out["nuisance_bound_minima"] = {
+            **{c: dict(v) for c, v in bound_minima.items()},
+            "criterion": "a fit stopped where a linear normalization factor 1 + sigma theta reaches 0 (the lower end "
+                         "of its domain) is a minimum there when the other parameters, refitted on that bound, "
+                         "converge, its -ln L is not above the stopped fit's by more than 1e-4, and the first- and "
+                         "second-order KKT conditions hold (core/stats/fit_diagnostics.py boundary_minimum)"}
     return out
 
 
@@ -1437,7 +1564,8 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
     for key in (tuple(model.n), tuple(asimov_ns)):
         if key in model.better_global:   # a better global minimum appeared after the results that used the old one
             model.log.fail("global_minimum_moved_after_use")
-    out["fit_diagnostics"] = _fit_summary(model.log, toys + (out["toy_cls"]["toys_run"] if cls_toys else 0), toy_fails)
+    out["fit_diagnostics"] = _fit_summary(model.log, toys + (out["toy_cls"]["toys_run"] if cls_toys else 0), toy_fails,
+                                        model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
     out["constraints"] = {d["name"]: d.get("prior", "gaussian") for d in nuis}
     out["priors"] = out["constraints"]  # legacy key: the frequentist constraint terms, kept for older readers
@@ -1527,7 +1655,7 @@ def shape_significance(doc: dict, toys: int, seed: int, record: "ToyRecord | Non
             hits += q >= q_obs - 1e-12
         out.update({"toy_tail": toy_tail(hits, toys - failed) if toys > failed else None, "toys_failed": failed,
                     "toy_ensemble": "conditional-fluctuated-aux at mu = 0"})
-    fd = _fit_summary(model.log, toys, out.get("toys_failed", 0))
+    fd = _fit_summary(model.log, toys, out.get("toys_failed", 0), model.bound_minima)
     out["fit_diagnostics"], out["status"] = fd, fd["status"]
     out["note"] = ("q0 is one-sided (0 when mu_hat <= 0); the asymptotic p-value assumes the half-chi2 distribution "
                    "(Cowan et al. 2011), which needs enough events, so check it with toys at small counts; a scan over "
@@ -1586,7 +1714,7 @@ def shape_gof(doc: dict, toys: int, seed: int, mu: float | None = None) -> dict:
                    "drawn from the fitted model with the auxiliary measurements redrawn and refitted one by one; the "
                    "chi-square reference with bins - 1 (mu fitted) or bins (mu fixed) degrees of freedom is an "
                    "approximation that fails at low counts; a good p-value does not show the absence of bias")
-    out["fit_diagnostics"] = _fit_summary(model.log, toys, toy_fails)
+    out["fit_diagnostics"] = _fit_summary(model.log, toys, toy_fails, model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
     return out
 
@@ -2138,11 +2266,24 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
         # a valid boundary minimum of the observed fit at mu = 0 (KKT first and second order): ledger item, listed in
         # the summary (hep-statistics R7b; plan section 3.7)
-        ctx.guard_item(boundary_ledger_item(["mu"], result["fit_diagnostics"].get("observed", {}).get("boundary_minima"),
-                                            note="the observed global fit stopped on mu = 0 where the first- and "
-                                                 "second-order Karush-Kuhn-Tucker conditions hold (a valid boundary "
-                                                 "minimum); the limit is from the profile likelihood ratio, not from a "
-                                                 "Hessian error"))
+        mu_minima = result["fit_diagnostics"].get("observed", {}).get("boundary_minima")
+        nb = result["fit_diagnostics"].get("nuisance_bound_minima", {}).get("observed")
+        if not nb:
+            ctx.guard_item(boundary_ledger_item(["mu"], mu_minima,
+                                                note="the observed global fit stopped on mu = 0 where the first- and "
+                                                     "second-order Karush-Kuhn-Tucker conditions hold (a valid boundary "
+                                                     "minimum); the limit is from the profile likelihood ratio, not from a "
+                                                     "Hessian error"))
+        else:   # also (or only) observed fits on the lower bound of a linear normalization factor: one item for both
+            minima = {k: v for k, v in nb.items() if k != "parameters"}
+            for k, v in (mu_minima or {}).items():
+                minima[k] = minima.get(k, 0) + v
+            ctx.guard_item(boundary_ledger_item((["mu"] if mu_minima else []) + nb["parameters"], minima,
+                                                note="observed fits stopped on a parameter bound (mu = 0, or the lower "
+                                                     "end 1 + sigma theta = 0 of a linear normalization factor) where "
+                                                     "the first- and second-order Karush-Kuhn-Tucker conditions hold "
+                                                     "(valid boundary minima); the limit is from the profile likelihood "
+                                                     "ratio, and no Hessian error applies to a parameter on its bound"))
         if rec.generation:
             ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, rec.point[0]))
         ctx.flip_flopping()
