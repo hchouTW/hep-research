@@ -4,8 +4,7 @@
   "do Follow-ups". A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-tail-envelope-failed / 36878f9cf (36878f9cf9b45e87862fb41683f045e1a9652bcc, the
   integration head, T2-F5 merged)
-- Status: review r1 ACCEPT-CONDITIONAL, C1 fixed (follow-up 2eee0a483), N4 done; waiting for review r2; step-7/10
-  campaigns after it
+- Status: review r2 ACCEPT (no B or C); step-7/10 campaigns frozen at 791a6b57c, waiting for approval
 
 ## Current state check
 
@@ -115,8 +114,26 @@ As instructed, the safe, simple option: on a failed run, set `envelope.low`, `hi
   `interval_missing`, so `coverage_any_status` would equal the ok-run coverage. The figures recorded in T2-F5 and
   VALIDATION stay valid as history.
 - `check_naming.py --base "$(cat $HUB/BASE_COMMIT)"` (`after/naming.txt`): status pass, new_findings [].
-- Full checks (step 7/10): after review, as Slurm campaigns. The reader list follows the unmodified common modlist2
-  rule plus glob and tree-walk readers; the FORK static side reuses FIX-HEPDATA-EXPORT-O3O4-static-fork-4.
+- Full checks (step 7/10), frozen after review r2; see Batch runs. Reader list
+  (`$HUB/.hepstats/FIX-TAIL-ENVELOPE-FAILED/step10/`):
+  - Rule: the unmodified common `modlist2.py` (byte-identical to T2-F5's and to the copy review r1 used), run over
+    `git diff --name-only 36878f9cf 791a6b57c`. That diff holds the 10 files of the package: the tool, its test, CHANGELOG,
+    VALIDATION, capability-matrix, this record, sci-fixes.json, SFA-2026-083.json, advisory_matrix.json and
+    test_scifix_advisories.py. The fixed list is T2-F5's; the earlier list and the extra list are empty.
+  - Result: 744 modules (`modlist2.tsv`), the same set as review r1 section 6. Its classes and confirmed readers
+    (tail-tool readers, capability-matrix, sci-fix and VALIDATION path readers, glob and tree-walk readers,
+    test_intervals_studies) are listed there.
+  - Left out: tests.adapters.test_batch_privacy (own single-chunk campaigns at FORK and HEAD), and the 5
+    `profiles.experiments.eic.tests.*` modules (a registered profile, covered by the static campaigns'
+    profile-tests checks; ruling 2026-12-07). `profiles.theory.cr-positron-phenomenology` is not registered, so it
+    stays in by dotted name. That leaves 738 modules in `units.mods`. Exclusions by modlist2 are in
+    `modlist2.excluded.tsv`. The record and the new advisory have no name readers; the hep-statistics-plan and
+    advisories globs reach them (review r1 section 6).
+  - Timing (`tmax.units.json`): FIX-HEPDATA-EXPORT-O3O4's `tmax_build.py` takes the per-module MAX over 79 files
+    covering 866 modules, with the 12 killed:600 placeholders dropped. 16 modules fall back to
+    `tools/module_timings.json`, and none to a default. `order_max.py` gives 33 chunks of 23 (the last of 2), at most
+    one module over 300 s per chunk. The largest chunk is c0000 (1,424 s), which is the pilot. The estimate is
+    45,870 s per side.
 
 ## Independent review
 
@@ -139,7 +156,28 @@ None.
 
 ## Batch runs
 
-None yet.
+Frozen 2026-12-14 after review r2; waiting for approval. Each plain block-5 request (-1, -3, -5, -7, -9) is
+superseded by the `add_exclude_wn11.sh` re-freeze (exclude wn06-09, wn23, wn24, wn10, wn11). The FORK static side
+reuses FIX-HEPDATA-EXPORT-O3O4-static-fork-4 (36878f9cf, the same config 31c115dee062,
+`$HUB/.hepstats/jobs/FIX-HEPDATA-EXPORT-O3O4/static-fork/outputs/c0000`: 30 pass, 2 skip, 0 fail). Freezing has
+already given the units configs the same hashes as the sibling's (84a9e502e8fe, aa5af8c4579c): the same list,
+order and resources.
+
+The first units freeze failed with bundle.path_outside because it named the list file instead of its contents.
+Nothing was requested. Its plan folders, which had no submissions, are kept in
+`$HUB/.hepstats/tmp/FIX-TAIL-ENVELOPE-FAILED/stale-plan-units-*`.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FIX-TAIL-ENVELOPE-FAILED-static-head-2 | full, check | 791a6b57c | `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 31c115dee062, bundle b7f1c5415c36) | | | | | n/a | |
+| FIX-TAIL-ENVELOPE-FAILED-privacy-fork-4 | pilot (single chunk, own pilot) | 36878f9cf | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (14d91bf246d9, b783ab8e7dba) | | | | | n/a | |
+| FIX-TAIL-ENVELOPE-FAILED-privacy-head-6 | pilot (single chunk, own pilot) | 791a6b57c | the same (0310757baae6, 2ce6ac8dd6c3) | | | | | n/a | |
+| FIX-TAIL-ENVELOPE-FAILED-units-fork-8 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 3732805ab484) | | | | | n/a | |
+| FIX-TAIL-ENVELOPE-FAILED-units-head-10 | pilot (c0000 of 33) | 791a6b57c | the same list and order (aa5af8c4579c, 80fca04d11b7) | | | | | n/a | |
+
+Upper bounds (max_core_hours): 48 for static, 3 per privacy, 67 per units campaign. Expected: about 1 core-hour for
+static, 0.06 per privacy run, about 12.7 per units side. After the pilots: full requests for units c0001-c0032 with
+the same resources. Resume file: `$HUB/.hepstats/jobs/FIX-TAIL-ENVELOPE-FAILED/resume.json`.
 
 ## Open issues
 
