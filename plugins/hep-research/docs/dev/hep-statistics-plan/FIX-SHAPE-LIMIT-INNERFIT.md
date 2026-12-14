@@ -132,8 +132,13 @@ two-POI model `_TwoPoiModel` (contour).
 - none (T1 integrated; shape-limit has its T2 metamorphic case bins-shape-limit).
 
 ## Batch runs
-- Study campaign (after prereg approval): WP=FIX-SHAPE-LIMIT-FIT, K=shape-limit-fixed, MODE=study, ITEMS 2880,
-  CHUNK 15, SEED 202665101, exclude list by add_exclude_wn11.sh, THROTTLE 10; pilot c0000 (card F).
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FIX-SHAPE-LIMIT-FIT-shape-limit-fixed-2 (-1 plain block 5, superseded) | pilot c0000 of 192 (card F) | 1ddca7768 | shape-limit-fixed (2880 items, chunks of 15, seed 202665101; 1 CPU, 2000 MB, 1 h, edr1-al9_short_serial; throttle 10; cap 385 core-hours; 8-node exclude list wn06-09, wn23, wn24, wn10, wn11) | | | | | | frozen 2026-12-14 09:26Z |
+- Request -2: config_hash 5b0b0a0e0e5c..., bundle d63912d3e1d8... (frozen by block 5 then add_exclude_wn11.sh with
+  THROTTLE=10). resume.json: `$HUB/.hepstats/jobs/FIX-SHAPE-LIMIT-FIT/resume.json`. Run worktree
+  `$HUB/run-FIX-SHAPE-LIMIT-FIT-shape-limit-fixed` at 1ddca7768 (the commit that records the approval; it differs
+  from the prereg commit 0377fda1b only in this record).
 
 ## Open issues
 - A4 #5: the preregistration `studies/FIX-SHAPE-LIMIT-INNERFIT/shape_limit_coverage_fixed.prereg.json` needs
