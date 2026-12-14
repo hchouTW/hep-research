@@ -13812,6 +13812,7 @@
     "the closed-form oracles (Oracle) are derived for the one-bin card in the test and not registered as a sourced analytic kind; the independent kind is SciPy's bounded minimizers (IndependentMinimizer)",
     "bit identity of inputs whose fits never failed is shown by a trace of _edge_fit over 21 targeted test modules and by byte comparisons of CLI runs (VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT), not by an exhaustive argument over every caller (model_adapters.py and syst_templates.py also call _ShapeModel.cond)",
     "the guard's evidence (MultiFactorGuard) has parent records against the first fix 14ac89744, described in the note, not against the ledger parent d747843ae, where those fits failed and the tests pass or fail for other reasons; the multi-factor guard is checked by the review's random probe, not by an exhaustive argument; more than four linear factors stay failed",
+    "with two linear factors, a valid minimum that has one linear factor in (0, 1e-2) next to the other factor's edge is rejected by EDGE_GUARD_TOL and stays failed (review r2: about 4 of the probe's 29 rejections, t = 29, 117, 361, 386; conservative, rare)",
     "Barlow-Beeston-lite (mc_stat) cards can keep the same edge signature with the refit rejected (review r1 C2): conservative, not fixed",
     "hi/lo normalizations (code0 with lo < 1, code4) and log-normal ones are not treated: a hi/lo factor can still reach 0 and such a fit stays failed",
     "no mutant records (D2, not D3)",

@@ -10,7 +10,8 @@
 - Batch alias: WP=FIX-SHAPE-LIMIT-FIT for every block-5/6 request (block 5 caps WP names at 24 characters); jobs
   folder `$HUB/.hepstats/jobs/FIX-SHAPE-LIMIT-FIT`, run worktrees `$HUB/run-FIX-SHAPE-LIMIT-FIT-<K>`.
 - Status: in progress (review r1 ACCEPT-CONDITIONAL handled in step 9: guard ac56a8717; prereg addendum pending
-  approval; study pilot 8378495 at 1ddca7768 used for timing only)
+  approval; study pilot 8378495 at 1ddca7768 used for timing only; review r2 ACCEPT; pilot fixed2-4 approved;
+  step-7/10 campaigns frozen)
 
 ## Current state check
 - Search commands: `grep -n 'def _fit_summary\|def cond\|def _glob_from\|def _factor\|INVALID' core/stats/likelihood_limits.py`;
@@ -155,6 +156,26 @@ two-POI model `_TwoPoiModel` (contour).
     recorded). N3: the summed counts are by design (LedgerPropagation tests it); no change. N4: noted (temporary
     index used throughout). N5: tests.core.test_intervals_studies is in the 21-module list at FORK, r1 and guard.
 
+- Step 8 r2 (`$HUB/.hepstats/tmp/review-FIX-SHAPE-LIMIT-INNERFIT-r1/review-r2.md`, reviewed `git diff 14ac89744
+  da1dfa0bf`): ACCEPT, no conditions. The reviewer reproduced the probe figures (883 acceptances, 29 rejections, fix
+  minus reference -8.9e-16 to 5.3e-7), checked the largest accepted runaway ratio (mu sum(s)/(sum(n)+1) = 45.5,
+  t = 395, a true finite minimum by profiles at fixed mu up to 1e5), ran its own byte comparison da1dfa0bf vs
+  14ac89744 (105 of 105 identical, P2 and Pmc included), and confirmed the guard tests' parent behaviour at
+  14ac89744. Classification of the 29 rejections (review r2, against SciPy; all conservative, the fit stays failed):
+  (a) about 9 conditional fits whose true minimum is interior, well away from the edge (the stalled fit 0.1-7.6
+  above in -ln L): correctly not a bound minimum; (b) 5 global fits whose minimum has the linear signal factor exactly
+  0 (mu flat, no unique minimum): correct; (c) about 4 (t = 29, 117, 361, 386) whose minimum has a linear factor in
+  (1e-4, 1e-2) next to the other factor's edge, rejected by EDGE_GUARD_TOL although possibly valid (Open issues,
+  ledger gap); the rest runaway-mu global fits (SciPy ratio 460-1630): correct. Notes handled as record text only
+  (the study commit's code stays fixed):
+  - N1 (coupling of the constants): EDGE_MU_SIZE = 100 and EDGE_GUARD_TOL = 1e-2 are coupled. On a bound, the
+    accepted signal events mu s f_s are about sum(n) at most, so with every free linear factor at or above 1e-2 the
+    ratio mu sum(s)/(sum(n)+1) stays below about 100 n/(n+1); the cap mostly duplicates the guard, and binds only when
+    shape nuisances shrink s strongly or the fitted signal exceeds n + 1 events at a factor near 1e-2 (then the fit
+    stays failed, never wrong). A genuine minimum reached 45% of the cap in the probe. Change both constants together.
+  - N2: the group (c) rejections are in Open issues and the ledger gaps (JSON, no code change).
+  - N3: the classification above.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -192,6 +213,10 @@ two-POI model `_TwoPoiModel` (contour).
   the bound refit rejected (`$HUB/.hepstats/tmp/review-FIX-SHAPE-LIMIT-INNERFIT-r1/pmc.txt`): the closed-form
   MC-statistics profile changes the -ln L near the bound and the KKT or value check does not pass. Options: (a) a
   follow-up for mc_stat models; (b) leave recorded. Recommendation: (b).
+- Not fixed (review r2 N2, conservative, rare): with two linear factors, a valid minimum that has one linear factor in
+  (0, 1e-2) next to the other's edge is rejected by EDGE_GUARD_TOL and stays failed (about 4 of 29 probe rejections:
+  t = 29, 117, 361, 386). Options: (a) a refined guard that examines such a factor's own edge before rejecting; (b)
+  leave recorded. Recommendation: (b).
 - Not fixed (recorded): a hi/lo normalization whose factor reaches 0 (code0 with lo < 1, or code4) still fails
   such a fit; `_TwoPoiModel` (contour) has the same open edge for its sigma normalizations. Options: (a) a
   follow-up extending `_factor_edge` to code0 hi/lo and the two-POI model; (b) leave recorded. Recommendation: (b)
