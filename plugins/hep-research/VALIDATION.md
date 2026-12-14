@@ -4387,38 +4387,40 @@ Passing checks show software consistency, not physical validity.
 ## HEPSTATS-FIX-TAIL-ENVELOPE-FAILED (2026-12-14, login node E6): no envelope numbers on a failed tail_extrapolation run
 
 Ledger entry TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE (S2, C1, D2; `docs/evidence/sci-fixes.json`), fix 24ab85478
-(T2-F5 step-8 review r1 C2 and N2; user 2026-12-14). On a failed run of
+and follow-up 2eee0a483 (T2-F5 step-8 review r1 C2 and N2; user 2026-12-14). On a failed run of
 `skills/hep-statistics/scripts/tail_extrapolation.py` (the nominal model's fit or validation failed; status failed,
 exit 1), `envelope.low`, `high`, `interval` and `gaussian_sigma` are now null. The `note` says that no envelope is
 given because a range over the other passing models is not a background estimate. Before, they held the envelope over
 the other models that passed. In T2-F5 tail_coverage2 (exp_envelope, 2400 toys, validation_alpha 0.05), 81 of the
 127 failed runs printed such an interval; it covered 11/81 = 0.136 at cl 0.6827 and 19/81 = 0.235 at 0.95.
-`envelope.models` (the names of the passing models), the per-model fits, the warnings and the assumption ledger are
-unchanged.
+The follow-up 2eee0a483 (review r1 C1) drops the one-model zero-width warning ("low = high") on a failed run,
+because no envelope is given. `envelope.models` (the names of the passing models), the per-model fits, the other
+warnings and the assumption ledger are unchanged.
 
 The T2-F5 evidence (HEPSTATS-T2-F5) is unaffected. Its verdict counts covered runs with exit 0 only, which are
 byte-identical. Its secondary "any status" coverage came from the old failed-run intervals. The study code run with
 the fixed tool would count those runs as `interval_missing`, so any-status coverage would equal ok-run coverage.
 
-Parent record: the test file at 24ab85478 was copied into a full checkout (temporary index and checkout-index) of the
+Parent record: the test file at 2eee0a483 was copied into a full checkout (temporary index and checkout-index) of the
 parent 36878f9cf, with no adaptation. The new test fails there by assertion in both subTests (no prescription and
-half-range): low, high, interval and gaussian_sigma are numbers, not null. It passes at 24ab85478. Python 3.13.18,
+half-range): low, high, interval and gaussian_sigma are numbers, not null. It passes at 2eee0a483. Python 3.13.18,
 NumPy 2.4.6, SciPy 1.17.1.
 
-Byte comparison: tail_extrapolation.py main() was run at 36878f9cf and at 24ab85478 on 683 inputs, comparing exit
+Byte comparison: tail_extrapolation.py main() was run at 36878f9cf and at 2eee0a483 on 683 inputs, comparing exit
 code and stdout:
 - 203 inputs captured from the tail-related tests of the tail test modules at 36878f9cf;
 - 480 runs of the concluded T2-F5 tail_coverage2 study: toys 0-79 of each of its three configurations at both cl,
   drawn from its own preregistered seed stream (seed 202661301 + k). These seeds were reused only for this
   comparison, after the study's verdict.
 All 580 ok outputs and all 7 rejected outputs are identical. All 96 failed outputs changed, and only in envelope low,
-high, interval, gaussian_sigma and note. In 4 of them an interval was present before. In the other 92 no model had
+high, interval, gaussian_sigma and note, and in 2 of them (exp_envelope toy 72 at both cl) in warnings, where the
+zero-width warning was removed. In 4 of them an interval was present before. In the other 92 no model had
 passed, so only the note changed.
 
 Not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is behavioral. Advisory SFA-2026-083.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models` (TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE) | behavioral | fail (assertion: envelope low, high, interval, gaussian_sigma numbers, not null; both subTests) | pass at 24ab85478 | no | E6 |
+| `tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models` (TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE) | behavioral | fail (assertion: envelope low, high, interval, gaussian_sigma numbers, not null; both subTests) | pass at 2eee0a483 | no | E6 |
 
 Passing checks show software consistency, not physical validity.

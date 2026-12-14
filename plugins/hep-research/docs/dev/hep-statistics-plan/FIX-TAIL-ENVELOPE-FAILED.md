@@ -4,7 +4,8 @@
   "do Follow-ups". A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-tail-envelope-failed / 36878f9cf (36878f9cf9b45e87862fb41683f045e1a9652bcc, the
   integration head, T2-F5 merged)
-- Status: implemented and registered; waiting for review (step 8); step-7/10 campaigns after review
+- Status: review r1 ACCEPT-CONDITIONAL, C1 fixed (follow-up 2eee0a483), N4 done; waiting for review r2; step-7/10
+  campaigns after it
 
 ## Current state check
 
@@ -38,9 +39,11 @@ As instructed, the safe, simple option: on a failed run, set `envelope.low`, `hi
   number a careless reader could quote. The per-model predictions stay available under `models` as diagnostics.
 - low, high and gaussian_sigma are nulled with interval because they are the same kind of number (the central range
   and its prescription width over the same models).
-- Unchanged: `envelope.models` (the names of the passing models), `envelope.cl`, the per-model fits, `warnings`
-  (including the one-model zero-width warning, which describes the passing models), the ledger, `handover` (already
-  null), exit code and status. Passing runs are unchanged byte for byte.
+- The one-model zero-width warning ("low = high[, gaussian_sigma = 0]") is not given on a failed run, because it
+  would contradict the null fields (review r1 C1, follow-up 2eee0a483).
+- Unchanged: `envelope.models` (the names of the passing models), `envelope.cl`, the per-model fits, the other
+  warnings, the ledger (model-uncertainty-assessed still records the passing count), `handover` (already null), exit
+  code and status. Ok and rejected runs are unchanged byte for byte.
 - Output-format change for failed inputs only (A4 #8), authorised by the user's "do Follow-ups" (2026-12-14).
 
 ## Design
@@ -49,12 +52,15 @@ As instructed, the safe, simple option: on a failed run, set `envelope.low`, `hi
   `env.update(low=None, high=None, interval=None, gaussian_sigma=None)` and a note: "the nominal model '<nominal>'
   failed its fit or its validation: no envelope is given (low, high, interval and gaussian_sigma are null), because a
   range over the other models that passed is not a background estimate; the per-model fits under models are
-  diagnostics only". The key order is unchanged. The module docstring's failed-run sentence says the same.
+  diagnostics only". The key order is unchanged. Since 2eee0a483, `failed` is decided before the envelope block and
+  the zero-width warning is added only when the run did not fail. The module docstring's failed-run sentence says
+  the same.
 - No new script, flag, contract, vocabulary, dependency or applicability condition.
 - Test: `tests/skills/hep_statistics/test_tail_extrapolation.py` `Basics.test_failed_run_prints_no_envelope_over_the_other_models`.
   A power-law tail (seed 5) with an exponential nominal that fails while the power law passes, run without a
   prescription and with half-range. It checks exit 1, status failed, the four fields null, `models == ["power-law"]`,
-  the note, handover null, and the power law's own signal-region interval kept. Negative control: the same counts
+  the note, no zero-width warning (since 2eee0a483), handover null, and the power law's own signal-region interval
+  kept. Negative control: the same counts
   with the power law as nominal are ok with an envelope interval.
 - Capabilities row (`docs/capability-matrix.md`, tail_extrapolation row): the C2 clause now says a failed run gives no
   envelope numbers since this package, and keeps the old 81-run figures as history.
@@ -80,6 +86,14 @@ As instructed, the safe, simple option: on a failed run, set `envelope.low`, `hi
   `..., 0.0]` with half-range). It passes at 24ab85478.
 - At 24ab85478 (`after/units-fix.txt`): the same 10 modules give 192 tests OK (the baseline plus the new test).
   test_envelope_covers_at_least_the_declared_rate still passes.
+- Review r1 round (2eee0a483):
+  - test_tail_extrapolation gives 10 OK (`after/tail-r2.txt`); the 10 targeted modules give 192 OK (`after/units-r2.txt`);
+    the registration readers give 141 OK (`after/units-reg-r2.txt`); the step-7 checks and naming pass (`after/step7-r2.txt`).
+  - Parent record r2 (`$HUB/.hepstats/tmp/FIX-TAIL-ENVELOPE-FAILED/parent-record-r2.txt`): the test file at 2eee0a483
+    on the FORK checkout fails by assertion in both subTests, as before.
+  - HEAD byte comparison rerun (`out-head-r2/`, `compare-r2.txt`, `fielddiff-r2.txt` with `warnings` allowed,
+    `warnings-r2.txt`): 580 ok and 7 rejected identical. The 96 failed outputs changed only in the envelope fields and
+    note, plus, in 2 (exp_envelope toy 72 at both cl), the zero-width warning removed. The ledger is identical.
 - Byte comparison. Scripts and outputs are in `$HUB/.hepstats/tmp/FIX-TAIL-ENVELOPE-FAILED/`: `scripts/prep.py`,
   `bytes.py`, `compare.py`, `fielddiff.py`; `out-fork/`, `out-head/`, `compare.txt`, `fielddiff.txt`. main() of each
   tree was run on 683 inputs, comparing exit code and stdout.
@@ -105,6 +119,15 @@ As instructed, the safe, simple option: on a failed run, set `envelope.low`, `hi
   rule plus glob and tree-walk readers; the FORK static side reuses FIX-HEPDATA-EXPORT-O3O4-static-fork-4.
 
 ## Independent review
+
+- r1 (`$HUB/.hepstats/tmp/review-FIX-TAIL-ENVELOPE-FAILED-r1/review-r1.md`): ACCEPT-CONDITIONAL.
+  - C1, the zero-width warning contradicts the null fields on a failed run: fixed in 2eee0a483 (above). The
+    CHANGELOG, VALIDATION, sci-fix entry (follow_up, note, title), advisory (fixed_basis, reference) and this record
+    are updated; CHANGELOG and VALIDATION are still additions only against FORK.
+  - N4: the CHANGELOG now says "Ok and rejected outputs unchanged".
+  - N1-N3, N5: no change needed.
+  - N6: the step-7/10 campaigns run after r2, with the reviewer's section 6 reader list (744 modules, unmodified
+    modlist2 rule). The FORK static side reuses FIX-HEPDATA-EXPORT-O3O4-static-fork-4.
 
 ## Test timings and optional modules
 

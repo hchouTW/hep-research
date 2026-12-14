@@ -10,9 +10,10 @@ Software checks establish contract consistency only, not physical validity.
   failed, exit 1) the `envelope` fields `low`, `high`, `interval` and `gaussian_sigma` are now null and its `note`
   says that no envelope is given. Before, a failed run with another passing model printed an envelope over that
   model, which is not a background estimate (T2-F5 tail_coverage2, exponential truth with three families, 2400
-  toys: 81 of 127 failed runs printed one, covering 0.136 at cl 0.6827 and 0.235 at 0.95). `envelope.models`, the
-  per-model fits, warnings and the ledger are unchanged. Output of passing runs unchanged byte for byte (580 ok and 7
-  rejected of 683 checked inputs). Output-format change for failed inputs only. Sci-fix
+  toys: 81 of 127 failed runs printed one, covering 0.136 at cl 0.6827 and 0.235 at 0.95). The
+  one-model zero-width warning is no longer given on a failed run, because no envelope is given. `envelope.models`,
+  the per-model fits, the other warnings and the ledger are unchanged. Ok and rejected outputs unchanged byte for
+  byte (580 ok and 7 rejected of 683 checked inputs). Output-format change for failed inputs only. Sci-fix
   TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE (S2), advisory `docs/evidence/advisories/SFA-2026-083.json` (new file).
 - HEPData adapter FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 follow-up F2, user decisions 2026-12-10 and
   2026-12-13): `adapters/hepdata/assets/hepdata_export.py` now refuses two inputs it used to mishandle. The refusal

@@ -26,7 +26,8 @@
    "database_specific": {
     "introduced_commit": "a73d421e8de733b69356ab011d471402f9b9fe58",
     "fixed_commit": "24ab854781aa55e56fc45ebef04757c8293b382d",
-    "introduced_basis": "the envelope is built over the passing models before the failed status is decided since the file was added by a73d421e8 (S8), first released in 0.14.0"
+    "introduced_basis": "the envelope is built over the passing models before the failed status is decided since the file was added by a73d421e8 (S8), first released in 0.14.0",
+    "fixed_basis": "the envelope fields are fixed by 24ab85478; the contradicting one-model zero-width warning on a failed run is removed by its follow-up 2eee0a483; both ship in the same release"
    }
   }
  ],
@@ -48,6 +49,7 @@
  },
  "remedy": "do not use the envelope of a failed run; a failed run gives no background estimate: fix the nominal model or the control region and run again with the fixed version, which leaves these fields null on a failed run",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/24ab854781aa55e56fc45ebef04757c8293b382d"
+  "https://github.com/hchouTW/hep-research/commit/24ab854781aa55e56fc45ebef04757c8293b382d",
+  "https://github.com/hchouTW/hep-research/commit/2eee0a483213d7212013e08538e38431763a92b9"
  ]
 }
