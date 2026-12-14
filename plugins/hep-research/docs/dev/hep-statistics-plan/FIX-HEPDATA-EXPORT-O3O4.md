@@ -1,0 +1,146 @@
+# FIX-HEPDATA-EXPORT-O3O4 HEPData export: refuse a mixed-form or doubled asymmetric side (FIX-HEPDATA-EXPORT-LONE O3, O4)
+
+- Spec: follow-up of FIX-HEPDATA-EXPORT-LONE (its record, Open issues O3 and O4; sci-fix entry
+  HEPDATA-EXPORT-LONE-SIDE-DROPPED; advisory SFA-2026-081; reviews r1 and r2). User 2026-12-14 "do Follow-ups".
+  A3 eleven steps; brief-common.
+- Branch / FORK: hepstats/fix-hepdata-export-o3o4 / 36878f9cf (36878f9cf9b45e87862fb41683f045e1a9652bcc, the
+  integration head, FIX-HEPDATA-EXPORT-LONE and FIX-GEANT4-ASYM merged)
+- Status: done-ready-for-review (steps 2-6 and 9 done; step-7/10 campaigns after review, as instructed)
+
+## Current state check
+
+- Search commands: `grep -n '_errors' -A60 adapters/hepdata/assets/hepdata_export.py`,
+  `grep -n 'def asymmetric_pairs' -A25 skills/hep-statistics/scripts/hep_statistics/formats.py`,
+  `grep -n HEPDATA-EXPORT-LONE docs/evidence/sci-fixes.json CHANGELOG.md VALIDATION.md`.
+- Both defects confirmed at FORK with the sibling's byte probe (`$HUB/.hepstats/tmp/FIX-HEPDATA-EXPORT-LONE/bytes.py`,
+  extended copy `$HUB/.hepstats/tmp/FIX-HEPDATA-EXPORT-O3O4/bytes.py`, output `fork/`):
+  - O3: `paired` holds only `gaussian: false` sides with per-bin values. When the other side is `gaussian: false`
+    but has no `values` (a `covariance_ref` only, or nothing), the label has one side in `paired`, the
+    FIX-HEPDATA-EXPORT-LONE check finds a flagged other side and does nothing, and the second loop `continue`s
+    for both names. Values on "(+)": the table holds only `stat`, exit 0 (`pair-gF-other-cov-only`, and
+    `pair-gF-other-neither` for an other side with neither values nor covariance). Values on "(-)": exit 1,
+    reason `KeyError: '+'` (`pair-gF-other-cov-only-rev`).
+  - O4: a label with both sides in `paired` and one name given twice. A doubled "(+)" writes the `asymerror` once
+    per "(+)" component (two identical entries); a doubled "(-)" overwrites `paired[label]["-"]` and writes one
+    `asymerror` from the last values. A non-flagged or covariance-only copy of a side of such a pair is also
+    skipped and an extra `asymerror` written (`dup-side-plus-noflag-copy`, `dup-side-plus-cov-copy`). All exit 0.
+  - `hep_statistics.formats.asymmetric_pairs` refuses any side given twice (`ReaderError`), whatever its flag.
+- Committed inputs: the probe's 109 committed dataset-record and prediction files hold neither case (40 written,
+  69 refused at FORK). Since FIX-GEANT4-ASYM the 19 Geant4 tables hold a full `gaussian: false` per-bin pair; they
+  are among the 40 written and unchanged.
+- Owner: `adapters/hepdata` is hep-theory's (A4 #2); approved as a package by the user's "do Follow-ups"
+  (2026-12-14), as FIX-HEPDATA-EXPORT-LONE was on 2026-12-10.
+
+## Scope
+
+As instructed, the safe, simple option for both: refuse with a named `Refused` (exit 1), nothing written.
+- O3, refuse rather than handle: there is no clear correct output. An `asymerror` needs per-bin values of both
+  sides; taking the square root of the covariance diagonal of one side would symmetrize a non-Gaussian side and
+  mix two forms in one error, which is what the lone and mixed-flag rules refuse. Covered: other side
+  `gaussian: false` with no per-bin values, whether it has a `covariance_ref` or nothing.
+- Remedy, O3: "give both sides gaussian false with per-bin values" (the same as the mixed-flag remedy). The
+  suggested alternative "or both as a covariance" is not offered: a pair of two covariance-only sides is written
+  today as two symmetric covariance diagonals and only the last covariance table, not as an asymmetric error, so it
+  is not a remedy that keeps the asymmetric error. That input itself is unchanged (out of scope).
+- O4: refuse when a label has both sides among the `gaussian: false` per-bin sides and either full side name is
+  given more than once (any flag or form for the extra copy). Remedy: "give each side once".
+- Unchanged (byte for byte): sides given twice where no side of that label is `gaussian: false` with per-bin
+  values (each copy is still written on its own, as `symerror` or covariance diagonal; no value is lost, though
+  `formats` refuses them; widening would refuse more accepted input than the user's scope); a doubled lone side
+  (already refused by the lone rule, same message); the lone and mixed-flag refusals (same messages); everything
+  else.
+- Changed default behaviour (A4 #8): accepted inputs (exit 0) are now refused; authorised by the user's "do
+  Follow-ups" (2026-12-14).
+
+## Design
+
+- `adapters/hepdata/assets/hepdata_export.py` `_errors`, in the existing loop over `paired`:
+  - label with two sides: count the components named `<label> (+)` and `<label> (-)`; more than one raises
+    `Refused: uncertainty '<label> (<s>)' is given <k> times; an asymmetric error has one '(+)' and one '(-)' side,
+    and neither is written nor symmetrized: give each side once`.
+  - label with one side: after the unchanged lone and mixed-flag checks, the remaining case (an other side marked
+    `gaussian: false` but not in `paired`, so without per-bin values) raises `Refused: uncertainties '<label>
+    (<side>)' (gaussian false, per-bin values) and '<label> (<other>)' (gaussian false, no per-bin values) are the
+    two sides of one asymmetric error given in different forms; neither is written nor symmetrized: give both sides
+    gaussian false with per-bin values`.
+  - `build_tables` calls `_errors` before anything is written; `main` maps `Refused` to exit 1, status failed.
+- Module docstring: the written-errors item and the exit-1 list name the two new refusals.
+- No new script, flag, contract, vocabulary, dependency, applicability condition.
+- Tests (`tests/adapters/test_hepdata_export.py`, `ExportTests`):
+  - `test_pair_with_covariance_only_side_is_refused`: subTests values on "(+)" and on "(-)", the other side
+    `gaussian: false` with a `covariance_ref` to a 4 x 4 diagonal file; CLI exit 1, status failed, `Refused: `
+    reason naming both sides and ending with the remedy, no output folder; `build_tables` raises `hx.Refused`.
+  - `test_side_given_twice_is_refused`: subTests doubled "(+)" and doubled "(-)"; exit 1, status failed, reason
+    names `'jes (<s>)' is given 2 times` and ends with ": give each side once", no output folder.
+- CHANGELOG: one new Unreleased bullet after the FIX-HEPDATA-EXPORT-LONE bullet (additions only).
+- Sci-fix registration: a follow-up on the existing entry HEPDATA-EXPORT-LONE-SIDE-DROPPED (as the sibling did for
+  the mixed-flag pair, 6b2a8035d), so no new SFA id is needed; the entry and its advisory are unreleased.
+  - `docs/evidence/sci-fixes.json`: title widened; the two new evidence tests; `commits.follow_up` +
+    707d09625; two parent records (parent e7fcb957a, failure assertion, env E6, validation
+    HEPSTATS-FIX-HEPDATA-EXPORT-O3O4); the O3/O4 "not fixed" gap replaced by a "not covered (by design)" gap for
+    flagless duplicates; branch gap names this branch too; note appended. S2, C1, D2 unchanged (C1 below the S2
+    minimum, behavioral evidence, as before).
+  - `docs/evidence/advisories/SFA-2026-081.json`: modified 2026-12-14; summary, fixed_basis, bias, trigger,
+    how_to_recognize and remedy widened; reference to 707d09625 added. Affected range unchanged (from 0.5.0,
+    b41c2e80d: the pairing and both defects are in the file since it was added).
+  - VALIDATION: new section HEPSTATS-FIX-HEPDATA-EXPORT-O3O4 appended at the end.
+
+## Verification
+
+- Baseline (FORK 36878f9cf, worktree unmodified, login node with lrun):
+  - static: `$HUB/.hepstats/FIX-HEPDATA-EXPORT-O3O4/baseline/check-run-2026-12-14T015533Z.json`: 30 pass, 2 skip
+    (claude-plugin-validate, codex-plugin-load: --no-cli), 0 fail.
+  - units (`baseline/units.txt`): test_hepdata_export, test_hepdata_record, test_format_readers,
+    test_doc_consistency, test_adapter_missing_dependency, test_numbers_from_artifacts,
+    test_protected_entry_points, test_permits, test_analysis_to_paper, test_cli_robustness, test_shipped_links,
+    test_documented_output_claims, test_scifix_ledger, test_scifix_advisories, test_scifix_schemas,
+    test_run_required_backends: 185 tests OK, 7 skipped.
+- Tests:
+  - FORK code with the HEAD test file (`$HUB/.hepstats/tmp/FIX-HEPDATA-EXPORT-O3O4/fork-file-tests.txt`): both new
+    tests fail by assertion in all 4 subTests (`(0, 'written') != (1, 'failed')` for values on "(+)" and both
+    doubled sides; `False is not true : KeyError: '+'` for values on "(-)").
+  - Parent record (`parent-record.txt`): full checkout of e7fcb957a (temporary index, checkout-index, removed
+    afterwards) plus the test file at 707d09625: the same 4 subTest failures by assertion (and the sibling's 4).
+  - At 707d09625: test_hepdata_export 10 tests OK, 2 skipped (PyYAML, hepdata-validator absent; as at FORK).
+- Byte identity (`bytes.py` extended by 11 synthetic inputs, run at FORK and at 707d09625, outputs `fork/`,
+  `head/`): 134 inputs (109 committed, 25 synthetic). 126 identical in exit code, stdout and table files, incl.
+  all 109 committed (40 written). The 8 changed inputs are all synthetic O3/O4 cases: `pair-gF-other-cov-only`,
+  `pair-gF-other-neither` (exit 0 -> 1), `pair-gF-other-cov-only-rev` (KeyError -> named refusal),
+  `duplicate-side`, `dup-side-minus`, `dup-side-plus-identical`, `dup-side-plus-cov-copy`,
+  `dup-side-plus-noflag-copy` (exit 0 -> 1). Unchanged synthetic include `pair-both-cov`, `lone-gF-cov-only`,
+  `dup-noflag-pair`, `dup-noflag-plain`, `dup-lone-plus` (lone refusal), `two-pairs`, and the sibling's cases.
+- Step-7 checks (`after/step7.txt`), all exit 0: insert_interpreter_guard, skill_scripts, reference_inventory,
+  capability_map `--check`, `check_wiring --since 36878f9cf`, check_layering, check_instruction_text.
+  `check_naming.py --base "$(cat $HUB/BASE_COMMIT)"` (`after/naming.txt`): status pass, new_findings [].
+- After the registration (`after/units.txt`, `after/step7.txt`): the same 16 modules, 187 tests OK, 7 skipped
+  (the baseline's 185 plus the 2 new tests; the same skips). `scifix_advisories.py check`: passed, 76 advisories,
+  no problems or warnings. `scifix_ledger.py report`: exit 0; HEPDATA-EXPORT-LONE-SIDE-DROPPED graded C1D2 against
+  the S2 minimum C2D2 (below_minimum, as before). Append-only against FORK: CHANGELOG +14/-0, VALIDATION +38/-0.
+- Full checks (step 7/10 campaigns): after review, as instructed. Reader rule: the unmodified common `modlist2.py`
+  (as FIX-GEANT4-ASYM did) over `git diff --name-only 36878f9cf HEAD`, plus glob and tree-walk readers, with the
+  brief's timing rule; test_batch_privacy as a single-chunk campaign; exclude list from `add_exclude_wn11.sh`.
+
+## Independent review
+
+## Step 0 default tools
+
+Not applicable.
+
+## Test timings and optional modules
+
+No new test module. Two methods added to `tests.adapters.test_hepdata_export` (whole module about 0.2 s). Nothing
+needs pyhf or ROOT.
+
+## Deferred metamorphic tests
+
+None.
+
+## Batch runs
+
+None yet (step-7/10 campaigns after review).
+
+## Open issues
+
+- None blocking. Not covered by design: "(+)"/"(-)" sides given twice where no side of the label is
+  `gaussian: false` with per-bin values (written one by one, unchanged; `formats` refuses them). A candidate for a
+  later decision if consistency with `formats` is wanted (A4 #8).
