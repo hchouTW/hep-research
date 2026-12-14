@@ -4571,3 +4571,37 @@ Passing checks show software consistency, not physical validity.
   Not fixed: mc_stat (Barlow-Beeston-lite) cards that keep the edge signature with the refit rejected (conservative).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-STUDY (2026-12-14, Slurm E6): shape-limit toy-CLs coverage on the fixed tool
+
+- Study `shape_limit_coverage_fixed` (development record `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-LIMIT-INNERFIT/`;
+  source repository only): the T2-F2 shape_limit_coverage design unchanged (95% CL upper limits of
+  `likelihood_limits.py shape-limit --cls-toys 300` end to end through the command line; cards F (5 bins, 4
+  nuisances), S (3 bins, Gaussian background normalization 0.15) and P (1 bin, b = 3, s = 1, Gaussian background
+  normalization 0.2), recentered on drawn auxiliary measurements; mu_true 1.56, 1.49, 4.89; N = 960 per card, m = 3;
+  pass if covered / 960 >= 0.935 in every card, every non-ok run counted as not covering). Preregistration 0377fda1b
+  (sha256 86de724d8b33...), addendum 1 da1dfa0bf (the tool changed to the guard ac56a8717 after the prereg commit; design
+  unchanged), new seeds 202665101-202665103. Run commit 7da6980e3; config hash ccceb1344348..., bundle
+  0b2dda3d8b8b...; Slurm jobs 8378745 (pilot c0000) and 8379035 (c0001-c0191), partition edr1-al9_short_serial, 1 CPU,
+  8-node exclude list; nodes hpa-wn12, wn15, wn17, wn18, wn19, wn20, wn21, wn22; Python 3.13.18, NumPy 2.4.6, SciPy
+  1.17.1; 18.82 core-hours. Content scan: 192 chunks, contiguous items 0-2880, all attempt a01 with exit 0, no runner
+  error, no NUL byte, all 384 logs empty, no Traceback, font or space error.
+- Verdict: PASS.
+
+| card | covered / toys | coverage | binomial error | ok / incomplete | unresolved | inner failed-fit toys | inner bound minima | coverage any status | MC-range upper end |
+|---|---|---|---|---|---|---|---|---|---|
+| F | 923 / 960 | 0.9615 | 0.0062 | 960 / 0 | 6 | 0 | 0 | 0.9615 | 0.9938 |
+| S | 934 / 960 | 0.9729 | 0.0052 | 960 / 0 | 11 | 0 | 34 | 0.9729 | 0.9875 |
+| P | 927 / 960 | 0.9656 | 0.0059 | 958 / 2 | 10 | 2 | 1959 | 0.9677 | 0.9896 |
+
+- Failure kinds: 0 failed, 0 rejected, 0 limit missing, 0 not method-switched and 0 not reached on every card; P has
+  2 incomplete runs (2 inner toys with a failed fit), counted as not covering. observed_bound_runs 0 on every card.
+  Unresolved, not reached, the coverage regardless of status and the MC-range upper end are secondary counts with no
+  verdict.
+- Against T2-F2 on the parent tool (same design, other seeds): card P went from 0.9187 (61 incomplete runs, 2167
+  failed inner toys) to 0.9656 (2 incomplete runs, 2 failed inner toys, 1959 inner fits accepted on the bound).
+- Disclosure: the study-full submission approver printed chunk record c0000 (card F, items 0-14) including its
+  covered fields; no value reached the package or the orchestrator. Pilot 8378745 was read for timing and outcome
+  kinds only before the merge.
+
+Passing checks show software consistency, not physical validity.

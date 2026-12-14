@@ -9,9 +9,8 @@
   all T2 follow-ups, FIX-SHAPE-FACTOR-OVERFLOW and the two FIX packages merged)
 - Batch alias: WP=FIX-SHAPE-LIMIT-FIT for every block-5/6 request (block 5 caps WP names at 24 characters); jobs
   folder `$HUB/.hepstats/jobs/FIX-SHAPE-LIMIT-FIT`, run worktrees `$HUB/run-FIX-SHAPE-LIMIT-FIT-<K>`.
-- Status: in progress (review r1 ACCEPT-CONDITIONAL handled in step 9: guard ac56a8717; prereg addendum pending
-  approval; study pilot 8378495 at 1ddca7768 used for timing only; review r2 ACCEPT; pilot fixed2-4 approved;
-  step-7/10 campaigns frozen)
+- Status: done-ready-for-review (step 10 complete: study PASS; units, static and privacy FORK/HEAD equal; last
+  drain window 15:19:39Z, hpa-wn15)
 
 ## Current state check
 - Search commands: `grep -n 'def _fit_summary\|def cond\|def _glob_from\|def _factor\|INVALID' core/stats/likelihood_limits.py`;
@@ -336,3 +335,59 @@ two-POI model `_TwoPoiModel` (contour).
   package). 2-h windows after the last chunk end per node: wn22 13:50:11Z, wn12 14:46:14Z, wn17 15:02:43Z (units;
   privacy-fork 13:40:50Z), wn15 15:08:55Z, wn20 14:10:37Z (privacy-head), wn21 13:32:19Z (static-fork). The units
   evidence is provisional until 15:08:55Z; the orchestrator rechecks at the study collection.
+
+### Study result (shape-limit-fixed2; verdict run 2026-12-14 ~13:40Z on the login node with the run worktree's script and prereg)
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FIX-SHAPE-LIMIT-FIT-shape-limit-fixed2-4 | pilot c0000 | 7da6980e3 | shape-limit-fixed2 | | 8378745 (wn15) | COMPLETED 0:0 | 0.25 | 1/192 | - |
+| FIX-SHAPE-LIMIT-FIT-shape-limit-fixed2-18 | full c0001-c0191 | 7da6980e3 | shape-limit-fixed2 | | 8379035 (wn15 146, wn12 14, wn17 12, wn19 6, wn18 4, wn20 4, wn22 3, wn21 2) | 191 COMPLETED 0:0, attempt 1 | 18.57 | 192/192, closed 13:21:44Z | PASS |
+
+- Evidence (A9.6): prereg 0377fda1b (sha256 86de724d8b33...) and addendum 1 da1dfa0bf; run commit 7da6980e3 (run
+  worktree HEAD checked; prereg sha256 equal); config hash ccceb1344348..., bundle 0b2dda3d8b8b...; partition
+  edr1-al9_short_serial, 1 CPU, 2000 MB, 1 h; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; 18.82 core-hours in total
+  (chunk elapsed 1:20 to 17:05); merged `$HUB/.hepstats/jobs/FIX-SHAPE-LIMIT-FIT/shape-limit-fixed2.merged.json`
+  (complete, 192/192, no problems, no provenance warnings); verdict
+  `$HUB/.hepstats/FIX-SHAPE-LIMIT-INNERFIT/studies/shape_limit_fixed.verdict.json`.
+- Scan (`studies/scan.txt`): 192 chunks, contiguous 0-2880, all a01, 192 metas exit 0 without runner error or signal,
+  no NUL byte, all 384 logs empty, no Traceback, font, ENOSPC or PermissionError. The wn21 (2) and wn22 (3) chunks
+  ran 13:36-14:17 each, full-length, no fast failure.
+- Drains (checked 13:41:10Z): `sinfo -R` empty for these nodes; `sacctmgr show event` since 04:06Z: none for them.
+  Windows (2 h after each node's last chunk): wn19 13:41:15Z, wn21 13:41:33Z, wn20 14:10:04Z, wn22 14:10:14Z, wn17
+  14:26:02Z, wn18 14:29:49Z, wn12 15:16:39Z, wn15 15:19:39Z (the last one of the package; the units windows end by
+  15:08:55Z). The evidence is provisional until 15:19:39Z.
+- Verdict PASS (m = 3, threshold 0.935, 960 runs each): F 923/960 = 0.9615 (error 0.0062), S 934/960 = 0.9729 (0.0052),
+  P 927/960 = 0.9656 (0.0059). Failure kinds: 0 failed, rejected, limit missing, not method-switched, not reached on
+  every card; incomplete F 0, S 0, P 2 (2 inner toys with a failed fit), counted as not covering. Secondary, no
+  verdict: unresolved F 6, S 11, P 10; coverage any status F 0.9615, S 0.9729, P 0.9677; MC-range upper end F 0.9938,
+  S 0.9875, P 0.9896; inner_bound_minima F 0, S 34, P 1959; observed_bound_runs 0 on every card.
+
+### Merge-time text for docs/capability-matrix.md and tests/core/test_step0_robust.py (orchestrator, at integration)
+- New Capabilities row (after the profile-cls row; the registry key is its leading text up to the first colon):
+  "| Toy-CLs upper limit of a multi-bin shape model with nuisances: `core/stats/likelihood_limits.py` `shape-limit
+  --cls-toys` (CLs on a mu grid with common random numbers, inner fits refitted on a linear-normalization bound under
+  KKT, MC range of the limit) | core | tested-in-declared-environment (Slurm E6, partition edr1-al9_short_serial
+  (coverage), and Linux login node (fast tier), Python 3.13, NumPy 2.4.6, SciPy 1.17.1, 2026-12-14; hep-statistics
+  FIX-SHAPE-LIMIT-INNERFIT) | contract `likelihood_limits.json` (applicability on shape-limit). Four-part set (§7.1):
+  oracle, one bin with a known background reproduces the exact CLs limit (`test_stats_toy_cls`
+  test_counting_matches_the_exact_cls_limit) and the reported limits match a third-party profile unless failed
+  (`test_stats_f03_limit_oracle`); coverage, the preregistered study FIX-SHAPE-LIMIT-INNERFIT shape_limit_coverage_fixed
+  (the T2-F2 design rerun on the fixed tool, Slurm jobs 8378745, 8379035; development record): 95% CL upper limits end
+  to end through the command line with `--cls-toys 300`, cards of 5, 3 and 1 bins with Gaussian, log-normal and
+  shape nuisances recentered on drawn auxiliary measurements, mu at the Asimov median expected CLs limit, 960 each,
+  m = 3, every non-ok run counted as not covering: 0.962, 0.973, 0.966, all at least 0.935 (2 of 2880 runs incomplete,
+  on the one-bin card); negative benchmarks, input and cap refusals and a non-minimum bound refit that stays failed
+  (`test_applicability_tools` test_shape_limit, `test_shape_limit_innerfit` StillFailed and MultiFactorGuard); ledger,
+  the boundary-minimum item names mu and the bound nuisances, fit-converged passes (`test_shape_limit_innerfit`
+  LedgerPropagation) |"
+- TESTED_ROWS (tests/core/test_step0_robust.py): add `"core/stats/likelihood_limits.py shape-limit": "Toy-CLs upper
+  limit of a multi-bin shape model with nuisances:"`.
+- Robust Step 0 table, row 4: `| 4 | `core/stats/likelihood_limits.py` | `shape-limit` | robust | ... |`.
+- Paragraph after the T2 follow-up paragraphs: "FIX-SHAPE-LIMIT-INNERFIT (2026-12-14; T2-F2 follow-up (b), user
+  2026-12-14 'do Follow-ups'): the inner toy-fit failures of `shape-limit --cls-toys` on the one-bin card were valid
+  minima on the lower bound of a linear normalization factor, judged failed by the interior criterion; sci-fix
+  SHAPE-NUISANCE-BOUND (S2, advisory SFA-2026-084) accepts such a fit under a first- and second-order KKT check. The
+  T2-F2 design rerun on the fixed tool passes (F 0.962, S 0.973, P 0.966 against 0.935; 2 of 2880 runs incomplete,
+  counted as not covering), so `shape-limit` is `robust` and 25 of the 26 tools are robust, 1 pending (`c90-fit`);
+  VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-STUDY."
+- If a reader of TESTED_ROWS counts the rows (test_matrix_section_lists_the_registry_as_robust), the counts follow
+  from the table.
