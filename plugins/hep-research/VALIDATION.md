@@ -4440,3 +4440,18 @@ Passing checks show software consistency, not physical validity.
   orchestrator's ruling (b) of 2026-12-13 and is reviewed again when the fix lands.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-T04-FLAKE (2026-12-14, login node E6 and Slurm): timing flake in t04 TimedOutIsIncomplete removed (task hep-statistics FIX-T04-FLAKE)
+
+`tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete.test_a_script_past_the_deadline_is_stopped_and_incomplete`
+(the "known flake" of the earlier sections) failed in 11 of 105 Slurm runs (10.5 %; T2-F2, T2-F4 twice, T2-F5,
+INF-4, INF-5, MOD-1, MOD-7, R10b, R3a, R8), always with `'started' not found in "\nTIMED OUT after 1 s (the task's
+deadline)\n"`. Cause: past the deadline the child gets the 1 s minimum (`MINIMUM_TIMEOUT_SECONDS`), and either the
+child's interpreter start-up on a loaded node took longer, or the busy parent had not yet read the child's output when
+`subprocess.run` killed it (on POSIX it does not drain the pipes after `kill()`). Fix 326ea536b (test only): the test
+raises the minimum to 10 s for itself, keeps every assertion and adds three (the past-deadline timeout equals the
+minimum, the message names 10 s, the child never finished). The runner and the 1 s production value are unchanged.
+
+Login node: a simulated 1.5 s start-up loses "started" at 1 s and keeps it at 10 s. 24 parallel copies x 4 rounds
+pass at HEAD (96/96), but the 1 s FORK condition also passes there (96/96), so the login node does not reproduce the
+flake. Slurm repeat campaigns (FORK 2ca4c7e09 and HEAD; job ids and counts appended at collection):

@@ -2,7 +2,7 @@
 
 - Spec: follow-up (user 2026-12-14 "do Follow-ups"); known flake listed in brief-common "Phase 3"
 - Branch / FORK: hepstats/fix-t04-flake / 2ca4c7e09 (integration head)
-- Status: in progress (ready for review)
+- Status: step 10 campaigns prepared (review r1 ACCEPT-CONDITIONAL, C1-C4 handled in step 9)
 
 ## Current state check
 - Failing test: `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete.test_a_script_past_the_deadline_is_stopped_and_incomplete`
@@ -13,20 +13,32 @@
   - T2-F4 `units-fork/records/c0004/run-07wlwmlz/` and `units-head/records/c0008/run-f2dez7ss/` (both sides);
   - T2-F5 `units-head/records/c0004/run-yto4bi1h/` (HEAD side, job 8374642_3, hpa-wn11).
   Each run of the module took about 4.5-5 s; the other 41 tests passed. Login-node reruns pass.
+  Real Slurm rate (review r1 C3, reviewer's scan `$HUB/.hepstats/tmp/review-FIX-T04-FLAKE-r1/t04-failing-logs.txt`):
+  11 of the 105 Slurm runs of this module under `$HUB/.hepstats/jobs/` failed (10.5 %), all with "'started' not
+  found"; the other 94 were OK. Packages: T2-F2, T2-F4 (2), T2-F5, INF-4, INF-5, MOD-1, MOD-7, R10b, R3a and R8, on
+  both FORK and HEAD sides. All 11 ran mid-chunk (module positions 6 to 23), never as a chunk's first module; 4 came
+  right after test_geant4_element (T2-F2/F4/F5, MOD-1: the same list close in time, so confounded).
 - Code under test: `tests/adapters/t04_evaluation_tasks.py:411` `run_script` runs the child with
   `subprocess.run(..., timeout=layout.subprocess_timeout())`; on `TimeoutExpired` it writes the partial output plus
   "TIMED OUT after N s" to the log and raises `DeadlineReached` (an `Incomplete`).
   `tests/adapters/t04_evaluation_layout.py:890` `subprocess_timeout` returns the time left to the task deadline, at
   least `MINIMUM_TIMEOUT_SECONDS = 1.0` (line 857), "so a child started past the deadline stops at once".
-- Diagnosis: the test sets the deadline in the past, so the child gets exactly 1 s. Within that second the child
-  interpreter (`/ceph/work/.../py313/bin/python3 -B -s -E`, on ceph) must start, run the script and print "started".
-  On the login node start-up takes 0.02-0.04 s (5 timed starts). On a loaded worker node with cold ceph caches it took
-  more than 1 s, so the child was killed before it printed anything and the log held only the TIMED OUT line.
+- Diagnosis: the test sets the deadline in the past, so the child gets exactly 1 s. Two mechanisms give the same
+  symptom (review r1 C1); the logs cannot tell which one acted in each failure:
+  - (a) slow child start-up: the child interpreter (`/ceph/work/.../py313/bin/python3 -B -s -E`, on ceph) must start,
+    run the script and print "started" within that second. On the login node start-up takes 0.02-0.04 s (5 timed
+    starts); on a loaded worker node with cold ceph caches it can take longer.
+  - (b) output printed but not yet read: CPython 3.13 `subprocess.run` on POSIX handles the timeout with
+    `process.kill(); process.wait(); raise` and does not call `communicate()` after the kill, so
+    `TimeoutExpired.stdout` holds only what the parent's select loop had read before the timeout. A busy parent can
+    miss a "started" the child already wrote.
+  The 10 s minimum covers both: start-up and the parent's next read both fit well inside 10 s.
   Reproduced: a child that waits 1.5 s before printing "started" (simulated slow start) loses "started" with the 1 s
   minimum and keeps it with a 10 s minimum; both raise `DeadlineReached`.
-- Runner: no defect. Past the deadline, stopping the child after the minimum is the documented design (a child started
-  late must stop at once). "started" missing from the log is the correct log of a child that printed nothing before it
-  was stopped. No runner change is needed or made.
+- Runner: no verdict defect. Past the deadline, stopping the child after the minimum is the documented design (a child
+  started late must stop at once; the deadline already keeps RECORD_MARGIN_SECONDS = 120 s before Slurm's end), and
+  the result is DeadlineReached / incomplete, never ok or failed. Under mechanism (b) the log can drop output the child
+  wrote just before the kill, a fidelity gap in "what it printed is kept" (Open issues, N2). No runner change is made.
 
 ## Scope
 Test only. Remove the race between the child's start-up and the 1 s minimum, keep every assertion of the test.
@@ -41,7 +53,8 @@ Test only. Remove the race between the child's start-up and the 1 s minimum, kee
   path is the one tested); the message says "timed out after 10 s"; the log lacks "RESULT ok: never" (the child was
   stopped, it did not finish).
 - The 1 s production value stays pinned by `tests/adapters/test_t04_evaluation_layout.py:668`.
-- No CHANGELOG/VALIDATION entry: a test-only change, nothing shipped changes (tests/adapters is not shipped).
+- No CHANGELOG entry: the package adds no file and nothing user-visible changes (tests/ is not shipped).
+- VALIDATION.md: section HEPSTATS-FIX-T04-FLAKE (appended in step 9, review r1 C4), with the campaign job ids.
 
 ## Verification
 - Baseline (FORK 2ca4c7e09, lrun): `tests.adapters.test_t04_evaluation_tasks tests.adapters.test_t04_evaluation_layout`
@@ -50,7 +63,12 @@ Test only. Remove the race between the child's start-up and the 1 s minimum, kee
 - Tests (HEAD, lrun): the same two modules, 97 tests OK (15.5 s; the changed test now takes about 10 s).
 - Load run (login node, 32 CPUs, load average about 3 at start): `$HUB/.hepstats/tmp/FIX-T04-FLAKE/load.sh 24 4`
   under one lrun, 24 parallel copies of the single test, 4 rounds: 96/96 OK, each 10.00-10.02 s, wall 52 s. Logs in
-  `$HUB/.hepstats/tmp/FIX-T04-FLAKE/load/`.
+  `$HUB/.hepstats/tmp/FIX-T04-FLAKE/load/`. This does not separate FORK from HEAD (review r1 C2): the reviewer's
+  FORK-condition rerun (1 s minimum, unchanged runner, 24 x 4 under the same kind of load, load average 3 to 21) was
+  also 96/96 with "started" kept (`$HUB/.hepstats/tmp/review-FIX-T04-FLAKE-r1/probe/summary.txt`). The flake does not
+  reproduce on the login node. The evidence that it is gone is the mechanism, the simulated slow start (reviewer's
+  `probe/slow.txt`: delay 0.5 s at 1 s kept; 1.5 s at 1 s LOST with the Slurm message; 1.5 s and 5 s at 10 s kept), and
+  the Slurm statistics (11/105 before; the repeat campaigns below).
 - `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"` at 326ea536b: status pass, no new findings, no stale gaps
   (`$HUB/.hepstats/FIX-T04-FLAKE/naming.json`).
 - `tests.adapters.test_e6_harness_carried` (the other class-1 reader; it imports test_t04_evaluation_tasks in
@@ -66,25 +84,45 @@ No new module. `tests.adapters.test_t04_evaluation_tasks` grows by about 9 s (ab
 None (test-only change).
 
 ## Batch runs
-Proposed, not frozen (after review):
-- Repeat campaign (pilot one chunk, then full): `WP=FIX-T04-FLAKE; K=repeat-head; COMMIT=<HEAD>; MODE=modules;
-  WARGS="--list <tests:adapters:test_t04_evaluation_tasks repeated 40 times, joined by +>"; ITEMS=40; CHUNK=1;
-  SEED=1`, throttle 10, exclude list via `add_exclude_wn11.sh`. One module run per chunk, because `hepstats_job.py`
-  `run_modules` names each log after the module, so repeats inside one chunk would overwrite their logs; 40 chunks
-  also spread the runs over many nodes. About 40 x 20 s, under 0.3 core-hours. Expected: 40/40 OK, and no
-  "'started' not found" in any log.
-- Step-7/10 readers. Module list (brief-common rule, the unmodified common `modlist2.py`, copied from
-  `$HUB/.hepstats/FIX-GEANT4-ASYM/` with its `fixed.list`, empty extra and old lists, run on
-  `git diff --name-only 2ca4c7e09 326ea536b`; files in `$HUB/.hepstats/FIX-T04-FLAKE/modlist/`): 333 modules in
-  `modlist2.tsv`: 2 class 1 (tests.adapters.test_t04_evaluation_tasks, tests.adapters.test_e6_harness_carried),
-  0 class 2 (no module imports the changed test file at module level; the e6 import is class 1), 272 class-3 whole-tree
-  scanners/globs/loaders, 33 fixed brief-common modules (test_batch_privacy among them), 26 --help runners. Excluded
-  597 (`modlist2.excluded.tsv`): 531 no edge, 66 test modules of registered profiles (static profile-tests check,
-  ruling 2026-12-07). The rule's class 3 is what makes the set large: for a one-test change, the only modules that can
-  change outcome are the two class-1 modules (the test file is not shipped, read as data, or imported by any tool), and
-  the scanners only see one more test file with no new names, paths or literals. Recommendation for review: run the
-  two class-1 modules plus the repeat campaign, and the full 333-module list only if the reviewer asks for it (FORK
-  and HEAD, test_batch_privacy as its own single-chunk campaign).
+Step 10 (after review r1; pilots first; every config gets `add_exclude_wn11.sh`). HEAD below is the step-9 commit
+(the test code is unchanged since 326ea536b). Requests and job ids are filled in at collection.
+
+| campaign | commit | items / chunk | purpose | pass rule |
+|---|---|---|---|---|
+| repeat-fork / repeat-head | 2ca4c7e09 / HEAD | 40 x tests.adapters.test_t04_evaluation_tasks, 1 per chunk (40 chunks), throttle 10 | real-node failure rate, fresh jobs | HEAD 0 failures; FORK count recorded beside it |
+| ctx-fork / ctx-head | 2ca4c7e09 / HEAD | 10 copies of the T2-F5 c0004 prefix (test_g4sim_card_extracts, test_g4sim_translate, test_geant4_element, test_t04_evaluation_tasks), 4 per chunk (10 chunks), throttle 10 | more power: t04 mid-chunk after test_geant4_element, as in 4 of the 11 failures | as above |
+| units-fork / units-head | 2ca4c7e09 / HEAD | 18 modules, 1 chunk | step-10 readers (below) | no new failure at HEAD vs FORK |
+| static-fork / static-head | 2ca4c7e09 / HEAD | check, `--layout static --shards 1 --jobs 2` | step-10 static check | no new failure at HEAD vs FORK |
+
+- ctx uses the T2-F5 c0004 modules up to and including t04 only: test_unbinned_fit (186 s) and
+  test_cutflow (121 s) ran after t04 in that chunk, so they cannot affect it and would cost about 300 s per chunk.
+- If FORK also has 0 failures in repeat and ctx, the campaigns could not tell the two apart; the mechanism and the
+  slow-start probe then stay the main evidence.
+- Step-10 readers (units, 18 modules): the 2 class-1 modules (tests.adapters.test_t04_evaluation_tasks,
+  tests.adapters.test_e6_harness_carried) and the reviewer's 11 tests/-text scanners (tests.tools.test_subprocess_timeouts,
+  tests.core.test_constant_literals, tests.tools.test_pyproject, tests.tools.test_check_packaging_size,
+  tests.tools.test_check_instruction_text, tests.tools.test_check_retired_names, tests.tools.test_check_layering,
+  tests.integration.test_handoffs, tests.tools.test_scifix_ledger, tests.tools.test_shipped_links,
+  tests.adapters.test_batch_privacy). The reviewer ran the 11 at HEAD with lrun: 128 tests OK in 198 s.
+- The VALIDATION.md readers (brief-common step-10 readers, because VALIDATION.md changed in step 9):
+  tests.skills.test_doc_consistency, tests.skills.test_documented_output_claims, tests.adapters.test_calo_records,
+  tests.adapters.test_photon_likelihood_records, docs.dev.cr-propagation.test_workflow_check. At the step-9 tree with
+  lrun: 56 tests OK in 2.8 s (`$HUB/.hepstats/FIX-T04-FLAKE/valreaders-head.txt`). test_shipped_links and
+  test_batch_privacy, also VALIDATION readers, are in the 11.
+- Why the rest of the 333 (modlist2 output) is left out: the diff is assertions and comments in one test file, which is
+  not shipped, not read as data by any tool and imported only by test_e6_harness_carried (class 1). The other
+  modules can change outcome only by reading the text of `tests/**/*.py`; the scanners that do so are the 11 above,
+  and they are run. The remaining class-3 modules glob skills, references, contracts, evidence, profiles or scripts,
+  never tests/ text, and the 26 --help runners start skill scripts, none of which changed. Review r1 judged this
+  reduced set justified for this change.
+- Core-hours (1 CPU each): repeat about 40 x 20 s per side, ctx about 10 x 45 s per side, units about 250 s per side,
+  static 8 CPUs about 10 min per side; about 3 core-hours in all, mostly the static checks.
 
 ## Open issues
-None.
+- N2 (review r1, note for the harness owner, not in this package's scope): `run_script` docstring and this test say
+  "what it printed is kept", but on POSIX output still in the pipe at the kill is dropped (`subprocess.run` does
+  `kill(); wait()`). Using `Popen` plus `communicate()` after `kill()`, as `subprocess.run` does on Windows, would keep
+  everything the child wrote. Possible follow-up; no verdict changes.
+- N4 (orchestrator, end of phase): tools/module_timings.json gives this module 8.7 s; it now takes about 15 s.
+- N5/N6 (orchestrator): after merge, drop t04 TimedOutIsIncomplete from the brief-common known flakes; write the
+  add_exclude_wn11.sh variant into brief-common.
