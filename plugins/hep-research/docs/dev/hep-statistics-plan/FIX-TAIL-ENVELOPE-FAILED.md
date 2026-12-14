@@ -4,7 +4,7 @@
   "do Follow-ups". A3 eleven steps; brief-common.
 - Branch / FORK: hepstats/fix-tail-envelope-failed / 36878f9cf (36878f9cf9b45e87862fb41683f045e1a9652bcc, the
   integration head, T2-F5 merged)
-- Status: review r2 ACCEPT (no B or C); step-7/10 campaigns frozen at 791a6b57c, waiting for approval
+- Status: done-ready-for-review (step 10 complete; review r2 ACCEPT; all campaigns closed)
 
 ## Current state check
 
@@ -174,8 +174,8 @@ Nothing was requested. Its plan folders, which had no submissions, are kept in
 | FIX-TAIL-ENVELOPE-FAILED-privacy-head-6 | pilot (single chunk, own pilot) | 791a6b57c | the same (0310757baae6, 2ce6ac8dd6c3) | s001 | 8377763 | COMPLETED (hpa-wn19, 07:20:09-07:24:01Z) | 0.06 | n/a | OK, same as FORK |
 | FIX-TAIL-ENVELOPE-FAILED-units-fork-8 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 3732805ab484) | s001 | 8377770 | COMPLETED (hpa-wn19, 07:28:02-07:33:51Z) | 0.10 | n/a | 23/23 OK |
 | FIX-TAIL-ENVELOPE-FAILED-units-head-10 | pilot (c0000 of 33) | 791a6b57c | the same list and order (aa5af8c4579c, 80fca04d11b7) | s001 | 8377810 | COMPLETED (hpa-wn19, 07:38:08-07:43:47Z) | 0.09 | n/a | 23/23 OK; per-module status and test count equal to FORK |
-| FIX-TAIL-ENVELOPE-FAILED-units-fork-12 (-11 superseded) | full (c0001-c0032) | 36878f9cf | as the pilot (config 84a9e502e8fe, bundle 3732805ab484) | | | | | | |
-| FIX-TAIL-ENVELOPE-FAILED-units-head-14 (-13 superseded) | full (c0001-c0032) | 791a6b57c | as the pilot (config aa5af8c4579c, bundle 80fca04d11b7) | | | | | | |
+| FIX-TAIL-ENVELOPE-FAILED-units-fork-12 (-11 superseded) | full (c0001-c0032) | 36878f9cf | as the pilot (config 84a9e502e8fe, bundle 3732805ab484) | s002 | 8378338 | 32/32 COMPLETED (hpa-wn15 15, wn17 11, wn12 6; 08:55:51-09:08:03Z) | 2.06 | n/a | 738 modules with the pilot: 737 OK, 1 failed (c0003, test_page, NO TESTS RAN) |
+| FIX-TAIL-ENVELOPE-FAILED-units-head-14 (-13 superseded) | full (c0001-c0032) | 791a6b57c | as the pilot (config aa5af8c4579c, bundle 80fca04d11b7) | s002 | 8378400 | 32/32 COMPLETED (hpa-wn12 23, wn15 9; 09:12:43-09:25:02Z) | 1.95 | n/a | 738 modules with the pilot: 737 OK, 1 failed (the same test_page); per module equal to FORK except the new test |
 
 Upper bounds (max_core_hours): 48 for static, 3 per privacy, 67 per units campaign. Expected: about 1 core-hour for
 static, 0.06 per privacy run, about 12.7 per units side. After the pilots: full requests for units c0001-c0032 with
@@ -197,6 +197,29 @@ Pilots and checks were collected by the orchestrator (block 7) on 2026-12-14.
 - Drains: all five campaigns ran on hpa-wn19. At 08:39:46Z `sinfo -R` lists no drained node, and `sacctmgr show
   event` lists no hpa-wn19 event since 06:00Z. The 2-h windows end at 09:07:59Z (static-head), 09:16:06Z and
   09:24:01Z (privacy), and 09:33:51Z and 09:43:47Z (units pilots); recheck them at collection.
+
+Units fulls, collected by the orchestrator (block 7) on 2026-12-14; step 10 results:
+- Content scan (`step10/scan-full.txt`, `scan-full.json`): 33 attempts per side, every exit code 0, no runner error
+  or signal. No NUL bytes, bad JSON, font errors or timeouts. The only empty files are the Slurm stdout logs.
+- Per-module comparison over all 738 modules, pilot included (`step10/compare-full.txt`):
+  - The chunk results sum to 738 modules per side: 737 ok and 1 failed, 0 timed out.
+  - The failure is the same module at FORK and HEAD: chunk c0003,
+    `skills.hep-computing.assets.event-display.test_page`, "Ran 0 tests / NO TESTS RAN". The scan's log-name filter
+    does not catch it. FIX-HEPDATA-EXPORT-O3O4's run shows the same, so it predates this package and is not a
+    package failure.
+  - The other 737 have the same status line and test count at FORK and HEAD, except the expected one:
+    test_tail_extrapolation, 9 -> 10 tests (the new test), OK on both sides.
+  - No HEAD-only failure. Neither the test_t04 flake nor test_check_layering appeared, so no login-node rerun was
+    needed.
+- Drains (`step10/drains.txt`, checked at 09:38:56Z): `sinfo -R` lists only hp-rtx6kp01 ("Kill task failed",
+  09:29:10Z), which ran none of these chunks. `sacctmgr show event` lists no event since 06:00Z for hpa-wn12, wn15,
+  wn17 or wn19. 2-h windows by node, from the last chunk end:
+  - wn19: 09:43:47Z;
+  - wn17: 11:03:37Z;
+  - wn12: 11:22:49Z;
+  - wn15: 11:25:02Z, the last window end.
+- Full checks result: static (HEAD against static-fork-4), batch privacy and 738 targeted modules show no new
+  failure at HEAD against FORK. Every campaign of the package is closed. Total about 5.4 core-hours.
 
 ## Open issues
 
