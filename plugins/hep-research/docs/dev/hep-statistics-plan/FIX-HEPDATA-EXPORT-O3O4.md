@@ -170,16 +170,29 @@ because the earlier FORK static (gate-3 g2 c0004) ran at e7fcb957a, not at this 
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| FIX-HEPDATA-EXPORT-O3O4-static-head-2 | full, check | 0c8b4f3a4 | `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 31c115dee062, bundle 15c40bc01dbc) | | | | | | |
-| FIX-HEPDATA-EXPORT-O3O4-static-fork-4 | full, check | 36878f9cf | the same (a26641e4f700, fb72ef13fa0a) | | | | | | |
-| FIX-HEPDATA-EXPORT-O3O4-privacy-fork-6 | pilot (single chunk, own pilot) | 36878f9cf | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (14d91bf246d9, f352022de4a8) | | | | | | |
-| FIX-HEPDATA-EXPORT-O3O4-privacy-head-8 | pilot (single chunk, own pilot) | 0c8b4f3a4 | the same (0310757baae6, e5ca5e1036d3) | | | | | | |
-| FIX-HEPDATA-EXPORT-O3O4-units-fork-10 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 60ada8d32f24) | | | | | | |
-| FIX-HEPDATA-EXPORT-O3O4-units-head-12 | pilot (c0000 of 33) | 0c8b4f3a4 | the same list and order (aa5af8c4579c, a5340aa98c27) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-static-head-2 | full, check | 0c8b4f3a4 | `--layout static --shards 1 --jobs 2`, 8 CPU, 16 GB, 2 h (config 31c115dee062, bundle 15c40bc01dbc) | s001 | 8376077 | COMPLETED (hpa-wn19, 04:02:31-04:10:15Z) | 1.03 | n/a | 30 pass, 2 skip, 0 fail; all 32 statuses equal to static-fork-4 and to the login-node baseline |
+| FIX-HEPDATA-EXPORT-O3O4-static-fork-4 | full, check | 36878f9cf | the same (a26641e4f700, fb72ef13fa0a) | s001 | 8376109 | COMPLETED (hpa-wn19, 04:16:46-04:25:14Z) | 1.13 | n/a | 30 pass, 2 skip, 0 fail |
+| FIX-HEPDATA-EXPORT-O3O4-privacy-fork-6 | pilot (single chunk, own pilot) | 36878f9cf | tests.adapters.test_batch_privacy, 1 CPU, 2 GB, 1 h (14d91bf246d9, f352022de4a8) | s001 | 8376140 | COMPLETED (hpa-wn19, 04:31:44-04:35:11Z) | 0.06 | n/a | OK |
+| FIX-HEPDATA-EXPORT-O3O4-privacy-head-8 | pilot (single chunk, own pilot) | 0c8b4f3a4 | the same (0310757baae6, e5ca5e1036d3) | s001 | 8376162 | COMPLETED (hpa-wn19, 04:40:57-04:44:35Z) | 0.06 | n/a | OK, same as FORK |
+| FIX-HEPDATA-EXPORT-O3O4-units-fork-10 | pilot (c0000 of 33) | 36878f9cf | 738 modules, chunks of 23, 1 CPU, 2 GB, 1 h, throttle 12 (84a9e502e8fe, 60ada8d32f24) | s001 | 8376172 | COMPLETED (hpa-wn19, 04:49:58-04:55:33Z) | 0.09 | n/a | 23/23 OK |
+| FIX-HEPDATA-EXPORT-O3O4-units-head-12 | pilot (c0000 of 33) | 0c8b4f3a4 | the same list and order (aa5af8c4579c, a5340aa98c27) | s001 | 8376798 | COMPLETED (hpa-wn19, 05:03:33-05:09:24Z) | 0.10 | n/a | 23/23 OK; per-module status and test count equal to FORK |
+| FIX-HEPDATA-EXPORT-O3O4-units-fork-14 (-13 superseded) | full (c0001-c0032) | 36878f9cf | as the pilot (config 84a9e502e8fe, bundle 60ada8d32f24) | | | | | | |
+| FIX-HEPDATA-EXPORT-O3O4-units-head-16 (-15 superseded) | full (c0001-c0032) | 0c8b4f3a4 | as the pilot (config aa5af8c4579c, bundle a5340aa98c27) | | | | | | |
 
 Upper bounds (max_core_hours): 48 per static, 3 per privacy, 67 per units campaign. Expected: about 1 core-hour per
 static run, 0.06 per privacy run, about 12.7 per units side (45,870 s estimated). After the pilots: full requests for
 units c0001-c0032 (same resources). Resume file: `$HUB/.hepstats/jobs/FIX-HEPDATA-EXPORT-O3O4/resume.json`.
+
+Pilots and checks collected by the orchestrator (block 7) on 2026-12-14. Content scan (`step10/scan-pilots.txt`,
+`scan-pilots.json`): no NUL bytes, no bad or empty JSON, no font errors, no timeouts; every module log has a
+unittest status line; every attempt exited 0 with no runner error or signal. The only empty files are the Slurm
+stdout logs. Comparison (`step10/compare-pilots.txt`): static 32 statuses identical at FORK and HEAD (30 pass,
+2 skip), the same as the login-node baseline; batch privacy OK on both; units c0000 23/23 OK on both, with equal
+status lines and test counts. Pilot sizing: c0000 (the largest chunk, 1,424 s predicted) took 5.7 min (FORK) and
+5.9 min (HEAD), MaxRSS about 155 MB; the fulls keep 1 CPU, 2 GB, 1 h and throttle 12. Drains: all six ran on
+hpa-wn19; at 05:54Z `sinfo -R` lists no drained node and `sacctmgr show event` lists no hpa-wn19 event since 03:00Z.
+The 2-h window of the last chunk ends at 07:09:24Z. static-fork-4 is also the FORK static side of
+FIX-SHAPE-FACTOR-OVERFLOW and FIX-TAIL-ENVELOPE-FAILED (orchestrator).
 
 ## Open issues
 
