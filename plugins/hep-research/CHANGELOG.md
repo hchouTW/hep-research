@@ -5,6 +5,23 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-SHAPE-LIMIT-INNERFIT (sci-fix SHAPE-NUISANCE-BOUND, S2, advisory SFA-2026-084; T2-F2 follow-up
+  (b), user 2026-12-14): `core/stats/likelihood_limits.py` `shape-limit`, `shape-significance` and `shape-gof` no
+  longer report a fit as failed when its minimum lies where a linear normalization factor 1 + sigma theta (Gaussian
+  or gamma constraint) reaches 0. Such a fit used to stop against that edge with the interior verdict failed, so the
+  run was `failed` (observed fit) or `incomplete` (toy fits). It now ends on the bound when the other parameters,
+  refitted there, converge, its -ln L is not above the stopped fit's by more than 1e-4, and the first- and
+  second-order KKT conditions hold; every other failure stays a failure. Measured on the one-bin card of the T2-F2
+  study (b = 3, s = 1, Gaussian background normalization 0.2, recentered on smoke draws; `--cls-toys 300`): 3 of 40
+  runs were incomplete (41 failed inner toys), now 0, and each refitted minimum agrees with SciPy's bounded
+  minimizers to 2.4e-8. New output, only when such a minimum occurs: `fit_diagnostics.nuisance_bound_minima` (counts
+  by context and regime, the nuisances), and in `shape-limit` the `boundary-minimum` ledger item also names those
+  nuisances. Outputs of runs whose fits never failed are byte-identical (CLI and test-module comparisons, VALIDATION
+  HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT). Safe action: rerun runs that were `failed` or `incomplete` with fit reasons
+  `invalid_domain_nearby` and `line_search_stalled` on such a model. Added `tests/core/test_shape_limit_innerfit.py`,
+  `docs/evidence/advisories/SFA-2026-084.json`, `docs/dev/hep-statistics-plan/FIX-SHAPE-LIMIT-INNERFIT.md` and
+  `docs/dev/hep-statistics-plan/studies/FIX-SHAPE-LIMIT-INNERFIT/` (`shape_limit_coverage_fixed.py`, `.prereg.json`,
+  and `toy_cls_coverage_common.py` copied from T2-F2) (development records; source repository only).
 - hep-statistics FIX-SHAPE-FACTOR-OVERFLOW (robust-fix SHAPE-FACTOR-OVERFLOW; T2-F3 follow-up (c), user 2026-12-14):
   `core/stats/likelihood_limits.py` `shape-significance`, `shape-limit`, `shape-gof` and `contour` no longer end with
   an uncaught OverflowError (a traceback and exit 1, no JSON) when a fit step proposes a huge value for a log-normal

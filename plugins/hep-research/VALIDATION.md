@@ -4511,3 +4511,37 @@ Passing checks show software consistency, not physical validity.
   on both sides.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT (2026-12-14, login node E6): sci-fix entry of shape-model fits on a nuisance bound
+
+- Defect (T2-F2 study shape_limit_coverage, card P: one bin, b = 3, s = 1, Gaussian background normalization 0.2;
+  61 of 960 runs incomplete through 2167 failed inner toy fits, coverage 0.9187 < 0.935): `likelihood_limits.py`
+  `_ShapeModel` fits whose minimum lies where a linear normalization factor 1 + sigma theta reaches 0 stopped against
+  that edge; `newton_fit`'s interior verdict failed them (`invalid_domain_nearby`, `line_search_stalled`: its central
+  differences leave the domain), so the toy was failed and the run incomplete.
+- Diagnosis at the parent d747843ae (card P recentered on smoke draws toy_seed(202665901, j), j < 40, `--cls-toys
+  300`): 3 runs incomplete (41 failed toys), 53 failed fits (42 conditional, 11 global), all within 1e-4 in factor of
+  the edge. SciPy bounded minimizers over the closed domain (theta >= edge, mu >= 0) put the minimum on the edge in
+  53 of 53; the stopped fits were above that minimum by 3e-7 to 0.045 in -ln L. FIX-SHAPE-FACTOR-OVERFLOW (in the
+  parent) does not touch linear factors.
+- Fix b6edb739b: after a failed fit, the nuisances whose factor ended below 1e-3 are set on the edge (the smallest
+  float with a positive factor), the other parameters are refitted there, and the point is accepted only if that
+  refit converged, -ln L is not above the stopped fit's by more than 1e-4, mu >= 0, and `boundary_minimum`'s first-
+  and second-order KKT conditions hold. Ledger entry SHAPE-NUISANCE-BOUND (S2, C2, D2), advisory SFA-2026-084.
+- Regression and parent records: `tests/core/test_shape_limit_innerfit.py` (16 tests, about 21 s): 16 OK at the
+  fix; at the parent (full checkout by temporary index) the 8 evidence tests fail by assertion, 7 error on API new
+  in the fix, 1 skips. The 53 refitted minima of the diagnosis agree with the SciPy references within -2.4e-8 to
+  +1.8e-15 (the fix never higher by more than 1.8e-15).
+- Bit identity of inputs whose fits never failed: (1) 21 targeted test modules, 358 tests OK, 5 skipped at the parent
+  and at the fix; at the fix under a trace of `_edge_fit`: 941 calls, 17 acceptances, all in one test
+  (test_stats_likelihood_limits PriorTests, the wide Gaussian card of width 0.7: parent status failed with 17 failed
+  observed fits, fix ok, limit 4.741938550901152 on both), 0 mu = 0 branches with a nuisance bound. (2) CLI stdout
+  sha256 parent vs fix on cards F, S, P (recentered smoke draws) and five variants (log-normal, gamma, hi/lo,
+  two-normalization, mc_stat): 352 runs of shape-limit (no toys and --toys 200), shape-significance and shape-gof
+  (--toys 100): every run ok at the parent identical; all differences on runs not ok at the parent (card P2 with a
+  linear signal normalization 0.3: failed becomes rejected "the expected limit lies beyond the scan range", and
+  incomplete becomes ok; mc_stat card: failed toys counted differently). shape-limit --cls-toys 100: 48 runs (P 30, S 15, F 3), all ok at the parent, 48 identical with the wall-clock field `toy_cls_runtime_estimate_s` masked (it differs between two runs of the same commit; an unmasked first pass differed in exactly that field).
+- Study evidence for the shape-limit row: preregistered rerun `shape_limit_coverage_fixed` (the T2-F2 design, new seeds
+  202665101-103); its result is appended in a later section.
+
+Passing checks show software consistency, not physical validity.

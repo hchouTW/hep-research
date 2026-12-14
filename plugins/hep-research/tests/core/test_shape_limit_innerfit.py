@@ -10,6 +10,7 @@ stream), whose inner toys failed at the parent commit d747843ae (15 and 26 faile
 toy data below are two of those failed toys. Oracles are closed forms: with the background factor at 0 and n events,
 -ln L = mu s - n log(mu s) + const + (theta - a)^2 / 2."""
 import contextlib
+import importlib.util
 import io
 import json
 import math
@@ -32,6 +33,8 @@ CARD_J13 = {"bins": [{"n": 9, "b": 1.9441011072538004, "s": 1.0}],
 COND_TOY = {"mu": 0.8847119872458439, "ns": [0], "aux": [-3.5457100120019414]}
 GLOB_TOY = {"ns": [5], "aux": [-3.262379881460295]}
 # observed data whose global fit ends on mu = 0 with the background factor at 0 (the mu = 0 branch with a nuisance bound)
+STUDIES = ROOT / "docs" / "dev" / "hep-statistics-plan" / "studies" / "FIX-SHAPE-LIMIT-INNERFIT"
+SMOKE_SEED = 202665911   # outside the study stream 202665101-202665103
 EDGE_OBS = {"bins": [{"n": 0, "b": 3.0, "s": 1.0}],
             "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.9}]}
 
@@ -128,6 +131,50 @@ class Oracle(unittest.TestCase):
         self.assertEqual(out["asymptotic_observed_upper_limit"], 4.741938550901152)
 
 
+try:
+    import scipy.optimize as sopt
+except ImportError:   # optional: the independent minimizer needs SciPy
+    sopt = None
+
+
+@unittest.skipIf(sopt is None, "needs SciPy")
+class IndependentMinimizer(unittest.TestCase):
+    """Independent implementation: SciPy's bounded minimizers over the closed domain (factor >= 0, mu >= 0) from
+    several starts find the same minimum, on the bound."""
+
+    def wrap(self, f):
+        return lambda v: (lambda r: r if math.isfinite(r) else 1e300)(f(list(v)))
+
+    def test_conditional_fit_matches_bounded_scalar_search(self):
+        m = shape_model(CARD_J8)
+        mu, ns, aux = COND_TOY["mu"], COND_TOY["ns"], COND_TOY["aux"]
+        edge = edge_of(CARD_J8["nuisances"][0]["sigma"])
+        g = self.wrap(lambda x: m.nll(mu, x, ns, aux))
+        ref = min((sopt.minimize_scalar(lambda t: g([t]), bounds=(edge, edge + w), method="bounded",
+                                        options={"xatol": 1e-12}) for w in (0.5, 2.0, 20.0)), key=lambda o: o.fun)
+        m.log.context = "toy"
+        th, val = m.cond(mu, ns, aux)
+        self.assertEqual(m.log.failures("toy"), 0)
+        self.assertLess(abs(float(ref.x) - edge), 1e-6)
+        self.assertLessEqual(val, float(ref.fun) + 1e-12)               # not above the reference
+        self.assertAlmostEqual(val, float(ref.fun), delta=1e-7)         # its bounded search stops within xatol
+
+    def test_global_fit_matches_a_bounded_quasi_newton_search(self):
+        m = shape_model(CARD_J13)
+        ns, aux = GLOB_TOY["ns"], GLOB_TOY["aux"]
+        edge = edge_of(CARD_J13["nuisances"][0]["sigma"])
+        g = self.wrap(lambda v: m.nll(v[0], v[1:], ns, aux))
+        ref = min((sopt.minimize(g, [m0, t0], method="L-BFGS-B", bounds=[(0.0, None), (edge, None)],
+                                 options={"ftol": 1e-15, "gtol": 1e-12})
+                   for m0 in (0.5, 2.0, 5.0, 10.0) for t0 in (edge + 1e-6, edge + 1.0, 0.0)), key=lambda o: o.fun)
+        m.log.context = "toy"
+        mu_hat, th, val = m.glob(ns, aux)
+        self.assertEqual(m.log.failures("toy"), 0)
+        self.assertLess(abs(float(ref.x[1]) - edge), 1e-6)
+        self.assertAlmostEqual(val, float(ref.fun), delta=1e-7)
+        self.assertAlmostEqual(mu_hat, float(ref.x[0]), delta=1e-3)
+
+
 class BoundCounts(unittest.TestCase):
     """The new output: valid minima on a nuisance bound, by context (fit_diagnostics nuisance_bound_minima)."""
 
@@ -205,6 +252,32 @@ class LedgerPropagation(unittest.TestCase):
                                if k != "parameters"))
         fc = next(i for i in out["assumption_ledger"] if i["name"] == "fit-converged")
         self.assertEqual(fc["result"], "pass")
+
+
+@unittest.skipUnless(STUDIES.is_dir(), "development records are absent (installed package)")
+class StudyScript(unittest.TestCase):
+    """The study script at small N (never the criterion): additive integer counts, two partial runs merge to the whole,
+    determinism, inconclusive on an incomplete merge."""
+
+    def test_shape_limit_coverage_fixed_at_small_n(self):
+        spec = importlib.util.spec_from_file_location("fix_innerfit_study", STUDIES / "shape_limit_coverage_fixed.py")
+        study = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(study)
+        p = json.loads((STUDIES / "shape_limit_coverage_fixed.prereg.json").read_text(encoding="utf-8"))
+        self.assertEqual(p["seed"], 202665101)
+        p.update(seed=SMOKE_SEED, toys_per_configuration=2, items=2,
+                 tool_arguments=["--cls-toys", "100", "--cls-points", "8"])
+        p["configurations"] = [c for c in p["configurations"] if c["model"] == "P"]
+        whole = study.run(p, 0, 2)
+        parts = [study.run(p, 0, 1), study.run(p, 1, 2)]
+        self.assertEqual({k: parts[0][k] + parts[1][k] for k in whole}, whole)
+        self.assertEqual(study.run(p, 0, 1), parts[0])
+        for key in whole:
+            self.assertFalse(any(w in key for w in ("seed", "mean", "median")), key)
+            self.assertIsInstance(whole[key], int)
+        self.assertIn("P_inner_bound_minima", whole)
+        self.assertEqual(whole["P_toys"], 2)
+        self.assertEqual(study.verdict(p, parts[0])["verdict"], "inconclusive")
 
 
 if __name__ == "__main__":
