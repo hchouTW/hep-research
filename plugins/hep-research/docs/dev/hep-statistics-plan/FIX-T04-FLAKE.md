@@ -146,6 +146,9 @@ The caps come from the default 1 h time limit x 2 attempts per chunk; the expect
   recorded) was cheaper than tracing each one, as 24 of them mention VALIDATION. Recorded module timings sum to about
   780 s (2 modules without a timing); one chunk, 1 CPU, 2000 MB, 1 h limit.
 - Repeat fulls (after the pilots): consider a 15 min time limit (approver's note), memory stays 2000 MB.
+- Frozen 2026-12-14 (`$HUB/.hepstats/FIX-T04-FLAKE/prep_units2.sh`, add_exclude_wn11.sh, 8 exclude nodes):
+  - FIX-T04-FLAKE-units2-fork-18 | pilot (single chunk, own pilot) | 2ca4c7e09 | cf7d5c85ddec | 4a18142db64c | 3
+  - FIX-T04-FLAKE-units2-head-20 | pilot (single chunk, own pilot) | 667f02049 | 43fdf5aaebc7 | eff627d66007 | 3
 
 ## Open issues
 - N2 (review r1, note for the harness owner, not in this package's scope): `run_script` docstring and this test say
