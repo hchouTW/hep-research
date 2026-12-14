@@ -146,8 +146,9 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   THROTTLE=10); bundle c3a13a0b30bd..., config_hash cd53a7350841.... resume.json:
   `$HUB/.hepstats/jobs/FIX-SHAPE-OVERFLOW/resume.json`.
 | FIX-SHAPE-OVERFLOW-shape-toy-fixed-3 | pilot c0000 | 53074d5ca | shape-toy-fixed | | 8375620 (hpa-wn15, 1:38, ended 02:18:56Z) | done | | | collected: S 100 toys, 100 ok, 0 crashed (no rejection or size read) |
-| FIX-SHAPE-OVERFLOW-shape-toy-fixed-5 (-4 superseded) | full c0001-c0024 | 53074d5ca | shape-toy-fixed (1 CPU, 2000 MB, 2 h: F chunks about 21 min in T2-F3; throttle 10) | | | | | | frozen |
-| FIX-SHAPE-OVERFLOW-static-head-7 (-6) | full | 802a8d251 | static-head (check --layout static --shards 1 --jobs 2; 8 CPU, 16 GB, 2 h); FORK side: gate-3 g2 c0004 | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-shape-toy-fixed-5 (-4 superseded) | full c0001-c0024 | 53074d5ca | shape-toy-fixed (1 CPU, 2000 MB, 2 h: F chunks about 21 min in T2-F3; throttle 10) | | 8375725 (all 24 on hpa-wn19, last ended 03:41:08Z) | done; merged and closed by block 7 | | yes | pass (provisional until the drain windows close: wn15 04:18:56Z, wn19 05:41:08Z) |
+| FIX-SHAPE-OVERFLOW-static-fork-19 (-18) | full | 36878f9cf | static-fork (approver request: gate-3 g2 c0004 is at e7fcb957a, not the FORK); 8 CPU, 16 GB, 2 h | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-static-head-7 (-6) | full | 802a8d251 | static-head (check --layout static --shards 1 --jobs 2; 8 CPU, 16 GB, 2 h); FORK side: static-fork-19 | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-privacy-fork-12 (-8, -9) | pilot (single chunk) | 36878f9cf | privacy-fork (tests.adapters.test_batch_privacy) | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-privacy-head-13 (-10, -11) | pilot (single chunk) | 802a8d251 | privacy-head | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-units-fork-15 (-14) | pilot c0000 of 31 | 36878f9cf | units-fork (743 modules, chunks of 24; 1 CPU, 2000 MB, 1 h; throttle 12) | | | | | | frozen |
@@ -190,3 +191,11 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   changed. Study campaign K=shape-toy-fixed, MODE=study, ITEMS 2420, CHUNK 100, SEED 202664501, exclude list by
   add_exclude_wn11.sh. Pilot c0000 (card S) accepted; the full request sizes the F chunks at 2 h (T2-F3 measured about
   21 min).
+- Study shape_significance_toy_size_fixed (campaign shape-toy-fixed, verdict run 2026-12-14 04:00Z on the login node
+  with the run worktree's script and preregistration, output `$HUB/.hepstats/FIX-SHAPE-FACTOR-OVERFLOW/dev/verdict-shape-toy-fixed.json`).
+  Content scan: no NUL byte, all stdout/stderr logs empty, no "Failed to find font", 25 metas exit 0 with no runner
+  error or signal, 25 chunk records with contiguous item ranges 0-2420. Verdict pass: rejection rate at 0.05 S 0.05620
+  (68/1210, binomial error 0.0066), F 0.05372 (65/1210, 0.0065), bound 0.065; crash check pass (S 0, F 0 crashed);
+  outcomes S and F 1210 ok each, 0 failed, rejected, incomplete, p missing; 0 failed inner toys. Recorded asymptotic
+  p (no verdict): S 0.05289 / 0.00083, F 0.04545 / 0.00165 at 0.05 / 0.00135. Used as evidence only after the 2-h
+  drain windows close clean (hpa-wn15 04:18:56Z, hpa-wn19 05:41:08Z; `sacctmgr show event` and `sinfo -R` then).
