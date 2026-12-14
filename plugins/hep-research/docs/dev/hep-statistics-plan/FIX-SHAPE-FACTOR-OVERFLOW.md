@@ -147,8 +147,8 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
   `$HUB/.hepstats/jobs/FIX-SHAPE-OVERFLOW/resume.json`.
 | FIX-SHAPE-OVERFLOW-shape-toy-fixed-3 | pilot c0000 | 53074d5ca | shape-toy-fixed | | 8375620 (hpa-wn15, 1:38, ended 02:18:56Z) | done | | | collected: S 100 toys, 100 ok, 0 crashed (no rejection or size read) |
 | FIX-SHAPE-OVERFLOW-shape-toy-fixed-5 (-4 superseded) | full c0001-c0024 | 53074d5ca | shape-toy-fixed (1 CPU, 2000 MB, 2 h: F chunks about 21 min in T2-F3; throttle 10) | | 8375725 (all 24 on hpa-wn19, last ended 03:41:08Z) | done; merged and closed by block 7 | | yes | pass (provisional until the drain windows close: wn15 04:18:56Z, wn19 05:41:08Z) |
-| FIX-SHAPE-OVERFLOW-static-fork-19 (-18) | full | 36878f9cf | static-fork (approver request: gate-3 g2 c0004 is at e7fcb957a, not the FORK); 8 CPU, 16 GB, 2 h | | | | | | frozen |
-| FIX-SHAPE-OVERFLOW-static-head-7 (-6) | full | 802a8d251 | static-head (check --layout static --shards 1 --jobs 2; 8 CPU, 16 GB, 2 h); FORK side: static-fork-19 | | | | | | frozen |
+| FIX-SHAPE-OVERFLOW-static-fork-19 (-18) | full | 36878f9cf | static-fork; 8 CPU, 16 GB, 2 h | | | | | | superseded, not submitted (orchestrator ruling 2026-12-14): the FORK static side is FIX-HEPDATA-EXPORT-O3O4-static-fork-4, the same commit 36878f9cf, config hash a26641e4... and command |
+| FIX-SHAPE-OVERFLOW-static-head-7 (-6) | full | 802a8d251 | static-head (check --layout static --shards 1 --jobs 2; 8 CPU, 16 GB, 2 h); FORK side: FIX-HEPDATA-EXPORT-O3O4-static-fork-4 (same commit and config hash as -19; reused as T2-F2/F4/F5 reused gate-3 g2 c0004) | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-privacy-fork-12 (-8, -9) | pilot (single chunk) | 36878f9cf | privacy-fork (tests.adapters.test_batch_privacy) | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-privacy-head-13 (-10, -11) | pilot (single chunk) | 802a8d251 | privacy-head | | | | | | frozen |
 | FIX-SHAPE-OVERFLOW-units-fork-15 (-14) | pilot c0000 of 31 | 36878f9cf | units-fork (743 modules, chunks of 24; 1 CPU, 2000 MB, 1 h; throttle 12) | | | | | | frozen |
