@@ -6,7 +6,7 @@
   behaviour change for failing inputs only).
 - Branch / FORK: hepstats/fix-shape-factor-overflow / 36878f9cf (integration head: T2-F2, T2-F4, T2-F5 and the two
   FIX packages merged; T2-F3 not merged)
-- Status: in progress (fix committed; preregistration waiting for approval; step-7 campaigns after review)
+- Status: in progress (fix committed; preregistration approved 2026-12-14; study pilot requested; step-7 campaigns after review)
 
 ## Current state check
 - Search commands: `grep -n 'math.exp\|def _factor\|_factor(' core/stats/likelihood_limits.py`;
@@ -119,7 +119,17 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 |---|---|---|---|---|---|---|---|---|---|
 
 ## Open issues
-- WAITING_PREREG: `shape_significance_toy_size_fixed.prereg.json` needs approval (A4 #5) before its pilot.
+- 2026-12-14: the preregistration `shape_significance_toy_size_fixed.prereg.json` (sha256 01d064fec85e..., committed
+  58f306094) is APPROVED by the orchestrator under the user's standing instruction "auto continue with your
+  recommendation" (A4 #5): design unchanged from T2-F3 shape_significance_toy_size2, new seeds 202664501-502, the added
+  crash criterion; disclosure item (5), the FORK/HEAD byte comparison on T2-F3 stream items, accepted (those streams
+  belong to the concluded T2-F3 study). Pilot: chunk c0000 (block 5 `submit --pilot` takes the first chunk; items
+  0-99 are card S, the cheaper card). The costliest card F starts at item 1210 (chunks c0012-c0024); the item order and
+  chunking are fixed by the preregistration, so the pilot cannot be an F chunk without a change to it. F timing is
+  known from T2-F3 (about 21 min per 100-run chunk, jobs 8374511/8374515) and the full request asks 2 h per chunk.
+- Correction (2026-12-14): the commit messages of 28fbb40b0 and 58f306094 say check_naming exited 0; that was the exit
+  of a `tail` pipe. The real run found `tmp` (forbidden name) in tests/core/test_shape_factor_overflow.py:60, renamed
+  `scratch_dir` in the next commit (test bodies unchanged).
 - Not fixed here (recorded, other cause): `core/stats/template_fit.py` `wbb-toys` with nuisances raises OverflowError
   in `_bb_bin_w` (`a[j] ** 2` at a huge BFGS line-search yield; MOD-1 record :303, :402). Options: (a) a separate fix
   package that makes `_ll_w` / `fneg` return the existing 1e300 penalty when the per-bin solver overflows (S4, with

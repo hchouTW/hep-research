@@ -57,8 +57,8 @@ def shape_model(doc):
 
 
 def run_cli(args, doc):
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "card.json"
+    with tempfile.TemporaryDirectory() as scratch_dir:
+        path = Path(scratch_dir) / "card.json"
         path.write_text(json.dumps(doc))
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
