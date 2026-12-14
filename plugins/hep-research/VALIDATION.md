@@ -4511,3 +4511,57 @@ Passing checks show software consistency, not physical validity.
   on both sides.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-HEPDATA-EXPORT-O3O4 (2026-12-14, login node E6): follow-up of the HEPData export asymmetric-side fix
+
+Ledger entry HEPDATA-EXPORT-LONE-SIDE-DROPPED (S2, C1, D2; `docs/evidence/sci-fixes.json`), follow-up 707d09625
+(user 2026-12-14, the open items O3 and O4 of HEPSTATS-FIX-HEPDATA-EXPORT-LONE).
+`adapters/hepdata/assets/hepdata_export.py` now also refuses, with exit 1, status failed and a `Refused: ...` reason
+naming the components and the remedy:
+- a `gaussian: false` pair where one side has per-bin values and the other side, also `gaussian: false`, has none
+  (a `covariance_ref` only, or nothing). Before: with the values on "(+)", both sides were left out of the table
+  and the export reported `written`; with the values on "(-)", it failed with `KeyError: '+'`;
+- a side of a `gaussian: false` per-bin pair given more than once. Before: a doubled "(+)" wrote two `asymerror`
+  entries; a doubled "(-)" kept only the last values, without a message.
+
+Parent record: the test file at 707d09625 was copied into a full checkout (temporary index and checkout-index) of
+the entry's parent e7fcb957a, with no adaptation. The fixture is the contract fixture `dataset_record.json` plus the
+sides (and a 4 x 4 diagonal covariance file for the covariance-only side). Both new tests fail there by assertion
+in all four subTests:
+- values on "(+)", other side covariance only: `(0, 'written') != (1, 'failed')`;
+- values on "(-)": exit 1, but the reason is `KeyError: '+'` and not a refusal;
+- doubled "(+)" or doubled "(-)": `(0, 'written') != (1, 'failed')`.
+They pass at 707d09625. Python 3.13.18, standard library only.
+
+Unchanged outputs (same exit code, stdout and table files byte for byte at 36878f9cf and 707d09625):
+- 109 committed dataset-record and prediction files of the source tree (40 written, 69 refused);
+- 17 synthetic fixture variants, among them sides given twice where no side is `gaussian: false` with per-bin
+  values (still written one by one), a pair of two covariance-only `gaussian: false` sides (still two covariance
+  diagonals), two pairs, and the inputs already refused by the lone-side and mixed-flag rules (same reasons).
+Only the 8 synthetic O3/O4 inputs changed.
+
+Not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is behavioral. Advisory SFA-2026-081
+(summary, impact, remedy and references widened; modified 2026-12-14).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_hepdata_export.py::ExportTests::test_pair_with_covariance_only_side_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: values on "(+)" (0, 'written') != (1, 'failed'); values on "(-)" reason KeyError: '+') | pass at 707d09625 | no | E6 |
+| `tests/adapters/test_hepdata_export.py::ExportTests::test_side_given_twice_is_refused` (HEPDATA-EXPORT-LONE-SIDE-DROPPED) | behavioral | fail (assertion: (0, 'written') != (1, 'failed'), both sides) | pass at 707d09625 | no | E6 |
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-HEPDATA-EXPORT-O3O4-R1 (2026-12-14, login node E6): review r1 rework of FIX-HEPDATA-EXPORT-O3O4
+
+Test and text changes only; `hepdata_export.py` is unchanged since 707d09625.
+- `test_pair_with_covariance_only_side_is_refused` also covers an other side with neither per-bin values nor a
+  covariance, in both orders (4 subTests).
+- `test_side_given_twice_is_refused` also covers a copy without a flag, with `gaussian: true`, or given as a
+  covariance only, for a doubled "(+)" and a doubled "(-)" (8 subTests), and checks that `build_tables` raises
+  `Refused`.
+- Parent record, as in HEPSTATS-FIX-HEPDATA-EXPORT-O3O4 (full checkout of e7fcb957a plus this test file): all 12
+  subTests fail by assertion. Ten fail with `(0, 'written') != (1, 'failed')`; the two with the values on "(-)"
+  fail on the reason `KeyError: '+'`. At the branch head: 10 tests OK, 2 skipped.
+- Advisory SFA-2026-081 `how_to_recognize`: a doubled "(-)" side is recognised by comparing the table with the
+  artifact, because the single `asymerror` carries the minus values of the last copy.
+
+Passing checks show software consistency, not physical validity.
