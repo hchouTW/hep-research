@@ -94,7 +94,7 @@
   "tests.adapters.test_summary_from_csv": 0.7,
   "tests.adapters.test_t04_evaluation_core": 2.8,
   "tests.adapters.test_t04_evaluation_layout": 4.0,
-  "tests.adapters.test_t04_evaluation_tasks": 8.7,
+  "tests.adapters.test_t04_evaluation_tasks": 15.0,
   "tests.adapters.test_t07_evaluation_scoring": 66.1,
   "tests.adapters.test_t08_checks_rerun": 1.8,
   "tests.adapters.test_t08_scoring": 3.6,
