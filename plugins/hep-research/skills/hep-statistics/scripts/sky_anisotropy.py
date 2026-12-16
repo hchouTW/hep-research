@@ -229,9 +229,9 @@ def ang2pix_ring(nside: int, theta, phi):
     if cap.any():
         tc = tt[cap]
         tp = tc - np.floor(tc)
-        tmp = nside * np.sqrt(3.0 * (1.0 - za[cap]))
-        jp = np.floor(tp * tmp).astype(np.int64)
-        jm = np.floor((1.0 - tp) * tmp).astype(np.int64)
+        ring_scale = nside * np.sqrt(3.0 * (1.0 - za[cap]))
+        jp = np.floor(tp * ring_scale).astype(np.int64)
+        jm = np.floor((1.0 - tp) * ring_scale).astype(np.int64)
         ir = jp + jm + 1
         ip = np.floor(tc * ir).astype(np.int64)
         ip = np.where(ip >= 4 * ir, ip - 4 * ir, ip)

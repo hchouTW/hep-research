@@ -63,9 +63,9 @@ class Sky:
     """Temporary files for one CLI run."""
 
     def __init__(self, sa):
-        self.sa = sa
-        self.td = tempfile.TemporaryDirectory()
-        self.dir = Path(self.td.name)
+        self.tool = sa
+        self.scratch = tempfile.TemporaryDirectory()
+        self.dir = Path(self.scratch.name)
 
     def map_file(self, doc):
         p = self.dir / "map.json"
@@ -86,13 +86,13 @@ class Sky:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
             try:
-                code = self.sa.main(argv)
+                code = self.tool.main(argv)
             except SystemExit as exc:  # argparse errors
                 code = exc.code
         return code, json.loads(buf.getvalue())
 
     def close(self):
-        self.td.cleanup()
+        self.scratch.cleanup()
 
 
 def uniform_map(nside=8, frame="equatorial"):
@@ -123,16 +123,16 @@ def intensity_counts(sa, emap, coeffs, total):
 class Healpix(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sa = load_script("sky_anisotropy")
+        cls.tool = load_script("sky_anisotropy")
 
     def test_round_trip_every_pixel(self):
         for nside in (1, 2, 4, 8, 16, 32):
-            p = np.arange(self.sa.npix_of(nside))
-            th, ph = self.sa.pix2ang_ring(nside, p)
-            np.testing.assert_array_equal(self.sa.ang2pix_ring(nside, th, ph), p)
+            p = np.arange(self.tool.npix_of(nside))
+            th, ph = self.tool.pix2ang_ring(nside, p)
+            np.testing.assert_array_equal(self.tool.ang2pix_ring(nside, th, ph), p)
 
     def test_nside1_centres(self):
-        th, ph = self.sa.pix2ang_ring(1, np.arange(12))
+        th, ph = self.tool.pix2ang_ring(1, np.arange(12))
         np.testing.assert_allclose(np.cos(th), [2 / 3] * 4 + [0] * 4 + [-2 / 3] * 4, atol=1e-15)
         np.testing.assert_allclose(np.degrees(ph), [45, 135, 225, 315, 0, 90, 180, 270, 45, 135, 225, 315], atol=1e-12)
 
@@ -140,27 +140,27 @@ class Healpix(unittest.TestCase):
         rng = np.random.default_rng(20261216)
         n, nside = 400000, 8
         z, phi = rng.uniform(-1, 1, n), rng.uniform(0, 2 * math.pi, n)
-        c = np.bincount(self.sa.ang2pix_ring(nside, np.arccos(z), phi), minlength=768)
+        c = np.bincount(self.tool.ang2pix_ring(nside, np.arccos(z), phi), minlength=768)
         chi2 = float(((c - n / 768) ** 2 / (n / 768)).sum())
         self.assertLess(abs(chi2 - 767) / math.sqrt(2 * 767), 4.0)  # chi2(767) within 4 sigma
 
     def test_points_near_a_centre_stay_in_its_pixel(self):
         nside = 16
-        v, th, ph = self.sa.pixel_vectors(nside)
-        small = 0.05 * math.sqrt(4 * math.pi / self.sa.npix_of(nside))
+        v, th, ph = self.tool.pixel_vectors(nside)
+        small = 0.05 * math.sqrt(4 * math.pi / self.tool.npix_of(nside))
         for dt, dp in ((small, 0), (-small, 0), (0, small), (0, -small)):
             t = np.clip(th + dt, 0, math.pi)
-            np.testing.assert_array_equal(self.sa.ang2pix_ring(nside, t, ph + dp / np.maximum(np.sin(th), 0.05)),
-                                          np.arange(self.sa.npix_of(nside)))
+            np.testing.assert_array_equal(self.tool.ang2pix_ring(nside, t, ph + dp / np.maximum(np.sin(th), 0.05)),
+                                          np.arange(self.tool.npix_of(nside)))
 
     def test_bad_nside(self):
         for bad in (0, 3, 12, 128, 2.0, True):
-            with self.assertRaises(self.sa.SkyError):
-                self.sa.check_nside(bad)
+            with self.assertRaises(self.tool.SkyError):
+                self.tool.check_nside(bad)
 
     def test_harmonics_closed_forms_and_orthonormality(self):
-        v, th, ph = self.sa.pixel_vectors(4)
-        y = self.sa.real_ylm(2, th, ph)
+        v, th, ph = self.tool.pixel_vectors(4)
+        y = self.tool.real_ylm(2, th, ph)
         x, yy, z = v.T
         c1, c2 = math.sqrt(3 / (4 * math.pi)), math.sqrt(15 / (4 * math.pi))
         expect = {(0, 0): np.full_like(x, 1 / math.sqrt(4 * math.pi)), (1, -1): c1 * yy, (1, 0): c1 * z,
@@ -169,8 +169,8 @@ class Healpix(unittest.TestCase):
                   (2, 2): 0.5 * c2 * (x * x - yy * yy)}
         for (ell, m), ref in expect.items():
             np.testing.assert_allclose(y[:, ell * ell + ell + m], ref, atol=1e-14, err_msg=str((ell, m)))
-        _, th, ph = self.sa.pixel_vectors(16)
-        y = self.sa.real_ylm(4, th, ph)
+        _, th, ph = self.tool.pixel_vectors(16)
+        y = self.tool.real_ylm(4, th, ph)
         gram = y.T @ y * (4 * math.pi / len(th))
         self.assertLess(float(np.abs(gram - np.eye(25)).max()), 2e-3)
 
@@ -179,22 +179,22 @@ class Healpix(unittest.TestCase):
 class MultipoleOracles(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sa = load_script("sky_anisotropy")
-        cls.ground = cls.sa.read_exposure_map(cls.sa.sommers_ground_exposure(16, -35.0, 60.0))
+        cls.tool = load_script("sky_anisotropy")
+        cls.ground = cls.tool.read_exposure_map(cls.tool.sommers_ground_exposure(16, -35.0, 60.0))
 
     def test_joint_fit_recovers_asimov_coefficients_on_a_partial_sky(self):
         coeffs = {(0, 0): 1.0, (1, 1): 0.04, (1, -1): -0.03, (1, 0): 0.05, (2, 0): 0.06, (2, 2): -0.03}
-        counts, a = intensity_counts(self.sa, self.ground, coeffs, 1e5)
-        fit = self.sa.multipole_fit(self.ground, counts, 2)
+        counts, a = intensity_counts(self.tool, self.ground, coeffs, 1e5)
+        fit = self.tool.multipole_fit(self.ground, counts, 2)
         np.testing.assert_allclose(fit["a"] / fit["a"][0], a / a[0], atol=1e-10)
         d = fit["dipole"]["vector"]
         np.testing.assert_allclose(d, math.sqrt(3) * np.array([0.04, -0.03, 0.05]), atol=1e-10)
 
     def test_dipole_only_fit_is_biased_by_the_coupling(self):
         coeffs = {(0, 0): 1.0, (1, 0): 0.05, (2, 0): 0.10}
-        counts, a = intensity_counts(self.sa, self.ground, coeffs, 1e5)
-        fit1 = self.sa.multipole_fit(self.ground, counts, 1)
-        _, k = self.sa.coupling_matrix(self.ground, 2)
+        counts, a = intensity_counts(self.tool, self.ground, coeffs, 1e5)
+        fit1 = self.tool.multipole_fit(self.ground, counts, 1)
+        _, k = self.tool.coupling_matrix(self.ground, 2)
         # truncated fit: a1_hat = K11^-1 (K11 a1 + K12 a2) = a1 + K11^-1 K12 a2
         pred = a[:4] + np.linalg.solve(k[:4, :4], k[:4, 4:] @ a[4:])
         np.testing.assert_allclose(fit1["a"], pred * fit1["a"][0] / pred[0], rtol=1e-9, atol=1e-9 * fit1["a"][0])
@@ -202,43 +202,43 @@ class MultipoleOracles(unittest.TestCase):
         self.assertGreater(abs(bias_z), 0.01)  # the quadrupole leaks into the dipole on a partial sky
 
     def test_inverse_exposure_on_a_full_non_uniform_sky(self):
-        emap = self.sa.read_exposure_map(modulated_map(self.sa, 16))
-        counts, _ = intensity_counts(self.sa, emap, {(0, 0): 1.0, (1, 1): 0.05, (1, 0): -0.04, (2, 1): 0.05}, 1e6)
-        d = self.sa.inverse_exposure_dipole(emap, counts)["vector"]
+        emap = self.tool.read_exposure_map(modulated_map(self.tool, 16))
+        counts, _ = intensity_counts(self.tool, emap, {(0, 0): 1.0, (1, 1): 0.05, (1, 0): -0.04, (2, 1): 0.05}, 1e6)
+        d = self.tool.inverse_exposure_dipole(emap, counts)["vector"]
         np.testing.assert_allclose(d, math.sqrt(3) * np.array([0.05, 0.0, -0.04]), atol=2e-3)
 
     def test_joint_and_inverse_exposure_agree_on_a_uniform_sky(self):
-        emap = self.sa.read_exposure_map(uniform_map(16))
+        emap = self.tool.read_exposure_map(uniform_map(16))
         rng = np.random.default_rng(31)
         counts = rng.multinomial(5000, np.full(emap.npix, 1 / emap.npix)).astype(float)
-        j = self.sa.multipole_fit(emap, counts, 1)["dipole"]["vector"]
-        s = self.sa.inverse_exposure_dipole(emap, counts)["vector"]
+        j = self.tool.multipole_fit(emap, counts, 1)["dipole"]["vector"]
+        s = self.tool.inverse_exposure_dipole(emap, counts)["vector"]
         np.testing.assert_allclose(j, s, atol=2e-3)
 
     def test_isotropic_covariance_matches_the_uniform_sky(self):
-        emap = self.sa.read_exposure_map(uniform_map(16))
+        emap = self.tool.read_exposure_map(uniform_map(16))
         counts = np.full(emap.npix, 3.0)
-        cov = np.asarray(self.sa.multipole_fit(emap, counts, 1)["dipole"]["covariance"])
+        cov = np.asarray(self.tool.multipole_fit(emap, counts, 1)["dipole"]["covariance"])
         np.testing.assert_allclose(cov, np.eye(3) * 3 / counts.sum(), rtol=3e-3, atol=1e-9)
 
     def test_chi2_3_tail(self):
         for x, p in ((0.0, 1.0), (7.814727903251178, 0.05), (11.344866730144373, 0.01)):
-            self.assertAlmostEqual(self.sa.chi2_3_sf(x), p, places=12)
+            self.assertAlmostEqual(self.tool.chi2_3_sf(x), p, places=12)
 
 
 @unittest.skipIf(np is None, "NumPy is needed")
 class MultipoleCli(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sa = load_script("sky_anisotropy")
+        cls.tool = load_script("sky_anisotropy")
 
     def setUp(self):
-        self.sky = Sky(self.sa)
+        self.sky = Sky(self.tool)
         self.addCleanup(self.sky.close)
 
     def iso_events(self, doc, n, seed):
-        emap = self.sa.read_exposure_map(doc)
-        th, ph = self.sa.isotropic_directions(emap, n, np.random.default_rng(seed))
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, n, np.random.default_rng(seed))
         return self.sky.events_file(th, ph)
 
     def test_uniform_sky_toys_agree_with_the_analytic_law(self):
@@ -257,7 +257,7 @@ class MultipoleCli(unittest.TestCase):
         self.assertEqual(out2["null"]["p_value"], out2["null"]["p_analytic"])
 
     def test_partial_sky_needs_toys(self):
-        doc = self.sa.sommers_ground_exposure(8, -35.0, 60.0)
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
         ev = self.iso_events(doc, 800, 42)
         code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "2")
         self.assertEqual(code, 3)
@@ -277,7 +277,7 @@ class MultipoleCli(unittest.TestCase):
         self.assertEqual(again["null"], out["null"])  # the same seed gives the same toys
 
     def test_inverse_exposure_on_a_partial_sky_fails(self):
-        doc = self.sa.sommers_ground_exposure(8, -35.0, 60.0)
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
         ev = self.iso_events(doc, 300, 43)
         code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "1",
                                  "--method", "inverse-exposure")
@@ -287,10 +287,10 @@ class MultipoleCli(unittest.TestCase):
         self.assertEqual(names(out)["multipole-coupling"]["result"], "fail")
 
     def test_lmax_sensitivity_warns_when_a_quadrupole_couples(self):
-        doc = self.sa.sommers_ground_exposure(8, -35.0, 60.0)
-        emap = self.sa.read_exposure_map(doc)
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
+        emap = self.tool.read_exposure_map(doc)
         rng = np.random.default_rng(44)
-        th, ph = self.sa.isotropic_directions(emap, 60000, rng)
+        th, ph = self.tool.isotropic_directions(emap, 60000, rng)
         z = np.cos(th)
         keep = rng.uniform(0, 1, len(z)) < (1 + 0.5 * (3 * z * z - 1)) / 2.0  # a strong quadrupole
         ev = self.sky.events_file(th[keep][:20000], ph[keep][:20000])
@@ -305,11 +305,11 @@ class MultipoleCli(unittest.TestCase):
 
     def test_singular_coupling_fails(self):
         doc = uniform_map(2)
-        v, _, _ = self.sa.pixel_vectors(2)
+        v, _, _ = self.tool.pixel_vectors(2)
         doc["exposure"] = [1.0 if z > 0.6 else 0.0 for z in v[:, 2]]  # only the polar cap: 4 pixels
         rng = np.random.default_rng(45)
-        emap = self.sa.read_exposure_map(doc)
-        th, ph = self.sa.isotropic_directions(emap, 200, rng)
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, 200, rng)
         code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events",
                                  self.sky.events_file(th, ph), "--lmax", "2")
         self.assertEqual(code, 1)
@@ -358,10 +358,10 @@ class MultipoleCli(unittest.TestCase):
 class Correlation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sa = load_script("sky_anisotropy")
+        cls.tool = load_script("sky_anisotropy")
 
     def setUp(self):
-        self.sky = Sky(self.sa)
+        self.sky = Sky(self.tool)
         self.addCleanup(self.sky.close)
 
     def test_pair_counts_against_a_double_loop(self):
@@ -371,12 +371,12 @@ class Correlation(unittest.TestCase):
         v = np.stack([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)], 1)
         brute = [sum(1 for i in range(70) for j in range(i + 1, 70)
                      if math.acos(max(-1.0, min(1.0, float(v[i] @ v[j])))) <= s) for s in scales]
-        self.assertEqual(list(self.sa.pair_counts(th, ph, scales, block=16)), brute)
+        self.assertEqual(list(self.tool.pair_counts(th, ph, scales, block=16)), brute)
 
     def test_isotropic_mean_on_a_uniform_sky(self):
         doc = uniform_map(8)
-        emap = self.sa.read_exposure_map(doc)
-        th, ph = self.sa.isotropic_directions(emap, 300, np.random.default_rng(52))
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, 300, np.random.default_rng(52))
         code, out = self.sky.run("correlation", "--exposure-map", self.sky.map_file(doc), "--events",
                                  self.sky.events_file(th, ph), "--scales-deg", "10", "30", "--toys", "300", "--seed", "8")
         self.assertEqual(code, 0, out)
@@ -390,8 +390,8 @@ class Correlation(unittest.TestCase):
 
     def test_small_scale_warns_and_rejections(self):
         doc = uniform_map(4)
-        emap = self.sa.read_exposure_map(doc)
-        th, ph = self.sa.isotropic_directions(emap, 50, np.random.default_rng(53))
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, 50, np.random.default_rng(53))
         ev = self.sky.events_file(th, ph)
         mf = self.sky.map_file(doc)
         code, out = self.sky.run("correlation", "--exposure-map", mf, "--events", ev, "--scales-deg", "2", "--toys",
@@ -409,10 +409,10 @@ class Correlation(unittest.TestCase):
 class MapAndLedger(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sa = load_script("sky_anisotropy")
+        cls.tool = load_script("sky_anisotropy")
 
     def setUp(self):
-        self.sky = Sky(self.sa)
+        self.sky = Sky(self.tool)
         self.addCleanup(self.sky.close)
 
     def test_map_planning_model_and_provenance(self):
@@ -421,9 +421,9 @@ class MapAndLedger(unittest.TestCase):
                                  "--out", out_path)
         self.assertEqual(code, 0, out)
         doc = json.loads(Path(out_path).read_text())
-        self.assertEqual(self.sa.read_exposure_map(doc).describe()["exposed_pixels"], out["map"]["exposed_pixels"])
+        self.assertEqual(self.tool.read_exposure_map(doc).describe()["exposed_pixels"], out["map"]["exposed_pixels"])
         self.assertLess(out["map"]["sky_fraction"], 1.0)
-        v, _, _ = self.sa.pixel_vectors(8)
+        v, _, _ = self.tool.pixel_vectors(8)
         self.assertEqual(max(e for e, z in zip(doc["exposure"], v[:, 2]) if z > 0.7), 0.0)  # north never seen
         bare = dict(uniform_map(4))
         bare.pop("provenance")
@@ -434,9 +434,9 @@ class MapAndLedger(unittest.TestCase):
         self.assertEqual(code, 2)
 
     def test_ledger_reaches_the_artifact_and_the_gate_summary(self):
-        doc = self.sa.sommers_ground_exposure(8, -35.0, 60.0)
-        emap = self.sa.read_exposure_map(doc)
-        th, ph = self.sa.isotropic_directions(emap, 400, np.random.default_rng(54))
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, 400, np.random.default_rng(54))
         code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events",
                                  self.sky.events_file(th, ph), "--lmax", "1", "--toys", "50", "--seed", "10")
         self.assertEqual(code, 0, out)

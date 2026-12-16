@@ -64,9 +64,9 @@ class Identity(unittest.TestCase):
 
 class Conditions(unittest.TestCase):
     def setUp(self):
-        self.td = tempfile.TemporaryDirectory()
-        self.addCleanup(self.td.cleanup)
-        self.dir = Path(self.td.name)
+        self.scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(self.scratch.cleanup)
+        self.dir = Path(self.scratch.name)
 
     def test_few_events_warn_in_the_ledger_only(self):
         ev = anisotropy_cases._events(self.dir / "few.csv", 40, 9, 0.0, cols=("ra_deg",))
