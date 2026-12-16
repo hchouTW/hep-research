@@ -66,9 +66,9 @@ MODEL_KEYS = {"parton_range", "reco_window", "processes", "transfer_function", "
 TF_KEYS = {"family", "sigma_abs", "sigma_rel", "scale_uncertainty", "shift_uncertainty"}
 PROCESS_KEYS = {"name", "family"}
 MAX_PROCESSES = 3
-GL_NODES = 16                    # Gauss-Legendre nodes per panel of the normalization
+GAUSS_LEGENDRE_NODES = 16                    # Gauss-Legendre nodes per panel of the normalization
 PANELS = 8                       # panels per segment (normalization_check uses twice as many)
-BW_BREAKS = (0.0, 0.5, 1.0, 2.0, 5.0, 20.0)   # Breit-Wigner segment breaks at M +- k G
+BREIT_WIGNER_BREAKS = (0.0, 0.5, 1.0, 2.0, 5.0, 20.0)   # Breit-Wigner segment breaks at M +- k G
 PROFILE_XTOL = 1e-3              # profile-interval endpoints to 1e-3 of the POI's Wald sigma
 PROFILE_STEPS = 40
 ENVELOPE_CELLS = 512
@@ -258,7 +258,7 @@ class Spec:
         for name, fam in self.processes:
             if fam == "breit-wigner":
                 m, g = th[self.index[f"{name}.mass"]], th[self.index[f"{name}.width"]]
-                for b in BW_BREAKS:
+                for b in BREIT_WIGNER_BREAKS:
                     pts.update((m - b * g, m + b * g))
         return sorted(p for p in pts if self.y_lo <= p <= self.y_hi)
 
@@ -301,10 +301,10 @@ _GL: list = []
 
 
 def _gauss_legendre():
-    """The GL_NODES-point Gauss-Legendre nodes and weights on [-1, 1] (computed once)."""
+    """The GAUSS_LEGENDRE_NODES-point Gauss-Legendre nodes and weights on [-1, 1] (computed once)."""
     if not _GL:
         import numpy as np
-        _GL.extend(np.polynomial.legendre.leggauss(GL_NODES))
+        _GL.extend(np.polynomial.legendre.leggauss(GAUSS_LEGENDRE_NODES))
     return _GL[0], _GL[1]
 
 
