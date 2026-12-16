@@ -123,6 +123,13 @@ the default behaviour of an existing tool, so it is left as an open issue with a
   - nodes: hpa-wn19 for every chunk except one HEAD chunk on hpa-wn18; `sinfo -R` and `sacctmgr show event` for
     wn18/wn19 since 17:00Z show no drain (checked 22:19Z; the last chunks ended 21:02:07Z FORK and 21:22:27Z HEAD, so
     the 2-h window of the 2026-12-09 ruling closes at 23:22Z: the orchestrator rechecks at collection).
+- Step 10 (after the review, at 2894edcb0; outputs `$HUB/.hepstats/DOM-4/final`): the login-node checks above
+  rerun, all exit 0 (`reference_inventory.py` and `skill_scripts.py` regenerated first; `check_naming.py --base
+  BASE_COMMIT` no new finding; ruff on propagation_fit.py still only the 4 pre-existing findings, now at lines 3022,
+  4287, 4852); ruff core contracts and mypy clean; CHANGELOG and VALIDATION diffs against FORK remove no line.
+  Readers on the login node (lrun), the same list plus `test_propagation_fit_dom4_coverage` (29 modules): 543 tests
+  OK, 21 skipped (the extra skip is the slow-tier coverage test), 1651 s (`$HUB/.hepstats/DOM-4/final/
+  readers-login.txt`). Campaigns at 2894edcb0: Batch runs, step 10.
 
 ## Independent review
 Fresh-context reviewer, 2026-12-16, at HEAD 374ca21c9 (findings saved verbatim by the orchestrator in
@@ -199,6 +206,9 @@ tests at the review-fix commit; VALIDATION section "HEPSTATS-DOM4-D9 corrections
 
 ## Test timings and optional modules
 - New: `tests.skills.hep_statistics.test_propagation_fit_dom4` 58 s (login node, lrun). No module needs pyhf or ROOT.
+- After the review: `test_propagation_fit_dom4` 15 tests, 35-46 s (login node, lrun; setUpClass about 9 s);
+  new `tests.skills.hep_statistics.test_propagation_fit_dom4_coverage` 3 tests, 27 s fast tier (the slow-tier test
+  skipped), about 100 s more with `HEP_SLOW_TESTS=1` (login probe of one arm at N = 2200: 51 s).
 
 ## Deferred metamorphic tests
 None: DOM-4 is P3, and T1 is integrated.
@@ -247,6 +257,26 @@ the largest, c0000, would be about 2,500 s, still under the 3,600 s limit; c0000
 c0000 36 s (FORK) and 33 s (HEAD); full chunks c0001-c0027 11-486 s (FORK, job 8459768) and 17-484 s (HEAD, job
 8460875), MaxRSS 397 / 493 MB (2000 MB limit), 0 quarantined. Resume file:
 `$HUB/.hepstats/jobs/DOM-4/resume.json`.
+
+Step 10 (after the review, at the review-fix commit 2894edcb0; outputs under `$HUB/.hepstats/DOM-4/final`). The FORK
+campaigns (static-fork-2, units-fork-10) stay valid; the HEAD side runs again. Same placement: static check job,
+all-modules list, and a slow-tier job for the new section 7.1 coverage test. List: `$HUB/.hepstats/DOM-4/
+units-final.txt`, 874 modules (units-all plus `tests.skills.hep_statistics.test_propagation_fit_dom4_coverage`, in
+chunk c0019; same builder): 28 chunks, slices c0000 about 1,205 s, c0001-c0026 about 521-522 s, c0027 about 3 s
+(summed over the actual 32-module slices), total about 14,775 s; throttle 12; exclude list by `add_exclude_wn11.sh`.
+The plain block-5 requests (-13, -15, -17, -19) are superseded by the exclude-list ones. Reserved core-hours (max):
+48 + 3 + 57 = 108.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| DOM-4-static-final-13 | full | 2894edcb0 | static-final | superseded by -14 (exclude list) | | | | | |
+| DOM-4-static-final-14 | full | 2894edcb0 | static-final | waiting | | | max 48 | | |
+| DOM-4-slow-final-15 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | superseded by -16 (exclude list) | | | | | |
+| DOM-4-slow-final-16 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | waiting | | | max 3 | | |
+| DOM-4-units-final-17 | pilot (c0000) | 2894edcb0 | units-final | superseded by -18 (exclude list, throttle 12) | | | | | |
+| DOM-4-units-final-18 | pilot (c0000) | 2894edcb0 | units-final | waiting | | | max 57 (campaign) | | |
+| DOM-4-units-final-19 | full (c0001-c0027) | 2894edcb0 | units-final | superseded by -20 (exclude list) | | | | | |
+| DOM-4-units-final-20 | full (c0001-c0027), after the pilot -18 passes | 2894edcb0 | units-final | waiting | | | (in the 57 above) | | |
 
 ## Open issues
 - (Review 15) R3's phase-4 closure needs evidence that a client other than the simcal scripts uses the engine; DOM-4
