@@ -4934,3 +4934,33 @@ the release branch after this section, and verified on that export.
   `test_cli_input_fuzz`: 5/5 OK, 0 timed out (3:06, 0:31, 1:10, 1:00, 4:40 job elapsed). The other tests that read
   `docs/capability-matrix.md` passed at `ebc3dd9de` and were not rerun; none depends on the changed phrase.
 - Passing checks show software consistency, not physical validity.
+
+## 0.81.0 release check (2026-12-16, CI)
+
+Release commit `0eb53059` on `release/0.81.0`, based on main `04983e8a` (PR #481 merged). Minor release (maintainer,
+2026-12-16: "go-ahead for release", "auto continue with push, merge, release"):
+- PR #481 (the hep-statistics task: phases 0 to 3, gate 3 passed with recorded conditions, phase 4 not started; with
+  the merge of main 0.80.0 recorded in HEPSTATS-MAIN-MERGE-0.80.0). Its CI fixes before the merge: mypy and ruff
+  clean with the CI pins; Šidák clamps; the projected-Newton line search allows the objective's rounding (macOS
+  Neyman fit); the spurious-signal MC allowance is compared at the verdict's worst mass (AMD runner); exp-sum routing
+  tests on identifying data; the CLI input fuzz split into five modules (600 s module limit);
+- contracts 3.36.0 (unchanged since PR #481); `CORE_VERSION` 2.4.0 (24 new core modules; 2.3.0 was issued on both
+  lines); Geant4 adapter 0.22.0 and sci-fix advisories SFA-2026-069 to SFA-2026-084 came with PR #481.
+
+What changed on the release branch: version 0.81.0 in the same 15 files as 0.80.0 and `CORE_VERSION` 2.4.0; a
+CHANGELOG `0.81.0` section made from the former `Unreleased` entries (one "(unreleased)" note in its released form);
+no sci-fix entry or advisory changes; the manifest window of the plugin's `.gitattributes` moves to 0.55.0..0.81.0
+(0.54.0 dropped); reference inventory and skill scripts regenerated, both unchanged. The release commits regenerate
+no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml`, `platforms.yml` and `guard.yml` on PR #481 at the head that was merged (`16f24272`) | success (37 pass, 3 skipped; the macOS shards ran) |
+| local checks at `0eb53059` (login host): `check_packaging.py` (manifest window included), `capability_map.py --check`, `check_wiring.py`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, `check_layering.py` | pass |
+| local checks at `0eb53059`: the 72 test modules that read versions, the registry or the manifests (1,375 tests, 30 skipped) | OK |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
