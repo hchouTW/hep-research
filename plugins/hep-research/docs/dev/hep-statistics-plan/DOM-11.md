@@ -148,6 +148,15 @@ Narrowed as follows (option (b) of A3 step 4):
   `pyhf.infer.intervals` (test_nuisance_interpolation, test_pyhf_counting, test_pyhf_shape), a docstring
   (test_robust: imports core.stats.robust only), t08_scenarios via import_module (calo fixtures, no edge) and
   registered profiles. Chunks balanced by recorded timings (28 chunks of 28, estimated max 604 s).
+- Static (2026-12-16, both on hpa-wn19; `records/c0000/*/check-run-*.json`): static-head equals static-fork check
+  by check: 33 checks, 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load: tool absent on the node) on both
+  sides, no failure. `sinfo -R` at 19:30Z, within 2 h of the runs (18:13-18:34Z): no drain event on hpa-wn19
+  (drained: hpa-wn05, hpa-wn17, hpa-wn10, all excluded or not used).
+- Units pilots c0000 (hpa-wn19, 18:39Z and 18:50Z): 28/28 modules OK on both sides, 25 s and 24 s wall, max RSS 50
+  and 52 MB. The chunk holds test_partial_pooling (601 s in the recorded timings, 11 s here), so recorded timings
+  overstate this node's run time; for c0001-c0027 the recorded estimate is 531-604 s per chunk. RES kept at 1 CPU,
+  2000 MB, 1 h (the S6 pilot resources): about 6x headroom on the recorded estimate, and about 40x on memory for
+  modules heavier than the pilot's (pyhf, torch); within the short partition.
 
 ## Independent review
 
@@ -172,12 +181,14 @@ None (P3 item; no metamorphic test required).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-11-static-fork-2 | full | 49f2c40a0 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config a26641e4f700, bundle ab822dd9f1d8) | requested | | | | | |
-| DOM-11-static-head-4 | full | 38e8b49ef | static-head (same; config 31c115dee062, bundle 117cff6680e0) | requested | | | | | |
-| DOM-11-units-fork-6 | pilot (c0000 of 28) | 49f2c40a0 | units-fork (769 modules, 28 chunks of 28 balanced by recorded timings, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 2f8d397b0348, bundle 6e5d68dac01e) | requested | | | | | |
-| DOM-11-units-head-8 | pilot (c0000 of 28) | 38e8b49ef | units-head (770 modules, same; config 93dd0d122933, bundle 2492094facf9) | requested | | | | | |
+| DOM-11-static-fork-2 | full | 49f2c40a0 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config a26641e4f700, bundle ab822dd9f1d8) | submitted | 8451273 | COMPLETED (436 s, max RSS 1836 MB; hpa-wn19) | 0.97 | yes | 31 pass, 2 skip, 0 fail |
+| DOM-11-static-head-4 | full | 38e8b49ef | static-head (same; config 31c115dee062, bundle 117cff6680e0) | submitted | 8451863 | COMPLETED (430 s, max RSS 2339 MB; hpa-wn19) | 0.96 | yes | 31 pass, 2 skip, 0 fail; equal to static-fork check by check |
+| DOM-11-units-fork-6 | pilot (c0000 of 28) | 49f2c40a0 | units-fork (769 modules, 28 chunks of 28 balanced by recorded timings, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 2f8d397b0348, bundle 6e5d68dac01e) | submitted | 8452372 | COMPLETED (28 s, max RSS 50 MB; hpa-wn19) | 0.01 | yes | 28/28 modules OK |
+| DOM-11-units-head-8 | pilot (c0000 of 28) | 38e8b49ef | units-head (770 modules, same; config 93dd0d122933, bundle 2492094facf9) | submitted | 8452793 | COMPLETED (27 s, max RSS 52 MB; hpa-wn19) | 0.01 | yes | 28/28 modules OK |
+| DOM-11-units-fork-12 | full (c0001-c0027) | 49f2c40a0 | units-fork (same config 2f8d397b0348, bundle 6e5d68dac01e; RES 1 CPU, 2000 MB, 1 h kept, see Full checks) | requested | | | | | |
+| DOM-11-units-head-11 | full (c0001-c0027) | 38e8b49ef | units-head (same config 93dd0d122933, bundle 2492094facf9; same RES) | requested | | | | | |
 
-Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-5, -units-head-7 (written before the 8-node exclusion; same bundles).
+Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -units-head-9, -units-fork-10 (written before the 8-node exclusion was reapplied; same bundles).
 
 ## Open issues
 - eft_scan.py reports a missing NumPy/SciPy as exit 2 `rejected` (core/status.py says 3); unchanged (an existing
