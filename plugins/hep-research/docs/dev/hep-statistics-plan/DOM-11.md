@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-11 (A5.2 row 4.1, P3, layer L5, goal G; depends on R1b, R6b, MOD-2); builds on §3.3
   (model-spec), §3.5-§3.6 (applicability, ledger), §3.8, §5, §6.4 MOD-2 (morphing), §7.1; T3 depends on it (§7.7)
 - Branch / FORK: hepstats/dom-11 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main at the 0.81.0 release merge, PR #482)
-- Status: in progress (steps 2-7 done on the login node; static and targeted-module campaigns at FORK and HEAD
-  requested: WAITING_JOBS, see Batch runs). Code and docs at 87bf97e36.
+- Status: ready for step 8 (independent review). Steps 2-7 done: static and targeted-module campaigns at FORK and
+  HEAD compared (Verification); code and docs at 87bf97e36, plus the test registry fix d87a9d67f found by units-head.
 
 ## Current state check
 - Search commands: `rg -n 'pdf_reweighting|hessian_profiling|eft_scan' -g '!release-manifests/*'`;
@@ -155,8 +155,31 @@ Narrowed as follows (option (b) of A3 step 4):
 - Units pilots c0000 (hpa-wn19, 18:39Z and 18:50Z): 28/28 modules OK on both sides, 25 s and 24 s wall, max RSS 50
   and 52 MB. The chunk holds test_partial_pooling (601 s in the recorded timings, 11 s here), so recorded timings
   overstate this node's run time; for c0001-c0027 the recorded estimate is 531-604 s per chunk. RES kept at 1 CPU,
-  2000 MB, 1 h (the S6 pilot resources): about 6x headroom on the recorded estimate, and about 40x on memory for
-  modules heavier than the pilot's (pyhf, torch); within the short partition.
+  2000 MB, 1 h (the S6 pilot resources). Correction: with the node factor 2.1 the 604 s estimate is about 1270 s,
+  so the planned time headroom was about 2.8x (not 6x); memory had about 40x over the pilot's RSS for modules
+  heavier than the pilot's (pyhf, torch); within the short partition. Actual (sacct): units-fork job 8465217,
+  c0001-c0027 elapsed 26-545 s (sum 7894 s), max MaxRSS 806 MB; units-head job 8466404, 32-582 s (sum 7978 s), max
+  MaxRSS 802 MB; all on hpa-wn19, one attempt per chunk.
+- Units comparison (all 28 chunks per side; per-module logs under `records/c*/run-*/`): FORK 769 modules, 13,607
+  tests; HEAD 770 modules, 13,629 tests. Same module set apart from test_dom11_engines (HEAD only, 22 OK, chunk
+  c0009); every common module has the same test count on both sides. tests.core.test_intervals_studies: 11 OK at
+  FORK and at HEAD (c0002). skills.hep-computing.assets.event-display.test_page runs 0 tests on both sides (the
+  runner counts it as failed in c0007 on both; unchanged). Status differences, two modules, both OK at FORK:
+  - tests.contracts.test_reconstruction_old_recipes (c0021) FAILED at HEAD: the two new tool contracts were not
+    classified (18 != 16 old contracts). A DOM-11 omission, fixed in d87a9d67f (LATER_CONTRACTS, as every earlier
+    hep-statistics contract); after the fix 4 OK (login node, lrun, 49 s). The fix touches only that test file, so
+    no other module's result can change; not rerun in batch.
+  - tests.skills.hep_computing.test_executor_b2 (c0024) FAILED at HEAD in one test:
+    test_a_child_that_stops_short_of_its_acknowledgements_is_bounded ("acknowledged 0 of 2 within 2 s" where 1 of 2
+    is expected): the patched 2-s spawn-acknowledgement bound expired before a child `python -c` printed its first
+    line, a timing effect of node load; the child script imports nothing DOM-11 changed. Rerun at HEAD (login node,
+    lrun): 31 OK, 2 skipped (144 s). Not a DOM-11 regression.
+- Chunk records (both sides, all logs): no NUL bytes, none truncated (every module log ends with the unittest
+  summary), no "Failed to find font".
+- Drain ruling (2026-12-09, two hours): every chunk ran on hpa-wn19. `sinfo -R` and `sacctmgr show event` at
+  23:07Z: no event on hpa-wn19 since the campaigns started (events on 2026-12-16: hpa-wn05 04:53Z, hpa-wn17 05:34Z,
+  hpa-wn10 17:14Z and 19:21Z, all excluded). The window after the last chunk (22:50:12Z) closes
+  2026-12-17T00:50:12Z: not yet closed at the time of writing; recheck before relying on the result.
 
 ## Independent review
 
@@ -185,8 +208,8 @@ None (P3 item; no metamorphic test required).
 | DOM-11-static-head-4 | full | 38e8b49ef | static-head (same; config 31c115dee062, bundle 117cff6680e0) | submitted | 8451863 | COMPLETED (430 s, max RSS 2339 MB; hpa-wn19) | 0.96 | yes | 31 pass, 2 skip, 0 fail; equal to static-fork check by check |
 | DOM-11-units-fork-6 | pilot (c0000 of 28) | 49f2c40a0 | units-fork (769 modules, 28 chunks of 28 balanced by recorded timings, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 2f8d397b0348, bundle 6e5d68dac01e) | submitted | 8452372 | COMPLETED (28 s, max RSS 50 MB; hpa-wn19) | 0.01 | yes | 28/28 modules OK |
 | DOM-11-units-head-8 | pilot (c0000 of 28) | 38e8b49ef | units-head (770 modules, same; config 93dd0d122933, bundle 2492094facf9) | submitted | 8452793 | COMPLETED (27 s, max RSS 52 MB; hpa-wn19) | 0.01 | yes | 28/28 modules OK |
-| DOM-11-units-fork-12 | full (c0001-c0027) | 49f2c40a0 | units-fork (same config 2f8d397b0348, bundle 6e5d68dac01e; RES 1 CPU, 2000 MB, 1 h kept, see Full checks) | requested | | | | | |
-| DOM-11-units-head-11 | full (c0001-c0027) | 38e8b49ef | units-head (same config 93dd0d122933, bundle 2492094facf9; same RES) | requested | | | | | |
+| DOM-11-units-fork-12 | full (c0001-c0027) | 49f2c40a0 | units-fork (same config 2f8d397b0348, bundle 6e5d68dac01e; RES 1 CPU, 2000 MB, 1 h kept, see Full checks) | submitted | 8465217 | 27 COMPLETED (26-545 s, max RSS 806 MB; hpa-wn19) | 2.19 | yes | 741 modules: all OK apart from event-display test_page (0 tests, as at HEAD) |
+| DOM-11-units-head-11 | full (c0001-c0027) | 38e8b49ef | units-head (same config 93dd0d122933, bundle 2492094facf9; same RES) | submitted | 8466404 | 27 COMPLETED (32-582 s, max RSS 802 MB; hpa-wn19) | 2.22 | yes | as FORK plus test_dom11_engines OK; test_reconstruction_old_recipes FAILED (fixed in d87a9d67f), test_executor_b2 timing failure (rerun OK) |
 
 Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -units-head-9, -units-fork-10 (written before the 8-node exclusion was reapplied; same bundles).
 
