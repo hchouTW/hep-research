@@ -209,6 +209,14 @@ implemented; they belong to hep-statistics.
   probability of the observed amplitude.
 - Solar, sidereal and anti-sidereal (or instrument-period) results as checks; the systematics ledger.
 
+### Full-sky analysis (hep-statistics)
+
+The full-sky dipole, the joint multipole fit under partial coverage and the angular correlation function are in
+hep-statistics' `sky_anisotropy.py`
+([command reference](../../hep-statistics/references/core-stats-commands.md#full-sky-anisotropy-sky_anisotropypy)),
+on an exposure map in its `sky-exposure-map/1` HEALPix format, which this design supplies. Its isotropy p-value is
+calibrated with toys on the map unless the exposure is uniform, and the dipole is reported with its lmax sensitivity.
+
 ## Astroparticle and cosmic-ray invariants
 
 Moved here from the [analysis guide](hep-measurement-guide.md) (B-03); they apply to every measurement above.

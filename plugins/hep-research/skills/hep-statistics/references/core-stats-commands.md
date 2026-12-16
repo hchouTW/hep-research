@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Full-sky anisotropy (`sky_anisotropy.py`)](#full-sky-anisotropy-sky_anisotropypy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1900,3 +1901,49 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Full-sky anisotropy (`sky_anisotropy.py`)
+
+`skills/hep-statistics/scripts/sky_anisotropy.py` (hep-statistics DOM-1; NumPy, imported when used) works on a
+HEALPix exposure map. Design guidance (estimand, exposure methods, spurious modulations, the right-ascension analysis)
+is in hep-measurement's [cosmic-ray measurements](../../hep-measurement/references/cosmic-ray-measurements.md#anisotropy).
+
+Exposure-map format `sky-exposure-map/1` (a JSON object; other tools may read it, for example a point-source
+analysis): `format` (that string), `nside` (a power of 2, at most 64), `ordering` (`ring`, the HEALPix RING numbering
+of Gorski et al. 2005; `nested` is rejected), `frame` (a non-empty name such as `equatorial`; the events must be in
+the same frame), `exposure` (12 nside^2 values, finite and >= 0, the relative directional exposure of each pixel on
+any common scale; 0 is outside the field of view; at least one > 0), and optional `provenance`, `description` and
+`exposure_unit` strings. Pixel p has centre (theta, phi), theta = 90 deg - latitude, phi = longitude, and area
+4 pi / (12 nside^2) sr; the exposure is constant over a pixel. Importable helpers for other tools:
+`read_exposure_map`, `pix2ang_ring`, `ang2pix_ring`, `pixel_vectors`, `real_ylm`, `bin_events`,
+`isotropic_directions`, `pair_counts`.
+
+- `map --exposure-map FILE`: validates and describes the map (sky fraction, uniformity, pixel area);
+  `exposure-provenance` warns when the map states no provenance. With `--ground-latitude-deg A --max-zenith-deg Z
+  --nside N --out FILE` it writes the declination-only exposure of an Earth-fixed detector with full duty cycle
+  (Sommers 2001, eq. 4), a planning model.
+- `multipole --exposure-map FILE --events CSV --lmax L [--method joint|inverse-exposure] [--toys N --seed S]`: the
+  events (`--lon-column`, `--lat-column`, default `ra_deg`, `dec_deg`) are binned into the map's pixels; an event in a
+  pixel without exposure is rejected. `joint` (default) fits all real harmonic coefficients a_lm with l <= L together
+  with the exposure (Billoir and Deligny 2008: a = K^-1 b, b_lm = sum_p n_p Y_lm(u_p), K = sum_p omega_p Omega Y_lm
+  Y_l'm'). L has no default: declare it before looking. The dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 is
+  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole shifts more
+  than the Gaussian-limit covariance difference of the nested fits allows (chi2 p < 0.01 `[Proposal]`).
+  `inverse-exposure` is Sommers' estimator 3 sum(u / omega) / sum(1 / omega), valid only with exposure in every
+  pixel: on a partial sky it ignores the multipole coupling and fails (`multipole-coupling`, exit 1). A singular
+  coupling matrix fails (`coupling-matrix-regular`); `coupling-conditioning` warns above a condition number of 1e6
+  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity). The isotropy p-value of the
+  dipole amplitude uses the analytic law |d|^2 N / 3 ~ chi2(3) only for a uniform full-sky exposure with at least 100
+  events (`analytic-null`); otherwise it needs `--toys` (isotropic skies on the same map with the observed number of
+  events, multinomial pixel counts, generated through `core/stats/toy_ensemble.py run_model` as a plug-in ensemble),
+  and without toys the run is incomplete (exit 3) with no p-value: the Rayleigh form is never used on a non-uniform
+  exposure. p = (k + F + 1) / (N + 1), with k toys at least as large and F failed toys.
+- `correlation --exposure-map FILE --events CSV --scales-deg PSI... --toys N --seed S`: pair counts within each
+  declared scale (cumulative) against isotropic skies drawn as continuous directions on the map; per scale the toy
+  mean and the local p of an excess, and the global p of the smallest local p over the scales from the same toys (the
+  trials of the scale scan). `scale-above-pixel` warns when a scale is below the pixel size.
+
+No amplitude upper limit is computed: a limit on |d| needs a Neyman construction with the dipole direction as a
+nuisance (as the right-ascension limit of hep-measurement's `anisotropy.py`), which is not in the general engine yet;
+never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed; 2 rejected input; 3 incomplete
+(the p-value needs toys, NumPy missing). Tool contract: `contracts/tool_contracts/sky_anisotropy.json`.

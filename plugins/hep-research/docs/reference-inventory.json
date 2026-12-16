@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 133785,
+   "bytes": 134323,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 497860,
+   "bytes": 502830,
    "uncited": 0
   },
   "hep-theory": {
@@ -4049,17 +4049,22 @@
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 23455,
-   "lines": 221,
+   "bytes": 23993,
+   "lines": 229,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/scripts/anisotropy.py",
-    "tests/skills/test_doc_consistency.py"
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/scripts/sky_anisotropy.py",
+    "tests/skills/test_doc_consistency.py",
+    "tools/skill_scripts.json"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "3c10ac23f 2026-10-22"
   },
   {
@@ -5417,6 +5422,7 @@
     "contracts/tool_contracts/shapes.json",
     "contracts/tool_contracts/simcal_chain.json",
     "contracts/tool_contracts/simcal_engine.json",
+    "contracts/tool_contracts/sky_anisotropy.json",
     "contracts/tool_contracts/split_consistency.json",
     "contracts/tool_contracts/statistical_toys.json",
     "contracts/tool_contracts/syst_templates.json",
@@ -5458,6 +5464,7 @@
     "skills/hep-statistics/scripts/partial_pooling.py",
     "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
+    "skills/hep-statistics/scripts/sky_anisotropy.py",
     "skills/hep-statistics/scripts/syst_templates.py",
     "skills/hep-statistics/scripts/two_sample.py",
     "skills/hep-statistics/scripts/uncertainty_breakdown.py",
@@ -5523,8 +5530,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 183284,
-   "lines": 1903,
+   "bytes": 187761,
+   "lines": 1950,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5534,6 +5541,7 @@
     "skills/hep-measurement/references/analysis-design.md",
     "skills/hep-measurement/references/backgrounds.md",
     "skills/hep-measurement/references/correction-chain.md",
+    "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-statistics/README.md",
@@ -5867,8 +5875,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 10828,
-   "lines": 47,
+   "bytes": 11321,
+   "lines": 48,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

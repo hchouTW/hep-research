@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-1: new skill script `skills/hep-statistics/scripts/sky_anisotropy.py` (NumPy, imported when used;
+  tool contract `sky_anisotropy.json`, applicability declared for `map`, `multipole` and `correlation`) for full-sky
+  anisotropy on a HEALPix exposure map in the new `sky-exposure-map/1` format (RING pixelization implemented in NumPy,
+  no new dependency): the joint multipole fit with the exposure up to a declared lmax (multipole coupling under
+  partial coverage), the dipole with its lmax sensitivity, Sommers' inverse-exposure dipole on a full sky only, the
+  isotropy p-value of the dipole amplitude from isotropic toys on the map (the chi2(3) law only on a uniform full
+  sky, otherwise incomplete without toys), and the angular correlation function with toy-calibrated scale trials. No
+  amplitude upper limit is computed. hep-measurement's cosmic-ray reference links it from its anisotropy section.
+
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

@@ -1,0 +1,703 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "sky-anisotropy",
+ "entry": "skills/hep-statistics/scripts/sky_anisotropy.py",
+ "operations": [
+  {
+   "operation_id": "map",
+   "summary": "validate and describe a sky-exposure-map/1 HEALPix exposure map (sky fraction, uniformity, pixel area), or write the declination-only exposure of an Earth-fixed detector (Sommers 2001 eq. 4, a planning model)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--exposure-map",
+      "input": "exposure_map"
+     },
+     {
+      "flag": "--ground-latitude-deg",
+      "input": "ground_latitude_deg"
+     },
+     {
+      "flag": "--max-zenith-deg",
+      "input": "max_zenith_deg"
+     },
+     {
+      "flag": "--nside",
+      "input": "nside"
+     },
+     {
+      "flag": "--frame",
+      "input": "frame"
+     },
+     {
+      "flag": "--out",
+      "input": "out"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "exposure_map",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "sky-exposure-map/1 JSON: format, nside (power of 2, <= 64), ordering ring, frame, exposure (12 nside^2 finite values >= 0, at least one > 0); optional provenance, description, exposure_unit",
+     "fields": [
+      {
+       "field": "format",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "\"sky-exposure-map/1\""
+      },
+      {
+       "field": "nside",
+       "kind": "count",
+       "unit": "1",
+       "constraint": "power of 2 in [1, 64]"
+      },
+      {
+       "field": "ordering",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "\"ring\" (HEALPix RING numbering)"
+      },
+      {
+       "field": "frame",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "non-empty name of the coordinate frame of the map and of the events"
+      },
+      {
+       "field": "exposure",
+       "kind": "exposure",
+       "unit": "1",
+       "constraint": "relative directional exposure per pixel, 12 nside^2 values, finite, >= 0, any common scale"
+      }
+     ]
+    },
+    {
+     "name": "ground_latitude_deg",
+     "kind": "angle",
+     "unit": "deg",
+     "required": false,
+     "constraint": "planning model: detector latitude in [-90, 90]"
+    },
+    {
+     "name": "max_zenith_deg",
+     "kind": "angle",
+     "unit": "deg",
+     "required": false,
+     "constraint": "planning model: maximum zenith angle in (0, 90]"
+    },
+    {
+     "name": "nside",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "planning model: power of 2 in [1, 64]"
+    },
+    {
+     "name": "frame",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "planning model: frame name",
+     "default": "equatorial"
+    },
+    {
+     "name": "out",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "planning model: the map file to write"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "summary",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a malformed exposure map (wrong format, nside not a power of 2 or above 64, ordering not ring, wrong length, a negative or non-finite exposure, no exposed pixel), incomplete planning-model options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": true,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "healpix-exposure-map",
+    "conditions": [
+     {
+      "id": "exposure-provenance",
+      "check": {
+       "computed": "map_states_provenance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an anisotropy is only as good as the exposure model: the map should state its provenance (simulated acceptance times live time per direction, or a data-driven estimate such as time scrambling) and what that method cannot see; a map without a provenance string is warned"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test: the map is validated and described"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "multipole",
+   "summary": "joint multipole fit of the event directions with the exposure up to a declared lmax (Billoir and Deligny 2008 linear fit through the exposure-coupling matrix; multipole coupling under partial sky coverage), or Sommers' inverse-exposure dipole on a full sky; dipole vector, amplitude and direction with Gaussian-limit covariances, the lmax sensitivity, and the isotropy p-value of the dipole amplitude calibrated with isotropic toys on the map",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--exposure-map",
+      "input": "exposure_map"
+     },
+     {
+      "flag": "--events",
+      "input": "events"
+     },
+     {
+      "flag": "--lon-column",
+      "input": "lon_column"
+     },
+     {
+      "flag": "--lat-column",
+      "input": "lat_column"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--lmax",
+      "input": "lmax"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "exposure_map",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "sky-exposure-map/1 JSON: format, nside (power of 2, <= 64), ordering ring, frame, exposure (12 nside^2 finite values >= 0, at least one > 0); optional provenance, description, exposure_unit",
+     "fields": [
+      {
+       "field": "format",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "\"sky-exposure-map/1\""
+      },
+      {
+       "field": "nside",
+       "kind": "count",
+       "unit": "1",
+       "constraint": "power of 2 in [1, 64]"
+      },
+      {
+       "field": "ordering",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "\"ring\" (HEALPix RING numbering)"
+      },
+      {
+       "field": "frame",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "non-empty name of the coordinate frame of the map and of the events"
+      },
+      {
+       "field": "exposure",
+       "kind": "exposure",
+       "unit": "1",
+       "constraint": "relative directional exposure per pixel, 12 nside^2 values, finite, >= 0, any common scale"
+      }
+     ]
+    },
+    {
+     "name": "events",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "CSV with a header and longitude and latitude columns in degrees (latitude in [-90, 90]); every event in an exposed pixel"
+    },
+    {
+     "name": "lon_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "longitude column name",
+     "default": "ra_deg"
+    },
+    {
+     "name": "lat_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "latitude column name",
+     "default": "dec_deg"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "isotropic toys for the null of the dipole amplitude, integer in [1, 100000]"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed, required with toys (toy_seed(seed, i))"
+    },
+    {
+     "name": "lmax",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "largest multipole of the joint fit, integer in [1, 6], declared before looking (no default)"
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "joint (the joint fit) or inverse-exposure (Sommers; full sky only)",
+     "default": "joint"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "coefficients",
+     "kind": "coefficient",
+     "unit": "1"
+    },
+    {
+     "name": "dipole",
+     "kind": "amplitude",
+     "unit": "1"
+    },
+    {
+     "name": "lmax_sensitivity",
+     "kind": "summary",
+     "unit": "n/a"
+    },
+    {
+     "name": "null",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "multipole-coupling (the inverse-exposure estimator on a partial sky ignores the coupling), coupling-matrix-regular (the exposure does not determine every a_lm up to lmax), or the toys were not generated as declared (ensemble-consistency of run-model)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a malformed map or events file, an event in a pixel without exposure, lmax missing or outside [1, 6], toys without a seed or above the cap, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "analytic-null: the isotropy p-value needs toys (non-uniform or partial exposure, or fewer than 100 events), NumPy is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "sky-multipole-fit",
+    "conditions": [
+     {
+      "id": "multipole-coupling",
+      "check": {
+       "computed": "coupling_handled",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "under partial sky coverage the multipole coefficients are not independent: a quadrupole leaks into the dipole unless all a_lm up to the declared lmax are fitted jointly with the exposure (--method joint); Sommers' inverse-exposure estimator assumes independent coefficients and needs exposure in every pixel, so on a partial sky its dipole is not a result"
+     },
+     {
+      "id": "coupling-matrix-regular",
+      "check": {
+       "computed": "coupling_matrix_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the exposure-coupling matrix K must be positive definite (its smallest eigenvalue above 1e-12 of the largest): otherwise the exposed sky does not determine every a_lm up to lmax; lower lmax"
+     },
+     {
+      "id": "coupling-conditioning",
+      "check": {
+       "computed": "coupling_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a large condition number of K (a small sky fraction with a large lmax) makes the joint fit amplify noise: the coefficients and their covariances are correct in the Gaussian limit but very uncertain; consider a smaller lmax (declared before looking)"
+     },
+     {
+      "id": "intensity-positive",
+      "check": {
+       "computed": "fitted_intensity_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the fitted intensity is negative in an exposed pixel: the covariance at the fitted intensity is not computed (only the isotropic one), and the truncation at lmax may not describe the sky"
+     },
+     {
+      "id": "lmax-sensitivity",
+      "check": {
+       "computed": "smallest_lmax_shift_p",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than the Gaussian-limit covariance difference of the nested fits allows (chi2 p below the threshold), so higher multipoles couple into it; report the dependence"
+     },
+     {
+      "id": "analytic-null",
+      "check": {
+       "computed": "uniform_full_sky_and_asymptotic_events",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "the analytic null of the dipole amplitude (|d|^2 N / 3 ~ chi2(3), the 3D Rayleigh law) holds only for a uniform full-sky exposure and at least 100 events [Proposal]; with a non-uniform or partial exposure the analytic Rayleigh form must not be used: the null is calibrated with isotropic toys on the same map (--toys, --seed)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the isotropy test is of the three Cartesian dipole components, all identified under isotropy; no scan over a direction or another parameter undefined under H0"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys run in core/stats/toy_ensemble.py run_model (plug-in at isotropy), which evaluates ensemble-consistency itself; its ledger items are copied into this output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is constructed (a p-value and point estimates with covariances)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py",
+     "docs/dev/hep-statistics-plan/studies/DOM-1/null_agreement.prereg.json",
+     "docs/dev/hep-statistics-plan/studies/DOM-1/injection_recovery.prereg.json"
+    ]
+   }
+  },
+  {
+   "operation_id": "correlation",
+   "summary": "angular two-point correlation of the events: cumulative pair counts within declared angular scales against isotropic skies drawn on the exposure map, with local p-values and the global p of the smallest local p over the scales (toy-calibrated trials)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--exposure-map",
+      "input": "exposure_map"
+     },
+     {
+      "flag": "--events",
+      "input": "events"
+     },
+     {
+      "flag": "--lon-column",
+      "input": "lon_column"
+     },
+     {
+      "flag": "--lat-column",
+      "input": "lat_column"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--scales-deg",
+      "input": "scales_deg"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "exposure_map",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "sky-exposure-map/1 JSON: format, nside (power of 2, <= 64), ordering ring, frame, exposure (12 nside^2 finite values >= 0, at least one > 0); optional provenance, description, exposure_unit",
+     "fields": [
+      {
+       "field": "format",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "\"sky-exposure-map/1\""
+      },
+      {
+       "field": "nside",
+       "kind": "count",
+       "unit": "1",
+       "constraint": "power of 2 in [1, 64]"
+      },
+      {
+       "field": "ordering",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "\"ring\" (HEALPix RING numbering)"
+      },
+      {
+       "field": "frame",
+       "kind": "text",
+       "unit": "n/a",
+       "constraint": "non-empty name of the coordinate frame of the map and of the events"
+      },
+      {
+       "field": "exposure",
+       "kind": "exposure",
+       "unit": "1",
+       "constraint": "relative directional exposure per pixel, 12 nside^2 values, finite, >= 0, any common scale"
+      }
+     ]
+    },
+    {
+     "name": "events",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "CSV with a header and longitude and latitude columns in degrees (latitude in [-90, 90]); every event in an exposed pixel"
+    },
+    {
+     "name": "lon_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "longitude column name",
+     "default": "ra_deg"
+    },
+    {
+     "name": "lat_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "latitude column name",
+     "default": "dec_deg"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "isotropic toys, integer in [1, 100000]"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed (toy_seed(seed, i))"
+    },
+    {
+     "name": "scales_deg",
+     "kind": "angle",
+     "unit": "deg",
+     "required": true,
+     "constraint": "1 to 50 distinct angular scales in (0, 180], declared before looking"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "scales",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "global",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a malformed map or events file, an event in a pixel without exposure, fewer than two or more than 20000 events, missing toys or seed, bad scales, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "angular-correlation",
+    "conditions": [
+     {
+      "id": "scale-above-pixel",
+      "check": {
+       "computed": "smallest_scale_over_pixel_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the isotropic skies use an exposure constant over each pixel: pair counts at scales below the pixel size (sqrt(4 pi / npix)) depend on the exposure inside a pixel, which the map does not describe; use a finer map or larger scales"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the scan over the declared angular scales is a trials problem, but no asymptotic reference distribution is ever used: the global p of the smallest local p is always calibrated with the same isotropic skies"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "isotropic skies have no nuisance parameter: there is no ensemble choice (the toys are drawn at the map's exposure with the observed number of events)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "one-sided p-values of an excess by construction; no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py"
+    ]
+   }
+  }
+ ]
+}

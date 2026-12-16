@@ -9529,6 +9529,167 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/sky_anisotropy.py": {
+   "map": {
+    "method": "healpix-exposure-map",
+    "conditions": [
+     {
+      "id": "exposure-provenance",
+      "check": {
+       "computed": "map_states_provenance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an anisotropy is only as good as the exposure model: the map should state its provenance (simulated acceptance times live time per direction, or a data-driven estimate such as time scrambling) and what that method cannot see; a map without a provenance string is warned"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test: the map is validated and described"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py"
+    ]
+   },
+   "multipole": {
+    "method": "sky-multipole-fit",
+    "conditions": [
+     {
+      "id": "multipole-coupling",
+      "check": {
+       "computed": "coupling_handled",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "under partial sky coverage the multipole coefficients are not independent: a quadrupole leaks into the dipole unless all a_lm up to the declared lmax are fitted jointly with the exposure (--method joint); Sommers' inverse-exposure estimator assumes independent coefficients and needs exposure in every pixel, so on a partial sky its dipole is not a result"
+     },
+     {
+      "id": "coupling-matrix-regular",
+      "check": {
+       "computed": "coupling_matrix_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the exposure-coupling matrix K must be positive definite (its smallest eigenvalue above 1e-12 of the largest): otherwise the exposed sky does not determine every a_lm up to lmax; lower lmax"
+     },
+     {
+      "id": "coupling-conditioning",
+      "check": {
+       "computed": "coupling_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a large condition number of K (a small sky fraction with a large lmax) makes the joint fit amplify noise: the coefficients and their covariances are correct in the Gaussian limit but very uncertain; consider a smaller lmax (declared before looking)"
+     },
+     {
+      "id": "intensity-positive",
+      "check": {
+       "computed": "fitted_intensity_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the fitted intensity is negative in an exposed pixel: the covariance at the fitted intensity is not computed (only the isotropic one), and the truncation at lmax may not describe the sky"
+     },
+     {
+      "id": "lmax-sensitivity",
+      "check": {
+       "computed": "smallest_lmax_shift_p",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than the Gaussian-limit covariance difference of the nested fits allows (chi2 p below the threshold), so higher multipoles couple into it; report the dependence"
+     },
+     {
+      "id": "analytic-null",
+      "check": {
+       "computed": "uniform_full_sky_and_asymptotic_events",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "the analytic null of the dipole amplitude (|d|^2 N / 3 ~ chi2(3), the 3D Rayleigh law) holds only for a uniform full-sky exposure and at least 100 events [Proposal]; with a non-uniform or partial exposure the analytic Rayleigh form must not be used: the null is calibrated with isotropic toys on the same map (--toys, --seed)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the isotropy test is of the three Cartesian dipole components, all identified under isotropy; no scan over a direction or another parameter undefined under H0"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys run in core/stats/toy_ensemble.py run_model (plug-in at isotropy), which evaluates ensemble-consistency itself; its ledger items are copied into this output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is constructed (a p-value and point estimates with covariances)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py",
+     "docs/dev/hep-statistics-plan/studies/DOM-1/null_agreement.prereg.json",
+     "docs/dev/hep-statistics-plan/studies/DOM-1/injection_recovery.prereg.json"
+    ]
+   },
+   "correlation": {
+    "method": "angular-correlation",
+    "conditions": [
+     {
+      "id": "scale-above-pixel",
+      "check": {
+       "computed": "smallest_scale_over_pixel_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the isotropic skies use an exposure constant over each pixel: pair counts at scales below the pixel size (sqrt(4 pi / npix)) depend on the exposure inside a pixel, which the map does not describe; use a finer map or larger scales"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the scan over the declared angular scales is a trials problem, but no asymptotic reference distribution is ever used: the global p of the smallest local p is always calibrated with the same isotropic skies"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "isotropic skies have no nuisance parameter: there is no ensemble choice (the toys are drawn at the map's exposure with the observed number of events)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "one-sided p-values of an excess by construction; no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/split_consistency.py": {
    "gaussian": {
     "method": "split-gls-consistency",
