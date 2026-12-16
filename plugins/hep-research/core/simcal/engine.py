@@ -106,7 +106,8 @@ EMULATOR_ERROR_SOURCES = {
                 "component adds the outer product of its values, an uncorrelated one their squares on the diagonal "
                 "(prediction_error_covariance)",
     "accuracy-bound": "an uncorrelated component fraction x sigma_data per bin, for an emulator whose error is bounded "
-                      "by a declared accuracy rule (accuracy_bound_covariance)",
+                      "by a declared accuracy rule (accuracy_bound_covariance): an approximation that uses a maximum "
+                      "bound as an uncorrelated 1-sigma error",
     "datasets": "the dataset covariance given by the caller already holds the emulator error (stated, not checked)",
 }
 EMULATOR_PROVIDERS = {
@@ -117,8 +118,12 @@ EMULATOR_PROVIDERS = {
     "emulator-pbar": {"where": "the cr-propagation adapter's emulator_pbar_provider.py (local quadratic-plus-Jacobian "
                                "emulator)",
                       "sources": ("accuracy-bound", "datasets"), "fraction": 0.1,
-                      "note": "returns no uncertainty; its ACCURACY_RULE bounds the background error by 0.1 sigma_data "
-                              "at every held-out point"},
+                      "note": "returns no uncertainty; its ACCURACY_RULE bounds only the background part, by a "
+                              "maximum of 0.1 sigma_data per bin at every held-out point (its dark-matter part is "
+                              "bounded by 5% relative, and an observable with sigma_data null, the pbar flux, is not "
+                              "judged); accuracy-bound with fraction 0.1 uses that maximum bound as an uncorrelated "
+                              "1-sigma error, an approximation that covers neither the dark-matter part nor an "
+                              "unjudged observable"},
 }
 # The clients of the engine and what each uses (Part B section 4 R3; DOM-4 connects propagation_fit.py)
 CLIENTS = {

@@ -596,12 +596,19 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
 - **Emulator error** (hep-statistics DOM-4): an emulator served as a provider is not exact. `"emulator_error":
   {"from": "provider"}` adds the numerical uncertainty components of the provider's prediction at the start point
   (the `emulator` provider's principal components, fully correlated, and its dropped part, uncorrelated) to each
-  dataset covariance; `{"from": "accuracy-bound", "fraction": 0.1}` adds fraction x the data sigma per bin,
-  uncorrelated (the declared accuracy of `emulator-pbar`); `{"from": "datasets"}` records that the dataset covariance
-  already holds it. That covariance serves every fit, interval, toy and posterior, and the result's `emulator_error`
-  gives the added sigma per bin. Without the key, `emulator` and `emulator-pbar` fits run as before, with a warning
-  and `emulator_error.entered: false`; `provider` with a provider that returns no numerical component is refused
-  (`emulator-error-missing`). The helpers are `core/simcal/engine.py` `prediction_error_covariance` and
+  dataset covariance, then reads them again at the best fit: if the added sigma moved by more than 10% in any bin,
+  the covariance is rebuilt there and every family is fitted once more (`emulator_error.best_fit_check` records both
+  readings and the change; a warning if it still moves after that one refit); `{"from": "accuracy-bound", "fraction": 0.1}` adds fraction x the data sigma per bin,
+  uncorrelated: an approximation that uses a maximum bound as an uncorrelated 1-sigma error. For `emulator-pbar` the
+  0.1 bounds only the background part; its dark-matter part is bounded by 5% relative, and an observable with
+  sigma_data null (the pbar flux) is not judged, so neither is covered. `{"from": "datasets"}` records that the dataset covariance
+  already holds it. That covariance serves every fit, interval, toy and posterior and is added again to every
+  covariance alternative; `emulator_error` in the result and in `statistical-result.json` (`extension.emulator_error`)
+  gives the added sigma per bin and its warnings (`entered` is true only when the fit added the error; `state`:
+  `added`, `not-declared`, `stated-by-caller`, `pending`). Without the key, `emulator` and `emulator-pbar` fits run as
+  before, with a warning and `entered: false` (the supported sources listed are advisory); `provider` with a provider
+  that returns no numerical component is refused (`emulator-error-missing`), a component or fraction the engine
+  cannot use with `emulator-error-invalid`. The helpers are `core/simcal/engine.py` `prediction_error_covariance` and
   `accuracy_bound_covariance` (the simulator-inference engine, R3).
 - **Global propagation fits stay outside v1** (DOM-4): the reproduction tolerance D9 (`VALIDATION.md` CRPROP-F1:
   delta and K10 inside the windows at a converged fit, for BIG, SLIM and QUAINT) is NOT MET as written: under the

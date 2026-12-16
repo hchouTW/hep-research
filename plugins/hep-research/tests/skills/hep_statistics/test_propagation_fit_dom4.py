@@ -5,13 +5,13 @@ numerical uncertainty components) and accuracy_bound_covariance (fraction x sigm
 emulator_error. Four-part set (Part B section 7.1):
 - oracle: the covariance helpers against hand-built sums; the fit's added sigma against the emulator provider's own
   components read independently at the start point;
-- coverage: on a synthetic linear-Gaussian model with an emulator error, the chi2 at the truth covers its 68.27%
-  quantile at the nominal rate only when the error is in the covariance (4000 toys, binomial error 0.0074, tolerance
-  delta = 0.03 of section 7.1, the CMB-2 pattern), and undercovers when the emulator is treated as exact;
+- coverage: propagation_fit.py's own toys and profile intervals with and without the error, in
+  test_propagation_fit_dom4_coverage.py (the section 7.1 toy count in the slow tier); here only a consistency check of
+  the helper's covariance (it whitens the error it describes), which is not a coverage claim;
 - negatives: malformed components, fractions outside (0, 1], unknown sources, "provider" with a provider that returns
   no numerical component (refused, emulator-error-missing, exit 1), bad configuration (exit 2);
-- labels and ledger: the result's emulator_error record, the warning for an emulator fitted without it, the
-  covariance record of each dataset, and a non-converged family labelled failed (status failed, exit 1, no interval).
+- labels and ledger: the result's emulator_error record (also in statistical-result.json), the warning for an
+  emulator fitted without it, the best-fit recheck of the provider's error, the covariance record of each dataset, and a non-converged family labelled failed (status failed, exit 1, no interval).
 The capability-map row stays outside v1 while D9 is NOT MET (QUAINT-Vc0 not converged, VALIDATION F1C-R18).
 """
 import copy
@@ -19,8 +19,10 @@ import json
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPTS = PLUGIN / "skills" / "hep-statistics" / "scripts"
@@ -66,6 +68,11 @@ def _record(pred: dict, rel_sigma: float) -> dict:
                           "covariance": {"status": "present"}, "status": "synthetic"}}
 
 
+def validate_ok(artifact) -> bool:
+    from contracts.validate import validate_artifact
+    return validate_artifact(artifact).ok
+
+
 @unittest.skipIf(np is None, "the engine's covariance helpers need NumPy")
 class EngineEmulatorError(unittest.TestCase):
     def test_oracle_sum_of_components(self):
@@ -91,14 +98,16 @@ class EngineEmulatorError(unittest.TestCase):
                 engine.prediction_error_covariance(comps, 2)
             self.assertEqual(ctx.exception.code, "emulator-error-input")
         for fraction in (0.0, -0.1, 1.5, float("nan"), float("inf")):
-            with self.subTest(fraction=fraction), self.assertRaises(engine.EngineError):
+            with self.subTest(fraction=fraction), self.assertRaises(engine.EngineError) as ctx:
                 engine.accuracy_bound_covariance([1.0], fraction)
+            self.assertEqual(ctx.exception.code, "emulator-error-input")
 
     @unittest.skipUnless(HAVE, "needs SciPy for the chi2 quantile")
-    def test_coverage_only_with_the_error_in_the_covariance(self):
-        """Linear-Gaussian toys: y = mu + data noise + emulator error (a correlated principal component and an
-        uncorrelated rest). The chi2 at the truth covers its 68.27% quantile at the nominal rate with the error in
-        the covariance (point estimate >= C - delta and <= C + delta) and undercovers (< C - delta) without it."""
+    def test_helper_covariance_whitens_the_error_it_describes(self):
+        """Consistency of the helper, not a coverage claim (the coverage of the fit is in
+        test_propagation_fit_dom4_coverage.py): residuals drawn from data noise plus the error the helper describes
+        are whitened by data + helper covariance (chi2 at the truth within C +- delta of its 68.27% quantile) and not
+        by the data covariance alone."""
         from scipy.stats import chi2
         n, toys, c_nom = 10, 4000, 0.6827
         delta = min(0.03, 0.3 * (1 - c_nom))
@@ -214,33 +223,83 @@ class EmulatorErrorInTheFit(unittest.TestCase):
         return next(p for p in res["fits"][0]["parameters"] if p["name"] == name)["sigma_coordinate"]
 
     def test_provider_error_enters_the_covariance(self):
+        """The error is read at the start point (D0 2.8e28, delta 0.48), read again at the best fit (the truth of the
+        Asimov data); it moved by about 66% there, more than the 10% tolerance, so the covariance is rebuilt at the
+        best fit and the family fitted once more."""
         res = self.run_fit(self.emulator_config(emulator_error={"from": "provider"}))
         self.assertEqual(res["status"], "ok")
         rec = res["emulator_error"]
-        self.assertEqual((rec["from"], rec["provider"], rec["entered"]), ("provider", "emulator", True))
-        cov, names = engine.prediction_error_covariance(self.pred_start["uncertainties"], 10)   # independent read
+        self.assertEqual((rec["from"], rec["provider"], rec["entered"], rec["state"]),
+                         ("provider", "emulator", True, "added"))
+        start_cov, names = engine.prediction_error_covariance(self.pred_start["uncertainties"], 10)  # independent
+        cov, names_truth = engine.prediction_error_covariance(self.pred_truth["uncertainties"], 10)    # reads
         self.assertIn("emulator-dropped-components", names)
+        check = rec["best_fit_check"]
+        self.assertEqual((check["status"], check["family"], check["tolerance"]),
+                         ("refitted once at the best-fit error", "all-free", 0.10))
+        self.assertGreater(check["max_relative_change"], check["tolerance"])
+        self.assertLess(check["max_relative_change_after_refit"], 1e-3)
         entry = rec["datasets"]["bc"]
-        self.assertEqual((entry["components"], entry["at"]), (names, "start point"))
-        self.assertTrue(np.allclose(entry["added_sigma"], np.sqrt(np.diag(cov)), rtol=1e-12, atol=0))
+        self.assertEqual((entry["components"], entry["at"]), (names_truth, "best fit of family all-free"))
+        self.assertTrue(np.allclose(entry["start_point"]["added_sigma"], np.sqrt(np.diag(start_cov)), rtol=1e-12,
+                                    atol=0))
+        self.assertTrue(np.allclose(entry["added_sigma"], np.sqrt(np.diag(cov)), rtol=1e-4, atol=0))  # best fit ~ truth
         self.assertEqual(res["datasets"][0]["covariance"]["emulator_error"], entry)
+        self.assertEqual(rec["warnings"], [])
         self.assertNotIn("emulator", " ".join(res["warnings"]))
         exact = self.run_fit(self.emulator_config())
-        self.assertGreater(self.sigma(res), self.sigma(exact))   # the error widens the measurement
+        # C_total = C + E with E >= 0 bounds every Fisher variance between (1 + l_min) and (1 + l_max) times the
+        # exact one, l the eigenvalues of C^-1/2 E C^-1/2 (Asimov data at the truth: chi2 0, Hessian = Fisher)
+        s_data = 0.02 * np.asarray(self.record["extension"]["data"]["values"])
+        lam = np.linalg.eigvalsh(cov / np.outer(s_data, s_data))
+        # (here l_max = 3.5e-4: the emulator's error at the truth is about 1% of the 2% data sigma, so the width
+        # grows by at most 1.8e-4; the bounds are checked to 1e-5, the numerical Hessian's accuracy)
+        ratio = self.sigma(res) / self.sigma(exact)
+        self.assertGreaterEqual(ratio, np.sqrt(1 + lam[0]) - 1e-5)
+        self.assertLessEqual(ratio, np.sqrt(1 + lam[-1]) + 1e-5)
+        self.assertGreater(ratio, 1.0)                           # the error widens the measurement
         self.assertAlmostEqual(res["fits"][0]["chi2"], 0.0, places=6)   # Asimov data at the truth
+        sr = pf.statistical_result_artifact(res, res["status_label"])  # carried into statistical-result.json
+        self.assertEqual(sr["extension"]["emulator_error"], rec)
+        self.assertTrue(validate_ok(sr))
+
+    def test_best_fit_recheck_within_tolerance_keeps_the_start_point(self):
+        with mock.patch.object(pf, "EMULATOR_RECHECK_TOLERANCE", 10.0):   # a tolerance no change reaches
+            res = self.run_fit(self.emulator_config(emulator_error={"from": "provider"}))
+        self.assertEqual(res["status"], "ok")
+        rec = res["emulator_error"]
+        check = rec["best_fit_check"]
+        self.assertEqual(check["status"], "within tolerance: the start-point error is kept")
+        self.assertNotIn("max_relative_change_after_refit", check)
+        start_cov, _ = engine.prediction_error_covariance(self.pred_start["uncertainties"], 10)
+        entry = rec["datasets"]["bc"]
+        self.assertEqual(entry["at"], "start point")
+        self.assertNotIn("start_point", entry)
+        self.assertTrue(np.allclose(entry["added_sigma"], np.sqrt(np.diag(start_cov)), rtol=1e-12, atol=0))
+        self.assertGreater(check["max_relative_change"], 0.1)    # recorded even when it is not acted on
+        self.assertEqual(len(res["fits"]), 1)
 
     def test_without_the_key_an_emulator_is_flagged(self):
         res = self.run_fit(self.emulator_config())
         self.assertEqual(res["status"], "ok")
-        self.assertEqual(res["emulator_error"], {"from": "not-declared", "provider": "emulator", "entered": False,
-                                                 "supported_sources": ["provider", "datasets"]})
+        rec = res["emulator_error"]
+        self.assertEqual({k: v for k, v in rec.items() if k not in ("warnings", "supported_sources_note")},
+                         {"from": "not-declared", "provider": "emulator", "entered": False, "state": "not-declared",
+                          "supported_sources": ["provider", "datasets"]})
+        self.assertIn("advisory", rec["supported_sources_note"])
         self.assertTrue(any("emulator_error is not declared" in w for w in res["warnings"]))
+        self.assertEqual(rec["warnings"], [w for w in res["warnings"] if "emulator_error is not declared" in w])
         self.assertNotIn("emulator_error", res["datasets"][0]["covariance"])
+        sr = pf.statistical_result_artifact(res, res["status_label"])  # entered false and the warning, downstream
+        self.assertIs(sr["extension"]["emulator_error"]["entered"], False)
+        self.assertEqual(sr["extension"]["emulator_error"]["warnings"], rec["warnings"])
+        self.assertTrue(validate_ok(sr))
 
     def test_datasets_statement_is_recorded_and_changes_nothing(self):
         res = self.run_fit(self.emulator_config(emulator_error={"from": "datasets"}))
         exact = self.run_fit(self.emulator_config())
-        self.assertTrue(res["emulator_error"]["entered"].startswith("stated by the caller"))
+        self.assertEqual((res["emulator_error"]["entered"], res["emulator_error"]["state"]),
+                         (False, "stated-by-caller"))
         self.assertEqual(self.sigma(res), self.sigma(exact))
         self.assertFalse(any("emulator_error is not declared" in w for w in res["warnings"]))
 
@@ -262,6 +321,18 @@ class EmulatorErrorInTheFit(unittest.TestCase):
         self.assertEqual(ctx.exception.reason, "emulator-error-missing")
         code, out = self.cli(self.closed_form_config(emulator_error={"from": "provider"}))
         self.assertEqual((code, out["status"], out["reason"]), (1, "failed", "emulator-error-missing"))
+
+    def test_unusable_component_or_fraction_is_refused_invalid(self):
+        ds = types.SimpleNamespace(name="d", y=np.ones(2), sigma=np.ones(2), cov=np.eye(2), cov_info={})
+        bad = {"d": [{"uncertainties": [{"name": "x", "kind": "numerical", "correlation": "partial",
+                                          "values": [1.0, 1.0]}]}]}
+        with self.assertRaises(pf.FitRefused) as ctx:
+            pf.apply_emulator_error([ds], bad, {"from": "provider"}, "emulator")
+        self.assertEqual(ctx.exception.reason, "emulator-error-invalid")
+        with self.assertRaises(pf.FitRefused) as ctx:   # past the configuration check: the engine refuses it too
+            pf.apply_emulator_error([ds], {}, {"from": "accuracy-bound", "fraction": 2.0}, "emulator-pbar")
+        self.assertEqual(ctx.exception.reason, "emulator-error-invalid")
+        self.assertTrue(np.array_equal(ds.cov, np.eye(2)))      # nothing was added
 
     def test_bad_configuration_is_rejected(self):
         for ee in ({"from": "guess"}, {"from": "provider", "fraction": 0.1}, {"from": "accuracy-bound"},

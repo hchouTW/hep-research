@@ -5017,3 +5017,45 @@ sigma_f 0.00172: the axis verdict fails, the whitened one passes) and the `Noise
 were; DOM-4 changes neither verdict. R7c generalizes them into `fit_diagnostics.py`.
 
 Passing checks show software consistency, not physical validity: the emulator-error tests use SYNTHETIC Asimov data.
+
+## HEPSTATS-DOM4-D9 corrections (2026-12-16, independent review of DOM-4)
+
+Appended after the independent review of DOM-4 (`docs/dev/hep-statistics-plan/DOM-4.md`, Independent review). The
+section above stays as written; these entries correct or qualify it.
+- D9 table, BIG (review finding 7, the F1C-R18a item-3 qualifier): `r16-BIG-6` converged in 8 judged coordinates
+  (indices 0, 1 and 3 to 8) with V_A held at 69.14 km/s (index 2). The verdict "met" is that of the held-V_A fit and
+  is unchanged; D9 stays NOT MET.
+- Labels and ledger (finding 4): `emulator_error` was in `result.json` only; `statistical-result.json` did not carry
+  it, nor `entered: false` or the warning. It now carries `extension.emulator_error` with the record's own
+  `warnings` (tested, and the artifact validates). `entered` is now always a boolean (true only when the fit added the
+  error), with `state` `added`, `not-declared`, `stated-by-caller` or `pending`; `from: datasets` now gives
+  `entered: false, state: stated-by-caller` (it was a string).
+- Covariance alternatives (finding 1): `covariance_alternatives` replaced each dataset covariance by the built
+  alternative and so dropped the emulator error. The error is now added to every alternative
+  (`test_propagation_fit_dom4_coverage` `test_every_covariance_alternative_keeps_the_emulator_error`, which fails
+  before the fix: alternative sigma / nominal sigma 0.894 = 1/sqrt(1.25) instead of 1).
+- Start point (finding 3): `from: provider` read the error at the start point only. In the oracle fit above it moves by
+  66% (largest bin) between the start point (D0 2.8e28, delta 0.48) and the best fit. The error is now read again at
+  the best fit of the first converged family; above a 10% change (largest bin, relative) the covariance is rebuilt
+  there and every family is fitted once more, never a loop (after the refit the change is 3e-7). The oracle is then
+  the provider's components at the truth (within 1e-4 relative; the best fit is the truth to about 1e-9) and, for the
+  start-point reading kept in the record, those at the start point (1e-12).
+- "The delta sigma is larger" (note 11) is replaced by bounds: with E the added covariance and C the data covariance,
+  the sigma ratio lies between sqrt(1 + l_min) and sqrt(1 + l_max), l the eigenvalues of C^-1/2 E C^-1/2; here
+  l_max = 3.5e-4 (the emulator's error at the truth is about 1% of the 2% data sigma), ratio 1.00008, checked to 1e-5.
+- Coverage (finding 5): the linear-Gaussian test above checks only that the helper's covariance whitens the error it
+  describes (the same matrix generates and judges), so it is not a coverage result. New:
+  `tests/skills/hep_statistics/test_propagation_fit_dom4_coverage.py` runs propagation_fit.py's own toys (response
+  model, toy fits, profile delta chi2 of delta, coverage count) on the closed-form provider with `accuracy-bound`
+  fraction 1.0, toys drawn with the data noise and a fresh emulator deviation each (data covariance x 2). Fast tier,
+  N = 200 per arm, seed 20261216: with the error 0.700, without 0.525 (expected about 0.683 and 0.52). The section 7.1
+  acceptance (m = 2, delta 0.03: N >= 925, binomial error <= 0.01 so N >= 2167; N = 2200 per arm) is the slow-tier
+  test, run as a Slurm job; its result is appended when the job is collected.
+- `accuracy-bound` and `emulator-pbar` (finding 6): the 0.1 sigma_data of `emulator-pbar`'s ACCURACY_RULE bounds only
+  the background part (a maximum over the data bins at every held-out point); its dark-matter part is bounded by 5%
+  relative, and an observable with sigma_data null (the pbar flux) is reported, not judged. `accuracy-bound` fraction
+  0.1 uses that maximum bound as an uncorrelated 1-sigma error: an approximation that covers neither the dark-matter
+  part nor an unjudged observable.
+- Negatives (finding 8): an emulator component or fraction the engine cannot use is now refused with
+  `emulator-error-invalid` for both sources (the accuracy-bound call was not wrapped), tested with the reason, and the
+  fraction cases of `test_negative_inputs` assert the code `emulator-error-input`.

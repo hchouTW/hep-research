@@ -19,6 +19,14 @@ Software checks establish contract consistency only, not physical validity.
   path not implemented" sentences of `core-stats-commands.md` and hep-theory's `cosmic-ray-propagation.md` are
   corrected (cr-flux-fits G1 implemented it). New test module
   `tests/skills/hep_statistics/test_propagation_fit_dom4.py`.
+  After the independent review: the emulator error is also added to every covariance alternative
+  (`covariance_alternatives` had replaced it); `emulator_error.from provider` is read again at the best fit and, when
+  the added sigma moved by more than 10% in any bin, every family is fitted once more at the best-fit error
+  (`emulator_error.best_fit_check`); `statistical-result.json` carries `extension.emulator_error` with its warnings;
+  `emulator_error.entered` is always a boolean, with a new `state`; the 0.1 sigma_data of `emulator-pbar` is labelled
+  as its background-only maximum bound used as an uncorrelated 1-sigma error. New test module
+  `tests/skills/hep_statistics/test_propagation_fit_dom4_coverage.py` (propagation_fit.py's own toys with and without
+  the error; the section 7.1 toy count in the slow tier).
 
 ## 0.81.0 (2026-12-16)
 

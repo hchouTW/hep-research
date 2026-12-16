@@ -4,7 +4,8 @@
   it) and §4 R7 (R7c later generalizes the noise-aware verdicts); A5.2 coordination: preregistration only if
   QUAINT-Vc0 is retried (A4 #5), hep-theory `cosmic-ray-propagation.md` Tool coverage (Q4, pre-approved)
 - Branch / FORK: hepstats/dom-4 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: done, ready for review (step 7 complete: static and all-module campaigns compared at FORK and HEAD; step 8 next)
+- Status: review findings handled (step 8 done; steps 9 and 10: the HEAD-side campaigns rerun at the review-fix commit,
+  waiting for jobs)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named):
@@ -124,6 +125,75 @@ the default behaviour of an existing tool, so it is left as an open issue with a
     the 2-h window of the 2026-12-09 ruling closes at 23:22Z: the orchestrator rechecks at collection).
 
 ## Independent review
+Fresh-context reviewer, 2026-12-16, at HEAD 374ca21c9 (findings saved verbatim by the orchestrator in
+`$HUB/.hepstats/tmp/review-dom4/findings.md`): 2 blocking, 6 should-fix, 10 notes. How each was handled (code and
+tests at the review-fix commit; VALIDATION section "HEPSTATS-DOM4-D9 corrections" appended):
+- 1 (blocking) `covariance_alternatives` replaced the covariance built by `apply_emulator_error`, so every
+  alternative treated the emulator as exact. Fixed: the dataset keeps its emulator covariance (`emulator_cov`, and
+  `cov_without_emulator`) and each alternative is `built["total"] + emulator_cov`; the alternatives block records
+  `emulator_error_added: true` (absent when no error was added, so other output is unchanged). Test
+  `test_propagation_fit_dom4_coverage.test_every_covariance_alternative_keeps_the_emulator_error`: before the fix it
+  fails (alternative sigma / nominal 0.894 = 1/sqrt(1.25) at both lengths), after it passes (1 within 1e-4). Every
+  other `set_covariance` call site checked: `Dataset.__init__` (the data covariance, before any error);
+  `Model.restore_rigidity_remainder` (adds the rigidity-scale remainder before `apply_emulator_error`, so the error is
+  added on top of it); `apply_emulator_error` and the new recheck (through `_set_emulator_cov`, which keeps the
+  covariance without the error, so a second reading replaces the error instead of adding it twice); the `finally` of
+  `covariance_alternatives` (restores the nominal covariance, which holds the error). One related gap predates DOM-4
+  and is left as an open issue: an alternative also drops the rigidity-scale remainder (FORK line 4492).
+- 2 (blocking) hep-theory in-place correction: RESOLVED by the user's decision of 2026-12-16 to keep it (progress
+  Notes, A4 #2). Nothing changed.
+- 3 the `provider` error was read at the start point only. Chosen: the preferred fix, re-evaluation at the best fit of
+  the first converged family with one refit (`recheck_emulator_error`). Tolerance `EMULATOR_RECHECK_TOLERANCE` 0.10
+  `[Proposal]`: the largest relative change of the added sigma over the bins; a 10% change of the added sigma changes
+  the total sigma of a bin by at most 10% (less when the data error dominates), below the precision at which a
+  covariance is usually known. Above it the covariance is rebuilt at the best fit and every family is fitted once
+  more; never a loop. `emulator_error.best_fit_check` records the tolerance, the family, both readings (the entry's
+  `start_point.added_sigma` and `added_sigma_best_fit`), the change and the change after the refit, with a warning
+  if that is still above the tolerance. Not checked (recorded, with a warning) under fit-side modulation, in record
+  mode, or when the evaluation budget is used up. The other families share the covariance of the first converged
+  family's best fit (one covariance per dataset). In the oracle fit the change is 0.66 (the reviewer's 2.05-2.94x),
+  so the refit runs; after it the change is 3e-7. Tests: `test_provider_error_enters_the_covariance` (refit; the
+  added sigma equals an independent read at the truth within 1e-4 and the start-point reading within 1e-12) and
+  `test_best_fit_recheck_within_tolerance_keeps_the_start_point` (tolerance patched to 10).
+- 4 `statistical-result.json` carried no `emulator_error`. Fixed: `extension.emulator_error` is the record, with
+  its own `warnings` (the not-declared warning, recheck warnings); tested for the provider case and the no-key case
+  (`entered: false` and the warning downstream; the artifact validates). VALIDATION correction appended.
+- 5 the 4000-toy test was tautological. Kept, renamed `test_helper_covariance_whitens_the_error_it_describes` and
+  described as a consistency check of the helper, not a coverage claim. New coverage test through propagation_fit.py's
+  own toys/interval path (`run_toys`: response model, toy fits, profile delta chi2 of delta, coverage count) with and
+  without the error: closed-form provider, `accuracy-bound` fraction 1.0, the toy draw replaced by data noise plus a
+  fresh emulator deviation (data covariance x 2), so the truth holds the error and only the fit's covariance differs.
+  m = 2 (with: C - delta <= cov <= C + delta; without: cov < C - delta), delta 0.03: N >= 925 by the z-rule and N >=
+  2167 by the binomial error <= 0.01 of section 7.1, so N = 2200 per arm. That is about 100 s, over the 60 s fast tier,
+  so the acceptance test is slow tier (`HEP_SLOW_TESTS=1`, run as a Slurm job, request in Batch runs); the fast tier
+  runs the same path at N = 200 per arm (0.700 with, 0.525 without; asserts the gross separation only, never the
+  acceptance). A login probe of the with-error arm at N = 2200 gave 0.678 (k = 1492; not a claim).
+- 6 labelled: `EMULATOR_PROVIDERS["emulator-pbar"]` note, `EMULATOR_ERROR_SOURCES["accuracy-bound"]`, the
+  propagation_fit.py docstring and core-stats-commands.md now say that 0.1 sigma_data bounds only the background part
+  (a maximum), the dark-matter part is bounded by 5% relative, a null-sigma_data observable (the pbar flux) is not
+  judged, and accuracy-bound uses a maximum bound as an uncorrelated 1-sigma error, an approximation. The record
+  entry of an accuracy-bound dataset carries `approximation`.
+- 7 BIG qualifier appended to VALIDATION (converged in 8 judged coordinates, indices 0, 1, 3-8, with V_A held at
+  69.14 km/s, index 2, in `r16-BIG-6`); verdict unchanged.
+- 8 `emulator-error-invalid` now tested (`test_unusable_component_or_fraction_is_refused_invalid`: a malformed
+  component and, past the configuration check, a fraction 2.0; reason asserted, covariance unchanged);
+  `test_negative_inputs` asserts `emulator-error-input` for the bad fractions; the accuracy-bound call is wrapped
+  (both sources go through `_emulator_cov_of`).
+- 9, 10, 13, 14: no action (confirmations: D9 recomputed, no threshold relaxed; output without the key unchanged; an
+  emulator fit without the key stays `ok` with a warning, as ruled; doc facts).
+- 11 the "wider sigma" assertion is replaced by the Fisher bounds sqrt(1 + l_min) <= ratio <= sqrt(1 + l_max), l the
+  eigenvalues of the whitened added covariance (here l_max 3.5e-4, ratio 1.00008, to 1e-5), plus ratio > 1.
+- 12 `entered` is now always a boolean (the fit added the error), with `state` (`added`, `not-declared`,
+  `stated-by-caller`, `pending`); `from: datasets` gives `entered: false`. `supported_sources` stays advisory and says
+  so (`supported_sources_note`); refusing another source would change behaviour (left with the open issue on making
+  `emulator_error` mandatory).
+- 15 open issue (below): R3's phase-4 closure by a non-simcal client is not evidenced here.
+- 16 open issue (below): the F1C campaign verdict stays in propagation_fit.py until R7c.
+- 17 resume.json's "largest about 603 s" corrected (c0000 about 1,205 s, as in Batch runs).
+- 18 no action (the reviewer's stray empty folder was removed by the reviewer).
+- Sci-fix registration: none. The alternatives defect and the other fixes touch only `emulator_error`, which DOM-4
+  added and which is not released (Unreleased); no released output was wrong. The pre-existing remainder gap is not
+  fixed here (it would be a sci-fix).
 
 ## Step 0 default tools
 
@@ -179,6 +249,15 @@ c0000 36 s (FORK) and 33 s (HEAD); full chunks c0001-c0027 11-486 s (FORK, job 8
 `$HUB/.hepstats/jobs/DOM-4/resume.json`.
 
 ## Open issues
+- (Review 15) R3's phase-4 closure needs evidence that a client other than the simcal scripts uses the engine; DOM-4
+  adds `CLIENTS["propagation_fit"]` and the use (tested: every listed name is reached through `_engine.`), but the
+  R3 closure itself is the orchestrator's (R3b with DOM-4) and is not claimed here.
+- (Review 16) The noise-aware newton_fit verdict and the F1C campaign verdict stay in propagation_fit.py; R7c
+  generalizes them into `core/stats/fit_diagnostics.py`.
+- (Found in the review of finding 1, predates DOM-4) `covariance_alternatives` also drops the rigidity-scale remainder
+  added by `restore_rigidity_remainder` (FORK line 4492): an alternative built from the record's source model replaces
+  the whole covariance. Fixing it changes released output (a sci-fix). Recommendation: register and fix in a FIX
+  package, adding the remainder to every alternative as the emulator error now is.
 - Orchestrator rulings 2026-12-16 (progress Notes 39bb5262b, standing "auto continue with your recommendation"):
   (1) `emulator_error` stays optional (making it mandatory for emulator providers changes a default, A4 #8); open item,
   to be proposed with R7c with a CHANGELOG notice. (2) No QUAINT-Vc0 retry in phase 4, so no prereg (A4 #5 not
