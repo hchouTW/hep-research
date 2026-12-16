@@ -172,6 +172,12 @@ None (P3 item; no metamorphic test required).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| DOM-11-static-fork-2 | full | 49f2c40a0 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config a26641e4f700, bundle ab822dd9f1d8) | requested | | | | | |
+| DOM-11-static-head-4 | full | 38e8b49ef | static-head (same; config 31c115dee062, bundle 117cff6680e0) | requested | | | | | |
+| DOM-11-units-fork-6 | pilot (c0000 of 28) | 49f2c40a0 | units-fork (769 modules, 28 chunks of 28 balanced by recorded timings, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 2f8d397b0348, bundle 6e5d68dac01e) | requested | | | | | |
+| DOM-11-units-head-8 | pilot (c0000 of 28) | 38e8b49ef | units-head (770 modules, same; config 93dd0d122933, bundle 2492094facf9) | requested | | | | | |
+
+Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-5, -units-head-7 (written before the 8-node exclusion; same bundles).
 
 ## Open issues
 - eft_scan.py reports a missing NumPy/SciPy as exit 2 `rejected` (core/status.py says 3); unchanged (an existing
