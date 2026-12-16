@@ -1331,7 +1331,8 @@
    "path": "skills/hep-statistics/scripts/eft_scan.py",
    "depth": 3,
    "skills": [
-    "hep-statistics"
+    "hep-statistics",
+    "hep-theory"
    ]
   },
   {
@@ -2250,13 +2251,13 @@
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1362",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1371",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "check_definitions.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:794",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:803",
    "matches": []
   },
   {
@@ -2286,7 +2287,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1413",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1422",
    "matches": []
   },
   {
@@ -2303,8 +2304,14 @@
   },
   {
    "skill": "hep-statistics",
+   "name": "eft_truncation.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:766",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1414",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1423",
    "matches": []
   },
   {
@@ -2502,7 +2509,7 @@
  ],
  "counts": {
   "scripts": 262,
-  "unresolved": 91,
-  "named_without_main": 49
+  "unresolved": 92,
+  "named_without_main": 50
  }
 }

@@ -59,6 +59,7 @@ HELPERS = (
     "background_families",  # MOD-3
     "fisher",
     "euler_characteristic",
+    "eft_quadratic",      # DOM-11
 )
 
 

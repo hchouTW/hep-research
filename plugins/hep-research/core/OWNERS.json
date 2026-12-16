@@ -54,7 +54,8 @@
     "background_families",
     "shapes",
     "fisher",
-    "euler_characteristic"
+    "euler_characteristic",
+    "eft_quadratic"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

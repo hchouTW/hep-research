@@ -758,6 +758,15 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   (`adapters/pyhf-combine/assets/model_card.py`, needs pyhf) and `counting-on-off`
   (`examples/stats-benchmarks/coverage-grid/run.py`, the on/off counting model of its coverage benchmark). A user NLL (`kind: plugin`,
   `path:function`) runs only with `allow_plugin` (`--allow-plugin`).
+- Adapters of the PDF and EFT tools (hep-statistics DOM-11): `eft-quadratic` (`eft_quadratic.py` in `core/stats`,
+  helper, no CLI, standard library; registered through `model_adapters.py`): the quadratic form of `eft_scan.py`
+  (`b`, `I`, `Q`; nu = b + sum c_k I_k + sum_kl c_k c_l Q_kl over ordered pairs, so a cross term counted once is
+  split as Q_kl = Q_lk = B_kl / 2) in `metadata.provenance.eft_quadratic`, data block `observed`, one poi per
+  coefficient, +inf where any mean is <= 0; `from_morphing_basis` is the `eft_scan_input` of `syst_templates.py morph
+  --method quadratic`, `from_truncation_bins` converts hep-theory `eft_truncation.py` inputs (one per bin), and
+  `model_spec_document` writes the document. `hessian-profiling` (`hessian_profiling.py`): -ln L(w) = [chi2_new(w) +
+  sum_k (tbar_k w_k)^2] / 2, one nuisance per eigenvector, data block `data`, minimum at the tool's w_min, no
+  generator.
 - `check --model FILE [--dataset FILE] [--allow-plugin] [--applicability FILE]` binds the document (validate it
   first) and prints the parameter table, -ln L and its magnitude at the init column, the data hash, the generator
   kinds and stream, and the ledger: the conditions of contract `model_spec.json` (`data-hash-declared`, warn when

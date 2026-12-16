@@ -55,6 +55,7 @@ NO_CLI = {
     "background_families.py",  # MOD-3
     "fisher.py",
     "euler_characteristic.py",
+    "eft_quadratic.py",    # DOM-11
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",

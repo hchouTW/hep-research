@@ -103,6 +103,7 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from core.stats import _caps, applicability  # noqa: E402
+from core.stats import eft_quadratic  # noqa: E402
 from core.stats import intervals as iv  # noqa: E402
 from core.stats import likelihood_limits as ll  # noqa: E402
 from core.stats._linalg import LinAlgError, cholesky, solve  # noqa: E402
@@ -1078,11 +1079,9 @@ def _quadratic_eval(coef: list, c: list) -> list:
 
 
 def _eft_input(coef: list, dim: int) -> dict:
-    """The b, I, Q of eft_scan.py (nu = b + sum c_k I_k + sum_kl c_k c_l Q_kl)."""
-    if dim == 1:
-        return {"b": coef[0], "I": [coef[1]], "Q": [[coef[2]]]}
-    half = [v / 2.0 for v in coef[4]]
-    return {"b": coef[0], "I": [coef[1], coef[2]], "Q": [[coef[3], half], [half, coef[5]]]}
+    """The b, I, Q of eft_scan.py (nu = b + sum c_k I_k + sum_kl c_k c_l Q_kl): the shared quadratic form of
+    core/stats/eft_quadratic.py (hep-statistics DOM-11), which also binds it as the model-spec adapter eft-quadratic."""
+    return eft_quadratic.from_morphing_basis(coef, dim)
 
 
 def _closure_chi2(pred: list, perr: list, held: list, herr: list) -> tuple[float, int]:
