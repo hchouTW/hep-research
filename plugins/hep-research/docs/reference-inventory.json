@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1420936,
+   "bytes": 1421042,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 497860,
+   "bytes": 501427,
    "uncited": 0
   },
   "hep-theory": {
@@ -3320,8 +3320,8 @@
   {
    "path": "skills/hep-detector/references/response-and-forward-folding.md",
    "owner": "hep-detector",
-   "bytes": 15953,
-   "lines": 182,
+   "bytes": 16059,
+   "lines": 183,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/preservation-checklist.md",
@@ -3348,7 +3348,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "fb46f698c 2026-12-05"
+   "last_commit": "3c6d8bbd3 2026-12-16"
   },
   {
    "path": "skills/hep-detector/references/sensor-and-gas-transport-tools.md",
@@ -5403,6 +5403,7 @@
     "contracts/tool_contracts/model_comparison.json",
     "contracts/tool_contracts/model_spec.json",
     "contracts/tool_contracts/modulation_series_fit.json",
+    "contracts/tool_contracts/multi_era_fit.json",
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/nonparametric_background.json",
     "contracts/tool_contracts/partial_pooling.json",
@@ -5523,8 +5524,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 183284,
-   "lines": 1903,
+   "bytes": 186520,
+   "lines": 1937,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5546,6 +5547,7 @@
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/skill-scripts.md",
+    "skills/hep-statistics/references/time-series-inference.md",
     "skills/hep-statistics/references/unfolding.md",
     "skills/hep-statistics/scripts/cutflow_factorization.py",
     "skills/hep-statistics/scripts/data_driven_background.py",
@@ -5559,7 +5561,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "3c6d8bbd3 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5867,8 +5869,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 10828,
-   "lines": 47,
+   "bytes": 11172,
+   "lines": 48,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5879,7 +5881,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "3c6d8bbd3 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -5925,7 +5927,7 @@
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
    "owner": "hep-statistics",
-   "bytes": 24572,
+   "bytes": 24559,
    "lines": 293,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5939,17 +5941,20 @@
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/scripts/build_covariance.py",
+    "skills/hep-statistics/scripts/multi_era_fit.py",
     "tests/skills/hep_statistics/test_multi_era_joint_fit_s6.py",
     "tests/skills/hep_statistics/test_time_series_covariance.py",
-    "tests/skills/test_one_owner_per_topic_x2.py"
+    "tests/skills/test_one_owner_per_topic_x2.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "18c9d0b37 2026-11-27"
+   "last_commit": "3c6d8bbd3 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/two-sample.md",
