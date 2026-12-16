@@ -30,6 +30,10 @@ estimate the result is inconclusive. One p-value above 0.05 is not evidence of c
 An example of the validation a full NSBI analysis documents is the ATLAS implementation note (ATLAS Collaboration, Rep. Prog. Phys. 88 (2025) 067801, arXiv:2412.01600): calibration of the density-ratio estimates, closure tests, nuisance-parameter treatment, ensembles, and coverage studies with pseudo-experiments.
 <!-- /example -->
 
+The matrix element method computes the per-event likelihood from explicit matrix elements and a transfer function
+instead of learning it; its normalization, closure and integration-precision requirements: [matrix element
+method](matrix-element-method.md).
+
 ## Simulation-based posteriors
 
 For neural posterior or likelihood estimation used in a Bayesian analysis:

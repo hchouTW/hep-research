@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Matrix element method (`matrix_element_likelihood.py`)](#matrix-element-method-matrix_element_likelihoodpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1900,3 +1901,33 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Matrix element method (`matrix_element_likelihood.py`)
+
+`skills/hep-statistics/scripts/matrix_element_likelihood.py` (hep-statistics MOD-8; NumPy and SciPy) over the library
+`matrix_element.py` (`core/stats/matrix_element.py`) fits the per-event matrix element likelihood
+P(x | theta) = sum_k f_k integral |M_k|^2 eps W dy / sigma_k with the acceptance normalization sigma_k over the
+reconstruction window. Families `breit-wigner`, `angular-afb`, `exponential`, `flat` (one parton-level variable, up to
+3 processes); a Gaussian transfer function whose scale `tf.scale` and shift `tf.shift` are constrained nuisances
+(`scale_uncertainty`, `shift_uncertainty` required). Per-event integrals: randomized quasi Monte Carlo (the
+simulator-inference engine's scrambled Sobol points, rotated per event and replica; `--points` 32, `--replicas` 8,
+`--integration-seed` 1), a transfer-function channel and a Breit-Wigner channel per resonance (balance heuristic).
+Fits and the Wald interval come from `intervals.py` on the model-spec binding (an opaque model); the profile interval
+uses the same conditional fits with Brent's method to 1e-3 sigma. Subcommands (one JSON `--input`;
+`--allow-outside-validated-range` and `--applicability` as elsewhere):
+
+- `fit`: `{"model", "events"}`; MLE, Wald and profile interval of the POI (`--cl`), the integration bias
+  (1/2) sum (sigma_i / P_i)^2 (`integration-precision` fails above 0.05 `[Proposal]`), the normalization change under
+  doubled quadrature panels in units of -ln L (`normalization-precision` fails above 0.01), a refit with independent
+  integration points (`integration-seed-stability` fails above 0.1 sigma), `poi-interior` and `asymptotic-events`
+  (below 100 events) warn. `--closure-toys N --seed S` refits N samples generated at the fitted point
+  (`acceptance-closure` calibrates: holds when the bias is within 3 standard errors and 2 standard errors are below
+  `--closure-tolerance` toy sd, default 0.1; undecided with too few toys); without it the run is incomplete (exit 3).
+- `closure`: `{"model", "n_events", "truth"}` with `--toys N --seed S`: bias, its standard error, toy sd, pull mean
+  and width, Wald-interval coverage; `closure-unbiased` fails on a bias beyond 3 standard errors, `enough-toys` warns
+  below 400.
+
+`events-in-window` and `tf-nuisances-profiled` reject; `tf-exact` warns unless declared (both uncertainties 0).
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Caps: 20000 events and 1024 points x replicas (o), 2000 closure
+toys (partition beyond). Conditions: the tool contract `contracts/tool_contracts/matrix_element_likelihood.json`;
+the method, its normalization and its relation to NSBI: [matrix element method](matrix-element-method.md).
