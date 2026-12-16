@@ -4913,3 +4913,24 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.80.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-MAIN-MERGE-0.80.0 (2026-12-16, Slurm E6): merge of main 0.80.0 into the hep-statistics integration branch
+
+- Merge `13f8c3198` of integration `def9a24fe` (gate 3 passed with recorded conditions) and main `1a295dcad` (release
+  0.80.0), user approval 2026-12-16. 165 conflicts; resolutions in the merge commit message and the CHANGELOG entry
+  (contracts 3.36.0, `c90-fit` per-bin, VALIDATION volumes with main's redactions, module timings). Follow-ups:
+  `c7401a8d0` (a user path redacted), `074aa6e97` (reference inventory), `ebc3dd9de` (volume pin re-computed over the
+  redacted pre-split record), `7ddefca0c` (one capability-matrix phrase, "checked on", for main's claim-statement rule).
+- Login node at `ebc3dd9de`: generators `--check` (capability map, routing cases, reference inventory, skill scripts)
+  up to date; scifix advisories 0 problems; 135 targeted tests OK (c90-fit, numerical guards, Step 0 robust,
+  advisories, volumes) after the volume re-pin.
+- Full check suite at `ebc3dd9de` (campaign pr-main g1, Slurm job 8432129, gate layout: 4 units shards, static,
+  ams-optional; 6/6 COMPLETED): one real failure, `tests.skills.hep_review.test_claim_statements` (fixed by
+  `7ddefca0c`); otherwise only the recorded load-sensitive items: 600 s timeouts of `test_unbinned_fit`,
+  `test_simcal_vmodel_infer`, `test_cli_input_fuzz`; in the no-AMS copy `test_simcal_vmodel_infer` (1800 s) and
+  `test_tool_contract`'s in-test 120 s deadline (F4).
+- Rerun at `7ddefca0c` (campaign pr-main g1-to, job 8433045, modules mode, `--module-timeout 3300`, one module per job):
+  `test_tool_contract`, `test_claim_statements`, `test_unbinned_fit`, `test_simcal_vmodel_infer`,
+  `test_cli_input_fuzz`: 5/5 OK, 0 timed out (3:06, 0:31, 1:10, 1:00, 4:40 job elapsed). The other tests that read
+  `docs/capability-matrix.md` passed at `ebc3dd9de` and were not rerun; none depends on the changed phrase.
+- Passing checks show software consistency, not physical validity.
