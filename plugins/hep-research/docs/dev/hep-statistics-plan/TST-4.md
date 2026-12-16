@@ -122,11 +122,27 @@ timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 cor
   `tools/check_routing_static.py`, `tools/measure_entrypoints.py --no-cli`, `tools/reference_inventory.py --check`,
   `tools/insert_interpreter_guard.py --check`, `tools/skill_scripts.py`: pass. `tools/check_naming.py --base
   BASE_COMMIT`: one new finding (`hmp` in a function name, then in a test name), fixed by renaming
-  (`harmonic_mean_pvalue`, `landau_location`, `landau_tail`); rerun at step 7. ruff (`core contracts` and the new
+  (`harmonic_mean_pvalue`, `landau_location`, `landau_tail`); rerun at 96efe8ed3: pass, no new findings. ruff (`core contracts` and the new
   files) and mypy: clean.
 - Readers run once on the login node (lrun) before freezing: `tests.skills.test_cli_robustness`,
   `tests.core.test_applicability_tools`, `tests.skills.hep_statistics.test_multiple_testing`,
   `tests.skills.hep_statistics.test_combine_pvalues`: 100 tests OK, 178 s.
+- Targeted modules (approver item 7, brief rule): `$HUB/.hepstats/T2/modlist2.py` copied unchanged to
+  `$HUB/.hepstats/TST-4/` (byte-identical to DOM-2's copy), run FORK..96efe8ed3 with an empty extra list, an empty
+  earlier list and the fixed list `$HUB/.hepstats/T2/fixed.list`: 770 modules (`modlist2.tsv`: class1 47, class2 673
+  (it includes every module whose closure reaches the regenerated `core/stats/applicability_table.json` through
+  `applicability.py`, e.g. `tests.core.test_intervals_studies`, and the readers of `multiple_testing.py`,
+  `tool_contract.py` and the docs), class3 glob 33, iterates-skills 4, fixed 4, help-runner 9).
+  `tests.adapters.test_batch_privacy` (about 600 s) runs alone as the batch-privacy campaigns; the units lists hold the
+  other 769 (HEAD) and 768 (FORK: without the new `test_combine_pvalues`). Chunking `order_max.py` (DOM-2's) with
+  the per-module maximum table `tmax.json` (copied from DOM-2): 34 chunks of 23, at most one module above 300 s per
+  chunk, worst estimated chunk 1435 s, total about 48,300 s per side.
+  Excluded (`modlist2.excluded.tsv`, 177): 68 test modules of registered profiles (covered by the static campaigns'
+  profile-tests checks, ruling 2026-12-07) and 109 "no edge". The no-edge set equals DOM-2's no-edge set except
+  `test_build_covariance` and `test_time_series_covariance`, which DOM-2 listed only because it changed
+  `time-series-inference.md`; traced by hand: they run `build_covariance.py` and `validate_covariance.py`
+  (imports: `core.trace`, `core.stats._linalg`; `sys.path.insert` only of their own folders) and read
+  `time-series-inference.md`, none of them changed or reaching a changed file.
 - Full checks: pending (Batch runs).
 
 ## Independent review
@@ -141,6 +157,26 @@ timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 cor
 None (T1 is integrated; the module has its own metamorphic tests).
 
 ## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| TST-4-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 140f9450a528; cap 48 core-hours | not submitted | - | - | - | - | - |
+| TST-4-static-head-8 | full | 96efe8ed3 | static-head (same); config 31c115dee062, bundle 952e0fe40027; cap 48 | not submitted | - | - | - | - | - |
+| TST-4-batch-privacy-fork-4 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); config 83bc183865e2, bundle 4cd79dda7350; cap 3 | not submitted | - | - | - | - | - |
+| TST-4-batch-privacy-head-10 | pilot (single chunk, own pilot) | 96efe8ed3 | batch-privacy-head (same); config 0fd02e0c1f6a, bundle c7f717c7576b; cap 3 | not submitted | - | - | - | - | - |
+| TST-4-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); config a2412503bb5e, bundle 4324e42c7b26; cap 69 | not submitted | - | - | - | - | - |
+| TST-4-units-head-12 | pilot (c0000 of 34) | 96efe8ed3 | units-head (769 modules, same chunking); config 0af9bcd71d95, bundle 69f38c365ee1; cap 69 | not submitted | - | - | - | - | - |
+| TST-4-hmp-size-14 | pilot (c0000 of 7; needs the preregistration approved first, A4 #5) | 96efe8ed3 | hmp-size (study hmp_size, 2,100,000 items, 7 chunks of 300,000 (about 75 s each), seed 202667401, 1 CPU, 2000 MB, 1 h, throttle 7); config 3a745fe4fefb, bundle d487539acba5; cap 15 | not submitted | - | - | - | - | - |
+
+- Every request carries the 8-node exclusion of `add_exclude_wn11.sh` (wn06-09, wn23, wn24, wn10, wn11). Superseded
+  before submission: the plain block-5 requests TST-4-static-fork-1, -batch-privacy-fork-3, -units-fork-5,
+  -static-head-7, -batch-privacy-head-9, -units-head-11, -hmp-size-13.
+- HEAD for every HEAD-side campaign is 96efe8ed3 (code, tests, docs, inventory, CHANGELOG, VALIDATION); later commits
+  change only this record. The study's run worktree holds the preregistration byte-identical to commit 896265966.
+- Nodes: `sinfo -R` 2026-12-16 shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is excluded, wn05
+  and wn17 are unschedulable.
+- Expected use: static about 1 core-hour each, units about 13.4 core-hours each side, batch-privacy about 0.2 each,
+  study about 0.15: about 29 core-hours in all, within the 2000 per package. Resume file:
+  `$HUB/.hepstats/jobs/TST-4/resume.json`.
 
 ## Open issues
 - A4 #5 (preregistration, never pre-approvable): approve `docs/dev/hep-statistics-plan/studies/TST-4/hmp_size.prereg.json`
