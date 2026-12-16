@@ -9,7 +9,7 @@ record; source repository only): fast-tier test of A9.6 tier 1.
   fail on a low coverage; a preregistration that lacks a key stops before any computation;
 - the committed preregistration: every required key, delta by the section 7.1 formula, a toy count that meets the
   section 7.1 and binomial-error minima for its m, the shrinkage configuration's w2 <= 0.5 (the R1 DOM-2 control
-  setting), the power conditions at sigma_comb = sigma_ref / sqrt(N), and the seed in the DOM-2 block 202666201.
+  setting), the power conditions at sigma_comb = sigma_ref / sqrt(N), and the seed in the DOM-2 block (202666301).
 No coverage or bias outcome of the study is computed here. All inputs SYNTHETIC. Skipped when the development record
 is not shipped (thin upload).
 """
@@ -24,7 +24,7 @@ from statistics import NormalDist
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 STUDY = ROOT / "docs" / "dev" / "hep-statistics-plan" / "studies" / "DOM-2"
-PREREG = STUDY / "era_coverage.prereg.json"
+PREREG = STUDY / "era_coverage2.prereg.json"
 
 
 def load():
@@ -105,7 +105,7 @@ class StudyScript(unittest.TestCase):
 
     def test_committed_preregistration(self):
         p = self.prereg
-        self.assertEqual(p["seed"], 202666201)
+        self.assertEqual(p["seed"], 202666301)
         self.assertEqual(p["chunks"], math.ceil(p["items"] / p["chunk_size"]))
         a, beta, n = p["family_alpha"], p["beta"], p["items"]
         z = NormalDist().inv_cdf(1 - a / len(p["coverage_tests"]))
