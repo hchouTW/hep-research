@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
+  generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
+  0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts
+  keep their versions (`make_artifacts.py --check`: none stale).
+
 ## 0.81.0 (2026-12-16)
 
 Minor release (PR #481): the hep-statistics task (phases 0 to 3, gate 3 passed with recorded conditions; phase 4 not
