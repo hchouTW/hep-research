@@ -24,6 +24,13 @@ Subcommands:
             weights; effective-count Barlow-Beeston) and with shape and normalization nuisances
             (Gaussian, vertical interpolation for shapes) fitted jointly with the yields.
   wbb-toys  seeded toys for the weighted, nuisance-carrying fit (naive versus full).
+  eff-fit   weighted MC with the Argueelles-Schneider-Yuan effective likelihood as the MC-statistics term (hep-statistics
+            MOD-1; JHEP 06 (2019) 030): each bin's Poisson mean is integrated over a gamma distribution matched to the
+            scaled MC sum w and sum w^2, no per-bin nuisance; with --mc-bootstrap R --seed S also the MC-statistical
+            error of the naive yields from Poisson-bootstrap replicas of event-level templates (the weight scheme of
+            core/stats/poisson_bootstrap.py, UNC-2).
+  eff-toys  seeded toys for it (naive versus effective likelihood); --mc-fluctuation scaled-poisson (default) or
+            bootstrap (event-level templates).
 
 Input JSON: {"data": [counts per bin], "templates": {"sig": [MC counts per bin], "bkg": [...]},
 "mc_events": {"sig": M, "bkg": M} (optional; default the sum of the template counts),
@@ -36,11 +43,27 @@ cancellation cannot be detected from the sums, so declare it),
 and an optional "nuisances": [{"name": "jes", "kind": "shape", "template": "sig", "up": [sumw per bin
 at +1 sigma], "down": [...]}, {"name": "lumi", "kind": "norm", "template": "bkg", "sigma": 0.1}].
 
+eff-fit and eff-toys input: as wbb-fit, a template also as {"events": {"bin": [...], "w": [...]}} (event level; signed
+weights allowed) or {"sumw", "sumw2", "weights": "signed", "sumw_neg"?: [absolute sum of the negative weights per bin]},
+and "mc_rules": {"net_weight": "reject" (default) | "merge", "mixed_sign": "reject" (default) | "moment-match",
+"empty_bin": "mean-weight" (default) | "merge"}. The effective likelihood needs sum w > 0 and positive weights in each
+bin: a template bin with net sum w <= 0 is rejected or merged with its right neighbour (the left one for the last bin),
+never truncated to 0; a bin with mixed-sign weights and positive net is rejected or, declared, moment-matched (mu =
+sum w, sigma^2 = sum w^2); a bin with no MC in any template (sum w = sum w^2 = 0, where alpha and beta are undefined
+and mu = 0 with sigma^2 = wbar^2 would give L = 0) uses alpha = 1, beta = 1 / wbar (zero events of the effective mean
+weight wbar = sum a^2 w^2 / sum a w of the scaled MC) or is merged. Applicability (contracts/tool_contracts/
+template_fit.json, --applicability FILE): net-weight-positive and positive-weights-per-bin (reject), mixed-sign-moment-
+match, empty-mc-bins and effective-mc-entries (10 [Proposal]) (warn), fit-converged (fail), toy-failure-rate and
+boundary-fits (warn; eff-toys: boundary fits are left out of the pulls and coverage);
+every outcome and rule is written to assumption_ledger.
+
 Usage (from the skill directory):
   python3 core/stats/template_fit.py bb-fit --input fit.json
   python3 core/stats/template_fit.py bb-toys --input fit.json --toys 200 --seed 1
   python3 core/stats/template_fit.py wbb-fit --input weighted.json
   python3 core/stats/template_fit.py wbb-toys --input weighted.json --toys 100 --seed 1
+  python3 core/stats/template_fit.py eff-fit --input weighted.json [--mc-bootstrap 500 --seed 1]
+  python3 core/stats/template_fit.py eff-toys --input weighted.json --toys 100 --seed 1
 Fit outcome: every fit reports "diagnostics" (minimizer convergence and termination reason, whether the objective
 is finite at the optimum, covariance quality, yields at the boundary) and an "outcome": converged,
 converged-at-boundary, covariance-warning, not-converged or infeasible (naive fit only: a bin with data and no MC in
@@ -50,8 +73,16 @@ Barlow-Beeston nuisance (Barlow and Beeston 1993, sec. 3.3), so the Barlow-Beest
 reported in "naive_fit_failed";
 "artifact_fit_status" (converged, converged-with-warnings, failed) and "artifact_status_labels" are what a
 statistical-result artifact built from it must carry, so a failed fit stops inference downstream.
-Exit codes: 0 ok; 1 fit failed (infeasible model or no convergence); 2 rejected input. Standard library only.
-Importable: bb_fit, bb_toys, fit_yields, wbb_fit, wbb_toys.
+Numerical guards (hep-statistics R7b, plan section 7.4): bb-toys and wbb-toys add "warnings" when the toys that
+failed or were skipped (empty data or template) exceed the binomial standard error of a 1-sigma coverage on the toys
+used, sqrt(0.6827 x 0.3173 / toys_used): the pulls and coverages are then of the toys that succeeded, and the
+failures could move them by more than their statistical error. wbb-fit adds "warnings" and
+"small_effective_samples" when a weighted template's Kish effective entries (sum w)^2 / sum w^2 are below
+MIN_EFFECTIVE_ENTRIES = 10 [Proposal] (the effective-count treatment and the Hessian errors are unreliable there);
+the fit status becomes converged-with-warnings. Neither changes a number.
+Exit codes: 0 ok; 1 fit failed (infeasible model or no convergence); 2 rejected input; 3 (eff-fit, eff-toys) a
+missing applicability declaration. Standard library only.
+Importable: bb_fit, bb_toys, fit_yields, wbb_fit, wbb_toys, eff_fit, eff_toys, eff_bin_log_likelihood.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -84,7 +115,7 @@ from pathlib import Path
 from typing import Any
 
 from core import trace
-from core.stats import _caps
+from core.stats import _caps, applicability
 from core.stats._linalg import solve
 from core.protected.guard import guard, protected_main
 from core.stats.statistical_toys import ToyError, _num, _seed, _std, _toys, poisson_draw
@@ -94,6 +125,9 @@ def _solve(a, b):
     return solve(a, b, error=ToyError, what="Hessian in the template fit")
 
 LABEL = "[General method]"
+MIN_EFFECTIVE_ENTRIES = 10.0   # [Proposal] Kish effective entries of a weighted template below which wbb-fit warns (R7b)
+COVERAGE_REF = 0.6827          # the 1-sigma coverage whose binomial error bounds the toy failure fraction (R7b; the
+                               # rule "lost fraction above that binomial error" is a [Proposal] threshold)
 NEG = -1e300
 MAX_TEMPLATES, MAX_BINS = 6, 60
 
@@ -375,6 +409,31 @@ def _mad_width(v):
     return 1.4826 * statistics.median([abs(x - med) for x in v])
 
 
+def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int, fit: str = "Barlow-Beeston",
+                         skipped_as: str = "empty") -> list:
+    """The high-toy-failure-rate guard (R7b): a warning when failed plus skipped toys exceed the binomial standard
+    error of a 1-sigma coverage on the toys used ([Proposal] threshold; the spec gives none)."""
+    lost = failed + skipped
+    limit = math.sqrt(COVERAGE_REF * (1.0 - COVERAGE_REF) / used) if used else 0.0
+    if not lost or lost / toys <= limit:
+        return []
+    return [f"{lost} of {toys} toys ({lost / toys:.1%}) failed the {fit} fit ({failed}) or were skipped as "
+            f"{skipped_as} ({skipped}), more than the binomial standard error of a 1-sigma coverage ({limit:.1%}): the "
+            "pulls and coverages describe only the toys that succeeded, and the failures could move them by more "
+            "than their statistical error"]
+
+
+def bb_toy_draw(rng, mc, p, y_true):
+    """One bb-toys draw: the MC counts of every template redrawn, m[j][i] ~ Poisson(mc[j] p[j][i]) (template by
+    template, bin by bin), then the data n[i] ~ Poisson(sum_j y_true[j] p[j][i]), in this order (the stream of every
+    bb_toys output; the model-spec template-fit generator calls it with a per-toy rng). p[j][i] = template count / MC
+    events. Returns (MC counts, data counts)."""
+    k, b = len(p), len(p[0]) if p else 0
+    mt = [[poisson_draw(rng, mc[j] * p[j][i]) for i in range(b)] for j in range(k)]
+    dt = [poisson_draw(rng, sum(y_true[j] * p[j][i] for j in range(k))) for i in range(b)]
+    return mt, dt
+
+
 def bb_toys(doc: dict, toys: int, seed: int) -> dict:
     guard("core.stats.template_fit.bb_toys")
     names, data, m, mc = _load(doc)
@@ -392,8 +451,7 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
     res: dict[str, list[dict[str, list[Any]]]] = {kind: [{"fits": [], "pulls": [], "cov": []} for _ in range(k)] for kind in ("naive", "barlow_beeston")}
     skipped, failed = 0, {"naive": 0, "barlow_beeston": 0}
     for _ in _caps.timed_range(toys, "template_fit toys"):
-        mt = [[poisson_draw(rng, mc[j] * p[j][i]) for i in range(b)] for j in range(k)]
-        dt = [poisson_draw(rng, sum(y_true[j] * p[j][i] for j in range(k))) for i in range(b)]
+        mt, dt = bb_toy_draw(rng, mc, p, y_true)
         if any(sum(row) == 0 for row in mt) or sum(dt) == 0:
             skipped += 1
             continue
@@ -424,9 +482,11 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
                                 "fraction_without_error": 1.0 - len(r["pulls"]) / used,
                                 "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None}
                      for j, r in enumerate(rows)}
+    warn = _toy_failure_warning(toys, used, failed["barlow_beeston"], skipped)
     return {"label": LABEL, "method": "multi-template fit toys: naive versus full Barlow-Beeston", "bins": b,
             "templates": names, "true_yields": dict(zip(names, y_true)), "toys_used": used, "toys_used_naive": len(res["naive"][0]["fits"]), "toys_skipped_empty": skipped,
             "toys_failed_fit": failed["barlow_beeston"], "toys_failed_fit_naive": failed["naive"], "seed": seed, "fits": out,
+            **({"warnings": warn} if warn else {}),
             "note": ("the supplied MC counts are taken as the true templates and redrawn each toy; a naive pull width above "
                      "1 with coverage below 0.68 and a Barlow-Beeston width and coverage near 1 and 0.68 are the evidence "
                      "that template statistics must be in the likelihood; pulls use the Hessian error, which is symmetric "
@@ -707,7 +767,7 @@ def wbb_fit(doc: dict) -> dict:
     yb, thb, cb, _, db = _fit_w_full(data, w, t_tot, c, nuis, "bb", yn)
     rn, rb = _report(names, yn, cn, dn), _report(names, yb, cb, db)
     infl = {nme: (rb[nme]["error"] / rn[nme]["error"] if rb[nme]["error"] and rn[nme]["error"] else None) for nme in names}
-    return _overall({"label": LABEL, "method": "weighted-MC extended Poisson fit with shape and normalization nuisances: naive versus full Barlow-Beeston",
+    result = _overall({"label": LABEL, "method": "weighted-MC extended Poisson fit with shape and normalization nuisances: naive versus full Barlow-Beeston",
             "bins": len(data), "templates": names, "nuisances": [d["name"] for d in nuis],
             "naive": rn, "barlow_beeston": rb, "error_inflation_bb_over_naive": infl,
             "nuisance_values_naive": dict(zip([d["name"] for d in nuis], thn)),
@@ -719,6 +779,27 @@ def wbb_fit(doc: dict) -> dict:
                      "normalization nuisances scale a template's yield per unit weight linearly; all nuisances have a unit "
                      "Gaussian constraint and are profiled with the yields; errors are the yield block of the inverse "
                      "numerical Hessian of the full parameter vector (symmetric, unreliable near a boundary)")}, [db], dn)
+    return _small_effective_samples(result, names, w, c)
+
+
+def _small_effective_samples(result: dict, names, w, c) -> dict:
+    """The small-effective-sample guard of wbb-fit (R7b): Kish effective entries (sum w)^2 / sum w^2 of each
+    weighted template (sum w^2 = c sum w per bin); below MIN_EFFECTIVE_ENTRIES a warning, and an ok fit becomes
+    converged-with-warnings."""
+    neff = {}
+    for nme, wj, cj in zip(names, w, c):
+        sw, sw2 = math.fsum(wj), math.fsum(ci * wi for ci, wi in zip(cj, wj))
+        neff[nme] = sw * sw / sw2 if sw2 > 0 else 0.0
+    small = {k: v for k, v in neff.items() if v < MIN_EFFECTIVE_ENTRIES}
+    if small:
+        result["small_effective_samples"] = small
+        result.setdefault("warnings", []).append(
+            "templates " + ", ".join(f"{k} ({v:.3g})" for k, v in small.items()) + " have fewer than "
+            f"{MIN_EFFECTIVE_ENTRIES:g} effective entries (sum w)^2 / sum w^2: the effective-count treatment and the "
+            "Hessian yield errors are unreliable there; check the result with wbb-toys or more simulated events")
+        if result.get("status") == "ok":
+            result["artifact_fit_status"] = "converged-with-warnings"
+    return result
 
 
 def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
@@ -771,9 +852,11 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
                                 "pull_width_robust_mad": _mad_width(r["pulls"]),
                                 "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None}
                      for j, r in enumerate(rows)}
+    warn = _toy_failure_warning(toys, used, failed["barlow_beeston"], skipped)
     return {"label": LABEL, "method": "weighted-MC fit toys with nuisances: naive versus full Barlow-Beeston", "bins": b,
             "templates": names, "nuisances": [d["name"] for d in nuis], "true_yields": dict(zip(names, y_true)),
             "toys_used": used, "toys_used_naive": len(res["naive"][0]["fits"]), "toys_skipped_empty": skipped, "toys_failed_fit": failed["barlow_beeston"], "toys_failed_fit_naive": failed["naive"], "seed": seed, "fits": out,
+            **({"warnings": warn} if warn else {}),
             "note": ("toy MC is redrawn as scaled Poisson counts: the effective count of each bin and template is Poisson and "
                      "the scale c = sum w^2 / sum w is kept at its nominal value (so weight fluctuations inside a bin are not "
                      "simulated); data are drawn at the true yields with every nuisance at zero, so a pull width above 1 for "
@@ -781,9 +864,546 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
                      "robust MAD width is the one to read when a few toys have a near-singular Hessian")}
 
 
+# ------------------------------------------- effective likelihood for weighted MC (MOD-1)
+EFF_STIRLING_MIN = 10.0        # alpha from which ln Gamma differences use the Stirling series (no cancellation)
+NET_WEIGHT_RULES = ("reject", "merge")
+MIXED_SIGN_RULES = ("reject", "moment-match")
+EMPTY_BIN_RULES = ("mean-weight", "merge")
+MC_FLUCTUATIONS = ("scaled-poisson", "bootstrap")
+MAX_MC_EVENTS = 200000         # event-level templates (bootstrap option): events summed over all templates
+MAX_MC_BOOTSTRAP = 5000        # replicas of --mc-bootstrap (partition and combine beyond)
+
+
+def _stirling_tail(x: float) -> float:
+    x2 = x * x
+    return (1.0 / 12.0 - (1.0 / 360.0 - (1.0 / 1260.0 - 1.0 / (1680.0 * x2)) / x2) / x2) / x
+
+
+def _lgamma_ratio(alpha: float, k: float) -> float:
+    """ln Gamma(alpha + k) - ln Gamma(alpha) for alpha > 0, k >= 0; the Stirling series from EFF_STIRLING_MIN on,
+    so that a large alpha (nearly exact MC) loses no digits to cancellation (series error below 1e-12 there)."""
+    if k == 0:
+        return 0.0
+    if alpha < EFF_STIRLING_MIN:
+        return math.lgamma(alpha + k) - math.lgamma(alpha)
+    return (alpha - 0.5) * math.log1p(k / alpha) + k * math.log(alpha + k) - k + _stirling_tail(alpha + k) - _stirling_tail(alpha)
+
+
+def eff_bin_log_likelihood_ab(k: float, alpha: float, beta: float) -> float:
+    """ln of beta^alpha Gamma(k + alpha) / ((1 + beta)^(k + alpha) Gamma(alpha)) (the k! of the data dropped)."""
+    return _lgamma_ratio(alpha, k) - alpha * math.log1p(1.0 / beta) - k * math.log1p(beta)
+
+
+def eff_bin_log_likelihood(k: float, mu: float, var: float) -> float:
+    """Argueelles-Schneider-Yuan effective likelihood of a data count k (JHEP 06 (2019) 030, arXiv:1901.04645, eq.
+    3.15): the Poisson mean is integrated over a gamma distribution with alpha = mu^2 / var + 1 and beta = mu / var,
+    mu = sum w and var = sum w^2 of the MC in the bin (yield scale included). Needs mu > 0; var = 0 is the Poisson
+    limit k ln mu - mu. The k! of the data is dropped, as in the other likelihoods of this module."""
+    if not mu > 0.0:
+        raise ToyError("the effective likelihood needs a positive MC expectation sum w in the bin")
+    if var <= 0.0:
+        return (k * math.log(mu) if k > 0 else 0.0) - mu
+    return eff_bin_log_likelihood_ab(k, mu * mu / var + 1.0, mu / var)
+
+
+def _classify(sw: float, s2: float, neg: float | None, signed: bool) -> str:
+    """empty (no MC), positive, mixed (positive net from signed weights) or nonpositive (net sum w <= 0)."""
+    if sw == 0.0 and s2 == 0.0:
+        return "empty"
+    if sw <= 0.0:
+        return "nonpositive"
+    if neg is not None:
+        return "mixed" if neg > 0.0 else "positive"
+    if signed or s2 > sw * sw * (1.0 + 1e-9):
+        return "mixed"
+    return "positive"
+
+
+def _template_eff(nme: str, row, nb: int) -> dict:
+    """One template of eff-fit: counts, {"sumw", "sumw2", "weights"?, "sumw_neg"?} or {"events": {"bin", "w"}}."""
+    sw: list[float] | None   # the dict form reads sumw and sumw_neg from the row before checking them
+    neg: list[float] | None
+    if isinstance(row, list):
+        if len(row) != nb:
+            raise ToyError(f"template {nme} must list {nb} counts")
+        sw = [_num(v, f"template {nme}", 0.0, 1e7) for v in row]
+        return {"sumw": sw, "sumw2": list(sw), "neg": [0.0] * nb, "signed": False, "events": None}
+    if not isinstance(row, dict):
+        raise ToyError(f"template {nme} must list {nb} counts, give sumw and sumw2, or give events")
+    if "events" in row:
+        ev = row["events"]
+        if not isinstance(ev, dict) or not isinstance(ev.get("bin"), list) or not isinstance(ev.get("w"), list) \
+                or len(ev["bin"]) != len(ev["w"]) or not ev["bin"]:
+            raise ToyError(f"template {nme}: events must give equal-length non-empty lists bin and w")
+        bins, ws = [], []
+        for b_, w_ in zip(ev["bin"], ev["w"]):
+            if isinstance(b_, bool) or not isinstance(b_, int) or not 0 <= b_ < nb:
+                raise ToyError(f"template {nme}: an event bin must be an integer 0 to {nb - 1}")
+            bins.append(b_)
+            ws.append(_num(w_, f"{nme} event weight", -1e6, 1e6))
+        sw, s2, neg = [0.0] * nb, [0.0] * nb, [0.0] * nb
+        for b_, w_ in zip(bins, ws):
+            sw[b_] += w_
+            s2[b_] += w_ * w_
+            neg[b_] += -w_ if w_ < 0 else 0.0
+        return {"sumw": sw, "sumw2": s2, "neg": neg, "signed": any(v < 0 for v in ws), "events": (bins, ws)}
+    sw, sw2 = row.get("sumw"), row.get("sumw2")
+    if not isinstance(sw, list) or not isinstance(sw2, list) or len(sw) != nb or len(sw2) != nb:
+        raise ToyError(f"template {nme}: sumw and sumw2 must each list {nb} values")
+    kind = row.get("weights", "positive")
+    if kind not in ("positive", "signed"):
+        raise ToyError(f"template {nme}: weights must be positive or signed")
+    sw = [_num(v, f"{nme} sumw", -1e9, 1e9) for v in sw]
+    sw2 = [_num(v, f"{nme} sumw2", 0.0, 1e12) for v in sw2]
+    neg = row.get("sumw_neg")
+    if neg is not None:
+        if not isinstance(neg, list) or len(neg) != nb:
+            raise ToyError(f"template {nme}: sumw_neg must list {nb} values (the absolute sum of negative weights)")
+        neg = [_num(v, f"{nme} sumw_neg", 0.0, 1e9) for v in neg]
+    for i, (a_, b_) in enumerate(zip(sw, sw2)):
+        if b_ == 0.0 and a_ != 0.0:
+            raise ToyError(f"template {nme}: bin {i} has sum w {a_:g} but sum w^2 0")
+        if kind == "positive" and a_ < 0.0:
+            raise ToyError(f"template {nme}: a negative sum of weights in bin {i}: declare \"weights\": \"signed\"")
+    return {"sumw": sw, "sumw2": sw2, "neg": neg, "signed": kind == "signed", "events": None}
+
+
+def _merge_groups(groups: list, flagged: list) -> list:
+    """Merge each flagged group with its right neighbour (the left one for the last group)."""
+    i = flagged[0]
+    j = i + 1 if i + 1 < len(groups) else i - 1
+    a, b = sorted((i, j))
+    return groups[:a] + [groups[a] + groups[b]] + groups[b + 1:]
+
+
+def _load_eff(doc) -> dict:
+    """Input of eff-fit and eff-toys, with the declared rules for bins with net weight <= 0, mixed signs and no MC."""
+    if not isinstance(doc, dict):
+        raise ToyError("input must be a JSON object")
+    counts, tmpl = doc.get("data"), doc.get("templates")
+    if not isinstance(counts, list) or len(counts) < 2:
+        raise ToyError(f"data must be a list of 2 to {MAX_BINS} bin counts")
+    if not 2 <= len(counts) <= MAX_BINS:
+        _caps.exceed("template_fit bins", len(counts), MAX_BINS, ToyError, f"data must be a list of 2 to {MAX_BINS} bin counts")
+    counts = [_num(v, "data", 0.0, 1e6) for v in counts]
+    nb = len(counts)
+    if not isinstance(tmpl, dict) or not tmpl:
+        raise ToyError(f"templates must map 1 to {MAX_TEMPLATES} names to histograms")
+    if not 1 <= len(tmpl) <= MAX_TEMPLATES:
+        _caps.exceed("template_fit templates", len(tmpl), MAX_TEMPLATES, ToyError,
+                     f"templates must map 1 to {MAX_TEMPLATES} names to histograms")
+    rules_in = doc.get("mc_rules", {})
+    if not isinstance(rules_in, dict) or set(rules_in) - {"net_weight", "mixed_sign", "empty_bin"}:
+        raise ToyError("mc_rules must be an object with optional net_weight, mixed_sign and empty_bin")
+    rules = {"net_weight": rules_in.get("net_weight", "reject"), "mixed_sign": rules_in.get("mixed_sign", "reject"),
+             "empty_bin": rules_in.get("empty_bin", "mean-weight")}
+    for key, allowed in (("net_weight", NET_WEIGHT_RULES), ("mixed_sign", MIXED_SIGN_RULES), ("empty_bin", EMPTY_BIN_RULES)):
+        if rules[key] not in allowed:
+            raise ToyError(f"mc_rules {key} must be one of {', '.join(allowed)}")
+    names = list(tmpl)
+    parts = [_template_eff(nme, tmpl[nme], nb) for nme in names]
+    if sum(len(p["events"][0]) for p in parts if p["events"]) > MAX_MC_EVENTS:
+        raise ToyError(f"event-level templates hold more than {MAX_MC_EVENTS} events in all; give sumw and sumw2")
+    t_tot = []
+    mce = doc.get("mc_events", {})
+    if not isinstance(mce, dict):
+        raise ToyError("mc_events must map template names to the total generated weight")
+    for nme, p in zip(names, parts):
+        net = math.fsum(p["sumw"])
+        if not net > 0.0:
+            raise ToyError(f"template {nme} has no positive net sum of weights")
+        v = _num(mce.get(nme, net), f"mc_events {nme}", 0.0, 1e9, strict_low=True)
+        if v < net - 1e-9 * max(1.0, v):
+            raise ToyError(f"mc_events {nme} is below the net sum of its template weights")
+        t_tot.append(v)
+    nuis = _load_nuisances(doc.get("nuisances", []), names, nb)
+    groups = [[i] for i in range(nb)]
+
+    def status_of(g):
+        rows = []
+        for p in parts:
+            sw = math.fsum(p["sumw"][i] for i in g)
+            s2 = math.fsum(p["sumw2"][i] for i in g)
+            neg = None if p["neg"] is None else math.fsum(p["neg"][i] for i in g)
+            rows.append(_classify(sw, s2, neg, p["signed"]))
+        return rows
+
+    while True:
+        flagged = []
+        for gi, g in enumerate(groups):
+            st = status_of(g)
+            if (rules["net_weight"] == "merge" and "nonpositive" in st) or \
+                    (rules["empty_bin"] == "merge" and all(s == "empty" for s in st)):
+                flagged.append(gi)
+        if not flagged:
+            break
+        if len(groups) < 3:
+            raise ToyError("merging bins with net weight <= 0 or without MC would leave fewer than 2 bins")
+        groups = _merge_groups(groups, flagged)
+    status = [status_of(g) for g in groups]
+    agg = lambda arr: [math.fsum(arr[i] for i in g) for g in groups]  # noqa: E731
+    w = [agg(p["sumw"]) for p in parts]
+    s2 = [agg(p["sumw2"]) for p in parts]
+    dmerged = agg(counts)
+    for d in nuis:
+        if d["kind"] == "shape":
+            d["up"], d["down"] = agg(d["up"]), agg(d["down"])
+    nonpos = [(names[j], gi) for gi, st in enumerate(status) for j, s in enumerate(st) if s == "nonpositive"]
+    mixed = [(names[j], gi) for gi, st in enumerate(status) for j, s in enumerate(st) if s == "mixed"]
+    empty = [gi for gi, st in enumerate(status) if all(s == "empty" for s in st)]
+    neff = {}
+    for nme, wj, sj in zip(names, w, s2):
+        a_, b_ = math.fsum(wj), math.fsum(sj)
+        neff[nme] = a_ * a_ / b_ if b_ > 0 else 0.0
+    return {"names": names, "data": dmerged, "w": w, "s2": s2, "t_tot": t_tot, "nuis": nuis, "rules": rules,
+            "groups": groups, "merged": [g for g in groups if len(g) > 1], "nonpositive": nonpos, "mixed": mixed,
+            "empty": empty, "neff": neff, "parts": parts, "bins_input": nb}
+
+
+def _load_nuisances(raw, names, nb):
+    if not isinstance(raw, list):
+        raise ToyError("nuisances must be a list of at most 8 entries")
+    if len(raw) > 8:
+        _caps.exceed("template_fit nuisances", len(raw), 8, ToyError, "nuisances must be a list of at most 8 entries")
+    nuis = []
+    for k_, d in enumerate(raw):
+        if not isinstance(d, dict) or d.get("kind") not in ("shape", "norm") or d.get("template") not in names:
+            raise ToyError(f"nuisance {k_}: kind must be shape or norm and template one of {names}")
+        spec = {"kind": d["kind"], "j": names.index(d["template"]), "name": str(d.get("name", f"nuisance{k_}"))}
+        if d["kind"] == "norm":
+            spec["sigma"] = _num(d.get("sigma"), "sigma", 0.0, 0.9, strict_low=True)
+        else:
+            up, dn = d.get("up"), d.get("down")
+            if not isinstance(up, list) or not isinstance(dn, list) or len(up) != nb or len(dn) != nb:
+                raise ToyError(f"nuisance {k_}: up and down must list {nb} per-bin weight sums")
+            spec["up"] = [_num(v, "up", -1e9, 1e9) for v in up]
+            spec["down"] = [_num(v, "down", -1e9, 1e9) for v in dn]
+        nuis.append(spec)
+    return nuis
+
+
+def _mean_weight(a, w, s2) -> float:
+    """The effective mean weight sum w^2 / sum w of all MC, every template scaled by its yield per unit weight a_j:
+    the weight of the zero events assumed in a bin without MC (mean-weight prescription)."""
+    num = math.fsum(a[j] * a[j] * math.fsum(s2[j]) for j in range(len(a)))
+    den = math.fsum(a[j] * math.fsum(w[j]) for j in range(len(a)))
+    return num / den if den > 0 and num > 0 else 1.0
+
+
+def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=()):
+    """Effective log-likelihood: x = yields then nuisance values. mu_i = sum_j a_j w_ij (+ shape shifts), var_i =
+    sum_j a_j^2 sumw2_ij (held at nominal under shape nuisances), a_j = Y_j / T_j. Bins listed in `empty` (no MC in
+    any template) use alpha = 1, beta = 1 / wbar (zero events of the effective mean weight wbar of the scaled MC).
+    A bin with mu_i <= 0 at this parameter point is outside the model (NEG): never clipped."""
+    k = len(w)
+    y, th = x[:k], x[k:]
+    if any(v <= 0 for v in y):
+        return NEG
+    a = [y[j] / t_tot[j] for j in range(k)]
+    shift = [[0.0] * len(counts) for _ in range(k)]
+    for val, dsp in zip(th, nuis):
+        j = dsp["j"]
+        if dsp["kind"] == "shape":
+            for i in range(len(counts)):
+                shift[j][i] += val * (dsp["up"][i] - w[j][i]) if val >= 0 else (-val) * (dsp["down"][i] - w[j][i])
+        else:
+            f = 1.0 + dsp["sigma"] * val
+            if f <= 0:
+                return NEG
+            a[j] *= f
+    total = -0.5 * sum(v * v for v in th)
+    wbar = _mean_weight(a, w, s2) if empty else None
+    for i, n in enumerate(counts):
+        if i in empty:
+            total += eff_bin_log_likelihood_ab(n, 1.0, 1.0 / wbar)
+            continue
+        mu = math.fsum(a[j] * (w[j][i] + shift[j][i]) for j in range(k))
+        if not mu > 0.0:
+            return NEG
+        var = math.fsum(a[j] * a[j] * s2[j][i] for j in range(k))
+        total += eff_bin_log_likelihood(n, mu, var)
+    return total
+
+
+def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
+    """(yields, nuisance values, yield covariance or None, ll, diagnostics) of the effective-likelihood fit."""
+    k, nth = len(w), len(nuis)
+    total = max(sum(counts), 1.0)
+    x0 = list(start) if start else [total / k] * k
+    neg = lambda x: -_ll_eff(counts, w, s2, t_tot, nuis, [max(v, 1e-9) for v in x] + [0.0] * nth, empty)  # noqa: E731
+    i1, i2, i3 = {}, {}, {}
+    x, _ = _nelder_mead(neg, x0, [0.3 * max(v, 1.0) for v in x0], info=i1)
+    x, _ = _nelder_mead(neg, x, [0.05 * max(v, 1.0) for v in x], info=i2)
+    y0 = [max(v, 1e-9) for v in x]
+    full, infos = y0 + [0.0] * nth, [i1, i2]
+    if nth:
+        fneg = lambda z: -_ll_eff(counts, w, s2, t_tot, nuis, z, empty) if min(z[:k]) > 0 else 1e300  # noqa: E731
+        full, _ = _bfgs_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, info=i3)
+        infos = [i3]
+    ll = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty)  # noqa: E731
+    inv = _hessian_cov(ll, full)
+    cov = [row[:k] for row in inv[:k]] if inv is not None else None
+    llv = ll(full)
+    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [])
+
+
+def _naive_signed(counts, w, t_tot, nuis, start=None):
+    """The naive comparison fit (templates exact): the wbb naive likelihood, which reads only the per-bin sums."""
+    c = [[1.0] * len(counts) for _ in w]
+    return _fit_w_full(counts, w, t_tot, c, nuis, "naive", start)
+
+
+def _bootstrap_scheme(seed: int):
+    from core.stats import poisson_bootstrap as pb
+    return pb, pb.normalize_scheme({"scope": "single-analysis", "seed": seed})
+
+
+def _bootstrap_hashes(parts, seed: int):
+    """Per template, the event hashes of the UNC-2 Poisson-bootstrap weight scheme (single-analysis, the running
+    event index over all templates in input order as the key)."""
+    pb, scheme = _bootstrap_scheme(seed)
+    out, g = [], 0
+    for p in parts:
+        hs = []
+        for _ in p["events"][0]:
+            hs.append(pb.event_hash(scheme, [g]))
+            g += 1
+        out.append(hs)
+    return pb, scheme, out
+
+
+def _replica_templates(pb, parts, hashes, groups, r: int):
+    """sum w and sum w^2 per (merged) bin of every template in Poisson-bootstrap replica r."""
+    index = {i: gi for gi, g in enumerate(groups) for i in g}
+    w, s2 = [], []
+    for p, hs in zip(parts, hashes):
+        sw, sq = [0.0] * len(groups), [0.0] * len(groups)
+        for b_, w_, h in zip(p["events"][0], p["events"][1], hs):
+            m = pb.poisson_weight(h, r)
+            if m:
+                sw[index[b_]] += m * w_
+                sq[index[b_]] += m * w_ * w_
+        w.append(sw)
+        s2.append(sq)
+    return w, s2
+
+
+def _eff_report(inp: dict) -> dict:
+    return {"rules": dict(inp["rules"]), "merged_bins": [[i + 1 for i in g] for g in inp["merged"]],
+            "mixed_sign_bins": [{"template": t, "bin": gi + 1} for t, gi in inp["mixed"]],
+            "nonpositive_bins": [{"template": t, "bin": gi + 1} for t, gi in inp["nonpositive"]],
+            "empty_mc_bins": [gi + 1 for gi in inp["empty"]], "kish_effective_entries": inp["neff"]}
+
+
+RULE_MESSAGES = {
+    "net-weight-positive": ("bins with net sum of weights <= 0 in a template ({bins}): the effective likelihood needs "
+                            "sum w > 0; declare mc_rules net_weight merge (merge with the neighbouring bin) or "
+                            "rebin; such bins are never truncated to 0"),
+    "positive-weights-per-bin": ("bins with mixed-sign weights ({bins}): the effective likelihood assumes positive "
+                                 "weights; declare mc_rules mixed_sign moment-match (mu = sum w, sigma^2 = sum w^2, "
+                                 "a declared method) or merge or rebin"),
+}
+
+
+def rule_violations(inp: dict) -> dict:
+    """{condition id: message} for the bins the declared mc_rules leave outside the effective likelihood."""
+    out = {}
+    fmt = lambda rows: ", ".join(f"{t} bin {gi + 1}" for t, gi in rows)  # noqa: E731
+    if inp["nonpositive"]:
+        out["net-weight-positive"] = RULE_MESSAGES["net-weight-positive"].format(bins=fmt(inp["nonpositive"]))
+    if inp["mixed"] and inp["rules"]["mixed_sign"] == "reject":
+        out["positive-weights-per-bin"] = RULE_MESSAGES["positive-weights-per-bin"].format(bins=fmt(inp["mixed"]))
+    return out
+
+
+def eff_fit(doc: dict, mc_bootstrap: int = 0, seed: int | None = None) -> dict:
+    """Weighted-MC template fit with the effective likelihood as the MC-statistics term, against the naive fit; with
+    mc_bootstrap > 0 also the MC-statistical spread of the naive yields over Poisson-bootstrap replicas of the
+    event-level templates (UNC-2 weight scheme). Bins are those after the declared mc_rules (merged bins numbered
+    in the merged order). A bin the rules leave outside the model raises ToyError."""
+    guard("core.stats.template_fit.eff_fit")
+    inp = _load_eff(doc)
+    bad = rule_violations(inp)
+    if bad:
+        raise ToyError("; ".join(f"{k}: {v}" for k, v in bad.items()))
+    return eff_fit_loaded(inp, mc_bootstrap, seed)
+
+
+def eff_fit_loaded(inp: dict, mc_bootstrap: int = 0, seed: int | None = None) -> dict:
+    """eff_fit on an input already loaded by _load_eff and checked by rule_violations."""
+    names, counts, w, s2, t_tot, nuis = inp["names"], inp["data"], inp["w"], inp["s2"], inp["t_tot"], inp["nuis"]
+    result: dict[str, Any] = {"label": LABEL, "method": "weighted-MC extended Poisson fit: naive versus the "
+                              "Argueelles-Schneider-Yuan effective likelihood", "bins": len(counts),
+                              "bins_input": inp["bins_input"], "templates": names, "nuisances": [d["name"] for d in nuis],
+                              "mc_handling": _eff_report(inp)}
+    yn, thn, cn, _, dn = _naive_signed(counts, w, t_tot, nuis)
+    ye, the, ce, _, de = _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), yn)
+    rn, re_ = _report(names, yn, cn, dn), _report(names, ye, ce, de)
+    infl = {nme: (re_[nme]["error"] / rn[nme]["error"] if re_[nme]["error"] and rn[nme]["error"] else None) for nme in names}
+    result.update({"naive": rn, "effective_likelihood": re_, "error_inflation_eff_over_naive": infl,
+                   "nuisance_values_naive": dict(zip([d["name"] for d in nuis], thn)),
+                   "nuisance_values_effective_likelihood": dict(zip([d["name"] for d in nuis], the)),
+                   "note": ("the effective likelihood integrates each bin's Poisson mean over a gamma distribution "
+                            "matched to the MC sum w and sum w^2 (alpha = mu^2/sigma^2 + 1, beta = mu/sigma^2), so "
+                            "no per-bin nuisance is profiled; errors are from the numerical Hessian (symmetric, "
+                            "unreliable near a boundary); shape nuisances shift sum w with sum w^2 held at nominal")})
+    _overall(result, [de], dn)
+    if mc_bootstrap:
+        result["mc_bootstrap"] = _mc_bootstrap(inp, yn, cn, mc_bootstrap, seed)
+    return result
+
+
+def _mc_bootstrap(inp, yn, cn, replicas: int, seed: int | None) -> dict:
+    if any(p["events"] is None for p in inp["parts"]):
+        raise ToyError("--mc-bootstrap needs every template as events {\"bin\": [...], \"w\": [...]} (event level)")
+    if seed is None:
+        raise ToyError("--mc-bootstrap needs --seed (recorded)")
+    if not 20 <= replicas <= MAX_MC_BOOTSTRAP:   # a replica-count cap: partition and combine, never lifted
+        raise ToyError(f"--mc-bootstrap must be 20 to {MAX_MC_BOOTSTRAP} replicas")
+    names, counts, t_tot, nuis = inp["names"], inp["data"], inp["t_tot"], inp["nuis"]
+    pb, scheme, hashes = _bootstrap_hashes(inp["parts"], _seed(seed))
+    vals, failed = [], 0
+    for r in _caps.timed_range(replicas, "template_fit mc bootstrap"):
+        wr, _ = _replica_templates(pb, inp["parts"], hashes, inp["groups"], r)
+        if any(math.fsum(row) <= 0 for row in wr):
+            failed += 1
+            continue
+        y, _, _, _, dg = _naive_signed(counts, wr, t_tot, nuis, yn)
+        if dg["outcome"] in FAILED_OUTCOMES:
+            failed += 1
+            continue
+        vals.append(y)
+    if len(vals) < 10:
+        raise ToyError("fewer than 10 bootstrap replicas gave a converged naive fit")
+    out = {}
+    for j, nme in enumerate(names):
+        sd = _std([v[j] for v in vals])
+        stat = math.sqrt(cn[j][j]) if cn is not None and cn[j][j] > 0 else None
+        out[nme] = {"mc_statistical_error": sd, "data_statistical_error_naive": stat,
+                    "combined_error": math.sqrt(sd * sd + stat * stat) if stat is not None else None}
+    return {"method": "Poisson bootstrap of the MC events (core/stats/poisson_bootstrap.py weight scheme, "
+                      "single-analysis scope), naive fit per replica with the data fixed", "replicas": replicas,
+            "replicas_used": len(vals), "replicas_failed": failed, "seed": seed,
+            "scheme_digest": pb.scheme_digest(scheme), "yields": out,
+            "note": ("the spread of the naive yields over replicas estimates the MC-statistical error at fixed data; "
+                     "combined_error adds it in quadrature to the naive (data-only) Hessian error; plug-in, "
+                     "conditional on the simulated sample")}
+
+
+def eff_toys(doc: dict, toys: int, seed: int, fluctuation: str = "scaled-poisson") -> dict:
+    """Seeded toys of the effective-likelihood fit against the naive fit: the MC templates are redrawn (scaled
+    Poisson per bin and template, or Poisson-bootstrap replicas of event-level templates) and the data drawn at the
+    true yields from the supplied templates."""
+    guard("core.stats.template_fit.eff_toys")
+    inp = _load_eff(doc)
+    bad = rule_violations(inp)
+    if bad:
+        raise ToyError("; ".join(f"{k}: {v}" for k, v in bad.items()))
+    return eff_toys_loaded(inp, doc.get("true_yields"), toys, seed, fluctuation)
+
+
+def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "scaled-poisson") -> dict:
+    """eff_toys on an input already loaded by _load_eff and checked by rule_violations."""
+    if fluctuation not in MC_FLUCTUATIONS:
+        raise ToyError(f"--mc-fluctuation must be one of {', '.join(MC_FLUCTUATIONS)}")
+    names, counts, w, s2, t_tot, nuis = inp["names"], inp["data"], inp["w"], inp["s2"], inp["t_tot"], inp["nuis"]
+    head = {"label": LABEL, "method": "weighted-MC fit toys: naive versus the effective likelihood", "bins": len(counts),
+            "templates": names, "mc_handling": _eff_report(inp), "mc_fluctuation": fluctuation}
+    toys, seed = _toys(toys, 20), _seed(seed)
+    if true is None:
+        yn0 = _naive_signed(counts, w, t_tot, nuis)[0]
+        true = dict(zip(names, _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), yn0)[0]))
+    if not isinstance(true, dict) or set(true) != set(names):
+        raise ToyError("true_yields must give a yield for every template")
+    y_true = [_num(true[n], f"true_yields {n}", 0.0, 1e6) for n in names]
+    k, b = len(names), len(counts)
+    p = [[w[j][i] / t_tot[j] for i in range(b)] for j in range(k)]
+    if any(sum(y_true[j] * p[j][i] for j in range(k)) < 0 for i in range(b)):
+        raise ToyError("the true expectation is negative in a bin")
+    if fluctuation == "bootstrap":
+        if any(pp["events"] is None for pp in inp["parts"]):
+            raise ToyError("--mc-fluctuation bootstrap needs every template as events (event level)")
+        pb, _, hashes = _bootstrap_hashes(inp["parts"], seed)
+    rng = random.Random(seed)
+    res: dict[str, list[dict[str, Any]]] = {kind: [{"fits": [], "pulls": [], "boundary": 0} for _ in range(k)]
+                                            for kind in ("naive", "effective_likelihood")}
+    skipped, failed = 0, {"naive": 0, "effective_likelihood": 0}
+    for t in _caps.timed_range(toys, "template_fit toys"):
+        if fluctuation == "bootstrap":
+            wt, st = _replica_templates(pb, inp["parts"], hashes, inp["groups"], t)
+        else:
+            wt, st = [], []
+            for j in range(k):
+                rw, rs = [], []
+                for i in range(b):
+                    if w[j][i] > 0 and s2[j][i] > 0:
+                        cj = s2[j][i] / w[j][i]
+                        m_ = poisson_draw(rng, w[j][i] * w[j][i] / s2[j][i])
+                        rw.append(cj * m_)
+                        rs.append(cj * cj * m_)
+                    else:
+                        rw.append(0.0)
+                        rs.append(0.0)
+                wt.append(rw)
+                st.append(rs)
+        dt = [poisson_draw(rng, max(sum(y_true[j] * p[j][i] for j in range(k)), 0.0)) for i in range(b)]
+        if any(math.fsum(row) <= 0 for row in wt) or sum(dt) == 0:
+            skipped += 1
+            continue
+        empty_t = {i for i in range(b) if all(wt[j][i] == 0.0 and st[j][i] == 0.0 for j in range(k))}
+        if any(wt[j][i] <= 0.0 and st[j][i] > 0.0 for j in range(k) for i in range(b)):
+            skipped += 1      # a replica bin with net weight <= 0: outside the effective likelihood (never clipped)
+            continue
+        yn, _, cn, _, dn = _naive_signed(dt, wt, t_tot, nuis)
+        ye, _, ce, _, de = _fit_eff_full(dt, wt, st, t_tot, nuis, empty_t, yn)
+        for kind, y, cv, dg in (("naive", yn, cn, dn), ("effective_likelihood", ye, ce, de)):
+            if dg["outcome"] in FAILED_OUTCOMES:
+                failed[kind] += 1
+                continue
+            for j in range(k):
+                res[kind][j]["fits"].append(y[j])
+                if j in dg["boundary_yields"]:   # a yield on its bound has no Hessian error: counted, no pull
+                    res[kind][j]["boundary"] += 1
+                elif cv is not None and cv[j][j] > 0:
+                    res[kind][j]["pulls"].append((y[j] - y_true[j]) / math.sqrt(cv[j][j]))
+    used = len(res["effective_likelihood"][0]["fits"])
+    if used < 10:
+        raise ToyError("too few usable toys; increase the MC sizes or the data")
+    out: dict[str, dict[str, Any] | None] = {}
+    for kind, rows in res.items():
+        if not rows[0]["fits"]:
+            out[kind] = None
+            continue
+        out[kind] = {names[j]: {"bias": statistics.fmean(r["fits"]) - y_true[j], "spread": _std(r["fits"]),
+                                "mean_pull": statistics.fmean(r["pulls"]) if r["pulls"] else None,
+                                "pull_width": _std(r["pulls"]) if len(r["pulls"]) > 1 else None,
+                                "pull_width_robust_mad": _mad_width(r["pulls"]),
+                                "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None,
+                                "boundary_fits": r["boundary"], "pulls_used": len(r["pulls"])}
+                     for j, r in enumerate(rows)}
+    warn = _toy_failure_warning(toys, used, failed["effective_likelihood"], skipped, "effective-likelihood",
+                                "empty or with a bin of net weight <= 0")
+    nb = {names[j]: r["boundary"] for j, r in enumerate(res["effective_likelihood"])}
+    boundary = {"fits": nb, "fraction_max": max(nb.values()) / used,
+                "limit": math.sqrt(COVERAGE_REF * (1.0 - COVERAGE_REF) / used)}
+    return {**head, "true_yields": dict(zip(names, y_true)), "toys_used": used, "toys_skipped": skipped,
+            "toys_failed_fit": failed["effective_likelihood"], "toys_failed_fit_naive": failed["naive"], "seed": seed,
+            "fits": out, "boundary_fits_effective_likelihood": boundary, **({"warnings": warn} if warn else {}),
+            "note": ("scaled-Poisson toys keep each bin's weight scale sum w^2 / sum w at nominal (weight fluctuations "
+                     "inside a bin are not simulated); bootstrap toys reweight the supplied MC events with Poisson(1) "
+                     "weights, so they are conditional on the simulated sample; data are drawn at the true yields "
+                     "from the supplied templates with every nuisance at zero; toys with a bin of net weight <= 0 "
+                     "after redrawing are skipped and counted; a yield on its bound (boundary_fits) has no Hessian "
+                     "error and is left out of the pulls and the coverage (pulls_used counts the rest), so they are "
+                     "conditional on not being at the boundary; boundary-fits warns when that is frequent")}
+
+
 # --------------------------------------------------------------------------------- CLI
 BB_INPUT_HELP = ('JSON file: {"data": [counts per bin], "templates": {NAME: [MC counts per bin]}, "mc_events"?: {NAME: M}, '
                  '"true_yields"?: {NAME: Y}} (module --help)')
+EFF_INPUT_HELP = ('JSON file: as wbb-fit, a template as counts, {"sumw", "sumw2", "weights"?: "positive" | "signed", '
+                  '"sumw_neg"?} or {"events": {"bin": [...], "w": [...]}}, optional "mc_rules": {"net_weight": "reject" | '
+                  '"merge", "mixed_sign": "reject" | "moment-match", "empty_bin": "mean-weight" | "merge"} (module --help)')
 WBB_INPUT_HELP = ('JSON file: as bb-fit, a template as counts or {"sumw": [...], "sumw2": [...]}, optional "nuisances": '
                   '[{"name", "kind": "shape" | "norm", "template", "up"/"down" | "sigma"}] (module --help)')
 
@@ -803,9 +1423,83 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--input", required=True, help=WBB_INPUT_HELP)
     d.add_argument("--toys", type=int, default=100)
     d.add_argument("--seed", type=int, required=True, help="required: every toy study records its seed")
+    e = sub.add_parser("eff-fit", help="weighted-MC fit with the effective likelihood (Argueelles-Schneider-Yuan) "
+                                       "versus the naive fit")
+    e.add_argument("--input", required=True, help=EFF_INPUT_HELP)
+    e.add_argument("--mc-bootstrap", type=int, default=0, help="Poisson-bootstrap replicas of event-level templates "
+                                                               "for the MC-statistical error of the naive yields (0: none)")
+    e.add_argument("--seed", type=int, default=None, help="seed of the bootstrap weight scheme (required with --mc-bootstrap)")
+    f = sub.add_parser("eff-toys", help="seeded toys for the effective-likelihood fit")
+    f.add_argument("--input", required=True, help=EFF_INPUT_HELP)
+    f.add_argument("--toys", type=int, default=100)
+    f.add_argument("--seed", type=int, required=True, help="required: every toy study records its seed")
+    f.add_argument("--mc-fluctuation", choices=MC_FLUCTUATIONS, default="scaled-poisson",
+                   help="how the toy MC templates are redrawn (bootstrap: event-level templates)")
     for sp in sub.choices.values():
         _caps.add_argument(sp)
+    for name in EFF_OPERATIONS:
+        applicability.add_argument(sub.choices[name])
     return parser
+
+
+ENTRY = "core/stats/template_fit.py"  # the key of this module's declarations in the applicability table (MOD-1)
+EFF_OPERATIONS = ("eff-fit", "eff-toys")
+
+
+def _eff_applicability(args, doc) -> tuple:
+    """Load the eff-fit / eff-toys input and evaluate the declared conditions that need no fit; returns (ctx, inp)."""
+    ctx = applicability.Context(applicability.load(ENTRY, args.command),
+                                applicability.read_options(args.applicability, ToyError), error=ToyError)
+    inp = _load_eff(doc)
+    bad = rule_violations(inp)
+    rules = inp["rules"]
+    ctx.check("net-weight-positive", "net-weight-positive" not in bad,
+              evidence={"rule": rules["net_weight"], "merged_bins": [[i + 1 for i in g] for g in inp["merged"]],
+                        "nonpositive_bins": len(inp["nonpositive"])}, message=bad.get("net-weight-positive"))
+    ctx.check("positive-weights-per-bin", "positive-weights-per-bin" not in bad,
+              evidence={"rule": rules["mixed_sign"], "mixed_sign_bins": len(inp["mixed"])},
+              message=bad.get("positive-weights-per-bin"))
+    ctx.check("mixed-sign-moment-match", not inp["mixed"],
+              evidence={"rule": rules["mixed_sign"], "mixed_sign_bins": len(inp["mixed"])},
+              message=(f"{len(inp['mixed'])} template bins with mixed-sign weights use the declared moment match "
+                       "(mu = sum w, sigma^2 = sum w^2); the effective likelihood was derived and validated for "
+                       "positive weights only"))
+    ctx.check("empty-mc-bins", not inp["empty"],
+              evidence={"rule": rules["empty_bin"], "bins": [gi + 1 for gi in inp["empty"]]},
+              message=(f"bins {', '.join(str(gi + 1) for gi in inp['empty'])} have no MC in any template: the "
+                       "mean-weight prescription (alpha = 1, beta = 1 / wbar: zero events of the scaled MC's effective "
+                       "mean weight) keeps their likelihood finite; declare mc_rules empty_bin merge to merge them "
+                       "instead"))
+    small = min(inp["neff"].values())
+    ctx.check("effective-mc-entries", small,
+              message=(f"a template has {small:.3g} Kish effective entries (sum w)^2 / sum w^2, below the threshold: "
+                       "the Hessian errors are unreliable there; check with eff-toys or more simulated events"))
+    return ctx, inp
+
+
+def _run_eff(args, doc) -> dict:
+    ctx, inp = _eff_applicability(args, doc)
+    if args.command == "eff-fit":
+        result = eff_fit_loaded(inp, args.mc_bootstrap, args.seed)
+        ctx.check("fit-converged", result["status"] != "failed",
+                  evidence={"outcome": result["effective_likelihood"]["diagnostics"]["outcome"]})
+    else:
+        result = eff_toys_loaded(inp, doc.get("true_yields"), args.toys, args.seed, args.mc_fluctuation)
+        lost = result["toys_failed_fit"] + result["toys_skipped"]
+        bd = result["boundary_fits_effective_likelihood"]
+        ctx.check("toy-failure-rate", not result.get("warnings"),
+                  evidence={"lost": lost, "toys": args.toys, "boundary_fits": bd["fits"]},
+                  message=(result.get("warnings") or [None])[0])
+        ctx.check("boundary-fits", bd["fraction_max"] <= bd["limit"],
+                  evidence={"boundary_fits": bd["fits"], "toys_used": result["toys_used"],
+                            "fraction_max": bd["fraction_max"], "limit": bd["limit"]},
+                  message=(f"a template's effective-likelihood yield sits on its bound in {bd['fraction_max']:.1%} of "
+                           f"the used toys, more than the binomial standard error of a 1-sigma coverage "
+                           f"({bd['limit']:.1%}): those fits have no Hessian error, so the pulls and the coverage "
+                           "describe only the toys off the boundary (see boundary_fits and pulls_used)"))
+        result.pop("warnings", None)   # the condition's warning replaces the module's own text
+    result.setdefault("status", "ok")
+    return ctx.finish(result)
 
 
 @protected_main("core.stats.template_fit")
@@ -817,19 +1511,24 @@ def main(argv: list[str] | None = None) -> int:
             doc = json.loads(Path(args.input).read_text())
         except (OSError, json.JSONDecodeError) as exc:
             raise ToyError(f"cannot read {args.input}: {exc}") from None
-        if args.command == "wbb-fit":
+        if args.command in EFF_OPERATIONS:
+            result = _run_eff(args, doc)
+        elif args.command == "wbb-fit":
             result = wbb_fit(doc)
         elif args.command == "wbb-toys":
             result = wbb_toys(doc, args.toys, args.seed)
         else:
             result = bb_fit(doc) if args.command == "bb-fit" else bb_toys(doc, args.toys, args.seed)
+    except applicability.DeclarationMissing as exc:
+        print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+        return 3
     except ToyError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result.setdefault("status", "ok")  # the fits set ok or failed; toy studies report failed toys as a count
     result.update(_caps.report())
     print(json.dumps({**result, "trace": trace.provenance()}, indent=2))
-    return 1 if result["status"] == "failed" else 0
+    return {"failed": 1, "refused": 1, "incomplete": 3}.get(result["status"], 0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,144 @@
+{
+ "study": "INF-1 nuisance_grid_coverage",
+ "package": "INF-1",
+ "date": "2026-12-08",
+ "criterion_part_b_6_2_inf1_verbatim": "agreement with the existing tools (R1 tolerances); FC agrees with the Feldman–Cousins 1998 tables within ±0.01 (the tables have two decimals; μ scan step ≤ 0.001; reuse the existing `tests/core/test_published_tables.py` and run it against the general engine too); boundary-case coverage verified with toys; coverage of FC and Neyman constructions with nuisances is checked on a declared grid of true nuisance values (including ±2σ from the auxiliary measurement), not only at the boundary; pyhf toy CLs agree with the core result and with the existing RooStats cross-check (`roofit_fit_check.py crosscheck --cls-toys`) within the R1 criterion (z_{1−α/(2m)} of the combined MC error, propagated for the CLs ratio, with pre-registered toy counts and tolerance).",
+ "criterion_part_b_7_1_coverage_verbatim": "2. **Coverage**: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "reading": "'coverage of FC and Neyman constructions with nuisances is checked on a declared grid of true nuisance values (including +-2 sigma from the auxiliary measurement), not only at the boundary': mu_true = 1 (away from the boundary) on the grid theta_true in {-2, -1, 0, 1, 2} sigma",
+ "implementation": "core/stats/intervals.py neyman_grid at the single value mu_true (toy-calibrated Neyman test, inner toys from the card's model-spec/1 toy generator); the interval contains mu_true exactly when that test accepts (p > 1 - cl)",
+ "model": {
+  "card": {
+   "schema": "model-spec/1",
+   "poi": "mu",
+   "ensemble": "conditional-fluctuated-aux",
+   "channels": [
+    {
+     "name": "c",
+     "role": "signal-region",
+     "observed": [
+      0
+     ]
+    }
+   ],
+   "samples": [
+    {
+     "name": "s",
+     "channel": "c",
+     "yields": [
+      10.0
+     ],
+     "modifiers": [
+      {
+       "type": "poi",
+       "parameter": "mu"
+      }
+     ]
+    },
+    {
+     "name": "b",
+     "channel": "c",
+     "yields": [
+      10.0
+     ],
+     "modifiers": [
+      {
+       "type": "constrained-normalization",
+       "parameter": "bn"
+      }
+     ]
+    }
+   ],
+   "constraints": [
+    {
+     "parameter": "bn",
+     "form": "gaussian",
+     "width": 0.2
+    }
+   ],
+   "parameters": [
+    {
+     "name": "mu",
+     "role": "poi",
+     "init": 1.0,
+     "lower": 0.0
+    },
+    {
+     "name": "bn",
+     "role": "nuisance",
+     "init": 0.0
+    }
+   ],
+   "nll": {
+    "family": "binned-poisson",
+    "implementation": {
+     "kind": "builtin",
+     "ref": "binned-poisson"
+    },
+    "constants": "theta-free-dropped",
+    "dropped_terms": [
+     "ln n!"
+    ]
+   }
+  },
+  "poi": "mu",
+  "nuisance": "bn",
+  "description": "one count, signal 10 mu, background 10 (1 + 0.2 bn), unit Gaussian constraint on bn with auxiliary observable; mu >= 0"
+ },
+ "configurations": [
+  {
+   "name": "n0",
+   "mu_true": 1.0,
+   "theta_true": -2.0
+  },
+  {
+   "name": "n1",
+   "mu_true": 1.0,
+   "theta_true": -1.0
+  },
+  {
+   "name": "n2",
+   "mu_true": 1.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "n3",
+   "mu_true": 1.0,
+   "theta_true": 1.0
+  },
+  {
+   "name": "n4",
+   "mu_true": 1.0,
+   "theta_true": 2.0
+  }
+ ],
+ "orderings": [
+  "feldman-cousins",
+  "upper"
+ ],
+ "upper_statistic": "q-mu",
+ "cls": [
+  0.68,
+  0.95
+ ],
+ "inner_toys": 1000,
+ "ensemble": "conditional-fluctuated-aux",
+ "outer_toys": "toy j of configuration k: main count ~ Poisson(10 mu_true + 10 (1 + 0.2 theta_true)), auxiliary observable ~ N(theta_true, 1), random.Random(toy_ensemble.toy_seed(seed + k, j)); inner seed toy_ensemble.toy_seed(inner_seed + k, j)",
+ "alpha": 0.05,
+ "m": 20,
+ "z_alpha_m": 2.8070337683438114,
+ "delta": {
+  "0.68": 0.03,
+  "0.95": 0.015000000000000013
+ },
+ "rule": "CMB-2 pattern (Part B section 7.1 item 2): for each of the m tests (configuration x ordering x CL) the coverage estimate C_hat = covered / toys >= C - delta, delta = min(0.03, 0.3 (1 - C)); verdict pass when every test passes, fail when any fails, inconclusive when a configuration has fewer than toys_per_configuration toys",
+ "toy_count": "N >= z^2_{1-alpha/m} C (1 - C) / delta^2 and binomial error <= 0.01 (N >= C (1 - C) / 0.01^2): 2176 at 68%, 1664 at 95%; the larger, rounded up to the chunk grid, per configuration; never reduced",
+ "toys_per_configuration": 2176,
+ "chunk_size": 272,
+ "items": 10880,
+ "item_map": "item i: configuration k = i // toys_per_configuration, toy j = i % toys_per_configuration",
+ "seed": 20261228,
+ "inner_seed": 20261728,
+ "failure_policy": "count-as-noncovering (toy_ensemble): a data set whose observed fit fails does not cover and is counted in observed_fit_failed; inner toys whose fits fail are left out of that test's p-value and counted in inner_failed",
+ "negative_control": "none: the coverage pattern is a one-sided test against nominal",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}

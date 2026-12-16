@@ -1,0 +1,145 @@
+{
+ "package": "INF-4",
+ "date": "2026-12-09",
+ "criterion_part_b_6_2_inf4_verbatim": "Acceptance: with a single boundary parameter, ½χ²₀ + ½χ²₁ is verified with toys by the R1 approximation rule; the failure of χ̄² in a Davies case is written as a negative test.",
+ "rule_verbatim_part_b_r2": "R1 approximation rule (Part B R2): |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, toy count with (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx (β = 0.2), and a negative control with |Δ_nc| ≥ τ_approx + (z + 3.1)·σ_comb that must be rejected; default controls: \"Boundary case without a scan (INF-4 with a single boundary parameter ...): Wilks χ²₁ against the correct ½χ²₀ + ½χ²₁, error +1 at any threshold.\" and \"Davies case with a two-sided local null, or the χ̄² / fixed-position mixture used as the control (the INF-4 Davies negative test ...): error 1/TF − 1, so require an effective trials factor TF ≥ 3 at the compared threshold.\"",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "tau_approx": 0.2,
+ "tau_basis": "[Proposal] 0.2 relative to the toy value: the value the default controls of the R1 rule are stated for (Part B R2); the spec gives no INF-4 value",
+ "ensemble": "plug-in at the true null point theta_true (the model's own generator); not the tool's run-time plug-in at the fit",
+ "failure_policy": "a toy whose fits do not converge (model_comparison verdicts) or whose q is negative beyond 2 DNLL_TOL counts failed and in the tail (q >= every threshold); more than max_failed_fraction failed in a configuration makes the verdict inconclusive",
+ "max_failed_fraction": 0.02,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "seed_disjointness": "INF-4 seed range 202617000-202617999: bases boundary_mixture 202617001 (+ c, c in {0, 1}), davies_negative 202617101, nonnested_size 202617201 (+ c, outer data) and 202617301 (+ c, inner: the tool's toys.seed of replicate j is toy_seed(202617301 + c, j), a 63-bit hash; the tool uses it and it + 1). Disjoint from every base plus offset of the studies/**/*.prereg.json on hepstats/integration and all 29 other hepstats/* branches, scanned 2026-12-09: all bases below 202614000 (largest TST-1 uniformity3 20263001, INF-3 202613001-202613114) and INF-1's range 202614000-202615999 (its bases 202614000-202614060 with offsets up to 202615135).",
+ "study": "INF-4 davies_negative",
+ "items": 5000,
+ "toys_per_configuration": 5000,
+ "m": 2,
+ "m_derivation": "1 configuration x 2 thresholds, the control compared at each",
+ "z": 2.2414027276049464,
+ "z_derivation": "z_(1 - alpha/(2m)) = 2.2414 with alpha = 0.05, m = 2",
+ "toy_count_derivation": "the control's error is 1/TF - 1 <= -2/3 for TF >= 3; it is rejected with power about 0.999 when 2/3 >= tau + (z + 3.1) sigma_rel, sigma_rel <= 0.0874; with p_toy >= 3 p_local >= 0.03 at the larger threshold, N = 5000 gives sigma_rel <= 0.0804",
+ "seed": 202617101,
+ "seed_rule": "toy j: the model's generator stream (model.rng) seeded toy_ensemble.toy_seed(seed, j), kind plug-in at theta_true",
+ "thresholds": [
+  {
+   "label": "half-mixture p = 0.1",
+   "u": 1.6423744151497892
+  },
+  {
+   "label": "half-mixture p = 0.01",
+   "u": 5.411894431054347
+  }
+ ],
+ "chunk_size": 1000,
+ "pilot": "login-node micro-benchmark 2026-12-09 (seed 1, not a study seed, 40 toys): 0.13 s per toy; the 5 largest q of 40 were 5.9 to 6.8 (a global p near 0.1 at u = 5.41 against the local 0.01): TF well above 3 expected; pilot 2026-12-09 (seed 7, not a study seed, 200 toys): 0.12 s per toy, no failed toy, 152 and 28 toys above the two thresholds (TF about 7.6 and 14); fixed before any study run",
+ "verdict_rule": "pass (the negative test shows the failure) when at both thresholds the trials factor TF = p_toy / p_half >= 3 and |p_half / p_toy - 1| > tau + z sigma_rel; fail when TF >= 3 and the control is not rejected; inconclusive when TF < 3 at a threshold (the control is then not wrong enough by design), a lack of toys or more than 2% failed",
+ "configurations": [
+  {
+   "name": "bump-scan",
+   "description": "models.py bump_*: 20 points with unit Gaussian errors, y = c + a exp(-(x - m)^2 / 2), a >= 0 tested at a = 0, the position m in [0, 20] not identified under the null and maximized over the grid 1.5, 2.5, .., 18.5 (18 points) in the data and in every toy (model_comparison Nested with the scan); the global p of q_max from the toys against the fixed-position half mixture",
+   "model": {
+    "schema": "model-spec/1",
+    "parameters": [
+     {
+      "name": "a",
+      "role": "poi",
+      "init": 1.0,
+      "lower": 0.0
+     },
+     {
+      "name": "c",
+      "role": "nuisance",
+      "init": 5.0
+     },
+     {
+      "name": "m",
+      "role": "nuisance",
+      "init": 10.0,
+      "lower": 0.0,
+      "upper": 20.0
+     }
+    ],
+    "nll": {
+     "family": "user-supplied",
+     "implementation": {
+      "kind": "plugin",
+      "ref": "models.py:bump_nll"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln 2 pi"
+     ]
+    }
+   },
+   "data": {
+    "y": [
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0
+    ]
+   },
+   "generator": "models.py:bump_gen",
+   "tested": {
+    "a": 0.0
+   },
+   "scan": {
+    "m": [
+     1.5,
+     2.5,
+     3.5,
+     4.5,
+     5.5,
+     6.5,
+     7.5,
+     8.5,
+     9.5,
+     10.5,
+     11.5,
+     12.5,
+     13.5,
+     14.5,
+     15.5,
+     16.5,
+     17.5,
+     18.5
+    ]
+   },
+   "theta_true": [
+    0.0,
+    5.0,
+    10.0
+   ],
+   "references": [
+    {
+     "name": "fixed-position-half-mixture",
+     "weights": [
+      0.5,
+      0.5
+     ],
+     "dof_offset": 0,
+     "role": "negative-control",
+     "tf_min": 3
+    }
+   ]
+  }
+ ]
+}

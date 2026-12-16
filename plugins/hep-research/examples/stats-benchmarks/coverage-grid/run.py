@@ -103,13 +103,63 @@ def asymptotic_profile_limit(n, b0, sig):
     return ll._bisect(lambda s: ll._q1(n, b0, sig, s) - z * z, s_hat, hi)
 
 
+def counting_draw(rng, s, b, sig):
+    """One toy of the counting model: n ~ Poisson(s + b) by inversion, then the auxiliary b_hat ~ N(b, sig), in this
+    order (the stream every committed output was made with)."""
+    return ppf(rng.random(), s + b), b + sig * rng.gauss(0.0, 1.0)
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter counting-on-off (hep-statistics R1b, for R2): n ~ Poisson(s + b) with the auxiliary
+    measurement b_hat ~ N(b, sigma_b); -ln L = (s + b) - n ln(s + b) + (b_hat - b)^2 / (2 sigma_b^2), ln n! and the
+    Gaussian normalization dropped. Data blocks observed [n] and aux [b_hat]; sigma_b from
+    metadata.provenance.sigma_b. Generator: counting_draw, plug-in, python-random (the example's own stream)."""
+    from core.stats.model_spec import Binding, ModelSpecError, Toy, parameters_from
+    sig = ((doc.get("metadata") or {}).get("provenance") or {}).get("sigma_b")
+    if not (isinstance(sig, (int, float)) and sig > 0) or len(blocks.get("observed", [])) != 1 or len(blocks.get("aux", [])) != 1:
+        raise ModelSpecError("counting-on-off needs metadata.provenance.sigma_b > 0 and data blocks observed [n], aux [b_hat]")
+
+    def nll(th, blk):
+        s, b = th
+        mu, n = s + b, blk["observed"][0]
+        if mu < 0 or (mu == 0 and n > 0):
+            return math.inf
+        return (mu - (n * math.log(mu) if n > 0 else 0.0)) + 0.5 * ((blk["aux"][0] - b) / sig) ** 2
+
+    def magnitude(th, blk):
+        s, b = th
+        mu, n = s + b, blk["observed"][0]
+        return mu + (abs(n * math.log(mu)) if n > 0 and mu > 0 else 0.0) + 0.5 * ((blk["aux"][0] - b) / sig) ** 2
+
+    def generator(kind, th, aux_obs):
+        s, b = th
+
+        def generate(rng, index):
+            n, b_hat = counting_draw(rng, s, b, sig)
+            return Toy(n, (b_hat,), (s, b))
+        return generate
+
+    params = None if doc.get("parameters") else parameters_from(
+        [{"name": "s", "role": "poi", "init": 1.0, "lower": 0.0}, {"name": "b", "role": "nuisance", "init": 1.0}])
+    return Binding(nll, dict(blocks), {"observed": [1], "aux": [1]}, magnitude, generator, None, ("plug-in",),
+                   "python-random", "aux", {"example": "examples/stats-benchmarks/coverage-grid/run.py"}), params
+
+
+def register_model_spec_adapter() -> None:
+    from core.stats.model_spec import register_adapter
+    register_adapter("counting-on-off", _model_spec_factory)
+
+
+register_model_spec_adapter()
+
+
 def profile_coverage(toys, seed):
     rows = []
     for k, (s, b, sig) in enumerate(PROFILE_POINTS):
         spec = te.EnsembleSpec("plug-in", seed + k, toys)
 
         def generate(rng, i, s=s, b=b, sig=sig):
-            return ppf(rng.random(), s + b), b + sig * rng.gauss(0.0, 1.0)
+            return counting_draw(rng, s, b, sig)
 
         def evaluate(data, i, sig=sig):
             n, b0 = data

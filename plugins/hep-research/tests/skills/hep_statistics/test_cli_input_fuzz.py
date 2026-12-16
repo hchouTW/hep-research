@@ -6,8 +6,10 @@ bins and empty arrays. Each must be refused with exit 2 (the validators may also
 and a JSON message on stdout, never a traceback. A second test runs `--help` with NumPy and SciPy hidden: every
 script must still print its help. Kept separate from tests/skills/test_cli_robustness.py (missing files, owned by the
 hep-computing plan). The simulator-calibration scripts (`simcal_*.py`) are fuzzed by the same tests in
-`test_cli_input_fuzz_simcal_a.py` and `test_cli_input_fuzz_simcal_b.py` (each half of them), so that each module stays
-within the 600 s module limit on CI runners. All inputs SYNTHETIC."""
+`test_cli_input_fuzz_simcal_a.py` and `test_cli_input_fuzz_simcal_b.py` (each half of them), and the other
+hep-statistics scripts in `test_cli_input_fuzz_scripts_a.py` and `_b.py` (each half of them); this module fuzzes
+core/stats. Each module so stays within the 600 s module limit on CI runners (this module, with the scripts, passed
+600 s in the hostile-paths job of PR #481). All inputs SYNTHETIC."""
 import json
 import re
 import subprocess
@@ -21,18 +23,51 @@ CORE = sorted(p for p in (PLUGIN / "core" / "stats").glob("*.py") if not p.name.
 SCRIPTS = sorted((PLUGIN / "skills" / "hep-statistics" / "scripts").glob("*.py"))
 CALIB = [p for p in SCRIPTS if p.name.startswith("simcal_")]  # fuzzed in test_cli_input_fuzz_simcal_a.py and _b.py
 CALIB_A, CALIB_B = CALIB[: len(CALIB) // 2], CALIB[len(CALIB) // 2:]
+OTHER_SCRIPTS = [p for p in SCRIPTS if p not in CALIB]  # fuzzed in test_cli_input_fuzz_scripts_a.py and _b.py
+OTHER_A, OTHER_B = OTHER_SCRIPTS[: len(OTHER_SCRIPTS) // 2], OTHER_SCRIPTS[len(OTHER_SCRIPTS) // 2:]
 HIDE = ("import runpy, sys; sys.modules['numpy'] = None; sys.modules['scipy'] = None; "
         "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
-VALIDATORS = {"validate_covariance.py", "validate_response.py"}
+VALIDATORS = {
+    "validate_covariance.py",
+    "validate_response.py",
+}
 # Modules without a CLI (helpers) are skipped.
-NO_CLI = {"batch_means.py", "broken_power_law.py", "change_point.py", "decisions.py", "distributions.py", "fit_diagnostics.py",
-          "tail_estimation.py", "toy_ensemble.py"}
+NO_CLI = {
+    "applicability.py",
+    "batch_means.py",
+    "broken_power_law.py",
+    "change_point.py",
+    "decisions.py",
+    "distributions.py",
+    "fit_diagnostics.py",
+    "multiplicity.py",
+    "distribution_tests.py",
+    "tail_estimation.py",
+    "model_adapters.py",
+    "sample_covariance.py",
+    "extension_points.py",
+    "mcmc.py",
+    "evidence.py",
+    "sampler_formats.py",
+    "robust.py",           # MOD-6
+    "nonparametric.py",    # MOD-5
+    "spurious_signal.py",  # MOD-5
+    "background_families.py",  # MOD-3
+    "fisher.py",
+    "euler_characteristic.py",
+}
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",
         "--on": "10", "--off": "20", "--alpha": "0.5", "--n-data": "100", "--f": "0.2", "--mc-sig": "100",
         "--mc-bkg": "100", "--n1": "100", "--n2": "200", "--s": "2", "--k": "3", "--y": "5", "--x": "3",
         "--label": "observed", "--poi": "mu", "--construction": "asymptotic", "--test-statistic": "q_mu",
+        "--statistic": "mean", "--scheme": "moving", "--family": "gaussian",  # resample.py (INF-2)
+        "--form": "pearson",  # sensitivity_and_gof.py chi2-fit (TST-3)
+        "--format": "emcee",  # bayes_diagnostics.py import (INF-3)
         "--artifact-id": "fuzz", "--out": str(Path(tempfile.gettempdir()) / "hep-fuzz-never-written.json")}
+# Per-script values that override FILL where the shared value is not a valid choice of that script.
+FILL_BY_SCRIPT = {"two_sample.py": {"--statistic": "ks"},  # TST-1: ks is valid for every subcommand
+                  "robust_fit.py": {"--loss": "huber"}}  # MOD-6: --loss is a required choice
 # (option, value) pairs that are valid inputs: they must still give JSON and no traceback, but may succeed
 VALID_EDGE = {("--y", "0")}  # pcl_efficiency_ratio.py ratio: the Fieller set exists for y = 0 (no point estimate)
 
@@ -79,7 +114,7 @@ def base_args(script, sub, required, methods, input_path):
         elif meta == "" or meta is None:
             args += [name]
         else:
-            args += [name, FILL.get(name) or "1"]
+            args += [name, FILL_BY_SCRIPT.get(script.name, {}).get(name) or FILL.get(name) or "1"]
     return args
 
 
@@ -169,16 +204,20 @@ class FuzzCases:
 
 
 class CliInputFuzz(FuzzCases, unittest.TestCase):
-    TARGETS = CORE + [p for p in SCRIPTS if p not in CALIB]
+    TARGETS = CORE
 
     def test_targets_cover_every_script_with_the_calib_modules(self):
-        """The three modules together fuzz every core/stats module and every hep-statistics script, each once."""
+        """The five modules together fuzz every core/stats module and every hep-statistics script, each once."""
+        from tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a import ScriptsCliInputFuzzA
+        from tests.skills.hep_statistics.test_cli_input_fuzz_scripts_b import ScriptsCliInputFuzzB
         from tests.skills.hep_statistics.test_cli_input_fuzz_simcal_a import CalibCliInputFuzzA
         from tests.skills.hep_statistics.test_cli_input_fuzz_simcal_b import CalibCliInputFuzzB
-        every = self.TARGETS + CalibCliInputFuzzA.TARGETS + CalibCliInputFuzzB.TARGETS
+        every = (self.TARGETS + ScriptsCliInputFuzzA.TARGETS + ScriptsCliInputFuzzB.TARGETS
+                 + CalibCliInputFuzzA.TARGETS + CalibCliInputFuzzB.TARGETS)
         self.assertEqual(sorted(every), sorted(CORE + SCRIPTS))
         self.assertEqual(len(every), len(set(every)))
-        self.assertTrue(CalibCliInputFuzzA.TARGETS and CalibCliInputFuzzB.TARGETS)
+        self.assertTrue(all(c.TARGETS for c in (ScriptsCliInputFuzzA, ScriptsCliInputFuzzB, CalibCliInputFuzzA,
+                                                CalibCliInputFuzzB)))
 
     def test_confirmed_audit_crashes(self):
         """The crashes the audit confirmed: pcl ratio --y 0 (ZeroDivisionError), sbc --bins 0 (modulo by zero),

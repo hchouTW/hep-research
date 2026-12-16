@@ -11,7 +11,9 @@
    "items": [
     "M3",
     "M4",
-    "M10"
+    "M10",
+    "SEL-3",
+    "SEL-5"
    ]
   },
   {
@@ -205,7 +207,26 @@
    "v1": true,
    "items": [
     "S7",
-    "S8"
+    "S8",
+    "TST-2",
+    "INF-2",
+    "UNC-4",
+    "TST-3",
+    "INF-1",
+    "INF-4",
+    "UNC-3",
+    "INF-5",
+    "MOD-6",
+    "MOD-5",
+    "MOD-3",
+    "MOD-4",
+    "UNC-5",
+    "SEL-2",
+    "TST-5",
+    "SEL-4",
+    "MOD-7",
+    "MOD-1",
+    "MOD-2"
    ]
   },
   {
@@ -216,7 +237,11 @@
    "v1": true,
    "items": [
     "S3",
-    "S4"
+    "S4",
+    "UNC-1",
+    "CMB-1",
+    "UNC-2",
+    "SEL-6"
    ]
   },
   {
@@ -226,7 +251,8 @@
    "state": "tool",
    "v1": true,
    "items": [
-    "S10"
+    "S10",
+    "CMB-2"
    ]
   },
   {
@@ -234,7 +260,10 @@
    "capability": "Bayesian posteriors, priors, samplers and convergence diagnostics",
    "owner": "hep-statistics",
    "state": "tool",
-   "v1": true
+   "v1": true,
+   "items": [
+    "INF-3"
+   ]
   },
   {
    "id": "time-series",
@@ -255,7 +284,8 @@
    "v1": true,
    "items": [
     "S1",
-    "S6"
+    "S6",
+    "TST-1"
    ]
   },
   {
@@ -819,6 +849,17 @@
    "state": "tool",
    "v1": true,
    "note": "Added by cr-flux-fits V1 under D12 after the R4 reproduction of the AMS-02 e+/e- transition result (claim C90 of the AMS-02 profile) passed (VALIDATION CRFLUX-R4); entered v1 at CP1 (maintainer, 2026-12-06), with the stated limits of its VALIDATION section. Tool: skills/hep-statistics/scripts/modulation_series_fit.py c90-fit."
+  },
+  {
+   "id": "simulator-parameter-calibration",
+   "capability": "Simulator parameter calibration (simcal): fitting the parameters of a detector simulator to calibration data with a joint likelihood, its gates, intervals and validation, and the propagation of the result",
+   "owner": "hep-statistics",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "R4"
+   ],
+   "note": "The workflow shipped as calib_*.py and was renamed simcal (simcal_*.py, core/simcal) in 0.70.0; phases 0 to 5 are merged (docs/dev/simulator-calibration/simcal-status.json, development record; source repository only). The row was missing until hep-statistics R4 added it with the entry page skills/hep-statistics/references/simcal.md."
   }
  ]
 }

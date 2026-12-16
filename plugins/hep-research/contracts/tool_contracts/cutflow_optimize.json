@@ -1,0 +1,1431 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "cutflow_optimize",
+ "entry": "skills/hep-statistics/scripts/cutflow_optimize.py",
+ "operations": [
+  {
+   "operation_id": "scan",
+   "summary": "figures of merit (s/sqrt(b), s/sqrt(s+b), Asimov Z, Punzi, median expected CLs limit) of every candidate step with MC errors, the best candidate by the chosen figure (optionally smoothed), the plateau around it; evaluated on the same sample, so labelled optimization-biased unless held-out or full-procedure calibration is attached",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--candidates",
+      "input": "candidates"
+     },
+     {
+      "flag": "--signal",
+      "input": "signal"
+     },
+     {
+      "flag": "--background",
+      "input": "background"
+     },
+     {
+      "flag": "--data-sample",
+      "input": "data_sample"
+     },
+     {
+      "flag": "--project",
+      "input": "project"
+     },
+     {
+      "flag": "--fom",
+      "input": "fom"
+     },
+     {
+      "flag": "--sigma-b-rel",
+      "input": "sigma_b_rel"
+     },
+     {
+      "flag": "--punzi-a",
+      "input": "punzi_a"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--efficiency-denominator",
+      "input": "efficiency_denominator"
+     },
+     {
+      "flag": "--smooth",
+      "input": "smooth"
+     },
+     {
+      "flag": "--plateau",
+      "input": "plateau"
+     },
+     {
+      "flag": "--choose",
+      "input": "choose"
+     },
+     {
+      "flag": "--optimized-elsewhere",
+      "input": "optimized_elsewhere"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "candidates",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "comma-separated distinct step names of the document, in scan order (at most 1000)"
+    },
+    {
+     "name": "signal",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated signal samples (default: the mc samples with process_role signal)"
+    },
+    {
+     "name": "background",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated background samples (default: the mc samples with process_role background)"
+    },
+    {
+     "name": "data_sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a data sample of the document used as a data-driven background, checked against the blinding policy (core/blinding/optimization.py); repeatable"
+    },
+    {
+     "name": "project",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
+    },
+    {
+     "name": "fom",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "figure of merit of the choice: asimov-z, s-over-sqrt-s-plus-b, punzi or expected-limit (scan only)",
+     "default": "asimov-z"
+    },
+    {
+     "name": "sigma_b_rel",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "relative background uncertainty >= 0 for the Asimov significance and the expected limit",
+     "default": 0.0
+    },
+    {
+     "name": "punzi_a",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "significance a of the Punzi figure eps/(a/2 + sqrt(b)), >= 0",
+     "default": 5.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level of the expected CLs limit, in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "efficiency_denominator",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "step whose signal yield is the denominator of the signal efficiency (default the root step)"
+    },
+    {
+     "name": "smooth",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "odd running-mean window >= 3 over the ordered candidates; 0: none",
+     "default": 0
+    },
+    {
+     "name": "plateau",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "plateau fraction in (0, 1]: contiguous candidates within this fraction of the best",
+     "default": 0.95
+    },
+    {
+     "name": "choose",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "best, or plateau (the middle candidate of the plateau)",
+     "default": "best"
+    },
+    {
+     "name": "optimized_elsewhere",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: a single candidate that was chosen on the same sample by another tool (labelled optimization-biased)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status_label (default unvalidated)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates (at least two) and choice procedure, raw or as an artifact, ref and sha256; other evidence for it, and any evidence with --optimized-elsewhere, is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "chosen_candidate",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "chosen_fom",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "plateau",
+     "kind": "index",
+     "unit": "1"
+    },
+    {
+     "name": "optimization_label",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "blinding_check",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: a data sample was read in a step the blinding policy or the cutflow marks as blinded (core/blinding/optimization.py, advisory check honoured)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "yields (counts, sumw or sumw2) needed at a candidate or at the efficiency denominator are missing or masked (incomplete_reasons names them), or no candidate has a defined figure of merit, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cut-scan-same-sample",
+    "conditions": [
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "fom-mc-precision",
+      "check": {
+       "computed": "relative_fom_mc_error_at_choice",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the MC statistical error of the figure of merit at the chosen candidate is large: with small MC samples the optimum chases fluctuations; use calibrate (bootstrap location of the optimum), --smooth or --choose plateau"
+     },
+     {
+      "id": "background-mc-events",
+      "check": {
+       "computed": "background_effective_events_at_choice",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer effective background MC events (sumw^2/sumw2) at the chosen candidate than the threshold: b and its error are unreliable there and the choice favours downward fluctuations of b"
+     },
+     {
+      "id": "optimization-bias-calibrated",
+      "check": {
+       "computed": "bias_evidence_attached",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a completed holdout output of the same cutflow document, candidates and choice procedure is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "scan-s-over-sqrt-b",
+   "summary": "the choice by s/sqrt(b); routed in-process to scan (Asimov significance) when the smallest b is below the threshold or the largest s/b above it",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--candidates",
+      "input": "candidates"
+     },
+     {
+      "flag": "--signal",
+      "input": "signal"
+     },
+     {
+      "flag": "--background",
+      "input": "background"
+     },
+     {
+      "flag": "--data-sample",
+      "input": "data_sample"
+     },
+     {
+      "flag": "--project",
+      "input": "project"
+     },
+     {
+      "flag": "--sigma-b-rel",
+      "input": "sigma_b_rel"
+     },
+     {
+      "flag": "--punzi-a",
+      "input": "punzi_a"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--efficiency-denominator",
+      "input": "efficiency_denominator"
+     },
+     {
+      "flag": "--smooth",
+      "input": "smooth"
+     },
+     {
+      "flag": "--plateau",
+      "input": "plateau"
+     },
+     {
+      "flag": "--choose",
+      "input": "choose"
+     },
+     {
+      "flag": "--optimized-elsewhere",
+      "input": "optimized_elsewhere"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "candidates",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "comma-separated distinct step names of the document, in scan order (at most 1000)"
+    },
+    {
+     "name": "signal",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated signal samples (default: the mc samples with process_role signal)"
+    },
+    {
+     "name": "background",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated background samples (default: the mc samples with process_role background)"
+    },
+    {
+     "name": "data_sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a data sample of the document used as a data-driven background, checked against the blinding policy (core/blinding/optimization.py); repeatable"
+    },
+    {
+     "name": "project",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
+    },
+    {
+     "name": "sigma_b_rel",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "relative background uncertainty >= 0 for the Asimov significance and the expected limit",
+     "default": 0.0
+    },
+    {
+     "name": "punzi_a",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "significance a of the Punzi figure eps/(a/2 + sqrt(b)), >= 0",
+     "default": 5.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level of the expected CLs limit, in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "efficiency_denominator",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "step whose signal yield is the denominator of the signal efficiency (default the root step)"
+    },
+    {
+     "name": "smooth",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "odd running-mean window >= 3 over the ordered candidates; 0: none",
+     "default": 0
+    },
+    {
+     "name": "plateau",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "plateau fraction in (0, 1]: contiguous candidates within this fraction of the best",
+     "default": 0.95
+    },
+    {
+     "name": "choose",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "best, or plateau (the middle candidate of the plateau)",
+     "default": "best"
+    },
+    {
+     "name": "optimized_elsewhere",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: a single candidate that was chosen on the same sample by another tool (labelled optimization-biased)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status_label (default unvalidated)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates (at least two) and choice procedure, raw or as an artifact, ref and sha256; other evidence for it, and any evidence with --optimized-elsewhere, is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "chosen_candidate",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "chosen_fom",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "plateau",
+     "kind": "index",
+     "unit": "1"
+    },
+    {
+     "name": "optimization_label",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "blinding_check",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: a data sample was read in a step the blinding policy or the cutflow marks as blinded (core/blinding/optimization.py, advisory check honoured)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "yields (counts, sumw or sumw2) needed at a candidate or at the efficiency denominator are missing or masked (incomplete_reasons names them), or no candidate has a defined figure of merit, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cut-scan-s-over-sqrt-b",
+    "conditions": [
+     {
+      "id": "s-over-sqrt-b-background",
+      "check": {
+       "computed": "min_background_over_candidates",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "scan",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "s/sqrt(b) is valid only for b >> 1: at small b it overstates the significance (b = 1, s = 10: 10 against Z_A = 5.7) and moves the optimum to tight cuts; the choice is made by the Asimov significance (scan, method switched)"
+     },
+     {
+      "id": "s-over-sqrt-b-signal-fraction",
+      "check": {
+       "computed": "max_signal_over_background",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "route_to": "scan",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "s/sqrt(b) is valid only for s << b (b = 100, s = 100: 10 against Z_A = 8.8); the choice is made by the Asimov significance (scan, method switched)"
+     },
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "fom-mc-precision",
+      "check": {
+       "computed": "relative_fom_mc_error_at_choice",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the MC statistical error of the figure of merit at the chosen candidate is large: with small MC samples the optimum chases fluctuations; use calibrate (bootstrap location of the optimum), --smooth or --choose plateau"
+     },
+     {
+      "id": "background-mc-events",
+      "check": {
+       "computed": "background_effective_events_at_choice",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer effective background MC events (sumw^2/sumw2) at the chosen candidate than the threshold: b and its error are unreliable there and the choice favours downward fluctuations of b"
+     },
+     {
+      "id": "optimization-bias-calibrated",
+      "check": {
+       "computed": "bias_evidence_attached",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a completed holdout output of the same cutflow document, candidates and choice procedure is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "holdout",
+   "summary": "the optimization repeated on K folds of the events (hash of the event keys): each fold's choice made on the other folds and evaluated on that fold (K-fold cross-validation, or one held-out fold with --single-split); no optimization bias",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--candidates",
+      "input": "candidates"
+     },
+     {
+      "flag": "--signal",
+      "input": "signal"
+     },
+     {
+      "flag": "--background",
+      "input": "background"
+     },
+     {
+      "flag": "--data-sample",
+      "input": "data_sample"
+     },
+     {
+      "flag": "--project",
+      "input": "project"
+     },
+     {
+      "flag": "--fom",
+      "input": "fom"
+     },
+     {
+      "flag": "--sigma-b-rel",
+      "input": "sigma_b_rel"
+     },
+     {
+      "flag": "--punzi-a",
+      "input": "punzi_a"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--efficiency-denominator",
+      "input": "efficiency_denominator"
+     },
+     {
+      "flag": "--smooth",
+      "input": "smooth"
+     },
+     {
+      "flag": "--plateau",
+      "input": "plateau"
+     },
+     {
+      "flag": "--choose",
+      "input": "choose"
+     },
+     {
+      "flag": "--optimized-elsewhere",
+      "input": "optimized_elsewhere"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--folds",
+      "input": "folds"
+     },
+     {
+      "flag": "--single-split",
+      "input": "single_split"
+     },
+     {
+      "flag": "--split-seed",
+      "input": "split_seed"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "candidates",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "comma-separated distinct step names of the document, in scan order (at most 1000)"
+    },
+    {
+     "name": "signal",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated signal samples (default: the mc samples with process_role signal)"
+    },
+    {
+     "name": "background",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated background samples (default: the mc samples with process_role background)"
+    },
+    {
+     "name": "data_sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a data sample of the document used as a data-driven background, checked against the blinding policy (core/blinding/optimization.py); repeatable"
+    },
+    {
+     "name": "project",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
+    },
+    {
+     "name": "fom",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "figure of merit of the choice: asimov-z, s-over-sqrt-s-plus-b, punzi or expected-limit (scan only)",
+     "default": "asimov-z"
+    },
+    {
+     "name": "sigma_b_rel",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "relative background uncertainty >= 0 for the Asimov significance and the expected limit",
+     "default": 0.0
+    },
+    {
+     "name": "punzi_a",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "significance a of the Punzi figure eps/(a/2 + sqrt(b)), >= 0",
+     "default": 5.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level of the expected CLs limit, in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "efficiency_denominator",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "step whose signal yield is the denominator of the signal efficiency (default the root step)"
+    },
+    {
+     "name": "smooth",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "odd running-mean window >= 3 over the ordered candidates; 0: none",
+     "default": 0
+    },
+    {
+     "name": "plateau",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "plateau fraction in (0, 1]: contiguous candidates within this fraction of the best",
+     "default": 0.95
+    },
+    {
+     "name": "choose",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "best, or plateau (the middle candidate of the plateau)",
+     "default": "best"
+    },
+    {
+     "name": "optimized_elsewhere",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: a single candidate that was chosen on the same sample by another tool (labelled optimization-biased)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status_label (default unvalidated)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates (at least two) and choice procedure, raw or as an artifact, ref and sha256; other evidence for it, and any evidence with --optimized-elsewhere, is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "folds",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "number of folds K, integer in [2, 20]",
+     "default": 2
+    },
+    {
+     "name": "single_split",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: evaluate fold 0 only (one held-out sample) instead of K-fold cross-validation"
+    },
+    {
+     "name": "split_seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the fold hash, echoed",
+     "default": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "folds",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "held_out_fom",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "held_out_s",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "held_out_b",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "full_sample_fom",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "blinding_check",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: a data sample was read in a step the blinding policy or the cutflow marks as blinded (core/blinding/optimization.py, advisory check honoured)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "an event table of a signal, background or data sample is missing (event-table-missing), or no defined figure of merit, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "held-out-cut-evaluation",
+    "conditions": [
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "fold-background-mc-events",
+      "check": {
+       "computed": "min_fold_background_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an evaluation fold has fewer effective background MC events at its chosen candidate than the threshold: the held-out figure of merit is noisy (use fewer folds or more MC)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "calibrate",
+   "summary": "full-procedure calibration: Poisson(1) bootstrap of the event tables with the optimization repeated in every replicate; the bootstrap optimism of the figure, s and b subtracted (approximate: it under-corrects, and for Z_A includes the plug-in bias; not evidence that lifts optimization-biased), and the bootstrap distribution of the chosen candidate (location of the optimum)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--candidates",
+      "input": "candidates"
+     },
+     {
+      "flag": "--signal",
+      "input": "signal"
+     },
+     {
+      "flag": "--background",
+      "input": "background"
+     },
+     {
+      "flag": "--data-sample",
+      "input": "data_sample"
+     },
+     {
+      "flag": "--project",
+      "input": "project"
+     },
+     {
+      "flag": "--fom",
+      "input": "fom"
+     },
+     {
+      "flag": "--sigma-b-rel",
+      "input": "sigma_b_rel"
+     },
+     {
+      "flag": "--punzi-a",
+      "input": "punzi_a"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--efficiency-denominator",
+      "input": "efficiency_denominator"
+     },
+     {
+      "flag": "--smooth",
+      "input": "smooth"
+     },
+     {
+      "flag": "--plateau",
+      "input": "plateau"
+     },
+     {
+      "flag": "--choose",
+      "input": "choose"
+     },
+     {
+      "flag": "--optimized-elsewhere",
+      "input": "optimized_elsewhere"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "candidates",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "comma-separated distinct step names of the document, in scan order (at most 1000)"
+    },
+    {
+     "name": "signal",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated signal samples (default: the mc samples with process_role signal)"
+    },
+    {
+     "name": "background",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated background samples (default: the mc samples with process_role background)"
+    },
+    {
+     "name": "data_sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a data sample of the document used as a data-driven background, checked against the blinding policy (core/blinding/optimization.py); repeatable"
+    },
+    {
+     "name": "project",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
+    },
+    {
+     "name": "fom",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "figure of merit of the choice: asimov-z, s-over-sqrt-s-plus-b, punzi or expected-limit (scan only)",
+     "default": "asimov-z"
+    },
+    {
+     "name": "sigma_b_rel",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "relative background uncertainty >= 0 for the Asimov significance and the expected limit",
+     "default": 0.0
+    },
+    {
+     "name": "punzi_a",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "significance a of the Punzi figure eps/(a/2 + sqrt(b)), >= 0",
+     "default": 5.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level of the expected CLs limit, in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "efficiency_denominator",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "step whose signal yield is the denominator of the signal efficiency (default the root step)"
+    },
+    {
+     "name": "smooth",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "odd running-mean window >= 3 over the ordered candidates; 0: none",
+     "default": 0
+    },
+    {
+     "name": "plateau",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "plateau fraction in (0, 1]: contiguous candidates within this fraction of the best",
+     "default": 0.95
+    },
+    {
+     "name": "choose",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "best, or plateau (the middle candidate of the plateau)",
+     "default": "best"
+    },
+    {
+     "name": "optimized_elsewhere",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: a single candidate that was chosen on the same sample by another tool (labelled optimization-biased)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status_label (default unvalidated)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates (at least two) and choice procedure, raw or as an artifact, ref and sha256; other evidence for it, and any evidence with --optimized-elsewhere, is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer in [100, 100000]",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap, echoed",
+     "default": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bias",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "corrected_fom",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "choice_counts",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "choice_interval_68_candidates",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "blinding_check",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: a data sample was read in a step the blinding policy or the cutflow marks as blinded (core/blinding/optimization.py, advisory check honoured)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "an event table of a signal, background or data sample is missing (event-table-missing), or no defined figure of merit, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "full-procedure-bootstrap-calibration",
+    "conditions": [
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the bias estimate and the location of the optimum from fewer replicates carry visible Monte Carlo noise"
+     },
+     {
+      "id": "replicates-defined",
+      "check": {
+       "computed": "undefined_replicate_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicates in which no candidate has a defined figure of merit (b = 0 everywhere) are counted and left out, which conditions the bias estimate"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   }
+  }
+ ]
+}

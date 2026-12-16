@@ -1,0 +1,263 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "simcal-chain",
+ "entry": "skills/hep-statistics/scripts/simcal_chain.py",
+ "operations": [
+  {
+   "operation_id": "check",
+   "summary": "stage graph and reference placement of a simulator-calibration contract (DAG, kernel natures, references at declared nodes)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--contract",
+      "input": "contract"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "contract",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "simcal-contract/1 or simcal-fixture/1 JSON"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "findings",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a finding in the stage graph or in the placement of the references"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed contract (no stage_graph, a parameter on an undeclared node), or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "simcal-stage-graph",
+    "conditions": [
+     {
+      "id": "stage-graph-dag",
+      "check": {
+       "computed": "stage_graph_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the stage graph declares every node once with its kernel nature, its edges join declared nodes and it is a DAG (a comparison node has two upstream observation nodes); otherwise no reachability statement holds"
+     },
+     {
+      "id": "references-placed",
+      "check": {
+       "computed": "reference_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reference is placed at declared nodes of the stage graph, with its injection point upstream of its observation"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a structural check of the stage graph"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a graph check"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/test_simcal_scripts.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "p4",
+   "summary": "gate P4 (reference coverage): directed reachability of every simulator parameter theta from at least one enabled reference",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--contract",
+      "input": "contract"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "contract",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "simcal-contract/1 or simcal-fixture/1 JSON"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "unconstrainable",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a finding in the stage graph or the references, or P4 failed (a theta no enabled reference can constrain)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed contract (no stage_graph, a parameter on an undeclared node), or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "simcal-reference-coverage",
+    "conditions": [
+     {
+      "id": "stage-graph-dag",
+      "check": {
+       "computed": "stage_graph_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the stage graph declares every node once with its kernel nature, its edges join declared nodes and it is a DAG (a comparison node has two upstream observation nodes); otherwise no reachability statement holds"
+     },
+     {
+      "id": "references-placed",
+      "check": {
+       "computed": "reference_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reference is placed at declared nodes of the stage graph, with its injection point upstream of its observation"
+     },
+     {
+      "id": "reference-coverage",
+      "check": {
+       "computed": "every_theta_reachable_from_an_enabled_reference",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "gate P4: each simulator parameter theta must be reachable (directed) by at least one enabled reference, otherwise it cannot be constrained (a degenerate, unidentified direction; remedy level contract: add a reference)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a structural check of the stage graph"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a graph check"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/test_simcal_scripts.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

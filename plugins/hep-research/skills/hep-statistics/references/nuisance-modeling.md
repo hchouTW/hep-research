@@ -105,6 +105,13 @@ for an asymmetric one by 3%. The difference grows with the asymmetry of the vari
 confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, and peaks near `|theta| ~ 0.3` (for
 1.3/0.95 the `code4` yield factor there is about 1.5% below `code1`).
 
+Positivity: an expected yield can reach zero or below through extrapolation at `|theta| > 1` (histosys `code0` and
+`code4p`, normsys `code0`), through the additive sum of several histosys shifts even at `|theta| <= 1`, and through the
+`code4p` polynomial (nominal 1, up 15, down 0.5 gives -0.11 at `theta = -1/3`). Declare the code per nuisance, run
+`syst_templates.py positivity` for the safe box, and declare a bound (`--nuisance-bound`, recorded in the ledger)
+rather than letting a fit clip or step around a negative yield; its fits fail at any evaluated non-positive yield
+([commands](core-stats-commands.md#systematic-templates-syst_templatespy)).
+
 ## Two-point and one-sided systematics
 
 - **Two-point variations** (two generators, two tunes): there is no `-1` side. Options are a one-sided nuisance (the
@@ -116,6 +123,11 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   pair and needs a source-level explanation from hep-measurement.
 - **Symmetrization** (`(up - down)/2` around the nominal, or the larger shift both ways) changes the curvature and the
   center of the nuisance. It is a modeling choice: quantify its effect on the POI (fit with and without) and record it.
+- `syst_templates.py symmetrize` applies these rules: `average` is refused when both shifts move the same way in most
+  of the shift, or when one side carries almost none of it (one-sided); both checks are global, so a variation that is
+  one-sided bin by bin still averages and needs `one-sided` or the raw templates; mirroring warns unless the symmetric
+  effect is declared; `larger-side` picks one side for the whole template; a two-point variation takes `mirror-up` or
+  `one-sided`; each run reports the POI with and without.
 - "Max of up and down" applied per bin mixes directions bin by bin and destroys the correlation across bins: never.
 - **Quoting a total with asymmetric errors** outside a likelihood (several asymmetric sources on one number, or
   several results with asymmetric errors): adding the up and down shifts in quadrature separately has no justification.
@@ -145,6 +157,40 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   coverage must be checked with toys from several functions in the family and from one outside it;
   `skills/hep-statistics/scripts/discrete_profile.py` (EXPERIMENTAL) runs that study.
 
+### Choice of background function
+
+`skills/hep-statistics/scripts/background_functions.py` ([command
+reference](core-stats-commands.md#choice-of-background-function-background_functionspy)) carries the steps above out
+on a binned spectrum, in this order:
+
+1. **Candidates and order.** List the candidate functions (families and orders of `core/stats/background_families.py`)
+   and fix the test size before looking at the signal region. `order-select` tests consecutive orders of one family:
+   the F-test on the Poisson deviances, F = ((D_s - D_l) / dk) / (D_l / (n - k_l)), or Wilks q = D_s - D_l against
+   chi2_dk, and keeps the first order whose test against the next does not reject. Both hold only for nested pairs
+   with regular nesting and enough counts per bin; otherwise the pair is calibrated by toys (`order-toys`;
+   non-nested pairs with toys under each function, both tails reported, as in
+   [model comparison](inference-recipes.md#model-comparison)). Sums of exponentials are nested irregularly: the extra
+   amplitude sits on its boundary and the extra slope is undefined under the smaller function, so neither reference
+   holds there.
+2. **Spurious signal.** Fit signal plus background to a background-only template (simulation normalized to the data,
+   or an Asimov set) with every candidate over the mass range (`spurious-signal`). A candidate whose largest |S_spur|
+   exceeds the declared threshold is rejected. The template's own statistics bias that maximum upward: the MC error
+   at the maximum is reported, and above half the threshold `[Proposal]` the comparison needs the allowance from
+   template fluctuation toys. The allowance rescues a run only when that MC error is just above half the threshold:
+   when the template's statistics are comparable to the threshold, the allowance swamps it (the run fails,
+   `allowance-below-threshold`) and a larger or smoothed template is the remedy, not more toys. Without a template
+   variance the MC error is unknown and must be declared negligible (an analytic, smoothed or Asimov template).
+   Under an override of the toy-failure limit the allowance comes only from the toys that succeeded; failed fits
+   tend to be the extreme fluctuations, so a large tolerated failed fraction biases the allowance low.
+3. **Signal yield.** The measured spurious signal of the chosen function is always carried as a systematic,
+   total_error = sqrt(error^2 + S_spur^2), also when it is below the threshold (`signal-fit`). Its significance at a
+   fixed mass is local; with the mass scanned, the peak position is undefined without the peak (Davies), so the
+   global p-value needs toys or the look-elsewhere correction, never the F-test or Wilks.
+4. **Function choice as an uncertainty.** Either keep the chosen function with its spurious signal, or profile the
+   choice (`discrete-profile`): the envelope over the accepted candidates with the declared penalty per parameter,
+   the largest spurious signal of the candidates added to the interval, and its coverage checked with toys generated
+   from each candidate. Bayesian model averaging over the functions is not implemented.
+
 ## MC statistics
 
 - `staterror` (pyhf): one Gaussian nuisance per bin shared by all samples that carry it, width from the summed
@@ -171,6 +217,31 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   only with `include-signal = 1`, and bins with zero total error are skipped. The threshold is a required argument;
   state it.
   The same workspace can give different likelihoods across tools for this reason alone.
+- **When the lite form fails** (hep-statistics MOD-1). The Gaussian factor per bin underestimates the uncertainty in
+  bins with few equivalent MC events `(b / mc_stat)^2`: `likelihood_limits.py` `shape-limit`, `shape-significance` and
+  `contour` warn there (applicability condition `bb-lite-mc-statistics`, 10 equivalent events, a `[Proposal]` threshold
+  that `--applicability` can override, recorded in `assumption_ledger`). Fit such templates with the full
+  Barlow-Beeston likelihood (`template_fit.py bb-fit`, `wbb-fit`) or with the effective likelihood.
+- **Effective likelihood for weighted MC** (Argüelles, Schneider and Yuan, [JHEP 06 (2019) 030](https://doi.org/10.1007/JHEP06(2019)030)): `template_fit.py
+  eff-fit` integrates each bin's Poisson mean over a gamma distribution matched to the scaled MC `sum w` and `sum w^2`
+  (`alpha = mu^2 / sigma^2 + 1`, `beta = mu / sigma^2`), so no per-bin nuisance is profiled. For equal weights it equals the
+  flat-prior marginal of the Barlow-Beeston model (a negative binomial; full Barlow-Beeston profiles that mean instead); for exact MC it equals the Poisson likelihood.
+  It needs `sum w > 0` and positive weights in each bin. Declared rules (`mc_rules`, all in the ledger): a template bin
+  with net weight <= 0 is rejected (default) or merged with its neighbour, never truncated to 0; a bin with
+  mixed-sign weights and positive net is rejected (default) or moment-matched (a declared method, warned: outside
+  the positive-weight derivation); a bin with no MC at all (`alpha`, `beta` undefined; `mu = 0` with
+  `sigma^2 = wbar^2` gives `L = 0`) uses `alpha = 1`, `beta = 1 / wbar` (zero events of the effective mean weight)
+  or is merged. `eff-toys` checks pulls and coverage with the MC redrawn as scaled Poisson counts or as Poisson-bootstrap
+  replicas of event-level templates; `eff-fit --mc-bootstrap` gives the MC-statistical error of the naive yields from
+  the same replicas (the weight scheme of `poisson_bootstrap.py`). Measured in the MOD-1 study (VALIDATION
+  HEPSTATS-MOD1; 8 bins, two templates, 4000 toys): with a fixed-size MC sample that lies entirely inside the fit
+  range and MC/data ratio k = 0.5, both the full Barlow-Beeston likelihood and the effective likelihood overstate the
+  signal-yield variance by about 35% (1-sigma coverage 0.75), because they treat the per-bin MC counts as
+  independent Poisson counts while the sample's total is fixed (diagnosis after the result, not tested); at k = 20 both
+  agree with the toys within 5%. Commands:
+  [core/stats commands](core-stats-commands.md#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit). Negative weights themselves
+  (generator weights, cancellations, what to report) are covered by hep-measurement's
+  [weights and normalization](../../hep-measurement/references/weights-normalization.md#negative-weights).
 
 ## Smoothing, symmetrization and pruning
 
@@ -182,6 +253,14 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   a nuisance can matter through its correlation with others.
 - After pruning, smoothing or symmetrization, rerun the post-fit diagnostics below and report the POI shift of each
   step.
+- `syst_templates.py` implements the three steps with these rules. `smooth`: smoothing of the relative variation with
+  its MC errors; raw templates kept when the residuals are significant. `prune`: decision by Asimov impact; the full
+  set is refitted and kept when the POI moves beyond the declared threshold. Each step reports the POI with and
+  without it.
+- Morphing in a continuous parameter (mass, width) interpolates between template points: vertical (bin contents),
+  horizontal (quantile functions) or moment morphing (mean and width), and the quadratic basis of EFT morphing
+  (`eft_scan.py` input). Vertical morphing of a moving peak produces two bumps; use horizontal or moment morphing.
+  Every morphing needs closure on a template point left out of the interpolation (`syst_templates.py morph`).
 
 ## Correlation scheme
 
@@ -193,6 +272,10 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   equivalent when the constraint is multivariate Gaussian.
 - Decomposed sources (a calibration split into eigenvector components) stay decomposed; recombining them in quadrature
   loses the shape correlations.
+- Across eras, take the scheme from `systematics[].era_correlation` of the measurement spec (correlated, uncorrelated,
+  partial with a stated rho). `syst_templates.py decorrelate` builds the joint template set and reports the result
+  under all-correlated, all-uncorrelated and a rho scan beside the declared scheme. Channels and experiments have no
+  such field yet: that needs a contract change, never a parallel field.
 - Correlations across experiments or datasets need evidence; without it, results may be compared but not combined
   (combination plan, hep-statistics `combine_measurements.py`).
 
@@ -249,6 +332,22 @@ with `--saveShapes` the pre- and post-fit shapes), and `diffNuisances.py` prints
 `plotImpacts.py`; Combine defines the impact with the nuisance at its **post-fit** `+-1 sigma` and plots
 the post-fit minus pre-fit value over the pre-fit uncertainty, `(theta - theta_0)/Delta theta`, with the post-fit/pre-fit
 width ratio ([non-standard usage](https://cms-analysis.github.io/HiggsAnalysis-CombinedLimit/latest/part3/nonstandard/)).
+
+### Any model-spec model: `uncertainty_breakdown.py`
+
+`<plugin root>/skills/hep-statistics/scripts/uncertainty_breakdown.py` (hep-statistics UNC-3, standard library) does
+the same on any model-spec model, with no pyhf. `impacts`: pre- and post-fit impacts by refit, up and down separate
+with signs, the linear Hessian value `+-sigma C_mu,k / C_k,k` beside each (labeled, never ranked), the ranking and
+pull-plot data; pre-fit centres and widths come from a builtin card or `--prefit`. `breakdown --groups`: freeze-one
+and sequential components (both orders) with groups frozen at their post-fit `theta_hat`, never at nominal values;
+the statistical component as declared (`--stat-definition frozen-at-postfit` or `stat-only-fit`, `--stat-free` for
+parameters that stay free); `--sigma-method hessian` or `profile` (up and down separate). A refit cut off by a bound
+gives a null impact or width (`refits-interior`). The closure is reported and
+never adjusted: no rescaling, and a negative squared difference gives a null component, not a clipped 0 (the pyhf
+diagnostic clips it). The applicability conditions (`breakdown-closure` warns above a [Proposal] 0.05) go into
+`assumption_ledger`; `result_artifact.py` copies `artifact_uncertainty_breakdown` into the result's
+`uncertainty_breakdown`. Checked against the pyhf diagnostic through a stand-in pyhf module; the test with real pyhf
+skips where pyhf is absent (`tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py`).
 
 <a id="naming-n10"></a>
 ### Naming: nuisances, POIs, channels and processes (N10)

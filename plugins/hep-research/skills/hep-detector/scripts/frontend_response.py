@@ -85,7 +85,8 @@ from core.stats._linalg import cholesky, solve  # noqa: E402
 from core.stats.statistical_toys import chi2_sf  # noqa: E402
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
-            'validated-in-scope', 'projection', 'outside-validated-range')  # contracts/vocab/core.json artifact_statuses
+            'validated-in-scope', 'projection', 'outside-validated-range',
+            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
 
 
 class JsonArgumentParser(argparse.ArgumentParser):

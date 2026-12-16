@@ -1,0 +1,99 @@
+{
+ "study": "CMB-1 combination_coverage",
+ "package": "CMB-1",
+ "date": "2026-12-10",
+ "criterion_part_b_7_1_verbatim": "Coverage (section 7.1 part 2 of the four-part test set for CMB-1, Part B section 6.7): bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is >= nominal - delta (delta = min(0.03, 0.3*(1 - C)) [Proposal], so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N >= z^2_{1-alpha/m}*C(1-C)/delta^2 (alpha = 0.05) and the binomial error <= 0.01",
+ "cmb1_correctness_condition_part_b_6_7_verbatim": "Profile curves in the POI may be added only when the inputs share no nuisance parameter (independence justified per AC15): summing curves profiles a shared nuisance separately in each input and underestimates the combined error (two inputs with statistical error sigma_s and a fully shared systematic sigma_t give (sigma_s^2 + sigma_t^2)/2 instead of sigma_s^2/2 + sigma_t^2).",
+ "implementation": "skills/hep-statistics/scripts/combine_likelihoods.py run('combine', ...) with default grid_points (101); the interval is where -ln L of the combined likelihood rises by 1/2",
+ "cl": 0.6827,
+ "cover_rule": "a toy covers when interval[0] <= mu_true <= interval[1]; a toy whose run status is not ok (refused, failed, incomplete) counts as not covering and is counted in failed",
+ "tested": [
+  {
+   "name": "G-rho1",
+   "kind": "gaussian",
+   "mu_true": 1.0,
+   "sigma": [
+    1.0,
+    1.5
+   ],
+   "shift": [
+    0.8,
+    0.5
+   ],
+   "rho": 1.0,
+   "generation": "theta ~ N(0, 1), eps_i ~ N(0, 1): x_i = mu_true + shift_i theta + sigma_i eps_i; inputs gaussian with value x_i, sigma_i, shifts {norm: shift_i}"
+  },
+  {
+   "name": "P-rho1",
+   "kind": "poisson-table",
+   "mu_true": 1.0,
+   "s": [
+    30.0,
+    20.0
+   ],
+   "b": [
+    20.0,
+    30.0
+   ],
+   "delta": [
+    0.1,
+    0.15
+   ],
+   "rho": 1.0,
+   "generation": "theta, eta_i ~ N(0, 1), nu_i = sqrt(rho) theta + sqrt(1 - rho) eta_i, n_i ~ Poisson((mu_true s_i + b_i)(1 + delta_i nu_i)); inputs: tables nll = lam - n ln lam on poi grid linspace(-0.6, 3.6, 169) x nuisance grid linspace(-5, 5, 41), constraint removed; poi range [-0.5, 3.5]"
+  },
+  {
+   "name": "P-rho05",
+   "kind": "poisson-table",
+   "mu_true": 1.0,
+   "s": [
+    30.0,
+    20.0
+   ],
+   "b": [
+    20.0,
+    30.0
+   ],
+   "delta": [
+    0.1,
+    0.15
+   ],
+   "rho": 0.5,
+   "generation": "as P-rho1 with rho = 0.5"
+  }
+ ],
+ "recorded": [
+  {
+   "name": "G-curve-sum",
+   "kind": "gaussian-curve-sum",
+   "mu_true": 1.0,
+   "sigma": [
+    1.0,
+    1.0
+   ],
+   "shift": [
+    1.0,
+    1.0
+   ],
+   "rho": 1.0,
+   "generation": "x_i = mu_true + shift_i theta + sigma_i eps_i (a fully shared systematic); analysed as two profile curves (gaussian inputs without shifts, sigma = sqrt(sigma_i^2 + shift_i^2)) declared independent: the curve sum the tool refuses when the sharing is declared",
+   "expected": "negative control: reported variance (sigma_s^2 + sigma_t^2)/2 = 1 against the true sigma_s^2/2 + sigma_t^2 = 1.5, expected coverage 2 Phi(sqrt(1/1.5)) - 1 = 0.586"
+  }
+ ],
+ "toys_per_configuration": 2400,
+ "m": 3,
+ "alpha": 0.05,
+ "delta": 0.03,
+ "toy_count": "m = 3 tested configurations, C = 0.6827, delta = 0.03, alpha = 0.05: N >= z^2_{1-0.05/3} C (1 - C) / delta^2 = 2.1280^2 x 0.2166 / 0.0009 = 1090; binomial error <= 0.01 needs N >= C (1 - C) / 0.01^2 = 2167; the larger, rounded up: 2400 per configuration (binomial error 0.0095); the recorded negative control uses the same count",
+ "tests": "3 separate tests, one per tested configuration: pass when C_hat >= C - delta = 0.6527; the study passes when all 3 pass and no tested configuration has a failed fraction above max_failed_fraction (then inconclusive)",
+ "max_failed_fraction": 0.01,
+ "recorded_rule": "G-curve-sum: coverage, binomial error, bias and pull moments recorded (VALIDATION.md, the record); no pass or fail. Bias and pull moments of every configuration are recorded, not tested",
+ "pull": "(value - mu_true) / plus when value < mu_true, else / minus (the interval half on the side of the truth)",
+ "ensemble": "unconditional-prior: the nuisances theta, eta_i are drawn from their unit-Gaussian constraints per toy while the constraint centres stay at 0 (the tool's constraint terms are unit Gaussians centred at 0)",
+ "seed": 202631000,
+ "seed_rule": "configuration k (order tested then recorded: G-rho1, P-rho1, P-rho05, G-curve-sum), toy j: numpy.random.default_rng(toy_ensemble.toy_seed(seed + k, j)) draws theta, then eta_1, eta_2 (Poisson configurations), then eps_1, eps_2 or n_1, n_2; seed bases 202631000-202631003 inside the CMB-1 range 202631000-202631999 reserved on 2026-12-10",
+ "items": 9600,
+ "item_map": "item i: configuration i // 2400, toy i % 2400",
+ "chunk_size": 300,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}

@@ -2,7 +2,12 @@
 link and anchor resolves, including links into another skill or a profile; every reference named in backticks
 (`name.md` in the skill, or a relative path such as `../../hep-citations/references/name.md`) exists; every
 reference ends its task with a 'Done when' line. That no maintained file names a retired skill (or its folder) is
-tools/check_retired_names.py's check (tests/tools/test_check_retired_names.py)."""
+tools/check_retired_names.py's check (tests/tools/test_check_retired_names.py).
+
+The validation record is split into volumes (docs/validation/VALIDATION-vol<N>.md, then VALIDATION.md as the current
+volume; tools/validation_volumes.py). Its sections moved verbatim, so a link `VALIDATION.md#<anchor>` written before
+the split, in a record that is never rewritten, can name a heading that is now in a volume: an anchor into a plugin
+root's VALIDATION.md resolves when a heading of any file of the record has that slug (record_anchors)."""
 import re
 import tempfile
 import unittest
@@ -29,6 +34,16 @@ def anchors(path: Path) -> set:
     return {slug(m.group(1)) for m in re.finditer(r'^#{1,6}\s+(.*)$', text, re.M)}
 
 
+def record_anchors(dest: Path):
+    """The anchors of the whole validation record when `dest` is a plugin root's VALIDATION.md, else None."""
+    if dest.name != 'VALIDATION.md' or not (dest.parent / 'docs' / 'validation').is_dir():
+        return None
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from tools.validation_volumes import record_files
+    return set().union(*(anchors(p) for p in record_files(dest.parent)))
+
+
 def links(path: Path):
     text = FENCE.sub('', path.read_text(encoding='utf-8'))
     text = re.sub(r'`[^`\n]*`', '', text)
@@ -49,7 +64,7 @@ def broken_links(skills, root):
                 dest = (path.parent / file_part).resolve() if file_part else path
                 if not dest.exists():
                     broken.append(f'{path.relative_to(root)} -> {target} (no file)')
-                elif anchor and dest.suffix == '.md' and anchor not in anchors(dest):
+                elif anchor and dest.suffix == '.md' and anchor not in (record_anchors(dest) or anchors(dest)):
                     broken.append(f'{path.relative_to(root)} -> {target} (no anchor)')
     return broken
 
@@ -106,6 +121,23 @@ class ReferenceLinkTests(unittest.TestCase):
                              ['skills/a/references/here.md -> ../../b/references/moved.md (no file)',
                               'skills/a/references/here.md -> ../../b/references/there.md#part-two (no anchor)'])
             self.assertEqual(missing_named([a, b], root), ['skills/a/references/here.md -> ../../b/references/moved.md'])
+
+    def test_validation_anchor_resolves_in_a_volume(self):
+        """An anchor into VALIDATION.md whose heading moved into docs/validation/VALIDATION-vol<N>.md still resolves;
+        one that no file of the record has is still reported."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            a = root / 'skills' / 'a'
+            (a / 'references').mkdir(parents=True)
+            (root / 'docs' / 'validation').mkdir(parents=True)
+            (root / 'VALIDATION.md').write_text('# Current volume\n\n## New section\n', encoding='utf-8')
+            (root / 'docs' / 'validation' / 'VALIDATION-vol1.md').write_text('# Old\n\n## Old section\n', encoding='utf-8')
+            (a / 'references' / 'here.md').write_text(
+                '[old](../../../VALIDATION.md#old-section) [new](../../../VALIDATION.md#new-section)\n', encoding='utf-8')
+            self.assertEqual(broken_links([a], root), [])
+            (a / 'references' / 'here.md').write_text('[gone](../../../VALIDATION.md#no-section)\n', encoding='utf-8')
+            self.assertEqual(broken_links([a], root),
+                             ['skills/a/references/here.md -> ../../../VALIDATION.md#no-section (no anchor)'])
 
 
 if __name__ == '__main__':

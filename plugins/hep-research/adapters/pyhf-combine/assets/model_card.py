@@ -44,7 +44,7 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 sys.path.insert(0, str(PLUGIN))
 
 from contracts.schema import Report, validate  # noqa: E402
-from contracts.validate import check_model_card  # noqa: E402
+from contracts.validate import check_model_card, check_model_form, check_model_spec  # noqa: E402
 
 CLOSURE_TOL = 1e-3  # |mu_hat - mu_true| <= CLOSURE_TOL * max(1, |mu_true|) on Asimov data (optimizer tolerance 1e-10)
 
@@ -55,8 +55,13 @@ class CardRefused(ValueError):
 
 def check(card: dict, paradigm: str = "frequentist") -> None:
     rep = validate(card, "statistical_model.json")
+    check_model_form(card, rep, "$")
     if rep.ok:
         check_model_card(card, paradigm, rep, "$")
+        check_model_spec(card, paradigm, rep, "$")
+    if rep.ok and "channels" not in card:
+        raise CardRefused("a model-spec document without channels (spec form) has no pyhf workspace: this converter "
+                          "maps binned channels and samples only")
     errors = [f"{f.code}: {f.message}" for f in rep.findings if f.severity == "error"]
     if errors:
         raise CardRefused("; ".join(errors))
@@ -197,6 +202,140 @@ def main(argv=None) -> int:
         Path(a.out).write_text(text + "\n")
     print(text)
     return 0 if rep["closure"]["status"] == "pass" else 1
+
+
+# ------------------------------------------------------------------------------- model-spec/1 adapter (R1b)
+MODEL_SPEC_ID = "pyhf-workspace"
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of a card through its pyhf workspace (to_pyhf, normsys code4, NumPy backend in float64):
+    -ln L = -model.logpdf, which keeps every constant (ln n!, Gaussian normalizations: nll.constants full). Optional
+    dependency: without pyhf the adapter refuses (ModelSpecError) and its tests skip. Parameters are pyhf's par_order
+    (one row per scalar parameter); a document's table must use the same names in the same order."""
+    from core.stats.model_spec import Binding, ModelSpecError, parameters_from
+    try:
+        import numpy as np
+        import pyhf
+    except ImportError as exc:
+        raise ModelSpecError(f"{MODEL_SPEC_ID} needs pyhf and NumPy (optional dependency): {exc}") from exc
+    try:
+        spec = to_pyhf(doc)
+    except CardRefused as exc:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from exc
+    pyhf.set_backend("numpy")
+    ws = pyhf.Workspace(spec)
+    model = ws.model(modifier_settings={"normsys": {"interpcode": "code4"}})
+    obs = np.asarray(ws.data(model), dtype=np.float64)
+    rows = []
+    for name in model.config.par_order:
+        sl = model.config.par_slice(name)
+        init = model.config.suggested_init()[sl]
+        bounds = model.config.suggested_bounds()[sl]
+        for k in range(len(init)):
+            nm = name if len(init) == 1 else f"{name}[{k}]"
+            role = "poi" if name == model.config.poi_name else "nuisance"
+            rows.append({"name": nm, "role": role, "init": float(init[k]), "lower": float(bounds[k][0]),
+                         "upper": float(bounds[k][1])})
+    if doc.get("parameters") and [p.get("name") for p in doc["parameters"]] != [r["name"] for r in rows]:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: the parameter table must follow pyhf's order {[r['name'] for r in rows]}")
+    flat = {"pyhf_data": obs.tolist()}
+    flat.update(blocks)
+
+    def nll(th, b):
+        return -float(model.logpdf(np.asarray(th, dtype=np.float64), np.asarray(b["pyhf_data"], dtype=np.float64))[0])
+
+    generator = toy_generator(model, nll, flat["pyhf_data"], [(r["lower"], r["upper"]) for r in rows],
+                              [r["role"] for r in rows])
+    return Binding(nll, flat, {"pyhf_data": [len(obs)]}, None, generator, None, GENERATOR_KINDS, "numpy-pcg64", None,
+                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}), \
+        (None if doc.get("parameters") else parameters_from(rows))
+
+
+GENERATOR_KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")
+
+
+def constraint_rows(model) -> list:
+    """(first parameter index, pdf type, width) per auxiliary datum in pyhf's auxdata order: width is the Gaussian
+    sigma (normal) or the Poisson factor tau (poisson: aux ~ Poisson(tau theta)). Reads only model.config
+    (auxdata_order, par_slice, param_set(name).pdf_type, .sigmas, .factors), so a stand-in object can test it."""
+    cfg = model.config
+    out = []
+    for name in cfg.auxdata_order:
+        sl, ps = cfg.par_slice(name), cfg.param_set(name)
+        kind = getattr(ps, "pdf_type", None)
+        widths = list(ps.sigmas) if kind == "normal" else list(ps.factors) if kind == "poisson" else None
+        if widths is None:
+            raise ValueError(f"constraint of {name!r}: pdf type {kind!r} is neither normal nor poisson")
+        for k, w in enumerate(widths):
+            out.append((sl.start + k, kind, float(w)))
+    return out
+
+
+def toy_generator(model, nll, pyhf_data, bounds, roles):
+    """The model-spec generator(kind, theta, aux_obs) -> generate(rng, index) of a pyhf model (INF-1): main counts
+    ~ Poisson(model.expected_actualdata(theta_gen)); auxiliary data per constraint (normal: theta + sigma N(0, 1);
+    poisson: Poisson(tau theta) ... as pyhf's constraint terms); conditional kinds generate at the nuisances' best fit
+    to the observed data with the POI (and fixed parameters) held, fitted with core newton_fit inside the parameter
+    bounds; unconditional-prior draws the constrained nuisances per toy from their constraint given the observed
+    auxiliary data (normal: N(aux, sigma); poisson: Gamma(aux, 1/tau)). A toy's data block is pyhf_data = main + aux.
+    The numpy-pcg64 generator of toy_ensemble (seeded by toy_seed) is the only randomness."""
+    rows = constraint_rows(model)
+    n_main = len(pyhf_data) - len(rows)
+    aux_nominal = [float(v) for v in pyhf_data[n_main:]]
+    free = [i for i, r in enumerate(roles) if r == "nuisance"]
+
+    def inside(z):
+        return all((lo is None or v >= lo) and (hi is None or v <= hi) for v, (lo, hi) in zip(z, bounds))
+
+    def conditional(th, aux):
+        from core.stats.fit_diagnostics import newton_fit
+        if not free:
+            return list(th)
+        main = list(pyhf_data[:n_main])
+
+        def f(x):
+            z = list(th)
+            for a, i in enumerate(free):
+                z[i] = x[a]
+            return nll(z, {"pyhf_data": main + list(aux)}) if inside(z) else float("inf")
+        r = newton_fit(f, [th[i] for i in free])
+        z = list(th)
+        for a, i in enumerate(free):
+            z[i] = r.x[a]
+        return z
+
+    def generator(kind, th, aux_obs):
+        aux0 = aux_nominal if aux_obs is None else [float(v) for v in aux_obs]
+        if len(aux0) != len(rows):
+            raise ValueError(f"aux_obs has {len(aux0)} values, the model {len(rows)} auxiliary data")
+        th_gen = conditional(list(th), aux0) if kind.startswith("conditional") else list(th)
+
+        def generate(rng, index):
+            t = list(th_gen)
+            if kind == "unconditional-prior":
+                for (i, form, w), a in zip(rows, aux0):
+                    t[i] = float(rng.gamma(a, 1.0 / w)) if form == "poisson" and a > 0 else (
+                        0.0 if form == "poisson" else float(a + w * rng.normal()))
+            expected = [max(float(v), 0.0) for v in model.expected_actualdata(t)]
+            main = [float(rng.poisson(v)) for v in expected]
+            if kind == "conditional-fluctuated-aux":
+                aux = [float(rng.poisson(max(w * t[i], 0.0))) if form == "poisson" else float(t[i] + w * rng.normal())
+                       for i, form, w in rows]
+            else:
+                aux = list(aux0)
+            from core.stats.model_spec import Toy
+            return Toy({"pyhf_data": main + aux}, tuple(aux), tuple(t))
+        return generate
+    return generator
+
+
+def register_model_spec_adapter() -> None:
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
 
 
 _ = Report  # re-exported for callers that build reports themselves

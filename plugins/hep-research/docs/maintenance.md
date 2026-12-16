@@ -117,7 +117,10 @@ and the profile registry at or under 3,072 bytes (`REGISTRY_BUDGET` in `contract
 the budget was 8,192 bytes per `SKILL.md`. On 2026-10-13 the three files that sat at the limit were trimmed by moving their reference and script lists into index
 sections of their primary reference (`hep-detector`: section 11 of the principles summary; `hep-statistics`:
 "Skill scripts" in the core/stats guide; `hep-computing`: "Scripts" in the engineering playbook); they now measure
-6,566, 7,545 and 7,598 bytes. On 2026-10-17 (upgrade batch 0b) the communication skill measured 9,322 bytes before it
+6,566, 7,545 and 7,598 bytes. On 2026-12-07 (hep-statistics GUIDE-SPLIT) the hep-statistics list moved again, out of
+the quick load into `skills/hep-statistics/references/skill-scripts.md` (the guide keeps the heading and a pointer):
+a new hep-statistics script gets its line there, before the last bullet, with its NumPy or SciPy marker
+(`DependencyMarkers` in `tests/skills/hep_statistics/test_core_stats_guide.py`). On 2026-10-17 (upgrade batch 0b) the communication skill measured 9,322 bytes before it
 was split; on 2026-10-19 (the split) hep-computing measured 9,366 and hep-authoring 8,347 bytes. Measured on
 2026-10-29 (hep-review added, `wc -c`): hep-computing 9,912, hep-detector 9,758, hep-citations 8,916,
 hep-measurement 9,386, hep-ml 8,846, hep-statistics 10,797, hep-theory 9,622, hep-authoring 9,171,
@@ -404,6 +407,18 @@ state the current contract. So a version bump needs no reference machine, and th
   `tools/check_packaging.py` prints the expected lines (the window counts the version in `plugin.json`, so it is
   right before the manifest exists). Generate `release-manifests/X.Y.Z.json` last, after the VALIDATION release
   check and any README change, and verify it on a `git archive` export.
+
+## Validation record
+
+Append each evidence section at the end of `VALIDATION.md`, the current volume, in the existing format. Older sections
+are in `docs/validation/VALIDATION-vol<N>.md`, oldest first; the index at the top of `VALIDATION.md` links each volume
+and lists its section names (maintainer decision 2026-12-07, "Split into volumes"). Sections are never rewritten.
+Every file of the record stays under the 2 MiB per-file limit of `tools/check_packaging.py`: when `VALIDATION.md`
+nears it, move its sections, whole, in order and verbatim, into the next volume, add that volume and its section names
+to the index, and keep the preamble between the `validation-volumes` markers. Code that searches the record reads it
+through `tools/validation_volumes.py` (`text()` for the whole record in order, `file_with_section()`), not through
+`VALIDATION.md` alone; `tests/tools/test_validation_volumes.py` checks the sizes, the index, and that the volumes
+followed by `VALIDATION.md` begin with the record as it was before the split.
 
 ## Evidence ledgers
 

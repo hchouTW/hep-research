@@ -40,7 +40,8 @@ import sys
 try:
     MISSING = None
     import numpy as np
-    from core.simcal import emulator, io, likelihood as L, linear, map_term as MT, vmodel_infer as VI
+    from core.simcal import io, linear, map_term as MT, vmodel_infer as VI
+    from core.simcal.engine import emulator, likelihood as L
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 

@@ -11,17 +11,55 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[3]
 GUIDE = PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-guide.md"
 COMMANDS = GUIDE.with_name("core-stats-commands.md")  # per-module reference split from the guide (STH-T2.7)
+SCRIPTS_REF = GUIDE.with_name("skill-scripts.md")  # the Skill scripts list, moved out of the guide (GUIDE-SPLIT)
 
 
 def guide_and_commands() -> str:
     return GUIDE.read_text(encoding="utf-8") + "\n" + COMMANDS.read_text(encoding="utf-8")
 sys.path.insert(0, str(PLUGIN))
 
-SUBCOMMAND_MODULES = ("likelihood_limits", "poisson_diagnostics", "statistical_toys", "template_fit",
-                      "unfolding_diagnostics")
-VALIDATORS = ("validate_covariance", "validate_response")
-HELPERS = ("batch_means", "broken_power_law", "change_point", "decisions", "distributions", "fit_diagnostics",
-           "tail_estimation", "toy_ensemble")  # importable helpers without a CLI, documented under the conventions
+SUBCOMMAND_MODULES = (
+    "likelihood_limits",
+    "poisson_diagnostics",
+    "statistical_toys",
+    "template_fit",
+    "unfolding_diagnostics",
+    "resample",
+    "intervals",
+    "model_spec",     # FIX-R1B-R2-APPLICABILITY: check (applicability of the model specification)
+    "toy_ensemble",   # FIX-R1B-R2-APPLICABILITY: run-model (applicability of the toy harness)
+    "shapes",         # MOD-4: evaluate, convolve, fit (signal and resolution shapes)
+    "poisson_bootstrap",  # UNC-2: weights, correlate, covariance (event-keyed Poisson bootstrap)
+)
+VALIDATORS = (
+    "validate_covariance",
+    "validate_response",
+)
+# importable helpers without a CLI, documented under the conventions
+HELPERS = (
+    "applicability",
+    "batch_means",
+    "broken_power_law",
+    "change_point",
+    "decisions",
+    "distributions",
+    "fit_diagnostics",
+    "multiplicity",
+    "distribution_tests",
+    "tail_estimation",
+    "model_adapters",
+    "sample_covariance",
+    "extension_points",
+    "mcmc",
+    "evidence",
+    "sampler_formats",
+    "robust",             # MOD-6
+    "nonparametric",      # MOD-5
+    "spurious_signal",    # MOD-5
+    "background_families",  # MOD-3
+    "fisher",
+    "euler_characteristic",
+)
 
 
 def subcommands(module):
@@ -120,11 +158,11 @@ def _num_upper(module: str, name: str) -> set[float]:
 
 
 class CapsTable(unittest.TestCase):
-    """STH-T2.2: the guide's caps table and the code's bounds agree; a bound changed in code (or in the table) alone
+    """STH-T2.2: the caps table (core-stats-commands.md#caps since R4) and the code's bounds agree; a bound changed in code (or in the table) alone
     fails here. Each check: (row key in the table, cap text in that row, the value(s) the code enforces)."""
 
     def rows(self) -> dict:
-        text = GUIDE.read_text(encoding="utf-8")
+        text = COMMANDS.read_text(encoding="utf-8")  # the caps table moved to the command reference's Caps (R4)
         block = text[text.index("| Where | Cap | Beyond it |"):]
         rows = {}
         for line in block.splitlines()[2:]:
@@ -223,6 +261,28 @@ RATIO = {"numerator": [400.0, 300.0], "denominator": [900.0, 800.0],
 # (script path relative to the plugin, subcommand or None) -> (arguments, input document or None). Every tool named in
 # the SKILL.md task-to-tool table must have a route here, and each route runs on a tiny SYNTHETIC input (STH-T2.8):
 # argparse choices alone would accept a method the code then refuses (regularized-scan lists dagostini).
+# INF-3: a one-parameter posterior (model-spec builtin gaussian-chi2/constant, uniform prior, one sensitivity prior)
+POSTERIOR = {"model": {"schema": "model-spec/1", "parameters": [{"name": "c", "role": "poi", "init": 0.0}],
+                       "nll": {"family": "gaussian-chi2",
+                               "implementation": {"kind": "builtin", "ref": "gaussian-chi2/constant"},
+                               "constants": "theta-free-dropped", "dropped_terms": ["ln det C"]}},
+             "data": {"x": [0.0, 1.0], "y": [1.0, 3.0], "cov": [[1.0, 0.0], [0.0, 1.0]]},
+             "priors": {"c": {"component": "uniform", "params": {"lower": -10, "upper": 10}}},
+             "sensitivity": {"c": [{"component": "uniform", "params": {"lower": -5, "upper": 5}}]},
+             "seed": 1, "draws": 500}
+# INF-4: a constant and a line on the same four points (the line's intercept a >= 0 tested at its bound)
+_MC_DATA = {"x": [0.0, 1.0, 2.0, 3.0], "y": [0.2, 1.1, 1.9, 3.2], "cov": [[0.04 if i == j else 0.0 for j in range(4)]
+                                                                       for i in range(4)]}
+
+
+def _mc_model(family, params):
+    return {"model": {"schema": "model-spec/1", "parameters": params,
+                      "nll": {"family": "gaussian-chi2", "implementation": {"kind": "builtin", "ref": f"gaussian-chi2/{family}"},
+                              "constants": "theta-free-dropped", "dropped_terms": ["ln det 2 pi C"]}}, "data": _MC_DATA}
+
+
+_MC_LINE = _mc_model("line", [{"name": "a", "role": "poi", "init": 0.5, "lower": 0.0}, {"name": "b", "role": "nuisance", "init": 1.0}])
+_MC_CONST = _mc_model("constant", [{"name": "c", "role": "poi", "init": 1.0}])
 ROUTES = {
     ("core/stats/poisson_diagnostics.py", "cls-limit"): (["--n", "2", "--b", "3.7", "--cl", "0.95"], None),
     ("core/stats/poisson_diagnostics.py", "fc-interval"): (["--n", "2", "--b", "1", "--cl", "0.9"], None),
@@ -239,6 +299,9 @@ ROUTES = {
     ("skills/hep-statistics/scripts/look_elsewhere.py", "brute"): (["--input", "@IN", "--toys", "200", "--seed", "1"], SCAN),
     ("skills/hep-statistics/scripts/look_elsewhere.py", "gross-vitells"): (["--input", "@IN", "--toys", "100", "--seed", "1"], SCAN),
     ("skills/hep-statistics/scripts/global_significance.py", "run"): (["--input", "@IN", "--toys", "100", "--seed", "1"], GSCAN),
+    ("skills/hep-statistics/scripts/look_elsewhere_2d.py", "euler"): (["--input", "@IN"], {  # TST-5: three tiny toy fields
+        "local_null": {"kind": "chi2", "dof": 1}, "observed_max": 6.0,
+        "toy_fields": [[[0.1 * (i + j + t) for j in range(4)] for i in range(4)] for t in range(3)]}),
     ("skills/hep-statistics/scripts/combine_measurements.py", None): (["skills/hep-statistics/assets/combine.example.json"], None),
     ("skills/hep-statistics/scripts/combine_asymmetric.py", None): None,  # input format covered by its own tests
     ("skills/hep-statistics/scripts/split_consistency.py", None): (["--input", "@IN"], {"splits": [
@@ -259,6 +322,10 @@ ROUTES = {
     ("core/stats/unfolding_diagnostics.py", "regularized-scan"): (["--input", "@IN", "--method", "tikhonov", "--toys", "50",
                                                                    "--seed", "1"], RESP),
     ("skills/hep-statistics/scripts/bayes_diagnostics.py", "diagnose"): (["--input", "@IN"], CHAINS),
+    ("skills/hep-statistics/scripts/bayes_diagnostics.py", "posterior"): (["--input", "@IN"], POSTERIOR),  # INF-3
+    ("skills/hep-statistics/scripts/model_comparison.py", "lrt"): (["--input", "@IN"], dict(_MC_LINE, null={"fixed": {"a": 0.0}})),  # INF-4
+    ("skills/hep-statistics/scripts/model_comparison.py", "non-nested"): (["--input", "@IN"], {
+        "models": {"const": _MC_CONST, "line": _MC_LINE}, "toys": {"n": 99, "seed": 1, "ensemble": "plug-in"}}),  # INF-4
     ("skills/hep-statistics/scripts/bayes_calibration.py", "sbc"): (["--reps", "40", "--draws", "19", "--bins", "5", "--seed", "1",
                                                                      "--power-runs", "2"], None),
     ("skills/hep-statistics/scripts/covariance_fit.py", "fit"): (["--input", "@IN"], COVFIT),
@@ -266,6 +333,26 @@ ROUTES = {
     ("core/stats/statistical_toys.py", "ratio-cov"): (["--input", "@IN", "--toys", "200", "--seed", "1"], RATIO),
     ("core/stats/statistical_toys.py", "ratio-cov-analytic"): (["--input", "@IN"], {**RATIO, "numerator": [4e4, 3e4], "denominator": [9e4, 8e4]}),
     ("skills/hep-statistics/scripts/result_artifact.py", None): None,  # covered by test_result_artifact.py
+    # R4: the routes the decision tree added
+    ("core/stats/likelihood_limits.py", "shape-gof"): (["--input", "@IN", "--toys", "100", "--seed", "1"], SHAPE),
+    ("skills/hep-statistics/scripts/sensitivity_and_gof.py", "gof"): (["--input", "@IN", "--toys", "50", "--seed", "1"],
+                                                                      {"observed": [12, 9, 15, 7],
+                                                                       "templates": {"bkg": [10, 10, 10, 10], "sig": [1, 3, 4, 1]}}),
+    ("skills/hep-statistics/scripts/sensitivity_and_gof.py", "asimov-z"): (["--s", "5", "--b", "20"], None),
+    ("skills/hep-statistics/scripts/pcl_efficiency_ratio.py", "efficiency"): (["--k", "3", "--n", "10"], None),
+    ("skills/hep-statistics/scripts/efficiency.py", "interval"): (["--k", "3", "--n", "10"], None),
+    ("skills/hep-statistics/scripts/simcal_chain.py", "check"): (["--contract", "core/simcal/data/toy_detector.json"], None),
+    ("skills/hep-statistics/scripts/simcal_chain.py", "p4"): (["--contract", "core/simcal/data/toy_detector.json"], None),
+    # its input is a cr-flux-fits ratio-record configuration; c90_fit is covered by test_modulation_series_fit_t2.py
+    ("skills/hep-statistics/scripts/modulation_series_fit.py", "c90-fit"): None,
+    ("skills/hep-statistics/scripts/pdf_reweighting.py", None): (["@IN", "--weights", "nnpdf", "--min-replicas", "20"], {
+        "set": "toy", "kind": "replicas", "origin": "native-replicas",
+        "predictions": [[(1.0 + 0.04 * ((7 * k) % 11 - 5)) * x for x in (1.0, 2.0, 3.0)] for k in range(40)],
+        "data": [1.15, 2.3, 3.45], "covariance": [[0.0225, 0, 0], [0, 0.0625, 0], [0, 0, 0.1225]]}),
+    ("skills/hep-statistics/scripts/hessian_profiling.py", None): (["@IN"], {
+        "set": "toy", "error_type": "hessian", "tolerance_delta_chi2": 4.0,
+        "members": [[1.2, 1.5, 1.8], [1.3, 1.5, 1.85], [1.1, 1.5, 1.75], [1.2, 1.6, 1.85], [1.2, 1.4, 1.75]],
+        "data": [1.25, 1.45, 1.82], "covariance": [[0.0004, 0, 0], [0, 0.0004, 0], [0, 0, 0.0004]]}),
 }
 
 
@@ -279,11 +366,11 @@ def table_tools():
             break
         last = None
         for tok in re.findall(r"`([^`]+)`", line):
-            m = re.match(r"(cs|sc)/([a-z_]+\.py)(?: ([a-z][a-z-]*))?", tok)
+            m = re.match(r"(cs|sc)/([a-z0-9_]+\.py)(?: ([a-z][a-z0-9-]*))?", tok)
             if m:
                 last = ("core/stats/" if m.group(1) == "cs" else "skills/hep-statistics/scripts/") + m.group(2)
                 out.add((last, m.group(3)))
-            elif last and re.fullmatch(r"[a-z][a-z-]+", tok):
+            elif last and re.fullmatch(r"[a-z][a-z0-9-]+", tok):
                 out.add((last, tok))  # a bare subcommand after a script refers to the last script named
     return out
 
@@ -369,12 +456,22 @@ def _module_imports(path: Path) -> set[str]:
 
 class DependencyMarkers(unittest.TestCase):
     """STH-T2.8: every skill script that imports NumPy or SciPy at module level carries the matching '(needs ...)'
-    marker in the guide's Skill scripts list, and no marker claims more or less. A list may also group the names that
-    need a library after '; with NumPy: ' (the simcal line, 0.70.0)."""
+    marker in the Skill scripts list, and no marker claims more or less. A list may also group the names that
+    need a library after '; with NumPy: ' (the simcal line, 0.70.0). The list moved from the guide to
+    references/skill-scripts.md (GUIDE-SPLIT, quick-load budget); the guide keeps the heading (hep-detector pages link
+    its anchor) with a pointer to the list."""
+
+    def test_guide_points_to_the_list(self):
+        text = GUIDE.read_text(encoding="utf-8")
+        start = text.index("## Skill scripts")
+        end = text.find("\n## ", start + 1)
+        self.assertIn("](skill-scripts.md)", text[start:end if end > 0 else None])
 
     def test_markers_match_imports(self):
-        text = GUIDE.read_text(encoding="utf-8")
-        section = text[text.index("## Skill scripts"):text.index("## Not implemented")]
+        text = SCRIPTS_REF.read_text(encoding="utf-8")
+        start = text.index("## Skill scripts")
+        end = text.find("\n## ", start + 1)  # the list ends at the next level-2 heading, if any
+        section = text[start:end if end > 0 else None]
         for path in sorted(SC.glob("*.py")):
             with self.subTest(path.name):
                 need = _module_imports(path)
@@ -388,6 +485,20 @@ class DependencyMarkers(unittest.TestCase):
                 claimed = {"numpy"} if "NumPy" in marker else set()
                 claimed |= {"scipy"} if "SciPy" in marker else set()
                 self.assertEqual(claimed, need, (path.name, marker))
+
+
+class CommandsContentsNumbering(unittest.TestCase):
+    """The Contents list of core-stats-commands.md is numbered 1 to n without gaps or duplicates. Numbering only:
+    the list does not yet cover every section, and new entries are appended as n + 1, so a merge of two packages
+    that both appended an entry shows up here until the list is renumbered."""
+
+    def test_contents_numbered_consecutively(self):
+        text = COMMANDS.read_text(encoding="utf-8")
+        start = text.index("## Contents")
+        end = text.index("\n## ", start + 1)
+        numbers = [int(m.group(1)) for m in re.finditer(r"^(\d+)\. ", text[start:end], re.M)]
+        self.assertTrue(numbers, "no numbered Contents entries")
+        self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
 
 
 if __name__ == "__main__":

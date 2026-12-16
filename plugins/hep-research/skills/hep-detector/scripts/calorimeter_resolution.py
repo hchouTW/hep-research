@@ -98,7 +98,8 @@ import re
 import sys
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
-            'validated-in-scope', 'projection', 'outside-validated-range')  # contracts/vocab/core.json artifact_statuses
+            'validated-in-scope', 'projection', 'outside-validated-range',
+            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -1087,7 +1088,7 @@ def _minimize(problem, names, fixed, start, settings):
         return {'converged': False, 'reasons': ['call_limit'], 'p': None, 'free': free, 'calls': calls[0],
                 'edm': None, 'iterations': None}
     return {'converged': res.ok, 'reasons': list(res.reasons), 'p': full(res.x), 'free': free, 'calls': calls[0],
-            'edm': res.edm, 'iterations': res.iterations}
+            'edm': res.edm, 'iterations': res.iterations, 'warnings': list(getattr(res, 'warnings', []) or [])}
 
 
 def _fit(problem, model, user_fixed, start, settings, min_tail):
@@ -1423,6 +1424,10 @@ def _one_fit(ctx, model, fit_range, user_fixed_ext, floor_cfg, detail=True, bins
                         'covariance': ('positive definite' if not failed else
                                        ('not positive definite' if any('positive_definite' in r for r in reasons)
                                         else 'not evaluated'))}
+    if not failed and res.get('warnings'):
+        # a converged fit whose Hessian is ill-conditioned or singular within its noise (hessian_ill_conditioned,
+        # core/stats/fit_diagnostics.py; hep-statistics R7b): its Hessian uncertainties are unreliable
+        out['minimizer']['warnings'] = list(res['warnings'])
     out['bins'] = {'edges': edges_x, 'sum_w': sumw, 'sum_w2': sumw2}
     if failed:
         statuses.add('fit_failed')

@@ -1,5 +1,16 @@
 # Statistical Inference, Significance, and Limits
 
+## Workflow for a new model
+
+A quick question uses the Step 0 table of `SKILL.md` instead.
+
+1. Resolve context (the `SKILL.md` stanza); collect inputs as artifacts (measurement spec, response, prediction, dataset records) and validate each file (`contracts/validate.py <file>`; a response also `response_adapter.py --validate`); stop on a contract error.
+2. Inputs from different producers: run `<plugin root>/contracts/comparison/gate.py` (exit 1 lists each mismatch).
+3. Build the model: observables, POIs, nuisances and constraints, correlations with their evidence.
+4. Validate on Asimov and toys (bias, pulls, coverage); fit; write the `statistical-result` with `scripts/result_artifact.py`; validate `artifacts_dir`. A report: load hep-authoring.
+
+Handoffs: missing systematic or correlation evidence: hep-measurement, hep-detector (`unresolved_inputs`); theory-uncertainty prescriptions: hep-theory; toy campaigns, batch jobs: hep-computing; reporting: hep-authoring; SBI, neural likelihoods: hep-ml.
+
 ## Define the question
 
 State the POI, null and alternative hypotheses, one- or two-sided convention, confidence level, nuisance treatment, and data type. A p-value is a probability of results at least as incompatible under a hypothesis, not the probability that the hypothesis is true. For a one-sided Gaussian equivalent, use `Z=Phi_inverse(1-p)` without mixing two-sided conventions.
@@ -85,6 +96,33 @@ agreement holds for this configuration; check a new one the same way at a level 
 The astroparticle bound `1 - (1 - p_local)^N_eff` ([astroparticle statistics](astroparticle-statistics.md)) needs an
 effective number of independent trials, which the upcrossing count replaces when the scan is correlated.
 
+## Look-elsewhere in two dimensions
+
+A scan over two parameters (position and width, two sky coordinates) needs the 2D form. The global p of the maximum
+`u` is close to the mean Euler characteristic of the excursion set `{q > u}` (Vitells and Gross 2011):
+`p_global ~= rho0(u) + N1 c1(u) + N2 c2(u)`. For a chi2 field with s free parameters per point, `rho0 = P(chi2_s > u)`,
+`c1 = e^(-u/2) u^((s-1)/2)`, `c2 = e^(-u/2) u^((s-2)/2) (u - s + 1)` (s = 1: `P(chi2_1 > u) + e^(-u/2) (N1 + N2
+sqrt(u))`); for the one-sided `q0`, `rho0 = P(chi2_1 > u) / 2`, `c1 = e^(-u/2)`, `c2 = e^(-u/2) sqrt(u)`. Never use the
+s = 1 form for s >= 2: it underestimates the global p. One-sided fields with s >= 2 (chi-bar-square) have no such form:
+use toys.
+
+`<plugin root>/skills/hep-statistics/scripts/look_elsewhere_2d.py euler` takes the observed maximum (or field) and
+background-only toy fields of the whole scan, fits N1 and N2 from their mean Euler characteristic at two or more low
+levels (default 1 and 2) with their covariance, and reports the global p with its error, the trials factor and
+`trials_method` `euler-characteristic` (contracts 3.35.0). It routes to `brute` (the toy fraction, `trials_method`
+`toys`) when the grid is coarse for the field's correlation length, when the local statistic does not follow its
+declared null at the fitting levels (low counts are never covered), when the global p is above 0.1 (the expansion
+overestimates there), or when it disagrees with the toys at the observed maximum (when 10 or more toys reach it;
+otherwise at the highest level they resolve) by the R1 approximation rule (fewer than 100 toys cannot decide:
+incomplete). `global_significance.py` reports the same expansion for its 2D
+scans with one selection variant, beside its toys and never instead of them.
+
+Validation: the TST-5 study `ec_2d` (development record, source repository only) compares the expansion with
+brute-force toys on stationary Gaussian chi2_1, chi2_2 and q0 fields for global p from 1e-3 to 0.1, with the s = 1
+form on a chi2_2 field as the negative control (pass, 500,000 toys). In that geometry (kernel width 3 grid units,
+50 x 50 grid) the expansion overestimates the toy global p by about +4% to +21%, +8% to +12% at p = 0.1: the
+conservative direction; the cause is not established.
+
 ## Expected sensitivity
 
 Quote the expected sensitivity with every observed result, computed before unblinding.
@@ -109,6 +147,23 @@ Quote the expected sensitivity with every observed result, computed before unbli
 `<plugin root>/skills/hep-statistics/scripts/sensitivity_and_gof.py asimov-z --s S --b B [--sigma-b SB]`
 computes both forms (checked in `tests/skills/hep_statistics/test_sensitivity_and_gof.py`).
 
+**Sensitivity definitions** (one owner, `expected_bands.py`; `--help` per subcommand):
+- *Median expected limit* and its bands: quantiles of the limit over background-only data. State the band
+  definition: Asimov or toys, nuisances profiled or not, and at pre-fit or background-only post-fit values.
+  `asymptotic-limit-bands` routes to `toy-limit-bands` below 10 expected background events per bin `[Proposal]`;
+  `compare-bands` shows both. Toy bands of a discrete count use the lower quantile; at low b the lower bands sit on
+  the n = 0 limit (b = 0.5: the -2 sigma, -1 sigma and median 95% CLs limits are all 2.996; the Asimov -2 sigma band is
+  62% lower).
+- *Feldman-Cousins average upper limit*: the mean of the FC upper end over n ~ Pois(b) (Feldman and Cousins 1998,
+  sec. VI); a limit sensitivity that never uses the data.
+- *Discovery potential*: the smallest s with P(Z >= z | s + b) at least a chosen probability (the exact Poisson
+  threshold); the Asimov s with Z_A = z is its median version. `power-curve` gives P(Z >= z) against s, and
+  `significance-bands` the median and 1/2-sigma bands of Z.
+- *Punzi figure* `eps / (a/2 + sqrt(b))`: for choosing a selection when the signal rate is unknown; a ranking, not
+  a significance.
+
+`sensitivity` prints all four side by side.
+
 **On/off and ratio-of-Poisson-means significance.** For a signal region count against a background measured in a
 control region (ratio of exposures tau), the frequentist test conditional on the total count (a binomial test of the
 ratio of Poisson means, the Z_Bi of the HEP literature) is recommended over the Bayesian-frequentist hybrid, which can
@@ -123,11 +178,22 @@ counts the conditional test can over-cover severely because of discreteness (sam
   asymptotic; with fitted parameters, boundaries and small counts calibrate it with toys drawn from the fitted model,
   **refitting each toy**.
 - That deviance is the Poisson likelihood-ratio chi-square of Baker and Cousins (NIM 221 (1984) 437): for fits to
-  histograms it is the statistic to minimize and to use for goodness of fit: it gives the maximum-likelihood
-  estimates, whereas minimizing Pearson's or Neyman's chi-square biases the fitted normalization at small counts. Its
-  estimates can still be biased when counts are small (Baker and Cousins say so too).
-- Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n` chi-square need large expectations in every bin (state
-  the condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`.
+  unweighted histograms it is the statistic to minimize and to use for goodness of fit, at any count. It gives the
+  maximum-likelihood estimates; with a free normalization the fitted total equals `N` exactly. Minimizing Pearson's or
+  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: with one free normalization
+  the fitted total tends to `N + (k - 1)/2` (Pearson) or `N - (k - 1)` (Neyman) at high counts (about `k/2` and `k`), so
+  it matters whenever `k/N` is not negligible against `1/sqrt(N)`, not only at small counts. Maximum-likelihood
+  estimates can still be biased when counts are small (Baker and Cousins say so too); the shape bias is O(1/N), far
+  smaller. The Poisson likelihood does not apply to weighted histograms.
+- Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n`: for display, or goodness of fit at high counts (state the
+  condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`. At low counts calibrate with toys.
+  `sensitivity_and_gof.py fit` is the Poisson fit; `chi2-fit --form pearson|neyman` refuses Neyman with a zero count
+  and routes to `fit` at low counts or when the bias exceeds 0.1 `[Proposal]` of `sqrt(N)`.
+- Two weighted histograms: `X2 = sum (W1 w2 - W2 w1)^2 / (W1^2 s2_2 + W2^2 s2_1)` (`s2` the sum of squared weights,
+  as in hep-ml's `domain_shift_report.py`) is chi-square with `k - 1` degrees of freedom only for uniform weights and
+  large effective counts; with weights that differ between bins it ignores each bin's covariance with the total.
+  `compare-weighted --toys N --seed S` calibrates it with toys (scaled Poisson: exact for one weight per bin, validated
+  at large counts).
 - A good GoF p-value says the model is not rejected by this statistic; it says nothing about bias in the parameter of
   interest. Bias needs closure and injection tests.
 - `sensitivity_and_gof.py gof --input FILE --toys N --seed S` fits nonnegative template yields, reports the deviance,
@@ -136,6 +202,14 @@ counts the conditional test can over-cover severely because of discreteness (sam
   datasets from the true model, each calibrated with 200 refitted toys, the p-values pass a KS test for uniformity at
   alpha = 0.01 (`HEP_SLOW_TESTS=1`; KS p = 0.71); fitting the same data with the background shape alone gives a median
   p-value below 0.05 over 40 datasets (no toy reached the observed deviance in most of them).
+- Unbinned and multivariate samples: compare two or more samples without binning (energy, MMD, kNN, and in one
+  dimension Anderson-Darling and Kolmogorov-Smirnov) with `two_sample.py`, whose p-values come from permutations or a
+  centered bootstrap (`(1 + #{T_b >= T_obs}) / (B + 1)`); weighted samples whose weights differ between the samples
+  (data versus weighted simulation) need the bootstrap, not a permutation of (x, w) pairs. A KS or AD test against a
+  model whose parameters were fitted to the same sample must not use the standard KS or AD distributions (the
+  Lilliefors problem: the p-values come out far too large); use the parametric bootstrap that refits every
+  replicate (`two_sample.py gof-parametric-bootstrap`). Choice of statistic, weights and validation:
+  [two-sample tests](two-sample.md).
 
 ## Model comparison
 
@@ -152,6 +226,27 @@ counts the conditional test can over-cover severely because of discreteness (sam
   do not: widening a prior on a parameter present only in the larger model drives the factor towards the smaller one
   (Bartlett's effect, [Bartlett 1957](https://doi.org/10.1093/biomet/44.3-4.533); see [Cousins 2017](https://arxiv.org/abs/1310.3791), Synthese 194 (2017) 395; Lindley's paradox, [Lindley 1957](https://doi.org/10.1093/biomet/44.1-2.187), is the related conflict between a small p-value and a Bayes factor favoring the null). Report the priors and a prior
   sensitivity study with any Bayes factor (Bayesian section below).
+- **Which reference for a nested likelihood ratio.** Wilks' `chi2_k` needs every tested parameter interior and every
+  other parameter interior and identified under the null. One tested parameter on its bound (a yield tested at 0 with
+  `yield >= 0`), the others interior and identified: the half mixture `1/2 chi2_{k-1} + 1/2 chi2_k` (Chernoff 1954;
+  Self and Liang 1987). Several tested parameters on bounds: the chi-bar-square whose weights follow from the Fisher
+  information of those parameters (Kudo 1963; Shapiro 1985); with independent estimates they are binomial(b, j)/2^b,
+  with correlated ones they move, so 1/2-1/2 per parameter is wrong; a parameter tested at an upper bound flips the
+  sign of its correlations in the weights. A nuisance on its bound at the null fit, a
+  singular information or a parameter not identified under the null (Davies 1987: a peak position when the yield is
+  zero): no asymptotic reference; calibrate with toys that maximize over the same scan as the data. The local p at a
+  fixed position may still use the half mixture, and is labelled local. Declare a parameter that is not identified
+  under the null (`unidentified_under_null`) rather than relying on its detection.
+- **Tool.** `scripts/model_comparison.py` (NumPy and SciPy, imported when used) on model-spec models: `lrt` chooses the reference
+  above from the information at the null point and routes to `lrt-toys` or `non-nested` where none holds (the route
+  runs when the input gives toys, otherwise the result is incomplete); `non-nested` calibrates T = 2 (NLL_A - NLL_B)
+  by toys under each model and reports both tail probabilities; `information-criteria` gives AIC, AICc and BIC with
+  their differences and Akaike weights; `cross-validation` gives the K-fold predictive NLL of independent data units;
+  `bayes-factor` runs `bayes_diagnostics.py bayes-factor`. Every comparison of separate models first checks that the
+  models use the same data and the same constant-term convention (refused otherwise). Commands and conditions:
+  [command reference](core-stats-commands.md#model-comparison-model_comparisonpy).
+- **Cross-validation** scores predictive fit on held-out data; it needs data units that are independent of each other
+  (a correlated covariance leaks information between folds) and, like AIC and BIC, ranks models without a p-value.
 
 ## Bayesian inference
 
@@ -195,6 +290,81 @@ Specify priors and parameterization, and check posterior propriety. A flat prior
 
 No production sampler is shipped: run one (Stan, PyMC, emcee or a framework's own) and feed its chains to
 `diagnose`.
+
+Update (hep-statistics INF-3): the sentence above describes the state before INF-3. A general engine now exists in
+`bayes_diagnostics.py`; an external sampler (Stan, PyMC, emcee, dynesty, UltraNest) remains a valid choice, and its
+saved output can be read with `import`. Every subcommand reads one JSON input; the model is a
+[model specification](core-stats-commands.md#model_specpy-model-specification) and every prior is a `prior` component of
+the [extension points](extension-points.md):
+
+- `posterior --input SPEC`: `core-metropolis` (adaptive random-walk Metropolis, adaptation only during burn-in, then a
+  fixed kernel; 4 chains from dispersed starts, seeded per chain) or a declared `sampler` component. It reports the
+  quantiles with their MCSE and checks the conditions of its tool contract: at least 2 chains and 50 draws (reject),
+  R-hat <= 1.01 and bulk and tail ESS >= 400 `[Proposal]` (fail), and a defined MCSE for every reported quantile
+  (fail when one is undefined; how small the MCSE must be is the user's judgement against the precision needed). The
+  prior-sensitivity study is the `sensitivity` alternatives of the input, each reweighted from the same draws; an
+  alternative with a weight ESS below 10% or support outside the base prior is not representable, and the run is
+  `incomplete` until it is rerun with that prior.
+- `evidence --input SPEC`: ln Z by core nested sampling (static, constrained random walk, error sqrt(H / n_live)),
+  cross-checked by bridge sampling on the posterior draws; disagreement beyond 3 combined standard deviations
+  `[Proposal]` is `failed`. Improper priors are refused. Accuracy on Gaussian models with analytic ln Z: the
+  pre-registered study `evidence_gaussian` (VALIDATION.md).
+- `bayes-factor --input SPEC`: ln B between models from their evidences. An improper prior on a parameter not shared
+  by the models is refused (the Bayes factor is then arbitrary); so are two models on different data or with
+  different constant-term conventions (model-spec data hash, `nll.constants`, `dropped_terms`: the ln Z of
+  exp(-nll) is defined only up to the dropped terms, which then do not cancel), and a shared parameter with a
+  different prior in each model. The scan over the non-shared priors' ranges is required, and its absence leaves the
+  result `incomplete` (Bartlett's effect, above); the scan covers the non-shared parameters only (an alternative
+  prior of a shared parameter is reported per model under `models.<label>.sensitivity`). A model whose NLL holds its
+  data itself (a plugin with no `data` blocks) must declare `nll.data_sha256` (64 lower-case hex digits), or the data
+  are not identified and the run is refused; with `constants` other than `full` the two models must also share the
+  likelihood family (a builtin's comes from its `ref`; any other kind must declare `nll.family`, or the run is
+  refused). `user-supplied` says nothing about the dropped terms: two models that both declare it with `constants`
+  other than `full` pass this check, and the user then asserts that their dropped terms are equal. A card-form model
+  (no `nll` block) has the convention model-spec builds for it: `binned-poisson`, `theta-free-dropped`, no
+  `dropped_terms` named; compare it with another card, or write both models in the spec form. Each
+  model's convergence and agreement items are in the ledger under `applicability:bayes-factor_model-<k>` (k = 1, 2 in
+  input order; `models.<label>.ledger_source`). Compare an `evidence` ln Z with another (for example one read by
+  `import`) only when their `ln_z_convention` agrees.
+- `import --format emcee|arviz-npz|dynesty-npz|ultranest-dir --input PATH`: reads a saved emcee chain array, an
+  ArviZ/PyMC posterior saved as `.npz` (with `diverging`), a dynesty results `.npz` or an UltraNest output folder,
+  and reports the diagnostics (weighted quantiles and ln Z for the nested samplers). Divergences turn a converged
+  run into `converged-with-warnings`.
+
+**Bayesian limits vs CLs.** A credible upper limit with a flat prior in the signal strength and a CLs upper limit
+coincide for a counting experiment with known background (the classic Helene result), and differ once nuisances are
+marginalized rather than profiled, the prior is not flat in the quoted parameter, or the background is uncertain.
+Report which one was computed; never quote a credible bound as a CLs limit or the reverse.
+
+**Posterior predictive check.** Draw parameter sets from the posterior, simulate a replicated data set from each,
+compute a test quantity chosen before seeing the comparison (for example the chi-square to the model, or a feature
+the fit was not tuned to) for both replicated and observed data, and report the fraction of replicas at least as
+extreme as the observation. It is evidence about model adequacy, not proof of it, and it is not calibrated as a
+frequentist p-value (it uses the data twice); see [inference reasoning](statistical-inference-for-physics.md#bayesian-inference).
+Commands, conditions and outputs: [core statistics commands](core-stats-commands.md#bayesian-engine-bayes_diagnosticspy).
+
+## Hierarchical models and partial pooling
+
+A parameter measured in several groups (periods, subdetectors, channels) is pooled partially by the normal-normal
+model y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2): tau = 0 is complete pooling (every group at the
+inverse-variance mean), tau -> infinity no pooling (each group on its own). `scripts/partial_pooling.py` runs it on
+group estimates with standard errors, or on one model-spec model per group (the pooled parameter's estimate and
+error from each group fit; the profile is checked against a parabola, `stage1-gaussian`).
+- `reml` (empirical Bayes): tau by REML; tau_hat = 0 is a boundary maximum checked by the KKT conditions (ledger
+  `boundary-minimum`, no curvature error); mu by the modified Hartung-Knapp-Sidik-Jonkman interval, the declared
+  correction for the uncertainty of tau_hat (the plug-in Wald interval undercovers when tau_hat is uncertain or 0 and
+  is shown only as a reference; mHK is conservative near tau_hat = 0, and with tau above the standard errors, few
+  groups and unequal errors its coverage can be slightly below nominal, see the INF-5 coverage study); tau by the
+  Q-profile interval (an interval [0, 0] is flagged `degenerate`: tau = 0 is not excluded, which is not tau = 0;
+  near tau = 0 quote an upper limit, and note that a Bayesian equal-tailed tau interval never contains 0);
+  shrunken group estimates without intervals.
+  `group_intervals` routes the group intervals to `bayes`; fewer than 5 groups warns (`groups-min`): use `bayes`.
+- `bayes` (full Bayesian): priors on mu and tau (R8 `prior`, tau's support in [0, inf)), the posterior of (mu, tau)
+  with the groups integrated out, sampled under the INF-3 convergence conditions, every theta_g drawn exactly given
+  (mu, tau); credible intervals with their MCSE and the prior-sensitivity report (with few groups the tau posterior
+  follows its prior).
+The group estimates must be independent (declare `groups-independent`; shared systematics correlate them).
+Simulator calibration keeps its own pooled fit (`simcal_fit.py pool`).
 
 ## Extrapolating a background tail
 

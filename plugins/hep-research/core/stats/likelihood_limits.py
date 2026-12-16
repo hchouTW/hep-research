@@ -128,13 +128,13 @@ import random
 import sys
 from pathlib import Path
 from statistics import NormalDist
-from typing import Any
+from typing import Any, cast
 
 from core import trace
-from core.stats import _caps, _validate
+from core.stats import _caps, _validate, applicability
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
-from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_kkt, newton_fit
+from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit
 from core.stats.tail_estimation import toy_tail
 
 LABEL = "[General method]"
@@ -219,13 +219,49 @@ def _bisect(f, lo: float, hi: float, iters: int = 80) -> float:
     return bisect(f, lo, hi, iters, increasing=True, error=LikelihoodError, what="the limit")
 
 
+def _aux1(bh: float, sig: float, z: float) -> float:
+    """The auxiliary background measurement of one single-bin toy: redrawn around the profiled background bh with the
+    Gaussian constraint (truncated at 0), or bh itself when there is no constraint (sigma_b = 0)."""
+    return max(bh + sig * z, 0.0) if sig > 0 else bh
+
+
+class ToyRecord:
+    """Generation points and auxiliary observables of the first `cap` toys generated at one point, appended by the toy
+    loops themselves as they generate (profile_significance, _cls_at, the shape_limit and _toy_cls loops), for the
+    ensemble-consistency check of core/stats/applicability.py (R6b). The first point a loop opens is the one recorded;
+    toys at other points are not. aux of a toy is None when the model has no auxiliary measurement."""
+
+    def __init__(self, cap: int):
+        self.cap = cap
+        self.aux: list[list[float] | None] = []
+        self.generation: list[list[float]] = []
+        self.point: list[float] | None = None
+
+    def wants(self, point) -> bool:
+        if self.point is None:
+            self.point = [float(x) for x in point]
+        return [float(x) for x in point] == self.point and len(self.generation) < self.cap
+
+    def add(self, generation, aux) -> None:
+        if len(self.generation) < self.cap:
+            self.generation.append([float(x) for x in generation])
+            self.aux.append(None if aux is None else [float(x) for x in aux])
+
+    def sample(self) -> dict:
+        """ensemble_kinds arguments (aux None when no toy had an auxiliary measurement; both None without toys)."""
+        if not self.generation:
+            return {"aux": None, "generation": None}
+        has_aux = all(a is not None for a in self.aux)
+        return {"aux": self.aux if has_aux and self.aux[0] else None, "generation": list(self.generation)}
+
+
 def _toy_p1(n_obs, b0, sig, s, uniforms, gauss) -> float:
     q_obs = _q1(n_obs, b0, sig, s)
     bh = _b_hat(n_obs, s, b0, sig)
     hits = 0
     for u, z in zip(uniforms, gauss):
         nn = _ppf(u, s + bh)
-        bb = max(bh + sig * z, 0.0) if sig > 0 else bh
+        bb = _aux1(bh, sig, z)
         hits += _q1(nn, bb, sig, s) >= q_obs - 1e-12
     return hits / len(uniforms)
 
@@ -240,7 +276,8 @@ def profile_limit(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: 
     s_hat = max(n - b, 0.0)
     hi = s_hat + 20.0 * (math.sqrt(n + 1.0) + sig) + 20.0
     if hi + b + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", hi + b + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     s_asym = _bisect(lambda s: _q1(n, b, sig, s) - z * z, s_hat, hi)
     rng = random.Random(seed)
     uniforms = [rng.random() for _ in range(toys)]
@@ -267,7 +304,8 @@ def profile_limit(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: 
     return out
 
 
-def profile_significance(n: int, b: float, sigma_b: float, toys: int, seed: int) -> dict:
+def profile_significance(n: int, b: float, sigma_b: float, toys: int, seed: int,
+                         record: ToyRecord | None = None) -> dict:
     n, b, sig = _inputs1(n, b, sigma_b)
     if b <= 0.0:
         raise LikelihoodError("b must be > 0 for the discovery statistic")
@@ -278,7 +316,9 @@ def profile_significance(n: int, b: float, sigma_b: float, toys: int, seed: int)
     hits = zero = 0
     for _ in _caps.timed_range(toys, "profile-significance toys"):
         nn = _ppf(rng.random(), bh)
-        bb = max(bh + sig * rng.gauss(0.0, 1.0), 0.0) if sig > 0 else bh
+        bb = _aux1(bh, sig, rng.gauss(0.0, 1.0)) if sig > 0 else bh
+        if record is not None and record.wants([0.0, bh]):
+            record.add([0.0, bh], [bb] if sig > 0 else None)
         q = _q0(nn, bb, sig)
         hits += q >= q_obs - 1e-12
         zero += q == 0.0
@@ -603,7 +643,8 @@ def profile_fc(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: int
     s_max = max(n - b, 0.0) + 6.0 * (math.sqrt(n + 1.0) + sig) + 8.0
     step = max(s_max / 150.0, 0.02) if step is None else _num(step, "step", 0.0, 5.0, strict_low=True)
     if s_max + b + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", s_max + b + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     rng = random.Random(seed)
     uniforms, gauss = _draws(rng, toys)
     idx = min(toys - 1, int(math.ceil(cl * toys)) - 1)
@@ -632,12 +673,24 @@ def profile_fc(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: int
                      "segment signals toy noise, a coarse grid or more toys needed")}
 
 
-def _cls_at(n_obs, b0, sig, s, q_pool_b_uniforms, q_pool_gauss, uniforms, gauss) -> tuple[float, float, float]:
+# profile-cls: fewest signal-plus-background toys expected beyond the observation at the CLs limit, (1 - cl) CLb toys,
+# for the toys to resolve the limit (T2 review r1 B1); below it the limit is undetermined (cls-undetermined)
+CLS_MIN_TOYS_AT_LIMIT = 1.0
+
+
+def _cls_at(n_obs, b0, sig, s, q_pool_b_uniforms, q_pool_gauss, uniforms, gauss,
+            record: ToyRecord | None = None) -> tuple[float, float, float]:
     q_obs = _q1(n_obs, b0, sig, s)
     bh_s, bh_0 = _b_hat(n_obs, s, b0, sig), _b_hat(n_obs, 0.0, b0, sig)
-    sb = sum(_q1(_ppf(u, s + bh_s), max(bh_s + sig * z, 0.0) if sig > 0 else bh_s, sig, s) >= q_obs - 1e-12
-             for u, z in zip(uniforms, gauss)) / len(uniforms)
-    bo = sum(_q1(_ppf(u, bh_0), max(bh_0 + sig * z, 0.0) if sig > 0 else bh_0, sig, s) >= q_obs - 1e-12
+    keep = record is not None and record.wants([s, bh_s])
+    hits = 0
+    for u, z in zip(uniforms, gauss):
+        bb = _aux1(bh_s, sig, z)
+        hits += _q1(_ppf(u, s + bh_s), bb, sig, s) >= q_obs - 1e-12
+        if keep and record is not None:   # keep implies a record
+            record.add([s, bh_s], [bb] if sig > 0 else None)
+    sb = hits / len(uniforms)
+    bo = sum(_q1(_ppf(u, bh_0), _aux1(bh_0, sig, z), sig, s) >= q_obs - 1e-12
              for u, z in zip(q_pool_b_uniforms, q_pool_gauss)) / len(q_pool_b_uniforms)
     return sb, bo, (sb / max(bo, 1.0 / len(q_pool_b_uniforms)))
 
@@ -658,15 +711,16 @@ def _decreasing_crossing(f, lo: float, hi: float, level: float, iters: int = 30)
     return 0.5 * (lo + hi)
 
 
-def _cls_limit(n_obs, b0, sig, cl, u1, g1, u2, g2, hi, iters=18):
+def _cls_limit(n_obs, b0, sig, cl, u1, g1, u2, g2, hi, iters=18, record: ToyRecord | None = None):
     lo, up = max(n_obs - b0, 0.0), hi
     for _ in range(iters):
         mid = 0.5 * (lo + up)
-        lo, up = (mid, up) if _cls_at(n_obs, b0, sig, mid, u2, g2, u1, g1)[2] > 1.0 - cl else (lo, mid)
+        lo, up = (mid, up) if _cls_at(n_obs, b0, sig, mid, u2, g2, u1, g1, record)[2] > 1.0 - cl else (lo, mid)
     return 0.5 * (lo + up)
 
 
-def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected_toys: int, seed: int) -> dict:
+def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected_toys: int, seed: int,
+                record: ToyRecord | None = None) -> dict:
     n, b, sig = _inputs1(n, b, sigma_b)
     cl = _num(cl, "cl", 0.0, 1.0, strict_low=True)
     if cl >= 1.0:
@@ -676,11 +730,12 @@ def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected
         raise LikelihoodError("expected_toys must be 0 or an integer in [10, 2000]")
     hi = max(n - b, 0.0) + 8.0 * (math.sqrt(n + 1.0) + sig) + 10.0
     if hi + b + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", hi + b + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     rng = random.Random(seed)
     u1, g1 = _draws(rng, toys)
     u2, g2 = _draws(rng, toys)
-    obs = _cls_limit(n, b, sig, cl, u1, g1, u2, g2, hi)
+    obs = _cls_limit(n, b, sig, cl, u1, g1, u2, g2, hi, record=record)
 
     def cls_extreme(s, upper):  # CLs from the ends of the exact intervals on CLs+b and CLb (as shape-limit --cls-toys)
         sb, bo, _ = _cls_at(n, b, sig, s, u2, g2, u1, g1)
@@ -711,6 +766,26 @@ def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected
                                             "with probability >= 0.95^2); None: not reached in the scan range")}
     if expected:
         out["expected_under_background_only"] = expected
+    # T2 (fault injection, deficits; review r1 B1): CLs = CLs+b / CLb crosses 1 - cl where CLs+b = (1 - cl) CLb. When
+    # the toys hold few signal-plus-background toys beyond the observation there, CLs+b is 0 in the toys over much of
+    # the scan, CLs reads 0 (or 0/0 when CLb is 0 too) and the bisection can walk to s ~ 0. The limit is then not
+    # determined by these toys (incomplete, exit 3), never an ok limit near 0. Two signs, either one suffices: the
+    # upper end of the run's own MC range is not reached in the scan (the pessimistic CLs never drops below 1 - cl),
+    # or fewer than CLS_MIN_TOYS_AT_LIMIT such toys are expected at the reported limit ((1 - cl) CLb toys).
+    _, bo_obs, _ = _cls_at(n, b, sig, obs, u2, g2, u1, g1)
+    expected_at_limit = (1.0 - cl) * bo_obs * toys
+    out["expected_clsb_toys_at_limit"] = expected_at_limit
+    if mc_range[1] is None or expected_at_limit < CLS_MIN_TOYS_AT_LIMIT:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["cls-undetermined"]
+        out["cls_undetermined"] = (
+            "the toys cannot resolve CLs at the limit: "
+            + ("the upper end of observed_limit_mc_range is not reached in the scan" if mc_range[1] is None else "")
+            + ("; " if mc_range[1] is None and expected_at_limit < CLS_MIN_TOYS_AT_LIMIT else "")
+            + (f"(1 - cl) x CLb x toys = {expected_at_limit:.3g} < {CLS_MIN_TOYS_AT_LIMIT:g}"
+               if expected_at_limit < CLS_MIN_TOYS_AT_LIMIT else "")
+            + f" (CLb at the limit {bo_obs:.3g}, {toys} toys); CLs+b is 0 or a few counts in the toys, so the scan "
+            "cannot place the limit; increase --toys or use poisson_diagnostics.py cls-limit for a known background")
     out["note"] = ("both CLs+b and CLb come from toys of the one-sided profile statistic with the nuisance fixed at its "
                    "profiled value for the observed data (a profile construction, not a coverage guarantee); the observed "
                    "limit is a toy-noise-limited estimate from common random numbers and an 18-step scan; the expected "
@@ -866,6 +941,24 @@ def _chol_pd(c):
     return cholesky(c, "correlation matrix of the nuisances", error=LikelihoodError)[0]
 
 
+EDGE_FACTOR_TOL = 1e-3  # a failed fit whose linear normalization factor ends below this is retried on the factor's bound
+EDGE_GUARD_TOL = 1e-2   # an accepted bound refit may leave no other linear factor below this (an unexamined edge)
+EDGE_MAX_LINEAR = 4     # linear factors up to which every subset of bounds is tried; above, such a fit stays failed
+EDGE_MU_SIZE = 100.0    # a global bound refit with mu sum(s) above this times (sum(n) + 1) has a runaway mu-hat
+
+
+def _factor_edge(d: dict):
+    """Lower end of the domain of a linear normalization factor 1 + sigma theta (a sigma normalization with a Gaussian
+    or gamma constraint): the smallest float theta whose factor _ShapeModel._factor still computes as positive, so
+    the likelihood is defined there. None for every other nuisance (shapes, log-normal and hi/lo factors)."""
+    if not d["kind"].endswith("_norm") or "hi" in d or d.get("prior") == "lognormal":
+        return None
+    t = -1.0 / d["sigma"]
+    while not 1.0 + d["sigma"] * t > 0.0:
+        t = math.nextafter(t, math.inf)
+    return t
+
+
 class _ShapeModel:
     def __init__(self, bins, nuis, corr_chol=None):
         self.n = [x["n"] for x in bins]
@@ -882,15 +975,25 @@ class _ShapeModel:
             if any(x.get("mc_stat", 0.0) > 0 for x in bins) else None
         self.log = FitLog()  # every fit and its verdict, by context (observed data or toys)
         self.better_global: dict = {}  # counts -> a global fit better than the one a caller passed to q
+        # nuisance bounds (FIX-SHAPE-LIMIT-INNERFIT): the lower end of each linear normalization factor's domain, and
+        # the valid minima found there, by context: counts by regime and the nuisances that were on the bound
+        self.edge = [_factor_edge(d) for d in nuis]
+        self.bound_minima: dict = {}
 
     def aux_obs(self):
         return [t if g else 0.0 for g, t in zip(self.gamma, self.tau)] + ([1.0] * len(self.b) if self.mc_rel else [])
 
     def _factor(self, d, t):
-        if "hi" in d:
-            return _interp_norm(t, d)
-        if d["kind"].endswith("_norm") and d.get("prior") == "lognormal":
-            return math.exp(d["sigma"] * t)
+        """Normalization factor at the nuisance value t. A factor too large for a float (a log-normal exp(sigma t) or a
+        code1 hi**t at a huge t that a fit step proposed) is +inf, which nll treats as outside the domain (INVALID),
+        so the fit backs off or is judged failed instead of raising OverflowError (FIX-SHAPE-FACTOR-OVERFLOW)."""
+        try:
+            if "hi" in d:
+                return _interp_norm(t, d)
+            if d["kind"].endswith("_norm") and d.get("prior") == "lognormal":
+                return math.exp(d["sigma"] * t)
+        except OverflowError:
+            return math.inf
         return 1.0 + d["sigma"] * t
 
     def constraint(self, th, aux):
@@ -954,11 +1057,11 @@ class _ShapeModel:
 
     def nll(self, mu, th, ns, aux):
         """Negative log-likelihood; INVALID (+inf) outside the model's domain: a non-finite parameter, a normalization
-        factor <= 0, a negative or non-finite Poisson mean, or a zero mean with events (audit F01)."""
+        factor <= 0 or +inf (overflow), a negative or non-finite Poisson mean, or a zero mean with events (audit F01)."""
         total = 0.0
         if not math.isfinite(mu) or not all(math.isfinite(t) for t in th):
             return INVALID
-        if any(d["kind"].endswith("_norm") and not self._factor(d, t) > 0.0 for t, d in zip(th, self.nuis)):
+        if any(d["kind"].endswith("_norm") and not 0.0 < self._factor(d, t) < math.inf for t, d in zip(th, self.nuis)):
             return INVALID
         if self.mc_rel:
             ss, bs = self.parts(mu, th)
@@ -986,8 +1089,96 @@ class _ShapeModel:
             val = self.nll(mu, [], ns, aux)
             self.log.record(_verdict_no_free(val))
             return [], val
-        r = self.log.record(newton_fit(lambda x: self.nll(mu, x, ns, aux), th0))
+        r = newton_fit(lambda x: self.nll(mu, x, ns, aux), th0)
+        if not r.ok:
+            r = self._edge_fit(lambda x: self.nll(mu, x, ns, aux), r, 0)
+        r = self.log.record(r)
         return r.x, r.fval
+
+    def _edge_fit(self, f, r, off, mu_max=None):
+        """r failed against the lower end of a linear normalization factor's domain (1 + sigma theta -> 0, for example
+        a background normalization that the data pull to zero further than its Gaussian constraint allows for a
+        positive factor): the minimum over the closed domain may then lie on that bound, where the interior verdict
+        cannot hold (its central differences leave the domain). Tried only when some linear factor ended below
+        EDGE_FACTOR_TOL. With one linear factor that nuisance is placed on its bound (self.edge); with two to
+        EDGE_MAX_LINEAR every nonempty subset of the linear factors is placed in turn (the stopped fit's nearest edge
+        need not be the minimum's), and the accepted candidate with the lowest -ln L is kept; with more, r stays
+        failed. A candidate refits the other coordinates on its bounds (newton_fit verdict) and is accepted only when
+        that refit converged, its value is not above r's by more than DNLL_TOL, mu (off = 1) is neither negative nor
+        above mu_max (a mu-hat that runs away, as when a linear signal factor goes to 0 with mu -> inf: no minimum),
+        no other linear factor ends below EDGE_GUARD_TOL (an edge it left unexamined), and the first- and second-order
+        KKT conditions hold on its bounds (boundary_minimum). Otherwise r is returned unchanged and its failure is
+        recorded. off: the index of the first nuisance in r.x (0 for a conditional fit, 1 for a global fit whose x[0]
+        is mu)."""
+        if not math.isfinite(r.fval):
+            return r
+        lin = [i for i, e in enumerate(self.edge) if e is not None]
+        if not any(self._factor(self.nuis[i], r.x[off + i]) < EDGE_FACTOR_TOL for i in lin):
+            return r
+        if len(lin) == 1:
+            subsets = [lin]
+        elif len(lin) <= EDGE_MAX_LINEAR:
+            subsets = [[i for b, i in enumerate(lin) if mask >> b & 1] for mask in range(1, 2 ** len(lin))]
+        else:
+            return r
+        best = None
+        for sub_set in subsets:
+            c = self._edge_candidate(f, r, [off + i for i in sub_set], off, lin, mu_max)
+            if c is not None and (best is None or c[0].fval < best[0].fval):
+                best = c
+        if best is None:
+            return r
+        self._note_bound(best[1], best[2])
+        return best[0]
+
+    def _edge_candidate(self, f, r, on, off, lin, mu_max):
+        """One placement of _edge_fit: the coordinates `on` on their bounds; (FitResult, regime, nuisance indices) or
+        None when a condition of _edge_fit fails."""
+        x = list(r.x)
+        for j in on:
+            x[j] = self.edge[j - off]
+        for i in lin:   # a free linear factor that the stopped fit left near its own edge restarts at nominal
+            if off + i not in on and self._factor(self.nuis[i], x[off + i]) < EDGE_GUARD_TOL:
+                x[off + i] = 0.0
+        free = [j for j in range(len(x)) if j not in on]
+        sub = None
+        if free:
+            def g(z):
+                w = list(x)
+                for a, j in enumerate(free):
+                    w[j] = z[a]
+                return f(w)
+            sub = newton_fit(g, [x[j] for j in free])
+            if not sub.ok:
+                return None
+            for a, j in enumerate(free):
+                x[j] = sub.x[a]
+            val = sub.fval
+        else:
+            val = f(x)
+        if not math.isfinite(val) or val > r.fval + DNLL_TOL or (off and x[0] < 0.0):
+            return None
+        if off and mu_max is not None and not x[0] <= mu_max:
+            return None
+        if any(off + i not in on and self._factor(self.nuis[i], x[off + i]) < EDGE_GUARD_TOL for i in lin):
+            return None
+        bounds = [self.edge[j - off] for j in on]
+        bm = boundary_minimum(f, x, on if len(on) > 1 else on[0], bounds if len(on) > 1 else bounds[0],
+                              free_verified=True)
+        if not bm.ok:
+            return None
+        from core.stats.fit_diagnostics import FitResult
+        return (FitResult(x, val, "converged", [], r.iterations + (sub.iterations if sub else 0),
+                          sub.edm if sub else 0.0, "nuisance_bound", list(sub.warnings) if sub else [],
+                          sub.hessian if sub else None), bm.regime, [j - off for j in on])
+
+    def _note_bound(self, regime, idx):
+        """Count a valid minimum on a nuisance bound in the current context (fit_diagnostics nuisance_bound_minima)."""
+        rec = self.bound_minima.setdefault(self.log.context, {"parameters": []})
+        rec[regime] = rec.get(regime, 0) + 1
+        for i in idx:
+            if self.nuis[i]["name"] not in rec["parameters"]:
+                rec["parameters"].append(self.nuis[i]["name"])
 
     def _glob_from(self, ns, aux, x0):
         """Global fit over mu >= 0 from x0 = [mu] + theta. An unconstrained optimum below 0 is replaced by the
@@ -998,13 +1189,29 @@ class _ShapeModel:
         at_edge = not r.ok and r.x[0] <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
         if r.x[0] < 0.0 or not math.isfinite(r.fval) or at_edge:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
-            ok, _ = boundary_kkt(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
-                                 scale=max(sum(self.s), 1e-12))
-            if ok:
-                self.log.events["boundary_kkt_ok"] += 1
+            # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
+            # (free_verified); a weakly active bound needs the full Hessian, mu included, positive definite
+            on = [1 + i for i, (t, e) in enumerate(zip(th, self.edge)) if e is not None and t == e]
+            if on:   # that fit ended on nuisance bounds (_edge_fit): judge mu = 0 together with them
+                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), [0] + on,
+                                      [0.0] + [self.edge[j - 1] for j in on],
+                                      scale=[max(sum(self.s), 1e-12)] + [1.0] * len(on), free_verified=True)
             else:
-                self.log.fail("boundary_kkt_violated")
+                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
+                                      scale=max(sum(self.s), 1e-12), free_verified=True)
+            if bm.ok:
+                self.log.events["boundary_kkt_ok"] += 1
+                self.log.boundary_minimum(bm.regime)   # by context: the boundary-minimum ledger item (R7b)
+                if bm.regime == "weakly-active":
+                    self.log.events["boundary_weakly_active"] += 1
+                if bm.needs_profile_scan:
+                    self.log.events["boundary_hessian_singular"] += 1
+            else:
+                self.log.fail(bm.reasons[0])
             return 0.0, th, val
+        if not r.ok:
+            r = self._edge_fit(lambda v: self.nll(v[0], v[1:], ns, aux), r, 1,
+                               EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12))
         self.log.record(r)
         return r.x[0], r.x[1:], r.fval
 
@@ -1040,18 +1247,26 @@ def _verdict_no_free(val):
     return FitResult([], val, "converged" if math.isfinite(val) else "failed", [] if math.isfinite(val) else ["invalid_domain"])
 
 
-def _fit_summary(log: FitLog, toys_run: int = 0, toys_failed: int = 0) -> dict:
+def _fit_summary(log: FitLog, toys_run: int = 0, toys_failed: int = 0, bound_minima: dict | None = None) -> dict:
     """fit_diagnostics block of a result, and the status it implies: failed when any fit on the observed data (or
     its Asimov data) failed; incomplete when only toy fits failed (the toy quantities are then bounded, not
-    estimated); ok otherwise."""
+    estimated); ok otherwise. bound_minima (a _ShapeModel's): the valid minima on the lower bound of a linear
+    normalization factor, by context, listed as nuisance_bound_minima only when there is one."""
     s = log.summary()
     status = "failed" if s["observed"]["failed"] else ("incomplete" if toys_failed else "ok")
     out = {"status": status, "observed": s["observed"], "toy": s["toy"], "events": s["events"],
-           "criterion": "EDM <= 1e-5 with a positive-definite Hessian (interior), KKT at mu = 0 (boundary), "
-                        "global NLL <= conditional NLL + 1e-4 (core/stats/fit_diagnostics.py)"}
+           "criterion": "EDM <= 1e-5 with a positive-definite Hessian (interior), KKT at mu = 0 (boundary; first and "
+                        "second order), global NLL <= conditional NLL + 1e-4 (core/stats/fit_diagnostics.py)"}
     if toys_run:
         out["toys_with_a_failed_fit"] = toys_failed
         out["toys_run"] = toys_run
+    if bound_minima:
+        out["nuisance_bound_minima"] = {
+            **{c: dict(v) for c, v in bound_minima.items()},
+            "criterion": "a fit stopped where a linear normalization factor 1 + sigma theta reaches 0 (the lower end "
+                         "of its domain) is a minimum there when the other parameters, refitted on that bound, "
+                         "converge, its -ln L is not above the stopped fit's by more than 1e-4, and the first- and "
+                         "second-order KKT conditions hold (core/stats/fit_diagnostics.py boundary_minimum)"}
     return out
 
 
@@ -1109,14 +1324,15 @@ def _draw_aux(model, th_c, rng, gam_c=None):
     return aux
 
 
-def shape_toy_generator(model, aux_obs, mu: float, kind: str, theta=None):
+def shape_toy_generator(model, aux_obs, mu: float, kind: str, theta=None, record: list | None = None):
     """generate(rng, index) -> (counts, auxiliary measurements) for a toy_ensemble study of a _ShapeModel at signal
     strength mu, for each ensemble kind of core/stats/toy_ensemble.py (the choice is explicit, there is no default):
     conditional-* use the nuisances profiled on the model's observed counts at mu, with the auxiliary measurements
     redrawn (fluctuated-aux) or fixed at aux_obs; unconditional-prior draws the nuisances from their constraints each
     toy (Gaussian and log-normal: unit normal around aux_obs, correlated if declared; gamma: Gamma(tau, 1/tau);
     MC-statistics factors: normal of width mc_stat / b, truncated at 0) with aux_obs fixed; plug-in fixes the
-    nuisances at theta (default nominal 0) with aux_obs fixed."""
+    nuisances at theta (default nominal 0) with aux_obs fixed. record (optional list): each toy appends its generation
+    point [mu, *nuisances], for the ensemble-consistency check of core/stats/applicability.py (R6b)."""
     from core.stats.toy_ensemble import ENSEMBLES, EnsembleError
     if kind not in ENSEMBLES:
         raise EnsembleError(f"ensemble kind must be one of {ENSEMBLES}")
@@ -1144,6 +1360,8 @@ def shape_toy_generator(model, aux_obs, mu: float, kind: str, theta=None):
             gam = [max(1.0 + d * rng.gauss(0.0, 1.0), 0.0) for d in model.mc_rel] if model.mc_rel else [1.0] * len(model.b)
         else:
             th, gam = th_c, gam_c
+        if record is not None:
+            record.append([mu, *th])
         ss, bs = model.parts(mu, th)
         ns = [_ppf(rng.random(), max(a + g * c, 0.0)) for a, g, c in zip(ss, gam, bs)]
         aux = _draw_aux(model, th, rng, gam) if kind == "conditional-fluctuated-aux" else list(aux_obs)
@@ -1182,7 +1400,8 @@ def _log_cls_crossing(grid, values, alpha: float):
     return None
 
 
-def _toy_cls(model, aux0, g_obs, cl: float, toys: int, seed: int, hi: float, points: int) -> dict:
+def _toy_cls(model, aux0, g_obs, cl: float, toys: int, seed: int, hi: float, points: int,
+             record: ToyRecord | None = None) -> dict:
     """Toy-based CLs on a grid of mu in (0, hi]: at each mu, q-tilde_mu of the data against seeded toys generated at
     (mu, nuisances profiled on the data at mu) for CLs+b and at (0, nuisances profiled at mu = 0) for CLb, with the
     auxiliary measurements redrawn. The same toy seeds are used at every mu (common random numbers). Expected limits
@@ -1209,11 +1428,15 @@ def _toy_cls(model, aux0, g_obs, cl: float, toys: int, seed: int, hi: float, poi
             mean = [a + g * c for a, g, c in zip(ss, gam_c, bs)]
             qs = []
             model.log.context = "toy"
+            keep = record is not None and key == "sb" and record.wants([m_gen, *th_c])
             for sd in seeds:
                 rng = random.Random(sd)
                 ns = [_ppf(rng.random(), m) for m in mean]
                 before = model.log.failures("toy")
-                qs.append(model.q(mu, ns, _draw_aux(model, th_c, rng, gam_c)))
+                aux = _draw_aux(model, th_c, rng, gam_c)
+                if keep and record is not None:   # keep implies a record
+                    record.add([m_gen, *th_c], aux or None)
+                qs.append(model.q(mu, ns, aux))
                 failed_toys += model.log.failures("toy") > before
             model.log.context = "observed"
             dist[key] = sorted(qs)
@@ -1260,7 +1483,7 @@ CLS_MAX_RUNTIME_S = 600.0  # toy CLs refuses to start when its estimated runtime
 
 
 def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, cls_points: int = 16,
-                cls_max_runtime: float = CLS_MAX_RUNTIME_S) -> dict:
+                cls_max_runtime: float = CLS_MAX_RUNTIME_S, record: ToyRecord | None = None) -> dict:
     asymptotic_only = not toys and not cls_toys
     bins, nuis, corr_chol = _load_shape(doc, asymptotic=asymptotic_only)
     cl = _num(doc.get("cl", cl), "cl", 0.0, 1.0, strict_low=True)
@@ -1308,6 +1531,8 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
         for _ in _caps.timed_range(toys, "shape-limit toys"):
             ns = [_ppf(rng.random(), m) for m in mean]
             aux = _draw_aux(model, th_c, rng, gam_c)
+            if record is not None and record.wants([obs, *th_c]):
+                record.add([obs, *th_c], aux or None)
             before = model.log.failures("toy")
             hit = model.q(obs, ns, aux) >= q_obs - 1e-12
             if model.log.failures("toy") > before:
@@ -1336,12 +1561,14 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
             raise LikelihoodError(f"toy CLs with {cls_toys} toys x {cls_points} points x 2 hypotheses is estimated at "
                                   f"{estimate:.0f} s (> {cls_max_runtime:.0f} s): reduce --cls-toys or --cls-points, "
                                   "partition the toys (hep-computing), raise --cls-max-runtime, or use the pyhf adapter")
-        out["toy_cls"] = _toy_cls(model, aux0, g_obs, cl, cls_toys, seed, hi, cls_points)
+        out["toy_cls"] = _toy_cls(model, aux0, g_obs, cl, cls_toys, seed, hi, cls_points,
+                                  record if not toys else None)
         toy_fails += out["toy_cls"]["toys_with_a_failed_fit"]
     for key in (tuple(model.n), tuple(asimov_ns)):
         if key in model.better_global:   # a better global minimum appeared after the results that used the old one
             model.log.fail("global_minimum_moved_after_use")
-    out["fit_diagnostics"] = _fit_summary(model.log, toys + (out["toy_cls"]["toys_run"] if cls_toys else 0), toy_fails)
+    out["fit_diagnostics"] = _fit_summary(model.log, toys + (out["toy_cls"]["toys_run"] if cls_toys else 0), toy_fails,
+                                        model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
     out["constraints"] = {d["name"]: d.get("prior", "gaussian") for d in nuis}
     out["priors"] = out["constraints"]  # legacy key: the frequentist constraint terms, kept for older readers
@@ -1396,7 +1623,7 @@ def _q0_shape(model, ns, aux):
     return max(0.0, 2.0 * (c0 - g[2])), g
 
 
-def shape_significance(doc: dict, toys: int, seed: int) -> dict:
+def shape_significance(doc: dict, toys: int, seed: int, record: ToyRecord | None = None) -> dict:
     """Multi-bin discovery significance of the shape model (STH-T3.17): q0 on the data with its asymptotic p-value
     (half chi2, 1 dof: p = 1 - Phi(sqrt(q0))) and, with toys, a toy p-value from background-only toys generated at the
     nuisances profiled at mu = 0 with the auxiliary measurements redrawn (core/stats/tail_estimation.py: a bound when
@@ -1412,10 +1639,13 @@ def shape_significance(doc: dict, toys: int, seed: int) -> dict:
            "best_fit_mu": g[0], "q0_observed": q_obs,
            "asymptotic_p_value": 0.5 * math.erfc(z / math.sqrt(2.0)), "asymptotic_z": z}
     if toys:
-        gen = shape_toy_generator(model, aux0, 0.0, "conditional-fluctuated-aux")
+        points: list = []  # generation points of the toys (T2: the ensemble-consistency check reads the first ones)
+        gen = shape_toy_generator(model, aux0, 0.0, "conditional-fluctuated-aux", record=points)
         hits, failed = 0, 0
         for i in _caps.timed_range(toys, "shape-significance toys"):
             ns, aux = gen(random.Random(seed * 1000003 + i), i)
+            if record is not None and points and record.wants(points[-1]):
+                record.add(points[-1], aux or None)
             model.log.context = "toy"
             before = model.log.failures("toy")
             try:
@@ -1428,7 +1658,7 @@ def shape_significance(doc: dict, toys: int, seed: int) -> dict:
             hits += q >= q_obs - 1e-12
         out.update({"toy_tail": toy_tail(hits, toys - failed) if toys > failed else None, "toys_failed": failed,
                     "toy_ensemble": "conditional-fluctuated-aux at mu = 0"})
-    fd = _fit_summary(model.log, toys, out.get("toys_failed", 0))
+    fd = _fit_summary(model.log, toys, out.get("toys_failed", 0), model.bound_minima)
     out["fit_diagnostics"], out["status"] = fd, fd["status"]
     out["note"] = ("q0 is one-sided (0 when mu_hat <= 0); the asymptotic p-value assumes the half-chi2 distribution "
                    "(Cowan et al. 2011), which needs enough events, so check it with toys at small counts; a scan over "
@@ -1487,7 +1717,7 @@ def shape_gof(doc: dict, toys: int, seed: int, mu: float | None = None) -> dict:
                    "drawn from the fitted model with the auxiliary measurements redrawn and refitted one by one; the "
                    "chi-square reference with bins - 1 (mu fitted) or bins (mu fixed) degrees of freedom is an "
                    "approximation that fails at low counts; a good p-value does not show the absence of bias")
-    out["fit_diagnostics"] = _fit_summary(model.log, toys, toy_fails)
+    out["fit_diagnostics"] = _fit_summary(model.log, toys, toy_fails, model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
     return out
 
@@ -1511,7 +1741,7 @@ class _TwoPoiModel:
         m = self.m1
         if not (math.isfinite(mu1) and math.isfinite(mu2) and all(math.isfinite(x) for x in th)):
             return INVALID
-        if any(d["kind"].endswith("_norm") and not m._factor(d, x) > 0.0 for x, d in zip(th, m.nuis)):
+        if any(d["kind"].endswith("_norm") and not 0.0 < m._factor(d, x) < math.inf for x, d in zip(th, m.nuis)):
             return INVALID
         sig, bkg = self.means(mu1, mu2, th)
         total = 0.0
@@ -1761,7 +1991,8 @@ def neyman_limit(n: int, b: float, sigma_b: float, cl: float, beta: float, toys:
     alpha = 1.0 - cl
     lo, hi = max(n - b, 0.0), max(n - b, 0.0) + 8.0 * (math.sqrt(n + 1.0) + sig) + 10.0
     if hi + max(grid) + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", hi + max(grid) + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     target = alpha - used_beta
     for _ in range(16):
         mid = 0.5 * (lo + hi)
@@ -1808,7 +2039,8 @@ def neyman_coverage(s_true: float, b_true: float, sigma_b: float, cl: float, bet
             raise LikelihoodError(f"{name} must be an integer in [{lo_}, {hi_}]")
     _, seed = _seed_toys(100, seed)
     if s_true + b_true + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", s_true + b_true + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     rng = random.Random(seed)
     uniforms, gauss = _draws(rng, inner)
     alpha = 1.0 - cl
@@ -1943,13 +2175,180 @@ def build_parser() -> argparse.ArgumentParser:
     common(h, 0)
     for sp in sub.choices.values():
         _caps.add_argument(sp)
+    for name in MIGRATED:
+        applicability.add_argument(sub.choices[name])
     return parser
+
+
+ENTRY = "core/stats/likelihood_limits.py"  # the key of this module's declarations in the applicability table
+MIGRATED = ("profile-cls", "profile-significance", "shape-limit",  # operations with applicability declarations (R6b)
+            "contour", "shape-significance")                          # (hep-statistics T2)
+ENSEMBLE_SAMPLE_TOYS = 50  # toys whose auxiliary observables and generation points the ensemble check inspects
+
+
+def _calibration(gate: dict | None, toy_result: str | None = None) -> dict | None:
+    """The calibration record of an asymptotic-counts condition from an _asymptotic_gate verdict: consistent (the
+    approximation holds), inapplicable (the toy value replaces it, if there is one), unresolved (undecided);
+    not-applicable (no excess: nothing to calibrate) counts as holding."""
+    if gate is None:
+        return None
+    verdict = gate["verdict"]
+    outcome = {"consistent": "holds", "not-applicable": "holds", "inapplicable": "fails"}.get(verdict, "undecided")
+    cal = {"method": "seeded toys (asymptotic calibration gate, Clopper-Pearson at "
+                     f"{gate.get('interval_cl')})", "n_toys": gate.get("toys"), "verdict": verdict, "outcome": outcome,
+           "quantile": gate.get("compared")}
+    if outcome == "fails" and toy_result:
+        cal["method_switched_to"] = toy_result
+    return {k: v for k, v in cal.items() if v is not None}
+
+
+def _shape_calibration(result: dict) -> dict | None:
+    """shape-limit asymptotic-counts: --toys (asymptotic_calibration at the limit) is the calibration; --cls-toys
+    (toy_cls) replaces the asymptotic limit whenever the calibration does not show that it holds (method-switched);
+    neither is None (not calibrated: incomplete)."""
+    gate, toy_cls = result.get("asymptotic_calibration"), result.get("toy_cls")
+    cal = _calibration(gate, "toy_cls" if toy_cls else None)
+    if toy_cls and (cal is None or cal["outcome"] != "holds"):
+        cal = {**(cal or {}), "outcome": "fails", "method_switched_to": "toy_cls"}
+        cal.setdefault("method", "toy CLs limit (seeded toys on a grid of mu)")
+        cal.setdefault("n_toys", toy_cls.get("toys_per_hypothesis"))
+        cal = {k: v for k, v in cal.items() if v is not None}
+    return cal
+
+
+def _pre_applicability(args) -> applicability.Context:
+    """The declared conditions of profile-cls, profile-significance and shape-limit checked before the run (R6b)."""
+    ctx = applicability.Context(applicability.load(ENTRY, args.command),
+                                applicability.read_options(args.applicability, LikelihoodError), error=LikelihoodError)
+    if args.command in ("profile-cls", "profile-significance"):
+        n, b, sig = args.n, args.b, args.sigma_b
+        if all(isinstance(x, (int, float)) and math.isfinite(x) for x in (b, sig)) and b > 0 and sig >= 0:
+            ctx.check("gaussian-constraint-width", sig / b,
+                      message=f"sigma_b / b = {sig / b:.3g}: the Gaussian background constraint is symmetric and "
+                              "unbounded, a poor model for a large relative uncertainty (use a gamma or log-normal "
+                              "constraint, for example shape-limit)")
+        if args.command == "profile-cls" and isinstance(n, int) and n >= 0 and \
+                all(isinstance(x, (int, float)) and math.isfinite(x) and x >= 0 for x in (b, sig)):
+            hi = max(n - b, 0.0) + 8.0 * (math.sqrt(n + 1.0) + sig) + 10.0
+            ctx.check("poisson-mean-accuracy", hi + b + 6.0 * sig)
+    return ctx
+
+
+def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dict | None, rec: ToyRecord) -> None:
+    """The declared conditions that need the run's result (R6b). The ensemble check reads the toys the run's own loops
+    recorded (rec) against the conditional point refitted here."""
+    if args.command == "profile-significance":
+        ctx.check("asymptotic-counts", result["b"],
+                  calibration=_calibration(result.get("asymptotic_calibration"), "p_value_toys"))
+        n, b, sig = result["n_obs"], result["b"], result["sigma_b"]
+        ctx.ensemble("conditional-fluctuated-aux", **rec.sample(),
+                     conditional=[0.0, _b_hat(n, 0.0, b, sig)] if rec.point else None)
+    elif args.command == "profile-cls":
+        n, b, sig = result["n_obs"], result["b"], result["sigma_b"]
+        ctx.ensemble("conditional-fluctuated-aux", **rec.sample(),
+                     conditional=[rec.point[0], _b_hat(n, rec.point[0], b, sig)] if rec.point else None)
+        ctx.flip_flopping()
+    elif args.command == "shape-significance":
+        doc = cast(dict, doc)   # the shape commands always read an input document
+        _shape_significance_counts(ctx, min(x["b"] for x in doc["bins"]), result)
+        _bb_lite_counts(ctx, doc)
+        ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
+        if rec.generation:
+            ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, 0.0))
+    elif args.command == "contour":
+        doc = cast(dict, doc)
+        ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]),
+                  message="a bin has an expected background below the asymptotic-counts threshold: the Wilks "
+                          "2-degree-of-freedom contour levels are outside their domain (check the coverage with toys "
+                          "at the true point)")
+        _bb_lite_counts(ctx, doc)
+        ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
+    else:  # shape-limit
+        doc = cast(dict, doc)
+        ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]), calibration=_shape_calibration(result),
+                  message="a bin has an expected background below the asymptotic-counts threshold: the asymptotic "
+                          "limit (q-tilde ~ half-chi2) is outside its domain")
+        _bb_lite_counts(ctx, doc)
+        ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
+        # a valid boundary minimum of the observed fit at mu = 0 (KKT first and second order): ledger item, listed in
+        # the summary (hep-statistics R7b; plan section 3.7)
+        mu_minima = result["fit_diagnostics"].get("observed", {}).get("boundary_minima")
+        nb = result["fit_diagnostics"].get("nuisance_bound_minima", {}).get("observed")
+        if not nb:
+            ctx.guard_item(boundary_ledger_item(["mu"], mu_minima,
+                                                note="the observed global fit stopped on mu = 0 where the first- and "
+                                                     "second-order Karush-Kuhn-Tucker conditions hold (a valid boundary "
+                                                     "minimum); the limit is from the profile likelihood ratio, not from a "
+                                                     "Hessian error"))
+        else:   # also (or only) observed fits on the lower bound of a linear normalization factor: one item for both
+            minima = {k: v for k, v in nb.items() if k != "parameters"}
+            for k, v in (mu_minima or {}).items():
+                minima[k] = minima.get(k, 0) + v
+            ctx.guard_item(boundary_ledger_item((["mu"] if mu_minima else []) + nb["parameters"], minima,
+                                                note="observed fits stopped on a parameter bound (mu = 0, or the lower "
+                                                     "end 1 + sigma theta = 0 of a linear normalization factor) where "
+                                                     "the first- and second-order Karush-Kuhn-Tucker conditions hold "
+                                                     "(valid boundary minima); the limit is from the profile likelihood "
+                                                     "ratio, and no Hessian error applies to a parameter on its bound"))
+        if rec.generation:
+            ctx.ensemble("conditional-fluctuated-aux", **rec.sample(),   # recorded toys imply a recorded point
+                         conditional=_shape_conditional(doc, cast(list, rec.point)[0]))
+        ctx.flip_flopping()
+
+
+def _bb_lite_counts(ctx: applicability.Context, doc: dict | None) -> None:
+    """bb-lite-mc-statistics (hep-statistics MOD-1): the Gaussian MC-statistics term (Barlow-Beeston-lite) of the bins
+    that give mc_stat; the equivalent MC events of a bin are (b / mc_stat)^2. Checked only when some bin gives mc_stat
+    (otherwise the condition does not apply and no ledger item is written)."""
+    bins = (doc or {}).get("bins") or []
+    neq = [(x["b"] / x["mc_stat"]) ** 2 for x in bins if isinstance(x, dict)
+           and isinstance(x.get("mc_stat"), (int, float)) and x["mc_stat"] > 0 and isinstance(x.get("b"), (int, float))
+           and x["b"] > 0]
+    if not neq:
+        return
+    few = min(neq)
+    ctx.check("bb-lite-mc-statistics", few,
+              message=(f"a bin has {few:.3g} equivalent MC events (b / mc_stat)^2, below the threshold: the Gaussian "
+                       "MC-statistics term (Barlow-Beeston-lite) underestimates the uncertainty there; fit those "
+                       "templates with the full Barlow-Beeston likelihood (template_fit.py bb-fit, wbb-fit) or the "
+                       "effective likelihood (template_fit.py eff-fit)"))
+
+
+def _shape_significance_counts(ctx: applicability.Context, smallest: float, result: dict) -> None:
+    """shape-significance asymptotic-counts (T2): below the threshold the half-chi2 p-value is outside its domain and
+    warned; when the seeded toys gave a toy p-value (toy_tail), it replaces the asymptotic one (action method-switched,
+    no warning)."""
+    item = ctx.check("asymptotic-counts", smallest,
+                     message="a bin has an expected background below the asymptotic-counts threshold: the half-chi2 "
+                             "p-value of q0 is outside its domain; give --toys for the toy p-value")
+    if item["result"] == "fail" and item["action"] == "warned" and result.get("toy_tail"):
+        ctx.warnings = [w for w in ctx.warnings if not w.startswith("asymptotic-counts:")]
+        ctx.fired.pop("asymptotic-counts", None)
+        item.update(action="method-switched", method_switched_to="toy_tail",
+                    note="low counts: the toy p-value (toy_tail) replaces the half-chi2 asymptotic p-value")
+
+
+def _shape_conditional(doc: dict, mu: float) -> list[float] | None:
+    """The conditional fit point [mu, nuisances profiled on the observed data at mu] of a shape-limit model, refitted
+    independently of the toy loop; None when the refit fails (the check then cannot tell plug-in from conditional)."""
+    bins, nuis, corr = _load_shape(doc, asymptotic=False)
+    model = _ShapeModel(bins, nuis, corr)
+    th_c, _ = model.cond(mu, model.n, model.aux_obs())
+    return None if model.log.failures("observed") else [mu, *th_c]
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _caps.allow_outside(args.allow_outside_validated_range)
+    ctx, doc, rec = None, None, None
     try:
+        if args.command in MIGRATED:
+            try:
+                ctx = _pre_applicability(args)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+                return 3
+            rec = ToyRecord(ENSEMBLE_SAMPLE_TOYS)
         if args.command == "neyman-limit":
             result = neyman_limit(args.n, args.b, args.sigma_b, args.cl, args.beta, args.toys, args.seed, args.points)
         elif args.command == "neyman-coverage":
@@ -1957,19 +2356,20 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "profile-fc":
             result = profile_fc(args.n, args.b, args.sigma_b, args.cl, args.toys, args.seed, args.step)
         elif args.command == "profile-cls":
-            result = profile_cls(args.n, args.b, args.sigma_b, args.cl, args.toys, args.expected_toys, args.seed)
+            result = profile_cls(args.n, args.b, args.sigma_b, args.cl, args.toys, args.expected_toys, args.seed, rec)
         elif args.command == "shape-limit":
             try:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise LikelihoodError(f"cannot read {args.input}: {exc}") from None
-            result = shape_limit(doc, args.cl, args.toys, args.seed, args.cls_toys, args.cls_points, args.cls_max_runtime)
+            result = shape_limit(doc, args.cl, args.toys, args.seed, args.cls_toys, args.cls_points, args.cls_max_runtime,
+                                 rec)
         elif args.command == "shape-significance":
             try:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise LikelihoodError(f"cannot read {args.input}: {exc}") from None
-            result = shape_significance(doc, args.toys, args.seed)
+            result = shape_significance(doc, args.toys, args.seed, rec)
         elif args.command == "shape-gof":
             try:
                 doc = json.loads(Path(args.input).read_text())
@@ -1986,17 +2386,21 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "profile-limit":
             result = profile_limit(args.n, args.b, args.sigma_b, args.cl, args.toys, args.seed)
         elif args.command == "profile-significance":
-            result = profile_significance(args.n, args.b, args.sigma_b, args.toys, args.seed)
+            result = profile_significance(args.n, args.b, args.sigma_b, args.toys, args.seed, rec)
         else:
             try:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise LikelihoodError(f"cannot read {args.input}: {exc}") from None
             result = multibin_limit(doc, args.cl, args.toys, args.seed)
+        if ctx is not None and rec is not None:   # rec is set together with ctx
+            _post_applicability(args, ctx, result, doc, rec)
     except LikelihoodError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result.setdefault("status", "ok")
+    if ctx is not None:
+        result = ctx.finish(result)
     result.update(_caps.report())
     print(json.dumps({**result, "trace": trace.provenance()}, indent=2))
     return {"ok": 0, "failed": 1, "incomplete": 3}[result["status"]]

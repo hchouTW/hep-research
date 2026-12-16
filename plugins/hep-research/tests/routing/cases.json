@@ -6332,6 +6332,288 @@
    "expected_primary": "hep-statistics",
    "trigger_terms": [],
    "set": "CRFLUX-V1"
+  },
+  {
+   "id": "r4-gof-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My binned shape fit has three nuisance parameters; is it a good fit? I want a toy-calibrated p-value.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "goodness of fit",
+    "nuisance parameters"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-gof-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "這個帶 nuisance 參數的分 bin 擬合，goodness of fit 的 p 值要怎麼用 toys 校準？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "goodness of fit"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-modcmp-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Two non-nested background functions both describe my mass spectrum; how do I decide between them, and how strong is the preference?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "model comparison"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-modcmp-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "兩個背景函數不是巢狀關係，要怎麼判斷哪一個比較好？差別顯著嗎？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "R4",
+   "natural": true
+  },
+  {
+   "id": "r4-modcmp-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Does the data justify a spectral break, or is a single power law enough? Give me the likelihood-ratio test.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "model comparison"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-comb-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Combine three measurements of the same cross section that share a luminosity uncertainty, and give the combined value with its chi2.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "combinations across datasets or experiments"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-simcal-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the tuning parameters of our detector simulator to control-sample data, with intervals; this is not about the output scores of a classifier.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "simulator parameter calibration"
+   ],
+   "not": "hep-ml",
+   "set": "R4"
+  },
+  {
+   "id": "r4-simcal-nb-2",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Derive the per-channel gain constants of my calorimeter from in-situ data.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "calibration and alignment"
+   ],
+   "not": "hep-statistics",
+   "set": "R4"
+  },
+  {
+   "id": "r4-mlcal-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Calibrate my BDT's output scores so that they can be read as probabilities.",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "calibration of model outputs"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-eff-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Three of ten events pass my cut; which interval do I quote for the efficiency?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits",
+    "low or zero counts"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-eff-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Measure the electron identification efficiency with tag-and-probe in Z decays.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "tag-and-probe"
+   ],
+   "not": "hep-statistics",
+   "set": "R4"
+  },
+  {
+   "id": "r4-cutflow-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Design the cutflow for my selection and write the yield table.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "cutflows"
+   ],
+   "not": "hep-statistics",
+   "set": "R4"
+  },
+  {
+   "id": "r4-cutflow-2",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Give intervals on the conditional efficiency of each step of my cutflow, with the correlations between the steps.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits"
+   ],
+   "not": "hep-measurement",
+   "set": "R4"
+  },
+  {
+   "id": "r4-cutflow-3",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "請用 RDataFrame 從我的 ntuple 產生 cutflow 每一步的事件數。",
+   "expected_primary": "hep-computing",
+   "trigger_terms": [
+    "RDataFrame"
+   ],
+   "not": "hep-statistics",
+   "set": "R4"
+  },
+  {
+   "id": "r4-cutflow-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我的 cutflow 每一步的條件效率要怎麼給出信賴區間，並考慮步驟之間的相關性？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "R4",
+   "natural": true
+  },
+  {
+   "id": "r4-cls-unc-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I observe 4 events over an expected background of 2.1 plus or minus 0.6; give the CLs upper limit on the signal.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "CLs",
+    "low or zero counts"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-disc-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I see 25 events where 12 plus or minus 2 background events are expected; what is the discovery significance?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "significance"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-shape-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Set a 95% CL upper limit on the signal strength from these 12 bins, with three shape systematics as nuisance parameters.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits",
+    "nuisance parameters"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-shape-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "這 12 個 bin 有三個形狀系統誤差，請把它們當成 nuisance parameters，給出訊號強度的上限。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "nuisance parameters"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-unbinned-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Fit the signal yield in my unbinned mass distribution with an extended likelihood and give its uncertainty.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "unbinned fits"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-pdf-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Update the PDF replicas with my new W charge-asymmetry data by PDF reweighting and report the effective number of replicas.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "PDF reweighting"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-asimov-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Before unblinding, what median discovery significance do I expect for 8 signal over 30 background events, from the Asimov dataset?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "toys and Asimov datasets"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-disc-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "預期背景 12 ± 2 個事件，觀測到 25 個，發現的顯著性是多少？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "R4",
+   "natural": true
+  },
+  {
+   "id": "r4-result-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請把這個 CLs 上限寫成 statistical-result artifact，並通過發表前的檢查。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "CLs"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-result-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Write the statistical-result artifact for my CLs limit so that it passes the publication gate.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "CLs"
+   ],
+   "set": "R4"
   }
  ]
 }

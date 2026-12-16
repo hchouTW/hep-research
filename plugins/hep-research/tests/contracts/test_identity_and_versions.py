@@ -5,10 +5,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -17,6 +19,7 @@ from contracts import CONTRACTS_VERSION, KNOWN_CAPABILITIES  # noqa: E402
 from contracts import identity  # noqa: E402
 from contracts.dependencies import validate_dependencies  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
+from core.protected import identity as protected_identity  # noqa: E402
 
 _MAJOR, _MINOR, _ = CONTRACTS_VERSION.split(".")
 NEWER_MINOR = f"{_MAJOR}.{int(_MINOR) + 1}.0"  # one minor above the reader, whatever the current version is
@@ -129,6 +132,128 @@ class ReleaseIdentityT03(unittest.TestCase):
         self.assertTrue(states.same_resources(full[:16], full))  # a campaign recorded by an older version
         self.assertFalse(states.same_resources(full[:15], full))
         self.assertFalse(states.same_resources(full, campaign.resources_hash({"resources": {"cpus": 2}})))
+
+
+POSIX_MODES = os.name != "nt"   # Windows: chmod sets no executable bit and a symlink's lstat size is 0
+
+
+class ReleaseIdentityPrecheck(unittest.TestCase):
+    """FIX-AUDIT-TIMEOUT: plugin_release() decides by paths, sizes and modes before hashing (hashing a cold bundle on
+    a shared file system took minutes); its result equals that of the full verify() in every case."""
+
+    def setUp(self):
+        protected_identity._plugin_release.cache_clear()
+        self.addCleanup(protected_identity._plugin_release.cache_clear)
+
+    def build(self):
+        """A fresh synthetic release tree with its recorded manifest 9.9.9."""
+        tree_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(tree_dir.cleanup)
+        self.root = Path(tree_dir.name) / "plugin"
+        (self.root / ".claude-plugin").mkdir(parents=True)
+        (self.root / ".claude-plugin" / "plugin.json").write_text('{"version": "9.9.9"}')
+        (self.root / "a.py").write_text("x=1\n")
+        (self.root / "sub").mkdir()
+        (self.root / "sub" / "b.txt").write_text("hello")
+        (self.root / "release-manifests").mkdir()
+        self.man = identity.generate(self.root)
+        self.manifest = self.root / "release-manifests" / "9.9.9.json"
+        self.manifest.write_text(json.dumps(self.man))
+
+    def full_verify(self) -> dict:
+        """The decision without the pre-check: verify() alone, as plugin_release() made it before."""
+        try:
+            version = json.loads((self.root / ".claude-plugin" / "plugin.json").read_text())["version"]
+            recorded = json.loads((self.root / "release-manifests" / f"{version}.json").read_text())
+            if identity.verify(self.root, recorded)["status"] == "identical":
+                return {"release": version, "digest": recorded["digest"]}
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return dict(identity.UNKNOWN)
+
+    def release_counting_hashes(self) -> tuple[dict, int]:
+        protected_identity._plugin_release.cache_clear()
+        with mock.patch.object(protected_identity, "entry", wraps=protected_identity.entry) as spy:
+            rel = identity.plugin_release(self.root)
+        return rel, spy.call_count
+
+    def test_mismatching_tree_is_unreleased_without_hashing(self):
+        changes = {"size": lambda: (self.root / "a.py").write_text("x=10\n"),
+                   "mode": lambda: (self.root / "a.py").chmod(0o755),
+                   "added": lambda: (self.root / "c.txt").write_text("n"),
+                   "removed": lambda: (self.root / "sub" / "b.txt").unlink()}
+        for name, change in changes.items():
+            if name == "mode" and not POSIX_MODES:
+                continue
+            with self.subTest(name):
+                self.build()
+                change()
+                self.assertEqual(self.release_counting_hashes(), (identity.UNKNOWN, 0))
+
+    def test_matching_tree_is_fully_verified_and_keeps_its_release(self):
+        self.build()
+        rel, hashed = self.release_counting_hashes()
+        self.assertEqual(rel, {"release": "9.9.9", "digest": self.man["digest"]})
+        self.assertEqual(hashed, len(self.man["files"]))
+
+    def test_same_size_content_change_is_caught_by_the_full_hash(self):
+        self.build()
+        (self.root / "a.py").write_text("x=2\n")
+        rel, hashed = self.release_counting_hashes()
+        self.assertEqual(rel, identity.UNKNOWN)
+        self.assertEqual(hashed, len(self.man["files"]))
+
+    @unittest.skipUnless(POSIX_MODES, "POSIX mode bits and symlink lstat sizes")
+    def test_symlink_of_the_same_size_and_mode_is_caught_by_the_file_type(self):
+        """Only the regular-file check differs: an executable 5-byte file replaced by a symlink with a 5-character
+        target (lstat size 5, mode bits 0o777, so 100755 as recorded); verify() would raise RefusedFile."""
+        self.build()
+        (self.root / "sub" / "b.txt").chmod(0o755)
+        self.man = identity.generate(self.root)
+        self.manifest.write_text(json.dumps(self.man))
+        (self.root / "sub" / "b.txt").unlink()
+        (self.root / "sub" / "b.txt").symlink_to("../ab")
+        self.assertEqual((self.root / "sub" / "b.txt").lstat().st_size, 5)
+        self.assertEqual(self.full_verify(), identity.UNKNOWN)
+        self.assertEqual(self.release_counting_hashes(), (identity.UNKNOWN, 0))
+
+    def test_same_result_as_the_full_verify(self):
+        def edit_manifest(**kw):
+            self.manifest.write_text(json.dumps({**self.man, **kw}))
+
+        def symlink():
+            (self.root / "sub" / "b.txt").unlink()
+            (self.root / "sub" / "b.txt").symlink_to("../a.py")
+
+        def bytecode():
+            (self.root / "__pycache__").mkdir()
+            (self.root / "__pycache__" / "a.cpython-313.pyc").write_bytes(b"x")
+
+        cases = {
+            "identical": lambda: None,
+            "content_same_size": lambda: (self.root / "a.py").write_text("x=2\n"),
+            "size": lambda: (self.root / "a.py").write_text("x=10\n"),
+            "mode": lambda: (self.root / "a.py").chmod(0o755),
+            "added": lambda: (self.root / "c.txt").write_text("n"),
+            "removed": lambda: (self.root / "sub" / "b.txt").unlink(),
+            "symlink": symlink,
+            "bad_manifest_digest": lambda: edit_manifest(digest="0" * 64),
+            "manifest_files_not_a_list": lambda: edit_manifest(files={}),
+            "manifest_entry_without_size": lambda: edit_manifest(
+                files=[{k: v for k, v in f.items() if k != "size"} for f in self.man["files"]]),
+            "no_manifest": lambda: self.manifest.unlink(),
+            "bytecode_present": bytecode,
+        }
+        for name, change in cases.items():
+            if name == "mode" and not POSIX_MODES:
+                continue
+            with self.subTest(name):
+                self.build()
+                change()
+                expected = self.full_verify()
+                protected_identity._plugin_release.cache_clear()
+                self.assertEqual(identity.plugin_release(self.root), expected)
+                self.assertEqual(expected["release"] == "9.9.9", name in ("identical", "bytecode_present"))
 
 
 class VersionPolicyT04(unittest.TestCase):

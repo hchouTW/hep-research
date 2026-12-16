@@ -1,0 +1,183 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "li-ma-significance",
+ "entry": "skills/hep-statistics/scripts/li_ma_significance.py",
+ "operations": [
+  {
+   "operation_id": "significance",
+   "summary": "signed Li & Ma (1983) likelihood-ratio significance of one ON/OFF counting measurement, with optional toy-calibrated (plug-in background) and exact conditional binomial p-values",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--on",
+      "input": "n_on"
+     },
+     {
+      "flag": "--off",
+      "input": "n_off"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--exact-conditional",
+      "input": "exact_conditional"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n_on",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "ON-region count, integer >= 0"
+    },
+    {
+     "name": "n_off",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "OFF-region count, integer >= 0"
+    },
+    {
+     "name": "alpha",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "ON/OFF exposure ratio, finite and > 0"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "background-only toys for a calibrated p-value, integer >= 1"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed, required with toys"
+    },
+    {
+     "name": "exact_conditional",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: add the conditional binomial p-value (conservative)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "significance",
+     "kind": "significance",
+     "unit": "1"
+    },
+    {
+     "name": "p_values",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the ensemble-consistency check found toys not generated as declared"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a count is negative or not an integer, alpha is not finite and positive, toys without a seed, a background mean too large for the toy sampler, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "li-ma-on-off-significance",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_on_off_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "reading S as a standard-normal deviate (Wilks) needs large counts in both regions: below the threshold the normal p-value can be several times too small; quote the toy (--toys, --seed) or exact conditional (--exact-conditional) p-value, which replaces the asymptotic reading when given (recorded as method-switched); LOW_COUNT of the script"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one already-chosen ON region and window: no parameter undefined under the background-only hypothesis and no extremum over a scan (a scan needs look_elsewhere.py)"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided significance for an excess by definition: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_li_ma_significance.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

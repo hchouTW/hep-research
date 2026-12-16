@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 MATRIX = "docs/capability-matrix.md"
 GUIDE = "skills/hep-statistics/references/core-stats-guide.md"
+SCRIPTS = "skills/hep-statistics/references/skill-scripts.md"  # the guide's Skill scripts list (GUIDE-SPLIT)
 T = "tests.skills.test_documented_output_claims"
 
 # (document, quoted statement, test id)
@@ -47,13 +48,17 @@ CLAIMS = [
      "tests.core.test_stats_p0_regressions.T02T03ToyTails.test_zero_exceedances_give_a_bound_not_a_zero"),
     (GUIDE, "it refuses `dagostini`",
      "tests.skills.hep_statistics.test_core_stats_guide.RoutedCommandsRun.test_regularized_scan_refuses_dagostini"),
-    (GUIDE, "Marked scripts exit 2 with a JSON message without NumPy (and SciPy)",
+    (SCRIPTS, "Marked scripts exit 2 with a JSON message without NumPy (and SciPy)",
      "tests.skills.hep_statistics.test_core_stats_guide.DependencyMarkers.test_markers_match_imports"),
-    (GUIDE, "all print `--help` without them",
+    (SCRIPTS, "all print `--help` without them",
      "tests.skills.hep_statistics.test_cli_input_fuzz.CliInputFuzz.test_help_without_numpy"),
-    (GUIDE, "all print `--help` without them",
+    (SCRIPTS, "all print `--help` without them",
+     "tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a.ScriptsCliInputFuzzA.test_help_without_numpy"),
+    (SCRIPTS, "all print `--help` without them",
+     "tests.skills.hep_statistics.test_cli_input_fuzz_scripts_b.ScriptsCliInputFuzzB.test_help_without_numpy"),
+    (SCRIPTS, "all print `--help` without them",
      "tests.skills.hep_statistics.test_cli_input_fuzz_simcal_a.CalibCliInputFuzzA.test_help_without_numpy"),
-    (GUIDE, "all print `--help` without them",
+    (SCRIPTS, "all print `--help` without them",
      "tests.skills.hep_statistics.test_cli_input_fuzz_simcal_b.CalibCliInputFuzzB.test_help_without_numpy"),
     # hep-statistics capability-matrix rows
     (MATRIX, "the output carries `status` and `method_kind: asymptotic`",
@@ -73,11 +78,19 @@ CLAIMS = [
     (MATRIX, "give exit 2 with JSON, no traceback",
      "tests.skills.hep_statistics.test_cli_input_fuzz.CliInputFuzz.test_malformed_json_inputs_are_refused"),
     (MATRIX, "give exit 2 with JSON, no traceback",
+     "tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a.ScriptsCliInputFuzzA.test_malformed_json_inputs_are_refused"),
+    (MATRIX, "give exit 2 with JSON, no traceback",
+     "tests.skills.hep_statistics.test_cli_input_fuzz_scripts_b.ScriptsCliInputFuzzB.test_malformed_json_inputs_are_refused"),
+    (MATRIX, "give exit 2 with JSON, no traceback",
      "tests.skills.hep_statistics.test_cli_input_fuzz_simcal_a.CalibCliInputFuzzA.test_malformed_json_inputs_are_refused"),
     (MATRIX, "give exit 2 with JSON, no traceback",
      "tests.skills.hep_statistics.test_cli_input_fuzz_simcal_b.CalibCliInputFuzzB.test_malformed_json_inputs_are_refused"),
     (MATRIX, "`--help` without NumPy/SciPy for every script",
      "tests.skills.hep_statistics.test_cli_input_fuzz.CliInputFuzz.test_help_without_numpy"),
+    (MATRIX, "`--help` without NumPy/SciPy for every script",
+     "tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a.ScriptsCliInputFuzzA.test_help_without_numpy"),
+    (MATRIX, "`--help` without NumPy/SciPy for every script",
+     "tests.skills.hep_statistics.test_cli_input_fuzz_scripts_b.ScriptsCliInputFuzzB.test_help_without_numpy"),
     (MATRIX, "`--help` without NumPy/SciPy for every script",
      "tests.skills.hep_statistics.test_cli_input_fuzz_simcal_a.CalibCliInputFuzzA.test_help_without_numpy"),
     (MATRIX, "`--help` without NumPy/SciPy for every script",

@@ -3,12 +3,24 @@
 
 The CLI's status decides the artifact's (audit T04): ok -> fit_status converged; incomplete (only toy fits failed)
 -> converged-with-warnings; failed (a fit on the observed or Asimov data failed) -> fit_status failed and the
-'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied. A toy p-value with no
+'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied, and its identified verdict
+with identifiability (contracts 3.31.0), and its assumption_ledger into extension.assumption_ledger (contracts 3.32.0;
+the publication gate reads it: a result without one is unresolved, gate.ledger_missing); a CLI's component_label
+component-unclosed (a user component of the extension registry without closure evidence, R8) becomes an artifact
+label, and a CLI's optimization_label optimization-biased (cutflow_optimize.py scan, a selection chosen and evaluated
+on the same sample, SEL-4) likewise. An incomplete status whose only
+incomplete_reasons are calibration-not-done, calibration-not-applied or calibration-undecided (an approximation
+outside its domain, not calibrated or not shown to hold; the fit itself converged) becomes fit_status converged,
+not converged-with-warnings: the ledger item (result fail or inconclusive, action none) holds the gate unresolved and
+says which condition was not calibrated (R6a-design 5.4). A toy p-value with no
 exceedance is written as a typed bound (significance.local_p_bound), never as p = 0. The model file, when given, is
 hashed into likelihood.model_sha256 with likelihood.backend naming the CLI. Coverage is written only as declared
 (--coverage-check, default not-checked): this script never claims coverage it did not see, and refuses a coverage
 value or toy count under not-checked. A CLI output without a status is refused (exit 2) unless --assume-status names
 it; the assumption is recorded in results.cli_status_assumed. A JSON input that is not an object is refused.
+A combine_measurements.py or combine_asymmetric.py output reports its own vocabulary: "combined" is read as ok
+(hep-statistics T2-F1; combine_asymmetric.py writes no assumption_ledger, so the gate holds its result unresolved,
+gate.ledger_missing), "refused" gives no artifact, like rejected.
 
 Paradigm (F-02): --paradigm frequentist (default) needs --construction and --test-statistic and writes the coverage
 block. --paradigm bayesian reads the output of bayes_diagnostics.py diagnose as --cli-output (converged -> ok,
@@ -29,8 +41,14 @@ Usage:
       [--assume-status ok|incomplete|failed]
   python3 result_artifact.py --paradigm bayesian --cli-output DIAGNOSE.json --poi mu --prior "mu=uniform(0, 10)" \
       --sampler SAMPLER.json --label synthetic --artifact-id my-posterior --out result.json
+Applicability (hep-statistics T2; contracts/tool_contracts/result_artifact.json through
+core/stats/applicability_table.json; --applicability FILE): the stdout of a written artifact lists this step's own
+"assumption_ledger" (not copied into the artifact): cli-status-reported and coverage-declared-consistently (reject, the
+two refusals above) and cli-ledger-present (warn: a CLI output without an assumption_ledger, from a tool not yet
+migrated, gives an artifact the publication gate holds unresolved, gate.ledger_missing).
 Exit codes: 0 written, the artifact validates and its CLI status was ok; 1 written but the CLI status was failed
-or incomplete (the artifact says so), or the artifact does not validate (not written); 2 rejected input.
+or incomplete (the artifact says so), or the artifact does not validate (not written); 2 rejected input (also a bad
+--applicability file); 3 the applicability declaration is missing (nothing written).
 Standard library only.
 """
 from __future__ import annotations
@@ -66,9 +84,12 @@ from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 
 FIT_STATUS = {"ok": "converged", "incomplete": "converged-with-warnings", "failed": "failed"}
+CLI_STATUS_ALIASES = {"combined": "ok"}  # success status of combine_measurements.py and combine_asymmetric.py (T2-F1)
 PARADIGMS = ("frequentist", "bayesian", "likelihood-only")
 DIAGNOSE_STATUS = {"converged": "ok", "not-converged": "failed", "incomplete": "incomplete"}  # bayes_diagnostics.py
-LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied")
+LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "optimization-biased",
+          "component-unclosed")  # the last two are sticky (contracts 3.32.0): the gate needs evidence to clear them
+ENTRY = "skills/hep-statistics/scripts/result_artifact.py"  # key of the declaration in the applicability table
 PATH_RE = re.compile(r"^(?!/)(?!.*\.\./).+\.py$")  # the envelope schema's provenance.code_paths pattern
 
 
@@ -80,7 +101,7 @@ def effective_status(cli, a: argparse.Namespace) -> str:
     if "status" in cli:
         if getattr(a, "paradigm", "frequentist") == "bayesian":
             return DIAGNOSE_STATUS.get(cli["status"], cli["status"])
-        return cli["status"]
+        return CLI_STATUS_ALIASES.get(cli["status"], cli["status"])
     if getattr(a, "assume_status", None):
         return a.assume_status
     raise ValueError("the CLI output has no 'status': a missing status is not a converged fit; rerun a core/stats CLI "
@@ -152,6 +173,17 @@ def _trace(cli: dict) -> dict:
     return own
 
 
+CALIBRATION_REASONS = ("calibration-not-done", "calibration-not-applied", "calibration-undecided")
+
+
+def _calibration_only(cli: dict) -> bool:
+    """An incomplete CLI status whose only reasons are calibrate conditions (not calibrated, calibration failed with no
+    replacement value, or undecided: R6b); the fit itself converged and the ledger holds the gate."""
+    reasons = cli.get("incomplete_reasons")
+    return (isinstance(reasons, list) and bool(reasons) and set(reasons) <= set(CALIBRATION_REASONS)
+            and isinstance(cli.get("assumption_ledger"), list))
+
+
 def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
     status = effective_status(cli, a)
     if a.coverage_check == "not-checked" and (a.coverage_value is not None or a.coverage_n_toys is not None):
@@ -169,10 +201,14 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
     for carried in ("range_label", "label"):  # S7 and S2: a tool's own label travels with the result
         if cli.get(carried) in ("outside-validated-range", "projection") and cli[carried] not in labels:
             labels.append(cli[carried])
+    if cli.get("component_label") == "component-unclosed" and "component-unclosed" not in labels:
+        labels.append("component-unclosed")  # R8: a user component without closure evidence (sticky, gate unresolved)
+    if cli.get("optimization_label") == "optimization-biased" and "optimization-biased" not in labels:
+        labels.append("optimization-biased")  # SEL-4: chosen and evaluated on the same sample (sticky, gate unresolved)
     ext: dict = {"paradigm": a.paradigm,
                  "likelihood": {"form": cli.get("method", "see results"), "backend": a.backend or cli.get("label", "core/stats")},
                  "parameters_of_interest": a.poi, "nuisances": cli.get("nuisances", []),
-                 "fit_status": FIT_STATUS[status]}
+                 "fit_status": FIT_STATUS["ok" if status == "incomplete" and _calibration_only(cli) else status]}
     if a.paradigm == "bayesian":
         if not a.backend and "label" not in cli:
             ext["likelihood"]["backend"] = "user's sampler"
@@ -192,6 +228,14 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
         ext["coverage"]["coverage"] = a.coverage_value
     if isinstance(cli.get("fit_diagnostics"), dict):
         ext["fit_diagnostics"] = cli["fit_diagnostics"]
+    if isinstance(cli.get("identified"), bool):   # R7a: the identifiability verdict and how it was decided
+        ext["identified"] = cli["identified"]
+        if isinstance(cli.get("identifiability"), dict):
+            ext["identifiability"] = cli["identifiability"]
+    if isinstance(cli.get("assumption_ledger"), list):  # R6b: the applicability conditions the run checked
+        ext["assumption_ledger"] = cli["assumption_ledger"]
+    if isinstance(cli.get("artifact_uncertainty_breakdown"), dict):  # UNC-3: the grouped breakdown, as reported
+        ext["uncertainty_breakdown"] = cli["artifact_uncertainty_breakdown"]
     tail = cli.get("toy_tail")
     if "q0_observed" in cli and isinstance(tail, dict):
         if tail.get("estimate") is None and "upper_bound" in tail:
@@ -238,11 +282,26 @@ def main(argv=None) -> int:
     p.add_argument("--assume-status", choices=tuple(FIT_STATUS),
                    help="status of a CLI output that reports none (recorded as results.cli_status_assumed)")
     p.add_argument("--created", default=date.today().isoformat())
+    from core.stats import applicability
+    applicability.add_argument(p)
     a = p.parse_args(argv)
     try:
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, "write"), applicability.read_options(a.applicability,
+                                                                                                        ValueError))
+        except applicability.DeclarationMissing as exc:
+            print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                              "error": str(exc)}))
+            return 3
         cli = json.loads(Path(a.cli_output).read_text(encoding="utf-8"))
         model_bytes = Path(a.model).read_bytes() if a.model else None
         doc = build(cli, a, model_bytes)
+        # the two refusals above (build) passed; the ledger records them and the ledger of the CLI output
+        ctx.check("cli-status-reported", True, evidence={"assumed": "status" not in cli})
+        ctx.check("coverage-declared-consistently", True, evidence={"coverage_check": a.coverage_check})
+        ctx.check("cli-ledger-present", isinstance(cli.get("assumption_ledger"), list),
+                  message="the CLI output carries no assumption_ledger (a tool without applicability declarations): "
+                          "the publication gate holds this artifact unresolved (gate.ledger_missing)")
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
@@ -257,7 +316,9 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "error": f"cannot write {a.out}: {exc}"}))
         return 2
     print(json.dumps({"status": "written", "out": a.out, "fit_status": doc["extension"]["fit_status"],
-                      "labels": doc["status"], "findings": rep.as_dict()["findings"]}, indent=1))
+                      "labels": doc["status"], "findings": rep.as_dict()["findings"],
+                      "assumption_ledger": ctx.ledger(), **({"warnings": ctx.warnings} if ctx.warnings else {})},
+                     indent=1))
     return 0 if effective_status(cli, a) == "ok" else 1
 
 

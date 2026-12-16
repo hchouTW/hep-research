@@ -11,7 +11,10 @@ What it writes into --out:
   dependent variable with the quantity and unit as header, qualifiers from the observable (process, level, phase
   space, normalization and the record's conditions), and each uncertainty component as a labelled error: per-bin
   values as `symerror`, a "(+)"/"(-)" pair of non-Gaussian components as `asymerror`, and a component that exists only
-  as a covariance as the square root of its diagonal (labelled "..., from the covariance diagonal");
+  as a covariance as the square root of its diagonal (labelled "..., from the covariance diagonal"); a lone
+  gaussian:false side with per-bin values ("x (+)" or "x (-)" without its other side), such a side whose other
+  side is not marked gaussian false or has no per-bin values (a covariance only), and a side of such a pair given
+  twice, are refused, naming them;
 - `<table>-covariance.yaml`, when the artifact's covariance is present: the full matrix, one entry per pair of bins,
   each bin given by its range, so hepdata_record.py reads it back by labels.
 Status labels are never dropped: a synthetic, asimov, preliminary or unvalidated artifact says so in the submission
@@ -23,8 +26,9 @@ to upload, archive the folder's files (tar czf submission.tar.gz -C DIR .).
 
 Usage: hepdata_export.py --artifact RECORD.json --out DIR [--table-name "Table 1"] [--description TEXT]
        [--engine plain|hepdata_lib]
-Exit 0 written, 1 refused (invalid artifact, unsupported shape, missing covariance file), 2 bad arguments or an
-unreadable --artifact file (status rejected), 3 --engine hepdata_lib without hepdata_lib (status missing-dependency).
+Exit 0 written, 1 refused (invalid artifact, unsupported shape, missing covariance file, a lone, mixed-flag,
+mixed-form or doubled asymmetric side), 2 bad arguments or an unreadable --artifact file (status rejected),
+3 --engine hepdata_lib without hepdata_lib (status missing-dependency).
 Standard library only for the plain engine.
 """
 from __future__ import annotations
@@ -104,6 +108,32 @@ def _errors(payload: dict, n: int, base: Path) -> tuple[list[list[dict]], dict |
         m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])
         if m and c.get("gaussian") is False and "values" in c:
             paired.setdefault(m.group(1), {})[m.group(2)] = c["values"]
+    # one gaussian:false side alone, or with an other side not marked gaussian false, is refused, never dropped
+    # (FIX-HEPDATA-EXPORT-LONE); so is one whose other side is marked gaussian false without per-bin values, and a
+    # side of such a pair given twice (FIX-HEPDATA-EXPORT-O3O4; hep_statistics.formats.asymmetric_pairs refuses it too)
+    for label, sides in paired.items():
+        if len(sides) != 1:
+            for s in "+-":
+                k = sum(1 for c in comps if c["name"] == f"{label} ({s})")
+                if k > 1:
+                    raise Refused(f"uncertainty '{label} ({s})' is given {k} times; an asymmetric error has one "
+                                  "'(+)' and one '(-)' side, and neither is written nor symmetrized: give each "
+                                  "side once")
+            continue
+        side = next(iter(sides))
+        other = "-" if side == "+" else "+"
+        flags = [c.get("gaussian") is False for c in comps if c["name"] == f"{label} ({other})"]
+        if not flags:
+            raise Refused(f"uncertainty '{label} ({side})' is one side of a non-Gaussian asymmetric error without its "
+                          f"'{label} ({other})' side; it is neither written nor symmetrized: give both sides")
+        if not any(flags):
+            raise Refused(f"uncertainties '{label} ({side})' (gaussian false) and '{label} ({other})' (not marked "
+                          "gaussian false) are the two sides of one asymmetric error with different gaussian flags; "
+                          "neither is written nor symmetrized: give both sides gaussian false with per-bin values")
+        raise Refused(f"uncertainties '{label} ({side})' (gaussian false, per-bin values) and '{label} ({other})' "
+                      "(gaussian false, no per-bin values) are the two sides of one asymmetric error given in "
+                      "different forms; neither is written nor symmetrized: give both sides gaussian false with "
+                      "per-bin values")
     cov = None
     for c in comps:
         m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])

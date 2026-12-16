@@ -1,0 +1,973 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "cutflow_factorization",
+ "entry": "skills/hep-statistics/scripts/cutflow_factorization.py",
+ "operations": [
+  {
+   "operation_id": "n-minus-one",
+   "summary": "N-1 efficiency of each cut (on the events passing all other cuts) with an interval as in efficiency.py, from the event table of a cutflow/1 sample",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--cuts",
+      "input": "cuts"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--base",
+      "input": "base"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--no-boundary-modification",
+      "input": "no_boundary_modification"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document (contracts/cutflow.py) whose sample has an event table with predicate flags"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "sample name; optional when one sample (or one with an event table) exists"
+    },
+    {
+     "name": "cuts",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names; every step between the base and a cut is a cut too (one of --cuts and --step)"
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a step: the cuts are every step on the path from the base to it (one of --cuts and --step)"
+    },
+    {
+     "name": "base",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "the step whose passing events form the base population; default the root"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "n_boot",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer >= 100, checked on every run (used when a weighted run routes to bootstrap)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap",
+     "default": 1
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "wilson, jeffreys, clopper-pearson or wald (weighted events: the effective-sample-size form of wilson, jeffreys, or the normal approximation for wald)",
+     "default": "wilson"
+    },
+    {
+     "name": "no_boundary_modification",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: drop the Brown-Cai-DasGupta boundary modification of Wilson or Jeffreys",
+     "default": false
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "n_minus_one",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow file is missing, malformed or out of range, the cutflow/1 document is rejected, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no event table, cumulative flags, predicates not evaluated on the base population, or the applicability declaration missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "n-minus-one-efficiency",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval has erratic coverage and zero width at 0 or all passing; given only on request"
+     },
+     {
+      "id": "weights-at-base",
+      "check": {
+       "computed": "no_weight_change_at_cuts",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the efficiencies use the event weights at the base step; a weight change declared at one of the cuts (a scale factor of that selection) is not applied"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bootstrap",
+      "reason": "the effective-sample-size and sum-of-squared-weights approximations need positive weights; with signed or zero weights the efficiencies and cell sums can leave their ranges"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "bootstrap",
+      "reason": "with a small effective sample size (the smallest over the cuts' denominators) the sum-of-squared-weights approximations are unreliable"
+     },
+     {
+      "id": "denominators-nonempty",
+      "check": {
+       "computed": "every_denominator_nonempty",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a cut whose other cuts pass no event has no N-1 efficiency; it is reported as null with the reason"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form counting from the event table: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at 0 or all passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "factorization",
+   "summary": "factorization of pairs of cuts: 2x2 table, correction factor C = eps_AB/(eps_A eps_B) with its uncertainty, odds ratio, Fisher exact (unweighted) or Wald (weighted) test with a multiple-testing correction over the pairs",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--cuts",
+      "input": "cuts"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--base",
+      "input": "base"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--pairs",
+      "input": "pairs"
+     },
+     {
+      "flag": "--population",
+      "input": "population"
+     },
+     {
+      "flag": "--correction",
+      "input": "correction"
+     },
+     {
+      "flag": "--level",
+      "input": "level"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document (contracts/cutflow.py) whose sample has an event table with predicate flags"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "sample name; optional when one sample (or one with an event table) exists"
+    },
+    {
+     "name": "cuts",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names; every step between the base and a cut is a cut too (one of --cuts and --step)"
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a step: the cuts are every step on the path from the base to it (one of --cuts and --step)"
+    },
+    {
+     "name": "base",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "the step whose passing events form the base population; default the root"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "n_boot",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer >= 100, checked on every run (used when a weighted run routes to bootstrap)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap",
+     "default": 1
+    },
+    {
+     "name": "pairs",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated A:B pairs of cuts; default every pair"
+    },
+    {
+     "name": "population",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "base (the base population) or others (the events passing every other cut)",
+     "default": "base"
+    },
+    {
+     "name": "correction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "multiple-testing procedure over the pairs: holm, bonferroni, sidak, bh or by (core/stats/multiplicity.py)",
+     "default": "holm"
+    },
+    {
+     "name": "level",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "test level in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "pairs",
+     "kind": "correction-factor",
+     "unit": "1"
+    },
+    {
+     "name": "family",
+     "kind": "decision",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fail condition fired (the correction factor of a pair is not defined, also on the bootstrap route); stdout carries the result with status failed and the ledger"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow file is missing, malformed or out of range, the cutflow/1 document is rejected, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no event table, cumulative flags, predicates not evaluated on the base population, or the applicability declaration missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cut-factorization-2x2",
+    "conditions": [
+     {
+      "id": "weights-at-base",
+      "check": {
+       "computed": "no_weight_change_at_cuts",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the efficiencies use the event weights at the base step; a weight change declared at one of the cuts (a scale factor of that selection) is not applied"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bootstrap",
+      "reason": "the effective-sample-size and sum-of-squared-weights approximations need positive weights; with signed or zero weights the efficiencies and cell sums can leave their ranges"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "bootstrap",
+      "reason": "with a small effective sample size (the smallest Kish effective count over the cells of the tested tables) the sum-of-squared-weights approximations are unreliable"
+     },
+     {
+      "id": "delta-interval-counts",
+      "check": {
+       "computed": "smallest_cell_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the log-scale delta interval of the correction factor is approximate when a cell holds few events (the Fisher test and the exact odds-ratio interval stay exact); its exact coverage at small N is recorded in VALIDATION.md"
+     },
+     {
+      "id": "correction-factor-defined",
+      "check": {
+       "computed": "every_correction_factor_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the correction factor needs events passing both cuts and each cut (W11, WA, WB positive); without it the factorized product cannot be corrected"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact conditional test or closed-form delta method from the event table: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a two-sided test of factorization and two-sided intervals"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "bootstrap",
+   "summary": "event-level Poisson bootstrap of the N-1 efficiencies and of the pairs' correction factors and odds ratios (percentile intervals, bootstrap test of log C = 0 with the multiple-testing correction); the route target for weighted events",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--cuts",
+      "input": "cuts"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--base",
+      "input": "base"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--pairs",
+      "input": "pairs"
+     },
+     {
+      "flag": "--population",
+      "input": "population"
+     },
+     {
+      "flag": "--correction",
+      "input": "correction"
+     },
+     {
+      "flag": "--level",
+      "input": "level"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document (contracts/cutflow.py) whose sample has an event table with predicate flags"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "sample name; optional when one sample (or one with an event table) exists"
+    },
+    {
+     "name": "cuts",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names; every step between the base and a cut is a cut too (one of --cuts and --step)"
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a step: the cuts are every step on the path from the base to it (one of --cuts and --step)"
+    },
+    {
+     "name": "base",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "the step whose passing events form the base population; default the root"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "n_boot",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer >= 100, checked on every run (used when a weighted run routes to bootstrap)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap",
+     "default": 1
+    },
+    {
+     "name": "pairs",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated A:B pairs of cuts; default every pair"
+    },
+    {
+     "name": "population",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "base (the base population) or others (the events passing every other cut)",
+     "default": "base"
+    },
+    {
+     "name": "correction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "multiple-testing procedure over the pairs: holm, bonferroni, sidak, bh or by (core/stats/multiplicity.py)",
+     "default": "holm"
+    },
+    {
+     "name": "level",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "test level in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "n_minus_one",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "pairs",
+     "kind": "correction-factor",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fail condition fired (the correction factor of a pair is not defined, also on the bootstrap route); stdout carries the result with status failed and the ledger"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow file is missing, malformed or out of range, the cutflow/1 document is rejected, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no event table, cumulative flags, predicates not evaluated on the base population, or the applicability declaration missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cut-factorization-bootstrap",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "percentile intervals at 68-95% CL need about a thousand replicates for their ends to be stable"
+     },
+     {
+      "id": "bootstrap-defined-fraction",
+      "check": {
+       "computed": "undefined_replicate_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "replicates in which a correction factor is not defined (a cell or margin empty) are left out, which biases the percentile interval when they are not rare"
+     },
+     {
+      "id": "estimates-inside-intervals",
+      "check": {
+       "computed": "every_n_minus_one_estimate_in_unit_range_and_interval",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an N-1 estimate can leave [0, 1] or fall outside its percentile interval (a denominator near or below zero); such a result is not a usable efficiency"
+     },
+     {
+      "id": "correction-factor-defined",
+      "check": {
+       "computed": "every_correction_factor_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the correction factor needs positive W11, WA and WB; without it the factorized product cannot be corrected and no test of factorization is reported (checked when pairs are present)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "nonparametric event-level bootstrap of the observed events, not a toy ensemble of a model"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals and test"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "overlap",
+   "summary": "covariance and correlation matrix of the yields of overlapping regions from the event flags (Poisson or fixed number of initial events)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--regions",
+      "input": "regions"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document (contracts/cutflow.py) whose sample has an event table with predicate flags"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "sample name; optional when one sample (or one with an event table) exists"
+    },
+    {
+     "name": "regions",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated steps (at least two); default the region steps, else the leaves"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "events^2"
+    },
+    {
+     "name": "correlation",
+     "kind": "correlation",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow file is missing, malformed or out of range, the cutflow/1 document is rejected, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no event table, cumulative flags, predicates not evaluated on the base population, or the applicability declaration missing; stdout carries incomplete_reasons"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "region-overlap-covariance",
+    "conditions": [
+     {
+      "id": "count-model-declared",
+      "check": {
+       "computed": "count_model_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the covariance of the yields depends on whether the number of initial events is Poisson or fixed; a simulated sample without initial_count is treated as Poisson"
+     },
+     {
+      "id": "variances-positive",
+      "check": {
+       "computed": "variances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a region without events (or with zero variance) has no correlation with the others; its entries are null"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form moments of the event-level yields: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or test"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-080",
+ "published": "2026-12-12T00:00:00Z",
+ "modified": "2026-12-12T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "PDF-REWEIGHTING-NEFF-OVERFLOW"
+ ],
+ "summary": "pdf_reweighting.py reported N_eff = inf when a replica weight was below N / 1.8e308 (subnormal or close to it), an impossible value (N_eff <= N) that suggests an ample effective sample; with --min-neff the user's warning did not fire, so a replica set dominated by one replica was reweighted with status ok. In released versions (0.36.0 to the current release) the tool has no default N_eff check: the affected check is the user's --min-neff warning, and the N_eff value itself; the default N_eff < 10 warning and its effective-replicas and effective-replicas-user-threshold ledger items are new in hep-statistics T2 (unreleased).",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/pdf_reweighting.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.36.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6c7b8ea31ff6e45c3df030388f28586f67eca8f1",
+    "fixed_commit": "00ed5539cfb6de3f6aacb44a12698d14d537a06e",
+    "introduced_basis": "pdf_reweighting.py and its neff function were added by 6c7b8ea31 (hadron structure phase 7, S12), first released in 0.36.0; the formula log(N / w) is unchanged from then until the fix"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "pdf_reweighting.py N_eff and alternative_method.N_eff; in released versions the --min-neff warning that reads N_eff; in the unreleased T2 code also the effective-replicas and effective-replicas-user-threshold ledger items and warnings"
+  ],
+  "bias": "N_eff was inf instead of a small number (about 1 when one replica holds nearly all the weight), so a user reading N_eff, or the --min-neff check, saw an ample effective sample, and the reweighted moments, resting on one or a few replicas, were reported as ok without the refit warning; the weights and the reweighted moments themselves were computed correctly. Without --min-neff the released tool never warned on N_eff, bug or not.",
+  "trigger": "a reweighting whose Giele-Keller (or NNPDF) weights spread over about 700 or more units of chi2/2, so that the smallest normalized weight falls below N / 1.8e308: very informative data or a strong tension with the prior set (in the T2-F1 negative benchmark, 20 data points with variance 1e-6 per point and 1000 replicas; in the T2-F1 oracle, 177 of 300 synthetic weight vectors with a chi2 spread of 1400 to 1600 at N = 10, 100 and 1000); inputs with no such weight are unaffected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/pdf_reweighting.py"
+   ],
+   "how_to_recognize": "pdf_reweighting.py JSON output whose N_eff (or alternative_method.N_eff) is Infinity, or any output of a reweighting whose weights include values below N / 1.8e308"
+  }
+ },
+ "remedy": "rerun pdf_reweighting.py with the fixed version and read N_eff (and give --min-neff); if N_eff is small or the warning now fires, do not use the reweighted set: refit the PDFs including the new data",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/00ed5539cfb6de3f6aacb44a12698d14d537a06e"
+ ]
+}

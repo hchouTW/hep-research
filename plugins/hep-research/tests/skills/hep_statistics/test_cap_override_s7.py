@@ -72,7 +72,10 @@ class Override(unittest.TestCase):
                 self.assertEqual(code, 2, out)
                 self.assertIn(OPTION, out["error"])
                 code, out, err = run(script, *args[:1], "--input", p, *args[1:], OPTION)
-                self.assertIn(code, (0, 1), err)
+                if code == 3:  # R6b: an uncalibrated asymptotic shape-limit below asymptotic-counts is incomplete
+                    self.assertEqual(out.get("incomplete_reasons"), ["calibration-not-done"], err)
+                else:
+                    self.assertIn(code, (0, 1), err)
                 self.assertIn(cap, [e["cap"] for e in out["outside_validated_range"]])
 
     def test_library_context_manager_resets(self):
@@ -137,8 +140,10 @@ class ResultArtifactCarriesTheLabel(unittest.TestCase):
 
 class CapsTableAdditions(unittest.TestCase):
     def test_nuisance_and_tsvd_caps_are_in_the_table(self):
-        guide = (PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-guide.md").read_text(encoding="utf-8")
-        table = guide[guide.index("| Where | Cap | Beyond it |"):]
+        refs = PLUGIN / "skills" / "hep-statistics" / "references"
+        guide = (refs / "core-stats-guide.md").read_text(encoding="utf-8")
+        commands = (refs / "core-stats-commands.md").read_text(encoding="utf-8")  # the caps table moved here (R4)
+        table = commands[commands.index("| Where | Cap | Beyond it |"):]
         self.assertRegex(table, r"shape-limit` with toys[^\n]*nuisances <= 8")
         self.assertRegex(table, r"tsvd[^\n]*truth bins <= 20")
         self.assertRegex(table, r"tsvd[^\n]*bins <= 15")

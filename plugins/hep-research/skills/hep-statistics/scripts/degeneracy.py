@@ -66,6 +66,7 @@ import argparse
 import json
 import math
 import sys
+from pathlib import Path
 
 try:  # --help works without them; main() refuses to run without them
     import numpy as np
@@ -74,6 +75,7 @@ except ImportError:  # pragma: no cover
     np = optimize = None  # type: ignore[assignment]
 
 sys.dont_write_bytecode = True
+_PLUGIN = Path(__file__).resolve().parents[3]  # the plugin root (core/stats/fisher.py holds the Fisher screen)
 
 LABEL = "[General method]"
 DEGENERATE_EIG = 1e-10     # eigenvalue / largest eigenvalue below which a direction is degenerate regardless of sigma
@@ -90,22 +92,12 @@ class ScanInputError(ValueError):
 # --------------------------------------------------------------------------- level 1: Fisher screen
 def fisher_screen(fisher, names, span, degenerate_eig=DEGENERATE_EIG):
     """Eigen-decomposition of a Fisher matrix in the fit coordinates. Returns (condition number, eigen entries,
-    degenerate [(entry, v, lambda)], kept [(entry, v, lambda)]); span = the box width per coordinate."""
-    k = len(names)
-    ev, evec = np.linalg.eigh(0.5 * (fisher + fisher.T))
-    lam_max = max(float(ev[-1]), 1e-300)
-    cond = float(lam_max / ev[0]) if ev[0] > 0 else None
-    eig, degenerate, keep = [], [], []
-    for lam, v in zip(ev, evec.T):
-        v = v * (1 if v[np.argmax(np.abs(v))] > 0 else -1)
-        sigma = float(1 / math.sqrt(lam)) if lam > 0 else None
-        chord = float(min(span[i] / abs(v[i]) for i in range(k) if abs(v[i]) > 1e-12))
-        flat = lam <= degenerate_eig * lam_max or sigma is None or sigma > chord / 2
-        entry = {"eigenvalue": float(lam), "eigenvector": dict(zip(names, map(float, v))), "sigma": sigma,
-                 "grid_chord": chord, "degenerate": bool(flat)}
-        eig.append(entry)
-        (degenerate if flat else keep).append((entry, v, lam))
-    return cond, eig, degenerate, keep
+    degenerate [(entry, v, lambda)], kept [(entry, v, lambda)]); span = the box width per coordinate. The
+    implementation is core/stats/fisher.py eigen_screen (moved there unchanged, hep-statistics UNC-5)."""
+    if str(_PLUGIN) not in sys.path:
+        sys.path.insert(0, str(_PLUGIN))
+    from core.stats.fisher import eigen_screen
+    return eigen_screen(fisher, names, span, degenerate_eig)
 
 
 def _coord(name, scale):

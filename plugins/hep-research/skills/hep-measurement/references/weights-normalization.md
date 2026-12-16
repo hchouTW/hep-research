@@ -44,4 +44,4 @@ B-tag event weights can depend on both tagged and untagged jets. Untagged object
 
 ## Cutflows
 
-For each step, report the selection name, N, sumw, and sqrt(sumw2), separated by data/process as appropriate. Unweighted counts for nested cuts should not increase; signed yields can increase. Inspect extreme weights and negative-weight fractions before and after selections. Use a consistent histogram-flow policy.
+For each step, report the selection name, N, sumw, and sqrt(sumw2), separated by data/process as appropriate. Unweighted counts for nested cuts should not increase; signed yields can increase. Inspect extreme weights and negative-weight fractions before and after selections. Use a consistent histogram-flow policy. The machine-readable form of such a cutflow is `cutflow/1` (validated by `contracts/cutflow.py`; example `skills/hep-measurement/assets/cutflow.synthetic.json`; `make_yield_table.py --cutflow` renders it).

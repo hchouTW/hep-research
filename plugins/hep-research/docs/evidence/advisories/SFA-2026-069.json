@@ -1,0 +1,52 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-069",
+ "published": "2026-12-07T00:00:00Z",
+ "modified": "2026-12-07T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "ISOTOPE-FRACTION-TRAPPED-START"
+ ],
+ "summary": "isotope_fraction.py fit could return a Barlow-Beeston fit stuck at the naive fit's boundary point (an isotope fraction near zero) with status ok, at large counts per bin: it started the fit once and so missed the three starts that SFA-2026-063 added to template_fit.py.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b92ecb24b13d95f684cccbdd14de74315606cf17",
+    "fixed_commit": "32e26cfd2d482130ef990ccf19bc42bfb9037978"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "isotope_fraction.py fit per-bin fractions, their errors and yields"
+  ],
+  "bias": "on the SFA-2026-063 toys as two isotopes (5e5-1e6 events per bin, smaller fraction 0.01-0.05) the smaller fraction came out about 1e-6, 4 to 32 sigma from the maximum, with status ok",
+  "trigger": "isotope_fraction.py fit where a bin's naive fit ends at the yield floor (an isotope fraction near zero) and the counts per bin are large"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "how_to_recognize": "isotope_fraction.py fit JSON with a bin whose fraction of one isotope is below about 1e-4 at large counts"
+  }
+ },
+ "remedy": "rerun isotope_fraction.py fit with the fixed version",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/32e26cfd2d482130ef990ccf19bc42bfb9037978"
+ ]
+}

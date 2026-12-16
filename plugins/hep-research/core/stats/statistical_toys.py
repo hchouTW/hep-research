@@ -53,7 +53,11 @@ unfold-scan input: {"response": [[...]], "truth": [...], "prior": [...] (optiona
 "orientation": "rows_reco_cols_truth" (default) | "rows_truth_cols_reco"}; entries are the probability
 that a truth bin is reconstructed in a reco bin; column sums are the efficiencies (inefficiency outside
 the matrix), as in core/stats/validate_response.py.
-Exit codes: 0 ok; 2 rejected input. Standard library only.
+Applicability (hep-statistics R6b): unfold-scan and ratio-cov check the conditions declared in
+contracts/tool_contracts/statistical_toys.json (through core/stats/applicability_table.json), print them as
+"assumption_ledger" and take --applicability FILE (hep-statistics reference applicability.md).
+Exit codes: 0 ok; 2 rejected input; 3 the applicability declaration is missing (a programming error). Standard
+library only.
 Importable: boundary, template_stat, template_bb, unfold_scan, ratio_toys, ratio_cov, ratio_measured, poisson_draw.
 """
 from __future__ import annotations
@@ -84,10 +88,10 @@ import random
 import statistics
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard, cast
 
 from core import trace
-from core.stats import _caps, _poisson, _validate
+from core.stats import _caps, _poisson, _validate, applicability
 from core.stats._linalg import chol_solve, cholesky, golden_min, scan_then_golden
 from core.stats._poisson import MAX_MEAN  # per-draw mean; a draw costs O(mean)
 
@@ -856,12 +860,77 @@ def build_parser() -> argparse.ArgumentParser:
     common(r)
     for sp in sub.choices.values():
         _caps.add_argument(sp)
+    for name in MIGRATED:
+        applicability.add_argument(sub.choices[name])
     return parser
+
+
+ENTRY = "core/stats/statistical_toys.py"  # the key of this module's declarations in the applicability table
+MIGRATED = ("unfold-scan", "ratio-cov")    # operations with applicability declarations (R6b)
+
+
+def _finite_numbers(x) -> TypeGuard[list]:
+    return isinstance(x, list) and bool(x) and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                                                   and math.isfinite(v) for v in x)
+
+
+def _pre_applicability(command: str, doc, ctx: applicability.Context) -> None:
+    """Declared conditions checkable from the input before the run (a malformed input is left to the loaders)."""
+    if not isinstance(doc, dict):
+        return
+    if command == "ratio-cov":
+        num, den = doc.get("numerator"), doc.get("denominator")
+        if _finite_numbers(num) and _finite_numbers(den):
+            ctx.check("poisson-mean-accuracy", max(num + den))
+        return
+    raw, truth = doc.get("response"), doc.get("truth")
+    orient = doc.get("orientation", "rows_reco_cols_truth")
+    if not (isinstance(raw, list) and raw and all(_finite_numbers(r) for r in raw) and len({len(r) for r in raw}) == 1
+            and all(0.0 <= v <= 1.0 for r in raw for v in r) and max(len(raw), len(raw[0])) <= 60
+            and orient in ("rows_reco_cols_truth", "rows_truth_cols_reco")):
+        return  # the loader rejects it with its own message
+    m = raw if orient == "rows_reco_cols_truth" else [list(c) for c in zip(*raw)]
+    cols = [sum(row[j] for row in m) for j in range(len(m[0]))]
+    ctx.check("response-probabilities", max(cols) <= 1.0 + 1e-9, evidence={"max_column_sum": max(cols)},
+              message=f"a column of the response sums to {max(cols):.6g} > 1: entries must be the probabilities that "
+                      "a truth bin is reconstructed in each reco bin")
+    if _finite_numbers(truth) and len(truth) == len(cols):
+        dead = [j for j, (tv, c) in enumerate(zip(truth, cols)) if tv > 0 and c == 0.0]
+        ctx.check("truth-efficiency", not dead, evidence={"truth_bins_without_efficiency": dead},
+                  message=f"truth bins {dead} have expected counts but zero efficiency")
+
+
+def _post_applicability(command: str, result: dict, ctx: applicability.Context) -> None:
+    if command == "ratio-cov":
+        kept = result["toys"] - result["toys_lost_zero_denominator"]
+        ctx.check("nonzero-denominator-toys", kept)
+        frac = result["toys_lost_zero_denominator"] / result["toys"]
+        ctx.check("zero-denominator-fraction", frac,
+                  message=f"{result['toys_lost_zero_denominator']} of {result['toys']} toys had a zero denominator and "
+                          "were dropped: the spreads are conditional on nonzero counts and biased low; increase the "
+                          "denominators")
+    else:
+        edge = result["minimum_total_at_iterations"]
+        ctx.check("scan-minimum-interior", edge < len(result["scan"]), evidence={"minimum_at": edge,
+                                                                                 "scanned": len(result["scan"])},
+                  message=f"the smallest total error is at the last iteration scanned ({edge}): it is the edge of "
+                          "the scan, not a minimum; raise max_iterations")
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _caps.allow_outside(args.allow_outside_validated_range)
+    ctx = None
+    if args.command in MIGRATED:
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, args.command),
+                                        applicability.read_options(args.applicability, ToyError), error=ToyError)
+        except applicability.DeclarationMissing as exc:
+            print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+            return 3
+        except ToyError as exc:
+            print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
+            return 2
     try:
         if args.command == "boundary":
             result = boundary(args.n, args.b, args.toys, args.seed)
@@ -874,7 +943,9 @@ def main(argv: list[str] | None = None) -> int:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise ToyError(f"cannot read {args.input}: {exc}") from None
+            _pre_applicability(args.command, doc, cast(applicability.Context, ctx))   # a MIGRATED command
             result = ratio_cov(doc, args.toys, args.seed)
+            _post_applicability(args.command, result, cast(applicability.Context, ctx))
         elif args.command == "ratio-cov-analytic":
             try:
                 doc = json.loads(Path(args.input).read_text())
@@ -892,13 +963,17 @@ def main(argv: list[str] | None = None) -> int:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise ToyError(f"cannot read {args.input}: {exc}") from None
+            _pre_applicability(args.command, doc, cast(applicability.Context, ctx))   # a MIGRATED command
             result = unfold_scan(doc, args.toys, args.seed)
+            _post_applicability(args.command, result, cast(applicability.Context, ctx))
         else:
             result = ratio_toys(args.n1, args.n2, args.sys, args.toys, args.seed)
     except ToyError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result["status"] = "ok"
+    if ctx is not None:
+        result = ctx.finish(result)
     result.update(_caps.report())
     print(json.dumps({**result, "trace": trace.provenance()}, indent=2))
     return 0

@@ -17,7 +17,8 @@
   "assets/unbinned_fit.py"
  ],
  "tests": [
-  "../../tests/adapters/test_unbinned_fit.py"
+  "../../tests/adapters/test_unbinned_fit.py",
+  "../../tests/adapters/test_unbinned_weighted.py"
  ],
  "owner_skill": "hep-statistics",
  "status_rule": "the adapter status is the lowest of its tools' statuses; only synthetic toys have been fitted"

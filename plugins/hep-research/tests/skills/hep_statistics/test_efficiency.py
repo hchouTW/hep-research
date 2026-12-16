@@ -1,0 +1,582 @@
+"""efficiency.py (hep-statistics SEL-1): oracles, exact coverage, negative benchmarks, ledger propagation and
+metamorphic relations (spec Part B section 6.6 SEL-1, section 7.1). All inputs SYNTHETIC.
+
+The exact-coverage acceptance follows the pre-registration docs/dev/hep-statistics-plan/studies/SEL-1/
+exact-coverage.prereg.json (development record; source repository only): its grid, n set, CL set and delta are read
+from that file, and the tool's built-in grid must equal it."""
+import importlib.util
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+SCRIPT = PLUGIN / "skills" / "hep-statistics" / "scripts" / "efficiency.py"
+PREREG = PLUGIN / "docs" / "dev" / "hep-statistics-plan" / "studies" / "SEL-1" / "exact-coverage.prereg.json"
+
+try:
+    import numpy as np
+    from scipy import stats
+except ImportError:  # pragma: no cover
+    np = stats = None
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def cli(*args):
+    cp = subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True, cwd=str(PLUGIN),
+                        timeout=300)
+    try:
+        out = json.loads(cp.stdout)
+    except ValueError:
+        out = None
+    return cp.returncode, out, cp.stderr
+
+
+def ledger(out):
+    return {i["name"]: i for i in out["assumption_ledger"]}
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy needed")
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if str(PLUGIN) not in sys.path:
+            sys.path.insert(0, str(PLUGIN))
+        cls.e = load(SCRIPT, "efficiency_under_test")
+        cls.tmp = tempfile.TemporaryDirectory()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def write(self, name, doc):
+        p = Path(self.tmp.name) / name
+        p.write_text(json.dumps(doc))
+        return p
+
+
+class Oracles(Base):
+    """Endpoints against their closed forms, written independently here."""
+
+    def wilson_closed(self, k, n, cl):
+        z = stats.norm.ppf(0.5 + cl / 2)
+        p = k / n
+        c = (p + z * z / (2 * n)) / (1 + z * z / n)
+        h = z / (1 + z * z / n) * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+        return max(0.0, c - h), min(1.0, c + h)
+
+    def test_wilson_unmodified_is_the_score_formula(self):
+        for n in (1, 7, 50, 51, 400):
+            for k in range(n + 1):
+                for cl in (0.6827, 0.95):
+                    got = self.e.wilson(k, n, cl, modified=False)
+                    want = self.wilson_closed(k, n, cl)
+                    self.assertAlmostEqual(got[0], want[0], places=12)
+                    self.assertAlmostEqual(got[1], want[1], places=12)
+
+    def test_wilson_matches_hep_detector_private_wilson(self):
+        tr = load(PLUGIN / "skills" / "hep-detector" / "scripts" / "transition_radiation.py", "tr_oracle")
+        for k, n in ((0, 10), (3, 10), (10, 10), (17, 123)):
+            a, b = self.e.wilson(k, n, 0.95, modified=False), tr.wilson(k, n, 0.95)
+            self.assertAlmostEqual(a[0], b[0], places=10)
+            self.assertAlmostEqual(a[1], b[1], places=10)
+
+    def test_wilson_boundary_modification_closed_form(self):
+        for n in (10, 50, 51, 100, 300):
+            xs = 2 if n <= 50 else 3
+            for cl in (0.6827, 0.95):
+                alpha = 1 - cl
+                for k in range(n + 1):
+                    lo, hi = self.e.wilson(k, n, cl)
+                    ulo, uhi = self.wilson_closed(k, n, cl)
+                    want_lo = min(ulo, stats.chi2.ppf(alpha, 2 * k) / (2 * n)) if 1 <= k <= xs else ulo
+                    want_hi = max(uhi, 1 - stats.chi2.ppf(alpha, 2 * (n - k)) / (2 * n)) if n - xs <= k <= n - 1 else uhi
+                    self.assertAlmostEqual(lo, want_lo, places=12, msg=(n, k, cl))
+                    self.assertAlmostEqual(hi, want_hi, places=12, msg=(n, k, cl))
+
+    def test_guard_changes_nothing_at_cl_0_85_and_above(self):
+        """Step-8 deviation: lo = min(Wilson, chi2 bound), hi = max(Wilson, mirrored bound). At CL 0.90, 0.95, 0.99
+        the modified bounds equal the literal Brown-Cai-DasGupta rule for every n <= 1000 and x <= x* (both ends)."""
+        for cl in (0.90, 0.95, 0.99):
+            alpha = 1 - cl
+            for n in range(1, 1001):
+                xs = 2 if n <= 50 else 3
+                for k in range(1, min(xs, n) + 1):
+                    self.assertEqual(self.e.wilson(k, n, cl)[0], float(stats.chi2.ppf(alpha, 2 * k)) / (2 * n), (cl, n, k))
+                for k in range(max(n - xs, 0), n):
+                    self.assertEqual(self.e.wilson(k, n, cl)[1], 1 - float(stats.chi2.ppf(alpha, 2 * (n - k))) / (2 * n),
+                                     (cl, n, k))
+
+    def test_modified_wilson_never_inside_plain_wilson_at_68(self):
+        """Regression (step 8): the literal rule narrowed Wilson for x = 2, 3 below about 85% CL."""
+        narrowed_literal = 0
+        for n in range(1, 1001):
+            xs = 2 if n <= 50 else 3
+            for k in sorted({*range(0, min(xs, n) + 1), *range(max(n - xs, 0), n + 1)}):
+                lo, hi = self.e.wilson(k, n, 0.6827)
+                plo, phi = self.e.wilson(k, n, 0.6827, modified=False)
+                self.assertLessEqual(lo, plo, (n, k))
+                self.assertGreaterEqual(hi, phi, (n, k))
+                if 1 <= k <= xs and stats.chi2.ppf(0.3173, 2 * k) / (2 * n) > plo:
+                    narrowed_literal += 1
+        self.assertGreater(narrowed_literal, 1000)  # the literal rule would have narrowed (1947 cases, review)
+
+    def test_jeffreys_modification_never_narrows(self):
+        for cl in (0.5, 0.6827, 0.8, 0.95, 0.99):
+            for n in (1, 2, 3, 10, 51, 400):
+                for k in range(n + 1):
+                    lo, hi = self.e.jeffreys(k, n, cl)
+                    plo, phi = self.e.jeffreys(k, n, cl, modified=False)
+                    self.assertLessEqual(lo, plo + 1e-15, (cl, n, k))
+                    self.assertGreaterEqual(hi, phi - 1e-15, (cl, n, k))
+
+    def test_wilson_overlap_rule_small_n(self):
+        """n <= 2 x*: both replacements apply, each to its own bound (the rule declared in the SEL-1 record)."""
+        alpha = 0.05
+        lo, hi = self.e.wilson(2, 4, 0.95)
+        self.assertAlmostEqual(lo, stats.chi2.ppf(alpha, 4) / 8, places=12)
+        self.assertAlmostEqual(hi, 1 - stats.chi2.ppf(alpha, 4) / 8, places=12)
+
+    def test_jeffreys_and_its_modification(self):
+        for n in (3, 20, 200):
+            for cl in (0.6827, 0.95):
+                a = 1 - cl
+                for k in range(n + 1):
+                    lo, hi = self.e.jeffreys(k, n, cl)
+                    want_lo = 0.0 if k == 0 else stats.beta.ppf(a / 2, k + 0.5, n - k + 0.5)
+                    want_hi = 1.0 if k == n else stats.beta.ppf(1 - a / 2, k + 0.5, n - k + 0.5)
+                    if k == 1:
+                        want_lo = 0.0
+                    if k == n - 1:
+                        want_hi = 1.0
+                    if k == 0:
+                        want_hi = 1 - (a / 2) ** (1 / n)
+                    if k == n:
+                        want_lo = (a / 2) ** (1 / n)
+                    self.assertAlmostEqual(lo, want_lo, places=12)
+                    self.assertAlmostEqual(hi, want_hi, places=12)
+                    if k not in (0, 1, n - 1, n):
+                        ulo, uhi = self.e.jeffreys(k, n, cl, modified=False)
+                        self.assertEqual((lo, hi), (ulo, uhi))
+
+    def test_jeffreys_overlap_rule_n1(self):
+        """n = 1: the x = 0 and x = n rules take precedence over x = 1 and x = n - 1."""
+        for got, want in ((self.e.jeffreys(0, 1, 0.95), (0.0, 1 - 0.025)), (self.e.jeffreys(1, 1, 0.95), (0.025, 1.0))):
+            self.assertAlmostEqual(got[0], want[0], places=14)
+            self.assertAlmostEqual(got[1], want[1], places=14)
+
+    def test_clopper_pearson_beta_quantiles(self):
+        for k, n in ((0, 5), (2, 5), (5, 5), (13, 40)):
+            lo, hi = self.e.interval_of("clopper-pearson", k, n, 0.95)
+            self.assertAlmostEqual(lo, 0.0 if k == 0 else stats.beta.ppf(0.025, k, n - k + 1), places=12)
+            self.assertAlmostEqual(hi, 1.0 if k == n else stats.beta.ppf(0.975, k + 1, n - k), places=12)
+
+    def test_one_sided_bound_at_zero_and_n(self):
+        out = self.e.interval(0, 20, 0.95)
+        self.assertEqual(out["one_sided"]["kind"], "upper")
+        self.assertAlmostEqual(out["one_sided"]["bound"], 1 - 0.05 ** (1 / 20), places=14)
+        self.assertEqual(out["one_sided"]["statement"], "one-sided")
+        out = self.e.interval(20, 20, 0.95, method="clopper-pearson")
+        self.assertAlmostEqual(out["one_sided"]["bound"], 0.05 ** (1 / 20), places=14)
+        self.assertAlmostEqual(out["interval"][0], 0.025 ** (1 / 20), places=12)  # the two-sided CP interval stays
+        self.assertEqual(out["interval"][1], 1.0)
+        self.assertNotIn("one_sided", self.e.interval(3, 20))
+
+    def test_turn_on_matches_hep_detector_scurve_fit(self):
+        fr = load(PLUGIN / "skills" / "hep-detector" / "scripts" / "frontend_response.py", "fr_oracle")
+        rng = np.random.default_rng(11)
+        xs = [float(x) for x in np.linspace(0, 10, 11)]
+        ns = [150] * len(xs)
+        ks = [int(rng.binomial(150, stats.norm.cdf((x - 4.2) / 1.1))) for x in xs]
+        ref = fr.scurve_fit(xs, ks, ns)
+        got = self.e.turn_on(xs, ks, ns)
+        self.assertTrue(got["fit_converged"])
+        self.assertAlmostEqual(got["parameters"]["mu"]["value"], ref["threshold"], delta=1e-6)
+        self.assertAlmostEqual(got["parameters"]["sigma"]["value"], ref["noise"], delta=1e-6)
+        self.assertAlmostEqual(got["parameters"]["mu"]["sigma"], ref["sigma_threshold"], delta=1e-6)
+        self.assertAlmostEqual(got["parameters"]["sigma"]["sigma"], ref["sigma_noise"], delta=1e-6)
+        self.assertAlmostEqual(got["goodness_of_fit"]["value"], ref["deviance"], delta=1e-6)
+
+    def test_turn_on_free_plateau_recovers_truth(self):
+        xs = [float(x) for x in np.linspace(-5, 5, 21)]
+        ns = [100000] * len(xs)
+        ks = [int(round(100000 * 0.9 * stats.norm.cdf((x - 0.5) / 1.3))) for x in xs]  # Asimov-like counts
+        got = self.e.turn_on(xs, ks, ns, free=True)
+        self.assertTrue(got["fit_converged"])
+        self.assertAlmostEqual(got["parameters"]["plateau"]["value"], 0.9, delta=1e-4)
+        self.assertAlmostEqual(got["parameters"]["mu"]["value"], 0.5, delta=1e-3)
+        self.assertAlmostEqual(got["parameters"]["sigma"]["value"], 1.3, delta=1e-3)
+
+    def test_corrected_yield_closed_form(self):
+        doc = {"bins": [{"n_obs": 40, "efficiency": 0.8, "efficiency_sigma": 0.02},
+                        {"n_obs": 10, "pass": 45, "total": 50}]}
+        out = self.e.corrected_yield(doc)
+        e2, v2 = 0.9, 0.9 * 0.1 / 50
+        self.assertAlmostEqual(out["corrected_yield"], 40 / 0.8 + 10 / 0.9, places=12)
+        self.assertAlmostEqual(out["variance_counts"], 40 / 0.64 + 10 / 0.81, places=12)
+        self.assertAlmostEqual(out["variance_efficiency"], (40 / 0.64) ** 2 * 0.0004 + (10 / e2 ** 2) ** 2 * v2, places=10)
+        out_b = self.e.corrected_yield(doc, "binomial")
+        self.assertAlmostEqual(out_b["variance_counts"], 40 * 0.2 / 0.64 + 10 * 0.1 / 0.81, places=12)
+
+    def test_ratio_is_pcl_fieller_and_poisson_ratio_is_batch_means(self):
+        pcl = load(PLUGIN / "skills" / "hep-statistics" / "scripts" / "pcl_efficiency_ratio.py", "pcl_oracle")
+        got = self.e.ratio(3, 1, 5, 1, 0.3, 0.6827, "shared")
+        want = pcl.fieller(3, 1, 5, 1, 0.3, 0.6827)
+        self.assertEqual(got["fieller"], want["fieller"])
+        from core.stats import batch_means
+        self.assertEqual(self.e.poisson_ratio(7, 20, 2.0, 3.0, 0.9)["interval"],
+                         list(batch_means.rate_ratio_interval(7, 20, 0.9, 2.0, 3.0)))
+
+    def test_unit_weights_reduce_to_wilson(self):
+        p = np.array([1] * 30 + [0] * 70, dtype=bool)
+        out = self.e.weighted(p, np.ones(100), 0.95)
+        self.assertAlmostEqual(out["n_eff"], 100.0, places=9)
+        want = self.wilson_closed(30, 100, 0.95)
+        self.assertAlmostEqual(out["interval"][0], want[0], places=10)
+        self.assertAlmostEqual(out["interval"][1], want[1], places=10)
+
+    def test_weighted_variance_is_hep_ml_formula(self):
+        hm = load(PLUGIN / "skills" / "hep-ml" / "assets" / "hep_metrics.py", "hm_oracle")
+        rng = np.random.default_rng(5)
+        p = rng.random(300) < 0.4
+        w = rng.gamma(3, 0.5, 300)
+        eps, sig = hm.efficiency_with_uncertainty(p, w)
+        s = self.e.weighted_summary(p, w)
+        self.assertAlmostEqual(s["estimate"], eps, places=12)
+        self.assertAlmostEqual(s["sigma_normal"], sig, places=12)
+
+
+class ExactCoverage(Base):
+    """Acceptance (pre-registered): exact binomial summation, one-sided mean criterion, minima recorded."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.pre = json.loads(PREREG.read_text(encoding="utf-8"))
+
+    def test_builtin_grid_is_the_preregistered_grid(self):
+        self.assertEqual(self.e.COVERAGE_GRID, self.pre["grid"]["values"])
+        self.assertEqual(len(self.e.COVERAGE_GRID), 115)
+        self.assertEqual(self.e.COVERAGE_DELTA, self.pre["delta"])
+        self.assertLessEqual(min(self.e.COVERAGE_GRID), 1e-4 + 1e-15)
+        self.assertGreaterEqual(max(self.e.COVERAGE_GRID), 1 - 1e-4 - 1e-15)
+
+    def test_mean_coverage_criterion(self):
+        delta = self.pre["delta"]
+        for cl in self.pre["cl"]:
+            for method in ("wilson", "jeffreys", "clopper-pearson"):
+                for n in self.pre["n"]:
+                    with self.subTest(method=method, n=n, cl=cl):
+                        c = self.e.coverage(n, cl, method)
+                        self.assertGreaterEqual(c["mean_coverage"], cl - delta)
+                        self.assertTrue(c["criterion"]["met"])
+
+    def test_clopper_pearson_pointwise(self):
+        for cl in self.pre["cl"]:
+            for n in self.pre["n"]:
+                rows = self.e.coverage_rows("clopper-pearson", n, cl, self.e.COVERAGE_GRID)
+                self.assertGreaterEqual(min(rows), cl - 1e-12, (n, cl))
+
+    def test_modified_wilson_pointwise_minimum_at_95(self):
+        """About 0.92 with the modification, about 0.84 without (spec); here over the pre-registered n set."""
+        mod = min(self.e.coverage(n, 0.95, "wilson")["min_coverage"] for n in self.pre["n"])
+        unmod = min(self.e.coverage(n, 0.95, "wilson", modified=False)["min_coverage"] for n in self.pre["n"])
+        self.assertGreater(mod, 0.91)
+        self.assertLess(unmod, 0.86)
+
+    def test_wald_negative_control(self):
+        for cl in self.pre["cl"]:
+            for n in (10, 20):
+                self.assertFalse(self.e.coverage(n, cl, "wald")["criterion"]["met"], (n, cl))
+
+    def test_coverage_is_exact_summation(self):
+        """Independent recomputation at one point by a plain loop over k."""
+        n, cl, eps = 13, 0.95, 0.37
+        want = sum(stats.binom.pmf(k, n, eps) for k in range(n + 1)
+                   if self.e.wilson(k, n, cl)[0] <= eps <= self.e.wilson(k, n, cl)[1])
+        self.assertAlmostEqual(self.e.coverage_rows("wilson", n, cl, [eps])[0], want, places=14)
+
+
+class WeightedToys(Base):
+    """Toys only for weighted cases (fast tier, not the acceptance claim): CMB-2 pattern, delta 0.03 at 68.27% CL,
+    m = 3 points, N >= z^2_{1-0.05/3} C(1 - C)/delta^2 = 1093 toys per point (1200 used)."""
+
+    def test_ess_wilson_coverage_moderate_weights(self):
+        rng = np.random.default_rng(20261207)
+        cl, delta, toys = 0.6827, 0.03, 1200
+        for eps in (0.2, 0.5, 0.85):
+            hit = 0
+            for _ in range(toys):
+                w = rng.gamma(4.0, 0.25, 300)
+                p = rng.random(300) < eps
+                lo, hi = self.e.weighted(p, w, cl)["interval"]
+                hit += lo <= eps <= hi
+            self.assertGreaterEqual(hit / toys, cl - delta, eps)
+
+    def test_corrected_yield_variance_matches_toys_and_naive_underestimates(self):
+        """Events of one efficiency bin share eps_b: the toy variance of sum 1/eps_hat matches the tool; treating each
+        event's 1/eps error as independent (negative benchmark) underestimates it."""
+        rng = np.random.default_rng(7)
+        true_n, eff, m = 400.0, 0.6, 200
+        vals = []
+        for _ in range(3000):
+            n_obs = rng.poisson(true_n * eff)
+            e_hat = rng.binomial(m, eff) / m
+            vals.append(n_obs / e_hat)
+        emp = float(np.var(vals, ddof=1))
+        n_obs, k = int(true_n * eff), int(m * eff)
+        out = self.e.corrected_yield({"bins": [{"n_obs": n_obs, "pass": k, "total": m}]})
+        tool = out["sigma"] ** 2
+        naive = n_obs / eff ** 2 + n_obs * (eff * (1 - eff) / m) / eff ** 4
+        self.assertLess(abs(tool / emp - 1), 0.1)
+        self.assertLess(naive / emp, 0.6)
+
+
+class LedgerAndRoutes(Base):
+    """Every declared condition fires as declared through the command line, with its ledger item and exit code."""
+
+    def test_wald_only_on_request_with_warning(self):
+        rc, out, _ = cli("interval", "--k", 0, "--n", 10, "--method", "wald")
+        self.assertEqual(rc, 0)
+        self.assertEqual(out["interval"], [0.0, 0.0])  # zero width at k = 0: why it is never a default
+        self.assertEqual(ledger(out)["wald-requested"]["action"], "warned")
+        rc, out, _ = cli("interval", "--k", 0, "--n", 10)
+        self.assertEqual(out["method"], "wilson")
+        self.assertEqual(ledger(out)["wald-requested"]["result"], "pass")
+        self.assertNotIn("warnings", out)
+
+    def test_dropping_the_modification_warns(self):
+        rc, out, _ = cli("interval", "--k", 1, "--n", 30, "--no-boundary-modification", "--cl", 0.95)
+        self.assertEqual(rc, 0)
+        self.assertFalse(out["boundary_modification"])
+        self.assertEqual(ledger(out)["boundary-modification"]["action"], "warned")
+
+    def test_flip_flopping_bound_to_a_decision_record(self):
+        rec = self.write("app.json", {"decision_records": [{"ref": "decision.json", "sha256": "a" * 64}]})
+        rc, out, _ = cli("interval", "--k", 0, "--n", 10, "--applicability", rec)
+        self.assertEqual(ledger(out)["flip-flopping"]["result"], "pass")
+        rc, out, _ = cli("interval", "--k", 0, "--n", 10)
+        self.assertEqual(ledger(out)["flip-flopping"]["result"], "not-checked")
+
+    def test_coverage_summation_size_rejected(self):
+        rc, out, _ = cli("coverage", "--n", 100001)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out["status"], "rejected")
+        self.assertIn("summation-size", out["error"])
+
+    def test_signed_weights_route_to_bootstrap(self):
+        f = self.write("signed.json", {"passed": [1, 0, 1, 1, 0] * 20, "weights": [1.0, -0.4, 0.8, 1.2, 0.9] * 20})
+        rc, out, _ = cli("weighted", "--input", f, "--n-boot", 500)
+        self.assertEqual(rc, 0)
+        item = ledger(out)["event-weights-positive"]
+        self.assertEqual((item["result"], item["action"], item["method_switched_to"]), ("fail", "method-switched", "weighted-bootstrap"))
+        self.assertEqual(out["method"], "poisson-bootstrap-percentile")
+        self.assertEqual(ledger(out)["bootstrap-replicates"]["action"], "warned")  # 500 < 1000
+
+    def test_small_effective_sample_routes_and_override_keeps_ess(self):
+        f = self.write("small.json", {"passed": [1, 0, 1, 1, 0, 1], "weights": [1.0, 2.0, 0.5, 1.0, 1.5, 1.0]})
+        rc, out, _ = cli("weighted", "--input", f)
+        self.assertEqual(ledger(out)["effective-sample-size"]["method_switched_to"], "weighted-bootstrap")
+        ov = self.write("ov.json", {"overrides": [{"condition": "effective-sample-size", "value": 3,
+                                                    "justification": "synthetic test"}]})
+        rc, out, _ = cli("weighted", "--input", f, "--applicability", ov)
+        self.assertEqual(out["method"], "ess-wilson")
+        item = ledger(out)["effective-sample-size"]
+        self.assertEqual((item["result"], item["override"]["value"]), ("pass", 3))
+
+    def test_normal_approximation_warns(self):
+        f = self.write("w.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
+        rc, out, _ = cli("weighted", "--input", f, "--method", "normal")
+        self.assertEqual(ledger(out)["normal-approximation-requested"]["action"], "warned")
+        self.assertFalse(out["binomial_likelihood"])
+
+    def test_bootstrap_counts_nonpositive_total_weight_replicates(self):
+        f = self.write("np.json", {"passed": [1, 0, 0], "weights": [1.0, 1.0, -0.9]})
+        rc, out, _ = cli("weighted-bootstrap", "--input", f, "--n-boot", 1000)
+        self.assertEqual(rc, 0)
+        self.assertGreater(out["bootstrap"]["nonpositive_total_weight"], 0)
+        self.assertEqual(out["bootstrap"]["used"] + out["bootstrap"]["nonpositive_total_weight"], 1000)
+        self.assertEqual(ledger(out)["bootstrap-total-weight-positive"]["action"], "warned")
+        f = self.write("pos.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
+        rc, out, _ = cli("weighted-bootstrap", "--input", f, "--n-boot", 1000)
+        self.assertEqual(out["bootstrap"]["nonpositive_total_weight"], 0)
+        self.assertEqual(ledger(out)["bootstrap-total-weight-positive"]["result"], "pass")
+
+    def test_chi2_own_conditions(self):
+        """turn-on-chi2 checks scan-crosses-midpoint and fit-converged itself when it does not route."""
+        f = self.write("lowbig.json", {"points": [{"x": x, "k": k, "n": 1000} for x, k in ((1, 50), (2, 100), (3, 200))]})
+        rc, out, _ = cli("turn-on-chi2", "--input", f)
+        self.assertEqual(rc, 2)
+        self.assertIn("scan-crosses-midpoint", out["error"])
+        import argparse
+        from unittest import mock
+        xs = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5]
+        big = self.write("big2.json", {"points": [{"x": x, "k": int(round(5000 * stats.norm.cdf((x - 5) / 1.5))),
+                                                   "n": 5000} for x in xs]})
+        args = argparse.Namespace(input=str(big), cl=0.6827, plateau=1.0, free_plateau=False)
+        real = self.e.turn_on
+
+        def unconverged(*a, **k):
+            res = real(*a, **k)
+            res["fit_converged"] = False
+            return res
+        opts = self.e._applicability().read_options(None)
+        with mock.patch.object(self.e, "turn_on", unconverged):
+            out = self.e.run_turn_on(args, opts, "chi2")
+        lg = ledger(out)
+        self.assertEqual(lg["chi2-large-counts"]["result"], "pass")
+        self.assertEqual(lg["fit-converged"]["result"], "fail")
+        self.assertEqual(out["status"], "failed")
+
+    def test_bootstrap_interval_outside_unit_is_not_clipped(self):
+        f = self.write("neg.json", {"passed": [1] * 10 + [0] * 10, "weights": [1.0] * 10 + [-0.6] * 10})
+        rc, out, _ = cli("weighted-bootstrap", "--input", f, "--n-boot", 2000)
+        self.assertEqual(rc, 0)
+        self.assertGreater(out["interval"][1], 1.0)
+        self.assertEqual(ledger(out)["interval-inside-unit"]["action"], "warned")
+
+    def turn_on_file(self, n):
+        xs = list(range(11))
+        ks = [int(round(n * stats.norm.cdf((x - 5) / 1.5))) for x in xs]
+        return self.write(f"to{n}.json", {"points": [{"x": x, "k": k, "n": n} for x, k in zip(xs, ks)]})
+
+    def test_chi2_routes_to_binomial_with_small_counts(self):
+        rc, out, _ = cli("turn-on-chi2", "--input", self.turn_on_file(200))
+        self.assertEqual(rc, 0)
+        self.assertEqual(ledger(out)["chi2-large-counts"]["method_switched_to"], "turn-on")
+        self.assertEqual(out["method"], "binomial maximum likelihood")
+
+    def test_chi2_kept_when_every_point_is_large(self):
+        xs = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5]
+        ks = [int(round(5000 * stats.norm.cdf((x - 5) / 1.5))) for x in xs]
+        f = self.write("big.json", {"points": [{"x": x, "k": k, "n": 5000} for x, k in zip(xs, ks)]})
+        rc, out, _ = cli("turn-on-chi2", "--input", f)
+        self.assertEqual(rc, 0)
+        self.assertEqual(ledger(out)["chi2-large-counts"]["result"], "pass")
+        self.assertEqual(out["method"], "Neyman chi2 on efficiency points")
+        rc, ref, _ = cli("turn-on", "--input", f)
+        self.assertAlmostEqual(out["parameters"]["mu"]["value"], ref["parameters"]["mu"]["value"], delta=0.01)
+
+    def test_deviance_p_value_withheld_at_small_expected_counts(self):
+        rc, out, _ = cli("turn-on", "--input", self.turn_on_file(200))
+        self.assertEqual(ledger(out)["deviance-gof-asymptotic"]["action"], "warned")
+        self.assertIsNone(out["goodness_of_fit"]["p_value_asymptotic"])
+
+    def test_scan_not_crossing_rejected(self):
+        f = self.write("low.json", {"points": [{"x": x, "k": 1, "n": 100} for x in (1, 2, 3, 4)]})
+        rc, out, _ = cli("turn-on", "--input", f)
+        self.assertEqual(rc, 2)
+        self.assertIn("scan-crosses-midpoint", out["error"])
+
+    def test_fit_not_converged_fails(self):
+        f = self.write("nc.json", {"points": [{"x": 0, "k": 0, "n": 10}, {"x": 1, "k": 10, "n": 10},
+                                               {"x": 2, "k": 10, "n": 10}]})
+        rc, out, _ = cli("turn-on", "--input", f)  # a step: sigma runs to 0, the information matrix degenerates
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(ledger(out)["fit-converged"]["result"], "fail")
+
+    def test_corrected_yield_conditions(self):
+        f = self.write("cy.json", {"bins": [{"n_obs": 5, "efficiency": 0.5, "efficiency_sigma": 0.1},
+                                            {"n_obs": 3, "pass": 10, "total": 10}]})
+        rc, out, _ = cli("corrected-yield", "--input", f)
+        lg = ledger(out)
+        self.assertEqual(lg["efficiency-relative-precision"]["action"], "warned")  # 0.2 > 0.1
+        self.assertEqual(lg["efficiency-variance-positive"]["action"], "warned")  # pass = total
+        self.assertEqual(lg["efficiency-sample-independent"]["action"], "warned")
+        dec = self.write("dec.json", {"declarations": [{"name": "efficiency-sample-independent",
+                                                         "justification": "efficiency from an independent MC sample"}]})
+        rc, out, _ = cli("corrected-yield", "--input", f, "--applicability", dec)
+        self.assertEqual(ledger(out)["efficiency-sample-independent"]["action"], "declared")
+        z = self.write("z.json", {"bins": [{"n_obs": 5, "pass": 0, "total": 10}]})
+        rc, out, _ = cli("corrected-yield", "--input", z)
+        self.assertEqual(rc, 2)
+        self.assertIn("efficiency-positive", out["error"])
+
+    def test_ratio_shared_events_without_rho_refused(self):
+        rc, out, _ = cli("ratio", "--x", 3, "--sx", 1, "--y", 5, "--sy", 1, "--overlap", "shared")
+        self.assertEqual(rc, 1)
+        self.assertEqual(out["status"], "refused")
+        rc, out, _ = cli("ratio", "--x", 3, "--sx", 1, "--y", 5, "--sy", 1, "--overlap", "shared", "--rho", 0.4)
+        self.assertEqual(rc, 0)
+        self.assertEqual(ledger(out)["correlation-stated"]["result"], "pass")
+
+    def test_ratio_unbounded_set_warns(self):
+        rc, out, _ = cli("ratio", "--x", 3, "--sx", 1, "--y", 0.5, "--sy", 1, "--overlap", "disjoint")
+        self.assertEqual(rc, 0)
+        self.assertNotEqual(out["fieller"]["kind"], "bounded")
+        self.assertEqual(ledger(out)["fieller-bounded"]["action"], "warned")
+
+    def test_poisson_ratio_conditions(self):
+        rc, out, _ = cli("poisson-ratio", "--n1", 0, "--n2", 0)
+        self.assertEqual(rc, 0)
+        self.assertEqual(ledger(out)["counts-present"]["action"], "warned")
+        self.assertEqual(ledger(out)["independent-poisson-counts"]["action"], "warned")
+        ov = self.write("cp.json", {"overrides": [{"condition": "counts-present", "value": 0}]})
+        rc, out, _ = cli("poisson-ratio", "--n1", 0, "--n2", 0, "--applicability", ov)
+        self.assertEqual(rc, 2)  # the threshold is not overridable
+
+    def test_malformed_inputs_are_json_exit_2(self):
+        for args in (("interval", "--k", 5, "--n", 3), ("interval", "--k", 1, "--n", 3, "--cl", "nan"),
+                     ("ratio", "--x", 1, "--sx", 1, "--y", 1, "--sy", 1), ("weighted", "--input", self.write("l.json", [1]))):
+            rc, out, err = cli(*args)
+            self.assertEqual(rc, 2, args)
+            self.assertEqual(out["status"], "rejected")
+            self.assertNotIn("Traceback", err)
+
+
+class Metamorphic(Base):
+    """Relations that must hold whatever the input (spec section 7.3)."""
+
+    def test_mirror_symmetry(self):
+        for method in ("wilson", "jeffreys", "clopper-pearson"):
+            for n in (1, 2, 9, 60):
+                for k in range(n + 1):
+                    lo, hi = self.e.interval_of(method, k, n, 0.9)
+                    mlo, mhi = self.e.interval_of(method, n - k, n, 0.9)
+                    self.assertAlmostEqual(lo, 1 - mhi, places=12, msg=(method, n, k))
+                    self.assertAlmostEqual(hi, 1 - mlo, places=12, msg=(method, n, k))
+
+    def test_weights_scale_and_permutation_invariance(self):
+        rng = np.random.default_rng(3)
+        p = rng.random(200) < 0.3
+        w = rng.gamma(2, 1, 200)
+        base = self.e.weighted(p, w)
+        scaled = self.e.weighted(p, 7.5 * w)
+        perm = rng.permutation(200)
+        permuted = self.e.weighted(p[perm], w[perm])
+        for other in (scaled, permuted):
+            self.assertAlmostEqual(base["n_eff"], other["n_eff"], places=8)
+            self.assertAlmostEqual(base["interval"][0], other["interval"][0], places=10)
+            self.assertAlmostEqual(base["interval"][1], other["interval"][1], places=10)
+
+    def test_turn_on_shift_equivariance(self):
+        xs = [float(x) for x in np.linspace(0, 10, 11)]
+        ks = [int(round(300 * stats.norm.cdf((x - 5) / 2))) for x in xs]
+        a = self.e.turn_on(xs, ks, [300] * 11)
+        b = self.e.turn_on([x + 3.25 for x in xs], ks, [300] * 11)
+        self.assertAlmostEqual(b["parameters"]["mu"]["value"], a["parameters"]["mu"]["value"] + 3.25, delta=1e-6)
+        self.assertAlmostEqual(b["parameters"]["sigma"]["value"], a["parameters"]["sigma"]["value"], delta=1e-6)
+
+    def test_splitting_a_bin_with_shared_efficiency(self):
+        """One bin of 30 events at eps = 0.75 +- 0.05 equals two bins of 10 and 20 with fully correlated eps."""
+        one = self.e.corrected_yield({"bins": [{"n_obs": 30, "efficiency": 0.75, "efficiency_sigma": 0.05}]})
+        two = self.e.corrected_yield({"bins": [{"n_obs": 10, "efficiency": 0.75}, {"n_obs": 20, "efficiency": 0.75}],
+                                      "efficiency_covariance": [[0.0025, 0.0025], [0.0025, 0.0025]]})
+        self.assertAlmostEqual(one["corrected_yield"], two["corrected_yield"], places=10)
+        self.assertAlmostEqual(one["sigma"], two["sigma"], places=10)
+        events = self.e.corrected_yield({"bins": [{"efficiency": 0.75, "efficiency_sigma": 0.05}], "events": [0] * 30})
+        self.assertAlmostEqual(one["sigma"], events["sigma"], places=12)
+
+
+if __name__ == "__main__":
+    unittest.main()

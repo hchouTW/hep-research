@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-081",
+ "published": "2026-12-13T00:00:00Z",
+ "modified": "2026-12-14T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "HEPDATA-EXPORT-LONE-SIDE-DROPPED"
+ ],
+ "summary": "hepdata_export.py left one side of a non-Gaussian asymmetric uncertainty out of the HEPData table without a message and reported status written, when the side was given without its other side, with an other side not marked gaussian false, or with an other side that has no per-bin values; and with a side of such a pair given twice it wrote two asymerror entries or kept only the last values.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/hepdata/assets/hepdata_export.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.5.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b41c2e80d71c9e531eb5a7dee606a9cd9b013f85",
+    "fixed_commit": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
+    "introduced_basis": "the '(+)'/'(-)' pairing of _errors, and with it the dropped lone side, is in hepdata_export.py since the file was added by b41c2e80d (T21), first released in 0.5.0",
+    "fixed_basis": "the lone side is fixed by d4bf7cec9; the mixed-flag pair is fixed by its follow-up 6b2a8035d; the pair whose other side has no per-bin values and the side given twice are fixed by the follow-up 707d09625; all ship in the same release"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the uncertainty components (errors) of the HEPData table written by hepdata_export.py"
+  ],
+  "bias": "the components were missing from the table, or one side of an asymmetric error was written twice or with the wrong values, so the table did not carry the artifact's uncertainty components (an understated total uncertainty if read as complete, or a doubled or misstated one), and the export reported written",
+  "trigger": "a dataset-record or binned prediction whose uncertainties hold a component named '<name> (+)' or '<name> (-)' with gaussian false and per-bin values, with no component named for its other side, with the other side not marked gaussian false, or with the other side marked gaussian false but without per-bin values (for example a covariance_ref only) (in the last two cases, if the side with values is '(-)', the export failed with KeyError '+' instead, and nothing was written); or a gaussian false per-bin pair with one of its sides given twice; the committed records have no such component"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/hepdata/assets/hepdata_export.py"
+   ],
+   "how_to_recognize": "a HEPData table written from an artifact with such a '(+)' or '(-)' component, where no error carries that component's label, or where two asymerror entries carry the same label; for a '(-)' side given twice in the artifact, the table shows one asymerror whose minus values are those of the last '(-)' copy, so compare the table with the artifact"
+  }
+ },
+ "remedy": "export again with the fixed version: it refuses the artifact and names the components; give both sides of the asymmetric uncertainty once each, each marked gaussian false with per-bin values, and export again",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
+  "https://github.com/hchouTW/hep-research/commit/6b2a8035db7b96c0c29f610324a8522e55d5cd82",
+  "https://github.com/hchouTW/hep-research/commit/707d096252af477c683846af80ebf6c74d448feb"
+ ]
+}

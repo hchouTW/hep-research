@@ -93,7 +93,11 @@ EXTENSION_SCHEMAS = {
     "design-evaluation": "ext_design_evaluation.json",
 }
 # Statuses that must survive every handoff: a consumer of such an input carries the label.
-STICKY_STATUSES = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied"]
+STICKY_STATUSES = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied",
+                   "optimization-biased", "component-unclosed"]  # the last two since contracts 3.32.0 (R6b), appended
+# The two labels of contracts 3.32.0 may be dropped by a consumer only beside the matching evidence item of its
+# assumption_ledger (result pass, action none, a resolvable evidence_ref; the publication gate checks the file).
+LABEL_EVIDENCE = {"optimization-biased": "optimization-bias", "component-unclosed": "component-closure"}
 # Statuses under which a statistical-result is not a result on data: the publication gate fails them (contracts 2.6.0).
 NOT_OBSERVED_STATUSES = ("synthetic", "asimov")
 NON_GAUSSIAN_KINDS = {"scale-envelope", "model-alternative", "truncation"}
@@ -225,12 +229,24 @@ def check_observable(obs: dict, vocab: Vocabulary, rep: Report, path: str) -> No
                 f"normalization kind '{norm['kind']}' has no value or ref yet")
 
 
+def _label_evidenced(ext: dict, label: str) -> bool:
+    """The single exemption of status.not_propagated (contracts 3.32.0): a consumer drops optimization-biased or
+    component-unclosed only with a ledger item optimization-bias / component-closure that passed, with nothing done
+    about it and an evidence_ref (ref and sha256) the publication gate resolves; a self-declared item never does."""
+    name = LABEL_EVIDENCE.get(label)
+    items = ext.get("assumption_ledger") if isinstance(ext, dict) else None
+    return bool(name) and isinstance(items, list) and any(
+        isinstance(i, dict) and i.get("name") == name and i.get("result") == "pass" and i.get("action") == "none"
+        and isinstance(i.get("evidence_ref"), dict) and i["evidence_ref"].get("ref") and i["evidence_ref"].get("sha256")
+        for i in items)
+
+
 def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = False) -> None:
     t = doc.get("artifact_type")
     status = set(doc.get("status", []))
     inherited = {s for i in doc.get("inputs", []) for s in i.get("status", [])}
     for s in STICKY_STATUSES:
-        if s in inherited and s not in status:
+        if s in inherited and s not in status and not _label_evidenced(ext, s):
             rep.add("error", "$.status", "status.not_propagated", f"an input carries '{s}' but this artifact does not")
     if "observed" in status and ({"synthetic", "asimov"} & status):
         rep.add("error", "$.status", "status.conflict", "'observed' cannot be combined with 'synthetic' or 'asimov'")
@@ -2348,6 +2364,8 @@ def _stat_semantics(doc: dict, ext: dict, rep: Report, strict: bool) -> None:
     lik: Any = ext.get("likelihood")
     if isinstance(lik, dict) and isinstance(lik.get("model_card"), dict):
         _model_card_rules(lik["model_card"], ext.get("paradigm"), rep)
+        check_model_spec(lik["model_card"], ext.get("paradigm"), rep, contract_version=doc.get("contract_version") or "0.0.0",
+                         required_capabilities=doc.get("required_capabilities"), ext=ext)
     if _at_least(doc.get("contract_version"), STAT_SEMANTICS_FROM) and \
             "stats:result-semantics" not in (doc.get("required_capabilities") or []):
         rep.add("warning", "$.required_capabilities", "stats.capability_not_declared",
@@ -2362,10 +2380,95 @@ def _stat_semantics(doc: dict, ext: dict, rep: Report, strict: bool) -> None:
 
 
 STAT_HARDENING_FROM = "2.6.0"  # hep-statistics hardening rules (STH-T1) apply natively from this contract version
+IDENTIFIED_FROM = "3.31.0"     # the identified result field (hep-statistics R7a) is typed and checked from this version
+
+
+def _identifiability_rules(ext: dict, rep: Report) -> None:
+    """identified: false is a valid result (the profile scan over the declared range is the result, no point
+    estimate) but only with its method: without identifiability.method it is unresolved (stats.identifiability_untyped).
+    A fit_diagnostics.status ok beside identified: false is not a contradiction (the scan converged); a point estimate
+    or its Hessian error in results for a parameter of interest or of identifiability.parameters is
+    (stats.unidentified_point_estimate, unresolved)."""
+    if ext.get("identified") is False:
+        ident: Any = ext.get("identifiability")
+        if not (isinstance(ident, dict) and ident.get("method")):
+            rep.add("unresolved", "$.extension.identifiability", "stats.identifiability_untyped",
+                    "identified: false needs identifiability.method (profile-scan or prior-width): how the "
+                    "parameters of interest were found not identified")
+        results = ext.get("results")
+        names = {p for p in ext.get("parameters_of_interest") or [] if isinstance(p, str)}
+        if isinstance(ident, dict) and isinstance(ident.get("parameters"), list):
+            names |= {p for p in ident["parameters"] if isinstance(p, str)}
+        if isinstance(results, dict) and names:
+            lower = {n.lower() for n in names}
+            point = sorted(k for k, v in results.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+                           and _point_estimate_bases(k) & lower)
+            if point:
+                rep.add("unresolved", "$.extension.results", "stats.unidentified_point_estimate",
+                        f"identified: false but results carry a point estimate or its error ({', '.join(point)}): an "
+                        "unidentified parameter has no point estimate; report the scan (identifiability) instead")
+LEDGER_FROM = "3.32.0"         # the assumption ledger (hep-statistics R6b) is typed and checked from this version
+
+
+def _ledger_rules(ext: dict, rep: Report) -> None:
+    """Semantic rules of the assumption ledger (errors): R6a-design 5.2."""
+    items = ext.get("assumption_ledger")
+    if not isinstance(items, list):
+        return
+    seen: set = set()
+    for k, it in enumerate(items):
+        if not isinstance(it, dict):
+            continue
+        where = f"$.extension.assumption_ledger[{k}]"
+        key = (it.get("source"), it.get("name"))
+        if key in seen:
+            rep.add("error", where, "stats.ledger_duplicate", f"ledger item {key[1]!r} of {key[0]!r} repeats")
+        seen.add(key)
+        res, act = it.get("result"), it.get("action")
+        if act == "declared" and (res != "not-checked" or not it.get("justification")):
+            rep.add("error", where, "stats.ledger_declared", "action declared needs result not-checked and a justification")
+        if act == "method-switched" and (res not in ("fail", "inconclusive") or not it.get("method_switched_to")):
+            rep.add("error", where, "stats.ledger_switch", "action method-switched needs method_switched_to and result "
+                    "fail or inconclusive")
+        if act == "calibrated" and (res not in ("fail", "inconclusive") or not isinstance(it.get("calibration"), dict)):
+            rep.add("error", where, "stats.ledger_calibrated", "action calibrated needs calibration and result fail or "
+                    "inconclusive")
+        if act == "warned" and res not in ("fail", "inconclusive"):
+            rep.add("error", where, "stats.ledger_warned", "action warned needs result fail or inconclusive")
+        ov = it.get("override")
+        if isinstance(ov, dict) and ((ov.get("kind") == "threshold" and not ("default" in ov and "value" in ov))
+                                     or (ov.get("kind") == "assumption" and "holds" not in ov)):
+            rep.add("error", f"{where}.override", "stats.ledger_override", "a threshold override needs default and "
+                    "value; an assumption override needs holds")
+        if it.get("optional") is True and (it.get("source") != "model-spec" or res != "not-checked"):
+            rep.add("error", where, "stats.ledger_optional", "optional: true only with source model-spec and result "
+                    "not-checked")
+
+
 COVERAGE_MIN_TOYS = 200        # below this a toy coverage claim is unresolved (binomial sigma <= 0.035 at any level)
 COVERAGE_TOLERANCE = 0.01      # undercoverage fails when the Clopper-Pearson upper end is below nominal - 0.01
 COVERAGE_INTERVAL_CL = 0.6827  # the central Clopper-Pearson interval the gate computes from the toy counts
 COVERAGE_INTERVAL_MAX_CL = 0.9973  # a recorded interval wider than this exact interval does not describe the counts
+# Decorations of a results key that names a point estimate or its error (mu, mu_hat, best_fit_mu, mu_err, ...): a key
+# that is a parameter of interest or of identifiability.parameters once they are removed is refused beside
+# identified: false.
+POINT_ESTIMATE_KEY = re.compile(r"^(best_?fit_|hat_)|_(hat|err|error|uncertainty|sigma)$", re.I)
+# hep-statistics R7b: decorations are removed one at a time, in any order and stacked (mu_hat_err), case-insensitively
+# (MU_HAT), with the prefix forms of an error (sigma_mu, err_mu, error_mu, unc_mu) as well; every stage is a candidate.
+POINT_ESTIMATE_PREFIX = re.compile(r"^(best_?fit_|hat_|sigma_|err_|error_|unc_|uncertainty_)", re.I)
+POINT_ESTIMATE_SUFFIX = re.compile(r"_(hat|err|error|uncertainty|unc|sigma)$", re.I)
+
+
+def _point_estimate_bases(key: str) -> set:
+    """The key, lower-cased, and every name left by removing its point-estimate or error decorations one at a time."""
+    out, todo = set(), [key.lower()]
+    while todo:
+        k = todo.pop()
+        if k in out or not k:
+            continue
+        out.add(k)
+        todo += [POINT_ESTIMATE_PREFIX.sub("", k, count=1), POINT_ESTIMATE_SUFFIX.sub("", k, count=1)]
+    return out
 Z_P_TOLERANCE = 0.01           # |z - Phi^-1(1 - p)| allowed between a reported z and its p (one-sided)
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 # Probability-like results keys: exact names, and prefixes (a key that names a limit, bound or band is not one).
@@ -2677,6 +2780,143 @@ def check_model_card(card: dict, paradigm: str | None, rep: Report, path: str = 
 _model_card_rules = check_model_card
 
 
+# model-spec/1 (hep-statistics R1b): the next version of statistical_model.json. The schema has no top-level required:
+# the form is chosen here by "schema" (an anyOf would be a shape error and silence every semantic rule), and missing
+# fields keep the code, path and message the schema walker gave them before 3.33.0.
+MODEL_SPEC_FROM = "3.33.0"     # the spec form and the executable fields of the model card apply from this version
+MODEL_SPEC = "model-spec/1"
+MODEL_CARD_REQUIRED = ("poi", "channels", "samples", "constraints", "ensemble")
+MODEL_SPEC_FIELDS = ("schema", "mode", "parameters", "nll", "generator", "properties", "metadata")
+
+
+def _model_spec_form(card: dict, contract_version=None) -> bool:
+    """Whether the spec form applies: "schema": "model-spec/1", in a standalone document or an artifact of 3.33.0+."""
+    return card.get("schema") == MODEL_SPEC and (contract_version is None or _at_least(contract_version, MODEL_SPEC_FROM))
+
+
+def check_model_form(card: dict, rep: Report, path: str = "$.extension.likelihood.model_card", contract_version=None) -> None:
+    """Required fields of each form (R1a D2), reported as schema.required at <path>.<field> as before 3.33.0. Card form
+    (no schema key, or an artifact older than 3.33.0): poi, channels, samples, constraints, ensemble. Spec form:
+    parameters and nll; ensemble when generator.provides is true; poi and channels when samples is present."""
+    if not isinstance(card, dict):
+        return
+    if _model_spec_form(card, contract_version):
+        gen = card.get("generator")
+        need = ["parameters", "nll"] + (["ensemble"] if isinstance(gen, dict) and gen.get("provides") is True else [])
+        need += ["poi", "channels"] if "samples" in card else []
+    else:
+        need = list(MODEL_CARD_REQUIRED)
+    for key in need:
+        if key not in card:
+            rep.add("error", f"{path}.{key}", "schema.required", f"missing required field '{key}'")
+
+
+def _model_spec_used(card: dict) -> bool:
+    return any(k in card for k in MODEL_SPEC_FIELDS) or any(
+        isinstance(c, dict) and c.get("form") == "user-supplied" for c in card.get("constraints") or [])
+
+
+def check_model_spec(card: dict, paradigm: str | None, rep: Report, path: str = "$.extension.likelihood.model_card",
+                     contract_version=None, required_capabilities=None, ext: dict | None = None) -> None:
+    """Semantic rules of the model-spec fields (R1a section 5), after the unchanged check_model_card. contract_version
+    None means a standalone document (tool input): every rule applies. In an artifact older than 3.33.0 the new
+    fields are an error (stats.model_spec_version, also in strict mode); from 3.33.0 they should be announced with
+    the capability stats:model-spec."""
+    del paradigm
+    if not isinstance(card, dict) or not _model_spec_used(card):
+        return
+    if contract_version is not None and not _at_least(contract_version, MODEL_SPEC_FROM):
+        rep.add("error", path, "stats.model_spec_version",
+                f"the model card uses model-spec fields ({', '.join(k for k in MODEL_SPEC_FIELDS if k in card) or 'a user-supplied constraint'}), "
+                f"which need contract_version >= {MODEL_SPEC_FROM}; a reader of an older contract would ignore them")
+        return
+    if contract_version is not None and "stats:model-spec" not in (required_capabilities or []):
+        rep.add("warning", "$.required_capabilities", "stats.model_spec_capability_not_declared",
+                "a model card with model-spec fields should require stats:model-spec, so an older reader refuses the "
+                "artifact instead of ignoring the fields")
+    params: list[Any] = [p for p in card.get("parameters") or [] if isinstance(p, dict)]
+    by_name: dict = {}
+    for i, p in enumerate(params):
+        if p.get("name") in by_name:
+            rep.add("error", f"{path}.parameters[{i}].name", "stats.model_parameter_duplicate",
+                    f"parameter '{p.get('name')}' is listed twice")
+        by_name.setdefault(p.get("name"), p)
+        lo, hi, init = p.get("lower"), p.get("upper"), p.get("init")
+        if _is_num(lo) and _is_num(hi) and lo >= hi:
+            rep.add("error", f"{path}.parameters[{i}]", "stats.model_parameter_bounds",
+                    f"'{p.get('name')}': lower {lo} is not below upper {hi}")
+        elif _is_num(init) and ((_is_num(lo) and init < lo) or (_is_num(hi) and init > hi)):
+            rep.add("error", f"{path}.parameters[{i}].init", "stats.model_parameter_bounds",
+                    f"'{p.get('name')}': init {init} lies outside [{lo}, {hi}]")
+    cons = [c for c in card.get("constraints") or [] if isinstance(c, dict)]
+    aux = {c.get("aux_id"): c for c in cons}
+    for i, p in enumerate(params):
+        cid = p.get("constraint")
+        if cid is None:
+            continue
+        if p.get("role") == "fixed":
+            rep.add("error", f"{path}.parameters[{i}].constraint", "stats.model_fixed_constrained",
+                    f"'{p.get('name')}' is fixed and cannot carry a constraint")
+        if cid not in aux:
+            rep.add("error", f"{path}.parameters[{i}].constraint", "stats.model_constraint_unknown",
+                    f"constraint '{cid}' of '{p.get('name')}' is not an aux_id of constraints")
+        elif aux[cid].get("parameter") != p.get("name"):
+            rep.add("error", f"{path}.parameters[{i}].constraint", "stats.model_constraint_parameter_mismatch",
+                    f"constraint '{cid}' constrains '{aux[cid].get('parameter')}', not '{p.get('name')}'")
+    if params:
+        refs = [(f"{path}.samples[{i}]", m.get("parameter")) for i, smp in enumerate(card.get("samples") or [])
+                if isinstance(smp, dict) for m in smp.get("modifiers") or [] if isinstance(m, dict)]
+        refs += [(f"{path}.constraints[{i}]", c.get("parameter")) for i, c in enumerate(cons)]
+        props: Any = card.get("properties") if isinstance(card.get("properties"), dict) else {}
+        for key in ("symmetries", "degenerate_directions"):
+            for i, d in enumerate(props.get(key) or []):
+                if isinstance(d, dict):
+                    refs += [(f"{path}.properties.{key}[{i}]", q) for q in d.get("parameters") or []]
+        refs += [(f"{path}.properties.boundary_parameters[{i}]", q) for i, q in enumerate(props.get("boundary_parameters") or [])]
+        for where, q in refs:
+            if q not in by_name:
+                rep.add("error", where, "stats.model_unknown_parameter", f"'{q}' is not in parameters")
+        for i, q in enumerate(props.get("boundary_parameters") or []):
+            p = by_name.get(q)
+            if p is not None and not (_is_num(p.get("lower")) or _is_num(p.get("upper"))):
+                rep.add("error", f"{path}.properties.boundary_parameters[{i}]", "stats.model_boundary_unbounded",
+                        f"boundary parameter '{q}' has no bound")
+        pois = [p.get("name") for p in params if p.get("role") == "poi"]
+        if "samples" in card and (len(pois) != 1 or pois[0] != card.get("poi")):
+            rep.add("error", f"{path}.parameters", "stats.model_poi_role",
+                    f"a card with samples has exactly one role poi parameter equal to poi '{card.get('poi')}' (got {pois})")
+        poi_list = (ext or {}).get("parameters_of_interest")
+        if isinstance(poi_list, list) and set(poi_list) != set(pois):
+            rep.add("error", f"{path}.parameters", "stats.model_poi_role",
+                    f"parameters_of_interest {sorted(map(str, poi_list))} differ from the role poi parameters {sorted(pois)}")
+    nll: Any = card.get("nll") if isinstance(card.get("nll"), dict) else {}
+    impl: Any = nll.get("implementation") if isinstance(nll.get("implementation"), dict) else {}
+    if any(c.get("form") == "user-supplied" for c in cons) and impl.get("kind") not in ("plugin", "opaque"):
+        rep.add("error", f"{path}.nll.implementation.kind", "stats.model_user_constraint_not_executable",
+                "a user-supplied constraint form needs a plugin or opaque implementation")
+    if card.get("mode") == "opaque" and impl.get("kind") in ("builtin", "adapter"):
+        rep.add("error", f"{path}.mode", "stats.model_opaque_kind",
+                f"an opaque model cannot have a {impl.get('kind')} implementation")
+    if nll and nll.get("constants") in ("theta-free-dropped", "saturated") and not nll.get("dropped_terms"):
+        rep.add("unresolved", f"{path}.nll.dropped_terms", "stats.model_dropped_terms_missing",
+                f"constants {nll.get('constants')}: name the dropped terms (for example ln n!), so NLL values on different "
+                "data can be compared")
+    norm: Any = nll.get("normalization") if isinstance(nll.get("normalization"), dict) else {}
+    if norm.get("method") == "quadrature" and not _is_num(norm.get("rel_error_bound")):
+        rep.add("unresolved", f"{path}.nll.normalization.rel_error_bound", "stats.model_normalization_error_missing",
+                "a numerically integrated normalization needs its relative error bound (the R1 tolerance adds it)")
+
+
+def _gate_model_spec(ext: dict, add) -> None:
+    """Publication gate: a spec-form model needs the hash of the data its NLL was evaluated on (R1a D7)."""
+    lik: Any = ext.get("likelihood") if isinstance(ext.get("likelihood"), dict) else {}
+    card: Any = lik.get("model_card")
+    if isinstance(card, dict) and card.get("schema") == MODEL_SPEC and \
+            not (isinstance(card.get("nll"), dict) and card["nll"].get("data_sha256")):
+        add("unresolved", "stats.model_data_hash_missing", "a model-spec model needs nll.data_sha256 (model-data/1) "
+                                                           "of the data its NLL was evaluated on")
+
+
 def _check_bands(exp: dict, rep: Report) -> None:
     bands = {}
     for key in BAND_KEYS:
@@ -2726,7 +2966,19 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
     checked and it is validated strictly: an error there fails the gate (gate.ml_input_invalid), an unresolved
     finding leaves it unresolved (gate.ml_input_unresolved: for example a failed domain-shift check or a split check
     that was not run). Without base_dir, or when the file cannot be found, the gate is unresolved
-    (gate.ml_input_unchecked)."""
+    (gate.ml_input_unchecked).
+
+    Assumption ledger (contracts 3.32.0, hep-statistics R6b; skills/hep-statistics/references/applicability.md): a
+    statistical-result without extension.assumption_ledger is unresolved (gate.ledger_missing), whatever its version;
+    an item that failed and was neither calibrated, switched nor warned (gate.ledger_fail_open), not checked and not
+    declared (gate.ledger_not_checked, unless optional), inconclusive and neither calibrated nor switched
+    (gate.ledger_inconclusive), an override without a justification (gate.ledger_override_unjustified), an outcome
+    override or a declared assumption without an approving hep-review answer (gate.ledger_override_unreviewed,
+    gate.ledger_declared_unreviewed; a submission, verification or adjudication record of a plan of tier R1 or higher,
+    verdict supported, on an obligation whose assumptions name ledger:<source>#<name>), and the labels
+    optimization-biased and component-unclosed (gate.optimization_biased, gate.component_unclosed) are unresolved; a
+    review, evidence or decision file that cannot be resolved is unresolved, one whose sha256 differs is failed. The
+    output adds ledger_summary: the items that are not a plain pass (warned items do not block, but are listed)."""
     reasons: list[dict] = []
 
     def add(level, code, msg):
@@ -2805,10 +3057,136 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
     lik: Any = ext.get("likelihood") if isinstance(ext.get("likelihood"), dict) else {}
     if _blank(lik.get("backend")) or (_blank(lik.get("model_ref")) and _blank(lik.get("model_sha256"))):
         add("unresolved", "gate.model_provenance_missing", "likelihood.backend and a model_ref or model_sha256 are required")
+    _gate_model_spec(ext, add)
     _gate_ml_inputs(doc, ext, vocab, base_dir, add)
+    if "optimization-biased" in status:
+        add("unresolved", "gate.optimization_biased", "the artifact carries 'optimization-biased': attach the held-out or "
+            "full-procedure calibration (a ledger item optimization-bias with an evidence_ref) and drop the label")
+    if "component-unclosed" in status:
+        add("unresolved", "gate.component_unclosed", "the artifact carries 'component-unclosed': attach the injection-and-"
+            "recovery closure (a ledger item component-closure with an evidence_ref) and drop the label")
+    summary = _gate_ledger(ext, base_dir, add)
     levels = {r["level"] for r in reasons}
     status_out = "failed" if "failed" in levels else ("unresolved" if levels else "passed")
-    return {"gate": "publication", "status": status_out, "reasons": reasons}
+    return {"gate": "publication", "status": status_out, "reasons": reasons, "ledger_summary": summary}
+
+
+REVIEW_RECORD_TYPES = ("submission", "verification", "adjudication")  # a response record is the author's, not approval
+REVIEW_MIN_TIER = ("R1", "R2", "R3")                                    # R0 is a quick consultation, not a recorded review
+
+
+def _resolve_ref(base_dir, ref) -> Path | None:
+    """A relative ref resolved against base_dir or up to three of its parents (as the ml inputs), or None."""
+    if base_dir is None or not isinstance(ref, str) or not ref or Path(ref).is_absolute():
+        return None
+    base = Path(base_dir).resolve()
+    for folder in (base, *list(base.parents)[:3]):
+        cand = (folder / ref).resolve()
+        if (cand == folder or folder in cand.parents) and cand.is_file():
+            return cand
+    return None
+
+
+def _read_ref(base_dir, fref, what: str, add, code_unchecked: str, code_mismatch: str):
+    """(document or None, ok): resolve a {ref, sha256} reference and check its hash; adds the gate reason itself."""
+    ref = fref.get("ref") if isinstance(fref, dict) else None
+    path = _resolve_ref(base_dir, ref)
+    if path is None:
+        add("unresolved", code_unchecked, f"{what} {ref!r} could not be resolved here (no artifact folder, or the file is "
+                                          "missing)")
+        return None, False
+    raw = path.read_bytes()
+    if fref.get("sha256") != hashlib.sha256(raw).hexdigest():
+        add("failed", code_mismatch, f"{what} {ref!r} does not match its sha256")
+        return None, False
+    try:
+        return json.loads(raw.decode("utf-8")), True
+    except (UnicodeDecodeError, ValueError):
+        return None, True
+
+
+def _review_approves(item: dict, key: str, base_dir, add) -> bool:
+    """R6a-design 8.3: the hep-review answer named by item['review'] approves the ledger item `key` (ledger:<source>#<name>)."""
+    rv = item.get("review")
+    if not isinstance(rv, dict):
+        return False
+    plan, ok_p = _read_ref(base_dir, rv.get("plan"), "the review plan", add, "gate.ledger_review_unchecked",
+                           "gate.ledger_review_hash_mismatch")
+    record, ok_r = _read_ref(base_dir, rv.get("record"), "the review record", add, "gate.ledger_review_unchecked",
+                             "gate.ledger_review_hash_mismatch")
+    if not (ok_p and ok_r):
+        return False
+    if not isinstance(plan, dict) or not isinstance(record, dict):
+        add("unresolved", "gate.ledger_review_unchecked", f"{key}: the review plan or record is not a JSON object")
+        return False
+    answers = {a.get("id"): a for a in record.get("answers") or [] if isinstance(a, dict)}
+    answer: Any = answers.get(rv.get("answer_id"))
+    obligations = {o.get("id"): o for o in plan.get("obligations") or [] if isinstance(o, dict)}
+    ob = obligations.get(answer.get("obligation_id")) if isinstance(answer, dict) else None
+    approved = (record.get("context_id") == plan.get("context_id") and record.get("plan_revision") == plan.get("revision")
+                and record.get("type") in REVIEW_RECORD_TYPES and plan.get("target_tier") in REVIEW_MIN_TIER
+                and isinstance(ob, dict) and key in (ob.get("assumptions") or []) and answer.get("verdict") == "supported")
+    return approved
+
+
+def _gate_ledger(ext: dict, base_dir, add) -> list:
+    """The ledger rules of the publication gate (contracts 3.32.0, R6a-design 8.1) and the ledger_summary (8.2): every
+    item that is not a plain pass, carries an override, is optional or asks for the summary."""
+    items = ext.get("assumption_ledger")
+    if not isinstance(items, list):
+        add("unresolved", "gate.ledger_missing", "extension.assumption_ledger is missing: regenerate the result with a "
+            "tool that writes the ledger, or write it as skills/hep-statistics/references/applicability.md describes; "
+            "an empty list [] is an honest value only for a tool that declares no applicability conditions")
+        return []
+    summary = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        res, act, ov = it.get("result"), it.get("action"), it.get("override")
+        key = f"ledger:{it.get('source')}#{it.get('name')}"
+        if res != "pass" or act != "none" or isinstance(ov, dict) or it.get("summary") or it.get("optional"):
+            summary.append(it)
+        if res == "fail" and act not in ("calibrated", "method-switched", "warned"):
+            add("unresolved", "gate.ledger_fail_open", f"{key}: result fail with action {act}: the condition failed and "
+                "nothing resolved it (calibration not done or failed, or an override left it standing)")
+        if res == "not-checked" and act != "declared" and not it.get("optional"):
+            add("unresolved", "gate.ledger_not_checked", f"{key}: not checked and not declared")
+        if res == "inconclusive" and act not in ("calibrated", "method-switched"):
+            add("unresolved", "gate.ledger_inconclusive", f"{key}: inconclusive with action {act}")
+        reviewed = None
+        if isinstance(ov, dict):
+            if not ov.get("justification"):
+                add("unresolved", "gate.ledger_override_unjustified", f"{key}: a user override without a justification")
+            if ov.get("kind") == "assumption":
+                reviewed = _review_approves(it, key, base_dir, add)
+                if not reviewed:
+                    add("unresolved", "gate.ledger_override_unreviewed", f"{key}: an override of a check's outcome "
+                        "needs an approving hep-review answer (review)")
+        if act == "declared":
+            if not it.get("justification"):
+                add("unresolved", "gate.ledger_declared_unreviewed", f"{key}: a declared assumption without a justification")
+            elif not (reviewed if reviewed is not None else _review_approves(it, key, base_dir, add)):
+                add("unresolved", "gate.ledger_declared_unreviewed", f"{key}: a declared assumption needs an approving "
+                    "hep-review answer (review)")
+        if isinstance(it.get("evidence_ref"), dict):
+            code = "gate.ledger_decision_unbound" if str(it.get("source")) == "shared:flip-flopping" else None
+            got, ok = _read_ref(base_dir, it["evidence_ref"], f"{key}: the evidence", add,
+                                code or "gate.ledger_evidence_unchecked", code or "gate.ledger_evidence_hash_mismatch")
+            if ok and code and not _is_decision_record(got):
+                add("unresolved", code, f"{key}: the evidence is not a decision record (contracts/schemas/"
+                                        "decision_record.json); bind the sidedness choice with contracts/lineage.py")
+            if ok and it.get("name") in LABEL_EVIDENCE.values():
+                erep = validate_artifact(got, None, strict=True) if isinstance(got, dict) else None
+                if erep is None or any(f.severity == "error" for f in erep.findings):
+                    add("unresolved", "gate.ledger_evidence_unchecked", f"{key}: the evidence is not a validating "
+                        "artifact (closure or held-out calibration result)")
+    return summary
+
+
+def _is_decision_record(doc) -> bool:
+    from contracts.schema import validate as _schema_validate
+    return isinstance(doc, dict) and not any(f.severity == "error"
+                                             for f in _schema_validate(doc, "decision_record.json").findings)
 
 
 def _gate_ml_inputs(doc: dict, ext: dict, vocab, base_dir, add) -> None:
@@ -2963,10 +3341,20 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
             if at == "statistical-result":
                 if strict or _at_least(doc.get("contract_version"), STAT_SEMANTICS_FROM):
                     validate(ext, "ext_statistical_result_v2_2.json", vocab, rep, "$.extension")
+                    _lik: Any = ext.get("likelihood") if isinstance(ext.get("likelihood"), dict) else {}
+                    check_model_form(_lik.get("model_card"), rep, contract_version=doc.get("contract_version") or "0.0.0")
                 if strict or _at_least(doc.get("contract_version"), STAT_HARDENING_FROM):
                     validate(ext, "ext_statistical_result_v2_6.json", vocab, rep, "$.extension")
+                if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
+                    validate(ext, "ext_statistical_result_v3_31.json", vocab, rep, "$.extension")
+                if strict or _at_least(doc.get("contract_version"), LEDGER_FROM):
+                    validate(ext, "ext_statistical_result_v3_32.json", vocab, rep, "$.extension")
                 if not any(f.code in SHAPE_ERRORS for f in rep.errors):
                     _stat_semantics(doc, ext, rep, strict)
+                    if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
+                        _identifiability_rules(ext, rep)
+                    if strict or _at_least(doc.get("contract_version"), LEDGER_FROM):
+                        _ledger_rules(ext, rep)
                     if strict or _at_least(doc.get("contract_version"), ML_SEMANTICS_V2_FROM):
                         _observable_source(doc, ext, rep)
     if any(f.code == "ml.handoff_unknown" for f in rep.findings):  # the ml rule already reports the unknown handoff

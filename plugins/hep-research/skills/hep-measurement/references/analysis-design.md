@@ -63,6 +63,10 @@ Choose binning using resolution, MC statistics, background stability, systematic
   is fixed without it ([hep-ml splits](../../hep-ml/references/ml-analysis.md#splits-and-leakage); for a reweighter,
   [backgrounds](backgrounds.md)); validate that procedure (for example on toys) before relying on
   it. Keep three uses apart: independent performance evaluation, method selection, and the formal inference.
+  hep-statistics' `cutflow_optimize.py` computes these figures of merit on a `cutflow/1` cutflow, labels a choice
+  evaluated on its own sample `optimization-biased`, and gives held-out and K-fold values (and an approximate
+  bootstrap correction)
+  ([command reference](../../hep-statistics/references/core-stats-commands.md#cut-optimization-cutflow_optimizepy)).
 - **Fix the outcome of the optimization** (cuts, categories, binning) before unblinding, and treat later changes with
   the change-review procedure (`review_analysis_change.py`).
 - **Choose the blinding mode for what it must hide.** Masking bins, removing events, a hidden common offset and a

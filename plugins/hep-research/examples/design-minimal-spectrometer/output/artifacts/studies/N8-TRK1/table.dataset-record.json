@@ -21,7 +21,16 @@
      "correlation": "uncorrelated",
      "gaussian": false,
      "kind": "statistical",
-     "name": "statistical (+) replica spread, coverage 0.90",
+     "name": "statistical and replica spread (coverage 0.90) (+)",
+     "values": [
+      0.000539947918206488
+     ]
+    },
+    {
+     "correlation": "uncorrelated",
+     "gaussian": false,
+     "kind": "statistical",
+     "name": "statistical and replica spread (coverage 0.90) (-)",
      "values": [
       0.000539947918206488
      ]

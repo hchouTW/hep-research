@@ -23,7 +23,7 @@ B6 = base.BOUNDS + [[0.0, 2.0]]
 S6 = base.SCALES + [0.1]
 
 
-def doc6(d, sigma2, phi, start=None, fixed=None):
+def doc6(d, sigma2, phi, start=None, fixed=None, multistart=None):
     ds = {"name": "proton-flux-2021-review", "y": d["y"].tolist(), "cov": np.diag(sigma2).tolist(),
           "bins": d["bins"].tolist()}
     fx = {5: float(phi), **(fixed or {})}
@@ -34,11 +34,12 @@ def doc6(d, sigma2, phi, start=None, fixed=None):
             "model_options": {"plugin": {"path": str(base.PLUGIN), "function": "bin_average_force_field",
                                          "n_params": 6}},
             "datasets": [ds], "start": st, "bounds": B6, "scales": S6,
-            "fixed": [{"index": i, "value": v} for i, v in sorted(fx.items())]}
+            "fixed": [{"index": i, "value": v} for i, v in sorted(fx.items())],
+            **({} if multistart is None else {"multistart": multistart})}
 
 
-def fit6(cf, d, sigma2, phi, start=None, fixed=None):
-    out = cf.fit_datasets(doc6(d, sigma2, phi, start, fixed), allow_plugin=True, base_dir=HERE)
+def fit6(cf, d, sigma2, phi, start=None, fixed=None, multistart=None):
+    out = cf.fit_datasets(doc6(d, sigma2, phi, start, fixed, multistart), allow_plugin=True, base_dir=HERE)
     if out.get("at_bound"):
         raise RuntimeError(f"phi {phi}: parameters at a bound {out['at_bound']}")
     return out
@@ -50,7 +51,10 @@ def profile(cf, d, sigma2, phi, best, k):
 
     def prof(v):
         if v not in cache:
-            cache[v] = fit6(cf, d, sigma2, phi, start=best["theta"], fixed={k: float(v)})["chi2"] - chi2_min - 1.0
+            # warm-started from the multistarted best fit: one start (the single-start warning is expected and not
+            # read; only chi2 is used), as r1_fit.profile_interval (FIX-MULTISTART review r1)
+            cache[v] = fit6(cf, d, sigma2, phi, start=best["theta"], fixed={k: float(v)},
+                            multistart=False)["chi2"] - chi2_min - 1.0
         return cache[v]
     v0, step = best["theta"][k], best["theta_errors"][k]
     out = {}

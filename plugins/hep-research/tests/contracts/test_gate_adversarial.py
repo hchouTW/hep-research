@@ -57,6 +57,7 @@ def _base() -> dict:
     d = copy.deepcopy(SBOTTOM_DOC)
     d["status"] = ["observed"]
     d["extension"]["coverage"] = {"check": "analytic", "method": "CLs over-covers by construction (probe base)"}
+    d["extension"]["assumption_ledger"] = []  # contracts 3.32.0: a result without a ledger is unresolved (R6b)
     return d
 
 

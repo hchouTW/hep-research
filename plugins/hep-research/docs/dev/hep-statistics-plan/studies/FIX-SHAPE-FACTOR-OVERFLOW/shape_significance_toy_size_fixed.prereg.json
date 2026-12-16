@@ -1,0 +1,218 @@
+{
+ "package": "FIX-SHAPE-FACTOR-OVERFLOW",
+ "date": "2026-12-14",
+ "study": "FIX-SHAPE-FACTOR-OVERFLOW shape_significance_toy_size_fixed",
+ "tool": "core/stats/likelihood_limits.py shape-significance --toys (toy_tail), with the _ShapeModel._factor overflow fix of this package",
+ "design_source": {
+  "file": "docs/dev/hep-statistics-plan/studies/T2-F3/shape_significance_toy_size2.prereg.json",
+  "branch": "hepstats/t2-f3",
+  "commit": "c69e34ca4",
+  "copied_unchanged": [
+   "criterion_part_b_7_1_item_2_verbatim",
+   "plan",
+   "family_alpha",
+   "failure_policy",
+   "more_toys",
+   "beta",
+   "environment",
+   "tool_arguments",
+   "tool_arguments_note",
+   "models",
+   "truth",
+   "configurations",
+   "alphas",
+   "m",
+   "size_rule",
+   "rule",
+   "toy_count_derivation",
+   "toys_per_configuration",
+   "items",
+   "chunk_size",
+   "recorded_rejections",
+   "extra_counts",
+   "negative_control",
+   "ensemble_kind",
+   "cost_estimate"
+  ],
+  "changed": [
+   "package",
+   "date",
+   "study",
+   "tool",
+   "seed",
+   "seed_streams",
+   "seed_disjointness",
+   "pilot_and_disclosure",
+   "crash_criterion",
+   "verdict_rule",
+   "denominator"
+  ]
+ },
+ "criterion_part_b_7_1_item_2_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "plan": "T2 follow-up plan, section T2-F3 (.hepstats/tmp/plan-T2-followup/plan.md) and its toy-count rules: size read as INF-4 nonnested_size, C = 1 - alpha, the non-rejection rate under H0 >= 1 - alpha - delta (one-sided: conservative p-values allowed, over-conservatism recorded); for gof the TST-1 rule, one-sided. User decisions 2026-12-10: 'All 5, in order'; D1 (c) a passed A9.6 preregistered study may support a tested row.",
+ "family_alpha": 0.05,
+ "failure_policy": "count-as-rejection: a run that exits 1 (failed), 2 (rejected) or 3 (incomplete), or that reports no p-value, counts as a rejection at every level (the worst case for a size criterion); each kind is counted (<config>_failed, _rejected, _incomplete, _p_missing) and reported. A toy p-value that no toy reached (estimate None, an upper bound) counts as p = 0.",
+ "more_toys": "never: the toy count is fixed here; a failed verdict is a result",
+ "beta": "not used (point-estimate rule, no agreement test)",
+ "environment": "Slurm study campaign (A9.6) in the site environment (Python 3.13 of env.lock), 1 CPU per chunk, time limit 1 h, 8-node exclude list",
+ "tool_arguments": [
+  "--toys",
+  "1000"
+ ],
+ "tool_arguments_note": "1000 inner toys (plan: toy p, inner 1000); the p-value graded is toy_tail.estimate, which below the asymptotic-counts threshold replaces the asymptotic one (method-switched); the asymptotic p-value of the same runs is recorded at 0.05 and 0.00135 (no verdict; outside its domain on these cards)",
+ "models": [
+  {
+   "name": "S",
+   "source": "INF-1 toy_cls_agreement2.prereg.json model S (3 bins, Gaussian background normalization 0.15), as the T2-F2 shape_limit_coverage card S; n replaced per toy",
+   "doc": {
+    "bins": [
+     {
+      "n": 6,
+      "b": 4.5,
+      "s": 1.5
+     },
+     {
+      "n": 9,
+      "b": 7.0,
+      "s": 3.0
+     },
+     {
+      "n": 4,
+      "b": 3.5,
+      "s": 2.0
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.15
+     }
+    ]
+   }
+  },
+  {
+   "name": "F",
+   "source": "T2-F2 shape_limit_coverage card F (5 bins, 4 nuisances: Gaussian background normalization 0.10, log-normal signal normalization 0.10, a background tilt of +-8% and a signal tilt of -+10%, code0 with equal and opposite shifts); n replaced per toy",
+   "doc": {
+    "bins": [
+     {
+      "n": 8,
+      "b": 8.0,
+      "s": 0.4
+     },
+     {
+      "n": 6,
+      "b": 6.0,
+      "s": 0.9
+     },
+     {
+      "n": 4,
+      "b": 4.5,
+      "s": 1.6
+     },
+     {
+      "n": 3,
+      "b": 3.0,
+      "s": 1.8
+     },
+     {
+      "n": 2,
+      "b": 2.0,
+      "s": 1.3
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.1
+     },
+     {
+      "name": "sn",
+      "kind": "signal_norm",
+      "constraint": "lognormal",
+      "sigma": 0.1
+     },
+     {
+      "name": "bt",
+      "kind": "background_shape",
+      "up": [
+       7.36,
+       5.76,
+       4.5,
+       3.12,
+       2.16
+      ],
+      "down": [
+       8.64,
+       6.24,
+       4.5,
+       2.88,
+       1.84
+      ]
+     },
+     {
+      "name": "st",
+      "kind": "signal_shape",
+      "up": [
+       0.44000000000000006,
+       0.9450000000000001,
+       1.6,
+       1.71,
+       1.17
+      ],
+      "down": [
+       0.36,
+       0.855,
+       1.6,
+       1.8900000000000001,
+       1.4300000000000002
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "truth": "mu = 0, every nuisance at 0: n_i ~ Poisson(b_i), auxiliary measurements a_k ~ N(0, 1), the card recentered on a (size_study_common.recentered); a draw that leaves the card's domain is a refused run (count-as-rejection)",
+ "configurations": [
+  {
+   "name": "S",
+   "model": "S"
+  },
+  {
+   "name": "F",
+   "model": "F"
+  }
+ ],
+ "alphas": [
+  0.05
+ ],
+ "m": 6,
+ "size_rule": "size",
+ "rule": "for every configuration and level alpha, the rejection rate P(p <= alpha) under H0 is at most alpha + delta, delta = min(0.03, 0.3 alpha) (0.015 at 0.05, 0.000405 at 0.00135), i.e. the non-rejection rate is at least 1 - alpha - delta (one-sided; a conservative p-value passes and its over-conservatism is reported). Verdict pass if every comparison passes with the full toy count; fail if any comparison with the full toy count exceeds its bound; inconclusive if any configuration lacks toys.",
+ "toy_count_derivation": "m = 6 as in shape_significance_asymptotic_size: N >= z^2_(1-0.05/6) x 0.95 x 0.05 / 0.015^2 = 1210; binomial error at 0.05: 0.0063 <= 0.01",
+ "toys_per_configuration": 1210,
+ "items": 2420,
+ "chunk_size": 100,
+ "recorded_rejections": {
+  "asymptotic": [
+   0.05,
+   0.00135
+  ]
+ },
+ "extra_counts": [
+  "counts_condition_failed",
+  "failed_inner_toys"
+ ],
+ "negative_control": "none: as shape_significance_asymptotic_size",
+ "ensemble_kind": "outer pseudo-experiments under H0 with fluctuated auxiliary measurements (recentered cards); the tool's inner toys (conditional-fluctuated-aux at mu = 0) as the tool runs them",
+ "cost_estimate": "S 1210 x 1.6 s = 0.54 h, F 1210 x 12.5 s = 4.2 h: about 5 core-hours at login-node speed; 25 chunks of 100 runs (S about 3 min, F about 21 min)",
+ "seed": 202664501,
+ "seed_streams": "configuration k (0..1), toy j: random.Random(toy_seed(202664501 + k, j)) draws the counts, the auxiliary measurements, then the tool seed (getrandbits(63)); the tool's inner toy i uses random.Random(tool_seed x 1000003 + i). Same generation code as T2-F3 (size_study_common.py, a byte copy of hepstats/t2-f3 c69e34ca4).",
+ "seed_disjointness": "FIX-SHAPE-FACTOR-OVERFLOW range 202664001 and up (assigned by the orchestrator). Scanned 2026-12-14 on all 68 hepstats/* branches (every 9-digit 2026xxxxx number in every studies/**/*.prereg.json and tests/**/*.py): the numbers at or above 202663000 are 202663000, 202663001, 202663003, 202663101, 202663102, 202663560, 202663881, 202663901, 202663911, 202663921, 202663999 and 202669999 (a range end); no number in 202664000-202664999 on any branch. toy_seed hashes (base, index), so only an equal base could collide. Bases here: 202664501 (S) and 202664502 (F). Seeds of this package used outside the study: 202664001 (fast-tier test smoke seed), 202664002 and 202664010-202664029 (defect probes before this file, below). T2-F3's bases 202662701-702 are not reused.",
+ "denominator": "Ruling 2026-12-14 (a): every preregistered run is in the denominator; a run that is not ok, gives no p-value, or crashes counts as a rejection at every level (failure_policy). No conditioning on ok runs.",
+ "crash_criterion": "Expected result of the fix: 0 crashed runs (<config>_crashed, run_main's per-run exception tally) in both configurations. A crash is still a rejection in the size rows; in addition any crashed run makes the study verdict fail.",
+ "verdict_rule": "verdict = pass if the size rule passes for every configuration with the full toy count (as T2-F3) and the crash criterion passes; fail if either fails with the full toy count; inconclusive if a configuration lacks toys (shape_significance_toy_size_fixed.py verdict).",
+ "pilot_and_disclosure": "No benchmark was run for this file: the cost estimate and chunking are T2-F3's (copied unchanged; T2-F3's measured F chunks of 100 runs took about 21 min). No run of the study streams 202664501-502 was made, and no rejection count, size, rate or verdict was computed on any seed before this commit. Every run that touched shape-significance or the study code before this commit, all on the login node (lrun): (1) the T2-F3 crash input (card F item j = 1191 of T2-F3 stream 202662702, tool seed 2243930772727726817, recentered card taken from the T2-F3 review r1 probe) through the CLI with --toys 1000 at FORK (exit 1, OverflowError) and with --toys 100 and 1000 at HEAD (exit 0, status ok, toys_failed 0; the p-value was not read); (2) a loop over that run's inner toys at FORK to find the overflowing one (toy 97), and the toy-97 counts and auxiliary values through _q0_shape, _gof_stat and q at FORK and HEAD (exception or not; finite values printed: q0 0.0, gof t 19.53, q(0.5, 1, 2, 5) 4.43, 8.85, 17.62, 42.86, only as fit outputs of one toy); (3) the toy-97 card recentered as observed data through shape-significance --toys 0, shape-gof --toys 100 (seed 5), shape-limit, and a two-POI variant through contour, at FORK (exit codes 0, 0, 3, 1); (4) defect probes for the contour and single-POI fit paths: 300 + 2000 x 3 random observed count patterns of two-POI variants of card F (generator seed 202664001, log-normal sigma 0.1, 0.5, 0.9) and 3000 patterns of card F (seed 202664002) through glob/q at FORK, exception or not; and shape_gof(card F crash input, 1000 toys) for tool seeds 202664010-202664029 at FORK (no OverflowError; p-values not read); (5) the bit-identity comparison of this package (record, Verification): unit tests and an in-process trace at FORK and HEAD, and byte comparisons of the CLI JSON of shape-significance --toys 100 on T2-F3 stream items (S and F, j 1185-1196, T2-F3 bases 202662701-702, a completed study; outputs compared byte for byte only, no p-value or rejection read); (6) the fast-tier tests tests/core/test_shape_factor_overflow.py (seeds CRASH_SEED and 202664001). (7) the verdict function of shape_significance_toy_size_fixed.py on three hand-made count dictionaries (no seed, no run: 1210 toys and 10 rejections per configuration with 0 crashes, the same with one F crash, and F with 5 toys) gave pass, fail, inconclusive; size_study_common.py was compared byte for byte with the T2-F3 file (identical). The Slurm pilot is chunk c0000 at the S6 pilot resources, part of the study."
+}

@@ -23,7 +23,8 @@ cls-limit and <plugin root>/core/stats/likelihood_limits.py profile-cls (the SR 
 Assumptions and validity: the CR and SR follow the same smooth shape; bins are fine enough that the shape is
 resolved; the VR test has power only against deviations the VR can show. A warning is printed when the far edge of
 the SR lies more than max_extrapolation from the CR. A failed fit or a failed validation of the nominal model makes
-the run `failed` (exit 1): its prediction is not a background estimate.
+the run `failed` (exit 1): its prediction is not a background estimate, and the envelope gives no numbers (low, high,
+interval and gaussian_sigma null, a note says why), even when other models passed, and no zero-width warning.
 
 Input JSON: {"variable": TEXT, "edges": [increasing bin edges], "counts": [one count per bin],
              "control_region": [lo, hi], "validation_region": [lo, hi] (inside the CR, at the edge facing the SR),
@@ -35,7 +36,12 @@ Output JSON: "status" (ok, failed, rejected, missing-dependency), "status_label"
 "inputs", "defaults_used", "models" {MODEL: {parameters, fit, signal_region {prediction, sigma_stat},
 validation {observed, predicted, sigma, p_value, passed}}}, "envelope" {low, high, interval, models,
 gaussian_sigma, note}, "handover", "warnings", "method_kind", "label".
-Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed); 2 bad input; 3 NumPy or SciPy missing.
+"assumption_ledger" (hep-statistics T2; contracts/tool_contracts/tail_extrapolation.json through
+core/stats/applicability_table.json; --applicability FILE): nominal-validated (fail: the nominal model's fit converged
+and it passed its validation), extrapolation-within-declared-maximum (warn) and model-uncertainty-assessed (warn: at
+least two models passed, so the envelope has a width); the warnings are the ones listed above.
+Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed); 2 bad input (also a bad --applicability
+file); 3 NumPy or SciPy missing, or the applicability declaration is missing (incomplete).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py --input tail.json [--allow-plugin]
 Requires NumPy and SciPy (not needed for --help).
 """
@@ -55,7 +61,6 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
-import importlib.util
 import json
 import math
 import sys
@@ -64,8 +69,10 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core.stats import background_families as _BF  # noqa: E402
 
 LABEL = "[General method]"
+_PLUGIN_USED: dict = {}  # resolved paths of the plugin files used in this run, cleared by main() (extension_components, R8)
 FAMILIES = ("exponential", "power-law", "exp+power", "plugin")
 PRESCRIPTIONS = {"half-range": 2.0, "uniform": math.sqrt(12.0)}
 
@@ -82,44 +89,13 @@ class JsonArgumentParser(argparse.ArgumentParser):
 
 
 # ------------------------------------------------------------------ model families (bin integrals)
-
-def _exp_int(n, lam, x0, lo, hi):
-    return n * (math.exp(-lam * (lo - x0)) - math.exp(-lam * (hi - x0)))
-
-
-def _pow_int(n, g, x0, lo, hi):
-    if abs(g - 1.0) < 1e-9:
-        return 0.0  # the normalized form has no mass on a finite range at gamma = 1 (the fit stays away from it)
-    return n * ((lo / x0) ** (1.0 - g) - (hi / x0) ** (1.0 - g))
-
-
-def _family(name: str, x0: float, plugin=None):
-    """(bin_integral(theta, lo, hi), number of parameters, start from the CR counts)."""
-    if name == "exponential":
-        return (lambda t, lo, hi: _exp_int(t[0], t[1], x0, lo, hi)), 2
-    if name == "power-law":
-        return (lambda t, lo, hi: _pow_int(t[0], t[1], x0, lo, hi)), 2
-    if name == "exp+power":
-        return (lambda t, lo, hi: _exp_int(t[0], t[1], x0, lo, hi) + _pow_int(t[2], t[3], x0, lo, hi)), 4
-    return (lambda t, lo, hi: float(plugin.bin_integral(list(t), lo, hi))), len(plugin.START)
-
-
-def _start(name, counts, centers, x0, plugin=None):
-    import numpy as np
-    total = float(sum(counts)) or 1.0
-    c = np.asarray(counts, float) + 0.5
-    xs = np.asarray(centers, float)
-    slope = -np.polyfit(xs, np.log(c), 1)[0]
-    lam = max(abs(slope), 1e-6)
-    lslope = -np.polyfit(np.log(xs / x0), np.log(c), 1)[0]
-    gamma = max(lslope + 1.0, 1.05)
-    if name == "exponential":
-        return [total, lam]
-    if name == "power-law":
-        return [total, gamma]
-    if name == "exp+power":
-        return [total / 2, lam, total / 2, gamma]
-    return [float(v) for v in plugin.START]
+# The families are core/stats/background_families.py's part 1 (hep-statistics MOD-3: co-located there with the
+# discrete_profile.py forms and the background_functions.py families, kept as they were); the names below are kept
+# for existing callers.
+_exp_int = _BF.exp_integral
+_pow_int = _BF.pow_integral
+_family = _BF.tail_family
+_start = _BF.tail_start
 
 
 # ------------------------------------------------------------------ input
@@ -177,22 +153,27 @@ def parse(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
     if "plugin" in models:
         if not allow_plugin:
             raise InputError("a plugin model runs your Python file with your permissions; pass --allow-plugin")
-        path = Path(str(doc.get("plugin", "")))
-        path = path if path.is_absolute() else base_dir / path
-        if not path.is_file():
-            raise InputError(f"plugin file {path} not found")
-        spec = importlib.util.spec_from_file_location("tail_extrapolation_plugin", path)
-        plugin = importlib.util.module_from_spec(spec)
-        try:
-            spec.loader.exec_module(plugin)  # type: ignore[union-attr]
-        except Exception as exc:  # user code
-            raise InputError(f"plugin {path} failed to load: {exc}") from exc
-        if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
-            raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
+        plugin = _load_plugin(doc.get("plugin", ""), base_dir)
     return {"edges": edges, "counts": [int(c) for c in counts], "cr": cr, "vr": vr, "sr": sr, "above": above,
             "models": models, "nominal": doc["nominal"], "max_extrapolation": float(doc["max_extrapolation"]),
             "alpha": float(alpha), "cl": float(cl), "prescription": presc, "x0": x0, "plugin": plugin,
             "variable": doc.get("variable")}
+
+
+def _load_plugin(path_text, base_dir: Path):
+    path = Path(str(path_text))
+    path = path if path.is_absolute() else base_dir / path
+    if not path.is_file():
+        raise InputError(f"plugin file {path} not found")
+    from core.provider.extensions import UserCodeError, exec_user_module  # the extension registry's loader (R8)
+    try:
+        plugin = exec_user_module(path, "tail_extrapolation_plugin")
+    except UserCodeError as exc:  # user code
+        raise InputError(f"plugin {path} failed to load: {exc if exc.original is None else exc.original}") from exc
+    _PLUGIN_USED[str(path.resolve())] = None
+    if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
+        raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
+    return plugin
 
 
 # ------------------------------------------------------------------ fit
@@ -311,6 +292,8 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
     distance = (m["sr"][1] - m["cr"][1]) if m["above"] else (m["cr"][0] - m["sr"][0])
     if distance > m["max_extrapolation"]:
         warnings.append(f"extrapolation over {distance:g} exceeds the declared max_extrapolation {m['max_extrapolation']:g}")
+    nom = out_models[m["nominal"]]
+    failed = nom["signal_region"] is None or not nom["validation"]["passed"]
     usable = [k for k, v in out_models.items() if v["signal_region"] and v["validation"]["passed"]]
     if not usable:
         warnings.append("no model passed its validation; the envelope is empty")
@@ -322,15 +305,18 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
                "models": usable, "gaussian_sigma": None}
         if m["prescription"]:
             env["gaussian_sigma"] = (env["high"] - env["low"]) / PRESCRIPTIONS[m["prescription"]]
-        if len(usable) == 1:
+        if len(usable) == 1 and not failed:  # a failed run gives no envelope, so no statement on its width
             warnings.append(f"only the model '{usable[0]}' passed its validation: the envelope has zero width by "
                             "construction (low = high" + (", gaussian_sigma = 0" if m["prescription"] else "")
                             + "); this is not a measured model uncertainty, the model uncertainty was not assessed")
     env["cl"] = m["cl"]
     env["note"] = ("the envelope between models is not converted into a Gaussian" if not m["prescription"] else
                    f"the envelope was converted with the declared prescription '{m['prescription']}'")
-    nom = out_models[m["nominal"]]
-    failed = nom["signal_region"] is None or not nom["validation"]["passed"]
+    if failed:  # a range over the other passing models undercovers and is no estimate: no numbers (FIX-TAIL-ENVELOPE-FAILED)
+        env.update(low=None, high=None, interval=None, gaussian_sigma=None)
+        env["note"] = (f"the nominal model '{m['nominal']}' failed its fit or its validation: no envelope is given (low, "
+                       "high, interval and gaussian_sigma are null), because a range over the other models that passed "
+                       "is not a background estimate; the per-model fits under models are diagnostics only")
     handover = None
     if not failed:
         b, s = nom["signal_region"]["prediction"], nom["signal_region"]["sigma_stat"] or 0.0
@@ -343,7 +329,8 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
                     "note": "the statistical sigma only, unless an envelope prescription is declared; the envelope "
                             "itself is a model uncertainty to state next to the limit"}
     return {"variable": m["variable"], "models": out_models, "envelope": env, "handover": handover, "warnings": warnings,
-            "nominal": m["nominal"], "failed": failed, "method_kind": "binned Poisson maximum likelihood, delta method",
+            "nominal": m["nominal"], "failed": failed,
+            "_applicability": {"distance": distance, "max_extrapolation": m["max_extrapolation"], "passing": len(usable)}, "method_kind": "binned Poisson maximum likelihood, delta method",
             "label": LABEL}
 
 
@@ -368,11 +355,14 @@ def main(argv=None) -> int:
     ap.add_argument("--input", required=True, help="JSON input (format above)")
     ap.add_argument("--allow-plugin", action="store_true", help="run the user file named by 'plugin' (your code)")
     add_status_argument(ap)
+    from core.stats import applicability
+    applicability.add_argument(ap)
     args = ap.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status",) if f"--{k}" not in given]
-    status, body = "ok", {}
+    status, body, ctx = "ok", {}, None
+    _PLUGIN_USED.clear()  # extension_components names only the plugin of this run, also when main() is called again
     try:
         try:
             import numpy  # noqa: F401
@@ -380,18 +370,119 @@ def main(argv=None) -> int:
         except ImportError:
             status, body = "missing-dependency", {"error": "NumPy and SciPy are required: pip install numpy scipy"}
         else:
+            try:
+                ctx = applicability.Context(applicability.load(ENTRY, "extrapolate"),
+                                            applicability.read_options(args.applicability, InputError),
+                                            error=InputError)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                                  "error": str(exc)}, indent=1))
+                return 3
             path = Path(args.input)
             body = analyse(json.loads(path.read_text(encoding="utf-8")), path.resolve().parent, args.allow_plugin)
-            if body.pop("failed"):
+            failed, facts = body.pop("failed"), body.pop("_applicability")
+            if failed:
                 status = "failed"
+            _apply(ctx, failed, facts, body["warnings"])
+            if _PLUGIN_USED:  # additive record of the --allow-plugin model (R8; unlabeled in phase 2)
+                from core.provider.extensions import legacy_plugin_record
+                body["extension_components"] = [legacy_plugin_record("model", p, "bin_integral") for p in _PLUGIN_USED]
     except OSError as exc:
         status, body = "rejected", {"error": f"cannot read {args.input}: {exc}"}
     except (InputError, ValueError, TypeError) as exc:
         status, body = "rejected", {"error": str(exc)}
-    print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body},
-                     indent=1))
-    return exit_code(status)
+    out = {"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body}
+    if ctx is not None and status in ("ok", "failed"):
+        out = ctx.finish(out)
+    print(json.dumps(out, indent=1))
+    return exit_code(out["status"])
 
+
+ENTRY = "skills/hep-statistics/scripts/tail_extrapolation.py"  # key of the declaration in the applicability table
+
+
+def _apply(ctx, failed: bool, facts: dict, warnings: list) -> None:
+    """The declared conditions (T2), from the analysis; their texts are already in the run's warnings list."""
+    ctx.check("nominal-validated", not failed,
+              message="the nominal model's fit failed or it failed its validation: its prediction is not a background "
+                      "estimate")
+    ctx.check("extrapolation-within-declared-maximum", facts["distance"] <= facts["max_extrapolation"],
+              evidence={"distance": facts["distance"], "max_extrapolation": facts["max_extrapolation"]})
+    ctx.check("model-uncertainty-assessed", facts["passing"])
+    ctx.warnings = [w for w in ctx.warnings if not w.split(": ", 1)[0] in ctx.conditions]  # listed in warnings already
+
+
+# ------------------------------------------------------------------ model-spec/1 adapter (R1b)
+MODEL_SPEC_ID = "tail-extrapolation"
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of the control-region fit of _fit(): -ln L = sum_i (mu_i - n_i ln mu_i) over the bins given
+    (ln n! dropped), mu_i = bin_integral(theta, lo_i, hi_i) of the family in metadata.provenance.tail_extrapolation_model
+    (exponential, power-law, exp+power, or plugin with metadata.provenance.plugin, only with allow_plugin), x0 from
+    metadata.provenance.x0 (the tool's control-region start). Data blocks: edges (bins + 1) and counts (bins), the
+    fitted bins only. The tool fits log theta; the parameter table is theta (> 0), the same NLL. Values the tool maps
+    to 1e300 (an overflow, a mean <= 0) are +inf. No toy generator (the tool draws none)."""
+    from core.stats.model_spec import Binding, ModelSpecError
+    prov = (doc.get("metadata") or {}).get("provenance") or {}
+    name, x0 = prov.get("tail_extrapolation_model"), prov.get("x0")
+    if name not in FAMILIES:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.tail_extrapolation_model must be one of {list(FAMILIES)}")
+    if isinstance(x0, bool) or not isinstance(x0, (int, float)) or not math.isfinite(x0):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.x0 must be a number")
+    if name in ("power-law", "exp+power") and x0 <= 0:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: a power law needs x0 > 0")
+    plugin = None
+    if name == "plugin":
+        if not allow_plugin:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: a plugin model runs your Python file with your permissions: pass "
+                                 "allow_plugin (--allow-plugin)")
+        try:
+            plugin = _load_plugin(prov.get("plugin", ""), Path(base_dir) if base_dir is not None else Path.cwd())
+        except InputError as exc:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from exc
+    for k in ("edges", "counts"):
+        if k not in blocks:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: data block {k} is missing")
+    edges = [float(v) for v in blocks["edges"]]
+    nb = len(edges) - 1
+    if nb < 1 or len(blocks["counts"]) != nb or any(b <= a for a, b in zip(edges, edges[1:])):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: edges must increase and give one more value than counts")
+    f, k = _family(name, float(x0), plugin)
+    if k != len(doc.get("parameters") or []):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: model {name} has {k} parameters, the table lists "
+                             f"{len(doc.get('parameters') or [])}")
+
+    def means(th):
+        if any(not t > 0 for t in th):
+            return None
+        try:
+            mu = [float(f(th, edges[i], edges[i + 1])) for i in range(nb)]
+        except (OverflowError, ValueError, ZeroDivisionError):
+            return None
+        return mu if all(math.isfinite(v) and v > 0 for v in mu) else None
+
+    def nll(th, b):
+        mu = means(th)
+        if mu is None:
+            return math.inf
+        return math.fsum(v - n * math.log(v) for v, n in zip(mu, b["counts"]))
+
+    def magnitude(th, b):
+        mu = means(th)
+        return math.inf if mu is None else math.fsum(abs(n * math.log(v)) + v for v, n in zip(mu, b["counts"]))
+
+    return Binding(nll, dict(blocks), {"edges": [nb + 1], "counts": [nb]}, magnitude, None, None, (), "python-random",
+                   None, {"tool": "tail_extrapolation.py _fit", "model": name}), None
+
+
+def register_model_spec_adapter() -> None:
+    """Register the tail-extrapolation adapter (model-spec/1); idempotent."""
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
 
 if __name__ == "__main__":
     sys.exit(main())

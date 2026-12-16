@@ -1,0 +1,175 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "tail-extrapolation",
+ "entry": "skills/hep-statistics/scripts/tail_extrapolation.py",
+ "operations": [
+  {
+   "operation_id": "extrapolate",
+   "summary": "extrapolation of a falling background tail from a control region into a signal region: Poisson maximum-likelihood fits of the declared model families, validation of each on a pseudo signal region, the envelope over the models that pass and the handover to cls-limit and profile-cls",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: edges, counts, control_region, validation_region, signal_region, models, nominal, max_extrapolation, validation_alpha, cl, envelope_prescription?, plugin? (module --help)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run the user file named by plugin (the user's code)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact label of the output (core status labels)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "envelope",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "handover",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "models",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the nominal model's fit failed or it failed its validation (nominal-validated)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing (status missing-dependency), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "tail-extrapolation",
+    "conditions": [
+     {
+      "id": "nominal-validated",
+      "check": {
+       "computed": "nominal_fit_converged_and_validated",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the nominal model's fit must converge and pass its validation on the pseudo signal region; otherwise its prediction is not a background estimate"
+     },
+     {
+      "id": "extrapolation-within-declared-maximum",
+      "check": {
+       "computed": "extrapolation_distance_within_max_extrapolation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the far edge of the signal region lies farther from the control region than the declared max_extrapolation: the shape is assumed beyond the declared range"
+     },
+     {
+      "id": "model-uncertainty-assessed",
+      "check": {
+       "computed": "models_passing_validation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "with fewer than two models passing their validation the envelope has zero width (or is empty) by construction: the model uncertainty was not assessed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a background prediction with its model envelope"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: maximum-likelihood fits and a delta-method uncertainty"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: the two-sided envelope interval at the declared cl is a fixed construction"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_tail_extrapolation.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

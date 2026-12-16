@@ -238,7 +238,8 @@ from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status
     exit_code  # noqa: E402
 
 STATUSES = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
-            "validated-in-scope", "projection", "outside-validated-range")
+            "validated-in-scope", "projection", "outside-validated-range",
+            "optimization-biased", "component-unclosed")
 MS_SCRIPT = Path(__file__).resolve().parent / "multiple_scattering.py"
 ME = K.constant("electron_mass_energy", unit="MeV").value  # CODATA 2022
 R_E_CM = K.constant("classical_electron_radius", unit="m").value * 100

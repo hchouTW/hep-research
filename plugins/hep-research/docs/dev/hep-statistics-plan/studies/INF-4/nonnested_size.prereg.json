@@ -1,0 +1,135 @@
+{
+ "study": "INF-4 nonnested_size",
+ "package": "INF-4",
+ "date": "2026-12-09",
+ "criterion_part_b_6_2_inf4_verbatim": "Non-nested comparisons must not use Wilks: `route` to toys (written as a test). [...] Deliverables: model_comparison.py with [...] non-nested comparison (Cox, Vuong or toy calibration)",
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "family_alpha": 0.05,
+ "levels": [
+  0.05
+ ],
+ "m": 2,
+ "m_derivation": "2 configurations (data under each model) x 1 level",
+ "z": 1.9599639845400536,
+ "toy_count_derivation": "C = 0.95 (non-rejection under the true model at alpha = 0.05), delta = 0.015: N >= z_(1-0.05/2)^2 C (1 - C) / delta^2 = 811; N = 900, binomial error 0.0073 <= 0.01",
+ "items": 900,
+ "runs_per_configuration": 900,
+ "inner_toys": 199,
+ "inner_toys_basis": "the tool's own minimum is 99; 199 gives p in steps of 0.005, so p <= 0.05 is k <= 9 exceedances",
+ "seed": 202617201,
+ "inner_seed": 202617301,
+ "seed_rule": "replicate j of configuration c: outer data from the true model's generator stream seeded toy_ensemble.toy_seed(seed + c, j) at theta_true; the tool runs non-nested with toys {n: 199, seed: toy_seed(inner_seed + c, j), ensemble: plug-in} (the second model's toys use that seed + 1)",
+ "seed_disjointness": "INF-4 seed range 202617000-202617999: bases boundary_mixture 202617001 (+ c, c in {0, 1}), davies_negative 202617101, nonnested_size 202617201 (+ c, outer data) and 202617301 (+ c, inner: the tool's toys.seed of replicate j is toy_seed(202617301 + c, j), a 63-bit hash; the tool uses it and it + 1). Disjoint from every base plus offset of the studies/**/*.prereg.json on hepstats/integration and all 29 other hepstats/* branches, scanned 2026-12-09: all bases below 202614000 (largest TST-1 uniformity3 20263001, INF-3 202613001-202613114) and INF-1's range 202614000-202615999 (its bases 202614000-202614060 with offsets up to 202615135).",
+ "ensemble": "outer: plug-in at theta_true; inner: the tool's plug-in at each model's fit (parametric bootstrap)",
+ "failure_policy": "a run whose status is not ok (a fit that does not converge, more than 2% failed inner toys) counts as a rejection under both models (conservative for the size); more than max_failed_fraction runs not ok makes the verdict inconclusive",
+ "max_failed_fraction": 0.02,
+ "chunk_size": 30,
+ "pilot": "login-node pilot 2026-12-09 (seeds 7 and 9, not study seeds, 3 replicates per configuration): about 9 s per replicate, every run ok; fixed before any study run",
+ "verdict_rule": "pass when for both configurations the non-rejection rate of p under the true model at alpha = 0.05 is >= 0.95 - 0.015; fail otherwise; inconclusive when a configuration lacks runs or more than 2% are not ok; the power against the other model is recorded, not tested",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "data_template": {
+  "y": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "model_order": [
+  "expo",
+  "power"
+ ],
+ "models": {
+  "expo": {
+   "model": {
+    "schema": "model-spec/1",
+    "parameters": [
+     {
+      "name": "c",
+      "role": "nuisance",
+      "init": 10.0,
+      "lower": 0.0
+     },
+     {
+      "name": "tau",
+      "role": "poi",
+      "init": 5.0,
+      "lower": 0.1
+     }
+    ],
+    "nll": {
+     "family": "user-supplied",
+     "implementation": {
+      "kind": "plugin",
+      "ref": "models.py:expo_nll"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln 2 pi sigma^2"
+     ]
+    }
+   },
+   "generator": "models.py:expo_gen"
+  },
+  "power": {
+   "model": {
+    "schema": "model-spec/1",
+    "parameters": [
+     {
+      "name": "c",
+      "role": "nuisance",
+      "init": 10.0,
+      "lower": 0.0
+     },
+     {
+      "name": "gamma",
+      "role": "poi",
+      "init": 1.0
+     }
+    ],
+    "nll": {
+     "family": "user-supplied",
+     "implementation": {
+      "kind": "plugin",
+      "ref": "models.py:power_nll"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln 2 pi sigma^2"
+     ]
+    }
+   },
+   "generator": "models.py:power_gen"
+  }
+ },
+ "configurations": [
+  {
+   "name": "under-expo",
+   "true_model": "expo",
+   "theta_true": [
+    10.0,
+    5.0
+   ]
+  },
+  {
+   "name": "under-power",
+   "true_model": "power",
+   "theta_true": [
+    10.0,
+    1.0
+   ]
+  }
+ ],
+ "description": "15 points x = 1 .. 15, Gaussian errors 0.3: y = c exp(-x / tau) against y = c x^-gamma (models.py expo_*, power_*; neither contains the other)"
+}

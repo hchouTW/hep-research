@@ -20,8 +20,45 @@ from core.stats.validate_response import validate_response  # noqa: E402
 RECORDED = Path(__file__).with_name("old_recipe_results.json")
 # tool contracts of the reconstruction development bindings, added after the record (T07 stage 1, T08 stage 1, T09 stage 1, T10's destriper)
 RECONSTRUCTION_CONTRACTS = frozenset({"acts_tracking.json", "calo_cluster.json", "photon_likelihood.json", "destriper.json"})
-# tool contracts added after the record by other work, not old items either (cr-flux-fits M1: the modulation model library)
-LATER_CONTRACTS = frozenset({"solar_modulation_models.json"})
+# tool contracts added after the record by other work, not old items either (cr-flux-fits M1: the modulation model library;
+# hep-statistics R6b: the six applicability contracts)
+LATER_CONTRACTS = frozenset({"solar_modulation_models.json",
+                             # hep-statistics R6b: the first ten Step 0 tools with applicability declarations (1.2.0)
+                             "poisson_diagnostics.json", "likelihood_limits.json", "statistical_toys.json",
+                             "covariance_fit.json", "combine_measurements.json", "sensitivity_and_gof.json"})
+LATER_CONTRACTS = LATER_CONTRACTS | {"multiple_testing.json"}  # hep-statistics TST-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"efficiency.json"}  # hep-statistics SEL-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"resample.json"}  # hep-statistics INF-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"expected_bands.json"}  # hep-statistics UNC-4 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"fisher_forecast.json"}  # hep-statistics UNC-5 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"two_sample.json"}  # hep-statistics TST-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics INF-3 (applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"intervals.json"}  # hep-statistics INF-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"model_comparison.json"}  # hep-statistics INF-4 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"partial_pooling.json"}  # hep-statistics INF-5 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"robust_fit.json"}  # hep-statistics MOD-6 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"syst_templates.json"}  # hep-statistics MOD-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"nonparametric_background.json"}  # hep-statistics MOD-5 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"look_elsewhere_2d.json"}  # hep-statistics TST-5 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"background_functions.json"}  # hep-statistics MOD-3 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # FIX-R1B-R2-APPLICABILITY (1.2.0)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"uncertainty_breakdown.json"}  # hep-statistics UNC-3 (1.2.0, applicability)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_compare.json"}  # hep-statistics SEL-6 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"simcal_engine.json"}  # hep-statistics R3a (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"combine_likelihoods.json"}  # hep-statistics CMB-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {  # hep-statistics T2 (1.2.0, applicability declared: the Step 0 default tools)
+    "li_ma_significance.json", "look_elsewhere.json", "project_uncertainty.json", "tail_extrapolation.json",
+    "pdf_reweighting.json", "split_consistency.json", "result_artifact.json", "simcal_chain.json",
+    "unfolding_diagnostics.json", "modulation_series_fit.json"}
+LATER_CONTRACTS = LATER_CONTRACTS | {"unfolding_coverage_gate.json"}  # hep-statistics CMB-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"shapes.json"}  # hep-statistics MOD-4 (shape library, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_factorization.json"}  # hep-statistics SEL-3 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"poisson_bootstrap.json"}  # hep-statistics UNC-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_stats.json"}  # hep-statistics SEL-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_optimize.json"}  # hep-statistics SEL-4 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"data_driven_background.json"}  # hep-statistics MOD-7 (1.2.0, applicability)
+LATER_CONTRACTS = LATER_CONTRACTS | {"template_fit.json", "unbinned_fit.json"}  # hep-statistics MOD-1 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

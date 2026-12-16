@@ -1,0 +1,145 @@
+{
+ "study": "SEL-6 coverage (size) of the cutflow comparison tests and the published-comparison allowance",
+ "section": "Part B §7.1 part 2 (four-part test set, coverage) for §6.6 SEL-6; acceptance of §6.6 SEL-6",
+ "criterion": {
+  "spec_7_1_part_2": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+  "spec_sel6_acceptance": "Acceptance: b = c = 0 for identical inputs; when k discordant events are injected, b + c = k and the events are listed; add a published cutflow to `examples/recasting/` (there is none now) and complete one comparison.",
+  "how_applied": "SEL-6's acceptance states no coverage tolerance, so the CMB-2 pattern applies with C = 1 - alpha_test = 0.95 for every test at alpha_test = 0.05 (delta = min(0.03, 0.3 x 0.05) = 0.015, threshold 0.935). Exact tests (Fisher, McNemar) are checked by exact summation (no toys, no tolerance): the exact rejection probability under the null must not exceed alpha. The tests named here are the instantiation of these spec rules; no new decision rule is introduced."
+ },
+ "tier": "fast (committed test tests/skills/hep_statistics/test_cutflow_compare.py, class PreregisteredCoverage; one process, no chunks). Timing smoke (login node, lrun, OMP_NUM_THREADS=1, development seeds 11-15): C3 1.16 ms per toy (8000 toys incl. power: about 9 s), C4 1.66 ms per toy (4000 toys: about 7 s), Fisher exact sum at 200 x 200 2.4 s per (n_a, n_b) once the p-value table is cached, McNemar N = 200 0.36 s per point (cached per D): module well under 60 s",
+ "exact": {
+  "E1_fisher_size": {
+   "operation": "stepwise, unit or constant weights on both sides (fisher_exact of cutflow_compare.py)",
+   "computation": "P = sum over k_a = 0..n_a, k_b = 0..n_b of Bin(k_a; n_a, p) Bin(k_b; n_b, p) 1[fisher_exact(k_a, n_a - k_a, k_b, n_b - k_b) <= alpha]",
+   "grid_n": [
+    [
+     5,
+     5
+    ],
+    [
+     10,
+     40
+    ],
+    [
+     50,
+     50
+    ],
+    [
+     100,
+     30
+    ],
+    [
+     200,
+     200
+    ]
+   ],
+   "grid_p": [
+    0.01,
+    0.05,
+    0.2,
+    0.5,
+    0.8,
+    0.95,
+    0.99
+   ],
+   "alpha": [
+    0.05,
+    0.01
+   ],
+   "criterion": "P <= alpha + 1e-12 (floating-point slack only) at every one of the 70 points; the largest P/alpha is recorded"
+  },
+  "E2_mcnemar_size": {
+   "operation": "paired, and the secondary McNemar p of sync (mcnemar_exact of cutflow_compare.py)",
+   "computation": "N pairs, each discordant with probability q, split equally between b and c under the null: P = sum over D = 0..N of Bin(D; N, q) sum over b = 0..D of Bin(b; D, 1/2) 1[mcnemar_exact(b, D - b) <= alpha]",
+   "grid_N": [
+    10,
+    50,
+    200
+   ],
+   "grid_q": [
+    0.02,
+    0.2,
+    0.6
+   ],
+   "alpha": [
+    0.05,
+    0.01
+   ],
+   "criterion": "P <= alpha + 1e-12 at every one of the 18 points; the largest P/alpha is recorded"
+  }
+ },
+ "toys": {
+  "rng": "numpy.random.default_rng(core.stats.toy_ensemble.toy_seed(seed, i)) for toy i = 0..N-1",
+  "ensemble_kind": "parametric toys at fixed true efficiencies (no plug-in); every event passes step k with probability p_k given that it passed step k-1, independently of its weight",
+  "C3_stepwise_weighted_size": {
+   "operation": "stepwise with a weighted side: compare_step(conditional_efficiency(A), conditional_efficiency(B)) without counts (normal test, delta-method variances), per step, unadjusted, alpha_test = 0.05",
+   "chain": "root -> s1 -> s2 -> s3, true conditional efficiencies p = [0.8, 0.5, 0.3] on both sides",
+   "side_a": "unit weights, n0 = 4000 events (fixed)",
+   "settings": {
+    "W1": {
+     "seed": 202648001,
+     "side_b": "n0 = 4000, weights w = exp(0.5 g), g ~ N(0, 1); no weight change; C_rk = sumw2_k"
+    },
+    "W2": {
+     "seed": 202648002,
+     "side_b": "n0 = 4000, |w| = exp(0.5 g), sign negative with probability 0.1; no weight change"
+    },
+    "W3": {
+     "seed": 202648003,
+     "side_b": "n0 = 4000, w = exp(0.5 g); weight change at s2: w' = w (0.9 + 0.2 u), u ~ U(0, 1), inherited by s3; C_{s1,s2} = sum over events of s2 of w w' (as from the event table), C_{s2,s3} = sumw2 of s3 in w'"
+    }
+   },
+   "m": 9,
+   "derivation": "C = 0.95, delta = 0.015, z_{1-0.05/9} = 2.5393: N >= 2.5393^2 x 0.95 x 0.05 / 0.015^2 = 1361.3, so N_required = 1362; binomial error sqrt(0.95 x 0.05 / 2000) = 0.0049 <= 0.01",
+   "n_toys": 2000,
+   "criterion": "for each (setting, step): fraction of tested toys not rejected at alpha_test = 0.05 >= 0.935",
+   "failure_policy": "a toy whose step test is undefined (reason instead of p_value) is counted under not_tested for that step and left out of the fraction; if fewer than 1362 toys are tested for a (setting, step), the verdict for it is inconclusive (not pass)",
+   "recorded_without_criterion": {
+    "holm_fwer": "per setting, the fraction of toys with at least one Holm rejection over the three steps at level 0.05",
+    "power_W1_shift": {
+     "seed": 202648004,
+     "n_toys": 2000,
+     "description": "W1 with side B's p_1 = 0.75 instead of 0.8: rejection fraction at s1 recorded"
+    }
+   }
+  },
+  "C4_published_false_alarm": {
+   "operation": "published: published_verdict(conditional_efficiency(recast), published_conditional(Y_k, Y_r, s_k, s_r), tau = 0, z = allowance_quantile(0.05, 5)) for the 5 steps; a toy agrees when every step agrees",
+   "chain": "root -> 5 steps, true conditional efficiencies p = [0.86, 0.94, 0.73, 0.47, 0.84]",
+   "settings": {
+    "P1": {
+     "seed": 202648011,
+     "recast": "constant weights 0.002, n0 = 20000 (counts used)",
+     "published": "an independent sample of n0 = 40000 events with constant weight 0.001; Y_k = 0.001 n_k, stated s_k = 0.001 sqrt(n_k)"
+    },
+    "P2": {
+     "seed": 202648012,
+     "recast": "unit weights, n0 = 5000",
+     "published": "an independent sample of n0 = 10000 events with weights 0.004 exp(0.5 g); Y_k = sumw_k, stated s_k = sqrt(sumw2_k)"
+    }
+   },
+   "m": 2,
+   "derivation": "C = 0.95, delta = 0.015, z_{1-0.05/2} = 1.9600: N >= 1.96^2 x 0.95 x 0.05 / 0.015^2 = 811.0, so N_required = 812; binomial error 0.0049 <= 0.01",
+   "n_toys": 2000,
+   "criterion": "for each setting: fraction of toys in which every step agrees >= 0.935",
+   "failure_policy": "a toy with an undefined step (reason) counts under not_tested and is left out; fewer than 812 tested toys make the verdict inconclusive"
+  }
+ },
+ "deterministic_acceptance": {
+  "identical_inputs": "sync of two identical event tables: b = c = 0 at every step",
+  "injected": "k = 7 events whose flags differ at one step of side B: b + c = 7 at that step, the 7 keys listed",
+  "published_example": {
+   "file": "examples/recasting/published_cutflow.json",
+   "tolerance_fraction": 0.2,
+   "alpha": 0.05,
+   "criterion": "the comparison completes (status ok) and its per-step numbers are recorded; the verdict is a result, not a pass condition"
+  }
+ },
+ "disclosure": [
+  "Before this file was committed: the published operation was run once on examples/recasting/published_cutflow.json with tau = 0.2 during development (status ok, agrees on all 5 steps); the example's numbers were written by hand before that run and are not changed after it.",
+  "The stepwise operation was run on skills/hep-measurement/assets/cutflow.synthetic.json (two steps compared) during development.",
+  "fisher_exact and mcnemar_exact were compared with SciPy on random tables during development (seeds 5 and 11 of Python's random module; agreement to 2e-12 relative); no size was computed.",
+  "A timing smoke of the toy code used development seeds 11 to 15 (outside 202648000-202648999) and printed only the elapsed time; no rejection fraction was read."
+ ],
+ "chunk_size": "not applicable: a committed fast-tier test, one process"
+}

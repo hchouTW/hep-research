@@ -1,0 +1,159 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "combine-measurements",
+ "entry": "skills/hep-statistics/scripts/combine_measurements.py",
+ "operations": [
+  {
+   "operation_id": "combine",
+   "summary": "generalized least-squares combination of measurements of one binned observable, after the contracts combination plan allows it",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ],
+    "positionals": [
+     {
+      "position": 0,
+      "input": "input"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: datasets, correlations, joint_covariance (module --help)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "chi2",
+     "kind": "chi2",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the plan refused the inputs, the joint covariance contradicts the declared correlations, or it is not positive definite (status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable input, a bad --applicability file, or numpy not installed"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "gls-combination",
+    "conditions": [
+     {
+      "id": "combination-plan",
+      "check": {
+       "computed": "plan_combinable",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the combination plan (same observable after the comparison gate, covariance for every input, every cross-dataset block declared, shared auxiliary measurements declared, no envelope as a Gaussian matrix) must allow the combination"
+     },
+     {
+      "id": "cross-blocks-consistent",
+      "check": {
+       "computed": "cross_blocks_consistent",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the joint covariance cross blocks must agree with the declared correlations"
+     },
+     {
+      "id": "joint-covariance-positive-definite",
+      "check": {
+       "computed": "joint_covariance_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "generalized least squares needs a positive-definite joint covariance"
+     },
+     {
+      "id": "joint-covariance-conditioning",
+      "check": {
+       "computed": "joint_covariance_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000000000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "above this condition number of the joint covariance (judged on its correlation matrix) the weights and chi2 depend on poorly determined directions, for example a correlation of almost 1 (COND_WARN, as covariance_fit.py; hep-statistics R7b)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null (the break position scan is the separate break-scan operation)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: an analytic chi2 fit with the stated covariance"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit or combination reports estimates with covariances: no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_measurements.py",
+     "tests/core/test_applicability_tools.py",
+     "tests/core/test_fault_injection.py"
+    ]
+   }
+  }
+ ]
+}

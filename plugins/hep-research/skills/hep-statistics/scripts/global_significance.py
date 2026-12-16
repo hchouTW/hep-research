@@ -18,6 +18,14 @@ Gross-Vitells (1D, one degree of freedom, upcrossings counted at a reference lev
 as a check of the toys where it is valid: when it disagrees with the toys beyond their 99% interval, or the scan is 2D,
 or the procedure selects among variants, it is flagged not validated here and never replaces the toys.
 
+2D scans (hep-statistics TST-5): a 2D scan with one selection variant is no longer EXPERIMENTAL (label LABEL_2D): its
+toys repeat the whole scan, checked against an independent vectorized implementation, and the output adds
+"euler_characteristic", the Vitells-Gross expansion of the global p for the one-sided q0 field (N1 and N2 fitted from
+the mean Euler characteristic of the toy fields at q0 = 1 and 2; core/stats/euler_characteristic.py, the same code as
+look_elsewhere_2d.py euler) with its domain checks (grid resolution, the half-chi2 marginal of q0 at the fitting
+levels, global p <= 0.1) and the comparison with the toys at the highest level they resolve. It is a cross-check that
+never replaces the toys. 1D scans and choices among variants stay EXPERIMENTAL.
+
 Input JSON: {"bin_centers": [...], "variants": [{"name": "loose", "background": [b_i], "observed": [n_i]}, ...],
   "scan": {"positions": [...], "widths": [w] (one width: 1D; several: 2D)},
   "background_normalization": {"kind": "fixed" | "free" | "constrained", "sigma": 0.1}}
@@ -58,6 +66,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from look_elsewhere import upcrossings  # noqa: E402  one upcrossing definition for both scripts (STH-T3.4)
 
 LABEL = "[General method] EXPERIMENTAL"
+LABEL_2D = "[General method] 2D scan with one selection variant (validated, hep-statistics TST-5)"
 
 
 def templates(x, positions, widths):
@@ -168,6 +177,8 @@ def run(doc: dict, toys: int, seed: int, gv_ref_level: float = 1.0) -> dict:
     best_j = int(np.argmax(q_obs_v[best_v]))
     q_max = float(q_obs_v[best_v][best_j])
     maxima, local_hits, upcross, aux_drawn = np.empty(toys), 0, [], []
+    two_d = len(widths) > 1 and len(variants) == 1
+    toy_fields = np.empty((toys, len(widths), len(doc["scan"]["positions"]))) if two_d else None
     k_fit = obs[0][1]  # background scale of the background-only fit to the data (the toys' true nuisance)
     for t in range(toys):
         rng = np.random.default_rng([seed, t])         # toy t's data do not depend on the grid or the other variants
@@ -185,13 +196,15 @@ def run(doc: dict, toys: int, seed: int, gv_ref_level: float = 1.0) -> dict:
             drawn[v["name"]] = n_t
             tq.append(q0_all(n_t, b, temps, norm, aux)[0])
         maxima[t] = max(q.max() for q in tq)
+        if two_d:
+            toy_fields[t] = tq[0].reshape(len(widths), -1)  # templates() orders the points width-major
         local_hits += tq[best_v][best_j] >= q_max - 1e-12
         if len(widths) == 1 and len(variants) == 1:
             upcross.append(int(upcrossings(tq[0], gv_ref_level)[0]))
     k_glob = int(np.sum(maxima >= q_max - 1e-12))
     tail = toy_tail(k_glob, toys)
     p_local = 0.5 * math.erfc(math.sqrt(q_max / 2)) if q_max > 0 else 0.5
-    out = {"label": LABEL, "procedure": {"scan_points": len(points), "dimensions": 1 if len(widths) == 1 else 2,
+    out = {"label": LABEL_2D if two_d else LABEL, "procedure": {"scan_points": len(points), "dimensions": 1 if len(widths) == 1 else 2,
                                          "variants": [v["name"] for v in variants], "background_normalization": norm},
            "observed": {"q0_max": q_max, "at": {"position": points[best_j][0], "width": points[best_j][1]},
                         "variant": variants[best_v]["name"]},
@@ -209,7 +222,42 @@ def run(doc: dict, toys: int, seed: int, gv_ref_level: float = 1.0) -> dict:
     else:
         out["gross_vitells"] = {"validated_here": False,
                                 "reason": "a 2D scan or a choice among variants is outside the 1D chi2(1) upcrossing formula"}
+    if two_d:
+        out["euler_characteristic"] = euler_block(toy_fields, maxima, q_max, p_local)
     return out
+
+
+def euler_block(toy_fields, maxima, q_max: float, p_local: float) -> dict:
+    """The Vitells-Gross expansion for the q0 field of a 2D scan from the toys' fields (TST-5), with its domain checks
+    and the comparison with the toys; a cross-check reported beside the toy global p, never instead of it."""
+    from core.stats import euler_characteristic as ec
+    null, thresholds = {"kind": "q0", "dof": 1}, [1.0, 2.0]
+    res = {"local_null": "q0 (1/2 chi2_0 + 1/2 chi2_1)", "fitting_levels": thresholds, "replaces_toys": False}
+    nc = ec.neighbour_correlation(toy_fields)
+    marg = ec.marginal_tail_deviation(toy_fields, thresholds, null)
+    res["checks"] = {"neighbour_correlation_min": nc["min"], "grid_resolution": nc["min"] >= 0.8,
+                     "marginal_max_relative_deviation": marg["max_relative_deviation"],
+                     "local_null_marginal": marg["max_relative_deviation"] <= 0.1}
+    try:
+        coef = ec.fit_coefficients(ec.euler_samples(toy_fields, thresholds), thresholds, null)
+    except ec.EulerError as exc:
+        res.update(applies=False, reason=str(exc), p_global=None)
+        return res
+    p_ec, s_ec = ec.global_p(q_max, coef, null) if q_max > 0 else (1.0, 0.0)
+    res.update(n1=coef["n1"], n2=coef["n2"], covariance=coef["covariance"], p_global=min(1.0, max(p_ec, p_local)),
+               p_global_error=s_ec)
+    res["checks"]["coefficients_identified"] = coef["n2"] > 0
+    res["checks"]["global_p_range"] = p_ec <= ec.P_HIGH
+    chk = ec.toy_check(list(maxima), coef, null, observed=q_max)
+    res["toy_check"] = chk
+    # the four applicability flags by name; the two floats in checks are evidence (review r2 N-r2-5)
+    flags = ("grid_resolution", "local_null_marginal", "coefficients_identified", "global_p_range")
+    res["applies"] = all(bool(res["checks"][k]) for k in flags)
+    res["agrees_with_toys"] = chk["outcome"] == "holds" if chk["outcome"] != "undecided" else None
+    if not res["applies"]:
+        failed = [k for k in flags if not res["checks"][k]]
+        res["reason"] = "outside the expansion's domain: " + ", ".join(failed)
+    return res
 
 
 def main(argv=None) -> int:

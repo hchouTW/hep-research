@@ -1,8 +1,10 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.31.0"
+CONTRACTS_VERSION = "3.36.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
+# stats:model-spec (3.33.0): the model card uses model-spec/1 fields (contracts.validate.check_model_spec); an older reader
+# ignores them and must refuse the artifact rather than read the card without them.
 # communication:traceability-v1 (2.3.0): the communication extension carries claims with evidence edges, document occurrences
 # and support assessments (contracts/schemas/ext_communication_traceability.json, contracts.communication); a reader
 # without it would read the record under the legacy rules and miss the claim-scoped provenance.
@@ -233,7 +235,78 @@ CONTRACTS_VERSION = "3.31.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
-# 3.31.0 (minor; paper-quality task, hep-review RV2, decision D-01, CV-RV2; no rule of it is gated by the version):
+# 3.36.0 (minor; merge of origin/main 0.80.0 into hepstats/integration, 2026-12-16; no rule of it is gated by the
+# version): the union of the two lines of 3.31.0. Contracts 3.31.0 was issued twice: on main (paper-quality task,
+# hep-review RV2, the optional `rendering` of hep_review_manifest.json material items, released in plugin 0.80.0) and
+# on this branch (hep-statistics R7a, the identified result field, unreleased; followed by 3.32.0 to 3.35.0 below).
+# A 3.36 reader implements both. The branch's numbers are kept, so its version gates (IDENTIFIED_FROM 3.31.0,
+# LEDGER_FROM 3.32.0, MODEL_SPEC_FROM 3.33.0) are unchanged; IDENTIFIED_FROM also covers main's 3.31.0 artifacts, and
+# its rules fire only on identified: false, a field no 0.80.0 writer emits, so every 0.80.0 artifact keeps its outcome.
+# 3.34.0 (minor; hep-statistics R10b, the shared cutflow format cutflow/1; unreleased): new standalone schema
+# contracts/schemas/cutflow.json ("schema": "cutflow/1"; a rooted tree of selection steps, per sample n, sumw, sumw2,
+# sign components, weight_change declarations, cross-step weight products, bins, an event-table reference, missing and
+# masked entries; required_extensions with the reconstruction sidecars' extension mechanism) and its reader and
+# validator contracts/cutflow.py (rules CF-01 to CF-15; rejected exit 2, incomplete exit 3; tool contract
+# contracts/tool_contracts/cutflow.json with the warn-only applicability method cutflow-consistency). Not an artifact
+# type: no change to envelope.json, artifact types, vocabulary terms, capabilities or contracts/validate.py, so every
+# 3.33 artifact keeps its outcome.
+# 3.35.0 (minor; hep-statistics TST-5, the 2D look-elsewhere effect; unreleased; 3.34.0 is taken by hep-statistics
+# R10b, renumbered at integration if needed): ext_statistical_result.json significance.trials_method gains the value
+# euler-characteristic, the 2D Vitells-Gross Euler-characteristic expansion of the global p-value (look_elsewhere_2d.py
+# euler). gross-vitells keeps its meaning, the 1D upcrossing expansion (look_elsewhere.py): a new value rather than a
+# dimension field, so a reader that knows gross-vitells as the 1D form never takes a 2D result for it, and the scan
+# dimension stays where it is already stated (significance.scan.parameters). No rule, vocabulary term or capability
+# changes: the value was a schema.enum error before, so every 3.34 artifact keeps its outcome, and a 3.34 reader
+# rejects a 3.35 artifact that uses the new value (schema.enum) rather than misreading it.
+# 3.33.0 (minor; hep-statistics R1b, the shared model specification model-spec/1; unreleased; 3.32.0 is reserved for
+# hep-statistics R6b): statistical_model.json (the model card nested as likelihood.model_card) gains the spec form
+# ("schema": "model-spec/1": parameters and nll required, ensemble when generator.provides is true, poi and channels
+# when samples is present) and the optional fields mode, parameters, nll (family, implementation {kind, ref}, constants,
+# dropped_terms, data_blocks, data_sha256 of the model-data/1 byte stream, provides, normalization, precision),
+# generator, properties and metadata, and the constraint form user-supplied. The schema's top-level required moves to
+# contracts.validate.check_model_form, which reports a missing field with the same code (schema.required), path and
+# message as before, so every card keeps its findings; check_model_spec adds the rules of the new fields
+# (stats.model_parameter_*, stats.model_unknown_parameter, stats.model_constraint_*, stats.model_fixed_constrained,
+# stats.model_poi_role, stats.model_boundary_unbounded, stats.model_user_constraint_not_executable,
+# stats.model_opaque_kind; unresolved stats.model_dropped_terms_missing and stats.model_normalization_error_missing).
+# New capability stats:model-spec: a result whose card uses a model-spec field should require it (warning
+# stats.model_spec_capability_not_declared); in an artifact older than 3.33.0 (MODEL_SPEC_FROM) such a field is an
+# error, stats.model_spec_version, also with --strict. The publication gate holds a spec-form model without
+# nll.data_sha256 (unresolved, stats.model_data_hash_missing). No artifact type, vocabulary term or envelope field
+# changes. Every 3.31 artifact keeps its outcome except a card that already carried a key the spec form now declares:
+# an object-valued metadata or properties, or schema "model-spec/1", becomes stats.model_spec_version (error) in an
+# artifact older than 3.33.0; a non-object metadata, parameters or nll becomes schema.type, and that shape error
+# suppresses the statistical semantic findings (e.g. stats.coverage_untyped); mode "fast" becomes schema.enum plus
+# stats.model_spec_version. A missing card field is still schema.required, reported after the schema findings
+# (check_model_form runs after the schema pass). Executable binding: core/stats/model_spec.py.
+# 3.32.0 (minor; hep-statistics R6b, applicability declarations and the assumption ledger; unreleased; design
+# docs/dev/hep-statistics-plan/R6a-design.md, development record): tool contract 1.2.0 adds the optional per-operation
+# block applicability (conditions with on_fail reject/refuse/fail/route/calibrate/warn, the three shared conditions
+# davies, ensemble-consistency and flip-flopping, validated_range, validated_by as provenance strings), checked by
+# contracts/tool_contract.py (tool.needs_1_2_0 and the tool.applicability_* family) and carried into core as the
+# generated table core/stats/applicability_table.json (tools/build_applicability_table.py). The statistical-result gains
+# the optional extension.assumption_ledger, typed by the overlay ext_statistical_result_v3_32.json and checked by
+# contracts.validate._ledger_rules (stats.ledger_*), natively from 3.32.0 (LEDGER_FROM) and for older artifacts only in
+# strict mode. New core vocabulary ledger_actions (none, warned, method-switched, calibrated, declared); artifact labels
+# optimization-biased and component-unclosed (sticky, appended to STICKY_STATUSES; dropped only beside a ledger item
+# with a resolvable evidence_ref); capability statuses robust and benchmarked (registry.DEMONSTRATED). The publication
+# gate requires the ledger on every statistical-result (gate.ledger_missing, whatever its contract_version: an older
+# artifact passes again once regenerated by a migrated tool or given an assumption_ledger, even an empty one), holds
+# open, unchecked, inconclusive, unjustified or unreviewed items (gate.ledger_*) and the two new labels, and reports
+# ledger_summary. CORE_VERSION 2.3.0 (core/status.py ARTIFACT_LABELS +2, core/stats/applicability.py).
+# 3.31.0 (minor; hep-statistics R7a, the numerical-guard layer; unreleased): the statistical-result gains the optional
+# result field identified (boolean: whether the parameters of interest are identified; false means no point estimate,
+# the profile scan over the declared range is the result) and identifiability (method profile-scan or prior-width,
+# flat_dnll, parameters, flat_parameters, note), typed by the overlay ext_statistical_result_v3_31.json and checked
+# by contracts.validate._identifiability_rules (identified: false without identifiability.method is unresolved,
+# stats.identifiability_untyped; a numeric point estimate or error in results beside it, for a parameter of interest
+# or of identifiability.parameters (mu, mu_hat, best_fit_mu, mu_err, ...), is unresolved,
+# stats.unidentified_point_estimate), natively from 3.31.0 (IDENTIFIED_FROM)
+# and for older artifacts only in strict mode.
+# No new artifact label, vocabulary term or capability: every 3.30 artifact keeps its outcome, and a 3.30 reader ignores
+# the optional fields. result_artifact.py copies both fields from a CLI output.
+# 3.31.0 (main line, released in 0.80.0; minor; paper-quality task, hep-review RV2, decision D-01, CV-RV2; no rule of
+# it is gated by the version):
 # hep_review_manifest.json material items
 # gain the optional object `rendering` (method, method_version, view_ref to the derived view's bytes, line_map from
 # view lines to source file and line, included, missing_includes, unsupported, unexpanded, limitations), written by
@@ -307,4 +380,5 @@ CONTRACTS_VERSION = "3.31.0"
 # envelope field, rule or capability changes: every 3.17 artifact keeps its outcome.
 KNOWN_CAPABILITIES = frozenset({"core:evidence-records", "core:plugin-release-identity", "core:data-exposure", "stats:result-semantics",
                                 "communication:traceability-v1", "core:revocation-log", "core:exposure-record",
-                                "core:decision-lineage", "measurement:correction-keys-v1"})
+                                "core:decision-lineage", "measurement:correction-keys-v1",
+                                "stats:model-spec"})

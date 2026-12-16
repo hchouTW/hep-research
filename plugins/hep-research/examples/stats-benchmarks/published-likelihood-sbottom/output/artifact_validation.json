@@ -20,7 +20,13 @@
     "level": "unresolved",
     "code": "gate.coverage_not_established",
     "message": "coverage is not established (check missing or not-checked)"
+   },
+   {
+    "level": "unresolved",
+    "code": "gate.ledger_missing",
+    "message": "extension.assumption_ledger is missing: regenerate the result with a tool that writes the ledger, or write it as skills/hep-statistics/references/applicability.md describes; an empty list [] is an honest value only for a tool that declares no applicability conditions"
    }
-  ]
+  ],
+  "ledger_summary": []
  }
 }

@@ -75,9 +75,10 @@ class PValues(unittest.TestCase):
         code, out, _ = run("--on", "15", "--off", "5", "--alpha", "0.5")
         self.assertEqual(code, 0)
         d = json.loads(out)
-        # F-03 added status, method_kind and warnings; the numbers and their keys are unchanged
+        # F-03 added status, method_kind and warnings, hep-statistics T2 the assumption ledger; the numbers and their
+        # keys are unchanged
         self.assertEqual(list(d), ["status", "method", "method_kind", "n_on", "n_off", "alpha", "excess", "significance",
-                                   "on_term", "off_term", "caveat", "warnings"])
+                                   "on_term", "off_term", "caveat", "warnings", "assumption_ledger"])
         code, out, _ = run("--on", "120", "--off", "80", "--alpha", "0.5")
         self.assertEqual(json.loads(out)["warnings"], [])       # large counts: no low-count warning
 

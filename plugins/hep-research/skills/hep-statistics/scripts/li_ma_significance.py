@@ -34,7 +34,14 @@ Output: JSON with "status" ("ok"; "rejected" on bad input), "method_kind": "asym
 and "warnings": when N_on or N_off is below LOW_COUNT (10, a [Proposal] threshold, not a
 value from Li & Ma) and neither --toys nor --exact-conditional was given, a warning that
 points to them.
-Exit codes: 0 computed; 2 rejected input.
+"assumption_ledger" lists the declared applicability conditions (contracts/tool_contracts/li_ma_significance.json,
+through core/stats/applicability_table.json; hep-statistics T2): asymptotic-counts (min(N_on, N_off) >= 10, the
+LOW_COUNT threshold, overridable with --applicability FILE) warns when the asymptotic reading is the only p-value, and
+is recorded as method-switched when a toy or exact conditional p-value is given; the toys' ensemble-consistency
+(background fitted under the null at the observed counts, N_off fluctuated: conditional-fluctuated-aux) is checked on
+the first toys.
+Exit codes: 0 computed; 1 failed (the toys were not generated as declared); 2 rejected input (also a bad
+--applicability file); 3 incomplete (the applicability declaration is missing).
 
 Usage notes / assumptions: standard library only. N_on and N_off are nonnegative
 integers; alpha is the ON/OFF exposure or normalization ratio, a finite positive
@@ -66,7 +73,23 @@ import math
 import random
 import sys
 
-LOW_COUNT = 10  # [Proposal]: below this N_on or N_off the asymptotic reading is flagged, not refused
+LOW_COUNT = 10  # [Proposal]: below this N_on or N_off the asymptotic reading is flagged, not refused (the declared
+#               default of the asymptotic-counts condition; the run uses the declaration's threshold)
+ENTRY = "skills/hep-statistics/scripts/li_ma_significance.py"  # key of the declaration in the applicability table
+ENSEMBLE_SAMPLE_TOYS = 50  # toys whose generation point and auxiliary count the ensemble check inspects
+
+
+def _applicability():
+    """core.stats.applicability, imported when first used (the plugin root is added only if the import needs it)."""
+    try:
+        from core.stats import applicability
+    except ImportError:
+        from pathlib import Path
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from core.stats import applicability
+    return applicability
 
 
 def _nonnegative_int(value, name):
@@ -164,8 +187,9 @@ def _poisson_table(mean):
     return cdf
 
 
-def toy_p_value(n_on, n_off, alpha, toys, seed):
-    """Background-only toys with the background fitted under the null (plug-in)."""
+def toy_p_value(n_on, n_off, alpha, toys, seed, record=None):
+    """Background-only toys with the background fitted under the null (plug-in). record (a list, optional) receives
+    (generation point [b], auxiliary count [N_off]) of the first ENSEMBLE_SAMPLE_TOYS toys."""
     observed = li_ma_significance(n_on, n_off, alpha)['significance']
     b = (n_on + n_off) / (1.0 + alpha)
     table_on, table_off = _poisson_table(alpha * b), _poisson_table(b)
@@ -174,6 +198,8 @@ def toy_p_value(n_on, n_off, alpha, toys, seed):
     exceed = 0
     for _ in range(toys):
         key = (bisect.bisect_left(table_on, rng.random()), bisect.bisect_left(table_off, rng.random()))
+        if record is not None and len(record) < ENSEMBLE_SAMPLE_TOYS:
+            record.append(([b], [float(key[1])]))
         if key not in cache:
             cache[key] = li_ma_significance(key[0], key[1], alpha)['significance']
         if cache[key] >= observed - 1e-9:
@@ -191,12 +217,12 @@ def toy_p_value(n_on, n_off, alpha, toys, seed):
     return row
 
 
-def p_values(n_on, n_off, alpha, toys=None, seed=None, exact=False):
+def p_values(n_on, n_off, alpha, toys=None, seed=None, exact=False, record=None):
     s = li_ma_significance(n_on, n_off, alpha)['significance']
     rows = [{'method': 'asymptotic-wilks', 'p_value': _sf_normal(s),
              'label': 'standard-normal reading of S (Wilks); accuracy degrades at small N_on, N_off'}]
     if toys:
-        rows.append(toy_p_value(n_on, n_off, alpha, toys, seed))
+        rows.append(toy_p_value(n_on, n_off, alpha, toys, seed, record))
     if exact:
         rows.append({'method': 'exact-conditional-binomial', 'p_value': exact_conditional_p(n_on, n_off, alpha),
                      'label': 'conditional binomial test on N_on given N_on+N_off; conservative for discrete data'})
@@ -220,6 +246,8 @@ def main():
     parser.add_argument('--seed', type=int, help='random seed (required with --toys)')
     parser.add_argument('--exact-conditional', action='store_true',
                         help='add the conditional binomial p-value (conservative)')
+    ap = _applicability()
+    ap.add_argument(parser)
     args = parser.parse_args()
     if args.toys is not None:
         if args.toys < 1:
@@ -227,16 +255,35 @@ def main():
         if args.seed is None:
             _refuse('--toys needs --seed so the result can be reproduced')
     try:
+        ctx = ap.Context(ap.load(ENTRY, "significance"), ap.read_options(args.applicability, ValueError),
+                         error=ValueError)
+    except ap.DeclarationMissing as exc:
+        print(json.dumps({'status': 'incomplete', 'incomplete_reasons': ['applicability-declaration-missing'],
+                          'error': str(exc)}))
+        sys.exit(3)
+    except ValueError as exc:
+        _refuse(str(exc))
+    record = []
+    try:
         result = li_ma_significance(args.n_on, args.n_off, args.alpha)
-        rows = p_values(args.n_on, args.n_off, args.alpha, args.toys, args.seed, args.exact_conditional) \
+        rows = p_values(args.n_on, args.n_off, args.alpha, args.toys, args.seed, args.exact_conditional, record) \
             if args.toys or args.exact_conditional else None
     except ValueError as exc:
         _refuse(str(exc))
     warnings = []
-    if min(args.n_on, args.n_off) < LOW_COUNT and rows is None:
-        warnings.append(f'low counts (N_on = {args.n_on}, N_off = {args.n_off}, below {LOW_COUNT}): the asymptotic '
-                        'standard-normal reading of S can understate the p-value; quote a calibrated p-value with '
-                        '--toys N --seed S or --exact-conditional')
+    low = ctx.threshold("asymptotic-counts")
+    if rows is None:
+        ctx.check("asymptotic-counts", min(args.n_on, args.n_off),
+                  message=f'low counts (N_on = {args.n_on}, N_off = {args.n_off}, below {low:g}): the asymptotic '
+                          'standard-normal reading of S can understate the p-value; quote a calibrated p-value with '
+                          '--toys N --seed S or --exact-conditional')
+        warnings, ctx.warnings = ctx.warnings, []
+    else:
+        _calibrated_counts(ctx, min(args.n_on, args.n_off), rows)
+    if record:
+        b = record[0][0][0]
+        ctx.ensemble("conditional-fluctuated-aux", aux=[r[1] for r in record], generation=[r[0] for r in record],
+                     conditional=[b])
     out = {
         'status': 'ok',
         'method': 'Li & Ma (1983) likelihood-ratio significance',
@@ -249,7 +296,23 @@ def main():
         out['p_values'] = rows
         out['p_value_note'] = ('one-sided p-values for an excess; the asymptotic value is only a large-count '
                                'approximation, prefer the toy or exact conditional value at low counts')
+    out = ctx.finish(out)
     print(json.dumps(out, indent=2))
+    if out['status'] != 'ok':
+        sys.exit(1)
+
+
+def _calibrated_counts(ctx, smallest, rows):
+    """asymptotic-counts when a toy or exact conditional p-value is listed: the raw outcome is recorded; below the
+    threshold the calibrated p-value replaces the asymptotic reading (action method-switched, no warning)."""
+    item = ctx.check("asymptotic-counts", smallest)
+    if item["result"] == "fail" and item["action"] == "warned":
+        ctx.warnings = [w for w in ctx.warnings if not w.startswith("asymptotic-counts:")]
+        ctx.fired.pop("asymptotic-counts", None)
+        methods = [r["method"] for r in rows if r["method"] != "asymptotic-wilks"]
+        item.update(action="method-switched", method_switched_to=", ".join(methods),
+                    note="low counts: the standard-normal reading of S is outside its domain; the calibrated p-value "
+                         "(p_values) replaces it")
 
 
 if __name__ == '__main__':

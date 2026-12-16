@@ -1,0 +1,609 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "unfolding-coverage-gate",
+ "entry": "skills/hep-statistics/scripts/unfolding_coverage_gate.py",
+ "operations": [
+  {
+   "operation_id": "plan",
+   "summary": "toy count of the unfolding coverage gate: N >= z^2_{1-alpha/m} C (1 - C) / delta^2 with m = (n_bins + 1) n_truths tests, and N >= C (1 - C) / 0.01^2; no toys",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--bins",
+      "input": "bins"
+     },
+     {
+      "flag": "--truths",
+      "input": "truths"
+     },
+     {
+      "flag": "--nominal",
+      "input": "nominal"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--delta",
+      "input": "delta"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "bins",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "number of truth bins, 1 to 60"
+    },
+    {
+     "name": "truths",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "number of declared truths, 1 to 20"
+    },
+    {
+     "name": "nominal",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "nominal coverage C in [0.5, 0.999]",
+     "default": 0.6827
+    },
+    {
+     "name": "alpha",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "family-wise alpha in (0, 0.5]",
+     "default": 0.05
+    },
+    {
+     "name": "delta",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "tolerance; default min(0.03, 0.3 (1 - C)) [Proposal]"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "required",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "tests",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "unfolding-coverage-toy-count",
+    "conditions": [
+     {
+      "id": "delta-default",
+      "check": {
+       "computed": "delta_at_most_default",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a tolerance delta larger than the default min(0.03, 0.3 (1 - C)) loosens the gate; the value used is recorded"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test: the operation computes a toy count from the gate rule"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is computed"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_unfolding_coverage_gate.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "gate",
+   "summary": "coverage gate of one regularized unfolding procedure (Tikhonov or TSVD; regularization chosen per toy by GCV, LOO-CV, L-curve corner or fixed; optional undersmoothing; standard or bias-corrected intervals) over a declared family of truths: per-bin and joint (Delta chi^2) coverage from outer toys, every test >= nominal - delta, else failed",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: response, truth (weights), truths [{name, values}] (>= 3), procedure {method, values, criterion, undersmooth_steps, interval, bias_correction_iterations}, joint?, rcond?, nominal?, alpha?, delta?, mc_events_per_truth_bin?, efficiency_uncertainty?, covariance_omits? (script --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "toys per truth, integer 20 to 100000 (plan gives the required count)"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed; truth t uses seed + t (echoed)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "truths",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "failing_tests",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "verdict",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "toys_required",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "coverage_report",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a coverage test is below nominal - delta at a declared truth (on_fail fail): the procedure does not pass the gate"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "every coverage test passes but with fewer toys than the gate requires (toy-count-sufficient, calibrate: give --toys >= toys_required), or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "unfolding-coverage-gate",
+    "conditions": [
+     {
+      "id": "response-probabilities",
+      "check": {
+       "computed": "response_columns_are_probabilities",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every response entry is the probability that a truth bin is reconstructed in a reco bin, so a column (truth bin) sums to its efficiency, at most 1"
+     },
+     {
+      "id": "truth-efficiency",
+      "check": {
+       "computed": "truth_bins_have_efficiency",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a truth bin with expected counts but zero efficiency cannot be unfolded"
+     },
+     {
+      "id": "truth-family-size",
+      "check": {
+       "computed": "declared_truths",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "reason": "a gate passed for one Monte Carlo truth is not general: the family declares the model truth and at least two alternative truths (Part B CMB-2)",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": false
+      }
+     },
+     {
+      "id": "coverage-per-bin",
+      "check": {
+       "computed": "per_bin_coverage_at_least_nominal_minus_delta",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the coverage of regularized unfolding depends on the truth: at every declared truth, every bin's coverage point estimate must be >= nominal - delta (Part B CMB-2)"
+     },
+     {
+      "id": "coverage-joint",
+      "check": {
+       "computed": "joint_coverage_at_least_nominal_minus_delta",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "at every declared truth the joint coverage of the Delta chi^2 region (declared inverse or pseudo-inverse rule) must be >= nominal - delta (Part B CMB-2)"
+     },
+     {
+      "id": "toy-count-sufficient",
+      "check": {
+       "computed": "toys_at_least_required",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "with fewer toys than N = max(z^2_{1-alpha/m} C (1 - C) / delta^2, C (1 - C) / 0.01^2) an exactly nominal procedure can fail by chance and a pass has no stated power: give --toys >= toys_required",
+      "calibration_input": "toys"
+     },
+     {
+      "id": "delta-default",
+      "check": {
+       "computed": "delta_at_most_default",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a tolerance delta larger than the default min(0.03, 0.3 (1 - C)) loosens the gate; the value used is recorded"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_fraction_within_standard_error",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "failed toys count as not covering; a failed fraction above the binomial standard error at nominal makes the coverage depend on how failures are counted (hep-statistics R7b convention)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null: each coverage is a binomial fraction of toys generated at a declared truth"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "toys are generated by the tool itself at each declared truth (plug-in ensemble, echoed in the output); there are no nuisances to profile or fluctuate"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval construction (standard or bias-corrected, two-sided, and the joint Delta chi^2 region) is fixed by the declared procedure before any toy"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_unfolding_coverage_gate.py",
+     "VALIDATION.md"
+    ]
+   }
+  },
+  {
+   "operation_id": "choose",
+   "summary": "regularization strength chosen by coverage: the gate of every fixed setting on the same toys, the strongest setting that does not fail, verified by its gate on independent toys (seeds seed + 1000 + t)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: response, truth (weights), truths [{name, values}] (>= 3), procedure {method, values, criterion, undersmooth_steps, interval, bias_correction_iterations}, joint?, rcond?, nominal?, alpha?, delta?, mc_events_per_truth_bin?, efficiency_uncertainty?, covariance_omits? (script --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "toys per truth, integer 20 to 100000 (plan gives the required count)"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed; truth t uses seed + t (echoed)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "candidates",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "chosen_setting",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "verification",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "verdict",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "coverage_report",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "no setting passes the gate on the selection toys, or the chosen setting fails it on the verification toys (on_fail fail)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "every coverage test passes but with fewer toys than the gate requires (toy-count-sufficient, calibrate: give --toys >= toys_required), or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "unfolding-coverage-choice",
+    "conditions": [
+     {
+      "id": "response-probabilities",
+      "check": {
+       "computed": "response_columns_are_probabilities",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every response entry is the probability that a truth bin is reconstructed in a reco bin, so a column (truth bin) sums to its efficiency, at most 1"
+     },
+     {
+      "id": "truth-efficiency",
+      "check": {
+       "computed": "truth_bins_have_efficiency",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a truth bin with expected counts but zero efficiency cannot be unfolded"
+     },
+     {
+      "id": "truth-family-size",
+      "check": {
+       "computed": "declared_truths",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "reason": "a gate passed for one Monte Carlo truth is not general: the family declares the model truth and at least two alternative truths (Part B CMB-2)",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": false
+      }
+     },
+     {
+      "id": "setting-passes",
+      "check": {
+       "computed": "some_setting_passes",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "no setting of procedure.values passes the coverage gate on the declared family: no regularization strength can be chosen by coverage"
+     },
+     {
+      "id": "verification-passes",
+      "check": {
+       "computed": "chosen_setting_passes_on_independent_toys",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the strongest setting that passes on the selection toys must pass the gate again on independent toys; choosing the strongest pass on the same toys favours a setting whose coverage fluctuated up"
+     },
+     {
+      "id": "toy-count-sufficient",
+      "check": {
+       "computed": "toys_at_least_required",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "with fewer toys than N = max(z^2_{1-alpha/m} C (1 - C) / delta^2, C (1 - C) / 0.01^2) an exactly nominal procedure can fail by chance and a pass has no stated power: give --toys >= toys_required",
+      "calibration_input": "toys"
+     },
+     {
+      "id": "delta-default",
+      "check": {
+       "computed": "delta_at_most_default",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a tolerance delta larger than the default min(0.03, 0.3 (1 - C)) loosens the gate; the value used is recorded"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_fraction_within_standard_error",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "failed toys count as not covering; a failed fraction above the binomial standard error at nominal makes the coverage depend on how failures are counted (hep-statistics R7b convention)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null: each coverage is a binomial fraction of toys generated at a declared truth"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "toys are generated by the tool itself at each declared truth (plug-in ensemble, echoed in the output); there are no nuisances to profile or fluctuate"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval construction (standard or bias-corrected, two-sided, and the joint Delta chi^2 region) is fixed by the declared procedure before any toy"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_unfolding_coverage_gate.py"
+    ]
+   }
+  }
+ ]
+}

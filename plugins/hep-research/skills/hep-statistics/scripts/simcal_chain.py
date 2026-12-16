@@ -12,6 +12,10 @@ each excluded method its reason (moments-only recording, a fast_sim_envelope, D8
 Output: one JSON object; status ok/passed (exit 0), failed (exit 1: findings, a parameter without candidate, or P4
 failed, remedy level contract), incomplete (exit 3: a PDE-split parameter applied by the evaluator, section 6.7),
 rejected (exit 2: unreadable input). Standard library only. Phases 0 and 3 (section 17).
+Applicability (hep-statistics T2; contracts/tool_contracts/simcal_chain.json through core/stats/applicability_table.json;
+--applicability FILE on check and p4): "assumption_ledger" lists stage-graph-dag and references-placed (fail: the
+findings above) and, for p4, reference-coverage (fail: a theta no enabled reference can constrain, gate P4). A missing
+declaration is incomplete (exit 3); a bad --applicability file is rejected (exit 2).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -32,6 +36,9 @@ import argparse
 import sys
 
 from core.simcal import chain, io
+
+ENTRY = "skills/hep-statistics/scripts/simcal_chain.py"  # key of the declarations in the applicability table
+DECLARED = ("check", "p4")  # operations with applicability declarations (T2)
 
 
 def _contract_and_plan(path, plan_path=None):
@@ -54,18 +61,38 @@ def main(argv=None) -> int:
         p.add_argument("--contract", required=True)
         if name == "candidates":
             p.add_argument("--plan", help="simcal-plan/1 (default: the fixture's plan)")
+        else:
+            from core.stats import applicability
+            applicability.add_argument(p)
     args = ap.parse_args(argv)
 
     def go():
+        ctx = None
+        if args.cmd in DECLARED:
+            from core.stats import applicability
+            try:
+                ctx = applicability.Context(applicability.load(ENTRY, args.cmd),
+                                            applicability.read_options(args.applicability, io.InputError),
+                                            error=io.InputError)
+            except applicability.DeclarationMissing as exc:
+                return {"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                        "error": str(exc)}
         contract, plan = _contract_and_plan(args.contract, getattr(args, "plan", None))
-        findings = chain.check_graph(contract["stage_graph"])
-        if not findings:
-            findings = chain.check_references(contract["stage_graph"], contract.get("references", []))
+        graph_findings = chain.check_graph(contract["stage_graph"])
+        findings = graph_findings or chain.check_references(contract["stage_graph"], contract.get("references", []))
+        if ctx is not None:
+            ctx.check("stage-graph-dag", not graph_findings, evidence={"findings": len(graph_findings)})
+            if not graph_findings:
+                ctx.check("references-placed", not findings, evidence={"findings": len(findings)})
         if args.cmd == "check" or findings:
-            return {"status": "failed" if findings else "ok", "findings": findings}
+            out = {"status": "failed" if findings else "ok", "findings": findings}
+            return ctx.finish(out) if ctx is not None else out
         try:
             if args.cmd == "p4":
-                return chain.p4(contract)
+                out = chain.p4(contract)
+                ctx.check("reference-coverage", out["status"] == "passed",
+                          evidence={"unconstrainable": out["unconstrainable"]})
+                return ctx.finish(out)
             if plan is None:
                 raise io.InputError("candidates needs --plan (or a fixture with a plan)")
             return chain.candidate_methods(contract, plan)

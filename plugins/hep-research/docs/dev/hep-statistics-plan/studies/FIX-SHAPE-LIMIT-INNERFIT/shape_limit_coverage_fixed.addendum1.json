@@ -1,0 +1,13 @@
+{
+ "addendum_to": "shape_limit_coverage_fixed.prereg.json",
+ "addendum": 1,
+ "date": "2026-12-14",
+ "prereg_sha256": "86de724d8b3322ea063166d583a78d230c8595a11fd39176ab1ffd39c981377c",
+ "prereg_commit": "0377fda1b",
+ "design_changes": "none: every rule, card, mu_true, toy count, seed, chunk size, tool argument and the failure policy of the preregistration stand as committed and approved",
+ "tool_commit": "ac56a8717 (core/stats/likelihood_limits.py; the study runs at the commit that commits this addendum, whose likelihood_limits.py equals ac56a8717's)",
+ "reason": "step-8 review r1 (ACCEPT-CONDITIONAL, C1) found that the first fix b6edb739b could accept a point that is not the constrained minimum when a model has two or more linear normalization factors; orchestrator ruling 2026-12-14 (GUARD): with two to four linear factors every bound subset is tried and the lowest accepted one kept, a refit leaving another linear factor below 1e-2 or with a runaway mu-hat is rejected. The study cards F, S and P each have one linear factor, for which the guard leaves the behaviour of 14ac89744 unchanged (400 of 400 CLI byte comparisons identical, VALIDATION HEPSTATS-FIX-SHAPE-LIMIT-INNERFIT-R1); the study is still rerun on the final tool so that its evidence names that commit.",
+ "pilot_at_old_commit": "request FIX-SHAPE-LIMIT-FIT-shape-limit-fixed-2, Slurm job 8378495 (chunk c0000, card F, items 0-14, commit 1ddca7768, hpa-wn17): used for timing only. Read: state COMPLETED, exit 0, elapsed 815 s, MaxRSS 41 MB (sacct). Not read: its chunk record, any limit, coverage or count. Campaign shape-limit-fixed is closed with this reason and not merged.",
+ "no_outcome_read": "no coverage, limit, count or verdict was computed or read on the seed streams 202665101-202665103 before this addendum's commit",
+ "full_study": "a new campaign (K = shape-limit-fixed2, WP alias FIX-SHAPE-LIMIT-FIT) at the commit of this addendum runs all 192 chunks c0000-c0191 with the same seeds; its pilot is c0000 (card F), sized from the timing above (815 s per F chunk, under the 1 h limit)"
+}

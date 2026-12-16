@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-084",
+ "published": "2026-12-14T00:00:00Z",
+ "modified": "2026-12-14T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SHAPE-NUISANCE-BOUND"
+ ],
+ "summary": "likelihood_limits.py shape-limit, shape-significance and shape-gof reported a fit as failed, and the run as failed or incomplete, when the minimum lay where a Gaussian- or gamma-constrained linear normalization factor 1 + sigma theta reaches 0, although a valid boundary minimum existed there.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "9f1ee4a9f5810a846000181423ee50e22d487029",
+    "fixed_commit": "b6edb739ba28577e491133c699545a2b63b90d78",
+    "introduced_basis": "the fit verdicts that judge every _ShapeModel fit by the interior criterion (and fail one whose central differences leave the domain, invalid_domain_nearby) were added by 9f1ee4a9f (audit F01-F03, T01-T05), first released in 0.6.11"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the status (failed, incomplete) and fit_diagnostics of shape-limit, shape-significance and shape-gof",
+   "the toy quantities of those runs (toy-CLs limits and counts, toy p-values), which counted the affected toys as failed"
+  ],
+  "bias": "conservative in shape-limit, shape-significance and shape-gof: no ok result of these was wrong. Runs with such a fit were reported failed (observed fit) or incomplete (toy fit), and their toy p-values and toy-CLs counts left the affected toys out as failed; the failed fits' end values were off by up to 0.05 in -ln L on the cases examined, which the failure status flagged. Measured on the one-bin card of the hep-statistics T2-F2 study (b = 3, s = 1, Gaussian background normalization 0.2, shape-limit --cls-toys 300): 61 of 960 runs incomplete with 2167 failed inner toys, which failed its coverage criterion (0.9187 < 0.935) through the incomplete runs alone; callers that use the conditional fit without its verdict (model-spec toy_ensemble conditional ensembles in core/stats/model_adapters.py, and the conditional point of the shape-limit ensemble-consistency check, _shape_conditional) used the failed fit's end point silently",
+  "trigger": "a sigma normalization with a Gaussian or gamma constraint (not log-normal, not hi/lo) whose fitted factor 1 + sigma theta is pulled to 0: few events against a background normalization with a wide or recentered width (sigma near or above b / n), or a signal normalization at large mu; the status is failed or incomplete with reasons invalid_domain_nearby and line_search_stalled"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "how_to_recognize": "a shape-limit, shape-significance or shape-gof output with status failed or incomplete whose fit_diagnostics reasons are invalid_domain_nearby with line_search_stalled and that has a linear normalization nuisance with a Gaussian or gamma constraint"
+  }
+ },
+ "remedy": "rerun with the fixed version: such fits now end on the bound under a first- and second-order KKT check (with two to four linear factors the lowest of all bound combinations; a runaway mu-hat or another factor left near 0 stays failed) and are counted in fit_diagnostics.nuisance_bound_minima; shape-limit, shape-significance and shape-gof outputs of runs whose fits never failed are unchanged, while model-spec toy_ensemble conditional ensembles and the _shape_conditional check point can change where their conditional fit had failed silently; a model whose linear signal normalization lets the test statistic level off is now refused (exit 2, expected limit beyond the scan range) instead of failed (exit 1); a log-normal constraint keeps the factor positive if a zero normalization is not meant to be allowed",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/b6edb739ba28577e491133c699545a2b63b90d78"
+ ]
+}

@@ -1,0 +1,914 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "bayes_diagnostics",
+ "entry": "skills/hep-statistics/scripts/bayes_diagnostics.py",
+ "operations": [
+  {
+   "operation_id": "posterior",
+   "summary": "posterior quantiles with their MCSE from the general sampler (R8 sampler-optimizer point, default core-metropolis), convergence conditions, prior-sensitivity report by importance reweighting",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input (module --help): model-spec model, data, priors per free parameter, sensitivity alternatives, seed, sampler settings"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 declaration file of user priors and samplers (references/extension-points.md)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run user components and plugin NLLs (your Python code)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "quantiles",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "convergence",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "prior_sensitivity",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a convergence condition failed (rhat-max, ess-bulk-min, ess-tail-min, quantile-mcse), the density or a user component raised (status failed), or an admission check refused a component (status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a missing prior, too few chains or draws, NumPy missing; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a prior without its prior-sensitivity report, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "bayes-posterior",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no frequentist test statistic and no extremum over a scan: the operation integrates over the priors"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated from the model: the sampler draws from the posterior of the observed data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "credible quantiles are reported as requested by the user; no frequentist one- or two-sided interval is chosen from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_mcmc.py",
+     "tests/core/test_evidence.py",
+     "tests/skills/hep_statistics/test_bayes_inference.py"
+    ],
+    "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   }
+  },
+  {
+   "operation_id": "evidence",
+   "summary": "ln Z by core nested sampling with its error, cross-checked by bridge sampling on draws of the general sampler; prior sensitivity by rerunning the nested sampler",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input (module --help): model-spec model, data, priors per free parameter, sensitivity alternatives, seed, sampler settings"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 declaration file of user priors and samplers (references/extension-points.md)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run user components and plugin NLLs (your Python code)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "ln_z",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "ln_z_error",
+     "kind": "uncertainty",
+     "unit": "1"
+    },
+    {
+     "name": "ln_z_convention",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a convergence condition failed (rhat-max, ess-bulk-min, ess-tail-min, quantile-mcse), nested and bridge sampling disagree (evidence-bridge-agreement), an improper prior (evidence-proper-priors, refused), the density or a user component raised (status failed), or an admission check refused a component (status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a missing prior, too few chains or draws, NumPy missing; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a prior without its prior-sensitivity report, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "bayes-evidence",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     },
+     {
+      "id": "evidence-proper-priors",
+      "check": {
+       "computed": "all_priors_proper",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an improper prior leaves the evidence defined only up to an arbitrary constant: the evidence of a model with an improper prior is undefined"
+     },
+     {
+      "id": "evidence-bridge-agreement",
+      "check": {
+       "computed": "nested_bridge_difference_in_combined_errors",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the nested-sampling ln Z (the evidence of record) disagrees with the bridge-sampling ln Z beyond the combined standard error: one of the two estimates is wrong"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no frequentist test statistic and no extremum over a scan: the operation integrates over the priors"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated from the model: the sampler draws from the posterior of the observed data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "credible quantiles are reported as requested by the user; no frequentist one- or two-sided interval is chosen from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_mcmc.py",
+     "tests/core/test_evidence.py",
+     "tests/skills/hep_statistics/test_bayes_inference.py"
+    ],
+    "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   }
+  },
+  {
+   "operation_id": "bayes-factor",
+   "summary": "ln B of two models from their evidences, with its error and the prior-range scan of the non-shared parameters",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input (module --help): model-spec model, data, priors per free parameter, sensitivity alternatives, seed, sampler settings"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 declaration file of user priors and samplers (references/extension-points.md)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run user components and plugin NLLs (your Python code)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "ln_bayes_factor",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "ln_bayes_factor_error",
+     "kind": "uncertainty",
+     "unit": "1"
+    },
+    {
+     "name": "prior_range_scan",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a convergence condition failed (rhat-max, ess-bulk-min, ess-tail-min, quantile-mcse), nested and bridge sampling disagree, an improper prior on a non-shared parameter (bayes-factor-proper-nonshared, refused), different data or constant-term conventions of the two models (bayes-factor-same-data, refused), a shared parameter with different priors (bayes-factor-shared-priors, refused), the density or a user component raised (status failed), or an admission check refused a component (status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a missing prior, too few chains or draws, NumPy missing; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a prior without its prior-sensitivity report, or a Bayes factor without its prior-range scan, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "bayes-factor",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     },
+     {
+      "id": "evidence-proper-priors",
+      "check": {
+       "computed": "all_priors_proper",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an improper prior leaves the evidence defined only up to an arbitrary constant: the evidence of a model with an improper prior is undefined"
+     },
+     {
+      "id": "evidence-bridge-agreement",
+      "check": {
+       "computed": "nested_bridge_difference_in_combined_errors",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the nested-sampling ln Z (the evidence of record) disagrees with the bridge-sampling ln Z beyond the combined standard error: one of the two estimates is wrong"
+     },
+     {
+      "id": "bayes-factor-proper-nonshared",
+      "check": {
+       "computed": "nonshared_priors_proper",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "with an improper prior on a parameter not shared by both models the Bayes factor is undefined: the prior's arbitrary constant does not cancel"
+     },
+     {
+      "id": "bayes-factor-same-data",
+      "check": {
+       "computed": "same_data_and_constant_convention",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "ln Z of exp(-nll) is defined only up to the terms nll drops: the two models must be shown to use the same data (model-spec data blocks, or a declared nll.data_sha256 of 64 lower-case hex digits for an NLL that holds its data itself) and declare the same nll.constants and dropped_terms (and, unless constants is full, the same likelihood family: a builtin's from its ref, otherwise a declared nll.family), or the dropped terms may not cancel and ln B is arbitrary"
+     },
+     {
+      "id": "bayes-factor-shared-priors",
+      "check": {
+       "computed": "shared_priors_equal",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a parameter shared by both models cancels in the Bayes factor only when it has the same prior (component and parameters) in both"
+     },
+     {
+      "id": "bayes-factor-prior-range",
+      "check": {
+       "computed": "prior_range_scan_done",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "a Bayes factor depends on the prior range of the parameters not shared by the models (Bartlett, Lindley): ln B is reported with its scan over alternative priors of every non-shared parameter"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no frequentist test statistic and no extremum over a scan: the operation integrates over the priors"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated from the model: the sampler draws from the posterior of the observed data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "credible quantiles are reported as requested by the user; no frequentist one- or two-sided interval is chosen from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_mcmc.py",
+     "tests/core/test_evidence.py",
+     "tests/skills/hep_statistics/test_bayes_inference.py"
+    ],
+    "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   }
+  },
+  {
+   "operation_id": "diagnose",
+   "summary": "convergence diagnostics of MCMC chains the user supplies: rank-normalized split-R-hat (bulk and folded), bulk and tail ESS and the Monte Carlo standard error of requested quantiles (Vehtari et al. 2021); converged, not-converged or incomplete",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--quantiles",
+      "input": "quantiles"
+     },
+     {
+      "flag": "--rhat-max",
+      "input": "rhat_max"
+     },
+     {
+      "flag": "--min-ess-per-chain",
+      "input": "min_ess_per_chain"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON {param: [[chain draws], ...]} or a .npy array (chains, draws[, params])"
+    },
+    {
+     "name": "quantiles",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "comma-separated quantiles in (0, 1)",
+     "default": "0.05,0.5,0.95"
+    },
+    {
+     "name": "rhat_max",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "R-hat below which a parameter can be converged",
+     "default": 1.01
+    },
+    {
+     "name": "min_ess_per_chain",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bulk and tail ESS per chain required",
+     "default": 100
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "status",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "not converged (status not-converged: R-hat at or above --rhat-max, or a bulk or tail ESS below --min-ess-per-chain x chains)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed chains, quantiles outside (0, 1), NumPy missing, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "fewer than 2 chains or 50 draws per chain (the diagnostics cannot be computed reliably), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "mcmc-convergence-diagnostics",
+    "conditions": [
+     {
+      "id": "rhat-below-max",
+      "check": {
+       "computed": "every_rhat_below_rhat_max",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every parameter's rank-normalized split-R-hat (the larger of bulk and folded) must lie below --rhat-max (default 1.01): chains in different modes or not mixed give a larger R-hat"
+     },
+     {
+      "id": "ess-sufficient",
+      "check": {
+       "computed": "every_bulk_and_tail_ess_at_least_required",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every parameter's bulk and tail ESS must reach --min-ess-per-chain (default 100) x chains, so that the quantiles and their MCSE are reliable"
+     },
+     {
+      "id": "recommended-chains",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 4,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 4 chains (RECOMMENDED_CHAINS) give R-hat little power to detect chains stuck in different modes"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: convergence diagnostics of the user's chains"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the chains are the user's"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: posterior quantiles as requested"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_bayes_diagnostics.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

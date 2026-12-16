@@ -1263,7 +1263,8 @@ class WrapperForwardsAndReports(unittest.TestCase):
         for word in ("GCC 15.3.0", "CMake 4.4.5", "Python 3.13.18"):
             self.assertIn(word, versions[0])
         self.assertTrue(declaration["status_rule"].split(";")[1].strip().startswith("demonstrated-on-synthetic-data:"), declaration["status_rule"])  # review minor 5
-        validation = (ROOT / "VALIDATION.md").read_text(encoding="utf-8")
+        from tools.validation_volumes import text as validation_text   # the record in volumes, in order
+        validation = validation_text(ROOT)
         section = validation[validation.index("\n## ACTS-TRACKING-T07 "):]
         section = section[:section.index("\n## ", 1)] if "\n## " in section[1:] else section
         version = declaration["version"]

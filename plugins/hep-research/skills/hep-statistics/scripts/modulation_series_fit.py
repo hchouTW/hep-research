@@ -99,6 +99,13 @@ c90-closure, c90-predict --input CFG [--out FILE]; hysteresis --result RESULT --
 [--segment-by-epoch].
 Exit codes: 0 ok; 1 not-converged or refused (gate-f-closed, noise-treatment-not-default, lis-range, ...); 2 bad
 input or NumPy/SciPy missing (as the other marked hep-statistics scripts); 3 incomplete input. Output: one JSON object with a status key.
+c90-fit applicability (hep-statistics T2; contracts/tool_contracts/modulation_series_fit.json through
+core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" with stage1-interior (fail: no stage-1
+parameter on a bound) and fit-converged (fail: every stage's optimizer succeeded with EDM <= EDM_TOL_BASE and a
+positive-definite Hessian); either failing keeps the status not-converged (exit 1). stage1-joint-form (warn): the
+per-bin stage-1 form is outside the validated domain (its synthetic closure failed), so it is reported with a warning,
+status unchanged. A missing declaration is
+incomplete (exit 3), a bad --applicability file rejected (exit 2).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit --input series.json --out DIR
 """
 from __future__ import annotations
@@ -1436,10 +1443,10 @@ def run_fit(cfg: dict, base: Path) -> dict:
     return out
 
 
-def run_closure(cfg: dict, base: Path) -> dict:
-    """Synthetic closure: truth -> toys from C(tau) scaled to the truth and nuisances b_true ~ N(0, 1) -> fits."""
+def _closure_setup(cfg: dict, base: Path) -> dict:
+    """What a synthetic closure fixes before its toys: the model, the truth (nuisances 0), tau, toy range and seed,
+    the start, the truth prediction per series and C(tau) scaled to it, with its weights and Cholesky factors."""
     pf_tool = _tools()[0]
-    from core.stats.toy_ensemble import toy_seed
     if not isinstance(cfg, dict) or cfg.get("status") != "synthetic" or cfg.get("closure") is None:
         raise pf_tool.FitInputError('closure needs "status": "synthetic" and a closure block')
     closure = pf_tool._keys(cfg["closure"], ["truth", "tau_corr_days", "n", "first", "seed", "start"], "closure")
@@ -1467,30 +1474,55 @@ def run_closure(cfg: dict, base: Path) -> dict:
         c = s.covariance(tau) * np.outer(scale, scale)
         covs.append(c)
     weights = weights_of(covs)
-    chols = [chol for _, chol in weights]
+    return {"model": model, "truth": truth, "tau": tau, "n": n_toys, "first": first, "seed": seed, "start": start,
+            "bases": bases, "weights": weights, "chols": [chol for _, chol in weights]}
+
+
+def closure_draw(rng, model: SeriesModel, bases: list, chols: list) -> tuple:
+    """One closure toy from a NumPy generator: b_true ~ N(0, 1) (one per nuisance), then per series the truth
+    prediction times the nuisance factor plus correlated noise L z, in this order (the stream of every closure
+    output; the model-spec modulation-series generator calls it). Returns (b_true, [y per series])."""
+    b_true = rng.standard_normal(len(model.nuisance_names))
+    ys = []
+    for s, sl, base_mu, ch in zip(model.series, model.nu_slices(), bases, chols):
+        mu = (base_mu * s.nuisance_factor(b_true[sl])).ravel()
+        ys.append((mu + ch @ rng.standard_normal(mu.size)).reshape(base_mu.shape))
+    return b_true, ys
+
+
+def closure_fit(model: SeriesModel, tau: float, ys: list, weights: list, start: dict) -> dict:
+    """The fit of one closure toy as a closure row reports it (converged, reason, chi2, x, sigma, ...)."""
+    pf_tool = _tools()[0]
+    row = {}
+    fitter = Fitter(model, tau, ys, weights)
+    try:
+        res = fitter.fit(start)
+        sig = np.sqrt(np.clip(np.diag(res["cov"]), 0, None)) if res["cov"] is not None else None
+        row.update(converged=res["converged"], reason=res["reason"], chi2=res["chi2"], edm=res["edm"],
+                   x=res["x"].tolist(), sigma=None if sig is None else sig.tolist(),
+                   outer_iterations=res["outer_iterations"], max_sweeps=max(res["sweeps_per_outer_iteration"]),
+                   lis_calls_per_outer_iteration=res["lis_calls_per_outer_iteration"])
+    except SeriesNotConverged as exc:
+        row.update(converged=False, reason=exc.reason, detail=exc.detail, chi2=exc.info.get("chi2"))
+    except pf_tool.FitRefused as exc:
+        row.update(converged=False, reason=exc.reason, detail=exc.detail)
+    return row
+
+
+def run_closure(cfg: dict, base: Path) -> dict:
+    """Synthetic closure: truth -> toys from C(tau) scaled to the truth and nuisances b_true ~ N(0, 1) -> fits."""
+    from core.stats.toy_ensemble import toy_seed
+    st = _closure_setup(cfg, base)
+    model, truth, tau, start = st["model"], st["truth"], st["tau"], st["start"]
+    n_toys, first, seed = st["n"], st["first"], st["seed"]
     s_free = [n for n in model.names]
     rows = []
     for i in range(first, first + n_toys):
         tseed = toy_seed(seed, i)
         rng = np.random.default_rng(tseed)
-        b_true = rng.standard_normal(len(model.nuisance_names))
-        ys = []
-        for s, sl, base_mu, ch in zip(model.series, model.nu_slices(), bases, chols):
-            mu = (base_mu * s.nuisance_factor(b_true[sl])).ravel()
-            ys.append((mu + ch @ rng.standard_normal(mu.size)).reshape(base_mu.shape))
-        fitter = Fitter(model, tau, ys, weights)
+        b_true, ys = closure_draw(rng, model, st["bases"], st["chols"])
         row = {"index": i, "seed": tseed, "b_true": b_true.tolist()}
-        try:
-            res = fitter.fit(start)
-            sig = np.sqrt(np.clip(np.diag(res["cov"]), 0, None)) if res["cov"] is not None else None
-            row.update(converged=res["converged"], reason=res["reason"], chi2=res["chi2"], edm=res["edm"],
-                       x=res["x"].tolist(), sigma=None if sig is None else sig.tolist(),
-                       outer_iterations=res["outer_iterations"], max_sweeps=max(res["sweeps_per_outer_iteration"]),
-                       lis_calls_per_outer_iteration=res["lis_calls_per_outer_iteration"])
-        except SeriesNotConverged as exc:
-            row.update(converged=False, reason=exc.reason, detail=exc.detail, chi2=exc.info.get("chi2"))
-        except pf_tool.FitRefused as exc:
-            row.update(converged=False, reason=exc.reason, detail=exc.detail)
+        row.update(closure_fit(model, tau, ys, st["weights"], start))
         rows.append(row)
     out = _header(model)
     out.update({"status": "ok", "closure": {
@@ -2312,7 +2344,11 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None, stage1: str = "
     try:
         np.linalg.cholesky(H1)
         cov1 = np.linalg.inv(H1)
-        pd1 = True
+        # T2 (fault injection, degenerate direction): a Hessian that is singular to rounding (C_i = 0 leaves t_half_i
+        # undetermined) can pass the Cholesky test and give a covariance with non-positive variances
+        pd1 = bool(np.all(np.isfinite(cov1)) and np.all(np.diag(cov1) > 0)) and not _c90_undetermined(cov1, lb, ub)
+        if not pd1:
+            cov1 = None
     except np.linalg.LinAlgError:
         cov1, pd1 = None, False
     dt_hat, q1 = unpack1(s1.x)
@@ -2403,7 +2439,11 @@ def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dic
             if undet:            # not identified: infinite variance, so zero weight in the constant fit and Eq. (18)
                 ci[:2, 2:] = ci[2:, :2] = 0.0
                 ci[2:, 2:] = np.diag([np.inf, np.inf])
-            pd = True
+                pd = True
+            else:
+                pd = not _c90_undetermined(ci, lb, ub)   # T2: an undetermined parameter is not a minimum
+                if not pd:
+                    ci = np.full((4, 4), np.nan)
         except np.linalg.LinAlgError:
             ci, pd = np.full((4, 4), np.nan), False
         at_b = bool(np.any(np.isclose(x[free], lb[free]) | np.isclose(x[free], ub[free])))
@@ -2463,6 +2503,17 @@ def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dic
     return res
 
 
+def _c90_undetermined(cov, lb, ub) -> bool:
+    """T2 (fault injection, degenerate direction): a parameter whose standard error exceeds the width of its finite
+    allowed range is not determined by the data (C_i = 0 leaves t_half_i and Delta t free), so the fit has no
+    minimum to report even when its Hessian passes the Cholesky test. A per-bin bin without a visible transition is
+    handled before this check (_c90_transition_undetermined: held at its starts with zero weight)."""
+    width = np.asarray(ub, dtype=float) - np.asarray(lb, dtype=float)
+    fin = np.isfinite(width)
+    var = np.diag(cov)
+    return bool(np.any(~np.isfinite(var[fin])) or np.any(np.sqrt(np.maximum(var[fin], 0.0)) > width[fin]))
+
+
 def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th, dt_hat, dt_row,
                     use=None) -> dict:
     """Stages 2 and 3 of C90's procedure after a converged stage 1 (joint or per-bin): cov1 is the stage-1
@@ -2477,7 +2528,13 @@ def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th
     lo_idx = np.where(table.low)[0]
     hi_idx = np.where(~table.low)[0]
     S = cov1[np.ix_(th_idx, th_idx)]
-    Lc = np.linalg.cholesky(S)
+    try:
+        Lc = np.linalg.cholesky(S)
+    except np.linalg.LinAlgError:  # T2: the stage-1 covariance of the t_half_i is not positive definite
+        out["converged"] = False
+        out["reason"] = "stage-1-covariance-not-positive-definite"
+        out["chi2_total"] = out["stage1"]["chi2"] if "chi2" in out.get("stage1", {}) else None
+        return out
     E = table.energy[lo_idx] if use is None else table.energy[lo_idx[use]]
 
     def res2(p):
@@ -2910,6 +2967,8 @@ def main(argv=None) -> int:
         q = sub.add_parser(name, help=hlp)
         q.add_argument("--input", required=True)
         q.add_argument("--out", help="write the result JSON to this file as well")
+        if name == "c90-fit":
+            _applicability().add_argument(q)
     h = sub.add_parser("hysteresis", help="T2-3: hysteresis diagnostic from a fit result (T1 output only)")
     h.add_argument("--result", required=True, help="result.json of modulation_series_fit.py fit or families")
     h.add_argument("--x", required=True, help="tool parameter of the x series (e.g. phi_gv)")
@@ -2937,6 +2996,20 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "error": f"{path}: the input must be a JSON object", "label": LABEL}))
         return 2
     base = path.resolve().parent
+    ctx = None
+    if args.command == "c90-fit":
+        ap_mod = _applicability()
+        try:
+            ctx = ap_mod.Context(ap_mod.load(C90_ENTRY, "c90-fit"),
+                                 ap_mod.read_options(args.applicability, pf_tool.FitInputError),
+                                 error=pf_tool.FitInputError)
+        except ap_mod.DeclarationMissing as exc:
+            print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                              "error": str(exc), "label": LABEL}))
+            return 3
+        except pf_tool.FitInputError as exc:
+            print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
+            return 2
     runners = {"fit": run_fit, "closure": run_closure, "gate": run_gate, "families": run_families,
                "family-toys": run_family_toys, "c90-fit": run_c90_fit, "c90-closure": run_c90_closure,
                "c90-predict": run_c90_predict}
@@ -2951,6 +3024,13 @@ def main(argv=None) -> int:
                                     args.segment_by_epoch)
         else:
             result = runners[args.command](cfg, base)
+            if ctx is not None:
+                fit = result["fit"]
+                ctx.check("stage1-interior", not fit["stage1"]["at_bound"])
+                ctx.check("fit-converged", bool(fit["converged"]), evidence={"reason": fit.get("reason")})
+                form = _c90_stage1(cfg)
+                ctx.check("stage1-joint-form", form == "joint", evidence={"stage1": form})
+                result = ctx.finish(result)
     except pf_tool.FitInputError as exc:
         print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
         return 2
@@ -2966,6 +3046,141 @@ def main(argv=None) -> int:
         return 1
     _emit(result, args.out, args.command == "fit")
     return 0 if result["status"] == "ok" else 1
+
+
+C90_ENTRY = "skills/hep-statistics/scripts/modulation_series_fit.py"  # key of the declaration in the applicability table
+
+
+def _applicability():
+    """core.stats.applicability, imported when first used (the plugin root is added only if the import needs it)."""
+    try:
+        from core.stats import applicability
+    except ImportError:
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from core.stats import applicability
+    return applicability
+
+
+# ------------------------------------------------------------------------------- model-spec/1 adapter (R2)
+MODEL_SPEC_ID = "modulation-series"
+MODEL_SPEC_PROVENANCE_KEY = "modulation_series_closure"
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of a synthetic closure (hep-statistics R2; design R1a section 6): -ln L = chi2 / 2 + b.b / 2,
+    the closure fit's own objective (Fitter.means, Fitter.nll) with C(tau) scaled to the closure truth, over the
+    parameters model.all_names (the configuration's fixed ones role fixed, the nuisances role nuisance with their unit
+    normal prior centred at 0, the others role poi). The closure configuration (status synthetic, closure block) is
+    metadata.provenance.modulation_series_closure; paths in it resolve against base_dir. Data block observed: the
+    series' values, flattened series by series (default: the records' values). Generator: closure_draw, kind
+    unconditional-prior (each toy draws b_true from the prior, the prior centre stays 0), numpy-pcg64 from
+    toy_seed(seed, index): with theta at the closure truth the toys are the closure's toys. The generator takes the
+    nuisances' values from the prior draw, never from theta: theta must give them as 0 (the prior centre), and a
+    nonzero nuisance in theta is refused rather than silently replaced (a conditional ensemble is not provided).
+    C(tau), and so the toys' noise and the fit's errors, is scaled once to the closure truth's prediction: a toy study
+    at theta away from the truth keeps the truth-scaled errors (it does not rescale C(tau) to theta)."""
+    del allow_plugin
+    from core.stats.model_spec import Binding, ModelSpecError, Toy, parameters_from
+    if np is None:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: needs NumPy and SciPy")
+    pf_tool = _tools()[0]
+    cfg = ((doc.get("metadata") or {}).get("provenance") or {}).get(MODEL_SPEC_PROVENANCE_KEY)
+    if not isinstance(cfg, dict):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.{MODEL_SPEC_PROVENANCE_KEY} must be a closure "
+                             "configuration")
+    try:
+        st = _closure_setup(copy.deepcopy(cfg), Path(base_dir) if base_dir is not None else PLUGIN)
+    except (pf_tool.FitInputError, pf_tool.FitRefused) as exc:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from exc
+    model, tau, weights, chols = st["model"], st["tau"], st["weights"], st["chols"]
+    names = list(model.all_names)
+    nuis = set(model.nuisance_names)
+    rows = []
+    for n in names:
+        lo, hi = model.bounds_of(n)
+        role = "fixed" if n in model.fixed else ("nuisance" if n in nuis else "poi")
+        rows.append({"name": n, "role": role, "init": float(model.fixed.get(n, st["truth"][n])),
+                     "lower": float(lo) if np.isfinite(lo) else None, "upper": float(hi) if np.isfinite(hi) else None})
+    params = parameters_from(rows)
+    sizes = [s.n_periods * s.n_bins for s in model.series]
+    flat = {"observed": [float(v) for s in model.series for v in s.y_record.ravel()]}
+    flat.update(blocks)
+    if len(flat["observed"]) != sum(sizes):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: data block observed needs {sum(sizes)} values")
+    shapes = {"observed": [sum(sizes)]}
+
+    def split(obs):
+        out, j = [], 0
+        for s, k in zip(model.series, sizes):
+            out.append(np.asarray(obs[j:j + k], dtype=float).reshape(s.n_periods, s.n_bins))
+            j += k
+        return out
+
+    def state(th):
+        lis_p, glob, V, bvec = model.unpack(dict(zip(names, th)))
+        return model.source.evaluate(lis_p), V, glob, bvec
+
+    def residuals(th, b):
+        curves, V, glob, bvec = state(th)
+        fitter = Fitter(model, tau, split(b["observed"]), weights)
+        return fitter, fitter.means(curves, V, glob, bvec), bvec
+
+    def nll(th, b):
+        fitter, mus, bvec = residuals(th, b)
+        return fitter.nll(mus, bvec)
+
+    def magnitude(th, b):
+        fitter, mus, bvec = residuals(th, b)
+        tot = 0.5 * float(np.sum(bvec * bvec))
+        for y, mu, w in zip(fitter.ys, mus, fitter.W):
+            r = y - mu
+            tot += 0.5 * float(np.sum(np.abs(r * (w @ r))))
+        return tot
+
+    def generator(kind, th, aux_obs):
+        del kind, aux_obs   # unconditional-prior only; the prior centre (the auxiliary observable) is 0
+        nu_index = [names.index(n) for n in model.nuisance_names]
+        moved = [names[i] for i in nu_index if th[i] != 0.0]
+        if moved:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: the unconditional-prior generator draws the nuisances from their "
+                                 f"prior and would replace the values given in theta; give them as 0, not {moved}")
+        curves, V, glob, _ = state(th)
+        bases = [model.base_mean(s, curves, V, glob) for s in model.series]
+
+        def generate(rng, index):
+            b_true, ys = closure_draw(rng, model, bases, chols)
+            th_gen = list(th)
+            for k, i in enumerate(nu_index):
+                th_gen[i] = float(b_true[k])
+            return Toy(ys, tuple(0.0 for _ in nu_index), tuple(th_gen))
+        return generate
+
+    return Binding(nll, flat, shapes, magnitude, generator, None, ("unconditional-prior",), "numpy-pcg64", None,
+                   {"tool": "modulation_series_fit.py closure (Fitter.nll)", "closure": st}), params
+
+
+def closure_model_spec(cfg: dict, base: Path):
+    """The ModelSpec (model-spec/1, adapter modulation-series) of a synthetic closure configuration."""
+    from core.stats.model_spec import from_document
+    doc = {"schema": "model-spec/1",
+           "nll": {"family": "gaussian-chi2", "implementation": {"kind": "adapter", "ref": MODEL_SPEC_ID},
+                   "constants": "theta-free-dropped",
+                   "dropped_terms": ["ln det C(tau) / 2", "n ln(2 pi) / 2", "the normalizations of the unit normal "
+                                     "nuisance priors"]},
+           "generator": {"provides": True, "rng": "numpy-pcg64", "kinds": ["unconditional-prior"]},
+           "metadata": {"provenance": {MODEL_SPEC_PROVENANCE_KEY: cfg}}}
+    return from_document(doc, base_dir=base)
+
+
+def register_model_spec_adapter() -> None:
+    """Register the modulation-series adapter (model-spec/1); idempotent."""
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
 
 
 if __name__ == "__main__":

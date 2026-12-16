@@ -39,10 +39,13 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.validation_volumes import text as validation_text  # noqa: E402  (the record in volumes, in order)
 ADAPTER = ROOT / "adapters" / "photon-likelihood"
 RECORDS = ROOT / "docs" / "dev" / "detector-reconstruction"
 CLOSEOUT = RECORDS / "t09-closeout.md"
@@ -122,7 +125,7 @@ def declaration() -> dict:
 
 
 def validation_section() -> str:
-    text = (ROOT / "VALIDATION.md").read_text(encoding="utf-8")
+    text = validation_text(ROOT)
     start = text.index(f"\n## {SECTION_NAME} ")
     section = text[start + 1:]
     end = section.find("\n## ")

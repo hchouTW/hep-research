@@ -34,7 +34,27 @@
     "change_point",
     "distributions",
     "batch_means",
-    "decisions"
+    "decisions",
+    "model_spec",
+    "model_adapters",
+    "applicability",
+    "multiplicity",
+    "distribution_tests",
+    "resample",
+    "poisson_bootstrap",
+    "sample_covariance",
+    "extension_points",
+    "mcmc",
+    "evidence",
+    "sampler_formats",
+    "intervals",
+    "robust",
+    "nonparametric",
+    "spurious_signal",
+    "background_families",
+    "shapes",
+    "fisher",
+    "euler_characteristic"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
@@ -63,11 +83,13 @@
    "files": [
     "blinding",
     "residual",
-    "transforms"
+    "transforms",
+    "optimization"
    ],
    "consumers": [
     "skills/hep-computing/scripts/audit_blinded_outputs.py",
-    "skills/hep-measurement/scripts/mask_blinded_bins.py"
+    "skills/hep-measurement/scripts/mask_blinded_bins.py",
+    "skills/hep-statistics/scripts/cutflow_optimize.py"
    ],
    "source": "new in this plugin"
   },
@@ -203,7 +225,7 @@
   "provider": {
    "steward": "hep-computing",
    "status": "implemented",
-   "purpose": "Provider protocol cr-provider/1 (cosmic-ray propagation plan r3 5.2): the rules of requests, responses and provider declarations (mirroring contracts/schemas/cr_provider.json), the point hash and its cache, the registry the caller passes in (never a search for providers), the runner that calls a provider as a subprocess (single shot or one --serve JSON Lines session, batches of points, refusals with reasons, out-of-domain unless --allow-outside-validated-range), the provider-side command line of every entrypoint, and the conformance checks PRV-1/PRV-2; the period grammar of phi_<period>_gv and the observable semantics, axes and isotopic-lis want item of the cr-flux-fits plan (G3)",
+   "purpose": "Provider protocol cr-provider/1 (cosmic-ray propagation plan r3 5.2): the rules of requests, responses and provider declarations (mirroring contracts/schemas/cr_provider.json), the point hash and its cache, the registry the caller passes in (never a search for providers), the runner that calls a provider as a subprocess (single shot or one --serve JSON Lines session, batches of points, refusals with reasons, out-of-domain unless --allow-outside-validated-range), the provider-side command line of every entrypoint, and the conformance checks PRV-1/PRV-2; the period grammar of phi_<period>_gv and the observable semantics, axes and isotopic-lis want item of the cr-flux-fits plan (G3); and the controlled extension-point registry extension-registry/1 (extensions.py, hep-statistics R8, the same pattern for in-process components: explicit declaration files, user code only with --allow-plugin, closure records)",
    "files": [
     "protocol",
     "hashing",
@@ -211,13 +233,15 @@
     "entrypoint",
     "runner",
     "conformance",
-    "periods"
+    "periods",
+    "extensions"
    ],
    "consumers": [
     "tools/provider_registry.py",
     "theory-domain profile provider entrypoints (scripts/provider.py)",
     "adapters/cr-propagation (provider entrypoints of B1, D1, D2, E2)",
-    "skills/hep-statistics/scripts (propagation fit, C2)"
+    "skills/hep-statistics/scripts (propagation fit, C2)",
+    "core/stats/extension_points.py and the --allow-plugin loaders of covariance_fit.py, tail_extrapolation.py and model_spec.py (extensions.py, hep-statistics R8)"
    ],
    "source": "new in this plugin (cr-propagation campaign r4, work package C1, 2026-10-26); the adapter and hep-statistics consumers are the planned work packages that follow, the closed-form profile provider is the first"
   },
@@ -306,7 +330,7 @@
   "simcal": {
    "steward": "hep-statistics",
    "status": "phase-2",
-   "purpose": "Simulator parameter calibration workflow (docs/dev/simulator-calibration/, Part B): the engine library of the simcal_*.py scripts; each check of Part B section 14 is implemented once, in the module of its owning script (use: evidence grades, Appendix C, rule-0 aggregation; deps: dependencies, roles, version ids; chain: stage graph, candidate methods (with the g4sim binding of section 11.4), P4; data_release: releases, lineage, reads, failure records, opening conditions; contract: simcal_contract check, D37; model_identity: the g4sim model identity of section 5.1; preflight: A0; reweight: the weight formula; design: Sobol points, P2, P5, feasibility and final method, support, applicability; kernel_check: P0; linear: the design-stage fit operator A; emulator: the P6 interface stub; evaluator: the section 7.1 interface; toy: the toy detector of section 15.1; likelihood: the joint likelihood and V_model; fit: the section 7.3 iteration, 7.4 multi-start, ratio test, G1, G2, G3, G6, G7; identify: P3, G5; shift: P8, G9; interval: intervals and inference flags; validate: validation statistics, power and decision records; data_checks: simcal_data's locking-stage checks and enclosures; design_noise: Sigma_boot, b_J, P7, fold rules, rejected practices; design_g4sim: the g4sim support and recording levels, event intervals, seed blocks and digitization-job checks; pde_split: the PDE split of section 6.7 (routes 2_1, 3, 1, route-3 replicas, split check); pooling: partial pooling of section 3.7 (REML tau_pool, the joint fit; simcal_fit pool, phase 5); closure: G8; propagate: the joint-posterior export; map_basis: efficiency-map native bases, U, joint-pattern replicas (simcal_propagate); map_term: the map term U(theta) phi_map (simcal_likelihood); vmodel_infer: the inferred form of V_model, phase 5 (simcal_likelihood); design_map: the efficiency-map items of simcal_design (theta-noise of P5, the D84 G6 size check, mapping-run seeds, D83 (1)); toy_problem, problems, toys_linear: the toy detector and the linear toy configurations as fit problems; evaluator_problem: a fit problem over a section 7.1 evaluator (the g4sim fixtures); cherenkov_standin: the analytic Cherenkov stand-in of the RICH-replica items; contrib: the contribution decomposition of section 10.5; learned: the learned density ratio of section 6.2 (cross-fitted, calibrated logistic ratio, V_learn; G4-L in reweight; migrate: the id table of the 0.69.0 schema ids (no reader accepts them since 0.74.0, A46, A51; io refuses them) and the id attestation of contracts/migrate_simcal_ids.py and the verifying rewrite core, unused until approved (A40))",
+   "purpose": "Simulator parameter calibration workflow (docs/dev/simulator-calibration/, Part B): the engine library of the simcal_*.py scripts; each check of Part B section 14 is implemented once, in the module of its owning script (use: evidence grades, Appendix C, rule-0 aggregation; deps: dependencies, roles, version ids; chain: stage graph, candidate methods (with the g4sim binding of section 11.4), P4; data_release: releases, lineage, reads, failure records, opening conditions; contract: simcal_contract check, D37; model_identity: the g4sim model identity of section 5.1; preflight: A0; reweight: the weight formula; design: Sobol points, P2, P5, feasibility and final method, support, applicability; kernel_check: P0; linear: the design-stage fit operator A; emulator: the P6 interface stub; evaluator: the section 7.1 interface; toy: the toy detector of section 15.1; likelihood: the joint likelihood and V_model; fit: the section 7.3 iteration, 7.4 multi-start, ratio test, G1, G2, G3, G6, G7; identify: P3, G5; shift: P8, G9; interval: intervals and inference flags; validate: validation statistics, power and decision records; data_checks: simcal_data's locking-stage checks and enclosures; design_noise: Sigma_boot, b_J, P7, fold rules, rejected practices; design_g4sim: the g4sim support and recording levels, event intervals, seed blocks and digitization-job checks; pde_split: the PDE split of section 6.7 (routes 2_1, 3, 1, route-3 replicas, split check); pooling: partial pooling of section 3.7 (REML tau_pool, the joint fit; simcal_fit pool, phase 5); closure: G8; propagate: the joint-posterior export; map_basis: efficiency-map native bases, U, joint-pattern replicas (simcal_propagate); map_term: the map term U(theta) phi_map (simcal_likelihood); vmodel_infer: the inferred form of V_model, phase 5 (simcal_likelihood); design_map: the efficiency-map items of simcal_design (theta-noise of P5, the D84 G6 size check, mapping-run seeds, D83 (1)); toy_problem, problems, toys_linear: the toy detector and the linear toy configurations as fit problems; evaluator_problem: a fit problem over a section 7.1 evaluator (the g4sim fixtures); cherenkov_standin: the analytic Cherenkov stand-in of the RICH-replica items; contrib: the contribution decomposition of section 10.5; learned: the learned density ratio of section 6.2 (cross-fitted, calibrated logistic ratio, V_learn; G4-L in reweight; migrate: the id table of the 0.69.0 schema ids (no reader accepts them since 0.74.0, A46, A51; io refuses them) and the id attestation of contracts/migrate_simcal_ids.py and the verifying rewrite core, unused until approved (A40)); engine: the simulator-inference engine behind its final interface (hep-statistics R3a): the components design, emulator, likelihood, fit, closure and pooling reached through one module, the response models moved from propagation_fit.py (tensor and total-degree Chebyshev, direct; the error enters the covariance, P10), the F1C quadratic response surface, the response-model catalogue and the CLI operation check (tool contract simcal_engine.json); admitted inside core/simcal, which already has consumers in two top-level components (the simcal scripts and the geant4 adapter), with propagation_fit.py as a further consumer; its own core package waits for the second client (R3b) (admission rule applied as pre-approved, Q2, user 2026-12-07)",
    "consumers": [
     "skills/hep-statistics/scripts/simcal_use.py",
     "skills/hep-statistics/scripts/simcal_deps.py",
@@ -325,7 +349,8 @@
     "skills/hep-statistics/scripts/simcal_closure.py",
     "skills/hep-statistics/scripts/simcal_validate.py",
     "skills/hep-statistics/scripts/simcal_propagate.py",
-    "skills/hep-statistics/scripts/simcal_contrib.py"
+    "skills/hep-statistics/scripts/simcal_contrib.py",
+    "skills/hep-statistics/scripts/propagation_fit.py"
    ],
    "files": [
     "use",
@@ -364,7 +389,8 @@
     "cherenkov_standin",
     "contrib",
     "learned",
-    "migrate"
+    "migrate",
+    "engine"
    ],
    "source": "new in this plugin (simulator calibration phase 0, 2026-11-10; phase 1, 2026-11-10); use agrees with the reference decision table calib_use_decision_table.py (v7.37.4, SHA-256 c5279adf...)"
   }

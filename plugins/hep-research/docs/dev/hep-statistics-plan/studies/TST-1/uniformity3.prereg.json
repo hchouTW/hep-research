@@ -1,0 +1,54 @@
+{
+ "study": "TST-1 uniformity3",
+ "package": "TST-1",
+ "date": "2026-12-08",
+ "purpose": "preregistered retest of the one configuration that failed the uniformity study (G-exponential-ad at alpha 0.01: 0.0136 against the bound 0.0032 at N = 10000, uniformity2 at 123eee5b8); user decision A4 #5 of 2026-12-08: record the FAIL and retest with a new study file (A9.6: a preregistration is never edited; a change is a new study file)",
+ "original_result_stands": "the uniformity verdict FAIL (uniformity.prereg.json, merged counts of campaign uniformity2) stands as recorded in VALIDATION.md; this study does not replace or edit it. The acceptance status of G-exponential-ad follows this retest; both results stay on record",
+ "criterion_part_b_6_3_tst1_verbatim": "p-values are uniform under H0 (super-uniform for discrete tests: P(p ≤ α) ≤ α), tested at pre-registered α values by the §7.1 rule (the estimated P(p ≤ α) within z_{1−α/m}·σ_binom of α, one-sided for discrete tests); power curves for known shifts and deformations; the Lilliefors failure is written as a negative test.",
+ "rule_section_7_1": "the estimated P(p <= alpha) lies within z_{1-family_alpha/m} sigma_binom of alpha, sigma_binom = sqrt(alpha (1 - alpha) / N), two-sided (the AD statistic of a continuous sample against a continuous family is continuous, and the parametric bootstrap of this pivotal statistic is exact)",
+ "implementation": "core/stats/distribution_tests.py: Pooled, Statistic, permutation_null, bootstrap_null, parametric_bootstrap, kolmogorov_p (the functions skills/hep-statistics/scripts/two_sample.py calls; the CLI adds input checks and the applicability ledger only); the study code is uniformity.py of this folder, unchanged, run with this preregistration",
+ "levels": [
+  0.01,
+  0.05,
+  0.1
+ ],
+ "family_alpha": 0.05,
+ "m": 3,
+ "z": 2.128045234184984,
+ "toys_per_configuration": 40000,
+ "toy_count": "N = 40000: sigma_binom = 0.000497 at alpha 0.01 (0.00109 at 0.05, 0.0015 at 0.1), so the tolerance z sigma = 0.0011 at 0.01; the excess seen in uniformity2 (0.0036 at 0.01) is 7.2 sigma, and a true rate of 0.0136 would pass with probability below 1e-5",
+ "bounds": {
+  "0.01": 0.001058689136804337,
+  "0.05": 0.002318983530773923,
+  "0.1": 0.0031920678512774763
+ },
+ "resamples_per_toy": 999,
+ "resamples_rule": "B = 999, so alpha (B + 1) is an integer at every level and the permutation p-value is exactly uniform at the levels for a continuous statistic",
+ "generators": "gof: n = 50 values from the exponential family with rate 1; the rate is fitted by maximum likelihood to the sample and refitted in every replicate (as in uniformity.prereg.json)",
+ "configurations": [
+  {
+   "name": "G-exponential-ad",
+   "role": "tested",
+   "method": "gof-bootstrap",
+   "statistic": "ad",
+   "family": "exponential",
+   "parameters": {
+    "rate": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "parameters fitted to the sample by maximum likelihood, refitted in every replicate"
+  }
+ ],
+ "recorded_rule": "none recorded",
+ "verdict_rule": "pass when every comparison (3 levels) passes and the configuration has exactly N toys; inconclusive when it has another toy count; otherwise fail",
+ "ensemble": "not applicable: permutation, centered bootstrap and parametric bootstrap of synthetic samples; no nuisance parameters",
+ "failure_policy": "an exception in a toy stops the chunk (the chunk fails and is resubmitted under A9.8); no toy is skipped",
+ "seed": 20263001,
+ "seed_rule": "configuration c = 0, toy j: numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)) draws the sample, then the resamples",
+ "seed_disjointness": "seed bases used before in TST-1: uniformity 20261207 to 20261234 (seed + c, 28 configurations), power 20262001 to 20262069, unit tests 20261207 and 20261208 (other generators), exploration of this configuration 777 and 20261299 (numpy.random.default_rng(seed) streams, not toy_seed), tie checks 0 to 5 and 41 to 44; 20263001 is none of them, and toy_seed hashes (seed + c, j) with SHA-256",
+ "items": 40000,
+ "item_map": "item j: toy j of the configuration",
+ "chunk_size": 4000,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}
