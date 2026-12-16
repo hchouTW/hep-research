@@ -314,6 +314,8 @@
    "gate": "pr",
    "tests": [
     "tests/skills/hep_statistics/test_cli_input_fuzz.py",
+    "tests/skills/hep_statistics/test_cli_input_fuzz_scripts_a.py",
+    "tests/skills/hep_statistics/test_cli_input_fuzz_scripts_b.py",
     "tests/skills/hep_statistics/test_cli_input_fuzz_simcal_a.py",
     "tests/skills/hep_statistics/test_cli_input_fuzz_simcal_b.py"
    ],

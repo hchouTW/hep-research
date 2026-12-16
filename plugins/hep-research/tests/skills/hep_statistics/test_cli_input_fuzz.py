@@ -6,8 +6,10 @@ bins and empty arrays. Each must be refused with exit 2 (the validators may also
 and a JSON message on stdout, never a traceback. A second test runs `--help` with NumPy and SciPy hidden: every
 script must still print its help. Kept separate from tests/skills/test_cli_robustness.py (missing files, owned by the
 hep-computing plan). The simulator-calibration scripts (`simcal_*.py`) are fuzzed by the same tests in
-`test_cli_input_fuzz_simcal_a.py` and `test_cli_input_fuzz_simcal_b.py` (each half of them), so that each module stays
-within the 600 s module limit on CI runners. All inputs SYNTHETIC."""
+`test_cli_input_fuzz_simcal_a.py` and `test_cli_input_fuzz_simcal_b.py` (each half of them), and the other
+hep-statistics scripts in `test_cli_input_fuzz_scripts_a.py` and `_b.py` (each half of them); this module fuzzes
+core/stats. Each module so stays within the 600 s module limit on CI runners (this module, with the scripts, passed
+600 s in the hostile-paths job of PR #481). All inputs SYNTHETIC."""
 import json
 import re
 import subprocess
@@ -21,6 +23,8 @@ CORE = sorted(p for p in (PLUGIN / "core" / "stats").glob("*.py") if not p.name.
 SCRIPTS = sorted((PLUGIN / "skills" / "hep-statistics" / "scripts").glob("*.py"))
 CALIB = [p for p in SCRIPTS if p.name.startswith("simcal_")]  # fuzzed in test_cli_input_fuzz_simcal_a.py and _b.py
 CALIB_A, CALIB_B = CALIB[: len(CALIB) // 2], CALIB[len(CALIB) // 2:]
+OTHER_SCRIPTS = [p for p in SCRIPTS if p not in CALIB]  # fuzzed in test_cli_input_fuzz_scripts_a.py and _b.py
+OTHER_A, OTHER_B = OTHER_SCRIPTS[: len(OTHER_SCRIPTS) // 2], OTHER_SCRIPTS[len(OTHER_SCRIPTS) // 2:]
 HIDE = ("import runpy, sys; sys.modules['numpy'] = None; sys.modules['scipy'] = None; "
         "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
 VALIDATORS = {
@@ -200,16 +204,20 @@ class FuzzCases:
 
 
 class CliInputFuzz(FuzzCases, unittest.TestCase):
-    TARGETS = CORE + [p for p in SCRIPTS if p not in CALIB]
+    TARGETS = CORE
 
     def test_targets_cover_every_script_with_the_calib_modules(self):
-        """The three modules together fuzz every core/stats module and every hep-statistics script, each once."""
+        """The five modules together fuzz every core/stats module and every hep-statistics script, each once."""
+        from tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a import ScriptsCliInputFuzzA
+        from tests.skills.hep_statistics.test_cli_input_fuzz_scripts_b import ScriptsCliInputFuzzB
         from tests.skills.hep_statistics.test_cli_input_fuzz_simcal_a import CalibCliInputFuzzA
         from tests.skills.hep_statistics.test_cli_input_fuzz_simcal_b import CalibCliInputFuzzB
-        every = self.TARGETS + CalibCliInputFuzzA.TARGETS + CalibCliInputFuzzB.TARGETS
+        every = (self.TARGETS + ScriptsCliInputFuzzA.TARGETS + ScriptsCliInputFuzzB.TARGETS
+                 + CalibCliInputFuzzA.TARGETS + CalibCliInputFuzzB.TARGETS)
         self.assertEqual(sorted(every), sorted(CORE + SCRIPTS))
         self.assertEqual(len(every), len(set(every)))
-        self.assertTrue(CalibCliInputFuzzA.TARGETS and CalibCliInputFuzzB.TARGETS)
+        self.assertTrue(all(c.TARGETS for c in (ScriptsCliInputFuzzA, ScriptsCliInputFuzzB, CalibCliInputFuzzA,
+                                                CalibCliInputFuzzB)))
 
     def test_confirmed_audit_crashes(self):
         """The crashes the audit confirmed: pcl ratio --y 0 (ZeroDivisionError), sbc --bins 0 (modulo by zero),
