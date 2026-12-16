@@ -1,0 +1,151 @@
+# DOM-3 State-space time series
+
+- Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
+  guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
+- Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
+- Status: in progress (step 7 prepared: WAITING_JOBS for the static, units, batch-privacy and study-pilot requests
+  below; the study preregistration state_space_calibration awaits approval, A4 #5)
+
+## Current state check
+- Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
+  (docs/dev, CHANGELOG, VALIDATION excluded), then the hits read: `core/stats/change_point.py` (`weighted_fit`
+  constant and linear), `skills/hep-statistics/scripts/periodicity_scan.py` (`_null`, `_surrogate`: the AR(1) and
+  OU red-noise nulls), `skills/hep-statistics/scripts/modulation_series_fit.py` (`residual_acf`, Ljung-Box with
+  lags min(10, max(1, n // 4)) and df = lags), `skills/hep-statistics/scripts/build_covariance.py` (`series`,
+  source `exp-time`), `references/time-series-inference.md` (24572 B, 4 B under the soft budget), the Kalman track
+  fits of hep-detector (tracking only).
+- Findings, matching the spec's "Current state": no time-series state-space model, filter or smoother exists; the
+  noise models, the change-point fits and the Ljung-Box test exist as listed. No other package has a state-space tool
+  in progress.
+
+## Scope
+- As specified: `state_space.py` with linear Gaussian state-space models (level, local linear trend, AR(1) or OU,
+  irregular), Kalman filtering and smoothing for flux evolution and trend decomposition, the residual whiteness
+  condition, the Gaussian-error condition and the toy-calibrated zero-variance test.
+- Reuse is by equality tests, not by moving code (R5b not triggered): the OU likelihood equals the `build_covariance.py`
+  exp-time covariance, the AR(1)/OU recursions equal `periodicity_scan._surrogate`, the Ljung-Box statistic equals
+  `modulation_series_fit.py`'s, the zero-noise limit equals `change_point.weighted_fit`. Nothing in another skill is
+  changed.
+- The new detail is in a new reference `references/state-space-models.md`; `time-series-inference.md` gets one clause
+  in its status line (now 24682 B, 106 B over the 24 KB soft budget, which warns only; the spec notes it warns).
+
+## Design
+- Files: `skills/hep-statistics/scripts/state_space.py` (standard library), `contracts/tool_contracts/state_space.json`
+  (1.2.0, operations `smooth` (method state-space-smooth) and `test` (state-space-test)), regenerated
+  `core/stats/applicability_table.json`, reference `skills/hep-statistics/references/state-space-models.md`, tests
+  `tests/skills/hep_statistics/test_state_space.py` and `test_state_space_study.py`, study
+  `docs/dev/hep-statistics-plan/studies/DOM-3/state_space_calibration.py` with `state_space_calibration.prereg.json`;
+  registrations (CHANGELOG Unreleased, LATER_CONTRACTS, MISSING_FILE_ARGS, skill_scripts.json, capability matrix rows
+  (capability and two applicability rows) and map (`time-series`: state tool, item DOM-3), README (sixty-seven helpers,
+  twenty-five references), skill-scripts.md, core-stats-commands.md section 42, reference inventory).
+- Merge collisions: DOM-2, DOM-6 and TST-4 also add a section 42 to core-stats-commands.md and set the README helper
+  count to sixty-seven (and DOM-2 the reference count); the final section number and counts are set at merge.
+- Filter: augmented Kalman filter (de Jong 1991) with an exact diffuse start for the level and slope; diffuse NLL
+  ½[(n - d) log 2π + Σ log F + Σ v²/F - sᵀS⁻¹s + log|S|] (the restricted likelihood); `initial: fixed` drops log|S|
+  (profile likelihood, initial state as ML parameters). A scalar fast path for one-state models (identical results,
+  about 18x faster). Smoother: Durbin-Koopman backward recursion on the augmented filter, Var = P - PNP + G S⁻¹ Gᵀ,
+  so the smoothed variances include the initial-state uncertainty. Slope: continuous-time integrated random walk.
+- Hyperparameters: every subset of free variances at 0 is a candidate; the others are fitted by
+  `fit_diagnostics.newton_fit` in log/atanh coordinates from two starts; the lowest NLL wins (ties within 1e-8 go to
+  more zeros, so no argmax over rounding); a candidate with zeros must pass `fit_diagnostics.boundary_minimum` in
+  scaled natural coordinates (CI lesson (1) of PR #481).
+- Test: LR = 2(NLL₀ - NLL₁), every other free hyperparameter refitted under both; the p-value is always from plug-in
+  toys of the null fit (`model_spec.from_callable` opaque model with a plug-in generator; toy j from
+  `toy_seed(seed, j)`), failed toy fits counted as exceeding; the pile-up fraction of the toys is reported; the
+  chi-bar-square reference is reported (never used) only for a stationary component with fixed dynamics; with phi or
+  tau free a Davies note is given instead. Caps: 20000 points (validated range, `--allow-outside-validated-range`),
+  10000 toys (refuse, kind partitioning).
+- Conditions (contract): times-ordered rejects; measurement-errors-independent (max off-diagonal correlation of a
+  given covariance above 0.05) and gaussian-measurement-errors (given counts below 20) refuse; boundary-minimum and
+  fit-converged fail; variance-on-boundary and hyperparameters-known warn; residual-whiteness warns below p = 0.01
+  with the p-value in the ledger; residual-whiteness-strict fails only above a threshold declared in advance (default
+  0, overridable); `test` also boundary-null-calibrated (calibrate, calibration input toys; without `--toys`:
+  incomplete) and toy-fits-converged (fail above 1%). Shared: davies `applies: false` in both (the p-value is never
+  asymptotic), ensemble-consistency applies to `test`, flip-flopping false. Thresholds `[Proposal]`.
+- Design deviations (recorded for review): (1) gaussian-measurement-errors refuses instead of the spec's `route` to a
+  non-Gaussian state-space method: no such method is shipped, and `tool_contract.py` forbids a `route_to` naming a
+  missing operation (as DOM-2's deviation (1)); (2) the measurement covariance is used only for the independence check
+  (correlated errors are refused, not filtered); (3) the per-period φ validation uses a synthetic per-period series,
+  because `examples/modulation-series-fit` has no committed per-period outputs; (4) without counts or a covariance the
+  two measurement conditions are `not-checked` ledger items, which leave the publication gate unresolved.
+
+## Verification
+- Baseline: static and units campaigns at FORK (below, `## Batch runs`), prepared with the HEAD ones.
+- Tests (`tests/skills/hep_statistics/test_state_space.py`, 27 tests, about 9 s with lrun on the login node):
+  analytic local level (steady-state predicted variance (q + sqrt(q² + 4q))/2 σ², gain, interior smoothed variance
+  σ² sqrt(q/(q + 4)), smoothing weights (1 - θ)/(1 + θ) θ^|j|, the zero-noise limit equal to `change_point.weighted_fit`
+  constant and linear, the infinite-noise limit, the CLI standard deviation); a dense oracle (REML likelihood and
+  kriged signal for 5 component configurations, diffuse and fixed, within 1e-8; the scalar path equal); reused models
+  (OU NLL = `build_covariance.py` exp-time; OU/AR(1) recursion = `periodicity_scan._surrogate`; OU with long tau =
+  local level; Ljung-Box = `modulation_series_fit.py`); a per-period φ series; known-variance coverage (400 toys,
+  seeds 9000-9399, outside the study stream); negatives (unordered times, malformed inputs, correlated covariance and
+  low counts refused, test without toys incomplete, toy cap, seed checks, non-white residuals warned and failed under
+  a declared strict threshold, a zero variance on its bound); the zero-variance test (random walk p = 1/20 at 19
+  toys, reproducible, estimate at zero p = 1, chi-bar-square reference for AR(1) with fixed φ, Davies note with φ
+  free); labels and ledger (artifact and gate, declarations equal the contract, --help and runs without NumPy).
+- Study test (`test_state_space_study.py`, 4 tests, about 7 s): seed 999/998 runs with 9 inner toys, partition
+  independence, verdict on synthetic counts (pass, fail on coverage, size and pile-up, inconclusive on missing or
+  failed runs, reported rows never change it), required keys, the committed preregistration's derivations.
+- Static checks on the login node: ruff (new files, core, contracts) clean; mypy (222 files) no issues; check_naming
+  `--base BASE_COMMIT`: 7 new findings at c24c33d5f (forbidden `data` twice in the study script; vocabulary `SS`, `sd`,
+  `ou`, `ar` in test names), renamed in 0f4c8a8d1 (the preregistration's code_commit updated in f3d7f782e, disclosed in it); rerun at f3d7f782e: pass, no new findings; check_wiring `--since FORK` no findings;
+  check_layering, check_instruction_text, measure_entrypoints `--no-cli`, check_routing_static ok;
+  `build_applicability_table --check`, `capability_map --check`, `skill_scripts --check` ok; `reference_inventory`
+  status ok (warnings only, among them time-series-inference.md 24682 B); `tool_contract.py` on the new contract
+  pass; `insert_interpreter_guard --check` ok; no removed lines against FORK in CHANGELOG.md, VALIDATION.md or
+  docs/dev; no path joins by string in the new files.
+- Readers on the login node (lrun, before the freeze): the 39 class-1 modules of the list at c24c33d5f: 588 tests OK (37 skipped), 1058 s (`$HUB/.hepstats/DOM-3/login-readers.txt`); after the renames `test_state_space` and `test_state_space_study` 31 tests OK.
+- Targeted modules (brief rule, `$HUB/.hepstats/T2/modlist2.py` copied to `$HUB/.hepstats/DOM-3/`, FORK..HEAD, old
+  list UNC-4's `valreaders.list`, fixed list `$HUB/.hepstats/T2/fixed.list`): 773 modules (`modlist2.tsv`: class1
+  39, class2 684 (including the closures of applicability.py, as the table was regenerated, and
+  `tests.core.test_intervals_studies`), class3 glob 33, iterates-skills 4, fixed 4, help-runner 9).
+  `tests.adapters.test_batch_privacy` runs alone (batch-privacy campaigns): units-head 772, units-fork 770 (without
+  the two new modules). 175 excluded (`modlist2.excluded.tsv`, the same set as DOM-2's): 68 registered-profile tests
+  (the static campaigns' profile-tests check) and 107 "no edge"; every excluded module grepped for the changed file
+  names (state_space, time-series-inference, core-stats-commands, skill-scripts, capability-matrix,
+  reference-inventory): no hit. The renames of 0f4c8a8d1 touch only files already in the diff, so the list at
+  f3d7f782e is the same. Chunks: `order_max.py` (DOM-2's, per-module MAX table `tmax.json`, new modules 30 s), 34
+  chunks of 23 with at most one module over 300 s per chunk; worst estimated chunk 1436 s (head) and 1434 s (fork),
+  3016 s with the 2.1x node factor, below the 1-h limit.
+
+## Independent review
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_state_space` about 9 s and `test_state_space_study` about 7 s (login node, lrun);
+  neither needs NumPy, SciPy, pyhf or ROOT. Not added to `tools/module_timings.json` or `tools/optional_modules.json`.
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| DOM-3-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle a4dff2cdab1b; cap 48 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-static-head-4 | full | f3d7f782e | static-head (same); 8-node exclusion (add_exclude_wn11); config 31c115dee062, bundle 1fc05038a2ba; cap 48 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-batch-privacy-fork-10 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle c4d2d6fe1d75; cap 3 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-batch-privacy-head-12 | pilot (single chunk, own pilot) | f3d7f782e | batch-privacy-head (same); 8-node exclusion (add_exclude_wn11); config 0fd02e0c1f6a, bundle c01e3d9877e7; cap 3 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-units-head-8 | pilot (c0000 of 34) | f3d7f782e | units-head (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-state-space-calibration-14 | pilot (c0000 of 40; needs the preregistration approved first, A4 #5) | f3d7f782e | state-space-calibration (study state_space_calibration, 4000 items, 40 chunks of 100 (about 12 min each, 26 min with the node factor), seeds from the preregistration (202669001, 202669002; the campaign's per-chunk seeds are not used by the script), 1 CPU, 1000 MB, 1 h, throttle 10); 8-node exclusion (add_exclude_wn11); config b56704634960, bundle a7b49e701a50; cap 81 core-hours | not submitted | - | - | - | - | - |
+
+- Superseded before submission: the plain block-5 requests DOM-3-static-fork-1, -static-head-3, -units-fork-5,
+  -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11 and -state-space-calibration-13 (replaced by the
+  exclusion requests).
+- HEAD for every HEAD-side campaign is f3d7f782e (code, study, preregistration, docs, inventory, CHANGELOG); the later
+  record commit changes only this file. `resume.json`: `$HUB/.hepstats/jobs/DOM-3/resume.json`.
+- Nodes: `sinfo -R` 2026-12-16 ~20:35Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is in the
+  exclusion list, wn05 and wn17 are unschedulable.
+- Expected use: static about 1 core-hour each, units about 13.5 core-hours each side (48430 s and 48370 s estimated),
+  batch-privacy about 0.05 each, study about 8 (17 with the node factor): about 37-46 core-hours in all, within the
+  2000 per package (the caps sum to 321).
+
+## Open issues
+- A4 #5: the preregistration `studies/DOM-3/state_space_calibration.prereg.json` awaits approval before its pilot is
+  submitted. Design: 4000 items in 40 chunks of 100 (about 12 min each on the login node, about 26 min with the 2.1x
+  node factor), seeds 202669001 (outer) and 202669002 (inner toy seeds), T = 100 unit steps with unit errors, point
+  t = 50. Judged: smoothed-level coverage with known variances (q = 1) at 68.27% and 95% (CMB-2 pattern, m = 2,
+  minimum 925/811, binomial error 0.01 needs 2167); the size of the toy-calibrated test of q = 0 at alpha 0.05 (199
+  inner toys, exact under H0, R1 agreement rule with (z + z_0.8) sigma = 0.00965 <= 0.01); the diffuse pile-up of
+  the variance estimate above the chi-bar-square mass 1/2 (one-sided, z_0.95). Reported only: plug-in coverage with
+  the variance estimated (q = 1, q = 0.1), the size at alpha 0.10, the fixed-initial pile-up (quoted 0.93), the AR(1)
+  pile-up (0.59) and its chi-bar-square rejection rate (0.033). Failures follow the 2026-12-14 ruling (a). About 8
+  core-hours nominal, 17 with the node factor. Recommendation: approve as written.
+- The capability-matrix row says tested (fast tier) with no coverage claim until the study has run.
+- Final section number (42) in core-stats-commands.md and the README counts are set at merge.
