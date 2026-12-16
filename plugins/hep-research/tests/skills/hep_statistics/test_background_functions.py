@@ -81,6 +81,32 @@ def cli(module, op, doc, *extra, appl=None, files=None):
     return code, json.loads(buf.getvalue())
 
 
+def toy_diagnostic(tool, doc, extra, appl):
+    """Shown only in a failure message: the host (CPU, BLAS) and, per template toy, its first Poisson counts and the
+    fitted yields at each mass, so a platform-dependent toy fit can be located from a CI log."""
+    import platform
+    from unittest import mock
+    from core.stats import background_families as families
+    real, rows = families.yield_scan, []
+
+    def wrapper(spec, edges, template, masses, width, sqrt_s=None, template_variance=None, error=None):
+        res = real(spec, edges, template, masses, width, sqrt_s, template_variance, error or families.FamilyError)
+        if template_variance is None:
+            rows.append({"toy_head": [float(x) for x in list(template)[:3]],
+                         "yields": [(r["mass"], r["yield"]) for r in res["rows"]], "failed": res["failed_masses"]})
+        return res
+    with mock.patch.object(families, "yield_scan", wrapper):
+        cli(tool, "spurious-signal", doc, *extra, appl=appl)
+    cpu = ""
+    try:
+        cpu = next(ln for ln in Path("/proc/cpuinfo").read_text().splitlines() if ln.startswith("model name"))
+    except (OSError, StopIteration):
+        cpu = platform.processor()
+    blas = np.__config__.CONFIG.get("Build Dependencies", {}).get("blas", {}) if np is not None else {}
+    return json.dumps({"machine": platform.machine(), "cpu": cpu, "blas": [blas.get("name"), blas.get("version")],
+                       "numpy": np.__version__, "toys": rows}, default=str)
+
+
 def dijet_bkg(edges=EDGES, scale=1.0):
     """Expected counts of the 3-parameter dijet function 5e-4 (1 - z)^9 / z^4.5, z = x / 1000 (falls by about 8)."""
     from core.stats import background_families as families
@@ -377,7 +403,8 @@ class SpuriousAndYield(unittest.TestCase):
         self.assertEqual((code, out["status"]), (3, "incomplete"))
         self.assertEqual(items(out)["template-mc-precision"]["result"], "fail")
         code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
-        self.assertEqual(code, 0, out)
+        if code != 0:
+            self.fail(f"{out}\n{toy_diagnostic(self.tool, doc, ('--mc-toys', '5', '--seed', '3'), DECLARE)}")
         it = items(out)["template-mc-precision"]
         self.assertEqual((it["result"], it["action"]), ("fail", "calibrated"))
         self.assertIsNotNone(out["candidates"]["dijet-1"]["mc_toys"]["allowance"])
