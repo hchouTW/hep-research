@@ -1,0 +1,50 @@
+{
+ "study": "null_agreement",
+ "package": "DOM-1",
+ "items": 6000000,
+ "chunk_size": 400000,
+ "chunks": 15,
+ "map": {
+  "nside": 8,
+  "ground_latitude_deg": -35.0,
+  "max_zenith_deg": 60.0,
+  "model": "sky_anisotropy.sommers_ground_exposure (Sommers 2001 eq. 4, full duty cycle), sky fraction 0.729"
+ },
+ "n_events": 1000,
+ "lmax": 2,
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "seed_tool": 202667001,
+ "seed_brute": 202667002,
+ "tail_probabilities": [
+  0.5,
+  0.1,
+  0.01
+ ],
+ "power_tolerance_rel": 0.02,
+ "thresholds": [
+  0.1780406634471524,
+  0.3496578968163514,
+  0.5308862137195165
+ ],
+ "date": "2026-12-16",
+ "code_commit": "ccd440c6472566c96f50ee8d462382ceb82adb5a",
+ "script": "sky_studies.py",
+ "acceptance_part_b_6_8_dom1_verbatim": "- Acceptance: injection and recovery on synthetic skies; under the isotropic null, the tool's amplitude null distribution agrees with brute-force isotropic toys on the same exposure map, compared on tail probabilities at pre-registered quantiles by the R1 agreement rule (an analytic Rayleigh form, valid only in the Gaussian limit, would instead need the R1 approximation rule and a control).",
+ "correctness_conditions_part_b_6_8_dom1_verbatim": "- Correctness conditions: with non-uniform exposure the analytic Rayleigh distribution must not be used directly; amplitude upper limits must not use symmetric Wald intervals; under partial sky coverage the multipole coefficients are not independent: the a_ℓm are fitted jointly up to a declared ℓ_max together with the exposure, the dipole result is conditional on ℓ_max, which is stated, and its sensitivity to ℓ_max is reported (`fail` if the coupling is ignored).",
+ "denominator": "2026-12-14 denominator ruling (a): every preregistered run is in the denominator; a run that gives no estimate counts as not covering (coverage) or as a rejection (size).",
+ "disclosure": "Before this preregistration (all on the login node, none on a study seed stream): (1) development smoke runs of sky_anisotropy.py on a Sommers planning map (latitude -35 deg, max zenith 60 deg, nside 8): an injected dipole (0.1, 0, 0.05) with 20000 events, seed 7 for the events and 300 isotropy toys with --seed 11 (p = 0.027), an isotropic sky with seed 12, the correlation operation with 200 toys; (2) the unit tests of tests/skills/hep_statistics/test_sky_anisotropy.py (seeds 5-10, 20261216, 31, 41-46, 51-54; uniform full skies, the nside-8 and nside-16 ground maps; 20 to 600 toys); (3) `sky_studies.py derive` (deterministic: the thresholds, sigma_c and the control bias given in this file; no random numbers); (4) a timing and failure-count micro-benchmark of `sky_studies.py run` on copies of both preregistrations with seeds 991, 992 (null) and 993 (injection): 2000 null items in 2.9 s, 200 injection items in 0.7 s, exit 0; the output files were deleted unread; (5) an identity check that the tool stream of the null study equals toy_ensemble.run_model's for 5 toys at seed 991 (identical). No tail fraction, bias or verdict was computed or read.",
+ "seed_disjointness": "Bases 202667001 and 202667002 (null) and 202667101 (injection) are used by no other preregistration on hepstats/integration or any hepstats/* branch, nor in the DOM-2, DOM-4, DOM-11 and TST-4 worktrees (checked 2026-12-16; nearest bases 202666301 (DOM-2) and 202667401 (TST-4), neither with in-study offsets); each study uses its bases without offsets, toy i from toy_seed(base, i) (sha256 of base and index), so the streams are disjoint.",
+ "rule_verbatim_r1_agreement": "- This **R1 agreement rule** (|Δ| ≤ z_{1−α/(2m)}·σ_comb) is for two implementations of the same quantity.",
+ "rule_verbatim_power_tolerance": "- Where the agreement rule is used outside coverage and CLs and the use states no tolerance of its own, the power tolerance is 0.02 relative `[Proposal]`, with σ_comb estimated by bootstrap when the compared quantity is a variance or a ratio (heavy tails).",
+ "statistic": "the dipole amplitude |d| of DipoleEstimator(map, lmax, 'joint').amplitude, the statistic of multipole --toys",
+ "ensembles": {
+  "tool": "sky_model(map, n_events, 1).toy_generator('plug-in', [0, 0, 0]) (multinomial pixel counts, probabilities proportional to the exposure), rng numpy default_rng(toy_seed(seed_tool, i)), identical to toy_ensemble.run_model's stream",
+  "brute": "sky_studies.brute_counts: directions uniform on the sphere (z, phi uniform), kept with probability omega_p / max omega for p = ang2pix_ring(direction), until n_events are kept, binned into pixels; rng numpy default_rng(toy_seed(seed_brute, i))"
+ },
+ "thresholds_rule": "t_k: the Gaussian-limit quantiles of |d| (g ~ N(0, C0), C0 the isotropic dipole covariance of the tool's joint fit on the Asimov isotropic sky with n_events) at the upper-tail probabilities tail_probabilities, computed by sky_studies.gaussian_tail (spherical quadrature, exact to 1e-15 against chi2(3) for C0 = I)",
+ "tests": "m = 3 (one per threshold): pass if |p_tool - p_brute| <= z_{1-alpha/(2m)} sigma_comb at every threshold, sigma_comb = sqrt(pbar (1 - pbar) (1/N_tool + 1/N_brute)) with the pooled fraction pbar; a toy with no finite amplitude counts as exceeding",
+ "toy_count": "N = 6.0e6 per ensemble: the power condition (z_{1-alpha/(2m)} + z_{1-beta}) sigma_comb <= power_tolerance_rel x pbar (z = 2.394, z_beta = 0.842) needs N >= 2 (3.236)^2 (1 - p) / (0.02^2 p) = 5.18e6 at p = 0.01 and holds for every pbar >= 0.00865; checked at the realized pbar: agreement with an unmet power condition is inconclusive",
+ "reported_not_tested": "per threshold: the Gaussian-limit tail (equal to tail_probabilities by construction) and the analytic Rayleigh form chi2_3_sf(t^2 / sigma_bar^2), sigma_bar^2 = tr(C0) / 3 (the isotropic law the tool must not use on a non-uniform exposure), beside p_tool: a negative benchmark only",
+ "estimated_cost": "about 1.3 ms per item (both ensembles) on the login node: 15 chunks of 400000 items, about 9 minutes each, about 2.2 core-hours in all"
+}
