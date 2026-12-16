@@ -4,8 +4,10 @@
   reference overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (the R1 approximation rule
   and its DOM-6 default control) and R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-6 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: in progress. Step 7 is prepared and is WAITING_JOBS for the static, units, batch-privacy and study-pilot
-  requests below. The study preregistration `mo_gaussian` awaits approval (A4 #5).
+- Status: in progress. The static, batch-privacy and pilot requests have ended (all exit 0). WAITING_JOBS for the
+  full requests DOM-6-units-fork-16, DOM-6-units-head-18 and DOM-6-mo-gaussian-20. The preregistration `mo_gaussian`
+  was approved by the orchestrator on 2026-12-16 under the user's standing rule (progress Notes 8e6827fec,
+  sha256 c012ac6c...); it is unchanged since 90f7c3864.
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'oscillation|mass[-_ ]ordering|delta_?cp|octant|raster|pull method'`
@@ -150,16 +152,34 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-6-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 3a9ca425b375; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-static-head-4 | full | 90f7c3864 | static-head (same); 8-node exclusion (add_exclude_wn11); config 31c115dee062, bundle 4592daa49e45; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle fb1544af31d1; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-batch-privacy-head-8 | pilot (single chunk, own pilot) | 90f7c3864 | batch-privacy-head (same); 8-node exclusion (add_exclude_wn11); config 0fd02e0c1f6a, bundle 131e4c029886; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle a27841fc2685; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-units-head-12 | pilot (c0000 of 34) | 90f7c3864 | units-head (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 13ae3b143a63; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-mo-gaussian-14 | pilot (c0000 of 6; needs the preregistration approved first, A4 #5) | 90f7c3864 | mo-gaussian (study mo_gaussian, 6000 items, 6 chunks of 1000 (about 1.5 min each), seed 202668601, 1 CPU, 2000 MB, 1 h, throttle 6); 8-node exclusion (add_exclude_wn11); config c38ac99de472, bundle 0699ff8cd842; cap 13 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 3a9ca425b375; cap 48 core-hours | submitted | 8455371 | COMPLETED, exit 0 (hpa-wn19, 19:37:54-19:45:17Z, 446 s, 2437 MB) | about 1.0 | complete (1 of 1) | 31 pass, 2 skip, 0 fail |
+| DOM-6-static-head-4 | full | 90f7c3864 | static-head (same); 8-node exclusion (add_exclude_wn11); config 31c115dee062, bundle 4592daa49e45; cap 48 core-hours | submitted | 8456130 | COMPLETED, exit 0 (hpa-wn19, 19:50:23-19:57:30Z, 433 s, 1887 MB) | about 1.0 | complete (1 of 1) | 31 pass, 2 skip, 0 fail; equal to FORK check by check |
+| DOM-6-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle fb1544af31d1; cap 3 core-hours | submitted | 8456885 | COMPLETED, exit 0 (hpa-wn19, 216 s, 382 MB) | 0.06 | complete (1 of 1) | 1 module ok |
+| DOM-6-batch-privacy-head-8 | pilot (single chunk, own pilot) | 90f7c3864 | batch-privacy-head (same); 8-node exclusion (add_exclude_wn11); config 0fd02e0c1f6a, bundle 131e4c029886; cap 3 core-hours | submitted | 8457510 | COMPLETED, exit 0 (hpa-wn19, 220 s, 383 MB) | 0.06 | complete (1 of 1) | 1 module ok; equal to FORK |
+| DOM-6-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle a27841fc2685; cap 69 core-hours | submitted | 8458012 | COMPLETED, exit 0 (hpa-wn19, 288 s, 140 MB) | 0.08 | pilot only | c0000: 23 of 23 ok |
+| DOM-6-units-head-12 | pilot (c0000 of 34) | 90f7c3864 | units-head (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 13ae3b143a63; cap 69 core-hours | submitted | 8458575 | COMPLETED, exit 0 (hpa-wn19, 273 s, 129 MB) | 0.08 | pilot only | c0000: 23 of 23 ok |
+| DOM-6-mo-gaussian-14 | pilot (c0000 of 6; preregistration approved 2026-12-16) | 90f7c3864 | mo-gaussian (study mo_gaussian, 6000 items, 6 chunks of 1000 (about 1.5 min each), seed 202668601, 1 CPU, 2000 MB, 1 h, throttle 6); 8-node exclusion (add_exclude_wn11); config c38ac99de472, bundle 0699ff8cd842; cap 13 core-hours | submitted | 8459137 | COMPLETED, exit 0 (hpa-wn19, 20:39:17-20:39:36Z, 22 s, 18 MB) | 0.01 | pilot only | c0000: 1000 toys per stream, 0 failed in each of 4 streams (tail counts not read before the campaign is complete) |
+| DOM-6-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle a27841fc2685; cap 104 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-units-head-18 | full (c0001-c0033) | 90f7c3864 | units-head (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 471323fe0c7e, bundle 13ae3b143a63; cap 104 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-mo-gaussian-20 | full (c0001-c0005) | 90f7c3864 | mo-gaussian (same bundle as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 6); 8-node exclusion (add_exclude_wn11); config 71b9208d6e77, bundle 0699ff8cd842; cap 7 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-6-static-fork-1, DOM-6-static-head-3, DOM-6-batch-privacy-fork-5, DOM-6-batch-privacy-head-7, DOM-6-units-fork-9, DOM-6-units-head-11, DOM-6-mo-gaussian-13 (replaced by the exclusion requests of add_exclude_wn11, same bundles). The run worktrees are `$HUB/run-DOM-6-<campaign>`.
 
+- Superseded before submission (full requests): the plain block-5 requests DOM-6-units-fork-15, DOM-6-units-head-17
+  and DOM-6-mo-gaussian-19 (replaced by the exclusion requests, same bundles).
+- Static FORK against HEAD: the two check-run records list the same 33 checks with the same status (31 pass, including
+  packaging_scan, naming, wiring, reference_inventory, routing_static and every registered profile's profile-tests;
+  2 skip, claude-plugin-validate and codex-plugin-load). No difference. batch-privacy: ok on both sides.
+- Record scan of every collected chunk (static, batch-privacy, both unit pilots, the study pilot): no NUL bytes, no
+  empty or unparsable JSON, no "Failed to find font", runner_error none, exit 0. All ran on hpa-wn19. `sinfo -R` and
+  `sacctmgr show event` at 2026-12-16 22:42Z show no event for hpa-wn19 (drains: wn05 04:53Z, wn17 05:34Z, wn10
+  17:14Z/19:21Z, all excluded or unschedulable), more than 2 h after the last chunk ended (20:39:36Z): no chunk is
+  suspect (2026-12-09 ruling).
+- Resources of the full requests. Units: the per-module MAX table gives 1435 s for the worst chunk (c0000, the pilot
+  chunk, which held the slowest module and ran in 288 s / 273 s, 140 MB). With the 2.1 node factor that is 3014 s; a
+  limit of 1:30:00 (5400 s) leaves 1.8x over that, as DOM-2 used for the same case. Memory stays at 2000 MB (14x the
+  pilot's peak). Study: the pilot chunk took 22 s and 18 MB; every chunk has the same 1000 items x 4 streams, so
+  0:30:00 and 1000 MB leave over 80x and 50x headroom, within S6.
 - HEAD for every HEAD-side campaign is 90f7c3864 (code, study, preregistration, docs, inventory, CHANGELOG). The
   later record commit changes only this file.
 - Nodes: `sinfo -R` at 2026-12-16 ~18:50Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem). wn10 is in
@@ -190,8 +210,9 @@
     release size would need this hep-theory addition (an append under Q4, or a separate package).
 
 ## Open issues
-- A4 #5: the preregistration `studies/DOM-6/mo_gaussian.prereg.json` (commit 90f7c3864, code 021e6546f) awaits
-  approval before its pilot is submitted.
+- A4 #5 (closed 2026-12-16): the preregistration `studies/DOM-6/mo_gaussian.prereg.json` (commit 90f7c3864, code
+  021e6546f) was approved by the orchestrator under the user's standing rule (progress Notes 8e6827fec); the design
+  below is as approved.
   - Design: the toy distribution of T against N(+-T0, 2 sqrt T0) on outer-tail fractions at the levels 0.9, 0.5 and
     0.1, for two configurations x two orderings, so m = 12. Configuration A has fixed oscillation parameters.
     Configuration B adds a 5% signal_norm constraint. Both have 2 channels x 9 bins, 1000 signal and 1000
@@ -202,9 +223,7 @@
     T0 >= 9 and P <= 0.9 as R1 requires). It must be rejected.
   - Failed toys follow the 2026-12-14 denominator ruling (a), with bounds k/N and (k + failed)/N. More than 1%
     failed in a stream gives inconclusive.
-  - Recommendation: approve as written.
-- Section numbering: DOM-2's branch also adds `core-stats-commands.md` section 42 and changes the README helper
-  count to sixty-seven. The merge must renumber one section to 43 and set the count to sixty-eight. Both are
-  mechanical, for block 3.
+- Section numbering (merge note from the orchestrator, 2026-12-16): DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3 all
+  add a `core-stats-commands.md` section 42 and change the README helper counts. The final numbers are set at merge.
 - The capability-matrix row says tested (fast tier). It makes no acceptance claim until the study has run and has a
   verdict.
