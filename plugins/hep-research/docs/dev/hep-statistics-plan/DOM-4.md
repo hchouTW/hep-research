@@ -4,7 +4,7 @@
   it) and §4 R7 (R7c later generalizes the noise-aware verdicts); A5.2 coordination: preregistration only if
   QUAINT-Vc0 is retried (A4 #5), hep-theory `cosmic-ray-propagation.md` Tool coverage (Q4, pre-approved)
 - Branch / FORK: hepstats/dom-4 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: waiting for jobs (code commit 1b949c350, record 2614a88d0; FORK and HEAD static and all-module campaigns below)
+- Status: waiting for jobs (code commit 1b949c350, record 2614a88d0; static FORK/HEAD compared, equal; full units campaigns below)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named):
@@ -112,7 +112,8 @@ the default behaviour of an existing tool, so it is left as an open issue with a
   test_reference_soft_budget, test_reference_inventory, test_skill_scripts, test_check_layering,
   tests.routing.test_routing_static, tests.routing.test_theory_routing: 533 tests OK (20 skipped), 1912 s
   (`$HUB/.hepstats/DOM-4/readers-login.txt`).
-- Full checks: pending the campaigns (Batch runs).
+- Full checks: static check equal at FORK and HEAD (31 pass, 2 skip, 0 fail); units pilots 32/32 OK at both; full
+  units pending (Batch runs).
 
 ## Independent review
 
@@ -143,15 +144,26 @@ package (share 2000).
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | DOM-4-static-fork-1 | full | 49f2c40a0 | static-fork | superseded by -2 (exclude list) | | | | | |
-| DOM-4-static-fork-2 | full | 49f2c40a0 | static-fork | waiting for approval | | | max 48 | | |
+| DOM-4-static-fork-2 | full | 49f2c40a0 | static-fork | submitted by the orchestrator | 8451157 | COMPLETED on hpa-wn19, ended 18:17:47Z, 491 s, MaxRSS 1934 MB | max 48 | c0000 | 33 checks: 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail; scan clean |
 | DOM-4-units-fork-3 | pilot | 49f2c40a0 | units-fork | superseded by -4 (exclude list, throttle 12) | | | | | |
-| DOM-4-units-fork-4 | pilot (c0000) | 49f2c40a0 | units-fork | waiting for approval | | | max 57 (campaign) | | |
+| DOM-4-units-fork-4 | pilot (c0000) | 49f2c40a0 | units-fork | submitted by the orchestrator | 8451709 | COMPLETED on hpa-wn19, 36 s, 71 MB | max 57 (campaign) | c0000 | 32/32 modules OK |
 | DOM-4-static-head-5 | full | 2614a88d0 | static-head | superseded by -6 (exclude list) | | | | | |
-| DOM-4-static-head-6 | full | 2614a88d0 | static-head | waiting for approval | | | max 48 | | |
+| DOM-4-static-head-6 | full | 2614a88d0 | static-head | submitted by the orchestrator | 8452016 | COMPLETED on hpa-wn19, ended 18:37:34Z, 417 s, MaxRSS 1971 MB | max 48 | c0000 | 31 pass, 2 skip, 0 fail: every check equal to FORK; scan clean |
 | DOM-4-units-head-7 | pilot | 2614a88d0 | units-head | superseded by -8 (exclude list, throttle 12) | | | | | |
-| DOM-4-units-head-8 | pilot (c0000) | 2614a88d0 | units-head | waiting for approval | | | max 57 (campaign) | | |
+| DOM-4-units-head-8 | pilot (c0000) | 2614a88d0 | units-head | submitted by the orchestrator | 8452528 | COMPLETED on hpa-wn19, 33 s, 60 MB | max 57 (campaign) | c0000 | 32/32 modules OK, equal to FORK |
+| DOM-4-units-fork-9 | full (c0001-c0027) | 49f2c40a0 | units-fork | superseded by -10 (exclude list) | | | | | |
+| DOM-4-units-fork-10 | full (c0001-c0027) | 49f2c40a0 | units-fork | waiting for approval | | | max 57 (campaign) | | |
+| DOM-4-units-head-11 | full (c0001-c0027) | 2614a88d0 | units-head | superseded by -12 (exclude list) | | | | | |
+| DOM-4-units-head-12 | full (c0001-c0027) | 2614a88d0 | units-head | waiting for approval | | | max 57 (campaign) | | |
 
-Full requests for c0001-c0027 of units-fork and units-head follow after the pilots. Resume file:
+Static comparison (step 2 / step 7): the check-run records of both commits list the same 33 checks with the same
+status each (31 pass, the two plugin-load checks skip, none fails); hpa-wn19 had no drain event (`sinfo -R` at
+collection: wn05, wn17, wn10 only); NUL/truncation/font scan of every record file clean.
+Full units requests (c0001-c0027, same config hash and bundle as the pilots): RES 1 CPU / 2000 MB / 01:00:00, the S6
+pilot values. Sizing: the chunks' recorded CI times are 521-603 s (largest c0000/c0001 at 603 s); the login node ran
+the 26 reader modules at about 2.1x their recorded times (1912 s against 922 s), so the slowest chunk is expected
+near 1,300 s, under a third of the 3,600 s limit; 2000 MB is the value under which R3a's all-module chunks of the
+same modules completed (pilot MaxRSS 60-71 MB, static runs under 2 GB with 8 workers). Resume file:
 `$HUB/.hepstats/jobs/DOM-4/resume.json`.
 
 ## Open issues
