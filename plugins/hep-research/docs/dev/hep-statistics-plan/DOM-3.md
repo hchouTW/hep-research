@@ -132,7 +132,7 @@
 - Study pilot re-request (2026-12-16, after the rejection of -14 on approval item 5): block 5 rerun at f3d7f782e with
   RES unset (S6 pilot values 1 CPU, 2000 MB, 1 h), then add_exclude_wn11 with KIND=pilot: request -16, new config
   16fa57107cc2, bundle a7b49e701a50e8fc... identical to -14's. The preregistration is unchanged: its "1000 MB" in
-   is a timing note, not a protocol parameter.
+  `resources` is a timing note, not a protocol parameter.
 - Submitted by the orchestrator (approved): static-fork-2, static-head-4, batch-privacy-fork-10,
   batch-privacy-head-12, units-fork-6, units-head-8.
 - HEAD for every HEAD-side campaign is f3d7f782e (code, study, preregistration, docs, inventory, CHANGELOG); the later
@@ -144,8 +144,9 @@
   2000 per package (the caps sum to 321).
 
 ## Open issues
-- A4 #5: the preregistration `studies/DOM-3/state_space_calibration.prereg.json` awaits approval before its pilot is
-  submitted. Design: 4000 items in 40 chunks of 100 (about 12 min each on the login node, about 26 min with the 2.1x
+- A4 #5 (closed): the preregistration `studies/DOM-3/state_space_calibration.prereg.json` was approved by the
+  orchestrator on 2026-12-16 (progress Notes 03bfe9212); its pilot request is DOM-3-state-space-calibration-16.
+  Design: 4000 items in 40 chunks of 100 (about 12 min each on the login node, about 26 min with the 2.1x
   node factor), seeds 202669001 (outer) and 202669002 (inner toy seeds), T = 100 unit steps with unit errors, point
   t = 50. Judged: smoothed-level coverage with known variances (q = 1) at 68.27% and 95% (CMB-2 pattern, m = 2,
   minimum 925/811, binomial error 0.01 needs 2167); the size of the toy-calibrated test of q = 0 at alpha 0.05 (199
@@ -153,6 +154,6 @@
   the variance estimate above the chi-bar-square mass 1/2 (one-sided, z_0.95). Reported only: plug-in coverage with
   the variance estimated (q = 1, q = 0.1), the size at alpha 0.10, the fixed-initial pile-up (quoted 0.93), the AR(1)
   pile-up (0.59) and its chi-bar-square rejection rate (0.033). Failures follow the 2026-12-14 ruling (a). About 8
-  core-hours nominal, 17 with the node factor. 
+  core-hours nominal, 17 with the node factor.
 - The capability-matrix row says tested (fast tier) with no coverage claim until the study has run.
 - Final section number (42) in core-stats-commands.md and the README counts are set at merge.
