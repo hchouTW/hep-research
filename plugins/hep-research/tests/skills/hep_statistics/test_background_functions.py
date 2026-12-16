@@ -121,6 +121,14 @@ def expo_bkg(edges=EDGES, norm=800.0):
     return list(m.background([math.log(norm), -3.0]))
 
 
+def double_expo_bkg(edges=EDGES):
+    """800 exp(-3 u) + 300 exp(-u / 2) per unit x: data that identify exp-sum-2. On a single exponential exp-sum-2 is
+    degenerate (one component is redundant) and whether its fit ends at a stationary point is set by rounding (PR #481
+    CI: converged here, not on a CI runner; 1 of 5 Poisson seeds converges), so the exp-sum routing tests use this."""
+    from core.stats import background_families as families
+    m = families.Model(F("expo-poly", 1), edges)
+    return [a + b for a, b in zip(m.background([math.log(800.0), -3.0]), m.background([math.log(300.0), -0.5]))]
+
 def gauss(edges, mass, width):
     from core.stats import background_families as families
     return list(families.signal_template(edges, mass, width))
@@ -178,8 +186,8 @@ class OrderSelection(unittest.TestCase):
         self.assertIn("Davies", items(out)["no-peak-comparison"]["note"])
 
     def test_routes_without_toys_are_incomplete(self):
-        counts = poisson(expo_bkg(), 2)
-        for cands in ([F("expo-poly", 2), F("power-law", 2)], [F("exp-sum", 1), F("exp-sum", 2)]):
+        for cands, counts in (([F("expo-poly", 2), F("power-law", 2)], poisson(expo_bkg(), 2)),
+                              ([F("exp-sum", 1), F("exp-sum", 2)], poisson(double_expo_bkg(), 2))):
             code, out = cli(self.tool, "order-select", {"edges": EDGES, "counts": counts, "candidates": cands,
                                                       "alpha": 0.05})
             self.assertEqual((code, out["status"]), (3, "incomplete"), out)
@@ -234,7 +242,7 @@ class OrderSelection(unittest.TestCase):
         self.assertIn(code, (0, 3), out)                     # Wilks needs no residual degrees of freedom
 
     def test_irregular_pair_reports_no_asymptotic_p(self):
-        counts = poisson(expo_bkg(), 2)
+        counts = poisson(double_expo_bkg(), 2)
         code, out = cli(self.tool, "order-select", {"edges": EDGES, "counts": counts, "alpha": 0.05,
                                                   "candidates": [F("exp-sum", 1), F("exp-sum", 2)]})
         self.assertEqual(code, 3)
