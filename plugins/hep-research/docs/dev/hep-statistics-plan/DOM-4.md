@@ -4,7 +4,7 @@
   it) and §4 R7 (R7c later generalizes the noise-aware verdicts); A5.2 coordination: preregistration only if
   QUAINT-Vc0 is retried (A4 #5), hep-theory `cosmic-ray-propagation.md` Tool coverage (Q4, pre-approved)
 - Branch / FORK: hepstats/dom-4 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: waiting for jobs (code commit 1b949c350; FORK and HEAD static and all-module campaigns below)
+- Status: waiting for jobs (code commit 1b949c350, record 2614a88d0; FORK and HEAD static and all-module campaigns below)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named):
@@ -125,6 +125,34 @@ the default behaviour of an existing tool, so it is left as an open issue with a
 None: DOM-4 is P3, and T1 is integrated.
 
 ## Batch runs
+Module-list rule (approver item 7): the diff changes `propagation_fit.py` and `core/simcal/engine.py` (imported by
+every simcal script and their tests), `docs/capability-map.json` (routing and capability tests), CHANGELOG, VALIDATION,
+two references and generated inventories (whole-tree scanners, VALIDATION and CHANGELOG readers), so the list is ALL
+test modules, as R3a's: `$HUB/.hepstats/DOM-4/units-all.txt`, 873 modules (every `tests/**/test_*.py`, incl. the new
+`tests.skills.hep_statistics.test_propagation_fit_dom4`, absent at FORK; plus `docs:dev:cr-propagation:
+test_workflow_check`). Left out, with reasons: the registered profiles' test modules (all profiles with tests are in
+`profiles/registry.json`, incl. cr-positron-phenomenology 0.1.1; covered by the static campaigns' `profile-tests:<id>`
+checks, user ruling 2026-12-07); `skills/hep-computing/assets/event-display/test_page.py` (a page helper with no test
+cases; reads no changed file). Same list at FORK and HEAD; chunks of 32 balanced by `tools/module_timings.json`
+(missing timing taken as 10 s; script `$HUB/.hepstats/tmp/DOM-4/mklist.py`): 28 chunks, largest about 603 s, total
+about 14,765 s of CI time; throttle 12; 1 CPU / 2000 MB / 01:00:00 (S6 pilot). Exclude list by
+`add_exclude_wn11.sh`; `sinfo -R` at freezing: hpa-wn05, wn17 (12-16 morning) and wn10 (17:14Z) drained
+ceph_write_problem, wn10 already excluded. Reserved core-hours (max): static 48 + 48, units 57 + 57 = 210 for this
+package (share 2000).
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| DOM-4-static-fork-1 | full | 49f2c40a0 | static-fork | superseded by -2 (exclude list) | | | | | |
+| DOM-4-static-fork-2 | full | 49f2c40a0 | static-fork | waiting for approval | | | max 48 | | |
+| DOM-4-units-fork-3 | pilot | 49f2c40a0 | units-fork | superseded by -4 (exclude list, throttle 12) | | | | | |
+| DOM-4-units-fork-4 | pilot (c0000) | 49f2c40a0 | units-fork | waiting for approval | | | max 57 (campaign) | | |
+| DOM-4-static-head-5 | full | 2614a88d0 | static-head | superseded by -6 (exclude list) | | | | | |
+| DOM-4-static-head-6 | full | 2614a88d0 | static-head | waiting for approval | | | max 48 | | |
+| DOM-4-units-head-7 | pilot | 2614a88d0 | units-head | superseded by -8 (exclude list, throttle 12) | | | | | |
+| DOM-4-units-head-8 | pilot (c0000) | 2614a88d0 | units-head | waiting for approval | | | max 57 (campaign) | | |
+
+Full requests for c0001-c0027 of units-fork and units-head follow after the pilots. Resume file:
+`$HUB/.hepstats/jobs/DOM-4/resume.json`.
 
 ## Open issues
 - (Recommendation, not blocking) Make `emulator_error` mandatory for the providers of `EMULATOR_PROVIDERS`, i.e.
