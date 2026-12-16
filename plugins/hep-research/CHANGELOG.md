@@ -5,6 +5,34 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-6 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/oscillation_stats.py`**,
+  statistics of neutrino oscillations on hep-theory's `neutrino_oscillation.py` probabilities (loaded by path, never
+  imported as a skill; the closed two-flavour formula for two-flavour channels) with the `core/stats/intervals.py`
+  constructions and `core/stats/toy_ensemble.py` toys. `interval`: Feldman-Cousins intervals of one oscillation
+  parameter; delta_CP is periodic (unbounded in the fit, a one-period grid, the accepted set reported as arcs that may
+  wrap through the grid start; bounds or other ranges refused), theta23 is fitted from both octants with an
+  `octant-resolved` warning below 0.5 in -ln L `[Proposal]`. `mass-ordering`: T = 2 (NLL_IO - NLL_NO) with Asimov T0,
+  the Gaussian-limit p-values and median sensitivity (labeled as such, never the observed significance), and toys
+  under both orderings compared with the Gaussian limit by the R1 rule (without toys: incomplete, exit 3). `raster`
+  and `global-scan`: the per-dm2 one-parameter intervals and the joint (sin^2 2theta, dm2) Neyman region, kept apart.
+  `pull-covariance`: the pull and covariance forms of chi2 (equal for linear shifts, Woodbury; asymmetric shifts
+  warned and fitted piecewise). New tool contract **`contracts/tool_contracts/oscillation_stats.json`** (1.2.0, five
+  operations), the regenerated `core/stats/applicability_table.json`, `LATER_CONTRACTS` in
+  `tests/contracts/test_reconstruction_old_recipes.py`; `MISSING_FILE_ARGS` entry in
+  `tests/skills/test_cli_robustness.py`; `tools/skill_scripts.json` regenerated. Tests:
+  `tests/skills/hep_statistics/test_oscillation_stats.py` (25 tests: the two-flavour limit of the three-flavour
+  probabilities, arcs across the wrap point, a delta_CP interval through 0, the Woodbury equality against a direct
+  pull fit, Asimov T0, negatives, ledger to the artifact and the gate, metamorphic tests) and
+  `tests/skills/hep_statistics/test_oscillation_stats_study.py` (the study script at small N with a seed outside its
+  streams). Documentation: a "Neutrino-oscillation statistics" section of
+  `skills/hep-statistics/references/core-stats-commands.md`, `skill-scripts.md`, the hep-statistics README
+  (sixty-seven helpers), a pointer appended to hep-theory's `neutrino-oscillations.md` (hep-statistics owns the
+  statistics of oscillation parameters), the capability-matrix row and its applicability declaration rows,
+  `docs/capability-map.json` (item DOM-6 of `fits-and-limits`) and the regenerated `capability-map.md` and reference
+  inventory. Development record `docs/dev/hep-statistics-plan/DOM-6.md` and the preregistered study
+  `docs/dev/hep-statistics-plan/studies/DOM-6/mo_gaussian.prereg.json` with `mo_gaussian.py` (not yet run). No
+  version bump.
+
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

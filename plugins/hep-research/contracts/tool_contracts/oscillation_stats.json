@@ -1,0 +1,1091 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "oscillation-stats",
+ "entry": "skills/hep-statistics/scripts/oscillation_stats.py",
+ "operations": [
+  {
+   "operation_id": "interval",
+   "summary": "Feldman-Cousins interval of one oscillation parameter: the Neyman construction of core/stats/intervals.py (ordering feldman-cousins, nuisances profiled, toys at each grid value) on the binned Poisson oscillation model; a periodic delta_cp is scanned over one period and its accepted set reported as arcs joined across the wrap point; fits start from both theta23 octants and four phases of a periodic nuisance",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "oscillation experiment JSON (module --help): channels [{name, probability {kind two-flavour with mode, or three-flavour with from, to, antineutrino, density_g_cm3, ye}, baseline_km, bins [{energy_gev or energies_gev, unoscillated, background, observed}]}], angle_unit, parameters [{name, value, role, lower, upper, constraint {sigma, observed}}]"
+    },
+    {
+     "name": "toys",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer 1 to 100000: toys per grid value (interval, raster, global-scan) or per ordering (mass-ordering)"
+    },
+    {
+     "name": "seed",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer, required with toys; toy i has seed toy_seed(seed, i)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "required with toys: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (no default)"
+    },
+    {
+     "name": "cl",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)"
+    },
+    {
+     "name": "poi",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a parameter of the input (default: the single poi row)"
+    },
+    {
+     "name": "poi_range",
+     "kind": "value",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "LO HI of the grid; required for a non-periodic POI; for delta_cp optional and then exactly one period"
+    },
+    {
+     "name": "points",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values (default 41; at least 4 for a periodic POI)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object of nuisance values the toys are generated at"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "accepted_set",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "construction",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "global_fit",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "octant",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "not_used",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit on the observed data failed inside the construction"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): a parameter outside its physical range, bounds on delta_cp, a grid on delta_cp other than one period, no toys, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "toy fits failed, a grid that needs refining, NumPy missing for three-flavour probabilities, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "oscillation-feldman-cousins",
+    "conditions": [
+     {
+      "id": "periodic-grid-one-period",
+      "check": {
+       "computed": "grid_spans_one_period",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a periodic parameter (delta_cp) is scanned over exactly one period [LO, LO + period) and its accepted set is reported as arcs on the circle; a grid that truncates the circle at 0 and 2 pi, or covers more than one period, is refused"
+     },
+     {
+      "id": "octant-resolved",
+      "check": {
+       "computed": "octant_minima_delta_nll",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with theta23 free, the best fits in the two octants (theta23 below and above 45 deg) differ by at least 0.5 in -ln L [Proposal]; when they do not, the octant is not resolved and the accepted set can consist of two disjoint runs (reported as such)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval of one declared parameter: no parameter is undefined under a tested value, and no global p-value is computed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation (core/stats/intervals.py), whose conditions are part of this run's ledger"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: there is no one- or two-sided choice; the engine's neyman operation records the sidedness item"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "mass-ordering",
+   "summary": "normal against inverted mass ordering: T = 2 (NLL_IO - NLL_NO) with each ordering fitted at its sign of dm31; observed p-values from toys under each ordering; the Gaussian-limit approximation T ~ N(+-T0, 2 sqrt T0) (Blennow, Coloma, Huber and Schwetz 2014) with T0 from the Asimov data set, checked against the toys; sqrt(T0) only as the approximate median sensitivity",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "oscillation experiment JSON (module --help): channels [{name, probability {kind two-flavour with mode, or three-flavour with from, to, antineutrino, density_g_cm3, ye}, baseline_km, bins [{energy_gev or energies_gev, unoscillated, background, observed}]}], angle_unit, parameters [{name, value, role, lower, upper, constraint {sigma, observed}}]"
+    },
+    {
+     "name": "toys",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer 1 to 100000: toys per grid value (interval, raster, global-scan) or per ordering (mass-ordering)"
+    },
+    {
+     "name": "seed",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer, required with toys; toy i has seed toy_seed(seed, i)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "required with toys: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (no default)"
+    },
+    {
+     "name": "cl",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "statistic",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "observed",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "asimov",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "median_sensitivity",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "fits",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit of an ordering on the observed data failed, or the toys were not generated as the declared ensemble"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): no three-flavour channel, dm31 not given for the normal ordering, toys without seed or ensemble, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no toys (the observed p-values and the Gaussian-limit check need them), toy fits failed, the check could not decide, NumPy missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "mass-ordering-test",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the observed data (every ordering or the grid minimum) must converge; a failed fit is never a result"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian limit needs large counts: the smallest expected count of a bin under either fitted ordering is at least 10 [Proposal]; below it the normal approximation is less reliable and only the toy p-values should be used"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "normal_approximation_agrees_with_toys",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "the orderings are not nested hypotheses, so T has no chi2 (Wilks) reference; the normal approximation N(+-T0, 2 sqrt T0) holds in the Gaussian limit only and is compared with the toys at T_obs by the R1 approximation rule, |p_approx - p_toy| <= 0.2 p_toy + z_(1-0.05/4) sigma_toy for each ordering (m = 2); it cannot decide with fewer than 10 toys on either side of T_obs; without toys the observed p-values are not computed and the run is incomplete"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the two orderings are discrete hypotheses with every parameter defined under both; no scan over undefined parameters"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the toys of each ordering are generated here from the declared ensemble kind, at the declared values (plug-in, unconditional-prior) or at the conditional fit on the data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test between two orderings, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "raster",
+   "summary": "two-flavour raster scan: at each fixed dm2 a one-parameter Feldman-Cousins interval of sin2_2theta (core/stats/intervals.py neyman); answers which mixing amplitudes are excluded at a given dm2 (coverage row by row)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--dm2-range",
+      "input": "dm2_range"
+     },
+     {
+      "flag": "--dm2-points",
+      "input": "dm2_points"
+     },
+     {
+      "flag": "--dm2-values",
+      "input": "dm2_values"
+     },
+     {
+      "flag": "--mixing-range",
+      "input": "mixing_range"
+     },
+     {
+      "flag": "--mixing-points",
+      "input": "mixing_points"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "oscillation experiment JSON (module --help): channels [{name, probability {kind two-flavour with mode, or three-flavour with from, to, antineutrino, density_g_cm3, ye}, baseline_km, bins [{energy_gev or energies_gev, unoscillated, background, observed}]}], angle_unit, parameters [{name, value, role, lower, upper, constraint {sigma, observed}}]"
+    },
+    {
+     "name": "toys",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer 1 to 100000: toys per grid value (interval, raster, global-scan) or per ordering (mass-ordering)"
+    },
+    {
+     "name": "seed",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer, required with toys; toy i has seed toy_seed(seed, i)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "required with toys: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (no default)"
+    },
+    {
+     "name": "cl",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)"
+    },
+    {
+     "name": "dm2_range",
+     "kind": "value",
+     "unit": "eV^2",
+     "required": false,
+     "constraint": "LO HI with 0 < LO < HI: log-spaced dm2 grid (or dm2_values)"
+    },
+    {
+     "name": "dm2_points",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "dm2 grid values (default 11)"
+    },
+    {
+     "name": "dm2_values",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated positive increasing dm2 values"
+    },
+    {
+     "name": "mixing_range",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "sin2_2theta range inside [0, 1] (default 0 1)"
+    },
+    {
+     "name": "mixing_points",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "sin2_2theta grid values (default 21)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object of nuisance values the toys are generated at"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rows",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "question",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "grid",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit on the observed data failed inside a row's construction"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): no two-flavour channel, a bad grid (dm2 not positive and increasing, mixing outside [0, 1], more than 2500 grid values), no toys, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a row is incomplete (toy fits failed, a grid that needs refining), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "oscillation-raster-scan",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit on the observed data of every row (fixed dm2) must converge; a failed fit is never a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "dm2 is fixed in each row: every row is a one-parameter interval with nothing undefined under the tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation in each row (the first row's ledger is part of this run's ledger; every row lists its items that are not pass)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "global-scan",
+   "summary": "two-flavour global scan: two-parameter Feldman-Cousins construction on the (sin2_2theta, dm2) grid with t = 2 (NLL(s, dm2) - the minimum over the grid refined by a fit), toys at every grid value; answers which (sin2_2theta, dm2) pairs are excluded jointly; dm2 is undefined at zero mixing, so no chi2_2 reference is used",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--dm2-range",
+      "input": "dm2_range"
+     },
+     {
+      "flag": "--dm2-points",
+      "input": "dm2_points"
+     },
+     {
+      "flag": "--dm2-values",
+      "input": "dm2_values"
+     },
+     {
+      "flag": "--mixing-range",
+      "input": "mixing_range"
+     },
+     {
+      "flag": "--mixing-points",
+      "input": "mixing_points"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "oscillation experiment JSON (module --help): channels [{name, probability {kind two-flavour with mode, or three-flavour with from, to, antineutrino, density_g_cm3, ye}, baseline_km, bins [{energy_gev or energies_gev, unoscillated, background, observed}]}], angle_unit, parameters [{name, value, role, lower, upper, constraint {sigma, observed}}]"
+    },
+    {
+     "name": "toys",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer 1 to 100000: toys per grid value (interval, raster, global-scan) or per ordering (mass-ordering)"
+    },
+    {
+     "name": "seed",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer, required with toys; toy i has seed toy_seed(seed, i)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "required with toys: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (no default)"
+    },
+    {
+     "name": "cl",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)"
+    },
+    {
+     "name": "dm2_range",
+     "kind": "value",
+     "unit": "eV^2",
+     "required": false,
+     "constraint": "LO HI with 0 < LO < HI: log-spaced dm2 grid (or dm2_values)"
+    },
+    {
+     "name": "dm2_points",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "dm2 grid values (default 11)"
+    },
+    {
+     "name": "dm2_values",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated positive increasing dm2 values"
+    },
+    {
+     "name": "mixing_range",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "sin2_2theta range inside [0, 1] (default 0 1)"
+    },
+    {
+     "name": "mixing_points",
+     "kind": "value",
+     "unit": "1",
+     "required": false,
+     "constraint": "sin2_2theta grid values (default 21)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "text",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object of nuisance values the toys are generated at"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rows",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "region",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "best_fit",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "question",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "no grid value has a finite likelihood on the observed data, or the toys were not generated as the declared ensemble"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): no two-flavour channel, a bad grid, no toys, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "toy fits failed, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "oscillation-global-scan",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the observed data (every ordering or the grid minimum) must converge; a failed fit is never a result"
+     },
+     {
+      "id": "minimum-inside-dm2-grid",
+      "check": {
+       "computed": "best_grid_dm2_inside",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the grid minimum on the observed data lies at the first or last dm2 value: the global minimum may lie outside the scanned range and every t is then measured from too high a minimum; widen the dm2 range"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "dm2 is undefined at sin2_2theta = 0, so neither the test of no oscillation nor the joint region may use chi2_2 (Wilks); this operation is itself the toy construction and never uses an asymptotic reference"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the toys of each grid value are generated here from the declared ensemble kind"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "pull-covariance",
+   "summary": "chi2 of a Gaussian data set with systematic shifts by the covariance method, r^T (V + sum s s^T)^-1 r, and by the pull method, min over xi of (r - S xi)^T V^-1 (r - S xi) + xi^T xi, with the pulls and their errors; equal when the prediction is linear in the pulls; asymmetric shifts give the piecewise-linear pull result beside it",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: observed, prediction (n values), stat_sigma (n) or stat_covariance (n x n, symmetric), shifts [{name, up (n), down (n, optional; default -up)}]"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "chi2_covariance",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "chi2_pull",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "difference",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "pulls",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "asymmetric",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): lengths that do not match, a covariance that is not symmetric or not positive definite, no shifts, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "pull-covariance-equivalence",
+    "conditions": [
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the statistical covariance V and the total covariance V + sum s s^T must be positive definite; no regularization or repair is applied (COV-NOREPAIR)"
+     },
+     {
+      "id": "linear-in-pulls",
+      "check": {
+       "computed": "max_relative_shift_asymmetry",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1e-09,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the pull and covariance methods are equivalent only when the prediction is linear in the pulls; asymmetric shifts (down != -up, measured as max |up + down| / (|up| + |down|)) break it: the covariance method uses the symmetric part (up - down) / 2 and the piecewise-linear pull result is reported beside it"
+     },
+     {
+      "id": "gaussian-errors",
+      "check": {
+       "declared": "gaussian-errors"
+      },
+      "on_fail": "warn",
+      "reason": "both methods assume Gaussian errors with a covariance that does not depend on the parameters (for counts: the Gaussian limit, with V fixed); the tool cannot check it, so it is declared (--applicability declarations)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a chi2 evaluation at a given prediction: no test over parameters undefined under a null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  }
+ ]
+}

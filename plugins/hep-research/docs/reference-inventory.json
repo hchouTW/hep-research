@@ -40,12 +40,12 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 497860,
+   "bytes": 503616,
    "uncited": 0
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 250209,
+   "bytes": 250509,
    "uncited": 0
   }
  },
@@ -5405,6 +5405,7 @@
     "contracts/tool_contracts/modulation_series_fit.json",
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/nonparametric_background.json",
+    "contracts/tool_contracts/oscillation_stats.json",
     "contracts/tool_contracts/partial_pooling.json",
     "contracts/tool_contracts/pdf_reweighting.json",
     "contracts/tool_contracts/poisson_bootstrap.json",
@@ -5455,6 +5456,7 @@
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/nonparametric_background.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
     "skills/hep-statistics/scripts/partial_pooling.py",
     "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5523,8 +5525,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 183284,
-   "lines": 1903,
+   "bytes": 188544,
+   "lines": 1957,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5549,6 +5551,7 @@
     "skills/hep-statistics/references/unfolding.md",
     "skills/hep-statistics/scripts/cutflow_factorization.py",
     "skills/hep-statistics/scripts/data_driven_background.py",
+    "skills/hep-theory/references/neutrino-oscillations.md",
     "skills/hep-theory/references/recasting-toolchain.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5867,8 +5870,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 10828,
-   "lines": 47,
+   "bytes": 11324,
+   "lines": 48,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -6351,20 +6354,23 @@
   {
    "path": "skills/hep-theory/references/neutrino-oscillations.md",
    "owner": "hep-theory",
-   "bytes": 4562,
-   "lines": 77,
+   "bytes": 4862,
+   "lines": 80,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-review/references/domains/manuscript.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-theory/SKILL.md",
     "skills/hep-theory/references/astroparticle-essentials.md",
     "skills/hep-theory/references/particle-physics-essentials.md",
-    "skills/hep-theory/scripts/neutrino_oscillation.py"
+    "skills/hep-theory/scripts/neutrino_oscillation.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-measurement",
-    "hep-review"
+    "hep-review",
+    "hep-statistics"
    ],
    "last_commit": "69f359f5b 2026-10-17"
   },
