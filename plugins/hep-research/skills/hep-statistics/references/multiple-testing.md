@@ -5,7 +5,8 @@ the probability of any false rejection (familywise error rate, FWER), the expect
 the rejections (false discovery rate, FDR), or, for one search over a continuous parameter, the global p-value of the
 largest excess (look-elsewhere effect, LEE). The three answer different questions; none replaces another.
 `multiple_testing.py` (under `<plugin root>/skills/hep-statistics/scripts/`) runs the FWER and FDR procedures with
-declared applicability conditions.
+declared applicability conditions; `combine_pvalues.py` combines the p-values of several tests into one test of the
+global null ([combining p-values](#combining-p-values)).
 
 ## Contents
 
@@ -15,7 +16,8 @@ declared applicability conditions.
 4. [Running multiple_testing.py](#running-multiple_testingpy)
 5. [Related checks elsewhere](#related-checks-elsewhere)
 6. [What the corrections do not cover](#what-the-corrections-do-not-cover)
-7. [Sources](#sources)
+7. [Combining p-values](#combining-p-values)
+8. [Sources](#sources)
 
 ## Which question each correction answers
 
@@ -90,7 +92,7 @@ that is not a positive-semidefinite correlation matrix: never repaired), 3 incom
   ([research workflow control](../../hep-computing/references/research-workflow-control.md)); its
   `check_definitions.py` computes them with the same shared code.
 - Combining p-values of independent analyses into one test (Fisher, Stouffer) answers a different question (is the
-  combined evidence significant?) and is not a multiplicity correction.
+  combined evidence significant?) and is not a multiplicity correction: [combining p-values](#combining-p-values).
 
 ## What the corrections do not cover
 
@@ -100,6 +102,60 @@ that is not a positive-semidefinite correlation matrix: never repaired), 3 incom
 - A scan over a parameter undefined under the null (a peak position) needs the global p-value of the maximum, not a
   correction over a chosen grid (the Davies problem, [applicability](applicability.md)).
 
+## Combining p-values
+
+A combination asks whether the global null (every combined null true) is rejected, given the p-values of L separate
+tests. The product of p-values is not a p-value: under the null it is stochastically smaller than uniform, so read
+directly it overstates the significance. `combine_pvalues.py` computes the valid combinations:
+
+| Subcommand | Statistic and null distribution | Valid when | Sensitive to |
+|---|---|---|---|
+| `fisher` | X = -2 sum ln p_i, chi2 with 2L degrees of freedom (Fisher 1932) | independent p-values | a few strong or many moderate effects |
+| `brown` | Fisher's X as c chi2_f with its mean and variance under Gaussian dependence (Brown 1975) | independent, or jointly Gaussian statistics with a declared correlation; an approximation | as Fisher |
+| `stouffer` | Z = sum w_i z_i / sqrt(w^T R w), z_i = Phi^-1(1 - p_i) (Stouffer et al. 1949; weighted form) | one-sided p-values; independent (R = I) or jointly Gaussian with correlation R (then exact) | many effects in the same direction |
+| `tippett` | 1 - (1 - p_min)^L (Tippett 1931; the Sidak correction of the smallest p) | independent; Gaussian two-sided (any correlation) or one-sided with correlations >= 0 (conservative) | one strong effect |
+| `bonferroni` | min(1, L p_min) | any dependence | one strong effect |
+| `hmp` | harmonic mean p-value with Wilson's (2019) Landau correction: p = P(Y >= (1/L) sum 1/p_i), Y Landau with location ln L + 0.874 and scale pi/2 | independent, L >= 10 `[Proposal]` | one or a few strong effects |
+| `toys` | the Fisher, Stouffer, Tippett or harmonic-mean statistic calibrated by toys z ~ N(0, R): (1 + #{T_b >= T_obs}) / (B + 1) | independent, or a declared Gaussian correlation | as the statistic chosen |
+
+- A likelihood-level combination comes first. When the analyses' likelihoods (or their estimates with covariance)
+  are available, combine those ([combinations](combinations.md), `combine_likelihoods.py`); a p-value combination
+  is the fallback. Every operation warns (`likelihood-combination-unavailable`) unless the user declares, with a
+  justification, that only p-values are available.
+- Dependence. Fisher and Stouffer must not be used directly on dependent p-values. In toys with 10 one-sided Gaussian
+  statistics, equicorrelated 0.5, Fisher's chi-square rejected the global null in 17.9% and Stouffer's unit-variance Z
+  in 24.0% of the toys at alpha = 0.05 (20,000 toys, `VALIDATION.md` HEPSTATS-TST-4). With the declared
+  correlation, Stouffer's Z is exact (4.95% there) and Brown's approximation gave 4.95% (one-sided) and 5.5%
+  (two-sided p-values). The tool asks the input for the dependence (as `multiple_testing.py`): `fisher` routes to `brown` unless the p-values are declared
+  independent; `brown`, `stouffer`, `hmp` and `toys` route to `bonferroni` without a dependence model; `tippett`
+  follows the Sidak rule of [dependence between the tests](#dependence-between-the-tests). `prds` gives no
+  combination rule and is treated as undeclared. A route is recorded in the `assumption_ledger` (`method-switched`)
+  and in `route` (the operations visited).
+- Sidedness. Stouffer combines signed evidence: it needs one-sided p-values (each statistic oriented so that large
+  values reject, as for the correlation matrix); two-sided or undeclared sidedness routes to `fisher`. `brown` and
+  `toys` take one- or two-sided p-values as declared.
+- The uncorrected harmonic mean is not a p-value: it is anti-conservative. With L = 100 independent uniform p-values,
+  P(HMP <= 0.05) = 0.076 in 20,000 toys (a factor 1.5); Wilson's Landau correction gave 0.049. The preregistered size
+  study of the correction (L = 10, 100, 1000; alpha = 0.05, 0.01, 0.001) is recorded in `VALIDATION.md`
+  (HEPSTATS-TST-4). The Landau law is derived for independent p-values; under dependence it is not guaranteed
+  (Goeman et al. 2019), so `hmp` routes to `bonferroni` unless independence is declared. Below 10 tests it routes to
+  `tippett` (exact).
+- Every p-value must lie in (0, 1]. A p-value of 0 from toys (k = 0 of B) is rejected: give (1 + k)/(B + 1).
+- Weights (Stouffer, for example sqrt of the sample sizes) are fixed before the results are seen, like the family.
+
+```bash
+python3 <plugin root>/skills/hep-statistics/scripts/combine_pvalues.py stouffer --input analyses.json
+python3 <plugin root>/skills/hep-statistics/scripts/combine_pvalues.py toys --input analyses.json --statistic fisher --toys 99999 --seed 1
+```
+
+Input: the format of `multiple_testing.py` plus `weights` (list or object in the order of `pvalues`). Output:
+`combined_p`, `combined_z` (the one-sided Gaussian significance of `combined_p`), the statistic, the method actually
+used and the route, method details (degrees of freedom; Brown's scale and degrees of freedom; Stouffer's z-scores;
+the harmonic mean and the Landau parameters; the toy count and seed), `assumption_ledger` and `warnings`. `brown`,
+`hmp` and `toys` need NumPy and SciPy (without them: exit 3, incomplete); the other operations use the standard
+library. Exit codes: 0 ok, 2 rejected input, 3 incomplete. Commands: [command
+reference](core-stats-commands.md#combination-of-p-values-combine_pvaluespy).
+
 ## Sources
 
 - Benjamini, Y. and Hochberg, Y., J. R. Stat. Soc. B 57 (1995) 289 (the BH step-up procedure; FDR = q m0/m under
@@ -107,8 +163,18 @@ that is not a positive-semidefinite correlation matrix: never repaired), 3 incom
 - Benjamini, Y. and Yekutieli, D., Ann. Stat. 29 (2001) 1165 (BH under PRDS; Gaussian statistics with non-negative
   correlations and one-sided tests; the BY procedure for any dependence).
 - Berger, R. L., Technometrics 24 (1982) 295 (intersection-union tests keep the level of each component test).
+- Brown, M. B., Biometrics 31 (1975) 987 (a scaled chi-square for Fisher's statistic of dependent p-values).
 - Dunn, O. J., J. Am. Stat. Assoc. 56 (1961) 52 (the Bonferroni inequality for multiple comparisons).
+- Fisher, R. A., Statistical Methods for Research Workers, 4th ed. (Oliver and Boyd, 1932), section 21.1 (combining
+  independent tests).
+- Goeman, J. J., Rosenblatt, J. D. and Nichols, T. E., Proc. Natl. Acad. Sci. USA 116 (2019) 23382 (the harmonic
+  mean p-value under dependence).
 - Gross, E. and Vitells, O., Eur. Phys. J. C 70 (2010) 525 (look-elsewhere effect for a scan).
 - Holm, S., Scand. J. Stat. 6 (1979) 65 (sequentially rejective step-down procedure).
+- Kost, J. T. and McDermott, M. P., Stat. Probab. Lett. 60 (2002) 183 (polynomial approximation of the covariance
+  in Brown's method; the cross-check of the tool's series).
 - Sidak, Z., J. Am. Stat. Assoc. 62 (1967) 626 (product inequality for two-sided tests of multivariate normal means).
 - Slepian, D., Bell Syst. Tech. J. 41 (1962) 463 (orthant inequality for non-negatively correlated Gaussians).
+- Stouffer, S. A. et al., The American Soldier, vol. 1 (Princeton University Press, 1949) (the Z combination).
+- Tippett, L. H. C., The Methods of Statistics (Williams and Norgate, 1931) (the minimum p-value).
+- Wilson, D. J., Proc. Natl. Acad. Sci. USA 116 (2019) 1195 (the harmonic mean p-value and its Landau correction).

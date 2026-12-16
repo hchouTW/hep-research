@@ -5,6 +5,28 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics TST-4 (combination of p-values): new `skills/hep-statistics/scripts/combine_pvalues.py` with the
+  subcommands `fisher`, `brown` (Fisher's statistic as a scaled chi-square under a declared Gaussian dependence; the
+  covariance of -2 ln p from its Hermite series, one- or two-sided), `stouffer` (weighted; independent or with the
+  declared correlation, Z = sum w z / sqrt(w^T R w)), `tippett`, `bonferroni` (L times the smallest p), `hmp` (the
+  harmonic mean p-value with Wilson's Landau correction; the uncorrected harmonic mean is reported but is not a
+  p-value) and `toys` (toy calibration under a declared Gaussian null), and its tool contract
+  `contracts/tool_contracts/combine_pvalues.json` (seven operations; `core/stats/applicability_table.json`
+  regenerated). Applicability: dependent p-values never reach Fisher or Stouffer directly: `fisher` routes to `brown`
+  unless the p-values are declared independent, and `brown`, `stouffer`, `hmp` and `toys` route to `bonferroni`
+  without a dependence model; `stouffer` routes two-sided p-values to `fisher`; `hmp` routes below 10 tests to
+  `tippett` `[Proposal]`; every operation warns (`likelihood-combination-unavailable`) unless the user declares that
+  no likelihood-level combination is possible. A p-value of 0 is rejected (exit 2). New section "Combining p-values"
+  of `skills/hep-statistics/references/multiple-testing.md`, section 42 of `core-stats-commands.md`, the
+  `skill-scripts.md` and README lines (sixty-seven helpers); hep-detector's `multimessenger-analysis.md` now links the
+  general combination to that section (the link pointed at `inference-recipes.md`, which has no such section). New
+  test module `tests/skills/hep_statistics/test_combine_pvalues.py` (oracle against SciPy's `combine_pvalues`, Brown's
+  covariance against the Kost-McDermott polynomial and Monte Carlo, the Landau law against `scipy.stats.levy_stable`;
+  sizes in toys; negative tests: in 20000 toys of 10 one-sided Gaussian statistics equicorrelated 0.5, Fisher and
+  Stouffer without a dependence correction reject in 17.9% and 24.0% at alpha 0.05, and the uncorrected harmonic
+  mean of 100 independent p-values in 7.6%; routes, rejected inputs, ledger). Preregistered size study of the
+  corrected harmonic mean p-value: `docs/dev/hep-statistics-plan/studies/TST-4/` (development record; source
+  repository only).
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

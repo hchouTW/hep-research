@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Combination of p-values (`combine_pvalues.py`)](#combination-of-p-values-combine_pvaluespy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1900,3 +1901,25 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Combination of p-values (`combine_pvalues.py`)
+
+`combine_pvalues.py {fisher,brown,stouffer,tippett,bonferroni,hmp} --input FILE [--applicability FILE]` and
+`combine_pvalues.py toys --input FILE --statistic {fisher,stouffer,tippett,hmp} --toys B --seed N` (skill script,
+hep-statistics TST-4; `brown`, `hmp` and `toys` need NumPy and SciPy, imported when used, the others the standard
+library) combine the p-values of L separate tests into one test of the global null. `--input`: the format of
+`multiple_testing.py` (`pvalues`, `dependence`, `sidedness`, `correlation`) plus `weights` (Stouffer; positive, in
+the order of `pvalues`). `fisher`: -2 sum ln p against chi2 with 2L degrees of freedom. `brown`: Brown's scaled
+chi-square with Cov(-2 ln p_i, -2 ln p_j) from the Hermite (Mehler) series under the declared Gaussian correlation
+(one- or two-sided; series remainder reported). `stouffer`: sum w z / sqrt(w^T R w). `tippett`: 1 - (1 - p_min)^L
+(the Sidak adjustment of the smallest p, `multiplicity.py`). `bonferroni`: min(1, L p_min). `hmp`: Wilson's
+Landau-corrected harmonic mean p-value (`scipy.stats.landau`, location ln L + 1 - gamma + ln(pi/2), scale pi/2).
+`toys`: (1 + #{T_b >= T_obs}) / (B + 1) over B in [99, 1000000] toy families z ~ N(0, R), seeded
+`numpy.random.default_rng(N)`. Declared conditions (`contracts/tool_contracts/combine_pvalues.json`):
+`p-values-in-unit-interval` (reject p outside (0, 1], every operation), `likelihood-combination-unavailable` (warn
+unless declared, every operation), `fisher-independence` (route to `brown`), `brown-dependence-model`,
+`stouffer-dependence`, `tippett-dependence`, `hmp-independence`, `toys-dependence-model` (route to `bonferroni`),
+`stouffer-one-sided` (route to `fisher`), `hmp-number-of-tests` (L >= 10 `[Proposal]`, route to `tippett`). Each
+operation visited along a route records its own ledger items; `route` lists the operations. Exit codes: 0 ok; 2
+rejected input; 3 incomplete (NumPy or SciPy missing, declaration missing). Which method answers which question, and
+the dependence rules: [combining p-values](multiple-testing.md#combining-p-values).

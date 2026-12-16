@@ -1,0 +1,159 @@
+# TST-4 Combination of p-values
+
+- Spec: Part B §6.3 TST-4 (phase 4, order 4.1; depends on TST-2)
+- Branch / FORK: hepstats/tst-4 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after the 0.81.0 release plus PR #483)
+- Status: in progress (waiting for the A4 #5 approval of the `hmp_size` preregistration and for the check campaigns)
+
+## Current state check
+- Search commands (plugin root, docs/dev excluded): `rg -n -il "fisher'?s? method|stouffer|tippett|harmonic.mean|combine_pvalues|combined p|brown'?s method|wilson"`;
+  `rg -n -i "fisher'?s? (method|combin)|stouffer|tippett|harmonic.mean|combine_pvalues|combined p.value|brown'?s method|product of p|landau" --glob '!*.json'`;
+  `rg -n -i inference-recipes skills/hep-detector/references/multimessenger-analysis.md`; `grep -n '^#' skills/hep-statistics/references/inference-recipes.md`.
+- Existing implementations found:
+  - No p-value combination tool. `skills/hep-statistics/references/multiple-testing.md` (TST-2), section "Related checks
+    elsewhere": one sentence that combining p-values (Fisher, Stouffer) is not a multiplicity correction.
+  - `skills/hep-detector/references/multimessenger-analysis.md:18-26`: the product of p-values is not a p-value;
+    Fisher's combined-probability test for independent analyses; link to `inference-recipes.md` "for the general
+    combination and look-elsewhere machinery". `inference-recipes.md` has no combination section (headings checked).
+  - Shared code reused: `core/stats/multiplicity.py` `adjust(p, "sidak")` and `adjust(p, "bonferroni")` (TST-2, with the
+    PR #481 Sidak clamps) give Tippett's 1 - (1 - p_min)^L and L p_min; `multiple_testing.py` `load` (input format,
+    positive-semidefinite correlation check without repair), `supports_sidak`, `dependence_evidence` and
+    `_no_duplicate_keys` (loaded as a sibling module).
+  - Landau distribution: `scipy.stats.landau` (SciPy 1.17.1 here; 1.15 or later), and hep-detector's own
+    `frontend_response.py` Landau (not reused: another skill's script). `core/stats/background_families.py` uses
+    `scipy.stats.landau` as a background shape (unrelated).
+  - `combine_likelihoods.py` (CMB-1): the likelihood-level combination that takes precedence.
+  - The many "Wilson" hits are Wilson score intervals (unrelated).
+- Differences from the spec's "Current state": none. The dangling link is as described.
+
+## Scope
+As specified. Deliverables: `skills/hep-statistics/scripts/combine_pvalues.py` (Fisher, Stouffer with the weighted
+form, Tippett; Brown's method and the correlated Stouffer Z under dependence; toy calibration; the harmonic mean
+p-value with Wilson's Landau correction), its tool contract, the "Combining p-values" section of
+`references/multiple-testing.md`, and the fix of the dangling link (hep-detector reference: a link edit, pre-approved
+coordination Q4). No contract schema, vocabulary or version change (a new 1.2.0 tool-contract instance only). No new
+`core/stats` module (the script reuses `multiplicity.py`). Added beyond the list: `bonferroni` (L p_min, valid under
+any dependence) as the route target when no dependence model is declared.
+
+## Design
+Files:
+- `skills/hep-statistics/scripts/combine_pvalues.py` (new). Operations = subcommands = tool-contract operations:
+  `fisher` (stdlib: chi2 with 2L degrees of freedom, survival function summed in log space), `brown` (NumPy and
+  SciPy: E = 2L, Var = 4L + 2 sum_{i<j} C(rho_ij), c = Var/(4L), f = 8L^2/Var; C(rho) = sum_n a_n^2 rho^n, a_n the
+  normalized Hermite coefficients of -2 ln p(Z), one-sided p = 1 - Phi(Z) or two-sided 2(1 - Phi(|Z|)), 160 terms by
+  Gauss-Legendre quadrature on [-30, 0] and [0, 30]; remainder 4 - sum a_n^2 reported: 5e-13 one-sided, 2.1e-4
+  two-sided), `stouffer` (stdlib; Z = sum w z / sqrt(w^T R w); weights positive; zero variance rejected), `tippett`
+  and `bonferroni` (stdlib, `multiplicity.adjust`), `hmp` (SciPy: p = landau.sf((y - ln L - 1 + gamma - ln(pi/2)) /
+  (pi/2)), y = (1/L) sum 1/p; the location constant 0.87437 is Wilson's 0.874), `toys` (NumPy and SciPy: B in [99,
+  1e6] families z ~ N(0, R) by the eigen-factorization of the declared matrix, statistic fisher, stouffer, tippett or
+  hmp, p = (1 + #{T_b >= T_obs})/(B + 1), `numpy.random.default_rng(--seed)`). NumPy and SciPy are imported lazily
+  (`--help` and the stdlib operations run without them; missing: exit 3). Unweighted HMP only: for unequal weights
+  Wilson keeps the location ln L, which is not the generalized-CLT location (-sum w ln w), so a weighted form would be
+  an unvalidated claim. Input: the `multiple_testing.py` format plus `weights`; p-values in (0, 1]. Output: status,
+  method_requested, method, route, m, dependence, sidedness, statistic, combined_p, combined_z (null when combined_p
+  underflows), tests, method details, approximation, assumption_ledger, warnings; strict JSON (non-finite numbers as
+  null). Each operation visited along a route evaluates its own declared conditions (its own Context); the ledger is
+  the concatenation, the status the worst.
+- `contracts/tool_contracts/combine_pvalues.json` (new, 1.2.0, seven operations); `core/stats/applicability_table.json`
+  regenerated.
+- Docs: `references/multiple-testing.md` (new section 7 "Combining p-values", Contents, sources), section 42 of
+  `references/core-stats-commands.md` (Contents entry appended as 42), `references/skill-scripts.md` line,
+  `skills/hep-statistics/README.md` (script line; sixty-seven helpers), hep-detector `multimessenger-analysis.md` (link
+  re-pointed to `multiple-testing.md#combining-p-values`; the look-elsewhere link to `inference-recipes.md` kept).
+- Registries: `MISSING_FILE_ARGS` of `test_cli_robustness.py` (+combine_pvalues.py), `LATER_CONTRACTS` of
+  `tests/contracts/test_reconstruction_old_recipes.py` (+combine_pvalues.json, new line), `docs/capability-matrix.md`
+  (one Capabilities row at the end, seven Applicability declarations rows at the end), `docs/capability-map.json`
+  (TST-4 in the items of `covariance-and-combinations`; .md and routing-contract regenerated), `tools/skill_scripts.json`,
+  reference inventory, CHANGELOG Unreleased, VALIDATION.md HEPSTATS-TST-4 (appended).
+
+Applicability conditions (tool contract; ledger items with these names):
+- every operation: `p-values-in-unit-interval` (computed, reject, exit 2: p in (0, 1]; a p of 0 from k = 0 toys is
+  rejected with the hint (1 + k)/(B + 1)); `likelihood-combination-unavailable` (declared, warn: CMB-1 takes
+  precedence; declaring it records result not-checked, action declared).
+- `fisher`: `fisher-independence` (route to `brown`, overridable). `brown`: `brown-dependence-model` (independent or
+  gaussian; route to `bonferroni`). `stouffer`: `stouffer-one-sided` (route to `fisher`), `stouffer-dependence` (route
+  to `bonferroni`). `tippett`: `tippett-dependence` (the Sidak rule of multiple_testing.py; route to `bonferroni`).
+  `hmp`: `hmp-independence` (route to `bonferroni`; Goeman et al. 2019), `hmp-number-of-tests` (L >= 10, threshold
+  [Proposal], overridable; route to `tippett`). `toys`: `toys-dependence-model` (route to `bonferroni`).
+  `bonferroni`: none beyond the two common ones. Route graph acyclic (checked by `tool_contract.py`).
+- shared: davies, ensemble-consistency, flip-flopping `applies: false` with reasons.
+- `prds` is accepted as input (the format of multiple_testing.py) but gives no combination rule: treated as undeclared.
+
+Test plan (`tests/skills/hep_statistics/test_combine_pvalues.py`, fast tier, about 4 s; toy design fixed in the module
+docstring before the first run):
+- Oracle: SciPy `combine_pvalues` (fisher, weighted stouffer, tippett) on 100 random families; closed forms; Brown's
+  covariance against the Kost-McDermott polynomial (one-sided, within 3e-4), Monte Carlo (400,000 pairs, 5 sigma,
+  one- and two-sided) and the identities C(0) = 0, C(1) = 4, two-sided symmetric in rho; Brown = Fisher when
+  independent; Landau law against `scipy.stats.levy_stable` (1e-6 relative); corrected HMP tends to HMP for tiny HMP.
+- Metamorphic: permutation invariance (all methods), weight scaling (Stouffer), one test repeated L times under full
+  correlation returns its p (Stouffer exactly, Brown one- and two-sided).
+- Coverage (sizes in toys, seeds 20261216 to 20261218, N = 20000): exact methods under independence (12 comparisons);
+  dependence (equicorrelated 0.5, L = 10): negative tests for Fisher and Stouffer without correction, exact correlated
+  Stouffer, Brown within 0.2 alpha + z sigma (declared approximation tolerance), Tippett and Bonferroni conservative;
+  HMP at L = 100 (fast check only; the acceptance is the study).
+- Negative benchmarks: 17 malformed inputs x 3 operations, p outside (0, 1] for all seven operations, zero-variance
+  Stouffer, toy options, 21 route cases with each hop a method-switched item, missing declaration (exit 3), missing
+  NumPy/SciPy (exit 3), `--help` and fisher without NumPy.
+- Ledger: route reaches `result_artifact.py` output and the publication gate summary; `holds` override recorded and
+  held by the gate; threshold override of hmp-number-of-tests; p-range override refused; contract equals table.
+
+Study (A9.6, tier: study; preregistration A4 #5, see Open issues): `docs/dev/hep-statistics-plan/studies/TST-4/`
+`hmp_size.py` and `hmp_size.prereg.json` (committed in 896265966 before any run on its seeds): corrected HMP size at L
+= 10, 100, 1000 and alpha = 0.05, 0.01, 0.001 (R1 rule, tau = 10% relative plus z_{1-0.05/22} sigma), negative
+controls uncorrected HMP at alpha 0.05, L = 100 and 1000 (one-sided excess); m = 11; N = 2,100,000 from the alpha =
+0.001 comparison with beta = 0.05; seed 202667401 (disjoint: see the preregistration); 7 chunks of 300,000 (login-node
+timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 core-hours in all).
+
+## Verification
+- Baseline: not yet run (static-fork and units-fork campaigns are prepared together with the HEAD side; see Batch runs).
+- Tests (login node, S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1): `tests.skills.hep_statistics.test_combine_pvalues`
+  30 tests OK, 4.1 s. Measured (asserted bounds in the module docstring): dependence toys at alpha 0.05: Fisher
+  without correction 0.1787, Stouffer unit variance 0.2398, Stouffer with the correlation 0.0495, Brown 0.0495
+  (two-sided 0.0553), Tippett 0.0369, Bonferroni 0.0364; HMP fast check (L = 100, seed 20261218, run after the
+  preregistration commit): uncorrected 0.0762 (ratio 1.52), corrected 0.0493.
+- Local checks after the docs and registries: `test_core_stats_guide` (after the Contents fix, below),
+  `test_reconstruction_old_recipes`, `test_applicability_contracts`, `test_capability_map`, `test_reference_links`,
+  `test_shipped_links`, `test_doc_consistency`, `test_skill_resources`, `test_routing_tables`,
+  `test_documented_output_claims`, `test_check_layering`, `test_reference_soft_budget`, `test_skill_scripts`,
+  `test_python_compat`, `test_check_wiring`, `test_check_instruction_text`: 154 tests, one failure
+  (`CommandsContentsNumbering`: I had inserted the Contents entry as 35 after the 2D look-elsewhere entry; the list
+  ends at 41, so it is now appended as 42); `test_core_stats_guide` rerun: 15 tests OK.
+  `contracts/tool_contract.py` (with the help check), `tools/build_applicability_table.py --check`,
+  `tools/capability_map.py --check`, `tools/check_wiring.py --since FORK`, `tools/check_layering.py`,
+  `tools/check_routing_static.py`, `tools/measure_entrypoints.py --no-cli`, `tools/reference_inventory.py --check`,
+  `tools/insert_interpreter_guard.py --check`, `tools/skill_scripts.py`: pass. `tools/check_naming.py --base
+  BASE_COMMIT`: one new finding (`hmp` in a function name, then in a test name), fixed by renaming
+  (`harmonic_mean_pvalue`, `landau_location`, `landau_tail`); rerun at step 7. ruff (`core contracts` and the new
+  files) and mypy: clean.
+- Readers run once on the login node (lrun) before freezing: `tests.skills.test_cli_robustness`,
+  `tests.core.test_applicability_tools`, `tests.skills.hep_statistics.test_multiple_testing`,
+  `tests.skills.hep_statistics.test_combine_pvalues`: 100 tests OK, 178 s.
+- Full checks: pending (Batch runs).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_combine_pvalues`: 4.1 s (login node). Needs NumPy and SciPy for most classes
+  (skips cleanly without them); no pyhf or ROOT.
+
+## Deferred metamorphic tests
+None (T1 is integrated; the module has its own metamorphic tests).
+
+## Batch runs
+
+## Open issues
+- A4 #5 (preregistration, never pre-approvable): approve `docs/dev/hep-statistics-plan/studies/TST-4/hmp_size.prereg.json`
+  (commit 896265966) before its pilot. Question: run the preregistered size study of the corrected harmonic mean
+  p-value as written? Options: (a) approve as written (N = 2,100,000, tau = 10% relative, L = 10/100/1000, alpha =
+  0.05/0.01/0.001, negative controls at alpha 0.05 and L = 100/1000, seed 202667401, the recorded rule including the
+  threshold change to L >= 100 if only L = 10 fails); (b) approve with a different tolerance or grid (a new study file);
+  (c) do not run it: the fast-tier checks stay and the capability row keeps "size study pending". Recommendation: (a).
+  Disclosure: before the preregistration I simulated the tail of the mean of 1/U at L = 200 and 1000 (seeds 12345 and
+  999, not toy_seed) to pin scipy.stats.landau's parametrization (listed in the preregistration's disclosure field);
+  after the commit, the fast-tier test computed the L = 100, alpha = 0.05 rates with seed 20261218 (above).
+- Citations in the new reference section (Fisher 1932, Stouffer et al. 1949, Tippett 1931, Brown 1975, Kost and
+  McDermott 2002, Wilson 2019, Goeman et al. 2019) are given from my knowledge, not verified against the sources in
+  this package; the step-8 reviewer or a hep-citations pass should check them.
+- The location constant: the tool uses 1 - Euler gamma + ln(pi/2) = 0.874367 (the generalized-CLT location); Wilson's
+  harmonicmeanp uses the rounded 0.874 (difference in p below 1e-4 relative at the levels used).
