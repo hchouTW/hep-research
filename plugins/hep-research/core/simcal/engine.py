@@ -498,6 +498,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# errors main() reports as rejected (exit 2); NumPy's LinAlgError only when NumPy is present
+_REJECTED: tuple[type[BaseException], ...] = (InputError, EngineError) + ((np.linalg.LinAlgError,) if np is not None else ())
+
+
 def main(argv: list[str] | None = None) -> int:
     from core.stats import applicability
     from core.status import exit_code
@@ -511,7 +515,7 @@ def main(argv: list[str] | None = None) -> int:
     except applicability.DeclarationMissing as exc:
         print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=1))
         return 3
-    except (InputError, EngineError, *((np.linalg.LinAlgError,) if np is not None else ())) as exc:
+    except _REJECTED as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=1))
         return 2
     out = ctx.finish(out)
