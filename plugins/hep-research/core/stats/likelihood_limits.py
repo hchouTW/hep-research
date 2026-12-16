@@ -128,7 +128,7 @@ import random
 import sys
 from pathlib import Path
 from statistics import NormalDist
-from typing import Any
+from typing import Any, cast
 
 from core import trace
 from core.stats import _caps, _validate, applicability
@@ -232,7 +232,10 @@ class ToyRecord:
     toys at other points are not. aux of a toy is None when the model has no auxiliary measurement."""
 
     def __init__(self, cap: int):
-        self.cap, self.aux, self.generation, self.point = cap, [], [], None
+        self.cap = cap
+        self.aux: list[list[float] | None] = []
+        self.generation: list[list[float]] = []
+        self.point: list[float] | None = None
 
     def wants(self, point) -> bool:
         if self.point is None:
@@ -684,7 +687,7 @@ def _cls_at(n_obs, b0, sig, s, q_pool_b_uniforms, q_pool_gauss, uniforms, gauss,
     for u, z in zip(uniforms, gauss):
         bb = _aux1(bh_s, sig, z)
         hits += _q1(_ppf(u, s + bh_s), bb, sig, s) >= q_obs - 1e-12
-        if keep:
+        if keep and record is not None:   # keep implies a record
             record.add([s, bh_s], [bb] if sig > 0 else None)
     sb = hits / len(uniforms)
     bo = sum(_q1(_ppf(u, bh_0), _aux1(bh_0, sig, z), sig, s) >= q_obs - 1e-12
@@ -1431,7 +1434,7 @@ def _toy_cls(model, aux0, g_obs, cl: float, toys: int, seed: int, hi: float, poi
                 ns = [_ppf(rng.random(), m) for m in mean]
                 before = model.log.failures("toy")
                 aux = _draw_aux(model, th_c, rng, gam_c)
-                if keep:
+                if keep and record is not None:   # keep implies a record
                     record.add([m_gen, *th_c], aux or None)
                 qs.append(model.q(mu, ns, aux))
                 failed_toys += model.log.failures("toy") > before
@@ -2246,12 +2249,14 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
                      conditional=[rec.point[0], _b_hat(n, rec.point[0], b, sig)] if rec.point else None)
         ctx.flip_flopping()
     elif args.command == "shape-significance":
+        doc = cast(dict, doc)   # the shape commands always read an input document
         _shape_significance_counts(ctx, min(x["b"] for x in doc["bins"]), result)
         _bb_lite_counts(ctx, doc)
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
         if rec.generation:
             ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, 0.0))
     elif args.command == "contour":
+        doc = cast(dict, doc)
         ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]),
                   message="a bin has an expected background below the asymptotic-counts threshold: the Wilks "
                           "2-degree-of-freedom contour levels are outside their domain (check the coverage with toys "
@@ -2259,6 +2264,7 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
         _bb_lite_counts(ctx, doc)
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
     else:  # shape-limit
+        doc = cast(dict, doc)
         ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]), calibration=_shape_calibration(result),
                   message="a bin has an expected background below the asymptotic-counts threshold: the asymptotic "
                           "limit (q-tilde ~ half-chi2) is outside its domain")
@@ -2285,7 +2291,8 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
                                                      "(valid boundary minima); the limit is from the profile likelihood "
                                                      "ratio, and no Hessian error applies to a parameter on its bound"))
         if rec.generation:
-            ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, rec.point[0]))
+            ctx.ensemble("conditional-fluctuated-aux", **rec.sample(),   # recorded toys imply a recorded point
+                         conditional=_shape_conditional(doc, cast(list, rec.point)[0]))
         ctx.flip_flopping()
 
 
@@ -2386,7 +2393,7 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 raise LikelihoodError(f"cannot read {args.input}: {exc}") from None
             result = multibin_limit(doc, args.cl, args.toys, args.seed)
-        if ctx is not None:
+        if ctx is not None and rec is not None:   # rec is set together with ctx
             _post_applicability(args, ctx, result, doc, rec)
     except LikelihoodError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))

@@ -106,6 +106,7 @@ import math
 import random
 import sys
 from pathlib import Path
+from typing import cast
 
 from core import trace
 from core.stats import _caps, applicability
@@ -1477,7 +1478,7 @@ def main(argv: list[str] | None = None) -> int:
             result = regularized_scan(doc, args.method, values, args.toys, args.seed)
         elif args.command == "closure":
             result = closure(doc, args.method, args.param, args.toys, args.seed)
-            _closure_conditions(ctx, result)
+            _closure_conditions(cast(applicability.Context, ctx), result)   # set above for closure
         elif args.command == "fold-compare":
             result = fold_compare(doc, args.method, args.param, args.toys, args.seed)
         else:

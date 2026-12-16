@@ -105,7 +105,7 @@ def _file_ref(x, what: str) -> dict:
 
 def read_options(path, error: type[Exception] = ApplicabilityError) -> dict:
     """Parse the --applicability file (None: no file). Raises `error` for a malformed one."""
-    empty = {"overrides": [], "declarations": [], "decision_records": [], "evidence": []}
+    empty: dict[str, list] = {"overrides": [], "declarations": [], "decision_records": [], "evidence": []}
     if path is None:
         return empty
     try:

@@ -129,6 +129,7 @@ import json
 import math
 import re
 import sys
+from typing import Any, cast
 
 from core import trace
 from core.stats import _linalg, applicability
@@ -437,7 +438,7 @@ def event_keys(ctx, scheme: dict, events) -> list[int]:
                        "characters; strings such as '007' or '+5' are ambiguous)" if bad else
                        f"the key roles {mixed} hold integers for some events and non-numeric strings for others: one "
                        "role must have one type within an input"))
-    texts = [key_bytes(scheme, v) for v in values]
+    texts = [key_bytes(scheme, cast(list, v)) for v in values]   # a None key was rejected above
     seen: dict[bytes, int] = {}
     dups = []
     for i, t in enumerate(texts):
@@ -462,7 +463,7 @@ def load_measurements(raw, channels: set, values: set) -> list[dict]:
         if name in names:
             raise BootstrapError(f"measurement {name!r} appears twice")
         names.add(name)
-        stat = m.get("statistic")
+        stat = cast(str, m.get("statistic"))   # a non-text is not a key below: rejected
         need = {"sum": ("channel",), "mean": ("channel", "value"), "ratio": ("numerator", "denominator")}.get(stat)
         if need is None:
             raise BootstrapError(f"measurement {name!r}: statistic must be one of {', '.join(STATISTICS)}")
@@ -502,9 +503,11 @@ def accumulator_columns(measurements: list[dict]) -> list[tuple]:
     """The linear sums each statistic needs: ("channel", c) = sum w a_c, ("product", c, x) = sum w a_c x."""
     cols: list[tuple] = []
     for m in measurements:
-        need = {"sum": [("channel", m.get("channel"))],
-                "mean": [("channel", m.get("channel")), ("product", m.get("channel"), m.get("value"))],
-                "ratio": [("channel", m.get("numerator")), ("channel", m.get("denominator"))]}[m["statistic"]]
+        need_by_statistic: dict[str, list[tuple]] = {
+            "sum": [("channel", m.get("channel"))],
+            "mean": [("channel", m.get("channel")), ("product", m.get("channel"), m.get("value"))],
+            "ratio": [("channel", m.get("numerator")), ("channel", m.get("denominator"))]}
+        need = need_by_statistic[m["statistic"]]
         cols += [c for c in need if c not in cols]
     return cols
 
@@ -679,7 +682,8 @@ def op_weights(args, options: dict) -> dict:
         raise BootstrapError(f"events x replicas must be at most {MAX_PRINTED_WEIGHTS:g} for printed weights (use "
                              "event_weights from Python, or fewer replicas per run with --first-replica)")
     rows = [{"key": e["key"] if "key" in e else {"position": i}, "hash": f"{h:016x}",
-             "weights": [poisson_weight(h, first + j) for j in range(count)]} for i, (e, h) in enumerate(zip(events, hashes))]
+             "weights": [poisson_weight(h, first + j) for j in range(count)]}
+            for i, (e, h) in enumerate(zip(cast(list, events), hashes))]   # event_keys rejected a non-list
     out = {"status": "ok", "operation": "weights", "scheme": scheme, "scheme_digest": scheme_digest(scheme),
            "first_replica": first, "replicas": count, "events": rows}
     return ctx.finish(out)
@@ -759,7 +763,9 @@ def op_covariance(args, options: dict) -> dict:
     raw = doc.get("measurements")
     if not isinstance(raw, list) or len(raw) < 2:
         raise BootstrapError("measurements must be a list of at least two measurements")
-    names, digests, schemes, firsts, analyses, rows, nominal, counts, eff = [], [], [], [], [], [], [], {}, {}
+    names, digests, schemes, firsts, analyses, rows, nominal = [], [], [], [], [], [], []
+    counts: dict[str, Any] = {}
+    eff: dict[str, Any] = {}
     for m in raw:
         if not isinstance(m, dict):
             raise BootstrapError("every measurement must be an object")
@@ -811,7 +817,7 @@ def op_covariance(args, options: dict) -> dict:
               message="a single-analysis scheme (seeded event index) cannot pair replicas across analyses: their event "
                       "indices differ; declare a cross-analysis scheme with event keys")
     ctx.check("weights-through-chain", evidence={"chain": doc.get("chain")})
-    eff_known = {n: eff.get(n, counts.get(n)) for n in names if n in eff or n in counts}
+    eff_known = {n: eff[n] if n in eff else counts[n] for n in names if n in eff or n in counts}
     not_given = [n for n in names if n not in eff_known]
     ctx.check("bootstrap-counts-sufficient", min(eff_known.values()) if eff_known else None,
               evidence={"effective_events": eff_known, "measurements_without_counts": not_given},

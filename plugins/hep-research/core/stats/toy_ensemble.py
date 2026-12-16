@@ -83,6 +83,7 @@ import random
 import time
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import cast
 
 from core.stats.tail_estimation import clopper_pearson
 
@@ -339,10 +340,9 @@ def _ensemble_check(ctx, kind: str, model, sample: list) -> None:
                                        "point cannot be told apart")
         return
     aux = [list(t.aux) for t in sample] if any(len(t.aux) for t in sample) else None
-    gen = [list(t.theta_gen) for t in sample]
+    gen_rows = [list(t.theta_gen) for t in sample]
     # a generator that leaves a generation-point entry unknown (None) reports no generation point (as intervals.py)
-    if any(v is None for row in gen for v in row):
-        gen = None
+    gen = None if any(v is None for row in gen_rows for v in row) else gen_rows
     if aux is not None and any(v is None for row in aux for v in row):
         aux = None
     try:
@@ -380,7 +380,7 @@ def _merge_ledgers(parts: list[dict], out: dict) -> None:
     order: list = []
     seen: dict = {}
     for led in ledgers:
-        for item in led:
+        for item in cast(list, led):   # every ledger is present (checked above)
             key = (item["source"], item["name"])
             seen.setdefault(key, []).append(item)
             if key not in order:
@@ -390,7 +390,7 @@ def _merge_ledgers(parts: list[dict], out: dict) -> None:
         items = seen[key]
         worst = dict(max(items, key=lambda i: _LEDGER_RANK.get(i["result"], 0)))
         if len(items) != len(parts) or any(i != items[0] for i in items[1:]):
-            worst["note"] = ((worst.get("note") + "; ") if worst.get("note") else "") + (
+            worst["note"] = ((worst["note"] + "; ") if worst.get("note") else "") + (
                 f"merged from {len(parts)} tasks whose items differ: the worst outcome is kept")
         merged.append(worst)
     warnings = list(dict.fromkeys(w for p in parts for w in (p.get("warnings") or [])))

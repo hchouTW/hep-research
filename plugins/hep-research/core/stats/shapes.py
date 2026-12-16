@@ -110,6 +110,7 @@ import heapq
 import json
 import math
 from pathlib import Path
+from typing import Any, cast
 
 LABEL = "[General method]"
 ENTRY = "core/stats/shapes.py"   # the key of the declarations in the applicability table
@@ -185,7 +186,8 @@ def integrate(f, a: float, b: float, breaks=(), rel: float = QUAD_REL, abs_tol: 
         lo, hi, integrand = 0.0, 1.0, mapped
         breaks = [abs(x - base) / (abs(x - base) + s) for x in fin]
     pts = [lo] + sorted({x for x in breaks if lo < x < hi}) + [hi]
-    heap, total, err = [], 0.0, 0.0
+    heap: list[tuple[float, float, float, float]] = []
+    total, err = 0.0, 0.0
     for x1, x2 in zip(pts, pts[1:]):
         v, e = _gk15(integrand, x1, x2)
         heapq.heappush(heap, (-e, x1, x2, v))
@@ -403,7 +405,9 @@ def _cb_t_moments(low, high, order: int):
 
 
 class CrystalBall(Family):
-    name, params, options = "crystal-ball", ("mu", "sigma", "alpha", "n"), {"side": "low"}
+    name = "crystal-ball"
+    params: tuple = ("mu", "sigma", "alpha", "n")
+    options = {"side": "low"}
 
     def tails(self):
         spec = (self.p["alpha"], self.p["n"])
@@ -1225,7 +1229,7 @@ def make(family: str, params: dict, lo: float = -INF, hi: float = INF, options: 
     return Shape(fam)
 
 
-def shape_from_spec(spec: dict, lo=None, hi=None) -> Shape:
+def shape_from_spec(spec: Any, lo=None, hi=None) -> Shape:
     if not isinstance(spec, dict) or not isinstance(spec.get("family"), str):
         raise ShapeError("a shape is {family, params, options?, range?}")
     if lo is None:
@@ -1269,7 +1273,7 @@ class Tabulated(Family):
         return self.xs[1] - self.xs[0]
 
 
-def _resolution(res: dict):
+def _resolution(res: Any):
     """(kind, kernel callable, width, kernel half range, gauss parameters or None) of a resolution spec."""
     if not isinstance(res, dict):
         raise ShapeError("resolution must be {family: gauss, sigma, mean?} or a shape spec with a finite range")
@@ -1287,7 +1291,7 @@ def _resolution(res: dict):
     return "shape", k.pdf, math.sqrt(mom["variance"]), max(abs(lo), abs(hi)), None
 
 
-def convolve(shape: Shape, res: dict, *, method: str = "auto", boundary: str = "extend", extend=None,
+def convolve(shape: Shape, res: Any, *, method: str = "auto", boundary: str = "extend", extend=None,
              points: int = FOURIER_POINTS):
     """The shape convolved with the resolution, normalized over the shape's range. Returns (Shape, record): record
     holds method (analytic:<pair> or fft), and for FFT the boundary handling, extension, grid step and points, the
@@ -1306,7 +1310,7 @@ def convolve(shape: Shape, res: dict, *, method: str = "auto", boundary: str = "
         elif fam.name == "breit-wigner":
             out = make("voigtian", {"mu": fam.p["mu"] + mean, "sigma": s, "width": fam.p["width"]}, lo, hi), \
                 "analytic:breit-wigner*gauss=voigtian"
-        elif fam.name == "decay" and (fam._acc()[0] == "none" or fam._acc()[1] == "true"):
+        elif fam.name == "decay" and (cast(Decay, fam)._acc()[0] == "none" or cast(Decay, fam)._acc()[1] == "true"):
             # an acceptance of the true time commutes with the resolution: the Gaussian widths add in quadrature
             out = make("decay", {"tau": fam.p["tau"], "sigma_t": math.hypot(fam.p["sigma_t"], s),
                                  "bias": fam.p["bias"] + mean}, lo, hi, dict(fam.opts)), "analytic:decay*gauss"
@@ -1344,12 +1348,12 @@ def convolve(shape: Shape, res: dict, *, method: str = "auto", boundary: str = "
     gx, gy = xs[keep].tolist(), conv[keep].tolist()
     gx[0], gx[-1] = lo, hi
     tab = Tabulated(gx, gy, lo, hi)
-    out = Shape(tab)
+    shp = Shape(tab)
     # discretization estimate: the trapezoid integral on the grid against the one on every second point
     coarse = math.fsum(0.5 * (gy[i] + gy[i + 2]) * (gx[i + 2] - gx[i]) for i in range(0, len(gx) - 2, 2))
     tail = tab.integral(gx[len(gx) - 1 - (len(gx) - 1) % 2], gx[-1])
-    grid_rel = abs(out.norm - coarse - tail) / out.norm / 3.0
-    return out, {"method": "fft", "boundary": boundary, "extend": ext, "grid_step": h, "points": points,
+    grid_rel = abs(shp.norm - coarse - tail) / shp.norm / 3.0
+    return shp, {"method": "fft", "boundary": boundary, "extend": ext, "grid_step": h, "points": points,
                  "resolution_width": width, "kernel_half_range": m * h, "renormalized_on": [lo, hi],
                  "normalization_grid_estimate": grid_rel,
                  # largest jump between neighbouring kernel samples over the kernel's peak: above ~0.2 the kernel has
@@ -1358,7 +1362,7 @@ def convolve(shape: Shape, res: dict, *, method: str = "auto", boundary: str = "
 
 
 # ------------------------------------------------------------------------------------------- model-spec adapter
-def _model_parts(model: dict):
+def _model_parts(model: Any):
     """Validate shapes_model {range, components: [{family, params, options?, yield?}]}: returns (lo, hi, comps,
     extended) with params mapped to a parameter name (str) or a fixed number."""
     if not isinstance(model, dict):
@@ -1515,6 +1519,7 @@ def model_document(model: dict, parameters: list, events=None) -> dict:
             norm = "quadrature"
     except (ShapeError, KeyError, TypeError):
         pass
+    doc: dict[str, Any]
     doc = {"schema": "model-spec/1", "mode": "spec", "parameters": parameters,
            "nll": {"family": "unbinned-extended" if extended else "unbinned",
                    "implementation": {"kind": "adapter", "ref": MODEL_SPEC_ID},

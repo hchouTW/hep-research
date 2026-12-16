@@ -450,11 +450,13 @@ class Ties(unittest.TestCase):
     def test_tied_neighbours_stay_within_memory_at_the_cap(self):
         # review R2-B2: the tied rows are evaluated in blocks; integers 0..4 at the cap of 5000 pooled events (tie
         # groups of about 1000) peaked at 0.43 GB with 256 resamples, about 12 GB before the blocks
+        # ru_maxrss is in KiB on Linux and in bytes on macOS; the printed value is MiB on both
         code = ("import resource, sys, numpy as np; sys.path.insert(0, sys.argv[1]); "
                 "from core.stats import distribution_tests as dt; rng = np.random.default_rng(1); "
                 "s = dt.Statistic('knn', dt.Pooled([rng.integers(0, 5, 2500).astype(float), "
                 "rng.integers(0, 5, 2500).astype(float)])); dt.permutation_null(s, 256, rng); "
-                "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)")
+                "rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss; "
+                "print(rss / (1024 * 1024 if sys.platform == 'darwin' else 1024))")
         out = subprocess.run([sys.executable, "-c", code, str(ROOT)], capture_output=True, text=True, timeout=300,
                              check=True)
         self.assertLess(float(out.stdout.split()[-1]), 1000.0)

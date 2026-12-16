@@ -33,6 +33,7 @@ and approximation_tolerance use the standard library only.
 from __future__ import annotations
 
 import math
+from typing import cast
 
 LOCAL_NULLS = ("chi2", "q0", "one-sided-chi2")
 TAU_LOW, TAU_HIGH = 0.20, 0.15   # allowed relative approximation error at p <= 1e-2 and at p = 0.1 (spec TST-5 example)
@@ -249,7 +250,7 @@ def toy_check(maxima, coef: dict, null: dict | None = None, observed: float | No
         if k_obs >= CHECK_EXCEEDANCES and k_obs / n <= P_HIGH:
             at = "observed"
     if at == "observed":
-        level = float(observed)
+        level = float(cast(float, observed))   # at == "observed" only when observed is a number
         k = sum(1 for m in srt if m >= level)
     else:
         level = srt[CHECK_EXCEEDANCES - 1] - 1e-9 * max(1.0, abs(srt[CHECK_EXCEEDANCES - 1]))

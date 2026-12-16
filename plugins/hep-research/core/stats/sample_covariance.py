@@ -293,21 +293,21 @@ def gaussianity(samples) -> dict:
     g1 = np.mean(xc ** 3, axis=0) / m2 ** 1.5
     b2 = np.mean(xc ** 4, axis=0) / m2 ** 2
     out = {"skewness": g1.tolist(), "excess_kurtosis": (b2 - 3.0).tolist(), "not_checked": []}
-    z = []
+    z_parts = []
     if n >= 8:
-        z.append(skewness_test_z(g1, n))
+        z_parts.append(skewness_test_z(g1, n))
         out["skewness_test"] = "D'Agostino"
     else:
         out["not_checked"].append("skewness (D'Agostino test needs N >= 8)")
     if n >= 5:
-        z.append(kurtosis_test_z(b2, n))
+        z_parts.append(kurtosis_test_z(b2, n))
         out["kurtosis_test"] = "Anscombe-Glynn"
     else:
         out["not_checked"].append("kurtosis (Anscombe-Glynn test needs N >= 5)")
-    if not z:
+    if not z_parts:
         out.update(tests=0, max_abs_z=None, bonferroni_p=None)
         return out
-    z = np.concatenate(z)
+    z = np.concatenate(z_parts)
     pmin = float(np.min(_two_sided_normal_p(z)))
     out.update(tests=int(z.size), max_abs_z=float(np.max(np.abs(z))), bonferroni_p=min(1.0, pmin * z.size))
     return out

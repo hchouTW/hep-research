@@ -29,11 +29,12 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+from typing import Any
 
 try:
     import numpy as np
 except ImportError:  # pragma: no cover
-    np = None
+    np = None  # type: ignore[assignment]  # optional dependency: None marks it absent
 
 __all__ = ["FORMATS", "CHAIN_FORMATS", "EVIDENCE_FORMATS", "FormatError", "read_emcee", "read_arviz_arrays",
            "read_dynesty_results", "read_ultranest_dir", "weighted_summary"]
@@ -179,7 +180,7 @@ def read_ultranest_dir(path) -> dict:
 def weighted_summary(ev: dict, quantiles) -> dict:
     """Weighted posterior quantiles per parameter and the Kish effective sample size of the weights."""
     w = ev["weights"]
-    out = {"effective_samples": float(1.0 / np.sum(w * w)), "parameters": {}}
+    out: dict[str, Any] = {"effective_samples": float(1.0 / np.sum(w * w)), "parameters": {}}
     for k, n in enumerate(ev["names"]):
         x = ev["samples"][:, k]
         o = np.argsort(x)

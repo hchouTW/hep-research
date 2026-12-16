@@ -435,7 +435,7 @@ class NormalizationBias(unittest.TestCase):
         for form, expect in (("neyman", -5.0), ("pearson", 2.5)):
             with self.subTest(form=form):
                 code, out = cli("chi2-fit", template_doc(n, a=t1, b=t2), "--form", form)
-                self.assertEqual((code, out["status"], out["form"]), (0, "ok", form))
+                self.assertEqual((code, out["status"], out.get("form")), (0, "ok", form), out)
                 self.assertNotIn("warnings", out)
                 self.assertEqual(out["expected_normalization_bias"]["value"], expect)
                 self.assertEqual({i["result"] for i in out["assumption_ledger"]}, {"pass"})

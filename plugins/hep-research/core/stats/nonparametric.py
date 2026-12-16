@@ -298,7 +298,7 @@ class Model:
             comp = {"z": self.x, "rows": np.arange(spec.n), "f_scale": scale, "bounds": tuple(self.length_range)}
             self.objective = VI.Objective(self.y, self.V, [comp], np.zeros_like(self.V), X)
             self.bounds = self.objective.bounds()
-            self.names = ("log_f", "log_length")
+            self.names: tuple[str, ...] = ("log_f", "log_length")
         elif method == "spline":
             self.spacing = knot_spacing(spec, settings, signal)
             self.Z, self.knots = pspline_basis(spec, self.spacing)
@@ -778,7 +778,7 @@ def kde(events, edges, weights=None, rule="silverman", reflect=True, resamples=1
     d2 = kde_density(x, w, h, lo, hi, centers, reflect, derivative=2)
     bias = 0.5 * h * h * d2
     rel_bias = float(np.max(np.abs(bias)) / dens.max()) if dens.max() > 0 else 0.0   # relative to the peak density
-    boot = []
+    boot_rows = []
     rng = rng or np.random.default_rng(0)
     n = len(x)
     for _ in range(resamples):
@@ -787,8 +787,8 @@ def kde(events, edges, weights=None, rule="silverman", reflect=True, resamples=1
         hb = bandwidth(xb, None if weights is None else wb, rule)
         if not hb > 0:
             continue
-        boot.append(float(wb.sum()) * kde_bin_probabilities(xb, wb, hb, edges, reflect))
-    boot = np.asarray(boot)
+        boot_rows.append(float(wb.sum()) * kde_bin_probabilities(xb, wb, hb, edges, reflect))
+    boot = np.asarray(boot_rows)
     cov = np.cov(boot, rowvar=False) if len(boot) > 1 else np.full((len(prob), len(prob)), np.nan)
     wn = w / w.sum()
     return {"bandwidth": h, "n_events": n, "n_eff": float(1.0 / np.sum(wn ** 2)), "total_weight": total,

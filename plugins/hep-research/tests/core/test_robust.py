@@ -145,7 +145,10 @@ class LossOracles(unittest.TestCase):
         for loss in ("huber", "student-t"):
             res = R.fit(m, x, y, np.ones(30), loss)
             g = res["cov"]["grad"]
-            self.assertLess(float(np.max(np.abs(g))), 1e-7, loss)
+            # the scale-free measure: EDM ~1e-17 here; the absolute gradient depends on where the solver stops
+            # (3.8e-8 on EL9, 1.2e-7 on the CI runner for student-t), so it gets a looser bound
+            self.assertLess(res["cov"]["edm"], 1e-12, loss)
+            self.assertLess(float(np.max(np.abs(g))), 1e-6, loss)
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")

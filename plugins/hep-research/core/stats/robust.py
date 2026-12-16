@@ -59,6 +59,7 @@ Usage:
 from __future__ import annotations
 
 import math
+from typing import Any
 
 LOSSES = ("gauss", "huber", "student-t")
 FAMILIES = ("polynomial", "gaussian-peak", "exponential", "power-law")
@@ -449,7 +450,7 @@ def fit(model, x, y, sigma, loss="gauss", *, k=HUBER_K, nu=STUDENT_NU, start=Non
     cov = covariances(model, x, y, sigma, theta, loss, k, nu)
     vapprox = approximate_covariance(loss, cov)
     se = np.sqrt(np.clip(np.diag(vapprox), 0, None)) if vapprox is not None else None
-    minima = [{"theta": [float(v) for v in theta], "delta_nll": 0.0}]
+    minima: list[dict[str, Any]] = [{"theta": [float(v) for v in theta], "delta_nll": 0.0}]
     unique = True
     for nll_value, th, _, _ in sols[1:]:
         if se is not None and np.all(np.abs(th - theta) <= 1e-3 * np.maximum(se, 1e-300)):
@@ -509,7 +510,7 @@ def draw_errors(rng, contamination: dict, n: int):
 def studentized_interval(theta, se, theta_toys, se_toys, cl: float) -> list:
     """Bootstrap-t interval per parameter from the toy refits (rows: toys)."""
     import numpy as np
-    out = []
+    out: list[list[float] | None] = []
     a = 0.5 * (1.0 - cl)
     for j in range(len(theta)):
         tj = (theta_toys[:, j] - theta[j]) / se_toys[:, j]
@@ -716,7 +717,7 @@ def outliers(model, x, y, sigma, result: dict, *, loss="gauss", k=HUBER_K, nu=ST
     for i in range(n):
         keep = np.arange(n) != i
         th, conv, _ = _solve(model, x[keep], y[keep], sigma[keep], loss, k, nu, theta)
-        row = {"index": i, "x": float(x[i]), "y": float(y[i]), "residual": float(r[i]),
+        row: dict[str, Any] = {"index": i, "x": float(x[i]), "y": float(y[i]), "residual": float(r[i]),
                "standardized_residual": float(std[i]) if math.isfinite(std[i]) else None,
                "leverage": float(lev[i]) if lev is not None else None}
         cov = covariances(model, x[keep], y[keep], sigma[keep], th, loss, k, nu) if th is not None else None

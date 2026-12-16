@@ -64,8 +64,10 @@ def bonferroni_level(alpha: float, m: int) -> float:
 
 
 def sidak_level(alpha: float, m: int) -> float:
-    """Per-test level 1 - (1 - alpha)^(1/m), computed without cancellation."""
-    return -math.expm1(math.log1p(-_level(alpha)) / _count(m))
+    """Per-test level 1 - (1 - alpha)^(1/m), computed without cancellation. It is >= alpha / m; max() removes a
+    last-ulp undershoot of the rounded form (alpha = 0.25, m = 1 gives 0.24999999999999997)."""
+    a, m = _level(alpha), _count(m)
+    return max(a / m, -math.expm1(math.log1p(-a) / m))
 
 
 def intersection_union_level(alpha: float) -> float:
@@ -99,7 +101,8 @@ def adjust(pvalues, method: str) -> list[float]:
     if method == "bonferroni":
         return [min(1.0, m * p) for p in vals]
     if method == "sidak":
-        return [1.0 if p >= 1 else -math.expm1(m * math.log1p(-p)) for p in vals]
+        # 1 - (1 - p)^m >= p for m >= 1; max() removes a last-ulp undershoot of some libm builds (macOS, m = 1)
+        return [1.0 if p >= 1 else max(p, -math.expm1(m * math.log1p(-p))) for p in vals]
     order = _order(vals)
     out = [0.0] * m
     if method == "holm":

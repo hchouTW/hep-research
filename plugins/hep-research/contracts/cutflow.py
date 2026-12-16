@@ -144,7 +144,7 @@ class CutflowView:
         parts = [_effective(b, sample) for b in c["bins"]] + ([_effective(c["outside"], sample)] if "outside" in c else [])
         out = {}
         for key in ("n", "sumw", "sumw2"):
-            vals = [p.get(key) for p in parts]
+            vals: list = [p.get(key) for p in parts]
             if all(v is not None for v in vals):
                 out[key] = sum(vals) if key == "n" else math.fsum(vals)
         return out or None
@@ -280,7 +280,8 @@ class _Checker:
     def structure(self) -> bool:
         steps = self.doc["steps"]
         names = [s["name"] for s in steps]
-        self.parent, self.children = {}, {n: [] for n in names}
+        self.parent: dict = {}
+        self.children: dict[str, list[str]] = {n: [] for n in names}
         seen = set()
         roots = 0
         for i, s in enumerate(steps):
@@ -450,7 +451,7 @@ class _Checker:
         if binning["outside"] == "explicit":
             parts.append(_effective(c.get("outside", {"n": 0, "sumw": 0.0, "sumw2": 0.0}), s))
         for key in ("n", "sumw", "sumw2"):
-            vals = [x.get(key) for x in parts]
+            vals: list = [x.get(key) for x in parts]
             if tot.get(key) is None or any(v is None for v in vals):
                 continue
             total = sum(vals) if key == "n" else math.fsum(vals)
@@ -687,9 +688,9 @@ class _Checker:
         def problem(code, row, msg):
             problems.setdefault(code, [0, row, msg])[0] += 1
 
-        acc = {st["name"]: {"n": 0, "w": [], "bins": {}} for st in steps}
+        acc: dict[str, dict] = {st["name"]: {"n": 0, "w": [], "bins": {}} for st in steps}
         pairs = [(wp["ancestor"], wp["descendant"]) for wp in s.get("weight_products", [])]
-        cross = {pair: [] for pair in pairs}
+        cross: dict[tuple, list] = {pair: [] for pair in pairs}
         decl = {st["name"]: st.get("children") for st in steps}
         child_viol: dict = {}
         keys = set()

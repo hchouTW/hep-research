@@ -88,7 +88,7 @@ import random
 import statistics
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard, cast
 
 from core import trace
 from core.stats import _caps, _poisson, _validate, applicability
@@ -869,7 +869,7 @@ ENTRY = "core/stats/statistical_toys.py"  # the key of this module's declaration
 MIGRATED = ("unfold-scan", "ratio-cov")    # operations with applicability declarations (R6b)
 
 
-def _finite_numbers(x) -> bool:
+def _finite_numbers(x) -> TypeGuard[list]:
     return isinstance(x, list) and bool(x) and all(isinstance(v, (int, float)) and not isinstance(v, bool)
                                                    and math.isfinite(v) for v in x)
 
@@ -943,9 +943,9 @@ def main(argv: list[str] | None = None) -> int:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise ToyError(f"cannot read {args.input}: {exc}") from None
-            _pre_applicability(args.command, doc, ctx)
+            _pre_applicability(args.command, doc, cast(applicability.Context, ctx))   # a MIGRATED command
             result = ratio_cov(doc, args.toys, args.seed)
-            _post_applicability(args.command, result, ctx)
+            _post_applicability(args.command, result, cast(applicability.Context, ctx))
         elif args.command == "ratio-cov-analytic":
             try:
                 doc = json.loads(Path(args.input).read_text())
@@ -963,9 +963,9 @@ def main(argv: list[str] | None = None) -> int:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise ToyError(f"cannot read {args.input}: {exc}") from None
-            _pre_applicability(args.command, doc, ctx)
+            _pre_applicability(args.command, doc, cast(applicability.Context, ctx))   # a MIGRATED command
             result = unfold_scan(doc, args.toys, args.seed)
-            _post_applicability(args.command, result, ctx)
+            _post_applicability(args.command, result, cast(applicability.Context, ctx))
         else:
             result = ratio_toys(args.n1, args.n2, args.sys, args.toys, args.seed)
     except ToyError as exc:

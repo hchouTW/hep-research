@@ -35,7 +35,7 @@ from core.stats.toy_ensemble import toy_seed
 try:
     import numpy as np
 except ImportError:  # pragma: no cover
-    np = None
+    np = None  # type: ignore[assignment]  # optional dependency: None marks it absent
 
 __all__ = ["TABLE_POINTS", "AGREEMENT_Z", "prior_transform", "nested_sampling", "bridge_sampling",
            "gaussian_box_log_evidence", "agreement"]

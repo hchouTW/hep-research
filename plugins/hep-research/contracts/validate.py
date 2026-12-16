@@ -2834,8 +2834,8 @@ def check_model_spec(card: dict, paradigm: str | None, rep: Report, path: str = 
         rep.add("warning", "$.required_capabilities", "stats.model_spec_capability_not_declared",
                 "a model card with model-spec fields should require stats:model-spec, so an older reader refuses the "
                 "artifact instead of ignoring the fields")
-    params = [p for p in card.get("parameters") or [] if isinstance(p, dict)]
-    by_name = {}
+    params: list[Any] = [p for p in card.get("parameters") or [] if isinstance(p, dict)]
+    by_name: dict = {}
     for i, p in enumerate(params):
         if p.get("name") in by_name:
             rep.add("error", f"{path}.parameters[{i}].name", "stats.model_parameter_duplicate",
@@ -2867,7 +2867,7 @@ def check_model_spec(card: dict, paradigm: str | None, rep: Report, path: str = 
         refs = [(f"{path}.samples[{i}]", m.get("parameter")) for i, smp in enumerate(card.get("samples") or [])
                 if isinstance(smp, dict) for m in smp.get("modifiers") or [] if isinstance(m, dict)]
         refs += [(f"{path}.constraints[{i}]", c.get("parameter")) for i, c in enumerate(cons)]
-        props = card.get("properties") if isinstance(card.get("properties"), dict) else {}
+        props: Any = card.get("properties") if isinstance(card.get("properties"), dict) else {}
         for key in ("symmetries", "degenerate_directions"):
             for i, d in enumerate(props.get(key) or []):
                 if isinstance(d, dict):
@@ -3120,7 +3120,7 @@ def _review_approves(item: dict, key: str, base_dir, add) -> bool:
         add("unresolved", "gate.ledger_review_unchecked", f"{key}: the review plan or record is not a JSON object")
         return False
     answers = {a.get("id"): a for a in record.get("answers") or [] if isinstance(a, dict)}
-    answer = answers.get(rv.get("answer_id"))
+    answer: Any = answers.get(rv.get("answer_id"))
     obligations = {o.get("id"): o for o in plan.get("obligations") or [] if isinstance(o, dict)}
     ob = obligations.get(answer.get("obligation_id")) if isinstance(answer, dict) else None
     approved = (record.get("context_id") == plan.get("context_id") and record.get("plan_revision") == plan.get("revision")

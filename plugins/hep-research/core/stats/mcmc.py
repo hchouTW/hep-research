@@ -41,7 +41,7 @@ from core.stats.toy_ensemble import toy_seed
 try:
     import numpy as np
 except ImportError:  # pragma: no cover - the engine needs NumPy; importing the module does not
-    np = None
+    np = None  # type: ignore[assignment]  # optional dependency: None marks it absent
 
 __all__ = ["MIN_CHAINS", "MIN_DRAWS", "RECOMMENDED_CHAINS", "RHAT_MAX", "ESS_MIN", "MIN_ESS_FRACTION", "BayesError",
            "SamplerError", "diagnose_param", "classify", "weighted_quantile", "metropolis_chain", "core_metropolis",

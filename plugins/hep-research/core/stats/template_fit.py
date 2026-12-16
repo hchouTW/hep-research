@@ -921,6 +921,8 @@ def _classify(sw: float, s2: float, neg: float | None, signed: bool) -> str:
 
 def _template_eff(nme: str, row, nb: int) -> dict:
     """One template of eff-fit: counts, {"sumw", "sumw2", "weights"?, "sumw_neg"?} or {"events": {"bin", "w"}}."""
+    sw: list[float] | None   # the dict form reads sumw and sumw_neg from the row before checking them
+    neg: list[float] | None
     if isinstance(row, list):
         if len(row) != nb:
             raise ToyError(f"template {nme} must list {nb} counts")
@@ -1323,7 +1325,8 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
             raise ToyError("--mc-fluctuation bootstrap needs every template as events (event level)")
         pb, _, hashes = _bootstrap_hashes(inp["parts"], seed)
     rng = random.Random(seed)
-    res = {kind: [{"fits": [], "pulls": [], "boundary": 0} for _ in range(k)] for kind in ("naive", "effective_likelihood")}
+    res: dict[str, list[dict[str, Any]]] = {kind: [{"fits": [], "pulls": [], "boundary": 0} for _ in range(k)]
+                                            for kind in ("naive", "effective_likelihood")}
     skipped, failed = 0, {"naive": 0, "effective_likelihood": 0}
     for t in _caps.timed_range(toys, "template_fit toys"):
         if fluctuation == "bootstrap":

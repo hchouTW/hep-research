@@ -42,6 +42,7 @@ yield (yield_scan).
 from __future__ import annotations
 
 import math
+from typing import cast
 
 QUAD_NODES = 8
 FAMILIES = ("expo-poly", "power-law", "dijet", "ua2", "bernstein", "exp-sum", "landau")
@@ -345,7 +346,8 @@ class Model:
                 out += [a - math.log(self.order), -b * (0.5 + j) / max(1, self.order - 0.5)]
             return out
         # log-linear: weighted least squares of ln(density) at the bin centres
-        mid_basis = self.basis[:, QUAD_NODES // 2, :] * 0.5 + self.basis[:, QUAD_NODES // 2 - 1, :] * 0.5
+        basis = cast("np.ndarray", self.basis)   # set for every family that reaches here
+        mid_basis = basis[:, QUAD_NODES // 2, :] * 0.5 + basis[:, QUAD_NODES // 2 - 1, :] * 0.5
         wts = np.sqrt(np.maximum(n, 0.5))
         sol, *_ = np.linalg.lstsq(mid_basis * wts[:, None], np.log(dens) * wts, rcond=None)
         return [float(v) for v in sol]
@@ -586,7 +588,7 @@ def envelope_profile(models: dict, counts, penalty: float, mu_grid=None) -> dict
     if not ok:
         return {"fits": fits, "converged": False}
     pen = {lab: 2.0 * f["nll"] + penalty * models[lab].k for lab, f in ok.items()}
-    best = min(pen, key=pen.get)
+    best = min(pen, key=pen.__getitem__)
     lam0 = pen[best]
     cache = {lab: f["theta"] for lab, f in ok.items()}
 
@@ -602,7 +604,7 @@ def envelope_profile(models: dict, counts, penalty: float, mu_grid=None) -> dict
             vals[lab] = 2.0 * r["nll"] + penalty * m.k
         if not vals:
             return math.inf, None
-        f = min(vals, key=vals.get)
+        f = min(vals, key=vals.__getitem__)
         return vals[f] - lam0, f
     return {"fits": fits, "converged": True, "mu_hat": ok[best]["mu"], "best": best, "lambda_min": lam0,
             "penalized": pen, "lam": lam}

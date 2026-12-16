@@ -307,7 +307,7 @@ def boundary_kkt(f, x, index: int, bound: float, scale: float = 1.0, tol: float 
 class BoundaryResult:
     """boundary_minimum(): ok only when the first- and second-order conditions hold (module docstring)."""
     ok: bool
-    derivative: float                 # boundary_kkt's one-sided derivative into the allowed region
+    derivative: float | list[float]   # boundary_kkt's one-sided derivative into the allowed region (a list for k > 1)
     regime: str                       # strict, weakly-active, or not-a-minimum (first-order test failed)
     reasons: list = field(default_factory=list)
     hessian: dict | None = None       # hessian_report() of the matrix the second-order test used

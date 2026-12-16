@@ -637,7 +637,8 @@ def _oracle_comparison(sel: Selection) -> tuple[bool, dict]:
                                      [0.0, 0.0]),
             "rosenbrock": (lambda x: (1 - x[0]) ** 2 + 100 * (x[1] - x[0] ** 2) ** 2, [-1.2, 1.0]),
         }
-        rows, ok = {}, True
+        rows: dict[str, dict] = {}
+        ok = True
         for name, (f, x0) in problems.items():
             ref = newton_fit(f, list(x0), max_iter=200)
             try:

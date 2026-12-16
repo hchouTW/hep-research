@@ -88,6 +88,7 @@ import math
 import sys
 from pathlib import Path
 from statistics import NormalDist
+from typing import cast
 
 from core import trace
 from core.stats import applicability
@@ -95,7 +96,7 @@ from core.stats import extension_points as xp
 from core.stats import model_spec as ms
 from core.stats import toy_ensemble as te
 from core.stats._linalg import LinAlgError, cholesky, solve
-from core.stats.fit_diagnostics import DNLL_TOL, FitLog, boundary_minimum, newton_fit
+from core.stats.fit_diagnostics import DNLL_TOL, FitLog, FitResult, boundary_minimum, newton_fit
 
 LABEL = "[General method]"
 ENTRY = "core/stats/intervals.py"   # the key of this module's declarations in the applicability table
@@ -264,7 +265,7 @@ class Problem:
             if best.ok:
                 break
         assert best is not None
-        self.log.record(_Verdict(best))
+        self.log.record(cast(FitResult, _Verdict(best)))   # duck-typed: ok, reasons, warnings
         return best
 
     def _inside(self, i: int, v: float) -> float:
@@ -313,7 +314,7 @@ class _Verdict:
     def __init__(self, fit: Fit) -> None:
         self.ok = fit.ok
         self.reasons = fit.reasons
-        self.warnings = []
+        self.warnings: list[str] = []
 
 
 def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
@@ -686,7 +687,7 @@ class _Membership:
                 break
         if prob < self.cl:
             raise IntervalsError("exact construction: the enumeration range does not reach the confidence level")
-        return accepted, acc_min
+        return accepted, cast(int, acc_min)   # order is never empty: acc_min is set
 
     def accepts(self, n: int, s: float, b: float) -> bool:
         return self.stats(n, s, b)[0]
@@ -871,13 +872,18 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
     prob.log.context = "toy"
     stored: list = []
     spec_b = te.EnsembleSpec(kind=kind, seed=seed + 1, n_toys=toys)
+
+    def store(toy, i):
+        stored.append(toy_dataset(prob.model, toy))
+        return 0.0
+
     try:
-        res_b = te.run_model(spec_b, prob.model, _theta_gen(prob, mu_b, kind, plug),
-                             lambda toy, i: stored.append(toy_dataset(prob.model, toy)) or 0.0)
+        res_b = te.run_model(spec_b, prob.model, _theta_gen(prob, mu_b, kind, plug), store)
     except te.EnsembleError as exc:
         raise IntervalsError(f"ensemble: {exc}") from exc
     del res_b
     globs_b = []
+    g: Fit | None
     for ds in stored:
         g = prob.fit(ds, None)
         globs_b.append(g if g.ok else None)
@@ -885,7 +891,9 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
     glob = prob.fit(None, None)
     if not glob.ok:
         raise FitFailed("fit-converged: the global fit on the data failed")
-    rows, curves = [], {"observed": [], "clsb": [], **{nm: [] for nm, _ in BANDS}, **{"clsb_" + nm: [] for nm, _ in BANDS}}
+    rows: list = []
+    curves: dict[str, list] = {"observed": [], "clsb": [], **{nm: [] for nm, _ in BANDS},
+                               **{"clsb_" + nm: [] for nm, _ in BANDS}}
     failed = 0
     for mu in grid:
         prob.log.context = "observed"
@@ -1288,9 +1296,8 @@ def _ensemble_check(run: Run, ctx, kind: str) -> None:
     if not sample:
         return
     aux = [s[0] for s in sample] if any(s[0] for s in sample) else None
-    gen = [s[1] for s in sample]
-    if any(v is None for row in gen for v in row):
-        gen = None
+    gen_rows = [s[1] for s in sample]
+    gen = None if any(v is None for row in gen_rows for v in row) else gen_rows
     conditional = None
     if kind == "plug-in" and not (aux is None and run.prob.free == [run.prob.p]):
         # (a model with no nuisance and no auxiliary data: plug-in and the conditional kinds generate the same toys,

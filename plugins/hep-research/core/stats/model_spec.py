@@ -70,7 +70,7 @@ import struct
 from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Callable, Mapping
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, cast
 
 SCHEMA = "model-spec/1"
 FAMILIES = ("binned-poisson", "binned-poisson-bb", "gaussian-chi2", "unbinned-extended", "unbinned", "deviance-mixed",
@@ -373,8 +373,9 @@ class ModelSpec:
         model cannot support. Optional (listed, never blocking): analytic gradient, undeclared properties a consumer
         names in needed_properties, missing generator, constant terms unless a GoF, saturated or cross-dataset
         statistic is reported. Blocking: the data hash when the data blocks are not exposed."""
-        nll_block = self.doc.get("nll") if isinstance(self.doc.get("nll"), dict) else {}
-        props = self.doc.get("properties") if isinstance(self.doc.get("properties"), dict) else {}
+        raw_nll, raw_props = self.doc.get("nll"), self.doc.get("properties")
+        nll_block = raw_nll if isinstance(raw_nll, dict) else {}
+        props = raw_props if isinstance(raw_props, dict) else {}
         items = []
 
         def item(name, optional, note):
@@ -535,7 +536,7 @@ class _Card:
             ch = next(c for c in self.channels if c["name"] == s["channel"])
             if len(s["yields"]) != len(ch["observed"]):
                 raise ModelSpecError(f"sample {s.get('name')!r}: yields and the channel's observed differ in length")
-            mods = []
+            mods: list[tuple[str, int, Any]] = []
             for m in s.get("modifiers", []):
                 p = m.get("parameter")
                 if p not in idx:
@@ -994,7 +995,8 @@ def check_document(doc: dict, *, dataset=None, allow_plugin: bool = False, base_
     want = nll_block.get("data_sha256") if nll_block is not None else None
     # bind without the declared hash, so that the comparison is the condition data-hash-matches (same verdict as
     # from_document's own comparison: a mismatch is rejected)
-    unpinned = doc if want is None else dict(doc, nll={k: v for k, v in nll_block.items() if k != "data_sha256"})
+    unpinned = doc if want is None else dict(doc, nll={k: v for k, v in cast(dict, nll_block).items()
+                                                       if k != "data_sha256"})
     model = from_document(unpinned, allow_plugin=allow_plugin, base_dir=base_dir, dataset=dataset)
     model.doc = doc
     have = model.data_sha256() if model.blocks else None

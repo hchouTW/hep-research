@@ -60,7 +60,7 @@ from pathlib import Path
 try:  # --help works without NumPy; the response models and main() need it
     import numpy as np
 except ImportError:
-    np = None
+    np = None  # type: ignore[assignment]  # optional dependency: None marks it absent
 
 if __package__ in (None, ""):  # run as a script: put the plugin root on sys.path
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
