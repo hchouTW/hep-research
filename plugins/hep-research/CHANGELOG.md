@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-3 (state-space time series): new skill script `skills/hep-statistics/scripts/state_space.py`
+  (standard library) with `smooth` (linear Gaussian state-space model of a series with known errors: level, local
+  linear trend, AR(1) or OU, irregular; ML hyperparameters with a zero variance found exactly on its bound and accepted
+  through `fit_diagnostics.boundary_minimum`; augmented Kalman filter with the exact diffuse start; Durbin-Koopman
+  smoother with intervals; standardized innovations with the Ljung-Box test of `modulation_series_fit.py`; the
+  zero-noise reference of `core/stats/change_point.py`) and `test` (likelihood ratio of a zero state-noise variance,
+  always toy-calibrated with plug-in toys from the null fit; pile-up fraction; the chi-bar-square reference reported,
+  never used, only for a stationary component with fixed dynamics). New tool contract
+  `contracts/tool_contracts/state_space.json` (1.2.0, applicability declared for both operations; the generated
+  `core/stats/applicability_table.json` regenerated), new reference
+  `skills/hep-statistics/references/state-space-models.md` (linked from `time-series-inference.md`, the command
+  reference section and the README), new tests `tests/skills/hep_statistics/test_state_space.py` and
+  `tests/skills/hep_statistics/test_state_space_study.py`, and the preregistered study
+  `docs/dev/hep-statistics-plan/studies/DOM-3/` (development record; source repository only). Registered in
+  `tests/skills/test_cli_robustness.py` (MISSING_FILE_ARGS), LATER_CONTRACTS, `tools/skill_scripts.json`, the
+  capability matrix and map (`time-series`: state tool, item DOM-3), the README (sixty-seven helpers, twenty-five
+  references; the final counts are set at merge) and the command reference (section 42; the final number is set at
+  merge).
+
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

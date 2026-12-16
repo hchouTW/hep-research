@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 24,
-   "bytes": 497860,
+   "references": 25,
+   "bytes": 509276,
    "uncited": 0
   },
   "hep-theory": {
@@ -5418,6 +5418,7 @@
     "contracts/tool_contracts/simcal_chain.json",
     "contracts/tool_contracts/simcal_engine.json",
     "contracts/tool_contracts/split_consistency.json",
+    "contracts/tool_contracts/state_space.json",
     "contracts/tool_contracts/statistical_toys.json",
     "contracts/tool_contracts/syst_templates.json",
     "contracts/tool_contracts/tail_extrapolation.json",
@@ -5523,8 +5524,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 183284,
-   "lines": 1903,
+   "bytes": 185714,
+   "lines": 1929,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5546,6 +5547,7 @@
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/skill-scripts.md",
+    "skills/hep-statistics/references/state-space-models.md",
     "skills/hep-statistics/references/unfolding.md",
     "skills/hep-statistics/scripts/cutflow_factorization.py",
     "skills/hep-statistics/scripts/data_driven_background.py",
@@ -5867,8 +5869,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 10828,
-   "lines": 47,
+   "bytes": 11140,
+   "lines": 48,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5880,6 +5882,21 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "e87ad6991 2026-12-12"
+  },
+  {
+   "path": "skills/hep-statistics/references/state-space-models.md",
+   "owner": "hep-statistics",
+   "bytes": 8564,
+   "lines": 113,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/time-series-inference.md",
+    "skills/hep-statistics/scripts/state_space.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -5925,8 +5942,8 @@
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
    "owner": "hep-statistics",
-   "bytes": 24572,
-   "lines": 293,
+   "bytes": 24682,
+   "lines": 294,
    "linked_from_skill_md": true,
    "cited_by": [
     "examples/multi-era-fit/run.py",
@@ -5940,6 +5957,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
     "skills/hep-statistics/references/multiple-testing.md",
+    "skills/hep-statistics/references/state-space-models.md",
     "skills/hep-statistics/scripts/build_covariance.py",
     "tests/skills/hep_statistics/test_multi_era_joint_fit_s6.py",
     "tests/skills/hep_statistics/test_time_series_covariance.py",

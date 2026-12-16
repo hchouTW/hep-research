@@ -269,11 +269,12 @@
    "id": "time-series",
    "capability": "Binned time-series inference and periodicity",
    "owner": "hep-statistics",
-   "state": "documentation",
+   "state": "tool",
    "v1": true,
    "items": [
     "S5",
-    "S9"
+    "S9",
+    "DOM-3"
    ]
   },
   {

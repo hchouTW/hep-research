@@ -11,8 +11,9 @@ and are not repeated here. General fitting, covariance and combination rules are
 
 Status: **documented** (guidance; `periodicity_scan.py` runs a periodogram search against simpler nulls, see
 [Test](#periodicity-in-a-binned-series), and `time_structure.py` finds change points and lags; `modulation_series_fit.py` fits per-period modulation
-parameters jointly, see [Joint fits](#joint-fits-of-several-periods); no shipped tool fits
-the red-noise null with `C` below). The time-bin covariance
+parameters jointly, see [Joint fits](#joint-fits-of-several-periods); `state_space.py` fits level, trend and red-noise
+components, see [state-space models](state-space-models.md); no shipped tool fits the red-noise null with `C`
+below). The time-bin covariance
 construction below is **demonstrated-on-synthetic-data** by `tests/skills/hep_statistics/test_time_series_covariance.py`
 (synthetic series only; it shows the recipe is internally consistent, not that any experiment's systematics are
 modeled correctly). Which systematic sources are time-independent, and their correlation times, are physics inputs

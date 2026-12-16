@@ -1,0 +1,562 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "state-space",
+ "entry": "skills/hep-statistics/scripts/state_space.py",
+ "operations": [
+  {
+   "operation_id": "smooth",
+   "summary": "linear Gaussian state-space model of a binned series (level, local linear trend, AR(1) or OU, irregular): maximum-likelihood hyperparameters, augmented Kalman filter with the exact diffuse start, Durbin-Koopman smoother with intervals, standardized innovations and their Ljung-Box whiteness test",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): values, errors or covariance, times?, counts?, model {level, slope, ar1 | ou, irregular}, initial (diffuse | fixed)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level of the smoothed intervals in (0, 1), repeatable",
+     "default": 0.682689492137086
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact status label of the inputs, echoed as status_label",
+     "default": "unvalidated"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "run beyond the validated point cap (20000); outputs labeled outside-validated-range"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "hyperparameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "smoothed",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "filtered",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "innovations",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "whiteness",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "zero_noise_reference",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "correlated measurement errors or low Poisson counts (status refused), the hyperparameter fit did not converge or stopped on a bound that is not a valid minimum, or the Ljung-Box p is below a strict threshold declared in advance (status failed)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, times not strictly increasing, an unknown or incomplete model component, too few points, a cap exceeded (points without the override, toys), or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "state-space-smooth",
+    "conditions": [
+     {
+      "id": "times-ordered",
+      "check": {
+       "computed": "times_strictly_increasing",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the observation times must be strictly increasing; the filter runs forward in time and a duplicate time has no transition"
+     },
+     {
+      "id": "measurement-errors-independent",
+      "check": {
+       "computed": "max_abs_offdiagonal_correlation",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Kalman filter takes the measurement errors as independent; a covariance with correlated errors (for example per-period estimates from one joint fit, or a common systematic) is refused: model the common part as a state component or fit with the full covariance (build_covariance.py, covariance_fit.py); not checked when no covariance is given"
+     },
+     {
+      "id": "gaussian-measurement-errors",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 20.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the linear-Gaussian Kalman filter requires Gaussian measurement errors; with low Poisson counts behind the values a non-Gaussian state-space method (a Poisson observation density) is needed, which the plugin does not ship; not checked when no counts are given"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops with a variance on its bound 0 must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the maximum-likelihood fit of the free hyperparameters must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "variance-on-boundary",
+      "check": {
+       "computed": "no_state_variance_at_zero",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a state variance estimated at 0: the ML estimate piles up at 0 with probability well above 1/2 even when the variance is positive (random-walk components: about 0.65 diffuse, 0.93 with the initial level fixed, T = 100); the smoothed intervals then omit that component's noise; test it with the test operation (toys)"
+     },
+     {
+      "id": "hyperparameters-known",
+      "check": {
+       "computed": "no_free_hyperparameter",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the smoothed intervals are conditional on the hyperparameters; with free hyperparameters they are plug-in (the hyperparameter uncertainty is not propagated) and can undercover on short series"
+     },
+     {
+      "id": "residual-whiteness",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the standardized one-step innovations are white under a correct model (Ljung-Box test, as in modulation_series_fit.py); below the threshold the model misses structure; the p-value is recorded; a level-alpha test fails a fraction alpha of correct models by construction, so it warns (spec Part B section 6.8 DOM-3)"
+     },
+     {
+      "id": "residual-whiteness-strict",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fails the run only under a strict Ljung-Box threshold declared in advance (an override of this threshold, 0 by default, with its justification in --applicability)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test over a parameter undefined under a hypothesis: the smoother estimates every hyperparameter that is identified; the dynamics of a zero-variance component are held at their start and not reported as estimated"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided smoothed intervals only; no one-sided choice is offered"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_state_space.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "test",
+   "summary": "likelihood-ratio test of a zero state-noise variance (level, slope, ar1, ou or irregular) against a free one, with the null distribution calibrated by plug-in toys from the null fit; the pile-up fraction at zero and, for a stationary component with fixed dynamics only, the chi-bar-square reference (never used)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--component",
+      "input": "component"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): values, errors or covariance, times?, counts?, model {level, slope, ar1 | ou, irregular}, initial (diffuse | fixed)"
+    },
+    {
+     "name": "component",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "level, slope, ar1, ou or irregular; its variance must be free in the model"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "plug-in toys under H0, 1 to 10000 (partition larger runs); without them the run is incomplete"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the toys (toy_ensemble.toy_seed streams); required with --toys"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact status label of the inputs, echoed as status_label",
+     "default": "unvalidated"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "run beyond the validated point cap (20000); outputs labeled outside-validated-range"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "statistic",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "p_value",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "pile_up_fraction",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "chibar_reference",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "null_fit",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "alternative_fit",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "correlated measurement errors or low Poisson counts (status refused), a fit that did not converge or stopped on a bound that is not a valid minimum, too many failed toy fits, or a strict whiteness failure (status failed)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, times not strictly increasing, an unknown or incomplete model component, too few points, a cap exceeded (points without the override, toys), or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "no --toys (the boundary null distribution is not calibrated), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "state-space-test",
+    "conditions": [
+     {
+      "id": "times-ordered",
+      "check": {
+       "computed": "times_strictly_increasing",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the observation times must be strictly increasing; the filter runs forward in time and a duplicate time has no transition"
+     },
+     {
+      "id": "measurement-errors-independent",
+      "check": {
+       "computed": "max_abs_offdiagonal_correlation",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Kalman filter takes the measurement errors as independent; a covariance with correlated errors (for example per-period estimates from one joint fit, or a common systematic) is refused: model the common part as a state component or fit with the full covariance (build_covariance.py, covariance_fit.py); not checked when no covariance is given"
+     },
+     {
+      "id": "gaussian-measurement-errors",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 20.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the linear-Gaussian Kalman filter requires Gaussian measurement errors; with low Poisson counts behind the values a non-Gaussian state-space method (a Poisson observation density) is needed, which the plugin does not ship; not checked when no counts are given"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops with a variance on its bound 0 must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the maximum-likelihood fit of the free hyperparameters must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "residual-whiteness",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the standardized one-step innovations are white under a correct model (Ljung-Box test, as in modulation_series_fit.py); below the threshold the model misses structure; the p-value is recorded; a level-alpha test fails a fraction alpha of correct models by construction, so it warns (spec Part B section 6.8 DOM-3)"
+     },
+     {
+      "id": "residual-whiteness-strict",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fails the run only under a strict Ljung-Box threshold declared in advance (an override of this threshold, 0 by default, with its justification in --applicability)"
+     },
+     {
+      "id": "boundary-null-calibrated",
+      "check": {
+       "computed": "asymptotic_reference_valid",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "a test of a zero state-noise variance is a boundary test with a non-standard null distribution: for random-walk components the ML estimate piles up at 0 with probability well above 1/2 and 1/2 chi2_0 + 1/2 chi2_1 does not hold even asymptotically, and for free stationary dynamics the Davies problem applies; the null distribution is always calibrated with toys (--toys, --seed): the toy p-value replaces the reference (method-switched); without toys the run is incomplete"
+     },
+     {
+      "id": "toy-fits-converged",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted as exceeding the observed statistic (conservative); above the threshold share the toy p-value is not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the AR coefficient or OU time of a tested stationary component is not identified at zero variance (the Davies problem), so no asymptotic reference is ever used: the p-value is always toy-calibrated (boundary-null-calibrated), and the chi-bar-square reference is not reported when phi or tau is free"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "toys are generated by the plug-in generator of the null fit (fixed generation point, no auxiliary measurement)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided test of a variance at its bound; no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_state_space.py"
+    ]
+   }
+  }
+ ]
+}

@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [State-space models (`state_space.py`)](#state-space-models-state_spacepy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1900,3 +1901,28 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## State-space models (`state_space.py`)
+
+`skills/hep-statistics/scripts/state_space.py smooth --input SERIES.json [--cl C ...]` and `test --input SERIES.json
+--component C --toys N --seed S` (hep-statistics DOM-3; standard library) fit a linear Gaussian state-space model to a
+series with known errors: components `level` (random walk), `slope` (local linear trend), `ar1` or `ou` (stationary red
+noise, the models of `periodicity_scan.py`) and `irregular` (extra white noise), each variance and `phi` or `tau`
+fixed or `"free"`; `initial` diffuse (default; exact diffuse likelihood of the augmented Kalman filter) or fixed
+(initial level and slope as ML parameters). `smooth`: ML hyperparameters (every subset of free variances at 0 is a
+candidate; a bound is accepted only as a valid boundary minimum), the filtered and smoothed components and signal with
+standard deviations and intervals, standardized innovations with the Ljung-Box test, and the zero-noise reference
+(`core/stats/change_point.py` weighted fit). `test`: the likelihood ratio of a zero variance of the component against
+a free one, its null distribution from plug-in toys of the null fit (`p = (1 + #{LR* >= LR}) / (1 + N)`, failed toy
+fits counted as exceeding), the pile-up fraction of the toys and, only for a stationary component with fixed
+dynamics, the unused `1/2 chi2_0 + 1/2 chi2_1` reference.
+
+Conditions (tool contract `state_space.json`; thresholds `[Proposal]`): `times-ordered` rejects;
+`measurement-errors-independent` (off-diagonal correlation of a given covariance above 0.05) and
+`gaussian-measurement-errors` (given counts below 20: a non-Gaussian state-space method is needed, not shipped)
+refuse; `fit-converged` and `boundary-minimum` fail; `variance-on-boundary` and `hyperparameters-known` warn;
+`residual-whiteness` warns below p = 0.01 (the p-value in the ledger); `residual-whiteness-strict` fails only under a
+strict threshold declared in advance (default 0); `test` also: `boundary-null-calibrated` calibrates (the toy p-value
+replaces the reference, `method-switched`; without `--toys` incomplete) and `toy-fits-converged` fails above 1% failed
+toy fits. Caps: 20000 points (validated range), 10000 toys (not overridable). Exit codes: 0 ok, 1 failed or refused,
+2 rejected input, 3 incomplete. Guidance: [state-space models](state-space-models.md).
