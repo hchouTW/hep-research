@@ -26,8 +26,10 @@ sys.path.insert(0, str(ROOT))
 from tools import validation_volumes as vv  # noqa: E402
 from tools.check_packaging import MAX_BYTES  # noqa: E402
 
-PRE_SPLIT_BYTES = 2143662          # VALIDATION.md at fa7345440, the fork point of FIX-VALIDATION-VOLUMES
-PRE_SPLIT_SHA256 = "2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f"
+# VALIDATION.md at fa7345440, the fork point of FIX-VALIDATION-VOLUMES, with main 0.80.0's nine redactions
+# (merge 2026-12-16; before them: 2143662 bytes, SHA-256 2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f)
+PRE_SPLIT_BYTES = 2143553
+PRE_SPLIT_SHA256 = "caebfcb694935bbba0be8a68083031da4fe9317f6d7ab4cedc387c95ccf3cdd3"
 INDEX_LIST = re.compile(r"^vol(\d+): (.*?)\.$", re.M | re.S)
 
 

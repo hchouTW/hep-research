@@ -93,6 +93,11 @@ rewritten: the volumes followed by this file after the index begin with the 2,14
 split (SHA-256 `2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f`). The 2 MiB limit and the append-only
 rule stay. When this file nears the limit, its sections move verbatim into the next volume,
 `docs/validation/VALIDATION-vol<N>.md`, and the volume is added to the table above.
+
+**Redaction (2026-12-16).** The merge of main 0.80.0 applied main's nine privacy redactions (a login host name, the
+maintainer's user name) to their lines, now in `VALIDATION-vol1.md` and `VALIDATION-vol2.md`. The record before the
+split, so redacted, is 2,143,553 bytes of SHA-256 `caebfcb694935bbba0be8a68083031da4fe9317f6d7ab4cedc387c95ccf3cdd3`;
+`tests/tools/test_validation_volumes.py` checks that prefix. No other line changed.
 <!-- validation-volumes:end -->
 
 ## HEPSTATS-R4-ROUTING (2026-12-07, E6): hep-statistics Step 0 decision tree and load budget (task hep-statistics R4)
