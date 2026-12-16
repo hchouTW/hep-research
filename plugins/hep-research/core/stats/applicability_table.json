@@ -4110,6 +4110,380 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/combine_pvalues.py": {
+   "fisher": {
+    "method": "fisher",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "fisher-independence",
+      "check": {
+       "computed": "dependence_is_independent",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "brown",
+      "assumption_overridable": true,
+      "reason": "Fisher's chi-square with 2L degrees of freedom holds only for independent p-values; dependent p-values make it anti-conservative for positive dependence; otherwise Brown's method (declared Gaussian dependence) is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "brown": {
+    "method": "brown",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "brown-dependence-model",
+      "check": {
+       "computed": "dependence_modelled",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "Brown's moments need the dependence: independent p-values or jointly Gaussian test statistics with the declared correlation; with no dependence model only the Bonferroni bound of the smallest p-value is valid"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "stouffer": {
+    "method": "stouffer",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "stouffer-one-sided",
+      "check": {
+       "computed": "one_sided_declared",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "fisher",
+      "assumption_overridable": true,
+      "reason": "Stouffer's z_i = Phi^-1(1 - p_i) carries the direction of each effect only for one-sided p-values, and the declared correlation is that of the signed statistics; two-sided or undeclared sidedness routes to Fisher"
+     },
+     {
+      "id": "stouffer-dependence",
+      "check": {
+       "computed": "dependence_modelled",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "the Z combination needs independent p-values or jointly Gaussian statistics with the declared correlation (then exact); with no dependence model only the Bonferroni bound of the smallest p-value is valid"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "tippett": {
+    "method": "tippett",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "tippett-dependence",
+      "check": {
+       "computed": "dependence_supports_sidak",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "1 - (1 - p_min)^L is exact for independent tests and conservative when P(no rejection) is at least the product of the marginals: two-sided Gaussian statistics with any correlation (Sidak 1967) or one-sided ones with non-negative correlations (Slepian); otherwise the Bonferroni bound is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "bonferroni": {
+    "method": "bonferroni",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "hmp": {
+    "method": "harmonic-mean-p-value",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "hmp-independence",
+      "check": {
+       "computed": "dependence_is_independent",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "Wilson's Landau law of 1/HMP is derived for independent p-values; under dependence it is not guaranteed (Goeman et al. 2019), so the Bonferroni bound of the smallest p-value is used"
+     },
+     {
+      "id": "hmp-number-of-tests",
+      "check": {
+       "computed": "number_of_tests",
+       "op": ">="
+      },
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "on_fail": "route",
+      "route_to": "tippett",
+      "reason": "the Landau law is the large-L limit; below the threshold [Proposal] Tippett's exact combination is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "toys": {
+    "method": "toy-calibration",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "toys-dependence-model",
+      "check": {
+       "computed": "dependence_modelled",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "the toys draw the test statistics from N(0, R): independent p-values or a declared Gaussian correlation are needed; with no dependence model only the Bonferroni bound of the smallest p-value is valid"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys draw the declared Gaussian null of the test statistics (no nuisance parameters, no auxiliary measurements, no ensemble choice)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/covariance_fit.py": {
    "fit": {
     "method": "covariance-chi2-fit",
