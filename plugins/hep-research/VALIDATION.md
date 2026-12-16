@@ -3403,7 +3403,7 @@ Passing checks show software consistency, not physical validity.
     f9030c9196e8b896af924864ea84e22e59129aa781f4f44e64cbd1428ea7e1be;
   - Slurm partition edr1-al9_short_serial, job 8342484 (pilot c0000) and array job 8347380_0-30 (c0001-c0031), all 32
     COMPLETED (hpa-wn11 28, hpa-wn20 3, hpa-wn13 1; 0.53 core-hours, MaxRSS at most 49 MB);
-  - batch environment `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313`: Python 3.13.18 (recorded per chunk),
+  - batch environment the project's `env/py313`: Python 3.13.18 (recorded per chunk),
     NumPy 2.4.6 and SciPy 1.17.1 (read from the installed environment on 2026-12-11; the chunk records carry only the
     Python version).
 - Achieved power (review r3 N5): at the preregistered 0.02 relative tolerance the power is 1.00 (T1), 0.75 (T2), 0.68
