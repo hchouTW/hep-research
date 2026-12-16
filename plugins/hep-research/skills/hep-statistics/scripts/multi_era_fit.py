@@ -180,8 +180,8 @@ def _vector(v, n: int, what: str, *, lo: float | None = 0.0) -> list:
     return [_num(x, f"{what}[{i}]", lo=lo) for i, x in enumerate(v)]
 
 
-def _sha(obj) -> str:
-    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+def _sha(doc) -> str:
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 # ------------------------------------------------------------------------------------------------ inputs

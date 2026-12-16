@@ -213,10 +213,10 @@ def run(prereg: dict, start: int, stop: int) -> dict:
     out = empty(prereg)
     for i in range(start, stop):
         rng = random.Random(toy_seed(prereg["seed"], i))
-        data = {name: generate(configs[name], rng) for name in prereg["generated"]}
+        counts = {name: generate(configs[name], rng) for name in prereg["generated"]}
         res = {}
         for c in prereg["configurations"]:
-            res[c["name"]] = analyse(c, data[c.get("data_of", c["name"])], cls)
+            res[c["name"]] = analyse(c, counts[c.get("data_of", c["name"])], cls)
         for t in prereg["coverage_tests"] + [prereg["coverage_control"]]:
             name, r, c = t["name"], res[t["configuration"]], configs[t["configuration"]]
             out[f"{name}_runs"] += 1
