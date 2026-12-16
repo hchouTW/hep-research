@@ -89,6 +89,27 @@ def item(out, name):
     return hits[0] if hits else None
 
 
+def newton_trace(doc, form, steps=12):
+    """Diagnostic for a failed convergence (shown only in a failure message): the Poisson start, then one projected
+    Newton step at a time with the relative step, the KKT margin and the objective."""
+    n, A, _, _ = sg._template_model(doc, "fit")
+    n = np.atleast_2d(np.asarray(n, float))
+    y, conv0 = sg.fit_yields(n, A)
+    rows = [f"start y={y[0].tolist()} poisson_converged={bool(conv0[0])}"]
+    for k in range(steps):
+        f = sg._objective(n, y @ A.T, form)
+        g, _ = sg._grad_hess(n, A, y, form)
+        scale = sg._KKT_ABS + 1e-12 * (abs(float(f[0])) + float(n.sum()))
+        y_new, conv = sg._projected_newton(n, A, y.copy(), form, 1, 1e-10)
+        rel = float(np.max(np.abs(y_new - y) / (1.0 + y)))
+        rows.append(f"{k}: f={float(f[0])!r} g={g[0].tolist()} |yg|/scale={float(np.max(np.abs(y * g))) / scale:.3e} "
+                    f"rel_step={rel:.3e} y_new={y_new[0].tolist()} conv={bool(conv[0])}")
+        y = y_new
+    full, conv = sg.fit_yields_chi2(n, A, form, sg.fit_yields(n, A)[0])
+    rows.append(f"full fit converged={bool(conv[0])} y={full[0].tolist()}")
+    return "\n".join(rows)
+
+
 def falling(k, slope=1.0):
     x = (np.arange(k) + 0.5) / k
     t = np.exp(-slope * x)
@@ -435,7 +456,9 @@ class NormalizationBias(unittest.TestCase):
         for form, expect in (("neyman", -5.0), ("pearson", 2.5)):
             with self.subTest(form=form):
                 code, out = cli("chi2-fit", template_doc(n, a=t1, b=t2), "--form", form)
-                self.assertEqual((code, out["status"], out.get("form")), (0, "ok", form), out)
+                if out.get("status") != "ok":
+                    self.fail(f"{form} did not run: {out}\n{newton_trace(template_doc(n, a=t1, b=t2), form)}")
+                self.assertEqual((code, out["status"], out["form"]), (0, "ok", form))
                 self.assertNotIn("warnings", out)
                 self.assertEqual(out["expected_normalization_bias"]["value"], expect)
                 self.assertEqual({i["result"] for i in out["assumption_ledger"]}, {"pass"})
