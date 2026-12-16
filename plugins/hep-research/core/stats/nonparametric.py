@@ -377,7 +377,6 @@ class Model:
         from core.simcal.vmodel_infer import _hessian
         points = points or GRID_POINTS[self.method]
         x0, f0 = self.mode()
-        d = len(x0)
         h = 1e-3
         xs = np.array([min(max(v, lo + 2 * h), hi - 2 * h) for v, (lo, hi) in zip(x0, self.bounds)])
         H = _hessian(self.neg_log_posterior, xs, h)

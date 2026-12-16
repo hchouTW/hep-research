@@ -58,7 +58,7 @@ for rejects raised by the applicability Context.
 from __future__ import annotations
 
 import math
-from typing import Callable, Mapping
+from collections.abc import Callable, Mapping
 
 from core.provider.extensions import (CLOSURE_EVIDENCE, Component, ExtensionError, ExtensionPoint, ExtensionRegistry,
                                       UNCLOSED_LABEL, UserCodeError, closure_record, unclosed_labels)
@@ -87,7 +87,7 @@ class ComponentRefused(RuntimeError):
     """An admission condition with on_fail refuse fired (normalization, PSD, interface, oracle comparison). The run
     status is refused (exit 1); call finish(out, selections) to write the ledger, then stop."""
 
-    def __init__(self, selection: "Selection", condition: str) -> None:
+    def __init__(self, selection: Selection, condition: str) -> None:
         item = next((i for i in selection.ctx.items if i["name"] == condition), {})
         super().__init__(f"{selection.component.key}: {condition}: {item.get('note', 'refused')}")
         self.selection, self.condition = selection, condition

@@ -1620,7 +1620,7 @@ def _q0_shape(model, ns, aux):
     return max(0.0, 2.0 * (c0 - g[2])), g
 
 
-def shape_significance(doc: dict, toys: int, seed: int, record: "ToyRecord | None" = None) -> dict:
+def shape_significance(doc: dict, toys: int, seed: int, record: ToyRecord | None = None) -> dict:
     """Multi-bin discovery significance of the shape model (STH-T3.17): q0 on the data with its asymptotic p-value
     (half chi2, 1 dof: p = 1 - Phi(sqrt(q0))) and, with toys, a toy p-value from background-only toys generated at the
     nuisances profiled at mu = 0 with the auxiliary measurements redrawn (core/stats/tail_estimation.py: a bound when

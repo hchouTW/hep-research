@@ -455,7 +455,7 @@ def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:
 def _crossing(g, start: float, step: float, limit: float | None, direction: int, level: float):
     """The POI where g(mu) (the profile rise, >= 0, 0 at start) first reaches level, moving from start in direction;
     (value, at_bound, ok). Steps double until bracketed, then bisection to 1e-7 of the step scale."""
-    a, ga = start, 0.0
+    a = start
     s = step
     for _ in range(80):
         b = a + direction * s
@@ -480,7 +480,7 @@ def _crossing(g, start: float, step: float, limit: float | None, direction: int,
             return 0.5 * (lo + hi), False, True
         if limit is not None and b == limit:
             return limit, True, True
-        a, ga = b, gb
+        a = b
         s *= 2.0
     return None, False, False
 
@@ -591,7 +591,7 @@ def neyman_grid(prob: Problem, ordering: str, cl: float, grid: list, toys: int, 
             try:
                 t_obs = _stat_on(prob, None, mu, part, sel)
             except te.ToyFailure:
-                raise FitFailed("fit-converged: the fit on the data failed at mu = %g" % mu) from None
+                raise FitFailed(f"fit-converged: the fit on the data failed at mu = {mu:g}") from None
             prob.log.context = "toy"
             res = _toy_values(prob, kind, seed, toys, mu,
                               lambda ds, _mu=mu, _part=part, _sel=sel: _stat_on(prob, ds, _mu, _part, _sel),
@@ -910,7 +910,7 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
         failed += (res["generated"] - len(q_sb)) + (len(stored) - len(q_b))
         n_sb, n_b = len(q_sb), len(q_b)
         if not n_sb or not n_b:
-            raise IntervalsError("every toy fit failed at mu = %g" % mu)
+            raise IntervalsError(f"every toy fit failed at mu = {mu:g}")
         k_sb = sum(1 for v in q_sb if v >= q_obs - 1e-9)
         k_b = sum(1 for v in q_b if v >= q_obs - 1e-9)
         p_sb, one_m_pb = k_sb / n_sb, k_b / n_b
@@ -1245,7 +1245,7 @@ def run_neyman(run: Run, a=None) -> dict:
         res = dict(res, lower=None, upper=None, degenerate_bound_only=True, upper_end_below=nxt)
         refine = (f"refine-grid: only the POI's bound {run.prob.poi_bounds[0]:g} is accepted, by a q-mu test "
                   f"identically 0 there; the upper end lies below the next grid value "
-                  f"{'%g' % nxt if nxt is not None else '(none)'}, or the set is empty; refine the grid between the "
+                  f"{format(nxt, 'g') if nxt is not None else '(none)'}, or the set is empty; refine the grid between the "
                   f"bound and that value")
     if res.get("empty"):
         out["empty"] = True
@@ -1397,9 +1397,9 @@ def run_pcl(run: Run) -> dict:
     elif band is not None:
         exp = res["expected_clsb"][band]
     else:
+        listed = ", ".join(f"{_ND.cdf(k):.5f} ({nm})" for nm, k in BANDS)
         raise IntervalsError("power-threshold-declared: with toys the power threshold must be one of the reported "
-                             "bands, Phi(k) for k = -2..2 within %g: %s" % (BAND_MATCH_TOL, ", ".join(
-                                 "%.5f (%s)" % (_ND.cdf(k), nm) for nm, k in BANDS)))
+                             f"bands, Phi(k) for k = -2..2 within {BAND_MATCH_TOL:g}: {listed}")
     res.pop("q_asimov_fn", None)
     obs = res["observed_clsb_upper_limit"]
     lim = None if obs is None or exp is None else max(obs, exp)

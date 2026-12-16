@@ -182,7 +182,11 @@ class ApiEqualsCli(unittest.TestCase):
             p.write_text(json.dumps(doc), encoding="utf-8")
             b = hs.split_consistency(input=str(p))
         tmp_a = a.argv[a.argv.index("--input") + 1]
-        self.assertEqual(a.stdout.replace(tmp_a, "@IN"), b.stdout.replace(str(p), "@IN"))
+
+        def masked(out: str, path: str) -> str:   # the path as JSON writes it (non-ASCII escaped), then as given
+            return out.replace(json.dumps(path)[1:-1], "@IN").replace(path, "@IN")
+
+        self.assertEqual(masked(a.stdout, tmp_a), masked(b.stdout, str(p)))
         self.assertEqual(a.exit_code, b.exit_code)
 
     def test_reproducible_switch_rounds_in_both(self):

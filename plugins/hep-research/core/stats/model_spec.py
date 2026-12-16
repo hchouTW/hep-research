@@ -69,7 +69,8 @@ import os
 import struct
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping, NamedTuple, Sequence
+from collections.abc import Callable, Mapping
+from typing import Any, NamedTuple
 
 SCHEMA = "model-spec/1"
 FAMILIES = ("binned-poisson", "binned-poisson-bb", "gaussian-chi2", "unbinned-extended", "unbinned", "deviance-mixed",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -133,6 +134,9 @@ class ReleaseIdentityT03(unittest.TestCase):
         self.assertFalse(states.same_resources(full, campaign.resources_hash({"resources": {"cpus": 2}})))
 
 
+POSIX_MODES = os.name != "nt"   # Windows: chmod sets no executable bit and a symlink's lstat size is 0
+
+
 class ReleaseIdentityPrecheck(unittest.TestCase):
     """FIX-AUDIT-TIMEOUT: plugin_release() decides by paths, sizes and modes before hashing (hashing a cold bundle on
     a shared file system took minutes); its result equals that of the full verify() in every case."""
@@ -179,6 +183,8 @@ class ReleaseIdentityPrecheck(unittest.TestCase):
                    "added": lambda: (self.root / "c.txt").write_text("n"),
                    "removed": lambda: (self.root / "sub" / "b.txt").unlink()}
         for name, change in changes.items():
+            if name == "mode" and not POSIX_MODES:
+                continue
             with self.subTest(name):
                 self.build()
                 change()
@@ -197,6 +203,7 @@ class ReleaseIdentityPrecheck(unittest.TestCase):
         self.assertEqual(rel, identity.UNKNOWN)
         self.assertEqual(hashed, len(self.man["files"]))
 
+    @unittest.skipUnless(POSIX_MODES, "POSIX mode bits and symlink lstat sizes")
     def test_symlink_of_the_same_size_and_mode_is_caught_by_the_file_type(self):
         """Only the regular-file check differs: an executable 5-byte file replaced by a symlink with a 5-character
         target (lstat size 5, mode bits 0o777, so 100755 as recorded); verify() would raise RefusedFile."""
@@ -238,6 +245,8 @@ class ReleaseIdentityPrecheck(unittest.TestCase):
             "bytecode_present": bytecode,
         }
         for name, change in cases.items():
+            if name == "mode" and not POSIX_MODES:
+                continue
             with self.subTest(name):
                 self.build()
                 change()

@@ -47,7 +47,8 @@ import stat
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
 
 REGISTRY_FORMAT = "extension-registry/1"
 UNCLOSED_LABEL = "component-unclosed"

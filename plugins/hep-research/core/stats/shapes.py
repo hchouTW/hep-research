@@ -1255,7 +1255,7 @@ class Tabulated(Family):
         return self.ys[i] * (1 - w) + self.ys[i + 1] * w
 
     def integral(self, a, b):
-        xs, ys = self.xs, self.ys
+        xs = self.xs
         a, b = max(a, xs[0]), min(b, xs[-1])
         if b <= a:
             return 0.0
@@ -1737,7 +1737,9 @@ def _bound_kkt(f, x, params, free, f_end):
     if rest:
         sc = _parameter_scales(f, xb, rest)
 
-        def g(z, base=list(xb)):
+        base_g = list(xb)
+
+        def g(z, base=base_g):
             y = list(base)
             for k, i in enumerate(rest):
                 y[i] = base[i] + sc[k] * z[k]
@@ -1758,7 +1760,9 @@ def _bound_kkt(f, x, params, free, f_end):
     order = act + rest
     units = dict(zip(order, sa + sr))
 
-    def h(u, base=list(xb)):
+    base_h = list(xb)
+
+    def h(u, base=base_h):
         y = list(base)
         for k, i in enumerate(order):
             y[i] = base[i] + units[i] * u[k]

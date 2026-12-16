@@ -511,7 +511,7 @@ def main(argv: list[str] | None = None) -> int:
     except applicability.DeclarationMissing as exc:
         print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=1))
         return 3
-    except (InputError, EngineError, np.linalg.LinAlgError if np is not None else InputError) as exc:
+    except (InputError, EngineError, *((np.linalg.LinAlgError,) if np is not None else ())) as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=1))
         return 2
     out = ctx.finish(out)

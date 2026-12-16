@@ -2835,7 +2835,6 @@ def check_model_spec(card: dict, paradigm: str | None, rep: Report, path: str = 
                 "a model card with model-spec fields should require stats:model-spec, so an older reader refuses the "
                 "artifact instead of ignoring the fields")
     params = [p for p in card.get("parameters") or [] if isinstance(p, dict)]
-    names = [p.get("name") for p in params]
     by_name = {}
     for i, p in enumerate(params):
         if p.get("name") in by_name:

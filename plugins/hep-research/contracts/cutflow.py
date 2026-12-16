@@ -528,7 +528,7 @@ class _Checker:
 
     def _children(self, p: str, s: dict, forms: dict) -> None:
         """CF-15 on the totals."""
-        for i, st in enumerate(self.doc["steps"]):
+        for st in self.doc["steps"]:
             decl = st.get("children")
             kids = self.children[st["name"]]
             if decl not in ("partition", "disjoint") or not kids or forms[st["name"]] != "counts":
@@ -680,7 +680,6 @@ class _Checker:
 
     def _event_rows(self, p, s, forms, ev, reader, binning) -> None:
         steps = self.doc["steps"]
-        root = steps[0]["name"]
         flags, sw_cols = ev["flag_columns"], ev.get("step_weight_columns", {})
         predicate = ev["flag_semantics"] == "predicate"
         problems: dict = {}

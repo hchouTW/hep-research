@@ -28,6 +28,7 @@ sys.dont_write_bytecode = True
 
 from contracts import cutflow  # noqa: E402
 from contracts.schema import load_schema  # noqa: E402
+from core.interpreter_guard import child_flags  # noqa: E402
 from tests.contracts import cutflow_fixtures as fx  # noqa: E402
 
 try:
@@ -58,8 +59,9 @@ def check(doc, base=None, **kw):
 
 
 def run_cli(*args, cwd=None):
-    return subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), *args], capture_output=True, text=True,
-                          timeout=120, cwd=cwd)
+    # child_flags: -X utf8 on Windows, where the guard needs UTF-8 mode and -I ignores PYTHONUTF8
+    return subprocess.run([sys.executable, *child_flags(), "-I", "-B", str(SCRIPT), *args], capture_output=True,
+                          text=True, timeout=120, cwd=cwd)
 
 
 def linear_mc(n_parent=3000, n_child=2000, w_parent=6.0, w_child=6.0, change=False):
