@@ -104,7 +104,9 @@ controls uncorrected HMP at alpha 0.05, L = 100 and 1000 (one-sided excess); m =
 timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 core-hours in all).
 
 ## Verification
-- Baseline: not yet run (static-fork and units-fork campaigns are prepared together with the HEAD side; see Batch runs).
+- Baseline (Slurm, static-fork job 8455649 at bf9f6f7c6): `run_all_checks --part static`: 31 pass, 0 fail, 2 skip
+  (`claude-plugin-validate`, `codex-plugin-load`). batch-privacy-fork (job 8457156): `tests.adapters.test_batch_privacy`
+  4 tests OK. units-fork pilot c0000 (job 8458266): 23 of 23 modules OK; chunks c0001-c0033 requested (Batch runs).
 - Tests (login node, S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1): `tests.skills.hep_statistics.test_combine_pvalues`
   30 tests OK, 4.1 s. Measured (asserted bounds in the module docstring): dependence toys at alpha 0.05: Fisher
   without correction 0.1787, Stouffer unit variance 0.2398, Stouffer with the correlation 0.0495, Brown 0.0495
@@ -143,7 +145,16 @@ timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 cor
   `time-series-inference.md`; traced by hand: they run `build_covariance.py` and `validate_covariance.py`
   (imports: `core.trace`, `core.stats._linalg`; `sys.path.insert` only of their own folders) and read
   `time-series-inference.md`, none of them changed or reaching a changed file.
-- Full checks: pending (Batch runs).
+- Full checks (Slurm, static-head job 8456409 at 96efe8ed3): 31 pass, 0 fail, 2 skip, the same skips; per-check
+  status and counts identical to static-fork (no check differs). batch-privacy-head (job 8457753): 4 tests OK, as at
+  FORK. units-head pilot c0000 (job 8458843): 23 of 23 modules OK (its chunk holds partly other modules than the FORK
+  c0000, because the HEAD list adds `test_combine_pvalues`; the per-module comparison waits for c0001-c0033).
+  Collection checks: content scan of every record and output (NUL bytes, `Failed to find font`, bad JSON, empty test
+  logs): clean (only the empty `stderr.log` of the static runs, which is their normal state). Every chunk ran on
+  hpa-wn19; `sinfo -R` at 2026-12-16 23:18Z lists wn05, wn17 and wn10 (17:14Z) drained, wn19 not, and `sacctmgr show
+  event` has no wn19 event since 12-16 00:00, so no chunk is suspect under the 2-h rule.
+  Study pilot hmp-size c0000 (job 8459412, 22 s, 18 MB): failed and run counts only, as the 12-10 rule requires:
+  300,000 toys at each of L = 10, 100, 1000, `no_estimate` 0 at each; no rate was read.
 
 ## Independent review
 
@@ -159,17 +170,23 @@ None (T1 is integrated; the module has its own metamorphic tests).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-4-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 140f9450a528; cap 48 core-hours | not submitted | - | - | - | - | - |
-| TST-4-static-head-8 | full | 96efe8ed3 | static-head (same); config 31c115dee062, bundle 952e0fe40027; cap 48 | not submitted | - | - | - | - | - |
-| TST-4-batch-privacy-fork-4 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); config 83bc183865e2, bundle 4cd79dda7350; cap 3 | not submitted | - | - | - | - | - |
-| TST-4-batch-privacy-head-10 | pilot (single chunk, own pilot) | 96efe8ed3 | batch-privacy-head (same); config 0fd02e0c1f6a, bundle c7f717c7576b; cap 3 | not submitted | - | - | - | - | - |
-| TST-4-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); config a2412503bb5e, bundle 4324e42c7b26; cap 69 | not submitted | - | - | - | - | - |
-| TST-4-units-head-12 | pilot (c0000 of 34) | 96efe8ed3 | units-head (769 modules, same chunking); config 0af9bcd71d95, bundle 69f38c365ee1; cap 69 | not submitted | - | - | - | - | - |
-| TST-4-hmp-size-14 | pilot (c0000 of 7; needs the preregistration approved first, A4 #5) | 96efe8ed3 | hmp-size (study hmp_size, 2,100,000 items, 7 chunks of 300,000 (about 75 s each), seed 202667401, 1 CPU, 2000 MB, 1 h, throttle 7); config 3a745fe4fefb, bundle d487539acba5; cap 15 | not submitted | - | - | - | - | - |
+| TST-4-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 140f9450a528; cap 48 core-hours | submitted | 8455649 | done, exit 0 (hpa-wn19, 424 s, 2522 MB) | about 0.9 | complete 1/1 | baseline: 31 pass, 2 skip |
+| TST-4-static-head-8 | full | 96efe8ed3 | static-head (same); config 31c115dee062, bundle 952e0fe40027; cap 48 | submitted | 8456409 | done, exit 0 (hpa-wn19, 437 s, 2306 MB) | about 1.0 | complete 1/1 | identical to static-fork |
+| TST-4-batch-privacy-fork-4 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); config 83bc183865e2, bundle 4cd79dda7350; cap 3 | submitted | 8457156 | done, exit 0 (hpa-wn19, 201 s, 384 MB) | 0.06 | complete 1/1 | 4 tests OK |
+| TST-4-batch-privacy-head-10 | pilot (single chunk, own pilot) | 96efe8ed3 | batch-privacy-head (same); config 0fd02e0c1f6a, bundle c7f717c7576b; cap 3 | submitted | 8457753 | done, exit 0 (hpa-wn19, 216 s, 386 MB) | 0.06 | complete 1/1 | 4 tests OK, as FORK |
+| TST-4-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); config a2412503bb5e, bundle 4324e42c7b26; cap 69 | submitted | 8458266 | c0000 done, exit 0 (hpa-wn19, 267 s, 134 MB) | 0.07 | pilot only | 23/23 modules OK |
+| TST-4-units-head-12 | pilot (c0000 of 34) | 96efe8ed3 | units-head (769 modules, same chunking); config 0af9bcd71d95, bundle 69f38c365ee1; cap 69 | submitted | 8458843 | c0000 done, exit 0 (hpa-wn19, 299 s, 136 MB) | 0.08 | pilot only | 23/23 modules OK |
+| TST-4-hmp-size-14 | pilot (c0000 of 7; needs the preregistration approved first, A4 #5) | 96efe8ed3 | hmp-size (study hmp_size, 2,100,000 items, 7 chunks of 300,000 (about 75 s each), seed 202667401, 1 CPU, 2000 MB, 1 h, throttle 7); config 3a745fe4fefb, bundle d487539acba5; cap 15 | submitted (prereg approved 2026-12-16, option (a)) | 8459412 | c0000 done, exit 0 (hpa-wn19, 22 s, 18 MB) | 0.01 | pilot only | ran cleanly: 3 x 300,000 toys, 0 no_estimate; no outcome read |
+| TST-4-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork, 1 CPU, 2000 MB, 1:30:00 (worst estimated chunk 1435 s, about 3000 s with the 2.1x node factor; DOM-2 and DOM-6 used 1:30:00), throttle 12; config 2e8850d4f268, bundle 4324e42c7b26; cap 104 | not submitted | - | - | - | - | - |
+| TST-4-units-head-18 | full (c0001-c0033) | 96efe8ed3 | units-head (same resources); config 471323fe0c7e, bundle 69f38c365ee1; cap 104 | not submitted | - | - | - | - | - |
+| TST-4-hmp-size-20 | full (c0001-c0006) | 96efe8ed3 | hmp-size, 1 CPU, 1000 MB, 0:10:00 (pilot 22 s; 2.1x node factor gives 46 s, the limit leaves 13x headroom; memory: the chunk holds three arrays of 300,000 floats (7 MB) plus Python, NumPy and SciPy, about 150 MB, the 18 MB sacct sample misses short peaks, so 1000 MB), throttle 7; config 9fda5f30ed0f, bundle d487539acba5; cap 3 | not submitted | - | - | - | - | - |
 
 - Every request carries the 8-node exclusion of `add_exclude_wn11.sh` (wn06-09, wn23, wn24, wn10, wn11). Superseded
   before submission: the plain block-5 requests TST-4-static-fork-1, -batch-privacy-fork-3, -units-fork-5,
   -static-head-7, -batch-privacy-head-9, -units-head-11, -hmp-size-13.
+- Full requests (2026-12-16 23:2xZ, after the pilots and the coordinator's note) carry the same 8-node exclusion;
+  superseded before submission: the plain block-5 requests TST-4-units-fork-15, -units-head-17, -hmp-size-19.
+  Campaign evidence compared and ready to close: static-fork, static-head, batch-privacy-fork, batch-privacy-head.
 - HEAD for every HEAD-side campaign is 96efe8ed3 (code, tests, docs, inventory, CHANGELOG, VALIDATION); later commits
   change only this record. The study's run worktree holds the preregistration byte-identical to commit 896265966.
 - Nodes: `sinfo -R` 2026-12-16 shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is excluded, wn05
@@ -190,6 +207,13 @@ None (T1 is integrated; the module has its own metamorphic tests).
   after the commit, the fast-tier test computed the L = 100, alpha = 0.05 rates with seed 20261218 (above).
 - Citations in the new reference section (Fisher 1932, Stouffer et al. 1949, Tippett 1931, Brown 1975, Kost and
   McDermott 2002, Wilson 2019, Goeman et al. 2019) are given from my knowledge, not verified against the sources in
-  this package; the step-8 reviewer or a hep-citations pass should check them.
+  this package; the step-8 reviewer or a hep-citations pass should check them. Step-8 condition (coordinator,
+  2026-12-16): they must be verified before merge; left for step 8/9.
+- A4 #5 answered: the orchestrator approved `hmp_size.prereg.json` on 2026-12-16 under the user's standing rule as
+  option (a) (progress Notes 18037a0ba, sha256 90ac5233...); the file is unchanged.
+- Merge note: DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3 all add a `core-stats-commands.md` section 42 and change the
+  README counts; the final numbers are set at merge.
+- Pending: units c0001-c0033 per-module FORK vs HEAD comparison; hmp_size verdict after all 7 chunks (VALIDATION,
+  capability row, recorded rule).
 - The location constant: the tool uses 1 - Euler gamma + ln(pi/2) = 0.874367 (the generalized-CLT location); Wilson's
   harmonicmeanp uses the rounded 0.874 (difference in p below 1e-4 relative at the levels used).
