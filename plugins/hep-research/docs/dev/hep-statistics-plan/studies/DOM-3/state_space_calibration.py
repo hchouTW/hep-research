@@ -137,7 +137,7 @@ def _smoothed_level(model, hp, t, y, h, index):
     return means[index][0], math.sqrt(var)
 
 
-def coverage_rows(prereg, data, out):
+def coverage_rows(prereg, draws, out):
     """Every coverage row; the smoothed level is computed once per (series, variances, initial) group and its
     interval taken at each row's cl."""
     n = prereg["length"]
@@ -147,7 +147,7 @@ def coverage_rows(prereg, data, out):
     for t in prereg["coverage_tests"] + prereg["coverage_reported"]:
         key = (t["series"], t["variances"], t.get("initial", "diffuse"))
         if key not in cache:
-            y = data[t["series"]]["y"]
+            y = draws[t["series"]]["y"]
             if t["variances"] == "known":
                 model = TOOL.Model(series[t["series"]]["model"], key[2])
                 cache[key] = _smoothed_level(model, dict(model.fixed), tt, y, h, prereg["index"])
@@ -162,7 +162,7 @@ def coverage_rows(prereg, data, out):
             out[f"{name}_failed"] += 1
             continue
         z = NormalDist().inv_cdf(0.5 + t["cl"] / 2.0)
-        truth = data[t["series"]]["level"][prereg["index"]]
+        truth = draws[t["series"]]["level"][prereg["index"]]
         out[f"{name}_covered"] += int(abs(truth - res[0]) <= z * res[1])
 
 
@@ -174,10 +174,10 @@ def run(prereg: dict, start: int, stop: int) -> dict:
     free_level = TOOL.Model({"level": {"variance": "free"}})
     for i in range(start, stop):
         rng = random.Random(toy_seed(prereg["seed"], i))
-        data = generate(prereg, rng)
-        coverage_rows(prereg, data, out)
+        draws = generate(prereg, rng)
+        coverage_rows(prereg, draws, out)
         # size of the toy-calibrated zero-variance test and the pile-up (diffuse), on the H0 series
-        ys = data[prereg["size_tests"][0]["series"]]["y"]
+        ys = draws[prereg["size_tests"][0]["series"]]["y"]
         obs = TOOL.lr_statistic(free_level, tt, ys, h, "level")
         p = None
         inner_failed = 0
@@ -202,7 +202,7 @@ def run(prereg: dict, start: int, stop: int) -> dict:
             out[f"{mix}_failed"] += 1
         for r in prereg["reported"]:
             name = r["name"]
-            y = data[r["series"]]["y"]
+            y = draws[r["series"]]["y"]
             out[f"{name}_runs"] += 1
             if r["kind"] == "pile-up" and r.get("initial") == "fixed":
                 fr = TOOL.fit(TOOL.Model({"level": {"variance": "free"}}, "fixed"), tt, y, h)

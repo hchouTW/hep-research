@@ -62,7 +62,7 @@ def load_script(name):
     return mod
 
 
-SS = load_script("state_space")
+TOOL = load_script("state_space")
 
 
 def run(cfg, *argv, command="smooth", appl=None):
@@ -77,7 +77,7 @@ def run(cfg, *argv, command="smooth", appl=None):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             try:
-                code = SS.main(args)
+                code = TOOL.main(args)
             except SystemExit as exc:  # argparse errors
                 code = exc.code
         return code, json.loads(buf.getvalue())
@@ -98,9 +98,9 @@ def series(n, q, sigma=1.0, seed=1, level0=3.0):
 
 
 def smoothed(model_spec, hp, t, y, h, initial="diffuse"):
-    m = SS.Model(model_spec, initial)
-    kf = SS.kalman(m, hp, t, y, h, keep=True)
-    means, covs = SS.smooth(m, kf)
+    m = TOOL.Model(model_spec, initial)
+    kf = TOOL.kalman(m, hp, t, y, h, keep=True)
+    means, covs = TOOL.smooth(m, kf)
     sig = [sum(m.z[k] * x[k] for k in range(m.m)) for x in means]
     sd = [math.sqrt(sum(m.z[a] * m.z[b] * c[a][b] for a in range(m.m) for b in range(m.m))) for c in covs]
     return m, kf, means, covs, sig, sd
@@ -167,7 +167,7 @@ class AnalyticLocalLevel(unittest.TestCase):
         for s in sd:
             self.assertAlmostEqual(s, 0.5, delta=1e-9)
 
-    def test_cli_reports_the_analytic_smoothed_sd(self):
+    def test_cli_reports_the_analytic_smoothed_standard_deviation(self):
         q = 1.0
         y = series(self.N, q, seed=7)
         code, out = run({"values": y, "errors": [1.0] * self.N, "model": {"level": {"variance": q}}})
@@ -242,14 +242,14 @@ class DenseOracle(unittest.TestCase):
         for spec, hp in self.CASES:
             for initial in ("diffuse", "fixed"):
                 with self.subTest(spec=list(spec), initial=initial):
-                    m = SS.Model(spec, initial)
-                    y = SS.simulate(m, dict(hp), self.t, self.h, self.rng, delta=[5.0, 0.2][:m.d])
+                    m = TOOL.Model(spec, initial)
+                    y = TOOL.simulate(m, dict(hp), self.t, self.h, self.rng, delta=[5.0, 0.2][:m.d])
                     _m, kf, _means, _covs, sig, sd = smoothed(spec, hp, self.t, y, self.h, initial)
                     nll, mean, sds = self.dense(m, hp, y, initial)
                     self.assertAlmostEqual(kf["nll"], nll, delta=1e-9 * max(1.0, abs(nll)))
                     self.assertLess(max(abs(a - b) for a, b in zip(sig, mean)), 1e-8)
                     self.assertLess(max(abs(a - b) for a, b in zip(sd, sds)), 1e-8)
-                    fast = SS.kalman(m, hp, self.t, y, self.h)
+                    fast = TOOL.kalman(m, hp, self.t, y, self.h)
                     self.assertAlmostEqual(fast["nll"], kf["nll"], delta=1e-10 * max(1.0, abs(nll)))
 
 
@@ -258,7 +258,7 @@ class ReusedModels(unittest.TestCase):
     """The OU component is build_covariance.py's exp-time kernel and periodicity_scan.py's OU surrogate; the OU model
     with tau -> infinity at fixed 2 s2 / tau is the local level."""
 
-    def test_ou_likelihood_equals_the_exp_time_covariance(self):
+    def test_ornstein_uhlenbeck_likelihood_equals_the_exp_time_covariance(self):
         bc = load_script("build_covariance")
         t = [0.0, 1.0, 2.5, 4.0, 4.5, 7.0, 9.0, 9.5, 12.0, 15.0]
         e = [0.5, 0.7, 0.6, 0.9, 0.5, 0.8, 0.6, 0.7, 0.5, 0.6]
@@ -269,11 +269,11 @@ class ReusedModels(unittest.TestCase):
         cov = np.array(res["total"])
         y = np.array([0.3, -0.2, 0.5, 1.1, 0.9, -0.4, 0.2, 0.0, -0.7, 0.4])
         nll_dense = 0.5 * (len(t) * math.log(2 * math.pi) + np.linalg.slogdet(cov)[1] + y @ np.linalg.solve(cov, y))
-        m = SS.Model({"ou": {"tau": tau, "variance": s * s}})
-        kf = SS.kalman(m, {"ou_variance": s * s, "ou_tau": tau}, t, list(y), [x * x for x in e])
+        m = TOOL.Model({"ou": {"tau": tau, "variance": s * s}})
+        kf = TOOL.kalman(m, {"ou_variance": s * s, "ou_tau": tau}, t, list(y), [x * x for x in e])
         self.assertAlmostEqual(kf["nll"], nll_dense, delta=1e-10)
 
-    def test_ou_and_ar1_recursions_are_periodicity_scans(self):
+    def test_ornstein_uhlenbeck_and_autoregressive_recursions_are_periodicity_scans(self):
         ps = load_script("periodicity_scan")
         t = np.array([0.0, 1.0, 2.5, 4.0, 4.5, 7.0])
         z = np.array([0.3, -1.2, 0.5, 2.0, -0.4, 0.8])
@@ -285,14 +285,14 @@ class ReusedModels(unittest.TestCase):
         for kind, model in (("ou", {"kind": "ou", "mean": 0.0, "tau": 2.0, "variance": 1.7}),
                             ("ar1", {"kind": "ar1", "mean": 0.0, "phi": 0.6, "variance": 1.7})):
             x = ps._surrogate(np, FixedNormals(), t, np.ones(len(t)), model)
-            m = SS.Model({kind: {"tau" if kind == "ou" else "phi": model.get("tau", model.get("phi")),
+            m = TOOL.Model({kind: {"tau" if kind == "ou" else "phi": model.get("tau", model.get("phi")),
                                  "variance": 1.7}})
             hp = dict(m.fixed)
             for i in range(1, len(t)):
                 tm, qm = m.transition(hp, float(t[i] - t[i - 1]))
                 self.assertAlmostEqual(x[i] - tm[0][0] * x[i - 1], math.sqrt(qm[0][0]) * z[i], delta=1e-12)
 
-    def test_ou_with_long_time_constant_is_the_local_level(self):
+    def test_ornstein_uhlenbeck_with_long_time_constant_is_the_local_level(self):
         y = series(50, 0.5, seed=3)
         t = [float(i) for i in range(50)]
         h = [1.0] * 50
@@ -313,7 +313,7 @@ class ReusedModels(unittest.TestCase):
         if ref is None:
             cls = next(c for c in vars(msf).values() if isinstance(c, type) and hasattr(c, "residual_acf"))
             ref = cls.residual_acf(stub, [np.zeros(37)])
-        mine = SS.ljung_box(resid)
+        mine = TOOL.ljung_box(resid)
         self.assertAlmostEqual(mine["ljung_box_q"], ref["s"]["ljung_box_q"], delta=1e-10)
         self.assertEqual(mine["lags"], ref["s"]["ljung_box_lags"])
         self.assertAlmostEqual(mine["p_value"], ref["s"]["ljung_box_p"], delta=1e-10)
@@ -353,7 +353,7 @@ class Coverage(unittest.TestCase):
         n, q, toys = 41, 0.5, 400
         t = [float(i) for i in range(n)]
         h = [1.0] * n
-        m = SS.Model({"level": {"variance": q}})
+        m = TOOL.Model({"level": {"variance": q}})
         hp = {"level_variance": q}
         covered = 0
         for i in range(toys):
@@ -363,8 +363,8 @@ class Coverage(unittest.TestCase):
                 truth.append(x)
                 ys.append(x + rng.gauss(0.0, 1.0))
                 x += rng.gauss(0.0, math.sqrt(q))
-            kf = SS.kalman(m, hp, t, ys, h, keep=True)
-            means, covs = SS.smooth(m, kf)
+            kf = TOOL.kalman(m, hp, t, ys, h, keep=True)
+            means, covs = TOOL.smooth(m, kf)
             c = n // 2
             covered += abs(means[c][0] - truth[c]) <= math.sqrt(covs[c][0][0])
         nominal = 0.682689492137086
