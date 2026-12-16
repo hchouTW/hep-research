@@ -253,14 +253,16 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-1-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; site check resources); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 3b7feb6a74f9; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-1-batch-privacy-fork-8 | pilot (single chunk) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle e9e8566066cb; cap 3 | not submitted | - | - | - | - | - |
-| DOM-1-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); config a2412503bb5e, bundle b755bc45b995; cap 69 | not submitted | - | - | - | - | - |
-| DOM-1-static-head2-18 | full | 34711a8c4 | static-head2 (check, static layout); 8-node exclusion; config 71fad10e9d29, bundle 70d4bfb37769; cap 48 | not submitted | - | - | - | - | - |
-| DOM-1-batch-privacy-head2-22 | pilot (single chunk) | 34711a8c4 | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); config e2297a96a088, bundle fa48f2649f2f; cap 3 | not submitted | - | - | - | - | - |
-| DOM-1-units-head2-20 | pilot (c0000 of 34) | 34711a8c4 | units-head2 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1438 s; 1 CPU, 2000 MB, 1 h); config ad25d38ff9ae, bundle 76e9cd3abe84; cap 69 | not submitted | - | - | - | - | - |
-| DOM-1-null-agreement2-24 | pilot (c0000 of 15; preregistration approved) | 34711a8c4 | null-agreement2 (study null_agreement, 6.0e6 items, 15 chunks of 4e5, about 9 min each; 1 CPU, 2000 MB, 1 h, throttle 10); config a322393da642, bundle 809e15aee342; cap 31 | not submitted | - | - | - | - | - |
-| DOM-1-injection-recovery2-26 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (study injection_recovery, 2000 items, one chunk; 1 CPU, 2000 MB, 1 h); config 0947de09b8c1, bundle 0f9899f3c30b; cap 3 | not submitted | - | - | - | - | - |
+| DOM-1-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; site check resources); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 3b7feb6a74f9; cap 48 core-hours | approved, submitted by the orchestrator (2026-12-17) | - | - | - | - | - |
+| DOM-1-batch-privacy-fork-8 | pilot (single chunk) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle e9e8566066cb; cap 3 | approved, submitted by the orchestrator (2026-12-17) | - | - | - | - | - |
+| DOM-1-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); config a2412503bb5e, bundle b755bc45b995; cap 69 | rejected by the approver (item 7: list frozen from FORK..d90b660d6, lacking test_anisotropy and test_anisotropy_weighted_covariance); superseded by -28, never submitted | - | - | - | - | - |
+| DOM-1-static-head2-18 | full | 34711a8c4 | static-head2 (check, static layout); 8-node exclusion; config 71fad10e9d29, bundle 70d4bfb37769; cap 48 | approved, submitted by the orchestrator (2026-12-17) | - | - | - | - | - |
+| DOM-1-batch-privacy-head2-22 | pilot (single chunk) | 34711a8c4 | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); config e2297a96a088, bundle fa48f2649f2f; cap 3 | approved, submitted by the orchestrator (2026-12-17) | - | - | - | - | - |
+| DOM-1-units-head2-20 | pilot (c0000 of 34) | 34711a8c4 | units-head2 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1438 s; 1 CPU, 2000 MB, 1 h); config ad25d38ff9ae, bundle 76e9cd3abe84; cap 69 | approved, submitted by the orchestrator (2026-12-17) | - | - | - | - | - |
+| DOM-1-units-fork2-28 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork2 (770 modules: the units-head2 list without the HEAD-only test_sky_anisotropy and test_anisotropy_ledger, in units-head2's chunks: chunks 9 and 24 each lose that module and take test_spectrum_transform and test_worked_example from the last chunk, which holds 11; worst estimated chunk 1438 s, at most one module over 300 s per chunk; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion; config 4f5151575580, bundle bf4b108569ba; cap 69 | not submitted | - | - | - | - | - |
+| DOM-1-null-agreement2-24 | pilot (c0000 of 15; preregistration approved) | 34711a8c4 | null-agreement2 (study null_agreement, 6.0e6 items, 15 chunks of 4e5, about 9 min each; 1 CPU, 2000 MB, 1 h, throttle 10); config a322393da642, bundle 809e15aee342; cap 31 | approved, submitted by the orchestrator (2026-12-17) | - | - | - | - | - |
+| DOM-1-injection-recovery2-26 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (study injection_recovery, 2000 items, one chunk; 1 CPU, 2000 MB, 1 h); config 0947de09b8c1, bundle 0f9899f3c30b; cap 3 | rejected by the approver (item 5: a 10 s chunk is below the 15 s MaxRSS sampling); superseded by -30, never submitted | - | - | - | - | - |
+| DOM-1-injection-recovery2-30 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (same campaign, config 0947de09b8c1 and bundle 0f9899f3c30b, identical to -26); peak memory measured on the login node (below); cap 3 | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-1-static-fork-1, -static-head-3, -units-fork-5,
   -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -null-agreement-13 and -injection-recovery-15. The
@@ -273,6 +275,17 @@
   34711a8c4. The study script and the preregistrations are unchanged: their sha256 at HEAD are 607464c5… and
   a0b1d65d…, as approved. The run worktrees `$HUB/run-DOM-1-{static-head,units-head,batch-privacy-head,null-agreement,
   injection-recovery}` can be removed.
+- Peak memory of injection_recovery (orchestrator ruling 2026-12-17: a login-node measurement counts as the study
+  measuring its own peak memory, because the 10 s chunk is shorter than the 15 s MaxRSS sampling):
+  - Command, in `$HUB/run-DOM-1-injection-recovery2` at 34711a8c4: `OMP_NUM_THREADS=1 python3
+    docs/dev/hep-statistics-plan/studies/DOM-1/sky_studies.py run --prereg <copy of injection_recovery.prereg.json with
+    seed 991> --start 0 --stop 2000 --out <tmp>`. It is the full chunk on seed 991, outside the study stream.
+  - It ran under a Python wrapper that reads `resource.getrusage(RUSAGE_CHILDREN)`, because `/usr/bin/time` is not
+    installed on the login node.
+  - Result: exit 0, elapsed 5.25 s, CPU 4.96 s, peak RSS 37.6 MB, against the 2000 MB request.
+  - The output was deleted unread. sky_studies.py and the preregistration are unchanged.
+- Superseded at the approver's review: -6 and -26 (rejected), and the plain block-5 requests -27 and -29. The old
+  units-fork campaign stays unsubmitted.
 - HEAD for every HEAD-side campaign is 34711a8c4. The later record commit changes only this file. The FORK-side
   requests are unchanged.
 - Nodes: `sinfo -R` on 2026-12-16, at about 19:10Z and again before the re-freeze, shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem). wn10
@@ -290,6 +303,7 @@
    no limit.
 2. README helper count ("sixty-seven") and the command-reference section number (42): kept as decided. They are set at
    merge, together with DOM-2.
-3. `anisotropy.py` gets the ledger through the context, but it does not use `ctx.finish`: decision 2 keeps the
+3. The user accepted the added `assumption_ledger` key of `anisotropy.py` on 2026-12-17 (progress 0adb309a5). It
+   gets the ledger through the context, but it does not use `ctx.finish`: decision 2 keeps the
    outputs byte-identical. A fired warn is therefore in the ledger only and not in `warnings`. If hep-measurement
    wants these warnings in the output, that is a later, visible output change.
