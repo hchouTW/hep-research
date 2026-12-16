@@ -25,8 +25,8 @@ Software checks establish contract consistency only, not physical validity.
   hep-detector's `response-and-forward-folding.md`, the capability-matrix row and its applicability declaration row,
   `docs/capability-map.json` (item DOM-2 of `split-consistency`) and the regenerated `capability-map.md` and reference
   inventory. Development record `docs/dev/hep-statistics-plan/DOM-2.md` and the preregistered study
-  `docs/dev/hep-statistics-plan/studies/DOM-2/era_coverage.prereg.json` with `era_coverage.py` (not yet run). No
-  version bump.
+  `docs/dev/hep-statistics-plan/studies/DOM-2/era_coverage2.prereg.json` with `era_coverage.py` (not yet run;
+  `era_coverage.prereg.json` is superseded unrun after two local names were renamed). No version bump.
 
 ## 0.81.0 (2026-12-16)
 
