@@ -5,6 +5,29 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-2 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/multi_era_fit.py fit`**, the
+  multi-era joint fit. It consumes hep-detector's `mix_period_responses.py stack` output (it never rebuilds per-era
+  responses; acceptance and collection time applied once, in the stack or through `exposure`), builds a
+  `model-spec/1` card with one channel per era and era normalization nuisances from the spec's `era_correlation`
+  (correlated: one parameter; uncorrelated: one per era; partial: Cholesky components of D rho D; free: unconstrained,
+  warned, all free refused), runs `split_consistency.py` first (Gaussian per-era mode or the TST-1 unbinned mode;
+  written to the ledger, `warn` below 0.01 `[Proposal]`, never a merge: no pretest estimator), and always fits jointly
+  with the `core/stats/intervals.py` engines (profile-likelihood intervals, Hessian covariance, pulls of the era
+  nuisances). New tool contract **`contracts/tool_contracts/multi_era_fit.json`** (1.2.0, thirteen conditions), the
+  regenerated `core/stats/applicability_table.json`, and `LATER_CONTRACTS` in
+  `tests/contracts/test_reconstruction_old_recipes.py`; `MISSING_FILE_ARGS` entry in
+  `tests/skills/test_cli_robustness.py`; `tools/skill_scripts.json` regenerated. Tests:
+  `tests/skills/hep_statistics/test_multi_era_fit.py` (25 tests; shrinkage w2 delta, quadrature, GLS for the partial
+  scheme, the `examples/multi-era-fit` stack, negatives) and `tests/skills/hep_statistics/test_multi_era_fit_study.py`
+  (the study script at small N with a seed outside its stream). Documentation: a "Multi-era joint fit" section of
+  `skills/hep-statistics/references/core-stats-commands.md`, the tool bullet of "Multi-era joint fits" in
+  `time-series-inference.md`, `skill-scripts.md`, the hep-statistics README (sixty-seven helpers), a pointer in
+  hep-detector's `response-and-forward-folding.md`, the capability-matrix row and its applicability declaration row,
+  `docs/capability-map.json` (item DOM-2 of `split-consistency`) and the regenerated `capability-map.md` and reference
+  inventory. Development record `docs/dev/hep-statistics-plan/DOM-2.md` and the preregistered study
+  `docs/dev/hep-statistics-plan/studies/DOM-2/era_coverage.prereg.json` with `era_coverage.py` (not yet run). No
+  version bump.
+
 ## 0.81.0 (2026-12-16)
 
 Minor release (PR #481): the hep-statistics task (phases 0 to 3, gate 3 passed with recorded conditions; phase 4 not

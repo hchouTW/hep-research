@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Multi-era joint fit (`multi_era_fit.py`)](#multi-era-joint-fit-multi_era_fitpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1900,3 +1901,36 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Multi-era joint fit (`multi_era_fit.py`)
+
+`skills/hep-statistics/scripts/multi_era_fit.py fit --input SPEC.json [--cl C ...] [--model-out FILE]
+[--applicability FILE] [--status LABEL]` (hep-statistics DOM-2; standard library, the `split_consistency.py` step
+needs NumPy and SciPy) fits one truth spectrum (`poi.kind: bins`, the Phi_j) or one normalization of a declared shape
+(`poi.kind: normalization`) to all eras at once. It consumes the stacked response of hep-detector's
+`skills/hep-detector/scripts/mix_period_responses.py stack` (`kind: stacked-response`; it never rebuilds per-era
+responses): with `weights_applied` true the per-era acceptance and collection time are already in the blocks,
+otherwise `exposure` (the same weights JSON as the stacking step) supplies them; both, or neither, is rejected
+(`exposure-applied-once`). Inputs: `counts` and optional `background` per era (reco bins), `era_nuisances` (a list:
+`name`, `era_correlation` correlated | uncorrelated | partial, or `systematic` naming a `measurement_spec` entry whose
+`era_correlation` and `effect: normalization` it takes; `constraint` gaussian | free; `width` (one number or one per
+era); `eras`; `correlation` for partial), `consistency` (`mode` gaussian (default, the per-era fits) or unbinned
+(TST-1, with `events`, `seed`, `statistic`, `resamples`)). The model is a `model-spec/1` card (one channel per era,
+code-4 normalization factors, Gaussian constraints; a partial scheme enters as Cholesky components of D rho D),
+written with `--model-out` and fitted with the `core/stats/intervals.py` engines.
+
+Order: the declaration checks, then split consistency (written to the ledger; `split-consistency` warns below its
+threshold 0.01 `[Proposal]`, the level given to `split_consistency.py`), then always the joint fit with era nuisances:
+there is no merge option, since merging on the test's outcome would be a pretest estimator. Output `results`
+(per POI: `estimate`, `sigma` = half-width of the 68.27% profile interval, `sigma_hessian`, `intervals` per `--cl`),
+`era_nuisances_fitted` (value, sigma, pull), `consistency`, `covariance` (inverse Hessian), `model` and the
+`assumption_ledger`. Conditions (tool contract `multi_era_fit.json`): `exposure-applied-once`,
+`era-correlation-declared`, `era-correlation-positive-definite` and `truth-bins-identified` reject;
+`era-normalization-identifiable` refuses (a free nuisance on every era leaves the common normalization undetermined);
+`free-era-nuisance` warns (that era's normalization information is lost); `split-consistency` and
+`asymptotic-counts` (below 10 expected events in a bin `[Proposal]`) warn; `boundary-minimum`, `fit-converged`,
+`hessian-pd` and `profile-bracketed` fail; `regular-mle` refuses (an estimate on a bound: use a boundary-aware
+construction). In the linear-Gaussian limit an era-2 shift delta moves the POI by w2 delta, w2 =
+(sigma_2^2 + sigma_era^2)^-1 / [sigma_1^-2 + (sigma_2^2 + sigma_era^2)^-1]. Exit codes: 0 ok, 1 failed or refused,
+2 rejected input, 3 incomplete (split consistency could not run). Guidance:
+[time-series inference](time-series-inference.md#multi-era-joint-fits).
