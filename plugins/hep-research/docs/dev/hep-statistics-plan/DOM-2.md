@@ -4,8 +4,8 @@
   (applicability, ledger, guards, vocabularies), §4 R1 (R1 approximation rule and its DOM-2 default control), §5,
   §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-2 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: in progress (step 7 prepared: WAITING_JOBS for the static, units, batch-privacy and study-pilot requests
-  below; the study preregistration era_coverage2 awaits approval, A4 #5)
+- Status: in progress (step 7: static, batch-privacy and the three pilots done 2026-12-16; WAITING_JOBS for the full
+  units and study requests below; the preregistration era_coverage2 was approved 2026-12-16)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'multi[-_ ]era|era_correlation|mix_period_responses|multi_era'` over
@@ -124,13 +124,16 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-2-static-fork-2 | full | 49f2c40a0 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 93cd6985a379; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-static-head2-18 | full | 48c9afd48 | static-head2 (same); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 9b133cb2c2cc; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-batch-privacy-fork-6 | pilot (single chunk, own pilot) | 49f2c40a0 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle 838a42d5930a; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-batch-privacy-head2-20 | pilot (single chunk, own pilot) | 48c9afd48 | batch-privacy-head2 (same); 8-node exclusion (add_exclude_wn11); config e2297a96a088, bundle 97509720cd05; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-units-fork-13 | pilot (c0000 of 34) | 49f2c40a0 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle b20cf974888b; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-units-head2-22 | pilot (c0000 of 34) | 48c9afd48 | units-head2 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 44fc2080b7f4; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-era-coverage2-24 | pilot (c0000 of 22; needs the preregistration approved first, A4 #5) | 48c9afd48 | era-coverage2 (study era_coverage2, script era_coverage.py, 2200 items, 22 chunks of 100 (about 3.5 min each), seed 202666301, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion (add_exclude_wn11); config fac88aaaa788, bundle c5177c23cbd1; cap 45 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-static-fork-2 | full | 49f2c40a0 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 93cd6985a379; cap 48 core-hours | submitted (by the orchestrator) | 8452642 | COMPLETED, exit 0 (439 s, 1994 MB; hpa-wn19, 18:46-18:53Z) | 0.98 | complete (1/1) | 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail |
+| DOM-2-static-head2-18 | full | 48c9afd48 | static-head2 (same); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 9b133cb2c2cc; cap 48 core-hours | submitted (by the orchestrator) | 8453129 | COMPLETED, exit 0 (433 s, 2227 MB; hpa-wn19, 18:58-19:05Z) | 0.96 | complete (1/1) | 31 pass, 2 skip, 0 fail: equal to static-fork check by check (33 checks) |
+| DOM-2-batch-privacy-fork-6 | pilot (single chunk, own pilot) | 49f2c40a0 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle 838a42d5930a; cap 3 core-hours | submitted (by the orchestrator) | 8453895 | COMPLETED, exit 0 (223 s, 379 MB; hpa-wn19) | 0.06 | complete (1/1) | 1 module ok |
+| DOM-2-batch-privacy-head2-20 | pilot (single chunk, own pilot) | 48c9afd48 | batch-privacy-head2 (same); 8-node exclusion (add_exclude_wn11); config e2297a96a088, bundle 97509720cd05; cap 3 core-hours | submitted (by the orchestrator) | 8454467 | COMPLETED, exit 0 (213 s, 378 MB; hpa-wn19) | 0.06 | complete (1/1) | 1 module ok, equal to fork; closed |
+| DOM-2-units-fork-13 | pilot (c0000 of 34) | 49f2c40a0 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle b20cf974888b; cap 69 core-hours | submitted (by the orchestrator) | 8455114 | COMPLETED, exit 0 (290 s, 252 MB; hpa-wn19) | 0.08 | 1/34 | 23 of 23 modules ok |
+| DOM-2-units-head2-22 | pilot (c0000 of 34) | 48c9afd48 | units-head2 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 44fc2080b7f4; cap 69 core-hours | submitted (by the orchestrator) | 8455877 | COMPLETED, exit 0 (270 s, 133 MB; hpa-wn19) | 0.08 | 1/34 | 23 of 23 modules ok |
+| DOM-2-era-coverage2-24 | pilot (c0000 of 22; preregistration approved 2026-12-16 by the orchestrator under the user's standing rule, progress Notes 798c1da1b) | 48c9afd48 | era-coverage2 (study era_coverage2, script era_coverage.py, 2200 items, 22 chunks of 100 (about 3.5 min each), seed 202666301, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion (add_exclude_wn11); config fac88aaaa788, bundle c5177c23cbd1; cap 45 core-hours | submitted (by the orchestrator) | 8456585 | COMPLETED, exit 0 (120 s, 39 MB; hpa-wn19, 19:57-19:59Z) | 0.03 | 1/22 | 100 runs per coverage test, 0 failed in every row (outcome counts not read) |
+| DOM-2-units-fork-26 | full | 49f2c40a0 | units-fork full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle b20cf974888b (as the pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-units-head2-28 | full | 48c9afd48 | units-head2 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 44fc2080b7f4 (as the pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-era-coverage2-30 | full | 48c9afd48 | era-coverage2 full (c0001-c0021, throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion (add_exclude_wn11); config 2b621002dc16, bundle c5177c23cbd1 (as the pilot); cap 23 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-2-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11, -era-coverage-15, -static-head2-17, -batch-privacy-head2-19,
@@ -140,6 +143,18 @@
   after the freeze; renamed in e806e6a9f, the preregistration superseded by era_coverage2, and the HEAD campaigns
   re-frozen at 48c9afd48). Their run worktrees
   `$HUB/run-DOM-2-{static-head,batch-privacy-head,units-head,era-coverage}` can be removed.
+- Collection 2026-12-16 ~22:18Z (A9.6): all seven jobs ran on hpa-wn19, exit 0, 0 quarantined; no NUL bytes or empty
+  files in outputs and records (only the two empty static `stderr.log`); `sinfo -R` at 22:18Z shows wn05, wn10 and
+  wn17 drained (17:14Z and earlier), wn19 not drained; the last 2-hour window (era-coverage2 c0000, ended 19:59:42Z)
+  closed at 21:59:42Z, so no chunk is suspect under the drain ruling.
+- FORK/HEAD: static-fork and static-head2 equal check by check (33 checks, 31 pass and the same 2 skips);
+  batch-privacy fork and head2 both 1 module ok. Units: the full comparison follows the full runs.
+- Resources of the full requests (sized from the pilots, within S6): units 1 CPU, 2000 MB, 1:30:00. The worst chunk
+  estimate from the per-module MAX table is 1436 s, times the 2.1 node factor 3016 s; 1:30:00 leaves 1.8x over that
+  (the c0000 pilots took 290 s and 270 s against their 1434 s and 1436 s estimates); memory 2000 MB is 8x the pilots'
+  252 MB. Study 1 CPU, 1000 MB, 0:30:00: the pilot chunk took 120 s and 39 MB (2.1x is 252 s; 7x time headroom).
+  Plain block-5 requests DOM-2-units-fork-25, -units-head2-27 and -era-coverage2-29 are superseded by the exclusion
+  requests -26, -28 and -30 (same bundles as the pilots).
 - HEAD for every HEAD-side campaign is 48c9afd48 (code, study, docs, inventory, CHANGELOG); the later record commit
   changes only this file. The module list at 48c9afd48 equals the one at f3201880a (modlist2 rerun,
   `modlist2.h2.tsv`).
@@ -149,14 +164,8 @@
   batch-privacy about 0.05 each, study about 1.2: about 30 core-hours in all, within the 2000 per package.
 
 ## Open issues
-- A4 #5: the preregistration `studies/DOM-2/era_coverage2.prereg.json` (c02e62678, code e806e6a9f; it supersedes
-  `era_coverage.prereg.json` (dc00fdccc), never run, after two names were renamed) awaits approval before its pilot
-  DOM-2-era-coverage2-24 is submitted. Design: N = 2200 (binomial error at 68.27% <= 0.01 needs 2166; §7.1 minimum 1379
-  for m = 6), chunks of 100 (about 3.5 min each), seed 202666301; coverage at 68.27% and 95% in A (reference era,
-  sigma_era 0.02), B (own nuisance per era, 0.01), C (bins mode, partial correlation 0.5, widths 0.01/0.02), all
-  unconditional-prior; the coverage control A-naive (A's data without nuisances; expected 0.44) must undercover;
-  bias family "unbiased" (A, B, C; tau 0.1 sigma_ref; control: the zero prediction on the shifted ensemble S, true
-  bias 0.36 sigma_ref) and family "shrinkage" (S: 1 sigma_era shift of 0.007, w2 = 0.406, prediction w2 delta,
-  tau 20% relative; control: the unshrunk weight 1, the R1 default control for DOM-2). Estimated 1.2 CPU-hours.
-  Recommendation: approve as written.
+- A4 #5 resolved: the preregistration `studies/DOM-2/era_coverage2.prereg.json` (c02e62678, code e806e6a9f;
+  supersedes the unrun `era_coverage.prereg.json`) was approved on 2026-12-16 by the orchestrator under the user's
+  standing rule (progress Notes 798c1da1b); unchanged since. Study results are not read before the campaign is
+  complete.
 - The capability-matrix row says tested (fast tier) with no coverage claim until the study has run.
