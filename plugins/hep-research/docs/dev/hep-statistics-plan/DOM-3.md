@@ -4,7 +4,7 @@
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
 - Status: in progress (step 7 prepared: WAITING_JOBS for the static, units, batch-privacy and study-pilot requests
-  below; the study preregistration state_space_calibration awaits approval, A4 #5)
+  below; the study preregistration state_space_calibration approved 2026-12-16; study pilot re-requested as -16)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -123,11 +123,18 @@
 | DOM-3-batch-privacy-head-12 | pilot (single chunk, own pilot) | f3d7f782e | batch-privacy-head (same); 8-node exclusion (add_exclude_wn11); config 0fd02e0c1f6a, bundle c01e3d9877e7; cap 3 core-hours | not submitted | - | - | - | - | - |
 | DOM-3-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | not submitted | - | - | - | - | - |
 | DOM-3-units-head-8 | pilot (c0000 of 34) | f3d7f782e | units-head (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-state-space-calibration-14 | pilot (c0000 of 40; needs the preregistration approved first, A4 #5) | f3d7f782e | state-space-calibration (study state_space_calibration, 4000 items, 40 chunks of 100 (about 12 min each, 26 min with the node factor), seeds from the preregistration (202669001, 202669002; the campaign's per-chunk seeds are not used by the script), 1 CPU, 1000 MB, 1 h, throttle 10); 8-node exclusion (add_exclude_wn11); config b56704634960, bundle a7b49e701a50; cap 81 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-state-space-calibration-14 | pilot | f3d7f782e | state-space-calibration (1 CPU, 1000 MB, 1 h); config b56704634960, bundle a7b49e701a50 | rejected 2026-12-16 (approval item 5: a first pilot must run at the S6 pilot resources, 1 CPU, 2000 MB, 1 h; the study's peak memory was never measured and a job over its memory request swaps on this site); superseded by -16 | - | - | - | - | - |
+| DOM-3-state-space-calibration-16 | pilot (c0000 of 40; preregistration approved by the orchestrator 2026-12-16, progress Notes 03bfe9212) | f3d7f782e | state-space-calibration (study state_space_calibration, 4000 items, 40 chunks of 100 (about 12 min each, 26 min with the node factor), seeds from the preregistration (202669001, 202669002; the campaign's per-chunk seeds are not used by the script), 1 CPU, 2000 MB, 1 h (S6 pilot resources, RES unset), throttle 10); 8-node exclusion (add_exclude_wn11); config 16fa57107cc2, bundle a7b49e701a50; cap 81 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-3-static-fork-1, -static-head-3, -units-fork-5,
-  -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11 and -state-space-calibration-13 (replaced by the
-  exclusion requests).
+  -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11, -state-space-calibration-13 and
+  -state-space-calibration-15 (replaced by the exclusion requests).
+- Study pilot re-request (2026-12-16, after the rejection of -14 on approval item 5): block 5 rerun at f3d7f782e with
+  RES unset (S6 pilot values 1 CPU, 2000 MB, 1 h), then add_exclude_wn11 with KIND=pilot: request -16, new config
+  16fa57107cc2, bundle a7b49e701a50e8fc... identical to -14's. The preregistration is unchanged: its "1000 MB" in
+   is a timing note, not a protocol parameter.
+- Submitted by the orchestrator (approved): static-fork-2, static-head-4, batch-privacy-fork-10,
+  batch-privacy-head-12, units-fork-6, units-head-8.
 - HEAD for every HEAD-side campaign is f3d7f782e (code, study, preregistration, docs, inventory, CHANGELOG); the later
   record commit changes only this file. `resume.json`: `$HUB/.hepstats/jobs/DOM-3/resume.json`.
 - Nodes: `sinfo -R` 2026-12-16 ~20:35Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is in the
@@ -146,6 +153,6 @@
   the variance estimate above the chi-bar-square mass 1/2 (one-sided, z_0.95). Reported only: plug-in coverage with
   the variance estimated (q = 1, q = 0.1), the size at alpha 0.10, the fixed-initial pile-up (quoted 0.93), the AR(1)
   pile-up (0.59) and its chi-bar-square rejection rate (0.033). Failures follow the 2026-12-14 ruling (a). About 8
-  core-hours nominal, 17 with the node factor. Recommendation: approve as written.
+  core-hours nominal, 17 with the node factor. 
 - The capability-matrix row says tested (fast tier) with no coverage claim until the study has run.
 - Final section number (42) in core-stats-commands.md and the README counts are set at merge.
