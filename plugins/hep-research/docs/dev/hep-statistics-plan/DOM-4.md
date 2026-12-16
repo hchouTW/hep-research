@@ -4,7 +4,7 @@
   it) and §4 R7 (R7c later generalizes the noise-aware verdicts); A5.2 coordination: preregistration only if
   QUAINT-Vc0 is retried (A4 #5), hep-theory `cosmic-ray-propagation.md` Tool coverage (Q4, pre-approved)
 - Branch / FORK: hepstats/dom-4 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: waiting for jobs (code commit 1b949c350, record 2614a88d0; static FORK/HEAD compared, equal; full units campaigns below)
+- Status: done, ready for review (step 7 complete: static and all-module campaigns compared at FORK and HEAD; step 8 next)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named):
@@ -112,8 +112,16 @@ the default behaviour of an existing tool, so it is left as an open issue with a
   test_reference_soft_budget, test_reference_inventory, test_skill_scripts, test_check_layering,
   tests.routing.test_routing_static, tests.routing.test_theory_routing: 533 tests OK (20 skipped), 1912 s
   (`$HUB/.hepstats/DOM-4/readers-login.txt`).
-- Full checks: static check equal at FORK and HEAD (31 pass, 2 skip, 0 fail); units pilots 32/32 OK at both; full
-  units pending (Batch runs).
+- Full checks (FORK 49f2c40a0 against HEAD 2614a88d0, Slurm; comparison script `$HUB/.hepstats/tmp/DOM-4/cmp_units.py`):
+  - static: the same 33 checks at both, each with the same status (31 pass, 2 skip, 0 fail);
+  - all modules: 873 at both (the same list and order), 28 chunks each. FORK 872 OK, 1 failed; HEAD 873 OK. The only
+    difference, module by module (status and test count), is `tests.skills.hep_statistics.test_propagation_fit_dom4`:
+    ImportError at FORK (the module does not exist there), 13 OK at HEAD. No new failure;
+  - content scan of every record file of the four campaigns: no NUL byte, no truncated log (every module log has its
+    `Ran` and result lines), no "Failed to find font";
+  - nodes: hpa-wn19 for every chunk except one HEAD chunk on hpa-wn18; `sinfo -R` and `sacctmgr show event` for
+    wn18/wn19 since 17:00Z show no drain (checked 22:19Z; the last chunks ended 21:02:07Z FORK and 21:22:27Z HEAD, so
+    the 2-h window of the 2026-12-09 ruling closes at 23:22Z: the orchestrator rechecks at collection).
 
 ## Independent review
 
@@ -135,7 +143,7 @@ test_workflow_check`). Left out, with reasons: the registered profiles' test mod
 `profiles/registry.json`, incl. cr-positron-phenomenology 0.1.1; covered by the static campaigns' `profile-tests:<id>`
 checks, user ruling 2026-12-07); `skills/hep-computing/assets/event-display/test_page.py` (a page helper with no test
 cases; reads no changed file). Same list at FORK and HEAD; chunks of 32 balanced by `tools/module_timings.json`
-(missing timing taken as 10 s; script `$HUB/.hepstats/tmp/DOM-4/mklist.py`): 28 chunks, largest about 603 s, total
+(missing timing taken as 10 s; script `$HUB/.hepstats/tmp/DOM-4/mklist.py`): 28 chunks (estimates per chunk below), total
 about 14,765 s of CI time; throttle 12; 1 CPU / 2000 MB / 01:00:00 (S6 pilot). Exclude list by
 `add_exclude_wn11.sh`; `sinfo -R` at freezing: hpa-wn05, wn17 (12-16 morning) and wn10 (17:14Z) drained
 ceph_write_problem, wn10 already excluded. Reserved core-hours (max): static 48 + 48, units 57 + 57 = 210 for this
@@ -152,21 +160,30 @@ package (share 2000).
 | DOM-4-units-head-7 | pilot | 2614a88d0 | units-head | superseded by -8 (exclude list, throttle 12) | | | | | |
 | DOM-4-units-head-8 | pilot (c0000) | 2614a88d0 | units-head | submitted by the orchestrator | 8452528 | COMPLETED on hpa-wn19, 33 s, 60 MB | max 57 (campaign) | c0000 | 32/32 modules OK, equal to FORK |
 | DOM-4-units-fork-9 | full (c0001-c0027) | 49f2c40a0 | units-fork | superseded by -10 (exclude list) | | | | | |
-| DOM-4-units-fork-10 | full (c0001-c0027) | 49f2c40a0 | units-fork | waiting for approval | | | max 57 (campaign) | | |
+| DOM-4-units-fork-10 | full (c0001-c0027) | 49f2c40a0 | units-fork | submitted by the orchestrator | 8459768 | 27 COMPLETED on hpa-wn19, 11-486 s, MaxRSS 397 MB, last end 21:02:07Z | max 57 (campaign) | 28/28 | 872 OK, 1 failed (test_propagation_fit_dom4 absent at FORK); scan clean |
 | DOM-4-units-head-11 | full (c0001-c0027) | 2614a88d0 | units-head | superseded by -12 (exclude list) | | | | | |
-| DOM-4-units-head-12 | full (c0001-c0027) | 2614a88d0 | units-head | waiting for approval | | | max 57 (campaign) | | |
+| DOM-4-units-head-12 | full (c0001-c0027) | 2614a88d0 | units-head | submitted by the orchestrator | 8460875 | 27 COMPLETED (26 hpa-wn19, 1 hpa-wn18), 17-484 s, MaxRSS 493 MB, last end 21:22:27Z | max 57 (campaign) | 28/28 | 873 OK, equal to FORK except the new module; scan clean |
 
 Static comparison (step 2 / step 7): the check-run records of both commits list the same 33 checks with the same
 status each (31 pass, the two plugin-load checks skip, none fails); hpa-wn19 had no drain event (`sinfo -R` at
 collection: wn05, wn17, wn10 only); NUL/truncation/font scan of every record file clean.
 Full units requests (c0001-c0027, same config hash and bundle as the pilots): RES 1 CPU / 2000 MB / 01:00:00, the S6
-pilot values. Sizing: the chunks' recorded CI times are 521-603 s (largest c0000/c0001 at 603 s); the login node ran
-the 26 reader modules at about 2.1x their recorded times (1912 s against 922 s), so the slowest chunk is expected
-near 1,300 s, under a third of the 3,600 s limit; 2000 MB is the value under which R3a's all-module chunks of the
-same modules completed (pilot MaxRSS 60-71 MB, static runs under 2 GB with 8 workers). Resume file:
+pilot values. Correction (approver finding): the sizing text first said "521-603 s, largest c0000/c0001 at 603 s",
+taken from `units-all.estimates.json`, whose per-bin sums do not match the 32-module slices the job runs (the balancing
+filled bins unevenly before concatenation). Summed over the actual slices of `units-all.txt` with
+`tools/module_timings.json`: c0000 about 1,205 s (it holds test_partial_pooling and test_unfolding_coverage_gate),
+c0001 about 522 s, c0002-c0026 about 521-522 s, c0027 (9 modules) about 2 s. At the login node's factor of about 2.1
+the largest, c0000, would be about 2,500 s, still under the 3,600 s limit; c0000 was the pilot. Actual elapsed: pilots
+c0000 36 s (FORK) and 33 s (HEAD); full chunks c0001-c0027 11-486 s (FORK, job 8459768) and 17-484 s (HEAD, job
+8460875), MaxRSS 397 / 493 MB (2000 MB limit), 0 quarantined. Resume file:
 `$HUB/.hepstats/jobs/DOM-4/resume.json`.
 
 ## Open issues
+- Orchestrator rulings 2026-12-16 (progress Notes 39bb5262b, standing "auto continue with your recommendation"):
+  (1) `emulator_error` stays optional (making it mandatory for emulator providers changes a default, A4 #8); open item,
+  to be proposed with R7c with a CHANGELOG notice. (2) No QUAINT-Vc0 retry in phase 4, so no prereg (A4 #5 not
+  triggered); the gate accepts the recorded D9 NOT MET (A6.2). (3) The in-place correction of the stale sentence in
+  hep-theory cosmic-ray-propagation.md Tool coverage is accepted under Q4 (it states this skill's own tool coverage).
 - (Recommendation, not blocking) Make `emulator_error` mandatory for the providers of `EMULATOR_PROVIDERS`, i.e.
   refuse an emulator fit without it (exit 1, `emulator-error-undeclared`). That changes the default behaviour of an
   existing tool (A4 #8), beyond Q6's additive outline, so it is not done here. Options: (a) keep the additive warning
