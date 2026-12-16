@@ -409,6 +409,29 @@ class SpuriousAndYield(unittest.TestCase):
         self.assertEqual((it["result"], it["action"]), ("fail", "calibrated"))
         self.assertIsNotNone(out["candidates"]["dijet-1"]["mc_toys"]["allowance"])
 
+    def test_allowance_compared_at_the_deciding_mass_not_the_rounding_maximum(self):
+        # PR #481 CI (AMD runner): the nominal yields are rounding-level (~1e-10) when the template is the candidate,
+        # so the mass of the largest |yield| is chosen by rounding; the allowance is compared at the verdict's worst
+        # mass instead, the same on every host (0.89 here; 1.44 when compared at 150 GeV)
+        from unittest import mock
+        from core.stats import background_families as families
+        doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
+                   template_variance=[0.0144 * v for v in self.template])
+        real, ratios = families.yield_scan, []
+        for top in (130.0, 150.0):
+            def wrapper(spec, edges, template, masses, width, sqrt_s=None, template_variance=None, error=None, top=top):
+                res = real(spec, edges, template, masses, width, sqrt_s, template_variance,
+                           error or families.FamilyError)
+                if template_variance is not None:
+                    for r in res["rows"]:
+                        r["yield"] = 1e-9 if r["mass"] == top else 1e-11
+                return res
+            with mock.patch.object(families, "yield_scan", wrapper):
+                code, out = cli(self.tool, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+            self.assertEqual(code, 0, out)
+            ratios.append(items(out)["allowance-below-threshold"]["evidence"]["value"]["allowance_over_threshold"])
+        self.assertAlmostEqual(ratios[0], ratios[1], delta=1e-6)
+
     def test_signal_fit_carries_the_spurious_signal(self):
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("expo-poly", 3),
                "signal": SIGNAL}

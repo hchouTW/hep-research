@@ -666,7 +666,10 @@ def op_spurious(run: Run, doc: dict) -> dict:
             worst_precision = max(worst_precision, precision)
         rs = SS.verdict(scan["rows"], thr, allowance, error=BackgroundError)
         if allowance is not None:              # the allowance against the threshold in events at the maximum (r1 C3)
-            thr_events = thr["value"] if thr["kind"] == "events" else thr["value"] * rs["error_data_at_max"]
+            # of the threshold comparison: the verdict's worst mass, not the mass of the largest |yield|, which is set
+            # by rounding when every yield is numerically 0 (the template is the candidate; PR #481 CI on AMD)
+            err_at = {r["mass"]: r["error_data"] for r in scan["rows"]}
+            thr_events = thr["value"] if thr["kind"] == "events" else thr["value"] * err_at[rs["worst_mass"]]
             worst_allowance = max(worst_allowance or 0.0, allowance / thr_events)
         if tv is None:                         # the template's MC error is unknown, not 0 (r1 C2)
             rs = dict(rs, mc_error_at_max=None)

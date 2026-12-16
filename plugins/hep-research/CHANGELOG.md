@@ -1661,6 +1661,15 @@ Software checks establish contract consistency only, not physical validity.
   3.36.0. `modulation_series_fit.py c90-fit` per-bin form: main's undetermined-bin handling
   (CRFLUX-C90-PERBIN-UNDETERMINED) runs first; the branch's T2 check `_c90_undetermined` applies to the bins with a
   transition, and the branch's stage-2 guard against a non-positive-definite stage-1 covariance is kept.
+- PR #481 CI fixes, platform-dependent results (found on macOS and on an AMD CI runner): `sensitivity_and_gof.py`
+  projected Newton (`fit`, `chi2-fit`) accepts a step whose objective rises by no more than its floating-point rounding
+  (`_rounding_allowance`: 32 ulp of each mean times |df/dnu|, plus 1e-14 |f|; was 1e-14 |f|), so a fit already at the
+  optimum is no longer reported not converged because rounding (~1e-13 for Neyman chi2 at N = 1e6) refused every step.
+  `background_functions.py spurious-signal` compares the MC allowance with the threshold in events at the verdict's
+  worst mass, not at the mass of the largest |yield|, which rounding chose when every nominal yield was numerically 0
+  (0.89 or 1.44 of the threshold for the same input). Šidák adjusted p-values and per-test levels are clamped to
+  their exact bounds (p and alpha/m), removing a last-ulp undershoot. The rest is type annotations (mypy clean) and
+  test portability; no other output changes. New regression tests reproduce both platform cases.
 
 ## 0.80.0 (2026-12-10)
 

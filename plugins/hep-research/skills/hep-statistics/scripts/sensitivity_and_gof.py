@@ -143,14 +143,29 @@ def _grad_hess(n, A, y, form):
     return g, np.einsum("ti,ij,ik->tjk", w, A, A)
 
 
+def _rounding_allowance(n, nu, f, form):
+    """The floating-point uncertainty of the objective at the means nu: an increase within it is rounding, not a worse
+    point. Near the minimum the decrease a Newton step predicts can be far below it (Neyman chi2 at N = 1e6: ~1e-18
+    against ~1e-13 from rounding nu ~ 1e5), and halving on noise rejected every step, so a fit at the optimum failed its
+    KKT check on one platform (macOS CI, PR #481). The bound is 32 ulp of each mean times |df/dnu|, plus 1e-14 |f|."""
+    nu = np.maximum(nu, 1e-300)
+    if form == "poisson":
+        d = np.abs(1.0 - n / nu)
+    elif form == "pearson":
+        d = np.abs(1.0 - n ** 2 / nu ** 2)
+    else:
+        d = np.abs(2.0 * (n - nu) / np.where(n > 0, n, 1.0))
+    return 1e-14 * np.abs(f) + 32 * np.finfo(float).eps * np.sum(d * nu, axis=-1) + 1e-300
+
+
 def _projected_newton(n, A, y, form, iters, tol):
     """Minimize the convex objective over yields y >= 0, each row of n separately. Newton steps on the free yields:
     a yield at (numerically) zero whose gradient pushes it below zero is held there (active set); the step is
     shortened so that no free yield above that floor falls below a tenth of its value, a free yield at the floor
     that the step moves down is projected to 0 (so it cannot shorten the step of the others), and the step is
-    halved until the objective does not increase. Converged: the relative step is below tol and the KKT conditions
-    hold (|y_j g_j| for the free yields and the negative part of g_j * total for the held ones within 1e-6 objective
-    units). Returns (y, converged)."""
+    halved until the objective does not increase beyond its rounding (_rounding_allowance). Converged: the relative
+    step is below tol and the KKT conditions hold (|y_j g_j| for the free yields and the negative part of g_j * total
+    for the held ones within 1e-6 objective units). Returns (y, converged)."""
     T, J = y.shape
     eye = np.eye(J)
     f = _objective(n, y @ A.T, form)
@@ -170,10 +185,11 @@ def _projected_newton(n, A, y, form, iters, tol):
         with np.errstate(divide="ignore", invalid="ignore"):
             limit = np.where((step < 0) & (y > floor), 0.9 * y / -step, np.inf).min(axis=1)
         t = np.minimum(1.0, limit)
+        allow = _rounding_allowance(n, y @ A.T, f, form)
         for _ in range(60):
             y_new = np.maximum(y + t[:, None] * step, 0.0)  # a yield at the floor moving down is projected to 0
             f_new = _objective(n, y_new @ A.T, form)
-            worse = ~(f_new <= f + 1e-14 * np.abs(f) + 1e-300)
+            worse = ~(f_new <= f + allow)
             if not worse.any():
                 break
             t = np.where(worse, t / 2, t)

@@ -448,6 +448,24 @@ class NormalizationBias(unittest.TestCase):
         self.assertEqual(item(out, "chi2-fit-counts")["result"], "pass")
         self.assertAlmostEqual(out["fitted_total"], n.sum(), delta=EXACT_REL * n.sum())
 
+    def test_newton_at_the_optimum_is_not_stalled_by_rounding(self):
+        # PR #481 macOS CI: from this point (the macOS iterate, at the optimum to 1e-11) every Neyman step was refused,
+        # because the objective's rounding (~1e-13) exceeded the line-search allowance (1e-14 |f|) and the predicted
+        # decrease (~1e-18); the KKT check missed by 6%. The allowance now bounds the rounding of the objective.
+        rng = np.random.default_rng(25)
+        t1, t2 = falling(5, 2.0), np.full(5, 0.2)
+        n, A, _, _ = sg._template_model(template_doc(rng.poisson(1e6 * (0.3 * t1 + 0.7 * t2)), a=t1, b=t2), "fit")
+        n = np.atleast_2d(np.asarray(n, float))
+        y0 = np.array([[297956.17407479405, 700644.8080165203]])
+        stalled = []
+        for k in range(50):                  # the macOS point and nearby ones within 50 ulp
+            y = y0 * (1 + np.random.default_rng(k).integers(-50, 50, size=y0.shape) * 2.0 ** -52) if k else y0
+            y_fit, conv = sg._projected_newton(n, A, y, "neyman", 200, 1e-10)
+            if not conv[0]:
+                stalled.append(k)
+            self.assertLess(float(np.max(np.abs(y_fit - y0) / y0)), 1e-9)
+        self.assertEqual(stalled, [])
+
     def test_high_counts_run_the_requested_form(self):
         # k = 5, N = 1e6: Neyman bias k = 5 is 0.005 sqrt(N); the requested form runs and reports its bias
         rng = np.random.default_rng(25)
