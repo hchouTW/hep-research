@@ -7301,6 +7301,306 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/matrix_element_likelihood.py": {
+   "fit": {
+    "method": "matrix-element-likelihood",
+    "conditions": [
+     {
+      "id": "events-in-window",
+      "check": {
+       "computed": "all_events_in_reconstruction_window",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the per-event probability is normalized over the reconstruction window (the acceptance normalization), so an event outside it has no defined probability"
+     },
+     {
+      "id": "tf-nuisances-profiled",
+      "check": {
+       "computed": "tf_parameters_with_uncertainty_free",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a transfer-function parameter (tf.scale, tf.shift) with a declared uncertainty must be a nuisance parameter with its Gaussian constraint, not fixed: the uncertainty of the transfer functions becomes a nuisance (spec Part B section 6.4 MOD-8)"
+     },
+     {
+      "id": "tf-exact",
+      "check": {
+       "declared": "tf-exact"
+      },
+      "on_fail": "warn",
+      "reason": "both transfer-function uncertainties are 0: the transfer function is treated as exact, which is an assumption to declare with a justification (applies only when both are 0)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the bounded Newton fit of intervals.py must converge (fit_diagnostics EDM and gradient rules, a stop on a bound only as a valid boundary minimum) with a positive-definite Hessian of the free parameters"
+     },
+     {
+      "id": "poi-interior",
+      "check": {
+       "computed": "poi_not_on_bound",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "at a bound the Wald and profile-likelihood intervals are not calibrated (Chernoff); the closure toys' coverage or a Neyman construction is needed there"
+     },
+     {
+      "id": "normalization-precision",
+      "check": {
+       "computed": "events_times_relative_normalization_change",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the acceptance normalization sigma_k is computed by composite Gauss-Legendre quadrature; refined to twice the panels it may change by at most this much in units of -ln L (events times the relative change), so that the normalization error is negligible against the statistical scale 0.5"
+     },
+     {
+      "id": "integration-precision",
+      "check": {
+       "computed": "integration_nll_bias",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Monte Carlo noise in each event's integral biases -ln L by about (1/2) sum_i (sigma_i / L_i)^2, which must be << 0.5 (spec Part B section 6.4 MOD-8); sigma_i is the standard error of the replica mean of the per-event probability"
+     },
+     {
+      "id": "integration-seed-stability",
+      "check": {
+       "computed": "poi_shift_over_sigma_with_independent_points",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the fit is repeated with independent integration points (seed toy_seed(integration_seed, 1)); the POI estimate may move by at most this fraction of its standard deviation, else the per-event integrals are too noisy for the estimate (spec Part B section 6.4 MOD-8: checked by repeating with independent integration seeds)"
+     },
+     {
+      "id": "asymptotic-events",
+      "check": {
+       "computed": "n_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood interval relies on Wilks' theorem; below this many events its coverage is not assured (check it with the closure toys)"
+     },
+     {
+      "id": "closure-toy-failures",
+      "check": {
+       "computed": "closure_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "closure toys whose fit failed are left out of the bias, which is then conditional on convergence"
+     },
+     {
+      "id": "acceptance-closure",
+      "check": {
+       "computed": "acceptance_closure_done",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "the bias of the acceptance normalization must be measured with closure, recovery on toys generated with known parameters (spec Part B section 6.4 MOD-8): holds when the toy-mean bias of the POI is within 3 standard errors of 0 and 2 standard errors are below closure_tolerance toy standard deviations",
+      "calibration_input": "closure_toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an estimate with intervals of a parameter defined under every hypothesis: no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closure toys are a parametric bootstrap at one parameter point (the fitted point in fit, the declared truth in closure) with every parameter, the transfer-function nuisances included, at that point and the constraint centres unchanged; no ensemble kind is chosen, and the generation point is echoed in the output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "events",
+      "limit": 20000,
+      "unit": "1",
+      "overridable": true,
+      "note": "events of one fit or one closure toy: the validated runtime"
+     },
+     {
+      "cap": "samples",
+      "limit": 1024,
+      "unit": "1",
+      "overridable": true,
+      "note": "integration points times replicas per event and sampling channel: the validated runtime"
+     },
+     {
+      "cap": "toys",
+      "limit": 2000,
+      "unit": "1",
+      "overridable": false,
+      "note": "closure toys are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_matrix_element.py",
+     "tests/skills/hep_statistics/test_matrix_element_likelihood.py"
+    ]
+   },
+   "closure": {
+    "method": "matrix-element-closure",
+    "conditions": [
+     {
+      "id": "tf-nuisances-profiled",
+      "check": {
+       "computed": "tf_parameters_with_uncertainty_free",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a transfer-function parameter (tf.scale, tf.shift) with a declared uncertainty must be a nuisance parameter with its Gaussian constraint, not fixed: the uncertainty of the transfer functions becomes a nuisance (spec Part B section 6.4 MOD-8)"
+     },
+     {
+      "id": "tf-exact",
+      "check": {
+       "declared": "tf-exact"
+      },
+      "on_fail": "warn",
+      "reason": "both transfer-function uncertainties are 0: the transfer function is treated as exact, which is an assumption to declare with a justification (applies only when both are 0)"
+     },
+     {
+      "id": "normalization-precision",
+      "check": {
+       "computed": "events_times_relative_normalization_change",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the acceptance normalization sigma_k is computed by composite Gauss-Legendre quadrature; refined to twice the panels it may change by at most this much in units of -ln L (events times the relative change), so that the normalization error is negligible against the statistical scale 0.5"
+     },
+     {
+      "id": "integration-precision",
+      "check": {
+       "computed": "integration_nll_bias",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Monte Carlo noise in each event's integral biases -ln L by about (1/2) sum_i (sigma_i / L_i)^2, which must be << 0.5 (spec Part B section 6.4 MOD-8); sigma_i is the standard error of the replica mean of the per-event probability"
+     },
+     {
+      "id": "closure-toy-failures",
+      "check": {
+       "computed": "closure_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "closure toys whose fit failed are left out of the bias, which is then conditional on convergence"
+     },
+     {
+      "id": "enough-toys",
+      "check": {
+       "computed": "toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with fewer toys 2 standard errors of the toy mean exceed 0.1 toy standard deviations: a bias of that size is not resolved"
+     },
+     {
+      "id": "closure-unbiased",
+      "check": {
+       "computed": "closure_bias_within_three_standard_errors",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "unbiased recovery on MC with known parameters within toy precision (spec Part B section 6.4 MOD-8 acceptance): a toy-mean bias beyond 3 standard errors means that the acceptance normalization or the integration does not close"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an estimate with intervals of a parameter defined under every hypothesis: no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closure toys are a parametric bootstrap at one parameter point (the fitted point in fit, the declared truth in closure) with every parameter, the transfer-function nuisances included, at that point and the constraint centres unchanged; no ensemble kind is chosen, and the generation point is echoed in the output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "events",
+      "limit": 20000,
+      "unit": "1",
+      "overridable": true,
+      "note": "events of one fit or one closure toy: the validated runtime"
+     },
+     {
+      "cap": "samples",
+      "limit": 1024,
+      "unit": "1",
+      "overridable": true,
+      "note": "integration points times replicas per event and sampling channel: the validated runtime"
+     },
+     {
+      "cap": "toys",
+      "limit": 2000,
+      "unit": "1",
+      "overridable": false,
+      "note": "closure toys are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_matrix_element.py",
+     "tests/skills/hep_statistics/test_matrix_element_likelihood.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/model_comparison.py": {
    "lrt": {
     "method": "nested-likelihood-ratio",

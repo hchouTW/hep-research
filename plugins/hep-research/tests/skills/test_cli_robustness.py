@@ -149,6 +149,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/model_comparison.py": ["lrt", "--input", M],
     "skills/hep-statistics/scripts/partial_pooling.py": ["reml", "--input", M],
     "skills/hep-statistics/scripts/robust_fit.py": ["fit", "--input", M, "--loss", "huber"],
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/syst_templates.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/nonparametric_background.py": ["gp-fit", "--input", M],
     "skills/hep-statistics/scripts/look_elsewhere_2d.py": ["euler", "--input", M],

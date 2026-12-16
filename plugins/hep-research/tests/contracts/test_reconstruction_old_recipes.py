@@ -40,6 +40,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"robust_fit.json"}  # hep-statistics MOD-6 
 LATER_CONTRACTS = LATER_CONTRACTS | {"syst_templates.json"}  # hep-statistics MOD-2 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"nonparametric_background.json"}  # hep-statistics MOD-5 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"look_elsewhere_2d.json"}  # hep-statistics TST-5 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"matrix_element_likelihood.json"}  # hep-statistics MOD-8 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"background_functions.json"}  # hep-statistics MOD-3 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # FIX-R1B-R2-APPLICABILITY (1.2.0)
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2.0, applicability declared)

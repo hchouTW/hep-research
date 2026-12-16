@@ -53,6 +53,7 @@ NO_CLI = {
     "nonparametric.py",    # MOD-5
     "spurious_signal.py",  # MOD-5
     "background_families.py",  # MOD-3
+    "matrix_element.py",   # MOD-8
     "fisher.py",
     "euler_characteristic.py",
 }

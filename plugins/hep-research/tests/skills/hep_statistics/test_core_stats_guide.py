@@ -57,6 +57,7 @@ HELPERS = (
     "nonparametric",      # MOD-5
     "spurious_signal",    # MOD-5
     "background_families",  # MOD-3
+    "matrix_element",     # MOD-8
     "fisher",
     "euler_characteristic",
 )

@@ -53,6 +53,7 @@
     "spurious_signal",
     "background_families",
     "shapes",
+    "matrix_element",
     "fisher",
     "euler_characteristic"
    ],
@@ -350,6 +351,7 @@
     "skills/hep-statistics/scripts/simcal_validate.py",
     "skills/hep-statistics/scripts/simcal_propagate.py",
     "skills/hep-statistics/scripts/simcal_contrib.py",
+    "core/stats/matrix_element.py",
     "skills/hep-statistics/scripts/propagation_fit.py"
    ],
    "files": [
