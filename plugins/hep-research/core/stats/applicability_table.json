@@ -2744,6 +2744,116 @@
     ]
    }
   },
+  "skills/hep-measurement/scripts/anisotropy.py": {
+   "exposure": {
+    "method": "ra-exposure-top-hat",
+    "conditions": [
+     {
+      "id": "live-time-positive",
+      "check": {
+       "computed": "live_time_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every period has a duration > 0 and a live fraction in [0, 1], and the total live exposure is > 0 (the existing input checks)"
+     },
+     {
+      "id": "field-of-view-model",
+      "check": {
+       "computed": "top_hat_field_of_view",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the exposure is a top-hat planning model of the field of view in right ascension; a real exposure comes from the acceptance per direction (ledger only: the output is unchanged)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no global p-value or extremum over a parameter undefined under the null is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_measurement/test_anisotropy.py",
+     "tests/skills/hep_measurement/test_anisotropy_ledger.py"
+    ]
+   },
+   "harmonic": {
+    "method": "ra-harmonic-pcl",
+    "conditions": [
+     {
+      "id": "cl-range",
+      "check": {
+       "computed": "cl_in_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the confidence level lies in [0.5, 1): below 0.5 the expected limit is empty and the power constraint undefined (the existing check)"
+     },
+     {
+      "id": "exposure-map-given",
+      "check": {
+       "computed": "exposure_map_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no --exposure-map: uniform exposure assumed in right ascension; an exposure modulation would appear as an anisotropy"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "n_effective",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Rayleigh probability, the Rice law and the anisotropic null of the limit are large-N (Gaussian) laws of (a, b); with fewer effective events they are approximate (ledger only: the output is unchanged)"
+     },
+     {
+      "id": "spurious-modulation",
+      "check": {
+       "computed": "anti_sidereal_not_significant",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the anti-sidereal amplitude is significant at --spurious-alpha: a seasonal modulation of the solar-frequency response leaks into the sidereal frequency (not checked without --time-column)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the harmonic is evaluated at the sidereal frequency only; no scan over a parameter undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the limit uses the Rice law or the anisotropic Gaussian null, not toys"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_measurement/test_anisotropy.py",
+     "tests/skills/hep_measurement/test_anisotropy_cl_range.py",
+     "tests/skills/hep_measurement/test_anisotropy_weighted_covariance.py",
+     "tests/skills/hep_measurement/test_anisotropy_ledger.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/background_functions.py": {
    "order-select": {
     "method": "background-order-selection",

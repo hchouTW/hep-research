@@ -197,8 +197,9 @@ a Bayesian bound, its coverage checked on simulated skies drawn with the real ex
   map it warns that uniform exposure is assumed; a map with an empty right-ascension bin is rejected; without times the
   checks are reported as not run.
 
-The full three-dimensional dipole (whole-sky exposure) and the joint multipole fit for partial coverage are not
-implemented; they belong to hep-statistics.
+The full three-dimensional dipole (whole-sky exposure) and the joint multipole fit for partial coverage are in
+hep-statistics' `sky_anisotropy.py` (Full-sky analysis, below). `anisotropy.py` writes an `assumption_ledger` (tool
+contract `anisotropy.json`, the conditions vocabulary of the general limit engine).
 
 ### Deliverables
 

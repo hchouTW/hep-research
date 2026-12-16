@@ -60,6 +60,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_optimize.json"}  # hep-statistics 
 LATER_CONTRACTS = LATER_CONTRACTS | {"data_driven_background.json"}  # hep-statistics MOD-7 (1.2.0, applicability)
 LATER_CONTRACTS = LATER_CONTRACTS | {"template_fit.json", "unbinned_fit.json"}  # hep-statistics MOD-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"sky_anisotropy.json"}  # hep-statistics DOM-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"anisotropy.json"}  # hep-statistics DOM-1: hep-measurement anisotropy.py (1.2.0)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

@@ -1,0 +1,351 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "ra-anisotropy",
+ "entry": "skills/hep-measurement/scripts/anisotropy.py",
+ "operations": [
+  {
+   "operation_id": "exposure",
+   "summary": "relative exposure in right ascension from data-taking periods with a top-hat field of view advancing one sidereal day per sidereal day (a planning model of the exposure)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--config",
+      "input": "config"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ],
+    "positionals": [
+     {
+      "position": 0,
+      "input": "periods"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "config",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: key, start_column, duration_column, live_fraction_column, lst_at_t0_deg, fov_half_width_deg in (0, 180], ra_bins in [1, 3600], optional steps_per_sidereal_day in [24, 864000]"
+    },
+    {
+     "name": "periods",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "one or more CSV period tables (start and duration in seconds of one clock, live fraction in [0, 1]); every key once"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses, echoed as status_label",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "relative_exposure",
+     "kind": "exposure",
+     "unit": "1"
+    },
+    {
+     "name": "exposure_s",
+     "kind": "exposure",
+     "unit": "s"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a missing config key, a value outside its range, a period given twice, no live time; stdout carries {\"status\": \"rejected\", ...}"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "ra-exposure-top-hat",
+    "conditions": [
+     {
+      "id": "live-time-positive",
+      "check": {
+       "computed": "live_time_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every period has a duration > 0 and a live fraction in [0, 1], and the total live exposure is > 0 (the existing input checks)"
+     },
+     {
+      "id": "field-of-view-model",
+      "check": {
+       "computed": "top_hat_field_of_view",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the exposure is a top-hat planning model of the field of view in right ascension; a real exposure comes from the acceptance per direction (ledger only: the output is unchanged)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no global p-value or extremum over a parameter undefined under the null is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_measurement/test_anisotropy.py",
+     "tests/skills/hep_measurement/test_anisotropy_ledger.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "harmonic",
+   "summary": "first harmonic of the right ascensions (Linsley 1975) with exposure weights, Rayleigh probability with the exact null covariance of a binned map, the equatorial dipole projection, the amplitude upper limit (Neyman, power-constrained at the expected limit, from the Rice law or the anisotropic null over every dipole phase), and spurious-modulation checks at the solar, sidereal and anti-sidereal frequencies",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--events",
+      "input": "events"
+     },
+     {
+      "flag": "--ra-column",
+      "input": "ra_column"
+     },
+     {
+      "flag": "--dec-column",
+      "input": "dec_column"
+     },
+     {
+      "flag": "--time-column",
+      "input": "time_column"
+     },
+     {
+      "flag": "--exposure-map",
+      "input": "exposure_map"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--spurious-alpha",
+      "input": "spurious_alpha"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "events",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "CSV with a right-ascension column in degrees in [0, 360), optional declination and time columns"
+    },
+    {
+     "name": "ra_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "column name",
+     "default": "ra_deg"
+    },
+    {
+     "name": "dec_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "column name (declination in degrees) for the dipole projection"
+    },
+    {
+     "name": "time_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "column name (event time in seconds) for the spurious-modulation checks"
+    },
+    {
+     "name": "exposure_map",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON with ra_edges_deg and relative_exposure (the exposure output); every event bin exposed"
+    },
+    {
+     "name": "cl",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "[0.5, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "spurious_alpha",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "(0, 1)",
+     "default": 0.01
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses, echoed as status_label",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "harmonic",
+     "kind": "amplitude",
+     "unit": "1"
+    },
+    {
+     "name": "upper_limit",
+     "kind": "limit",
+     "unit": "1"
+    },
+    {
+     "name": "checks",
+     "kind": "summary",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "spurious-modulation: the anti-sidereal amplitude is significant at --spurious-alpha (a seasonal modulation leaks into the sidereal frequency)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a missing file or column, a value outside its range, an event where the exposure is zero, --cl outside [0.5, 1), --spurious-alpha outside (0, 1); stdout carries {\"status\": \"rejected\", ...}"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "ra-harmonic-pcl",
+    "conditions": [
+     {
+      "id": "cl-range",
+      "check": {
+       "computed": "cl_in_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the confidence level lies in [0.5, 1): below 0.5 the expected limit is empty and the power constraint undefined (the existing check)"
+     },
+     {
+      "id": "exposure-map-given",
+      "check": {
+       "computed": "exposure_map_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no --exposure-map: uniform exposure assumed in right ascension; an exposure modulation would appear as an anisotropy"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "n_effective",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Rayleigh probability, the Rice law and the anisotropic null of the limit are large-N (Gaussian) laws of (a, b); with fewer effective events they are approximate (ledger only: the output is unchanged)"
+     },
+     {
+      "id": "spurious-modulation",
+      "check": {
+       "computed": "anti_sidereal_not_significant",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the anti-sidereal amplitude is significant at --spurious-alpha: a seasonal modulation of the solar-frequency response leaks into the sidereal frequency (not checked without --time-column)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the harmonic is evaluated at the sidereal frequency only; no scan over a parameter undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the limit uses the Rice law or the anisotropic Gaussian null, not toys"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_measurement/test_anisotropy.py",
+     "tests/skills/hep_measurement/test_anisotropy_cl_range.py",
+     "tests/skills/hep_measurement/test_anisotropy_weighted_covariance.py",
+     "tests/skills/hep_measurement/test_anisotropy_ledger.py"
+    ]
+   }
+  }
+ ]
+}

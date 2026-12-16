@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 134323,
+   "bytes": 134478,
    "uncited": 0
   },
   "hep-ml": {
@@ -4049,8 +4049,8 @@
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 23993,
-   "lines": 229,
+   "bytes": 24148,
+   "lines": 230,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-measurement/README.md",
@@ -4065,7 +4065,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "3c10ac23f 2026-10-22"
+   "last_commit": "ccd440c64 2026-12-16"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -5567,7 +5567,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "ccd440c64 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5887,7 +5887,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "ccd440c64 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

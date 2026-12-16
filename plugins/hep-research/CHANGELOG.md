@@ -13,6 +13,11 @@ Software checks establish contract consistency only, not physical validity.
   isotropy p-value of the dipole amplitude from isotropic toys on the map (the chi2(3) law only on a uniform full
   sky, otherwise incomplete without toys), and the angular correlation function with toy-calibrated scale trials. No
   amplitude upper limit is computed. hep-measurement's cosmic-ray reference links it from its anisotropy section.
+- hep-measurement `anisotropy.py` (`exposure`, `harmonic`): the output gains `assumption_ledger` under the new tool
+  contract `anisotropy.json` (applicability: `cl-range`, `exposure-map-given`, `gaussian-limit` below 100 effective
+  events `[Proposal]`, `spurious-modulation`, the shared flip-flopping condition of the limit; `live-time-positive`,
+  `field-of-view-model`). Every other output byte, warning, status and exit code is unchanged (16 fixed cases against
+  outputs written before the change). The cosmic-ray reference no longer says the full-sky dipole is not implemented.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

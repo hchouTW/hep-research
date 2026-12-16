@@ -1,0 +1,138 @@
+"""anisotropy.py (M9) connected to the general engine's applicability vocabulary (hep-statistics DOM-1, user decision
+A4 #2): tool contract contracts/tool_contracts/anisotropy.json declares the operations exposure and harmonic, and the
+script writes their assumption_ledger; its other outputs, warnings, statuses and exit codes are unchanged.
+
+- identity: the 16 fixed cases of anisotropy_cases.py give, at this commit, the exit code, stderr and stdout of
+  anisotropy_golden.json (written at FORK bf9f6f7c6 before the edit) byte for byte once assumption_ledger is removed;
+- declarations: the contract equals the generated table and passes tool_contract.check;
+- conditions: each fires on an input outside it (gaussian-limit with few events, exposure-map-given without a map,
+  spurious-modulation on an anti-sidereal modulation, field-of-view-model always) and the shared flip-flopping
+  condition is recorded for the limit;
+- ledger: it reaches result_artifact.py and passes validate_artifact.
+All inputs SYNTHETIC.
+"""
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(HERE))
+
+import anisotropy_cases  # noqa: E402
+
+from core.stats import applicability as ap  # noqa: E402
+
+SCRIPT = ROOT / "skills" / "hep-measurement" / "scripts" / "anisotropy.py"
+ENTRY = "skills/hep-measurement/scripts/anisotropy.py"
+
+
+def run(*args):
+    p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
+                       timeout=600)
+    return p.returncode, json.loads(p.stdout)
+
+
+def items(out):
+    return {i["name"]: i for i in out["assumption_ledger"]}
+
+
+class Identity(unittest.TestCase):
+    def test_outputs_equal_the_fork_golden_without_the_ledger(self):
+        golden = json.loads((HERE / "anisotropy_golden.json").read_text(encoding="utf-8"))
+        now = anisotropy_cases.run_cases(SCRIPT)
+        self.assertEqual(sorted(now), sorted(golden))
+        for name, want in golden.items():
+            with self.subTest(case=name):
+                got = now[name]
+                self.assertEqual(got["exit"], want["exit"])
+                self.assertEqual(got["stderr"], want["stderr"])
+                doc = json.loads(got["stdout"])
+                had = "assumption_ledger" in json.loads(want["stdout"])
+                self.assertFalse(had)
+                if doc.get("status") in ("ok", "failed"):
+                    self.assertIn("assumption_ledger", doc)
+                doc.pop("assumption_ledger", None)
+                self.assertEqual(json.dumps(doc, indent=1) + "\n", want["stdout"])
+
+
+class Conditions(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.addCleanup(self.td.cleanup)
+        self.dir = Path(self.td.name)
+
+    def test_few_events_warn_in_the_ledger_only(self):
+        ev = anisotropy_cases._events(self.dir / "few.csv", 40, 9, 0.0, cols=("ra_deg",))
+        code, out = run("harmonic", "--events", ev)
+        self.assertEqual(code, 0)
+        g = items(out)["gaussian-limit"]
+        self.assertEqual((g["result"], g["action"]), ("fail", "warned"))
+        self.assertEqual(g["evidence"]["threshold"], 100)
+        self.assertFalse(any(w.startswith("gaussian-limit") for w in out["warnings"]))  # output unchanged
+        e = items(out)["exposure-map-given"]
+        self.assertEqual((e["result"], e["action"]), ("fail", "warned"))
+        self.assertIn(e["note"], out["warnings"])
+        f = items(out)["flip-flopping"]
+        self.assertEqual((f["source"], f["result"]), ("shared:flip-flopping", "not-checked"))
+        self.assertEqual(items(out)["spurious-modulation"]["result"], "not-checked")
+
+    def test_spurious_modulation_fails_and_the_exposure_model_warns(self):
+        ev = anisotropy_cases._events(self.dir / "anti.csv", 3000, 3, 0.0, anti=0.6)
+        code, out = run("harmonic", "--events", ev, "--time-column", "t_s", "--spurious-alpha", "0.05")
+        self.assertEqual((code, out["status"]), (1, "failed"))
+        s = items(out)["spurious-modulation"]
+        self.assertEqual(s["result"], "fail")
+        self.assertLess(s["evidence"]["anti_sidereal_p"], 0.05)
+        cfg = self.dir / "exp.json"
+        cfg.write_text(json.dumps({"key": "run", "start_column": "start", "duration_column": "dur",
+                                   "live_fraction_column": "live", "lst_at_t0_deg": 0.0, "fov_half_width_deg": 20.0,
+                                   "ra_bins": 6}), encoding="utf-8")
+        per = self.dir / "p.csv"
+        per.write_text("run,start,dur,live\na,0,86164.0905,1\n", encoding="utf-8")
+        code, out = run("exposure", "--config", cfg, per)
+        self.assertEqual(code, 0)
+        self.assertEqual(items(out)["field-of-view-model"]["action"], "warned")
+        self.assertEqual(items(out)["live-time-positive"]["result"], "pass")
+
+    def test_ledger_reaches_the_artifact(self):
+        ev = anisotropy_cases._events(self.dir / "d.csv", 2000, 5, 0.2)
+        code, out = run("harmonic", "--events", ev, "--dec-column", "dec_deg")
+        self.assertEqual(code, 0)
+        spec = importlib.util.spec_from_file_location(
+            "ra_result_artifact", ROOT / "skills" / "hep-statistics" / "scripts" / "result_artifact.py")
+        ra = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ra)
+        a = SimpleNamespace(paradigm="frequentist", construction="other", test_statistic="none",
+                            coverage_check="not-checked", coverage_method="not studied (DOM-1 ledger probe)",
+                            coverage_value=None, coverage_n_toys=None, label=["synthetic"], backend=None,
+                            poi=["amplitude"], model=None, prior=None, sampler=None, assume_status=None,
+                            artifact_id="dom1-ra-ledger", objective="DOM-1", created="2026-12-16")
+        art = ra.build(out, a, None)
+        self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                         json.dumps(out["assumption_ledger"], sort_keys=True))
+        from contracts.validate import validate_artifact
+        self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
+
+
+class Declarations(unittest.TestCase):
+    def test_contract_equals_the_table(self):
+        contract = json.loads((ROOT / "contracts" / "tool_contracts" / "anisotropy.json").read_text())
+        table = ap.table()["entries"][ENTRY]
+        self.assertEqual(sorted(table), ["exposure", "harmonic"])
+        for o in contract["operations"]:
+            self.assertEqual(o["applicability"], table[o["operation_id"]])
+        self.assertTrue(table["harmonic"]["shared"]["flip-flopping"]["applies"])
+        from contracts.tool_contract import check
+        res = check(contract, help_check=False)
+        self.assertEqual(res["status"], "pass", res["findings"])
+
+
+if __name__ == "__main__":
+    unittest.main()
