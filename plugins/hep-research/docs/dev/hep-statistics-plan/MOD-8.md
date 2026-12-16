@@ -1,0 +1,167 @@
+# MOD-8 Matrix element method
+
+- Spec: Part B §6.4 MOD-8 (A5.2 row 4.1; P3; dependencies R1b, R3a); rules: §4 R1 approximation rule, §3.5-§3.8
+  (applicability, ledger), §7.1-§7.4, the 2026-12-14 denominator ruling
+- Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
+- Status: WAITING_JOBS and waiting for the user: the preregistration `mem_closure` awaits approval (A4 #5); static,
+  batch-privacy and units campaigns at FORK and HEAD are prepared, not submitted (Batch runs)
+
+## Current state check
+- Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
+  (docs/dev/hep-statistics-plan excluded); `core/OWNERS.json`; `core/simcal/engine.py` (R3a) for a reusable
+  integration design.
+- Existing implementations found: none. Mentions only: hep-theory references (matrix elements and event generation,
+  physics side), `skills/hep-statistics/references/ml-assisted-inference.md` (NSBI validity), hep-ml
+  `sbi-training.md` (NSBI training), hep-detector `response-and-forward-folding.md` (response matrices, no
+  per-event transfer functions). The engine's `design.sobol_points` (scrambled Sobol) is reusable for the integrals.
+- Differences from the spec's "Current state" (missing): none.
+
+## Scope
+- In: `skills/hep-statistics/scripts/matrix_element_likelihood.py` (`fit`, `closure`) over the new core module
+  `core/stats/matrix_element.py` (NumPy/SciPy, imported lazily); tool contract `matrix_element_likelihood.json`
+  (1.2.0; applicability blocks on both operations; `core/stats/applicability_table.json` regenerated); reference
+  `references/matrix-element-method.md` (incl. the relation to NSBI and the handoffs), command-reference section 42,
+  skill-scripts line, README (counts and bullet), link appended in `ml-assisted-inference.md`; capability-matrix
+  Capabilities row and two applicability rows; capability-map item; CHANGELOG Unreleased entry; registries (new lines
+  only: `core/OWNERS.json`, `test_cli_input_fuzz` NO_CLI, `test_core_stats_guide` HELPERS, `test_cli_robustness`
+  MISSING_FILE_ARGS, `test_reconstruction_old_recipes` LATER_CONTRACTS); tests; the preregistered study.
+- Narrowed generality (recorded, no user question needed: the spec names no families): one parton-level variable;
+  closed-form synthetic squared matrix elements (relativistic Breit-Wigner, forward-backward angular, exponential,
+  flat), up to 3 processes with observed fractions; a Gaussian transfer function (width s sqrt(a^2 + (b y)^2), mean
+  y + delta); a linear parton-level efficiency; a reconstruction window as the selection; shape-only likelihood (no
+  extended term). No MadGraph or external matrix-element library (A4 #10 not needed). Real matrix elements are
+  hep-theory's, transfer functions hep-detector's, NSBI hep-ml's (reference "Scope and handoffs").
+- Out: R3 emulators for expensive integrals (the integrals here are cheap; the engine's Sobol design is used, the
+  dependency "R3 (when the integrals are expensive)" is met through that reuse and recorded as not exercised beyond
+  it); several parton variables; non-Gaussian transfer functions; SKILL.md (byte budget; routing reaches the script
+  through the reference and the command reference); new routing cases; other skills' references (Q4 appends would
+  be allowed; links run from hep-statistics to hep-theory, hep-detector and hep-ml only).
+
+## Design
+- Likelihood: P(x | theta) = sum_k f_k I_k(x; theta) / sigma_k(theta), I_k = integral |M_k|^2 eps W dy,
+  sigma_k = integral |M_k|^2 eps A dy with the acceptance A(y) = Phi((x_hi - y - delta)/s sigma0) -
+  Phi((x_lo - y - delta)/s sigma0). `acceptance=False` (normalization by the total integral) exists only for the
+  negative tests and the study's control; the CLI has no option to switch the correction off.
+- Normalization: composite Gauss-Legendre (16 nodes, 8 panels per segment; segments broken at the window edges
+  minus delta and at M +- {0, 0.5, 1, 2, 5, 20} Gamma), checked against doubled panels in units of -ln L
+  (`normalization-precision`, N x relative change <= 0.01).
+- Per-event integrals: randomized QMC: the engine's scrambled Sobol points (`core.simcal.engine.design.sobol_points`,
+  first import of the simcal engine from core/stats, lazy; recorded in OWNERS consumers) with a Cranley-Patterson
+  rotation per event and replica; multichannel balance heuristic of a transfer-function-inverted truncated Gaussian
+  channel and one truncated Cauchy channel per Breit-Wigner process (a single TF channel gave B = 0.06 on a narrow
+  resonance during development; with the BW channel B = 0.001); common random numbers across theta (smooth -ln L).
+  Precision B = 1/2 sum (sigma_i / P_i)^2 from the replica spread (default 32 points x 8 replicas; 4 replicas
+  underestimated sigma_i through t_3 tails): `integration-precision` fails above 0.05 `[Proposal]` (spec: << 0.5);
+  `integration-seed-stability` refits with independent points (seed toy_seed(integration_seed, 1) mod 2^62) and fails
+  on a POI shift above 0.1 sigma `[Proposal]`.
+- Transfer-function uncertainty: `tf.scale` and `tf.shift` are added automatically, with Gaussian constraints of the
+  declared widths (required keys), bounds nominal +- 6 u; u = 0 fixes the part; both 0 warns `tf-exact` unless
+  declared; fixing a parameter whose uncertainty is declared is rejected (`tf-nuisances-profiled`).
+- Fit: R1b binding (`model_spec.from_callable`, opaque model, `extended: false`, `constants: theta-free-dropped`) and
+  INF-1 `intervals.Problem` / `wald_interval`; the profile interval uses its own Brent root search over the same
+  conditional fits (definition of `intervals.profile_interval`, fewer conditional fits; xtol 1e-3 sigma): a
+  deviation from calling `intervals.profile_interval` for cost (a first smoke fit took 161 s, 9655 -ln L
+  evaluations; now about 13 s for 300 events including the seed refit).
+- Generator (closure toys): rejection sampling under a 512-cell envelope x 1.25 including the peak; an envelope
+  violation raises (never truncates); process k with probability f_k; a draw outside the window is redrawn.
+- Closure: `closure` op at a declared truth and `fit --closure-toys N --seed S` at the fitted point (plug-in);
+  outcome fails on |bias| > 3 standard errors, undecided while 2 standard errors exceed 0.1 toy sd `[Proposal]`,
+  else holds; `acceptance-closure` calibrates (without it `fit` is incomplete, exit 3). Closure toys keep the
+  constraint centers at nominal (global observables not randomized), so the toy spread excludes the
+  transfer-function uncertainty and the Wald pull width is below 1 when that uncertainty dominates (documented in the
+  preregistration; reported, not judged).
+- Caps: 20000 events and 1024 points x replicas (o), 2000 closure toys (partition beyond).
+
+## Verification
+### Baseline
+- Step 2 static at FORK on the login node: `run_all_checks.py --part static --no-cli --jobs 2` →
+  `$HUB/.hepstats/MOD-8/baseline/check-run-2026-12-16T185119Z.json`: 31 pass, 2 skip (claude-plugin-validate,
+  codex-plugin-load: `--no-cli`), none failing. The targeted-units baseline is the units-fork campaign (the module
+  set is the all-closure list below, too large for lrun).
+### Tests
+- New: `tests/core/test_matrix_element.py` (13 tests, about 16.8 s): oracles (flat closed form exact; quadrature
+  agreement of P and of the normalization for a top-like and an A_FB model; P integrates to 1 over the window; the
+  B estimate against the oracle within x3; the shift nuisance adds its width in quadrature; generator KS), the
+  acceptance correction (A_FB and mass: corrected |pull| < 3, uncorrected > 8 and > 5 as negative benchmarks),
+  negatives (domain, malformed models, envelope violation, closure outcome, seed determinism).
+  `tests/skills/hep_statistics/test_matrix_element_likelihood.py` (8 tests, about 18 s): incomplete without closure,
+  undecided/calibrated closure, rejections and caps, precision failure, tf-exact warn/declared, closure op, ledger
+  through `result_artifact.py` to the publication gate, contract = table and `tool_contract.check`.
+  During development I raised one tolerance of my own new test (max relative error 0.03 to 0.05, before any commit).
+- Login node (lrun), after the code: the two new modules, `test_cli_input_fuzz`, `test_cli_robustness`,
+  `test_skill_scripts`, `test_check_layering`, `test_check_wiring`: 85 tests OK (332 s); readers
+  `test_core_stats_guide`, `test_cap_override_s7`, `test_documented_output_claims`, `test_capability_map`,
+  `test_routing_tables`, `test_skill_resources`, `test_reference_links`, `test_doc_consistency`,
+  `test_reconstruction_old_recipes`, `test_applicability_contracts`, `test_shipped_links`, `test_python_compat`,
+  `test_reference_inventory`, `test_reference_soft_budget`, `test_check_ownership`, `test_intervals_studies`,
+  `test_applicability_tools`: OK (3 skipped). After the constant renames (41924f2d8) `test_matrix_element` OK.
+### Full checks
+- `ruff check core contracts` and the study folder: clean. mypy (lintenv): clean after one fix (a list reused as an
+  array in `normalizations`). `tool_contract.py matrix_element_likelihood.json`: pass. `build_applicability_table
+  --check`: ok. `skill_scripts.py --check`, `insert_interpreter_guard --check`, `reference_inventory --check`,
+  `capability_map --check`: ok. `check_wiring --since FORK`: no findings. `check_layering`: ok.
+  `check_instruction_text`: no findings. `check_routing_static`: ok. `check_naming --base FORK`: 3 new findings
+  (`GL_NODES`, `BW_BREAKS`, a variable `test` in the study script), renamed (41924f2d8 and before the study commit);
+  the static campaign at HEAD re-checks it. CHANGELOG diff against FORK: additions only; no VALIDATION or
+  pre-existing docs/dev change.
+- Targeted modules (brief rule; `$HUB/.hepstats/T2/modlist2.py` copied to `$HUB/.hepstats/MOD-8/`, FORK..7664f04c6,
+  fixed list `$HUB/.hepstats/T2/fixed.list`): 771 modules (`modlist2.tsv`: class1 45, class2 677 (incl. the closure
+  of `core/stats/applicability.py`, the table being regenerated, and `tests.core.test_intervals_studies`), class3 36,
+  fixed 4, help-runner 9). `tests.adapters.test_batch_privacy` runs alone (batch-privacy campaigns): units-head 770,
+  units-fork 768 (without the two new modules), chunks of 23 ordered by `order_max.py` with DOM-2's `tmax.json`
+  (worst estimated chunk 1435 s). 177 excluded (`modlist2.excluded.tsv`): 68 registered-profile tests (the static
+  campaigns' profile-tests check) and 109 "no edge"; every "no edge" module grepped for sys.path.insert,
+  import_module, run_path, spec_from_file_location and the changed names (`excluded_dyn.txt`, 78 hits): generic
+  plugin-root insertions, `test_calo_scenarios`' own `t08_scenarios`, and the word "applicability" in the docstring
+  of `test_robust`; none reaches a changed file. Results: pending (Batch runs).
+
+## Independent review
+
+## Test timings and optional modules
+- `tests.core.test_matrix_element` about 17 s, `tests.skills.hep_statistics.test_matrix_element_likelihood` about
+  18 s (login node, lrun). Both need NumPy and SciPy; no pyhf, ROOT or other optional module. Not added to
+  `tools/module_timings.json` or `tools/optional_modules.json` (brief).
+
+## Deferred metamorphic tests
+- None (P3 item).
+
+## Study (preregistered, not run)
+- `docs/dev/hep-statistics-plan/studies/MOD-8/mem_closure.prereg.json` and `mem_closure.py` (commit 7664f04c6, code
+  41924f2d8): acceptance "unbiased recovery on MC with known parameters (within toy precision)" as the R1
+  approximation rule with tau = 0.1 toy sd `[Proposal]`, m = 2 (T: a Breit-Wigner mass with an exponential
+  background, 400 events, window [168, 190]; A: A_FB 0.2 with efficiency, 500 events, window [-0.6, 0.9]); the
+  negative test "ignoring the acceptance correction" is the rule's negative control on the same toys (control model:
+  transfer-function nuisances and fractions fixed at the truth, because with them free the acceptance-ignored fit
+  runs to a boundary). 1200 items (power 0.089 sd <= 0.1 sd), 48 chunks of 25 (about 2.6 min each), seed bases
+  202668801/202668802 (scan of every hepstats branch and main; the brief's next block 2026662xx is DOM-2's).
+  Failures: every run in the denominator; more than 1% failed in a test fails it. Timing micro-benchmark at seed 999
+  only; every exploration that informed the choices (the mass window, the control models) is disclosed.
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| MOD-8-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle a529f11cba18; cap 48 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-static-head-4 | full | 7664f04c6 | static-head (same); config 31c115dee062, bundle f8f4e2f5cbd5; cap 48 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-batch-privacy-fork-13 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f80aef5fec8f; cap 3 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-batch-privacy-head-14 | pilot (single chunk, own pilot) | 7664f04c6 | batch-privacy-head (same); config 0fd02e0c1f6a, bundle 261fecfa7e5d; cap 3 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-units-fork-15 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s); 8-node exclusion; config a2412503bb5e, bundle 3afd0eae6a13; cap 69 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-units-head-16 | pilot (c0000 of 34) | 7664f04c6 | units-head (770 modules, same layout); 8-node exclusion; config 0af9bcd71d95, bundle 16b248706b90; cap 69 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-mem-closure-18 | pilot (c0000 of 48; needs the preregistration approved first, A4 #5) | 7664f04c6 | mem-closure (study mem_closure, 1200 items, 48 chunks of 25, seed 202668801, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 061904e83e16, bundle 775e34be408d; cap 97 core-hours | not submitted | - | - | - | - | - |
+
+- Superseded (never submitted): the plain block-5 requests MOD-8-static-fork-1, -static-head-3,
+  -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mem-closure-17 (replaced by the
+  exclusion requests); MOD-8-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12 (the
+  exclusion helper wrote kind full because a request for the campaign existed; re-requested as pilots, same config
+  hashes). `sinfo -R` at freezing (2026-12-16 ~20:10Z): hpa-wn05, hpa-wn17, hpa-wn10 drained (ceph_write_problem;
+  wn10 is in the exclusion list).
+- Reserved: 337 core-hours (static 96, batch-privacy 6, units 138, study 97), within the 2000 per-package share.
+- HEAD campaigns run 7664f04c6; this record's commit changes only this file.
+
+## Open issues
+- A4 #5: approve the preregistration `mem_closure` (options: approve as is; change tau, the toy count or the
+  configurations before any run; recommendation: approve as is). The capability-matrix row stays
+  `demonstrated-on-synthetic-data` until the verdict; a pass would justify `tested` for the closure claim.
+- After the pilots: full requests for units-fork/units-head c0001-c0033 and mem-closure c0001-c0047 (KIND=full
+  CHUNKS=...); collection with the NUL/truncation/font scan and the 2-h drain rule; FORK/HEAD comparison
+  (test_intervals_studies on both sides); study verdict; VALIDATION section.
+- Not done, by scope: SKILL.md, routing cases, appends in hep-theory/hep-detector/hep-ml references.
