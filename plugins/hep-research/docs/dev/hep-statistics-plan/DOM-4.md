@@ -1,0 +1,135 @@
+# DOM-4 Bring propagation global fits into v1
+
+- Spec: Part B §6.8 DOM-4 (phase 4, order 4.1, P3), with §4 R3 (DOM-4 is the second client; R3b accepted together with
+  it) and §4 R7 (R7c later generalizes the noise-aware verdicts); A5.2 coordination: preregistration only if
+  QUAINT-Vc0 is retried (A4 #5), hep-theory `cosmic-ray-propagation.md` Tool coverage (Q4, pre-approved)
+- Branch / FORK: hepstats/dom-4 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
+- Status: waiting for jobs (code commit 1b949c350; FORK and HEAD static and all-module campaigns below)
+
+## Current state check
+- Search commands (plugin root, docs/dev excluded unless named):
+  `grep -n '_engine\|emulator\|ACCURACY' skills/hep-statistics/scripts/propagation_fit.py`;
+  `grep -n 'uncertainties' adapters/cr-propagation/assets/*.py`; `grep -n 'RESPONSE_MODELS' -r --include=*.py .`;
+  `grep -n 'propagation-global-fits' docs/capability-map.json docs/capability-matrix.md`;
+  `grep -n -i 'not implemented\|fit-side' skills/hep-statistics/references/core-stats-commands.md
+  skills/hep-theory/references/cosmic-ray-propagation.md`; `grep -n 'D9' docs/validation/*.md docs/dev/cr-propagation/*.md`;
+  `grep -n 'F1C-R18' -r .`; `grep -n '"not-converged"\|"failed"' skills/hep-statistics/scripts/propagation_fit.py`.
+- Existing implementations found:
+  - `core/simcal/engine.py` (R3a): response models (tensor, total-degree, direct), quadratic response-surface helpers,
+    `RESPONSE_MODELS` catalogue (incl. `quadratic-response-surface` and `emulator-pbar`); `propagation_fit.py`
+    subclasses the response models and aliases `_quad_features`/`_quad_parts`/`_rs_edm` to the engine.
+  - `propagation_fit.py`: the F1C campaign verdict (`_campaign_verdict`, whitened coordinates, `verdict_iterations`,
+    damped Newton trials, `response_surface`), `optimizer.noise`, fit-side isotopic modulation (G1, lines 54-92 of the
+    docstring). A non-converged family is `status: failed`; the run's status is `failed` (exit 1); profile intervals
+    and family calibration use converged fits only (run(), "status = ok if all converged else failed").
+  - Emulator providers: `adapters/cr-propagation/assets/emulator_provider.py` returns its error as numerical
+    uncertainty components (13 principal components fully correlated plus the dropped part); `emulator_pbar_provider.py`
+    returns none (`ACCURACY_RULE` 0.1 sigma_data). `propagation_fit.py` never read prediction uncertainties: the
+    emulator error entered only if the caller put it into the dataset covariance by hand (as the C2UF emulator study
+    did, component `emulator`).
+  - D9: `docs/dev/cr-propagation/decisions.md` D9 (development record; source repository only); windows and rule in
+    VALIDATION CRPROP-F1 (vol1 line 7464): a family passes when it converged and delta and K10 lie in their windows.
+    F1C-R18 (VALIDATION-vol2 line 2289): BIG met, SLIM met, QUAINT-Vc0 failed (not retried).
+  - Synthetic noise-model validation of the noise-aware rule: `F1CCampaignVerdict.
+    test_f1c3_axis_verdict_fails_whitened_verdict_passes`, `NoiseAwareConvergence` in `test_propagation_fit.py`.
+  - Stale sentences: `core-stats-commands.md` line 544 and `cosmic-ray-propagation.md` lines 226-227 ("fit-side
+    isotopic path ... not implemented"); the hep-theory F1 paragraph predates F1C.
+- Differences from the spec's "Current state": none in substance. The capability-map row is `state: none`, `v1:
+  false`. `CrPropagationToolCoverageTests` lives in `tests/skills/test_cli_robustness.py` as stated. The `emulator`
+  GP provider is version 1.0.0 (the spec names no version).
+
+## Scope
+As specified, narrowed where R3a already did the work: R3a moved the response models and the response-surface helpers
+into the engine. DOM-4 adds the missing connection, the emulator error in the likelihood (the correctness condition):
+the engine gets the error helpers and catalogues, and `propagation_fit.py` uses them through a new optional
+`emulator_error`. The per-family D9 verdict is recorded from F1C-R18 (no USINE run, no retry, so no preregistration
+and no A4 #5 question). The two stale sentences are corrected (the hep-theory one under Q4). The capability map stays
+`v1: false` (D9 NOT MET), with a note. No contract, schema, vocabulary, CONTRACTS_VERSION or CORE_VERSION change; no
+new dependency; `fit_diagnostics.py` and the verdicts are not touched (R7c).
+
+Default behaviour (A4 #8 / Q6): additive only. Without `emulator_error`, every fit computes as before. Fits with
+`emulator` or `emulator-pbar` get one new warning and a new `emulator_error` field (`entered: false`). Fits with any
+other provider are unchanged. Making the emulator error mandatory (refusing an emulator fit without it) would change
+the default behaviour of an existing tool, so it is left as an open issue with a recommendation, not done.
+
+## Design
+- `core/simcal/engine.py`:
+  - `prediction_error_covariance(uncertainties, bins) -> (cov, names)`: kind `numerical` only; `fully-correlated`
+    adds outer(v, v), `uncorrelated` diag(v^2); other kinds skipped; EngineError `emulator-error-input` on a wrong
+    length, non-finite value or other correlation.
+  - `accuracy_bound_covariance(sigma, fraction)`: diag((f sigma)^2), f in (0, 1].
+  - `EMULATOR_ERROR_SOURCES` (provider, accuracy-bound, datasets), `EMULATOR_PROVIDERS` (emulator: provider|datasets;
+    emulator-pbar: accuracy-bound|datasets, fraction 0.1 = its ACCURACY_RULE background max, tested), `CLIENTS`
+    (simcal; propagation_fit with the engine names it uses and where its verdicts live until R7c).
+  - `RESPONSE_MODELS` is unchanged (its test pins the set).
+- `propagation_fit.py`: CONFIG_KEYS + `emulator_error` (`{"from": ..., "fraction": f}`; FitInputError, exit 2, on an
+  unknown source, a fraction with another source, a missing or out-of-range fraction, an unknown key).
+  `apply_emulator_error` runs after the start-point gate, before any fit or break toys: it adds the covariance to each
+  dataset (`Dataset.set_covariance`, so fits, profile intervals, toys and posterior all use it; response models read
+  the dataset covariance) and records it in the dataset's `cov_info.emulator_error` and the result's
+  `emulator_error` (source, provider, entered, rule, per dataset the components and the added sigma per bin). Record
+  mode with the start point not cached: "pending" (added on the complete pass). Refusals (exit 1):
+  `emulator-error-missing` (source provider and no numerical component), `emulator-error-invalid`.
+  Docstring: input block, an "Emulator error" paragraph, exit-code reasons.
+- Applicability and ledger: no new applicability declaration (propagation_fit.py has no tool contract; the engine's
+  contract covers only its `check` operation, unchanged). The result's `emulator_error` record is the ledger-like item;
+  its labels are tested (absent key: warning and `entered: false`).
+- Docs: `core-stats-commands.md` (stale sentence corrected; bullets "Emulator error" and "Global propagation fits stay
+  outside v1"); hep-theory `cosmic-ray-propagation.md` Tool coverage (stale sentence corrected; one appended paragraph
+  on F1C and D9); `docs/capability-map.json` note (map regenerated, table unchanged); CHANGELOG Unreleased;
+  VALIDATION HEPSTATS-DOM4-D9; generated `docs/reference-inventory.*` and `tools/skill_scripts.json`.
+- D9 verdict per family (rule of CRPROP-F1, evidence F1C-R16 to R18):
+
+  | Family | Converged | delta in window | K10 in window | D9 |
+  |---|---|---|---|---|
+  | BIG | yes (EDM 1.86e-7 <= 1e-5) | 0.5041 in [0.45, 0.52] | 0.2814 in [0.266, 0.338] | met |
+  | SLIM | yes (EDM 6.53e-6 <= 2.27e-5) | 0.5152 in [0.49, 0.53] | 0.2893 in [0.258, 0.304] | met |
+  | QUAINT-Vc0 | no (EDM 3.49e-4 after 3 stencils; step-4 round Mahalanobis 0.136 > 0.055, EDM 9.25e-3) | not judged (0.4589) | not judged (0.3232) | not met |
+
+  D9 for all three families: NOT MET. Capability stays outside v1 (gate 4: a recorded NOT MET does not block).
+
+## Verification
+- Baseline: the step-2 static check and the targeted modules run as Slurm campaigns at FORK (static-fork, units-fork),
+  prepared together with the HEAD campaigns (static-head, units-head), see Batch runs; results compared there.
+- Tests: `tests.skills.hep_statistics.test_propagation_fit_dom4` 13 OK, 58 s (lrun, login node): oracle (helpers;
+  added sigma against an independent read of the emulator's 14 components, 1e-12; accuracy bound 0.1 sigma_data;
+  sigma ratio sqrt(1.01)), coverage (4000 linear-Gaussian toys: nominal only with the error, under C - 0.03 without),
+  negatives (EngineError cases, exit 2 configs, emulator-error-missing exit 1), labels (record, warning, unchanged
+  output for other providers, non-converged family failed with exit 1 and no interval), capability row v1 false.
+- Login-node checks at the code commit (all exit 0): `capability_map.py --check`, `check_wiring.py --since FORK`,
+  `skill_scripts.py --check`, `insert_interpreter_guard.py --check`, `reference_inventory.py --check` (after
+  regeneration; the >24 KB warnings for core-stats-commands.md and cosmic-ray-propagation.md predate the package:
+  183,284 and 25,143 B at FORK), `measure_entrypoints.py --no-cli`, `check_routing_static.py`, `check_layering.py`
+  (first run found two `skills/` path strings in engine.py CLIENTS; reworded), `check_instruction_text.py`,
+  `check_naming.py --base BASE_COMMIT`, `build_applicability_table.py --check`, `check_packaging.py`; lintenv
+  `ruff check core contracts` and mypy clean (ruff on propagation_fit.py reports 4 findings at lines 2918, 4182, 4741,
+  all pre-existing, outside CI's ruff scope). A3.1 step-7 append-only (CHANGELOG, VALIDATION) and path-join checks
+  pass; sci-fixes.json unchanged (no sci-fix: no wrong output was fixed; the emulator fix is opt-in).
+- Readers on the login node before freezing (lrun, at 1b949c350): tests.core.test_simcal_engine, the ten
+  test_propagation_fit* modules (incl. _dom4), tests.skills.test_cli_robustness, tests.tools.test_capability_map,
+  tests.adapters.test_cr_propagation, tests.skills.test_simcal_scripts, test_core_stats_guide,
+  test_documented_output_claims, test_shipped_links, test_doc_consistency, test_reference_links,
+  test_reference_soft_budget, test_reference_inventory, test_skill_scripts, test_check_layering,
+  tests.routing.test_routing_static, tests.routing.test_theory_routing: 533 tests OK (20 skipped), 1912 s
+  (`$HUB/.hepstats/DOM-4/readers-login.txt`).
+- Full checks: pending the campaigns (Batch runs).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- New: `tests.skills.hep_statistics.test_propagation_fit_dom4` 58 s (login node, lrun). No module needs pyhf or ROOT.
+
+## Deferred metamorphic tests
+None: DOM-4 is P3, and T1 is integrated.
+
+## Batch runs
+
+## Open issues
+- (Recommendation, not blocking) Make `emulator_error` mandatory for the providers of `EMULATOR_PROVIDERS`, i.e.
+  refuse an emulator fit without it (exit 1, `emulator-error-undeclared`). That changes the default behaviour of an
+  existing tool (A4 #8), beyond Q6's additive outline, so it is not done here. Options: (a) keep the additive warning
+  (current); (b) refuse from the next minor release with a CHANGELOG notice. Recommendation: (b), together with R7c.
+- QUAINT-Vc0 retry: not requested; it needs a rule registered before any USINE result and the user's confirmation
+  (A4 #5). Recommendation: no retry in phase 4; D9 stays NOT MET and the capability outside v1.
