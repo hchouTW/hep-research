@@ -20,6 +20,9 @@ points of the box and keeps the largest absolute error per bin; `chol_with_error
 an uncorrelated component (P10): the emulator error enters the likelihood, the emulator is never treated as exact.
 `quadratic_features`, `quadratic_parts` and `quadratic_edm` are the full quadratic regression of the response-surface
 optimizer (F1C rule F1C-R7). RESPONSE_MODELS lists every response model with the way its error enters the likelihood.
+An emulator served as a provider (EMULATOR_PROVIDERS, EMULATOR_ERROR_SOURCES; hep-statistics DOM-4) adds its error to
+the data covariance through `prediction_error_covariance` (its own numerical uncertainty components) or
+`accuracy_bound_covariance` (fraction x sigma_data under a declared accuracy rule); CLIENTS lists the engine's clients.
 
 Command line (one operation, `check`): fits the total-degree model to a design table, predicts a held-out table and
 reports the largest error over sigma and the error component to add to the data covariance.
@@ -94,6 +97,42 @@ RESPONSE_MODELS = {
                                      "to the data covariance; refused by its provider when the rule fails"},
 }
 
+# How an emulator's error enters the likelihood when the emulator is served as a provider (hep-statistics DOM-4): the
+# source a client names (propagation_fit.py emulator_error.from) and the providers that are emulators, with the source
+# each one supports. "datasets" is the caller's statement that the dataset covariance already holds the error (as in
+# the C2UF emulator study); it is recorded, not checked.
+EMULATOR_ERROR_SOURCES = {
+    "provider": "the provider's uncertainty components of kind numerical, read at the start point: a fully correlated "
+                "component adds the outer product of its values, an uncorrelated one their squares on the diagonal "
+                "(prediction_error_covariance)",
+    "accuracy-bound": "an uncorrelated component fraction x sigma_data per bin, for an emulator whose error is bounded "
+                      "by a declared accuracy rule (accuracy_bound_covariance)",
+    "datasets": "the dataset covariance given by the caller already holds the emulator error (stated, not checked)",
+}
+EMULATOR_PROVIDERS = {
+    "emulator": {"where": "the cr-propagation adapter's emulator_provider.py (Gaussian-process emulator of USINE B/C)",
+                 "sources": ("provider", "datasets"),
+                 "note": "returns its error as numerical uncertainty components (one fully correlated per principal "
+                         "component, one uncorrelated for the dropped components)"},
+    "emulator-pbar": {"where": "the cr-propagation adapter's emulator_pbar_provider.py (local quadratic-plus-Jacobian "
+                               "emulator)",
+                      "sources": ("accuracy-bound", "datasets"), "fraction": 0.1,
+                      "note": "returns no uncertainty; its ACCURACY_RULE bounds the background error by 0.1 sigma_data "
+                              "at every held-out point"},
+}
+# The clients of the engine and what each uses (Part B section 4 R3; DOM-4 connects propagation_fit.py)
+CLIENTS = {
+    "simcal": {"where": "the hep-statistics simcal_*.py scripts", "uses": COMPONENTS},
+    "propagation_fit": {"where": "the hep-statistics propagation_fit.py script",
+                        "uses": ("TensorChebyshevResponse", "TotalDegreeChebyshevResponse", "DirectResponse",
+                                 "quadratic_features", "quadratic_parts", "quadratic_edm",
+                                 "prediction_error_covariance", "accuracy_bound_covariance", "EMULATOR_PROVIDERS"),
+                        "verdicts": "the noise-aware newton_fit verdict (optimizer.noise) and the F1C campaign "
+                                    "verdict (whitened coordinates, verdict_iterations, damped Newton trials, "
+                                    "response_surface through quadratic_*) stay in propagation_fit.py until R7c "
+                                    "generalizes them into core/stats/fit_diagnostics.py"},
+}
+
 
 def __getattr__(name):
     """engine.<component>: the core.simcal module of that component, imported on first use (PEP 562)."""
@@ -155,6 +194,43 @@ def quadratic_edm(beta, n):
     """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
     b, A = quadratic_parts(beta, n)
     return float(b @ np.linalg.solve(A, b) / 4.0)
+
+
+# --------------------------------------------------------------------------- emulator error (DOM-4)
+def prediction_error_covariance(uncertainties, bins: int) -> tuple:
+    """(bins x bins covariance, component names) of the numerical uncertainty components of one prediction: a
+    fully-correlated component adds outer(v, v), an uncorrelated one diag(v^2). Components of another kind are not
+    the emulator's error and are skipped. EngineError (code emulator-error-input) on a component with the wrong length,
+    a non-finite value or another correlation."""
+    cov, names = np.zeros((bins, bins)), []
+    for comp in uncertainties or []:
+        if not isinstance(comp, dict) or comp.get("kind") != "numerical":
+            continue
+        name = str(comp.get("name"))
+        values = comp.get("values")
+        if not isinstance(values, list) or len(values) != bins:
+            raise EngineError("emulator-error-input", f"uncertainty component {name}: {bins} values are required")
+        v = np.asarray(values, dtype=float)
+        if not np.all(np.isfinite(v)):
+            raise EngineError("emulator-error-input", f"uncertainty component {name}: values must be finite")
+        if comp.get("correlation") == "fully-correlated":
+            cov += np.outer(v, v)
+        elif comp.get("correlation") == "uncorrelated":
+            cov += np.diag(v ** 2)
+        else:
+            raise EngineError("emulator-error-input", f"uncertainty component {name}: correlation must be "
+                              "fully-correlated or uncorrelated")
+        names.append(name)
+    return cov, names
+
+
+def accuracy_bound_covariance(sigma, fraction: float):
+    """diag((fraction x sigma)^2): the error of an emulator bounded by fraction x sigma_data per bin, uncorrelated."""
+    fraction = float(fraction)
+    if not (np.isfinite(fraction) and 0.0 < fraction <= 1.0):
+        raise EngineError("emulator-error-input", f"the accuracy fraction must be in (0, 1], got {fraction}")
+    s = np.asarray(sigma, dtype=float)
+    return np.diag((fraction * s) ** 2)
 
 
 # --------------------------------------------------------------------------- response models (P10)

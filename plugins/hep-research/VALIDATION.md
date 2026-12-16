@@ -4964,3 +4964,56 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM4-D9 (2026-12-16, login node E6): propagation global fits and the per-family D9 verdict (task hep-statistics DOM-4)
+
+Part B section 6.8 DOM-4, phase 4. Changed: `core/simcal/engine.py` (emulator-error helpers and catalogues),
+`skills/hep-statistics/scripts/propagation_fit.py` (`emulator_error`); new tests
+`tests/skills/hep_statistics/test_propagation_fit_dom4.py`. Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+No USINE run, no Slurm job for the verdict, and no QUAINT-Vc0 retry: the verdict is read from the existing records.
+
+**D9 per family.** The rule is CRPROP-F1's, unchanged: a family passes when the fit converged (`fit_diagnostics`
+verdict; at the F1C default the F1C-R16 whitened campaign verdict, EDM <= max(1e-5, 0.5 sigma_noise)) and both delta
+and K10 lie in their windows; a family that does not converge fails; D9 holds when all three pass. The evidence is
+CRFLUX-F1C, F1C-R16 to F1C-R18 (provider usine 0.6.0, F1C-R13 numerics, the declared default of decision D10).
+
+| Family | Converged (evidence) | delta (window) | K10 kpc^2/Myr (window) | D9 |
+|---|---|---|---|---|
+| BIG | yes: iteration 3, EDM 1.86e-7 <= 1e-5 (`r16-BIG-6`) | 0.5041 ([0.45, 0.52], in) | 0.2814 ([0.266, 0.338], in) | met |
+| SLIM | yes: iteration 3, EDM 6.53e-6 <= 2.27e-5 (`r17-SLIM-final`) | 0.5152 ([0.49, 0.53], in) | 0.2893 ([0.258, 0.304], in) | met |
+| QUAINT-Vc0 | no: 3 stencils (EDM 3.49e-4 > 1e-5), the F1C-R17 step-4 round fails (Mahalanobis 0.136 > 0.055, EDM 9.25e-3 > 1e-5) | 0.4589 (in [0.43, 0.50], not judged) | 0.3232 (in [0.297, 0.367], not judged) | not met |
+
+D9 for all three families: **NOT MET** as written. No threshold, window or frozen criterion was changed. The
+capability-map row `propagation-global-fits` stays `v1: false`, with a note that gives this verdict. A QUAINT-Vc0
+retry would need a rule registered before any USINE result and the user's confirmation (A4 #5); none was asked for.
+
+**Emulator error in the likelihood** (`emulator_error`; `core/simcal/engine.py` `prediction_error_covariance`,
+`accuracy_bound_covariance`, `EMULATOR_PROVIDERS`, `CLIENTS`). `tests.skills.hep_statistics.test_propagation_fit_dom4`:
+13 tests OK, 58 s (lrun).
+- Oracle: the helpers equal the hand-built sums exactly (outer products of the fully correlated components, squares
+  of the uncorrelated ones, other kinds skipped). A fit with the committed Gaussian-process `emulator` provider (Asimov
+  B/C at the E2 hold-out truth, bins 5 to 14 of the training bins, 2% statistical errors, D0 and delta free, V_A,
+  V_c and eta fixed at the truth) adds per bin the sigma of the provider's 14 components (13 principal components and
+  the dropped part) at the start point, as read independently, within 1e-12 relative. The delta sigma is larger than
+  in the fit without them, and chi2 is 0 within 1e-6.
+- `accuracy-bound` 0.1 on the closed-form provider (diagonal data covariance, 5% errors) adds 0.1 sigma_data per bin
+  within 1e-12, and the delta sigma grows by sqrt(1.01) within 1e-4.
+- Coverage. Setup: a linear-Gaussian model with 10 bins, unit data errors and an emulator error (one fully
+  correlated component 0.6 to 1.2 and an uncorrelated 0.5), 4000 toys, seed 20261216, binomial error 0.0074. The chi2
+  at the truth is compared with its 68.27% quantile; the tolerance is delta = 0.03 (section 7.1). With the error in
+  the covariance the point estimate lies within C +- delta; without it, below C - delta (the run asserts both).
+- Negatives: malformed components and fractions outside (0, 1] raise `emulator-error-input`. An unknown source, a
+  misplaced or missing fraction, or an unknown key exits 2. `provider` with a provider that returns no numerical
+  component is refused, exit 1, reason `emulator-error-missing`.
+- Labels and ledger: the result's `emulator_error` (source, provider, entered, the added sigma per bin) and the
+  dataset covariance record. Without the key, an emulator provider is fitted as before, with a warning and
+  `entered: false`. A provider that is not an emulator gets no new field. A non-converged family is `failed` (status
+  failed, exit 1, no profile interval), so it is never a result.
+
+**Noise-aware convergence rule validated on a synthetic noise model before USINE** (DOM-4 correctness condition): the
+existing F1C-3 test `tests.skills.hep_statistics.test_propagation_fit` `F1CCampaignVerdict.
+test_f1c3_axis_verdict_fails_whitened_verdict_passes` (quadratic plus cubic with deterministic white noise
+sigma_f 0.00172: the axis verdict fails, the whitened one passes) and the `NoiseAwareConvergence` tests stay as they
+were; DOM-4 changes neither verdict. R7c generalizes them into `fit_diagnostics.py`.
+
+Passing checks show software consistency, not physical validity: the emulator-error tests use SYNTHETIC Asimov data.

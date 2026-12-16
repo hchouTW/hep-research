@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-4 (propagation global fits, Part B section 6.8): `propagation_fit.py fit` takes an optional
+  `emulator_error` (`{"from": "provider"}`, `{"from": "accuracy-bound", "fraction": f}` or `{"from": "datasets"}`)
+  so that the error of an emulator served as a provider enters the likelihood: the provider's numerical uncertainty
+  components at the start point, or fraction x the data sigma per bin, are added to each dataset covariance and
+  recorded in the new result field `emulator_error` and in the dataset covariance record. Without the key, fits with
+  the `emulator` or `emulator-pbar` provider run as before, with a new warning and `emulator_error.entered: false`;
+  other providers' output is unchanged. New refusal reasons `emulator-error-missing` and `emulator-error-invalid`
+  (exit 1). `core/simcal/engine.py` gains `prediction_error_covariance`, `accuracy_bound_covariance`,
+  `EMULATOR_ERROR_SOURCES`, `EMULATOR_PROVIDERS` and `CLIENTS` (propagation_fit.py is the engine's second client).
+  The per-family D9 verdict is recorded (VALIDATION.md HEPSTATS-DOM4-D9): BIG and SLIM met, QUAINT-Vc0 not met, so
+  D9 is NOT MET and `propagation-global-fits` stays outside v1 (capability-map note). The stale "fit-side isotopic
+  path not implemented" sentences of `core-stats-commands.md` and hep-theory's `cosmic-ray-propagation.md` are
+  corrected (cr-flux-fits G1 implemented it). New test module
+  `tests/skills/hep_statistics/test_propagation_fit_dom4.py`.
+
 ## 0.81.0 (2026-12-16)
 
 Minor release (PR #481): the hep-statistics task (phases 0 to 3, gate 3 passed with recorded conditions; phase 4 not
