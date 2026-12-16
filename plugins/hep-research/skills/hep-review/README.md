@@ -18,8 +18,8 @@ Recorded, tiered review of physics work: review obligations, assurance tiers R0-
 
 Use when:
 
-- the deliverable is a recorded review of physics work: an analysis, derivation, fit, statistical treatment or physics code;
-- a request asks to review, check or audit such work for defects with a record, even a quick look;
+- the deliverable is a recorded review of physics work: an analysis, derivation, fit, statistical treatment or physics code, or a manuscript and its citations (the recorded manuscript review; the request enters through hep-authoring);
+- a request asks to review, check or audit such work other than a manuscript for defects with a record, even a quick look (a request to review a manuscript enters through hep-authoring);
 - review obligations, assurance tiers R0-R3, review records, checkpoints or carry-over to a revised version are needed.
 
 Not for:
@@ -29,7 +29,8 @@ Not for:
 | Judging a statistics obligation (likelihood, covariance, intervals) | hep-statistics (rules), recorded here |
 | Judging an implementation obligation (code matches method) | hep-computing (rules), recorded here |
 | Measurement design review itself | hep-measurement |
-| Review of a manuscript draft's text and figures | hep-authoring |
+| Judging a manuscript or citation obligation | hep-authoring, hep-citations (rules; citation-context rows as material), recorded here |
+| A request to review a manuscript (the entry), writing or refereeing it | hep-authoring |
 | Doing the analysis, fit, derivation or code itself | hep-measurement, hep-statistics, hep-theory, hep-computing, hep-detector, hep-ml |
 | What a source states | hep-citations |
 
@@ -42,12 +43,15 @@ hep-review/
 ├── assets/
 │   ├── claims.json
 │   ├── host_profile.json
+│   ├── host_profile_linux.json
 │   └── registry.json
 ├── references/
 │   ├── domains/
 │   │   ├── index.md
+│   │   ├── citations.md
 │   │   ├── computing.md
 │   │   ├── detector.md
+│   │   ├── manuscript.md
 │   │   └── statistics.md
 │   ├── evaluation-and-claims.md
 │   ├── evidence-and-adjudication.md
@@ -62,6 +66,7 @@ hep-review/
         ├── coordinator.py
         ├── evaluation.py
         ├── export.py
+        ├── latex_reader.py
         ├── materials.py
         ├── store.py
         └── submissions.py
@@ -70,9 +75,9 @@ hep-review/
 | Path | Holds |
 |---|---|
 | `SKILL.md` | the entry point Claude reads first |
-| `references/` | six reference pages loaded on demand (workflow and tiers, evidence and adjudication, host and trust boundaries, storage and continuity, evaluation and claims, support matrix) and `domains/` (an index and the statistics, computing and detector (simulator calibration) domain cards) |
-| `assets/` | `registry.json` (domain packs, method cards, readers, host adapter), `host_profile.json` (measured host capabilities) and `claims.json` (capability claims, written through the claim lifecycle) |
-| `scripts/` | `review.py` (the CLI) and `hep_review_support/` (controlled reading, store, continuity, export, coordinator, submissions, evaluation) |
+| `references/` | six reference pages loaded on demand (workflow and tiers, evidence and adjudication, host and trust boundaries, storage and continuity, evaluation and claims, support matrix) and `domains/` (an index and the statistics, computing, detector (simulator calibration), manuscript and citations domain cards) |
+| `assets/` | `registry.json` (domain packs, method cards, readers, host adapter), `host_profile.json` (measured host capabilities; the default profile), `host_profile_linux.json` (Linux, measured inside the E0 bwrap sandbox only; selected by `HEP_REVIEW_HOST_PROFILE`) and `claims.json` (capability claims, written through the claim lifecycle) |
+| `scripts/` | `review.py` (the CLI) and `hep_review_support/` (controlled reading, the LaTeX reader, store, continuity, export, coordinator, submissions, evaluation) |
 
 Outside this folder:
 
@@ -138,7 +143,7 @@ review.py [--store DIR] <command> ...
 - R3 is not reachable on the measured host (runtime restrictions are not enforced).
 - No automatic retry; never re-runs until a reviewer agrees; never adds reviewers because budget remains.
 - After every report and before the session ends, the checkpoint line goes to the user; a new session on an existing store without one stays unverified ("unanchored start").
-- Claimed scope: single-page statistical analyses at R2 were pilot-checked (141 trials); that row is now needs-reassessment because the packet text and validator changed. Multi-step statistical analyses at R2 on this host are evaluated-scope (defect detection 71/72, false alarms 0/15). Nothing else is claimed; see the [support matrix](references/support-matrix.md).
+- Claimed scope: what the [support matrix](references/support-matrix.md) lists, following `assets/claims.json` (written only through the claim lifecycle).
 - Records at schema 1.0.0 (protocol hep-review/1); 0.x records are readable and labelled experimental.
 - The authoritative statement of these rules is [SKILL.md](SKILL.md).
 

@@ -1,0 +1,1 @@
+{"boot": 999, "coverage": 0.99, "coverage_sample_mean": 1.0, "defects": [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3], "detect": 0.5, "mean_width": 0.5288986828057023, "n": 16, "n_sim": 2000, "nominal": 0.95, "seed": 3553200854, "spread": 0.2, "status": "ok", "trials": 3}

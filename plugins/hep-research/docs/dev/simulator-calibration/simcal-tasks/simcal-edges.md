@@ -1,5 +1,7 @@
 # Simulator calibration task: injections into node 5 only on the hand-offs, every injection endpoint bound (issue H-SIMCAL-EDGES)
 
+Placeholders: `$HOME` is the maintainer's home folder on the login node.
+
 ## Background
 
 `core/simcal/chain.py` `g4sim_findings` judges a mid-chain injection reference (edge exactly `{from, to}`) only when
@@ -56,7 +58,7 @@ keep the earlier gates passing as judged under A66.
 
 ## Technical Approach
 
-1. Worktree `/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-edges`, branch `detector-content/h-unit/H-SIMCAL-EDGES` from main 06f990ebb (release 0.74.0), A66 at 5b22f1899 (E2).
+1. Worktree `$HOME/hep-research-dc/h-simcal-edges`, branch `detector-content/h-unit/H-SIMCAL-EDGES` from main 06f990ebb (release 0.74.0), A66 at 5b22f1899 (E2).
 2. Write and register this card before any judged run (E4.4).
 3. Commit the failing tests first; record their failure at the parent; then the two-condition fix in `chain.py`.
 4. Docs, ledger, advisory, CHANGELOG; tests and common checks; items 2 and 4 in the capture environment.
@@ -96,7 +98,7 @@ Fixed before any run; never loosened.
 #### Environment
 
 - Login host, `nice`, at most 4 processes, `OMP_NUM_THREADS=1`; never the full unittest suite on the login host.
-- Tests: conda env `ml` (`/dicos_ui_home/hsinyichou/software/miniconda3/envs/ml/bin/python`).
+- Tests: conda env `ml` (`$HOME/software/miniconda3/envs/ml/bin/python`).
 - Items 2 and 4: the capture environment, conda env `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread.
 - Slurm (item 3): `edr1-al9_short_serial`, account `ams`; scripts only, submitted by the user's approval.
 - hep-research 0.74.0 (main 06f990ebb); standard library plus NumPy/SciPy (section 14). g4sim is not run.

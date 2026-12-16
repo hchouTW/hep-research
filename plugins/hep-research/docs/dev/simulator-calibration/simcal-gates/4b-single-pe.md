@@ -1,5 +1,7 @@
 # Simulator calibration gate record: every mid-chain injection into Table 1 row 4b refused (issue H-SIMCAL-4B-SINGLE-PE)
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$HOME` is the maintainer's home folder on the login node.
+
 **State: gates recorded.** T1 and T2 are unchanged from the 0.73.1 base (A45 reading). T5 and T7 pass. T8 (item 3,
 Slurm) at the frozen commit dead2ba60: every item passes by its rule except the phase-4 gate. The phase-4 gate fails
 only by the literal `generic_layer` rule, through the inherited commit 342c0ded3 (A49). It is judged unchanged from
@@ -15,7 +17,7 @@ the base under A58's A45 reading. The phase-3 part E Geant4 tasks ran with the 0
 | Field | Value |
 | --- | --- |
 | Task | task card `simcal-tasks/4b-single-pe.md` (a named task, not a section 17 phase) |
-| Worktree | `/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-4b` (verified: toplevel, branch, separate worktree) |
+| Worktree | `$HOME/hep-research-dc/h-simcal-4b` (verified: toplevel, branch, separate worktree) |
 | Branch | `detector-content/h-unit/H-SIMCAL-4B`, from `main` a324bd805 (release 0.73.1); A58 at 9ba4658b5 |
 | Gate commits | fix `cf52e5e43`; items 2 and 4 at `8f8cee638`; static checks rerun at `ede9b4719`; item 3 at the frozen commit `dead2ba60a6d55755f073b021963400396c63437` (clean) |
 | Task-card SHA-256 (as registered before any judged run) | `44de32067334fd3b6e726042abc3b51ff9336b022e837c4264a60efc31a04eec` (`card_commit` 8b6f2f993, registry 691d4dba9) |
@@ -65,7 +67,7 @@ is closed: the author approved the Appendix E part and the Part B edits as writt
 
 ## Open items
 
-- The recorded phase-3 G4 products (`/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3`) carry 0.69.0 ids and have no
+- The recorded phase-3 G4 products (`$AMS_SHARED/simcal-p3`) carry 0.69.0 ids and have no
   attestation. Under 0.74.0, which removes the opt-out (A46, A47), item 3 cannot read them until they are attested.
   This is a release-wide item, not this task's.
 - Part B line 2807: the Appendix E part "Author decision of 2026-12-02 (injections into 4b; A58)" (items 727-731;

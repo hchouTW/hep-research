@@ -243,6 +243,7 @@
   "profiles/reference/detector-atlas/profile.json",
   "profiles/reference/geometry-cases/profile.json",
   "profiles/registry.json",
+  "profiles/theory/cr-positron-phenomenology/profile.json",
   "profiles/theory/cr-secondary-antiprotons/profile.json",
   "profiles/theory/cr-secondary-ratio/profile.json",
   "profiles/theory/dis-parton-model/profile.json",

@@ -1,5 +1,7 @@
 # Simulator calibration gate record: the simcal id migration and checker questions Q1-Q4 (before 0.73.0)
 
+Placeholders: `$HOME` is the maintainer's home folder on the login node.
+
 **State: gates recorded; T8 complete under A49.** Item 3 (`prior_gates_rerun`) at the rework-4 head ac2ed5603: every Slurm item passes by its rule; the phase-4 gate fails by the literal rule of its item `generic_layer` only because 342c0ded3 (review V13) touched a specialization document and a `description` string of `contracts/schemas/simcal_plan.json` in one commit, and the author judged it a pass (A49). Items 2 and 4 are judged unchanged from the 0.72.0 base under A45. T3-T5 and T7 pass at 342c0ded3. After ac2ed5603 the follow-up H-SIMCAL-FOLLOW (V14-V16) and H-SIMCAL-FLIP part A (the legacy-0.69 attestation, A48) were joined to this branch (d6bcfd718); item 3 is not due for either (below). The flip itself (part B) stays off this branch until the 0.73.0 release; its Slurm rerun of `tests/core/test_simcal_*` under the flip is a release-time item (F6 of V-H-SIMCAL-FLIP). `tools/reference_inventory.py` needs a regeneration by the lead (hep-detector `simulation-calibration/index.md` changed).
 
 - **The tool, the off-by-default reader rule and the golden attestation work.** The attestation tool, the 0.73.0 reader rule and the attestation of the 23 old-id golden inputs (A41) pass their tests and negative controls.
@@ -17,7 +19,7 @@
 | Field | Value |
 | --- | --- |
 | Task | task card `simcal-tasks/id-migration.md` (a named task, not a section 17 phase) |
-| Worktree | `/dicos_ui_home/hsinyichou/hep-research-simcal-idmig` (verified: toplevel, branch, separate worktree) |
+| Worktree | `$HOME/hep-research-simcal-idmig` (verified: toplevel, branch, separate worktree) |
 | Branch | `simcal/id-migration`, from `main` 051928ebc (release 0.72.0) |
 | Gate commit | `08bff9f3d59c886ae45bd3af1f69d3c0941ebf64` (first evaluation); rework 2: `e13aa35df18cd805bcfc4e04c23e5b9a03f77b27` (items 2, 4, T3, tests; clean). Item 3 (T8): 10 of 10 at `d84fe3c41fd87706a95cc5245c549795baf2ff18` (rework head; later commits change only this record, the card log and the status) and earlier at `04bef0947`; rework 4: `ac2ed5603e9edededba0d0f4dd7ed165b74c6ce0` (9 of 10 by rule, the phase-4 gate under A49) |
 | Task-card SHA-256 (as registered before any judged run) | `2b00fed515b69d438372cc5d3c6707db8730f60713a4762b868eb0f8f4b053f7` (first registration, `card_commit` 5ea23fce4) |

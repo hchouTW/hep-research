@@ -2,7 +2,7 @@
 
 Claude Code and Codex plugin for experimental and theoretical high-energy and astroparticle physics research.
 
-Version 0.77.0, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
+Version 0.80.0, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
 Validation status: [docs/capability-matrix.md](docs/capability-matrix.md). Test evidence: [VALIDATION.md](VALIDATION.md).
 
 ## Core capabilities
@@ -35,9 +35,9 @@ host routes on.
 | `hep-statistics` | an inference: likelihoods, fits, intervals, limits, unfolding, combinations, comparisons with data |
 | `hep-computing` | working, reproducible software and its execution, including task files for coding agents |
 | `hep-ml` | a machine-learning model or study for physics (PyTorch) |
-| `hep-citations` | answers from cited sources: what a paper or experiment published, the latest result, citation verification, literature records and matrices |
+| `hep-citations` | answers from cited sources: what a paper or experiment published, the latest result, citation verification and the citation-context audit of a draft, literature records and matrices |
 | `hep-authoring` | papers, figures, diagrams, talks, referee reports, claims traced to results and sources; every citation from a literature record |
-| `hep-review` | a recorded review of an analysis, derivation, fit or physics code: review obligations, assurance tiers R0-R3, checkpoints, a report that never claims more than its tier (evaluated on multi-step statistics reviews) |
+| `hep-review` | a recorded review of an analysis, derivation, fit, physics code, or a manuscript and its citations (the request enters through hep-authoring): review obligations, assurance tiers R0-R3, checkpoints, a report that never claims more than its tier (claims and their states: the [support matrix](skills/hep-review/references/support-matrix.md)) |
 
 - Profiles load only when the request names one or the project root holds `hep-research.project.json`.
 - A companion plugin's `<plugin>:profile` skill loads only when a task needs a profile that is neither registered here
@@ -109,6 +109,7 @@ is the folder that holds this README (in an install, the host's copy of the plug
 | `theory:cr-secondary-ratio` | B/C in weighted-slab and 1D thin-disc diffusion models; illustrative cross sections |
 | `theory:cr-secondary-antiprotons` | the antiproton source term; illustrative toy cross sections |
 | `theory:heliospheric-modulation` | force-field solar modulation: validity, limits, a power-law benchmark |
+| `theory:cr-positron-phenomenology` | the diffuse-plus-source positron flux parametrization: bin averages, start-point prediction, fit plugin |
 | `theory:dis-parton-model` | LO parton-model F_2 and the O(alpha_s) longitudinal structure function F_L; synthetic only |
 | `theory:drell-yan-lo` | LO Drell-Yan cross section and lepton angular coefficients at O(alpha_s) |
 | `theory:tmd-gaussian-lo` | Gaussian-ansatz TMD distributions and fragmentation functions at LO, without evolution |

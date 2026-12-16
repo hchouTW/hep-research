@@ -1,7 +1,7 @@
 # Independent review of a draft
 
-Use when a draft (a paper section, a design note, a handover note; one Markdown document) should be reviewed by
-agents that did not write it, with a record a script can check. The design is
+Use when a draft (a design note, a handover note or another plain-text deliverable; one Markdown document) should be
+reviewed by agents that did not write it, with a record a script can check. The design is
 `docs/dev/independent-review-spec.md` (13th edition; development record; source repository only); this file is the procedure. P1 status: facts
 and design lenses carry controls (canaries); sources and bypass slots run without controls and the report marks them
 `no_control`; LaTeX, `--rerun` and hosts other than Claude Code are not implemented yet.
@@ -17,7 +17,7 @@ it does not meet the "a review record exists" criterion of `docs/dev/cross-artif
 (maintainer decision 2026-10-21, `docs/dev/decision-independent-review.md`; development record; source repository only): the author agent could
 forge it. It is advisory input that a human reviewer may cite in their own record. Say so when you report it.
 
-**Scope.** This mechanism reviews the document. A recorded review of the analysis, fit, derivation or code the document reports (obligations, tiers, a commit log) is hep-review's: hand it over rather than widening this review.
+**Scope.** This mechanism reviews the document; its lens engine serves design notes, handover notes and other plain-text deliverables. A manuscript (a paper or paper section, a thesis chapter, in LaTeX or Markdown) goes the hep-review path instead: [reviewer-style assessment](reviewer-style-assessment.md). A recorded review of the analysis, fit, derivation or code the document reports (obligations, tiers, a commit log) is hep-review's: hand it over rather than widening this review.
 
 **Terminology.** "Review packet" and "shadow slot" here are this mechanism's terms. They are unrelated to
 `docs/dev/cross-artifact-check/review-packet.md` (development record; source repository only) (a human review of the G-ENFORCE inputs) and

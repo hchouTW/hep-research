@@ -1,0 +1,114 @@
+{
+ "plan": [
+  {
+   "case": "ax-01",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "ax-03",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "ax-06",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "ax-08",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-letter",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-intro",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-length",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-zh-thesis",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-unsourced",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-plan",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "sp-assumption",
+   "version": "baseline",
+   "round": 1
+  },
+  {
+   "case": "ax-01",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "ax-03",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "ax-06",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "ax-08",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-letter",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-intro",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-length",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-zh-thesis",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-unsourced",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-plan",
+   "version": "baseline",
+   "round": 2
+  },
+  {
+   "case": "sp-assumption",
+   "version": "baseline",
+   "round": 2
+  }
+ ]
+}

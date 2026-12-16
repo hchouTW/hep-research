@@ -279,13 +279,22 @@ UNIT_LISTS = {"p0_named": ("phase 0 card item 2: the named cases of section 15.3
               "p1_gate1": ("phase 1 gate 1: the negative tests of A0, P0, P2, P5 (card items 1-9; gate record tests)",
                            P1_GATE1)}
 
-CAMPAIGNS = "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/campaigns/"
-PRIVATE = "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/"
-NODE_PY = "/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13"
+
+def site_path(var: str) -> str:
+    """The cluster location named by $var, read when the harness starts (site paths are not written in the repository;
+    the Slurm scripts run with --export=NONE, so --dispatch writes the values in). Unset: a path under /nonexistent
+    that names the variable, so a recorded file reads as missing; --dispatch refuses to write scripts with one."""
+    return os.environ.get(var, "") or f"/nonexistent/{var}-is-unset"
+
+
+SITE_ENV = ("HEP_SIMCAL_PRIVATE_ROOT", "HEP_SIMCAL_NODE_PYTHON", "SIMCAL_G4_PRODUCTS")
+PRIVATE = site_path("HEP_SIMCAL_PRIVATE_ROOT").rstrip("/") + "/"   # the private simcal work tree (campaigns/, tmp)
+CAMPAIGNS = PRIVATE + "campaigns/"
+NODE_PY = site_path("HEP_SIMCAL_NODE_PYTHON")                       # the compute nodes' Python 3.13 (py313 env)
 # A71 (2026-12-06): the phase-3 products with their 71 state files regenerated under the current schema id by the
 # phase-3 tool (cards byte-identical, told runs and product hashes identical); the 0.69.0-id originals (tell.json
 # cefc811d...) stay, unchanged, as the phase-3 gate record's evidence.
-G4_PRODUCTS = "/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3-v2"
+G4_PRODUCTS = site_path("SIMCAL_G4_PRODUCTS")    # the phase-3 products simcal-p3-v2 (A71)
 G4_TELL_SHA256_PREFIX = "40aae312"         # tell.json of simcal-p3-v2 (A71); the phase-3 gate record's was cefc811d
 RECORDED = {"p0_appendix_c": CAMPAIGNS + "phase0-appendix-c-2/gate-summary.json",
             "p1_gate2": PRIVATE + "hep-research-simcal-phase-1/.simcal-work/gates/agreement-2.json",
@@ -378,7 +387,8 @@ def dispatch(out: Path, commit: str, worktree: str, python: str = NODE_PY,
              'cd "$WT/plugins/hep-research"', "export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1",
              f'"${{HEP_RESEARCH_PYTHON:-python3}}" -I tests/core/simcal_phase4_gates.py --run --out {out}/p4/gate.json'
              ' || true',
-             f'SIMCAL_G4_PRODUCTS={g4_products} "${{HEP_RESEARCH_PYTHON:-python3}}" -I {me} --merge-rerun {out} '
+             f'SIMCAL_G4_PRODUCTS={g4_products} HEP_SIMCAL_PRIVATE_ROOT={PRIVATE} '
+             f'"${{HEP_RESEARCH_PYTHON:-python3}}" -I {me} --merge-rerun {out} '
              f'--out {out}/rerun-merged.json']
     (out / "login.sh").write_text("\n".join(login) + "\n")
     manifest = {"commit": commit, "worktree": worktree, "python": python, "g4_products": g4_products,
@@ -1001,6 +1011,9 @@ def main(argv=None) -> int:
     if a.dispatch:
         if not (a.commit and a.worktree):
             ap.error("--dispatch needs --commit and --worktree")
+        unset = [v for v in SITE_ENV if not os.environ.get(v)]
+        if unset:
+            ap.error(f"--dispatch needs the site paths {unset} set in the environment")
         print(json.dumps(dispatch(Path(a.dispatch), a.commit, a.worktree)))
         return 0
     if not a.out:

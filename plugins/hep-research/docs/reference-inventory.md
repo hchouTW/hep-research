@@ -8,13 +8,13 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
-| hep-authoring | 49 | 359 | 0 |
-| hep-citations | 11 | 85 | 0 |
+| hep-authoring | 51 | 414 | 0 |
+| hep-citations | 11 | 96 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 83 | 1421 | 0 |
 | hep-measurement | 12 | 134 | 0 |
 | hep-ml | 43 | 209 | 0 |
-| hep-review | 10 | 34 | 0 |
+| hep-review | 12 | 59 | 0 |
 | hep-statistics | 24 | 498 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
@@ -32,6 +32,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 - **academic**: `academic-diagrams-guide.md`, `academic-papers-guide.md`
 - **alignment**: `calibration-and-alignment.md`, `in-situ-alignment-and-momentum-scale.md`
 - **architecture**: `architecture-selection.md`, `particle-and-jet-architectures.md`, `serving-architecture.md`, `transformer-architectures.md`
+- **argument**: `logical-consistency-and-argument-uniformity.md`, `paper-argument-design.md`
 - **auditing**: `equation-and-notation-auditing.md`, `manuscript-consistency-auditing.md`, `reproducibility-auditing.md`
 - **balanced**: `bash-balanced-design-guidelines.md`, `cpp-balanced-design-guidelines.md`, `python-balanced-design-guidelines.md`, `root-balanced-design-guidelines.md`
 - **based**: `ground-based-detection-arrays.md`, `space-based-direct-detection.md`
@@ -78,6 +79,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 - **particle**: `detector-principles-bibliography-particle-identification.md`, `particle-identification.md`
 - **performance**: `performance-metrics-and-residual-diagnostics.md`, `reconstruction-performance-and-truth-matching.md`
 - **phenomenology**: `cosmic-ray-phenomenology.md`, `dark-matter-phenomenology.md`
+- **planning**: `paper-planning.md`, `supplementary-material-planning.md`
 - **processing**: `front-end-electronics-and-signal-processing.md`, `front-end-waveform-processing.md`
 - **propagation**: `calibration-residual-propagation.md`, `dirc-and-time-of-propagation-reconstruction.md`
 - **python**: `python-balanced-design-guidelines.md`, `python-hep-coding-patterns.md`
@@ -111,13 +113,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
 | `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
-| `academic-papers-guide.md` | hep-authoring | 13.4 | yes | 16 | hep-citations | 0bac705e5 2026-10-29 |
+| `academic-papers-guide.md` | hep-authoring | 13.8 | yes | 16 | hep-citations | 0bac705e5 2026-10-29 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
-| `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 13.4 | yes | 13 | hep-citations, hep-measurement | ebb581365 2026-10-19 |
-| `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 15 | hep-citations, hep-computing | 16214af17 2026-10-26 |
+| `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 15 | hep-citations, hep-measurement | ebb581365 2026-10-19 |
+| `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 17 | hep-citations, hep-computing | 16214af17 2026-10-26 |
 | `code-review-report.md` | hep-authoring | 5.5 | no | 4 | - | ebb581365 2026-10-19 |
 | `code-to-methodology-synthesis.md` | hep-authoring | 5.7 | no | 2 | - | ebb581365 2026-10-19 |
-| `collaboration-results-lifecycle.md` | hep-authoring | 3.7 | no | 2 | - | ebb581365 2026-10-19 |
+| `collaboration-results-lifecycle.md` | hep-authoring | 3.8 | no | 8 | - | ebb581365 2026-10-19 |
 | `comment-and-reply-exchange.md` | hep-authoring | 3.4 | yes | 4 | - | ebb581365 2026-10-19 |
 | `conflict-of-interest-and-ethics-statements.md` | hep-authoring | 2.6 | no | 1 | - | ebb581365 2026-10-19 |
 | `diagram-captions.md` | hep-authoring | 3.7 | no | 2 | - | ebb581365 2026-10-19 |
@@ -132,41 +134,43 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | ebb581365 2026-10-19 |
 | `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | ebb581365 2026-10-19 |
 | `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `independent-review.md` | hep-authoring | 16.9 | yes | 4 | hep-detector | 53f6129bb 2026-12-05 |
+| `independent-review.md` | hep-authoring | 17.2 | yes | 7 | hep-detector, hep-review | 53f6129bb 2026-12-05 |
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
-| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 13 | - | 4eae529bb 2026-10-22 |
+| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.0 | no | 5 | hep-citations, hep-theory | ebb581365 2026-10-19 |
-| `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 4 | hep-citations | ebb581365 2026-10-19 |
+| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.1 | no | 7 | hep-citations, hep-review, hep-theory | ebb581365 2026-10-19 |
+| `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |
 | `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `multi-venue-reformatting.md` | hep-authoring | 3.0 | no | 1 | - | ebb581365 2026-10-19 |
+| `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | ebb581365 2026-10-19 |
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
-| `paper-genre-variants.md` | hep-authoring | 7.6 | yes | 6 | - | ebb581365 2026-10-19 |
-| `paper-structure.md` | hep-authoring | 11.1 | yes | 12 | hep-citations | ffcdf17b7 2026-10-29 |
-| `papers-review-modes-and-reference-index.md` | hep-authoring | 12.4 | no | 2 | - | ebb581365 2026-10-19 |
-| `physics-plots.md` | hep-authoring | 8.2 | yes | 9 | - | ebb581365 2026-10-19 |
+| `paper-argument-design.md` | hep-authoring | 7.5 | yes | 10 | - | untracked |
+| `paper-genre-variants.md` | hep-authoring | 14.7 | yes | 9 | - | ebb581365 2026-10-19 |
+| `paper-planning.md` | hep-authoring | 15.8 | yes | 15 | - | untracked |
+| `paper-structure.md` | hep-authoring | 20.6 | yes | 18 | hep-citations | ffcdf17b7 2026-10-29 |
+| `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | ebb581365 2026-10-19 |
+| `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
 | `plagiarism-and-text-reuse-checking.md` | hep-authoring | 3.0 | no | 2 | - | ebb581365 2026-10-19 |
 | `plantuml-patterns.md` | hep-authoring | 3.6 | no | 1 | - | ebb581365 2026-10-19 |
 | `poster-and-talk-design.md` | hep-authoring | 6.2 | yes | 5 | - | ebb581365 2026-10-19 |
 | `preprint-to-journal-reconciliation.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `preregistration-and-registered-reports.md` | hep-authoring | 3.5 | no | 1 | - | ebb581365 2026-10-19 |
 | `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
-| `reviewer-style-assessment.md` | hep-authoring | 2.3 | yes | 3 | - | 9d16210fc 2026-10-29 |
+| `reviewer-style-assessment.md` | hep-authoring | 9.3 | yes | 7 | - | 9d16210fc 2026-10-29 |
 | `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
-| `scientific-style.md` | hep-authoring | 11.8 | no | 16 | hep-citations, hep-statistics | 5f4489eed 2026-10-29 |
-| `statistics-and-ml-papers.md` | hep-authoring | 14.2 | yes | 10 | hep-citations | ebb581365 2026-10-19 |
+| `scientific-style.md` | hep-authoring | 15.7 | no | 21 | hep-citations, hep-review, hep-statistics | 5f4489eed 2026-10-29 |
+| `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | ebb581365 2026-10-19 |
 | `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
-| `supplementary-material-planning.md` | hep-authoring | 2.1 | no | 1 | - | ebb581365 2026-10-19 |
-| `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 2 | - | ebb581365 2026-10-19 |
+| `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | ebb581365 2026-10-19 |
+| `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ebb581365 2026-10-19 |
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
-| `citation-verification.md` | hep-citations | 8.0 | yes | 16 | hep-authoring, hep-computing, hep-theory | 16214af17 2026-10-26 |
-| `claim-evidence-mapping.md` | hep-citations | 5.3 | yes | 11 | hep-authoring, hep-statistics, hep-theory | ebb581365 2026-10-19 |
+| `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | 16214af17 2026-10-26 |
+| `claim-evidence-mapping.md` | hep-citations | 7.4 | yes | 15 | hep-authoring, hep-review, hep-statistics, hep-theory | ebb581365 2026-10-19 |
 | `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
 | `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | ebb581365 2026-10-19 |
-| `literature-guide.md` | hep-citations | 9.6 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
+| `literature-guide.md` | hep-citations | 9.7 | yes | 8 | hep-authoring | ebb581365 2026-10-19 |
 | `literature-lookup-recipes.md` | hep-citations | 6.0 | yes | 7 | - | ebb581365 2026-10-19 |
-| `literature-review.md` | hep-citations | 7.9 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
+| `literature-review.md` | hep-citations | 12.4 | yes | 10 | hep-authoring, hep-review | ebb581365 2026-10-19 |
 | `primary-sources-and-version-checks.md` | hep-citations | 14.0 | yes | 11 | hep-detector, hep-measurement | 1d562e0d0 2026-11-30 |
 | `reading-papers.md` | hep-citations | 9.9 | yes | 10 | hep-authoring, hep-statistics | ebb581365 2026-10-19 |
 | `systematic-review-screening.md` | hep-citations | 3.1 | yes | 3 | - | ebb581365 2026-10-19 |
@@ -278,7 +282,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `simulation-calibration/dirc.md` | hep-detector | 5.1 | no | 3 | - | f67550d6f 2026-12-02 |
 | `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 4 | - | ef0881a68 2026-11-29 |
 | `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 21 | - | 1121f8582 2026-11-29 |
-| `simulation-calibration/index.md` | hep-detector | 7.9 | yes | 110 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 53f6129bb 2026-12-05 |
+| `simulation-calibration/index.md` | hep-detector | 7.9 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 53f6129bb 2026-12-05 |
 | `simulation-calibration/muon-detector.md` | hep-detector | 5.9 | no | 2 | - | 1f93d59a2 2026-12-05 |
 | `simulation-calibration/rich.md` | hep-detector | 5.5 | no | 3 | - | f67550d6f 2026-12-02 |
 | `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 3 | - | 3867755f7 2026-11-19 |
@@ -294,7 +298,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `transition-radiation-detectors.md` | hep-detector | 21.3 | no | 6 | - | ef0881a68 2026-11-29 |
 | `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 17 | - | a1267715b 2026-10-25 |
-| `analysis-design.md` | hep-measurement | 16.7 | yes | 21 | hep-computing, hep-detector, hep-statistics | e129325cb 2026-12-11 |
+| `analysis-design.md` | hep-measurement | 16.7 | yes | 22 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
 | `analysis-validation.md` | hep-measurement | 4.4 | yes | 6 | hep-computing, hep-detector | 9257d7b5d 2026-10-15 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 29 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 17.1 | yes | 18 | hep-detector, hep-statistics, hep-theory | c0745bc91 2026-12-10 |
@@ -349,24 +353,26 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `transfer-learning.md` | hep-ml | 1.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `transformer-architectures.md` | hep-ml | 5.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `uncertainty-and-calibration.md` | hep-ml | 6.9 | yes | 12 | hep-statistics | 485e96cb0 2026-10-17 |
-| `domains/computing.md` | hep-review | 1.8 | no | 3 | - | dbebc92ce 2026-10-29 |
-| `domains/detector.md` | hep-review | 4.8 | no | 5 | hep-detector | 1ea77d4ce 2026-11-16 |
-| `domains/index.md` | hep-review | 1.9 | yes | 110 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
-| `domains/statistics.md` | hep-review | 2.1 | no | 31 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
-| `evaluation-and-claims.md` | hep-review | 3.9 | yes | 2 | - | 53f6129bb 2026-12-05 |
+| `domains/citations.md` | hep-review | 4.9 | no | 10 | hep-authoring, hep-citations | untracked |
+| `domains/computing.md` | hep-review | 1.8 | no | 5 | - | dbebc92ce 2026-10-29 |
+| `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |
+| `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
+| `domains/manuscript.md` | hep-review | 13.7 | no | 11 | hep-authoring | untracked |
+| `domains/statistics.md` | hep-review | 2.1 | no | 33 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
+| `evaluation-and-claims.md` | hep-review | 3.6 | yes | 2 | - | 53f6129bb 2026-12-05 |
 | `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |
-| `host-and-trust-boundaries.md` | hep-review | 3.9 | yes | 2 | - | 53f6129bb 2026-12-05 |
-| `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
-| `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
-| `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
+| `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | 53f6129bb 2026-12-05 |
+| `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |
+| `support-matrix.md` | hep-review | 6.3 | yes | 8 | hep-authoring | 92975d122 2026-10-29 |
+| `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 53f6129bb 2026-12-05 |
 | `applicability.md` | hep-statistics | 15.9 | no | 84 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
-| `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | b63e5dcbd 2026-12-10 |
+| `combinations.md` | hep-statistics | 7.4 | yes | 12 | hep-review | b63e5dcbd 2026-12-10 |
 | `core-stats-commands.md` | hep-statistics | 183.3 | yes | 26 | hep-detector, hep-measurement, hep-theory | e87ad6991 2026-12-12 |
 | `core-stats-guide.md` | hep-statistics | 7.2 | yes | 25 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
-| `inference-recipes.md` | hep-statistics | 37.8 | yes | 20 | hep-detector, hep-measurement, hep-ml | ff2ae8415 2026-12-11 |
+| `inference-recipes.md` | hep-statistics | 37.8 | yes | 22 | hep-detector, hep-measurement, hep-ml, hep-review | ff2ae8415 2026-12-11 |
 | `likelihood-fitting.md` | hep-statistics | 11.7 | yes | 15 | hep-computing, hep-detector | 4d07e5985 2026-12-12 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |
@@ -400,7 +406,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `higher-order-predictions.md` | hep-theory | 4.4 | yes | 7 | - | bb6cb81eb 2026-10-23 |
 | `light-nuclei-coalescence.md` | hep-theory | 4.0 | yes | 5 | - | 7321e6dcb 2026-10-17 |
 | `mathematical-reasoning-and-proof.md` | hep-theory | 9.1 | yes | 8 | hep-authoring, hep-citations, hep-statistics | ebb581365 2026-10-19 |
-| `neutrino-oscillations.md` | hep-theory | 4.6 | yes | 5 | hep-measurement | 69f359f5b 2026-10-17 |
+| `neutrino-oscillations.md` | hep-theory | 4.6 | yes | 6 | hep-measurement, hep-review | 69f359f5b 2026-10-17 |
 | `nuclear-cross-sections.md` | hep-theory | 7.8 | yes | 5 | hep-detector, hep-measurement | 151889fbb 2026-10-17 |
 | `nuclear-parton-effects.md` | hep-theory | 11.1 | no | 10 | hep-statistics | f046cc692 2026-10-23 |
 | `nuclear-physics-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 87421c118 2026-10-17 |

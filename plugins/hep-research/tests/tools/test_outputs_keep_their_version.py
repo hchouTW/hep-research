@@ -14,7 +14,7 @@ from tests._outputs import without_writer_versions, written_by_a_supported_contr
 
 PLUGIN = Path(__file__).resolve().parents[2]
 PROFILES = ("cr-secondary-ratio", "cr-secondary-antiprotons", "dis-parton-model", "drell-yan-lo", "tmd-gaussian-lo",
-            "heliospheric-modulation")
+            "heliospheric-modulation", "cr-positron-phenomenology")
 
 
 def moved_float(node):

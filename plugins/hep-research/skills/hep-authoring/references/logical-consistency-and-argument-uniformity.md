@@ -25,7 +25,8 @@ before starting; report unchecked portions explicitly.
 
 Build a compact inference ledger for the paper's central argument: each
 major step's stated premises/assumptions, its location, and the claim it's
-meant to establish. Trace the full chain from motivating question through
+meant to establish. When the draft has an argument map (`paper-argument-design.md`),
+start the ledger from its claims, warrants and assumption register. Trace the full chain from motivating question through
 method, result, and interpretation.
 
 ## What to check for

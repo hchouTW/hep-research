@@ -6,9 +6,11 @@ SYNTHETIC. The data are generated here from the provider cr-secondary-ratio-clos
 theory:cr-secondary-ratio, ILLUSTRATIVE cross sections and transport values) at an ILLUSTRATIVE truth point. Nothing
 here is a statement about the Galaxy or about any measurement, and no real data are fitted.
 
-Binning: the provider's values are the ratio averaged uniformly in ln(E/n) over each bin (bin_semantics bin-averaged,
-convention crsr:bin_average), not the ratio of bin integrals of r3 P2. The synthetic datasets are generated and
-declared with the same semantics; a dataset declared bin-integrated is refused by the fit (test_propagation_fit).
+Binning: the provider's values are the ratio of the bin-integrated fluxes of B and C (bin_semantics bin-integrated,
+r3 P2; cr-flux-fits G3), weighted by the model's own carbon flux (crsr:primary_spectrum), not the ratio averaged
+uniformly in ln(E/n) over each bin (crsr:bin_average, kept for the profile's grid fits). The synthetic datasets are
+generated and declared with the provider's semantics; a dataset averaged in ln(E/n) is refused by the fit
+(test_propagation_fit). The provider and profile versions are read from the profile's profile.json.
 
 Chain:
 1. Registry: tools/provider_registry.py --write <work>/registry.json (absolute paths, outside the repository).
@@ -50,6 +52,9 @@ sys.path.insert(0, str(PLUGIN))
 FIT = PLUGIN / "skills" / "hep-statistics" / "scripts" / "propagation_fit.py"
 PROVIDER = "cr-secondary-ratio-closed-form"
 SPEC = PLUGIN / "profiles" / "theory" / "cr-secondary-ratio" / "derivations" / "theory-spec.json"
+_PROFILE = json.loads((PLUGIN / "profiles" / "theory" / "cr-secondary-ratio" / "profile.json").read_text(encoding="utf-8"))
+PROFILE_VERSION = _PROFILE["version"]
+PROVIDER_VERSION = _PROFILE["provider"]["version"]   # the provider's own version (A63), not the profile's
 TRUTH = {"D0_cm2_s": 3.0e28, "delta": 0.5}
 FIXED = {"L_kpc": 4.0, "R0_gv": 1.0, "disc_halfwidth_pc": 100.0}
 BOUNDARY_DELTA = 0.2
@@ -71,7 +76,7 @@ def edges(dex):
 
 
 def predict(runner, point, edge_list):
-    req = {"protocol": "cr-provider/1", "provider": PROVIDER, "provider_version": "0.1.0", "points": [point],
+    req = {"protocol": "cr-provider/1", "provider": PROVIDER, "provider_version": PROVIDER_VERSION, "points": [point],
            "observables": [{"id": "B/C", "axis": "ekn", "unit": "GeV/n",
                             "bins": [[a, b] for a, b in zip(edge_list, edge_list[1:])]}],
            "want": ["lis"], "seed": None}
@@ -116,8 +121,8 @@ def record(name, pred, labels, values, work: Path, tag) -> str:
     status = ["synthetic"] + (["asimov"] if tag.startswith("asimov") else [])
     doc = {"contract_version": CONTRACTS_VERSION, "artifact_id": f"propfit-{name}-{tag}", "artifact_type": "dataset-record",
            "objective": "SYNTHETIC B/C points generated from the closed-form provider at an ILLUSTRATIVE truth point",
-           "bindings": {"experiments": [], "theory": [{"profile": "theory:cr-secondary-ratio", "version": "0.1.0"}]},
-           "versions": {"plugin": "", "contracts": CONTRACTS_VERSION, "profiles": {"theory:cr-secondary-ratio": "0.1.0"}},
+           "bindings": {"experiments": [], "theory": [{"profile": "theory:cr-secondary-ratio", "version": PROFILE_VERSION}]},
+           "versions": {"plugin": "", "contracts": CONTRACTS_VERSION, "profiles": {"theory:cr-secondary-ratio": PROFILE_VERSION}},
            "provenance": {"producer_skill": "hep-statistics", "created": "2026-10-28", "evidence_ids": []},
            "inputs": [], "outputs": [], "status": status, "unresolved_inputs": [],
            "extension": {"dataset_id": f"synthetic:propfit-{name}-{tag}", "source_evidence_ids": [],
@@ -149,7 +154,7 @@ def make_datasets(registry, work: Path, cache, seed):
 
 
 def config(records, tag, families, **extra):
-    cfg = {"provider": {"id": PROVIDER, "version": "0.1.0"},
+    cfg = {"provider": {"id": PROVIDER, "version": PROVIDER_VERSION},
            "datasets": [{"name": n, "measurement": records[(tag, n)], "observable": "B/C"} for n in DATASETS],
            "parameters": PARAMS, "fixed": {"R0_gv": FIXED["R0_gv"], "disc_halfwidth_pc": FIXED["disc_halfwidth_pc"]},
            "nuisances": NORMS, "families": families,

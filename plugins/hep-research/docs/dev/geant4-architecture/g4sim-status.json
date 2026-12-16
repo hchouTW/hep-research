@@ -20,25 +20,28 @@
    "state": "merged",
    "worktree": "../hep-research-g4sim-S2",
    "branch": "g4sim/S2",
-   "task_card_sha256": "2180c0bd0c4d499d5852b88df993228956f0f6b318c392221a1424f3e1cdd722",
+   "task_card_sha256": "23e0df89be5be1aa9bbfd5e018a4c66733ba60261bbef3f711bbaa29294f3055",
    "gate_record": "docs/dev/geant4-architecture/g4sim-gates/S2.md",
-   "blocked_on": []
+   "blocked_on": [],
+   "note": "task_card_sha256 updated 2026-12-06 from 2180c0bd to 23e0df89: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "S3": {
    "state": "merged",
    "worktree": "../hep-research-g4sim-S3",
    "branch": "g4sim/S3",
-   "task_card_sha256": "c78f234d2e437a02b5aa9fb8babd7f7d9038f7a62cbebcfa73b11a03a7d6c5ac",
+   "task_card_sha256": "a85d54ffedfcaf45f5bfc810853062a80d49a81a1afcf3802701d1ae2e113056",
    "gate_record": "docs/dev/geant4-architecture/g4sim-gates/S3.md",
-   "blocked_on": []
+   "blocked_on": [],
+   "note": "task_card_sha256 updated 2026-12-06 from c78f234d to a85d54ff: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "S4": {
    "state": "merged",
    "worktree": "../hep-research-g4sim-S4",
    "branch": "g4sim/S4",
-   "task_card_sha256": "4ec24bd9af6daaba27e26b866edcca987a880f1ffe50b11c55d7efabc6bc3d4d",
+   "task_card_sha256": "41562364299462bd50322e24827d14c0f5024425f82ec3045e7a3ba93b9f50e9",
    "gate_record": "docs/dev/geant4-architecture/g4sim-gates/S4.md",
-   "blocked_on": []
+   "blocked_on": [],
+   "note": "task_card_sha256 updated 2026-12-06 from 4ec24bd9 to 41562364: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "S5": {
    "state": "merged",

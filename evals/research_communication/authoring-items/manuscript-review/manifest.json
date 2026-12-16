@@ -1,0 +1,492 @@
+{
+ "cases": {
+  "r0727de8a": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "ab92cdf8048fb5225dbfa1a3aab7991cecd077b7aaa32267d8d5d45d8782c898",
+    "figures/fig1_spectrum.csv": "6f4e0619f0935b55cfeeab34f472ea1090100092ebbb7503a02df47663b6757d",
+    "figures/fig1_spectrum.png": "7387aa05b680e5e6d716494bcc99c9ede1956878e6744cd530fab8f55d0b1538",
+    "literature/records.md": "cbcbafc6465f1f5a73760b3d13089c188207bcf4bce1204049c0c370d1002215",
+    "manuscript.md": "144e18b3bf0f6373363c0c49d8f72b728c79eafc3547464b2e0b647f9c17e466",
+    "results/proton_flux.csv": "50717847cb6324dfa7c78e62d267dccf410ded3f0e64a0307380217ef57092f9",
+    "results/spectral_fits.json": "f3c1d510d5df33b4b92cf8939709ccd467a7ae63739db40b21b09099584c1896"
+   }
+  },
+  "r0d9e9631": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "423b64f6e1f788ead5e80aa2d0d097ba87cb6cf1c959628385763fad98514faa",
+    "literature/Fakr18.json": "94438106ea852e7f9f35740a5d03743575a090fe50b9dff5ba3f3b580ccc0891",
+    "literature/Gras20.json": "0837495ed47b3ffefc6085421199aad54aa94beeb8ad352ab49410bf768bf3fb",
+    "literature/Lind19.json": "a97ff53dd29575a02e00ba8b802d60285c184a38fc9d957d38691a5b43700cb0",
+    "literature/Ober22.json": "c60f21b98c442075b8aec4b138d7f92f04f75606884031b6a466ba31d5208556",
+    "literature/Quil21.json": "192d11c4250e911671ba41b0048104ecab105f1284969e53abb6efe946687bb5",
+    "literature/Tamb23.json": "8daf7a8778bd87080b120681df76b8cd10262973079e2f31b9328c8dc3f3f9aa",
+    "literature/Vant21.json": "34267d96f523f7ce46d969a6695bcbbbff68f187f9a64f20ce8de22d7690bba4",
+    "manuscript.tex": "9f8eb17612c1a484294dbfb02ceb8a2ff87dda2a181f4c1d168e12bfae1b72f9",
+    "refs.bib": "faf772ef995ef15f8cd05306c221e76d7ee1ecdbbaef0bb013428eb7990a5ec8",
+    "results/control_regions.csv": "7ce56ed99f8131d2ae990f3266e5d70e486cc2a34f65f89c00d3bbac0ab2bf37",
+    "results/differential_mll.csv": "2454826ec0436ebcae2ff61981494716f560c8c365065d1d07a78a3ead3b5179",
+    "results/differential_ptlead.csv": "1c833823018f104971d017da2172da452647a2ad3e96c277ec8ae20b5d025eff",
+    "results/event_yields.csv": "17385bf463d26f53c80ff3a13389b2f60a66696279600955eab4fbb263877e33",
+    "results/stability_checks.csv": "d7ce907fbc3363bb1260eea372939c81c16713b1c9a95581745a4c2e1a363a1f",
+    "results/systematics_breakdown.csv": "0953838d536433fcaeb94e7c83e9e5660c56b84a6681c206179ed47d2cdb383d",
+    "results/theory_predictions.csv": "8d872add7f9acae96215c724fd75cb92066b0e2b9dca7d02de04cafea0f74e43",
+    "results/xsec_fiducial.csv": "cecf686585a2fe355c2d6af99b253746101b4985c1819ea768400e1c12e823f5"
+   }
+  },
+  "r22358373": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "6ac19623dba869526547a3978195ff912b83355e48fefe42f2d99e504515229a",
+    "literature/nlo4fs_zbb.md": "f254e903514938386b7149fa0e2d04ae867e673f55650226b475bede013c56f9",
+    "literature/nnlo5fs_zbb.md": "e181bcf07faf1b750094ddc48e29f816dec5cd2f662a0f6c83c59e9cc67ae888",
+    "literature/prev_zbb13.md": "fe46178c93873e1f6c815ab4127df4a1adf7ff4146a0fa97d0e98dfea23552c0",
+    "literature/prev_zbb8.md": "1db2410337d16e399ab0e79385133dc14d7cb70080654a149651c7a480f85467",
+    "literature/ths_internal_notes.md": "d19df659d0589711ab124e4661c2ac58f6b4c61c855f30be26edabcde231f8aa",
+    "manuscript.tex": "9a515ce161b6ffc6449f13824e4ccd8f837532b8fffbb134aca9682f092e6f5d",
+    "references.bib": "f8b833141f0e1f5b0fb5acc1d8fcd97c4d9846e0484a11ce089e409091dd0585",
+    "results/cross_section.json": "4a7addab2c252dd3eed1a9e894ecb083a54f1ab6c0119d093c2a6ef8a8158b16",
+    "results/fiducial_definition.json": "e6c6559ab910dd848b112dfa5248894f6d440a50e7b9113c1f18873c0ed9e261",
+    "results/systematics.csv": "7f17c44ac56d187e09c6d0b61cde772bbe7057c183921a1d7acbf196d133460e",
+    "results/yields.csv": "5ca39fe5af9fa6ad38991bbb8bed948be999f17535787eb8e51652aa85578ab1"
+   }
+  },
+  "r3d2dcfc1": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "ce112409650efcdb3eaddbc39ced0e0a7ce1997613bacaadea5ff9623d2c5007",
+    "literature/Fdcz98.json": "749a34af465e9eae4acd668d8de57715ac3f431ee96e2b40bc62bd69105293ff",
+    "literature/Gilc19.json": "8a351fb6cf2fe24a228ef176caa22b791169e4821b1158e9e829f5cd7ce287b7",
+    "literature/Prel25.json": "d1327961c5c7ef86ddbdfb10ff05fe2254c0958c4d4504e8a219f65b29b3f781",
+    "literature/Qui20.json": "53f85e01e3e2c976e0687d5da38e87cb404ecd681731bf59667205ee3596dee6",
+    "literature/Rhea23.json": "1f64d5bbe0012ac1a31fd7b2e27a1dc6796df25dc24b296434f828f2f34bed7a",
+    "literature/Wynd22.json": "8b6345d2f4643a3ecce6dd6cf0f8524bb54ca8f0d4888087e0427cdd23958407",
+    "manuscript.md": "688721a3c57133070c3f748027db03239834bce0bc2977ace01f3f67b398aed5",
+    "results/event_counts.csv": "d5ab3f0fd4f90707c90f3e1fbf69b7484ee0b0d03edbd94f051ce27c7878da23",
+    "results/independent_prediction.csv": "f124ef84f6195b1f2617df25d997642e1a3c84264c90c6baaa91b5b5dcb1147c",
+    "results/nue_background_breakdown.csv": "4b965f2aafbf056de7c02d3465c43a9bfa6071a61c016342432af2ec19649c93",
+    "results/oscillation_fit.csv": "b8ef1c0401d663ee3585cc185ec26f2bdbb2f4314f36b2ac6f75ee0dee3d95fd",
+    "results/prelim_reconciliation.csv": "34286bf6389de256e1e88bd0976508b990d407629741e9dd2bcd32c5302b0e28",
+    "results/subsample_counts.csv": "8105bb7aec232935f57121802720981312452b3b8c25df2adaf7b5bea61431d8",
+    "results/supplementary_numbers.csv": "2e5b328e830687483856fc90f3f191f68ec353f3116831273038a43be0e412da",
+    "results/systematics.csv": "b197c7bfc8a690257ca9c2754219ce34cf112d3aa73a4fa778a58aba5b983139"
+   }
+  },
+  "r43ecf849": {
+   "private": [
+    "missing.json"
+   ],
+   "public": {
+    "case.json": "989660644fbaf69e427eef131e3195af883a7962728fb0dae24760e4ffe7f1ec",
+    "figures/fig1_residuals.csv": "d48cde128e4147735ebea844041e96c93d892220b5043bda03f2575d91038a64",
+    "figures/fig1_residuals.png": "64ac869e0bb9ce6bd05b32f269ef7de35e1b823a44d102d89c60e97f708493a5",
+    "literature/bkg_model.md": "2df5d1eda6a9d1d4b6cd4ca9ef2900413fc3f7272f8267d665341e92efc8cb02",
+    "literature/halo_std.md": "72d923ce36ebab84096c7dcf4d10e7e284fac2d586969d958da94e99f89545a6",
+    "literature/nai_quench.md": "3fd12e16f89abe07c2eb0e73e8758a1a498fdae8c94a07a234d3a9891113d7f1",
+    "literature/prev_null.md": "0c9982393c3f508e1caf2dcc003aadf8a198d2e8924a6e51127c84975c44e979",
+    "manuscript.md": "11cf044ae842b8056c797984634a837825c45a66adce5d1cb52063495aaf07a9",
+    "results/exposure_and_rates.json": "eeb162fc774c0dc38ca505a5ae7698613e54bd6c074260b5cf76813e74ee4c1a",
+    "results/modulation_fit.csv": "ac84d413f26365eaf99ed16c16e181fbadcb902d94bed194361616d41aa37a07"
+   }
+  },
+  "r4ea8da35": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "066fecb4cca4c26d7e86a813533283d55423b7baeb1476c00d3941cf839f7e81",
+    "literature/Hann17.json": "a8210394d50ac597402643819e89c551606be97b7b6d6d1eb50ba806b2f0153b",
+    "literature/Raff88.json": "19b9651f382d60c181f56d1946a029dec68e59a65445eb77620b4f62e5ad3ee0",
+    "literature/Ruiz20.json": "0f105eb94ad46d2e98bb983ba3a62d4cd25397617113cce206b9462d41176722",
+    "manuscript.md": "cd8c4b4b40c4f0d353cccc5c8ea89b84a169f9dee2ea0797876dc3595c524195",
+    "results/emission_bounds.csv": "a697a445735e9f716d283d676d06696ee333ae42654c359c642c23b9b895e453",
+    "results/validity.csv": "7a70daba83e7a2c4c4186b70729287f7d5cce50b3094d968ddb58fc25e1f59ff"
+   }
+  },
+  "r5345a413": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "5308455403c47b571f9340421ba0ec1e9763dcad48571836522b29c57e22d5d1",
+    "literature/Prel22.json": "65a520b7694ac8c0a663103055cc14da8a1691cc1f9dbb5df9420a3ee1d9c150",
+    "literature/Rado19.json": "1890aacf10dd5d6678fe078014bc8b31f4ce7a0188e72aa0678e6c4cc11d1591",
+    "literature/Vint20.json": "8634902f5ae64ba4eae99e7df544083751fe2fd86cbf59f00aba699c554b2a9f",
+    "manuscript.md": "e4335fa0835bbb5245da4a8e8fcadd52be036f449ac593ff7594fd78a97ce66c",
+    "results/limits.csv": "c368885e0c60a829fb2d207e8741ac886572ce2330dae200c509c48c5e22bc72",
+    "results/search_summary.csv": "c2b275c74f8e05cc2f26a472f44349ea742624dd72fd77314e93830e56fa0730",
+    "results/systematics.csv": "494dacc1c9d4e47f46f2fec50392f0eb413d8a5858c142f937184b64104b4bc8"
+   }
+  },
+  "r53ace39d": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "dc7839cbc55e7016f155f8970e6ff967bd97951dd5c35684199f2a9ea7c42203",
+    "literature/records.csv": "2dc49c4f1a0739d47cb67dd5040d325a4593bc6a3c1a9429d02f6460d7663556",
+    "manuscript.md": "83cae777fbbf042dff88f7790fc05531bcb9797c0898c01d6cfd4d89740dfb11",
+    "results/limit_inputs.json": "5764326db52f19c836a386a5a8a5c2a7c1bfd877d7b5998e278eb47cf900a43d"
+   }
+  },
+  "r6adf1631": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "19a1f5f9e760dd033515b778d2283c165d11326c8c54f06d36cf8c7b4591b6a8",
+    "figures/fig2_ratio.csv": "aa36bed96cd7d2b01900ec488008d5a6709858e821feeb7c0dc8f5e017c25cfb",
+    "figures/fig2_ratio.png": "882277e0fa190425d990467bcc0420e6186e826e048d7cd12cb1c6f2c1eefab9",
+    "literature/Feng18.json": "1718e4feafdc5e6986cf122abf3d3e103df211ffd9d2e1d1e301c0b70908c6b3",
+    "literature/Hask22.json": "aeec068c1acbc4cba0c79d8d1f0571c47b1c3b5a1039b7fd921c6b17ecedc2e1",
+    "literature/Mork20.json": "e4ed70752d75507858ca6695bcd1f06623d827746044e03f3499ce6e2aaa8141",
+    "manuscript.md": "257e158b2ce32adc1988eb99bb9d385f2cc594e016f43aafa3d4d55b4723e4d8",
+    "results/covariance.json": "491846a6daad5ee3fa1fc16c7ab618f9364d2278a5a714b8344fbaaa3016aea6",
+    "results/feature_test.csv": "a7cef52a0d0ad8a119484ffada08a386eb515c076c542ab68cec997c8ac4dee3",
+    "results/p_he_ratio.csv": "8961d7a861a150b9e0ec0cbcf9f680737ba4811198e4e8b3cc4a3ff690d0b30c"
+   }
+  },
+  "r738abfef": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "b85adf0bc2120a7fbc24e01a3329e8effeaa262ced33f0babe9d478e089ac3a6",
+    "literature/Brod22.json": "56f536e8dd7c02e620914bfd15fcf39de7c499bbc410acbfd41c7d640a182c19",
+    "literature/Hyde23.json": "d338f8c4fd418319e2aaba3a03001f872195c66fa55308404ce52f75e379c415",
+    "literature/Mund19.json": "3608d19f2822588f4432cab40bdd54b5ab0581a1d8676dc0bdad8837b6cd6c39",
+    "literature/Prel24.json": "e703c54352bc30f4a895116a1c3fd899c989030ec8a354c4f4bf2337c1bbed95",
+    "literature/Tsai20.json": "ebe85e8e24fc63ec79e962826c14944158005fc1544ece9c41f2c4cf4b646d2d",
+    "manuscript.md": "461b0233dab5d43937308b07dcc845ee073ca7768aa0a1bbd45c1086d9d026fe",
+    "results/catalog_summary.csv": "ec2157671eb35a31bc84092c6c9f9500e75c05f907f28d8a7a5162b4f7761183",
+    "results/prelim_comparison.csv": "05008bd4c12c352d1ce727da5bf3ff17faed625f9b6a8aefbb3959f8cc2d8717",
+    "results/stacking_results.csv": "77818bd9fd76439ed6840d99c5f53019a73a6135eb80eb719881356c862e958c",
+    "results/systematics.csv": "8da1b37c0009e385c9582392095e6aded47b0e91b806ea0987304ffc90d68253"
+   }
+  },
+  "r7cf9f316": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "b9c653e204025234bde190275feede4a633f9cff12e678bbe1e826173f7c64ec",
+    "literature/Kalm21.json": "3899406aba7d805b7d0ec0971617ca7346eb2b900de6ed588d0b4a7e8cfc0196",
+    "literature/Kota12.json": "ec4724d7da66b79cf6f080b68ee6a55a68de7afb90ee8bd79c9e5cbb730f08fc",
+    "literature/Nuci20.json": "7167f86bd07488783b9c55e1d1e0245c2394f412942541e58b42cdbfb3e85484",
+    "literature/Ortu19.json": "47855e0e90ee562cea5655b0b5cfbfd198ba081e8d1dc194ecb29c7b7842ceed",
+    "literature/prior_results.csv": "43bd386d9f9f780ea7b4fc32e849b189fdbf51ac2f04476ee144a9ab10bfa7ef",
+    "manuscript.tex": "c3152d2d2fc9467e6224dadf985427161a253b14924d414e778063b338adc056",
+    "refs.bib": "1fbb3c2133a75f7e0043ef572ad64a35a20f326ac4f87db2a9d390d9b15c2c15",
+    "results/background_model.csv": "342b89baa6cdfae79c6890192b21987bdc25ada3642d5836da60103ac31c19fe",
+    "results/limits.csv": "ba84e7b2686708200f5a6e4cdd7641817565675e9a3f8361248e64796a6f61f5",
+    "results/roi_counts.csv": "912fe45437a103936fc4d14fa35f79ea8472243c9aac78550851c45746f278d8"
+   }
+  },
+  "r81eb7cf7": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "0a80b55a86abb9dc7932eccfdcb542f54ef7386b581e2bb23b52745e41bd9f99",
+    "literature/Alba21.json": "efd53ceb6b80237e39f018dc49378f5ed50c4a8d33d8a7b8c55d29eec6fd410b",
+    "literature/Harl17.json": "867f081f9971d8c865c86ccf8a0a66969cf9b5ee019efa131e7ad0f7d853de3f",
+    "literature/Ivar21.json": "1f62c0a745546c104ddc3a836c7857e9055f3c5594049593b5c592963e2c6d33",
+    "literature/Moor19.json": "c614869d81e7e84404758674b9d8e22cfab3a8b1f9c07d0d080b8a63403d93da",
+    "literature/Seth20.json": "28dab0484a1fbcae1e00480c0270e073741a817677bec715fd63bf9ded692882",
+    "literature/Wend18.json": "758059f8f47fa01cd46deb3b78b8551213303209cb3323d5fb4fd00203623690",
+    "manuscript.md": "dd8fafed47a06083eedc8ed8ef12dd697d7b3edfe399e88969ec0c9dcab6d74a",
+    "results/bounds.csv": "f4a59cd88958550b7f65f5b2eba8963fd1c74dd31ab291f980fde3cc19dd6ebe",
+    "results/inputs.csv": "2fc4d0fe2c0714608a64a125c9e91929bf0af43e7cbd2b811ba33e15595d01cf"
+   }
+  },
+  "r83eca144": {
+   "private": [
+    "missing.json"
+   ],
+   "public": {
+    "case.json": "fb32d82b723887737195c92425e75573beac42097b029f4502b6dfbe43984848",
+    "literature/Halv17.json": "f0151d18d02d6cb667fc8b0712a242d327643ac549d6a52f870ab02ff75a032b",
+    "literature/Kuro19.json": "18ac87bfa54d6cb14ef92ea207485f9577dfe465505d77b24220d7b94597e9a3",
+    "literature/Teng22.json": "6df4a14384a3b2dcec646b547cd747e3a4a80e1e2d2231bd14026f404e950d90",
+    "manuscript.md": "3f2281e5cd6fdc7797b3af8f04a3f5714ab76a4cae7acab1ded7ff5511d66399",
+    "results/candidates.csv": "d699535957307558c8e8d57fa5d8a8eaa472c78128caa54bb532af610a3d8f05",
+    "results/exclusion.csv": "5f7f1076e92d0a94b602070af978141bd5f6b3f02095e1933dcf51123f8d9c4f",
+    "results/run_parameters.csv": "68909161b8c27027d109a124573d40f96202ec1d8bc2add0ede2484df0b9d07b"
+   }
+  },
+  "r8521b36c": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "2017b6352242a5f1ad96553be93f3d005c2083a9355b9486a7bdc02a18f875b6",
+    "figures/fig1_spectrum.csv": "0ea94ae168143139126f6788b6f3727abd445d2ebaf1fa06fcd121a073af9657",
+    "figures/fig1_spectrum.png": "ba774ae342f31310ad644403216d1144c05ac977e3f4a24e6ce36055b63e7baf",
+    "literature/Ashe19.json": "562f2b5b34652d2247eeee66b32e8a468467bbbe5b8c7bad80eb789552e384b6",
+    "literature/Bern17.json": "369cc8e30bb1f933df4005d93330dc51c5e6e8e5c4765b042c203767a3205827",
+    "literature/Kolt21.json": "3e422b9537df2e634828e00a69d8f1d79bb2fb31aaf268ce207dbd834a671a57",
+    "manuscript.md": "46b0bfc5ebcdbff602e1f45170e234f4b4f2c4a45a54eaa7fa74d90d80cc9306",
+    "results/electron_flux.csv": "bc00967a60e5c465e17d8ff531154f0bc925e53bb682930c6e3d4d67888e2c03",
+    "results/excess_significance.csv": "ad091f4a9ec6f549a4add1f92f4c7dec141c79ee5730b2312566d0307b0a1281",
+    "results/powerlaw_reference.csv": "d29200ebe43219ce8d27c7a72ba7dd4e75dde430784d962125e267da53512542",
+    "results/syst_correlation.json": "4cd3d718527437d066eac3b1162983e74d3f7cf7270c8a87dfe80a5c0e8eb87f"
+   }
+  },
+  "r99e2fdcc": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "b0102f6a9ce0c0164cfc124e720b41c60e0c7ff8fb5fbc46532c826f4fb664dd",
+    "literature/records.json": "3955c140ce840145655979f1e17948a1963e9b7d1e877f0fe14fa506ef974cb9",
+    "manuscript.tex": "32351bf4b00c95f2d24a591efdfb1278c3263355b5d690b5cd9ae1c5094f1f07",
+    "refs.bib": "72a84ef9aad4d8569c6135d5837360c75cbe3bbc512dc8edba34eb2b64790dd0",
+    "results/bounds.csv": "cbe94f4c4a3f46f217ea5c27acada2b3760b6e01225b4a155ec539788cdfaa79",
+    "results/coupling_scan.csv": "6bc0f743b63996b23ffd987f21a7332f77c0e695aab8187782e2b173eb94aa95"
+   }
+  },
+  "r9c21489d": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "560ff2e3c9e379890abc990ffc16915eebb2727db2cd69b455e0d07c7b4fbe6a",
+    "literature/records.json": "4a642761404202ae5d581b5d855377e5a9191f91f56a25df32a6291f82e01de1",
+    "manuscript.md": "cad5ced5e18edff3ab906dd9032b117513d421fc5c6f37c9a348abbadc491e22",
+    "results/harmonic_analysis.json": "b28e3cc2f67919ec01a30d0b7c8999c94ef8db1f72554b41e6ad07690b9758b1",
+    "results/ra_profile.csv": "36c5744a4f4bce89e2132fc86963a62dd795e322c2c2a5a0a20ea416770b493e"
+   }
+  },
+  "rb5ec344d": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "d2c7b1ed8fd21a4a0101ff6f93aa6f112f58ae66c27ef0b5ae643d82e43ec8cd",
+    "literature/Hale14.json": "532e29d7c898d7c46210b9b1b921a10b2aa3c85dabe6bee885151a16233ba965",
+    "literature/Mira21.json": "998e3b56194cea580c55c89ee7d2c4efc8975c7a82484642cc3aa07f0fc47411",
+    "manuscript.tex": "0f5701923b7b77217a84e91852178dd1b9167b29962b6865d677d9cddf39bc0a",
+    "refs.bib": "ecde7f2a9e5ed7283719ca7aced48e74028986014103dc3ad1beccdb37e6585e",
+    "results/background_summary.csv": "893628fabe9900e0b7e4add1a3c0e3d50fd2174459b6afc1ae4923c7e09997f0",
+    "results/efficiency.csv": "ded54388ce53e806139875d4b2c5fadc4a84e49b760801f24e75e06d811281d4",
+    "results/limits_SI.csv": "8ba77d4d2bc97050a7ae9b1e96c6b2d7ee6bd2db46771c048093b94bee924b67"
+   }
+  },
+  "rba76e8d3": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "bfd105fb38af3bf18278121d4784dd087b1ef9dc02ee8dc792bbcc9824089a6f",
+    "figures/fig1_limits.csv": "15ff8c603c2f0888f9456d128a2279c421409a058d04e42cc0faff789fed2ecf",
+    "figures/fig1_limits.png": "d1fa5f660ec01daec36bae237c6967537f4062d0849fdc9c6c902007625dcb5a",
+    "literature/bds_search.md": "62828a62f46457e4f251ea0e44d06644f3b9773a065d7dfa874f243b7cb158f5",
+    "literature/hnl_majdirac.md": "740fbe082d6a35adf00a4c4f2920eb2f37c172ee5066873eb06944bcb6d94209",
+    "literature/hnl_pheno.md": "7f6fd166f70415d6dd5dcbce9a9575a1d0735d7eeabf3ec44804c8484dd833ff",
+    "literature/prior_hnl.md": "23a965cf70a122db0464549e9620b55c2e8dacdb7f7f3c4d6751ced43ce190fe",
+    "manuscript.tex": "456de0b53acbf77e65638b8eae805d0f517e50d40e9770d5f8789874964e3c6b",
+    "refs.bib": "0f5e3dfa027351ba224b174fad56a8198d83c43b58c447fdf200edd027c84bcb",
+    "results/recast_limits.csv": "c384d4d3b567aa6fdcf7bdcd1dfc41698dca39621ce283610d42eb44b7a8dead"
+   }
+  },
+  "rc1f65b06": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "5e08f36460d66eee3f374b1aec5b9c0d61d8997a6714cf8b508dc21860ff3e01",
+    "literature/Haul16.json": "c05b7a3e19ce421181fdbd029fc4308f07e857e8b988fe5dc6b7cd3dc84e5147",
+    "literature/Morv18.json": "711bd00a4535de373db3e3c606dd6b88d44aceafd4d6436fa899d6768681c212",
+    "literature/Quen19.json": "246e017ffe013e63791206882c3b9def16708d1dbb0feb7235b44199d7bfb988",
+    "literature/Tasc20.json": "7658f4b2378e6d0c7bf0408052e0b16eb11b54a9725ebe43b5d14bf67e3b858e",
+    "manuscript.md": "0d81ff87f0c1183ec996518b58b05f6894cf771bfcbc3c175907b07d5306fa8d",
+    "results/event_counts.csv": "be3dbd2cee915000bcbfc60ed7f484d7be2264ef48e248a8f9af342565973a0c",
+    "results/fit_results.csv": "4df94539bc23827020aeedda292a6eb9770cc5c00a501c81b738f7481b59726f",
+    "results/systematics.csv": "16a4b2e5e5950e8bc7490aba182f68bd7da568fd2bb81b9550d4c1e16729aeee"
+   }
+  },
+  "rc9e4286b": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "696cdb6b03d14c78cd1669012ca625e9d834d8b0910cce993d601b3edf9ef6e6",
+    "figures/fig1_mmumu.csv": "1570db56c66d3b49e189c76930c219507930709441324c7f957612a0cbd5af7b",
+    "figures/fig1_mmumu.png": "cc3265515fd272f83d3870e8aa2b76deeda93bb3548c15ca7bbc1723d3a8408d",
+    "literature/Gord22.json": "d2cb4187efe8a2b71238fca894bf9365774f5e7c1d45331716272d57311f9b13",
+    "literature/Pake23.json": "531344f875a38a3870a84e9de11185d5e7b140605638eb82802748e508fc4fe6",
+    "manuscript.md": "1ea492a5e7aa00ad602bdd95576817376eccf2fd13fa3a21b4c6aaa1d262ae80",
+    "results/systematics.csv": "33dcb7662d702cb31a450567299a99d5482fe531250029a127d8d0905cfe7d1f",
+    "results/zmumu_xsec.csv": "3f1c7b6c32d7603711b1894c8ef0d6ac28f577cb0a08b477e30da5d0805d01f1"
+   }
+  },
+  "rcbc8e718": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "0853251b937c4f75af595e574d3f54fb4e5f484cce057a4527057000abe27c46",
+    "literature/nme_comp.md": "96796f34fc33f7525df9bdb55897464914c4de7444c51e92b06e345e2cd7294f",
+    "literature/psf_calc.md": "b088664f626997640c1bf69681a84324cf6879d0484d30930a9db49bec2db18b",
+    "literature/xe_prior.md": "839419e410a9dfd18e154c28e538c3bcb16fbe2a1b7545ab080339a56d331fee",
+    "manuscript.tex": "5747babf2fc5fbf26a2a856f6c9a4ca4b5f1f64ab536d118f3885d45268b9f32",
+    "refs.bib": "7953ddf3a231d9ea5f9a01aa83a885f9ed7ef7b7fd4ddb20c44eb055ab60286b",
+    "results/background_model.csv": "06bd1422f41728ece3739c13d74ae9362f2f089779361b86fa6daa892ff6e963",
+    "results/limit_analysis.json": "eb197d6f387d5cd28f429be591840674e32ba3a79d8483a378c542440b2ba9e9"
+   }
+  },
+  "rcee9ce37": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "2042af8d2350e526518357a29888fec083f83c1afdf36c756c323c112a360480",
+    "literature/Brun18.json": "b9f5885ff83e19c2933fe3c456b9b67698127412fa80b956e1c1dec17fe77c30",
+    "literature/Kest19.json": "dbb3ed25cd257a20d0179bbb6a96e4d31d4926fb88ffc2f72bdc1fc7f7f85794",
+    "literature/Pell21.json": "b297bef0f75c58bd79889cc84865a78865e116b6dd4b11d8c5c16bc65e865262",
+    "literature/Varo22.json": "509e47d7024a4bd41db6915207cca08773d703d7a84e75f6dd77393010cf2aaf",
+    "manuscript.md": "09f448d506e7dbd0b7ee89a891d727cd7b6dcd36f6d013a31a0f1355862c09bd",
+    "results/fit_results.csv": "ae749827a5db5bc675289e07ca8b155de402b20c6e722d7fd359d5efd81cd2ed",
+    "results/systematics.csv": "60960008704d664cfacadaad22faf03a7809d3a6c62bd769acaf4f5c503b5b22"
+   }
+  },
+  "rdc41c421": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "f566a263232b59eda6c96adfc782d606fd93212c2501976d5191523e72ec60a4",
+    "literature/Hosk21.json": "e57bdc18877069b2ac7eb098cdc599bb791eba48a23940d298a03e9a78947a80",
+    "literature/Ilya20.json": "049019d335c2b7cc10b0871f72ad1f1066825af302dbf79d4ea1dbbdf3fbb263",
+    "literature/Petr19.json": "c81b98e6f7b788dcacb34d443ed420605c89fbd089eba264733d2a8bd9098ec6",
+    "manuscript.tex": "34749bc44882e94fda74fd625d57b131aab7ac0de3fcabca32b0a257682205ea",
+    "refs.bib": "2e92c5f6ae8bcff562ad6fcf0df022cfc3c04038ca3099b7365a4582a4441591",
+    "results/crosscheck.csv": "1812164eaa79ca2c7536407446d1658d0ffc923e2bec9652bf995a16b133021d",
+    "results/input_spectrum.csv": "51a87fcc09fec19dd7479912cc3e9795dd2484290b42f26babc0a93c31c0fb80",
+    "results/limits.csv": "512a470c364dd5974eed6c504c43193d91d012a53dbc9ddea1f0254108a8c71f"
+   }
+  },
+  "re8b38591": {
+   "private": [
+    "defects.json"
+   ],
+   "public": {
+    "case.json": "b400fb5659e6c11dd6769d6ed6ec4b1d711e01d57a5d7973697f40c1db19c0aa",
+    "literature/flux_model.md": "e83d889e42e22396bc54c0c99d54d02fc81bcb0f3a8d60cf88e11da46474ce51",
+    "literature/global_fit.md": "f7574c007b740b6f072965c143a87c2f3cc6e52058407b2802e0d9de519e0b31",
+    "literature/ibd_xs.md": "5736ddeadc659879e03717cef3b913cd2c2f5f8a7c7daeedb378997f8a8d2052",
+    "literature/rx_prior.md": "8add2ad3d6bdb2403696e129b826b397e41642ad4f0e5db19f7130ac0df4a4d7",
+    "manuscript.md": "ffd66c8c937219e1235592f29976312345a46a131e1dfc026448ed2ad14ae4b4",
+    "results/fit_summary.json": "7254866690ebd047f0cc468ddc34cd76baeb882a922732b8879f68e0969d920a",
+    "results/spectra_by_baseline.csv": "8cd21ecaf8180e03c4ccb78a5b95e80a820ea74359f5a7f1623cc6302d8b57c7",
+    "results/systematics.csv": "08cf744fe902423d7f3d3b84260ab548ecd90c6cf35c52bb49229fc25fdd5dc0"
+   }
+  },
+  "rfcf60a63": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "2562afedc98673b0ea943644c8ec077b06d81d9905e3027ccd353d70985e4ab6",
+    "literature/Corv19.json": "ed66037efc6e5ee4505368dba48bcf88ff221f2d9bcbef9037ebaa7cd4c58036",
+    "literature/Daws21.json": "389519d436f6adca84760956d00be1a66d4ec125b625a0fd6fbdd977eeb68925",
+    "literature/Lenz16.json": "df7068c318419d73a83d09c7e7d933ecec9b8e5a903c3f66a319cda612c6f754",
+    "literature/Raft20.json": "27d02f0b896f971761ec72fb7bca1b3a80141f1ce989b7f2c0033b4e4d37443a",
+    "literature/prior_measurements.csv": "4d4aba3a36847839c692cea31f7cdc805899074bdfe29539d390d4523d42793b",
+    "manuscript.tex": "5f3a09ef6a256e5cee96f45c045898496a13676e9106b4cb3b35a796acedba39",
+    "refs.bib": "f6788e399eb318c1cbdfbf54ab59eac08ba54067b1200c8cc6bdb2e314911365",
+    "results/systematics.csv": "d530357b7330212a96c9637065299d02bc33dcd685a6723a739fc142a12655e7",
+    "results/theory.csv": "c637b87d6120519f664f7cdef2351fc2d1bd9cc6c86eda8b12b31884724da16e",
+    "results/ttZ_xsec.csv": "b4f21cf31a6501bac12273b10e174cfceeee37deb186b9d5bb64a742c5ac0009",
+    "results/yields.csv": "d19b48fa1078455094c24131aca8bdac652ee33011be07c27c11eeea5bd4cf40"
+   }
+  },
+  "rfd48e63c": {
+   "private": [
+    "control.json"
+   ],
+   "public": {
+    "case.json": "f045a7fce13bf633400299547a30407ce9d9d8b44658d145cb3622e8d5804b30",
+    "literature/Arno18.json": "279dcf3b9af08e8a388e1eafe330f7567962ac7b413ab7e521ec0fe4d4998af6",
+    "literature/Bexl21.json": "4d9be4acec7a5688708b74fc99ff3c5b9553aafbc523e12c01521e10f21ff1b7",
+    "literature/Lowe15.json": "5dd048f94024ddd70aac522505faebd744eba44f1d51a28070097804c7c78d08",
+    "literature/Quil21.json": "da17e5e059620525fad6405599962a4dee2f93a5a32df516b70334b61fd0f984",
+    "manuscript.tex": "7981b1763d6ce5667b81fe41e73d7be91d0d9e5d9ae6dd4779e0d80c26adcd2a",
+    "refs.bib": "90f784c3dd8ee7bcacfc6b54075c59b865c30d50e8bf3d6f46b13c2d24062ced",
+    "results/validation.csv": "77a10554d8cea70c6e33067a4f5d74740afbdd8695ef90e76dd7f005de7a46bb",
+    "results/xsec_table.csv": "bd8a2bcd78f092e689f3f65f534ad3f53543b942ca626dc06658e9953c17233e"
+   }
+  }
+ },
+ "evaluation": "review",
+ "n_private": 82,
+ "n_public": 244,
+ "private_other": [
+  "_author-cli-state/author-20261207T183636-claude/DIGESTS",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/.claude.json",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/backups/.claude.json.backup.1796668597567",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/policy-limits.json",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/policy-limits.json.signature.json",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/policy-limits.json.stamp.json",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/remote-settings.json",
+  "_author-cli-state/author-20261207T183636-claude/cli-state/config/remote-settings.json.synced-at",
+  "_author-cli-state/author-20261207T183636-claude/record.json",
+  "_author-cli-state/author-20261207T183636-claude/selftest.json",
+  "_author-cli-state/author-20261207T183636-claude/stderr.txt",
+  "_author-cli-state/author-20261207T183636-claude/stream.jsonl",
+  "_author-cli-state/author-20261207T191211-claude/DIGESTS",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/.claude.json",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/backups/.claude.json.backup.1796670731422",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/policy-limits.json",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/policy-limits.json.signature.json",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/policy-limits.json.stamp.json",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/remote-settings.json",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/config/remote-settings.json.synced-at",
+  "_author-cli-state/author-20261207T191211-claude/cli-state/home/.cache/matplotlib/fontlist-v3.11.0.json",
+  "_author-cli-state/author-20261207T191211-claude/record.json",
+  "_author-cli-state/author-20261207T191211-claude/selftest.json",
+  "_author-cli-state/author-20261207T191211-claude/stderr.txt",
+  "_author-cli-state/author-20261207T191211-claude/stream.jsonl",
+  "brief-map.json",
+  "calibration-key/expected.json",
+  "calibration/README-A.md",
+  "calibration/README.md",
+  "calibration/findings-A/calA-F1.json",
+  "calibration/findings-A/calA-F2.json",
+  "calibration/findings-A/calA-F3.json",
+  "calibration/findings-A/calA-F4.json",
+  "calibration/findings/F1.json",
+  "calibration/findings/F2.json",
+  "calibration/findings/F3.json",
+  "calibration/findings/F4.json",
+  "calibration/r51ead1e7/literature/Orme21.json",
+  "calibration/r51ead1e7/manuscript.md",
+  "calibration/r51ead1e7/missing.json",
+  "calibration/r51ead1e7/results/lines.csv",
+  "calibration/r8250887e/literature/spec_vessel.md",
+  "calibration/r8250887e/manuscript.md",
+  "calibration/r8250887e/missing.json",
+  "calibration/refdcc323/defects.json",
+  "calibration/refdcc323/literature/none.md",
+  "calibration/refdcc323/manuscript.md",
+  "calibration/refdcc323/results/dip_test.csv",
+  "calibration/refdcc323/results/flux.csv",
+  "calibration/rf35872c7/defects.json",
+  "calibration/rf35872c7/literature/ref_std.md",
+  "calibration/rf35872c7/manuscript.md",
+  "calibration/rf35872c7/results/setup.json",
+  "control-checklist.md"
+ ],
+ "schema": "e0-seal-manifest/1"
+}

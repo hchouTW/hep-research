@@ -15,4 +15,7 @@ regexes = [
 ]
 paths = [
   '''checksums-.*\.txt$''',
+  # paper-quality E-R frozen protocol (prose, no secrets): "key hidden: `private/calibration/`" names a folder and
+  # matched generic-api-key; the file is frozen, so it is listed rather than reworded.
+  '''evals/research_communication/authoring-items/manuscript-review/frozen-protocol\.md$''',
 ]

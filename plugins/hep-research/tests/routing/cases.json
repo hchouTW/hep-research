@@ -217,6 +217,172 @@
    "set": "AR"
   },
   {
+   "id": "x1-cite-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Check that every citing sentence in my draft is supported by the source it cites, at the read level its claim needs.",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "each citing sentence supported"
+   ],
+   "set": "X1",
+   "note": "citation-context audit (audit_citation_support.py lists the rows; a reader records each verdict)"
+  },
+  {
+   "id": "x1-cite-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請檢查我草稿裡每一個引用句是否真的被所引文獻支持（each citing sentence supported），並標出需要的閱讀層級。",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "each citing sentence supported"
+   ],
+   "set": "X1"
+  },
+  {
+   "id": "x1-review-1",
+   "lang": "en",
+   "kind": "multi-turn",
+   "prompt": "Review my manuscript as a referee, with a record of what was checked.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "referee reports"
+   ],
+   "set": "X1",
+   "note": "the request enters hep-authoring (OQ-8); the recorded review runs in hep-review",
+   "turns": [
+    {
+     "prompt": "Record that review with review obligations for the manuscript and its citations, and tell me the assurance tier it reaches.",
+     "expected": "hep-review",
+     "trigger_terms": [
+      "review obligations",
+      "a manuscript and its citations",
+      "assurance tiers"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x1-review-2",
+   "lang": "zh-Hant",
+   "kind": "multi-turn",
+   "prompt": "請以審稿人（referee reports）的角度審查我的稿件，並留下檢查紀錄。",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "referee reports"
+   ],
+   "set": "X1",
+   "turns": [
+    {
+     "prompt": "請把這次審查記錄成 review obligations（稿件與其引用），並說明達到哪個 assurance tier。",
+     "expected": "hep-review",
+     "trigger_terms": [
+      "review obligations",
+      "assurance tiers"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x1m2-plan-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Plan this paper from my results: which sections, which claim each one makes, and the order of the argument.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "paper plans",
+    "papers from results"
+   ],
+   "set": "X1M2",
+   "note": "paper plan, argument map, content coverage (check_paper_plan.py)"
+  },
+  {
+   "id": "x1m2-plan-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請根據我的結果規劃這篇論文（paper plans）：要哪些章節、每節的主張、論證的順序。",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "paper plans"
+   ],
+   "set": "X1M2"
+  },
+  {
+   "id": "x1m2-discussion-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Write the Discussion section of my paper: what the result means and where it stops.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "drafting or revising paper sections",
+    "discussion"
+   ],
+   "set": "X1M2"
+  },
+  {
+   "id": "x1m2-intro-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Write the introduction and position it against prior measurements.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "introduction positioning",
+    "drafting or revising paper sections"
+   ],
+   "set": "X1M2",
+   "note": "written from hep-citations' positioning output or literature records; without them, [CITATION NEEDED] and a handoff"
+  },
+  {
+   "id": "x1m2-intro-neighbor-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Which prior measurements does my result improve on, and is my claim to be the first measurement supported?",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "research gaps and novelty verdicts"
+   ],
+   "not": "hep-authoring",
+   "set": "X1M2",
+   "note": "the positioning verdict behind an Introduction (C1, C3)"
+  },
+  {
+   "id": "x1m2-referee-quick-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Give me a quick referee read of this draft.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "a quick referee read",
+    "referee reports"
+   ],
+   "not": "hep-review",
+   "set": "X1M2",
+   "variant": "quick",
+   "note": "R0 in chat; a record is asked for -> hep-review through hep-authoring"
+  },
+  {
+   "id": "x1m2-length-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Cut this letter to the length limit without losing the main result.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "cutting to a length limit"
+   ],
+   "set": "X1M2"
+  },
+  {
+   "id": "x1m2-length-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請把這篇 letter 刪到期刊的長度上限（cutting to a length limit），主要結果不能丟。",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "cutting to a length limit"
+   ],
+   "set": "X1M2"
+  },
+  {
    "id": "aw-short-1",
    "lang": "en",
    "kind": "direct",
@@ -2047,7 +2213,7 @@
    "prompt": "Build a literature matrix of recent W mass measurements with their methods and uncertainties.",
    "expected_primary": "hep-citations",
    "trigger_terms": [
-    "literature matrices and reviews"
+    "literature matrices"
    ],
    "set": "T3"
   },
@@ -2275,7 +2441,7 @@
    "prompt": "Run an independent review of this design note by agents that did not write it, with a record a script can check.",
    "expected_primary": "hep-authoring",
    "trigger_terms": [
-    "independent review of a draft by agents that did not write it"
+    "independent review of a design note or other draft by agents that did not write it"
    ],
    "set": "IR-P1"
   },
@@ -2297,7 +2463,7 @@
    "prompt": "Have agents who did not write my draft section review it, and give me a review record a script can check.",
    "expected_primary": "hep-authoring",
    "trigger_terms": [
-    "independent review of a draft by agents that did not write it"
+    "independent review of a design note or other draft by agents that did not write it"
    ],
    "not": "hep-citations",
    "set": "IR-P1",
@@ -3192,7 +3358,7 @@
    "prompt": "Build a literature matrix of the published proton spectral-hardening measurements from AMS-02, PAMELA, CREAM and DAMPE with the break rigidity and its uncertainty.",
    "expected_primary": "hep-citations",
    "trigger_terms": [
-    "literature matrices and reviews"
+    "literature matrices"
    ],
    "set": "WP11",
    "profiles": [
@@ -5324,7 +5490,7 @@
    "prompt": "Collect the literature on this topic into a table with identifiers and read levels.",
    "expected_primary": "hep-citations",
    "trigger_terms": [
-    "literature matrices and reviews"
+    "literature matrices"
    ],
    "set": "SPLIT",
    "note": "a table is produced, but it is a literature matrix"

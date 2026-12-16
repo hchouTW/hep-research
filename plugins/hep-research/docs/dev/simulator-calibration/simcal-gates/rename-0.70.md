@@ -1,5 +1,7 @@
 # Simulator calibration gate record: the simcal rename (0.70.0)
 
+Placeholders: `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **The rename passes, with one accepted exception (A36):** every simcal name in the maintained files follows the name
 map; the old names still work through aliases and shims; every earlier simcal gate gives the same numbers as at
 0.69.0. Phase-2 gate 1 fails by its registered rule only through its `units` item, which holds the expected failure
@@ -19,7 +21,7 @@ of the task card's step 6.3; its other 17 items and all their values equal the b
 | Slurm, base at `$BASE` | units 7664763 (16), p0 7664764 (69; item 34 rerun 7664827 after a 5 s stray file in `$BWT`, my error), misc 7664765 (task 4 rerun 7664923 at 40000M, as phase 5 did), p2g1 7664766 (33), p3 7664767-7664769 (134); 28.9 task-hours |
 | Slurm, rename at `2097c253` (superseded) | 7666624-7666631, shard-16 rerun 7667291, diagnostic 7667408; 26.8 task-hours; evidence kept in `campaigns/rename-0.70/rename-2097c253…` |
 | Slurm, rename at `$RENAME` | units 7667658 (16, `-t 01:30:00`), p0 7667659, misc 7667660 + 7667661 (task 4, 40000M), p2g1 7667662, p3 7667663-7667665 |
-| Evidence folders | `$CAMP` = `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/campaigns/rename-0.70/` (`base/`, `rename/`); `$WORK` = `<rename worktree>/.simcal-work/rename/` (git-ignored: inventory, dry run, guard records, `compare.json`, identity and item-2 records, review) |
+| Evidence folders | `$CAMP` = `$AMS_WORK/hep-research-simcal-private/campaigns/rename-0.70/` (`base/`, `rename/`); `$WORK` = `<rename worktree>/.simcal-work/rename/` (git-ignored: inventory, dry run, guard records, `compare.json`, identity and item-2 records, review) |
 | Approvals | A34 (the rename), A35 (guide test), A36 (p2_gate1), A37 (stub import) in `simcal-approvals.md` |
 | Date | 2026-11-16 |
 

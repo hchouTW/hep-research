@@ -1,5 +1,7 @@
 # Simulator calibration phase 5: Extensions
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 ## Background
 
 Phase 5 of the simulator parameter calibration workflow (Part B, `simulator-calibration-v7.37.4-clean-en.md`, §17, line 3583). **Draft refresh of 2026-11-14**, prepared in the private prep folder while phase 4 closes; it is not the registered card. At the phase start it replaces `simcal-tasks/phase-5.md` (the draft of 2026-11-10, registered in the status file as `a358a75e…`) once the base commit, the approval records and the work-package approvals are filled in. It is linted and registered before any run a threshold judges (`simcal-task.md` E4 step 4). The §17 text and the §8.7 rows below are copied verbatim from Part B. Lists marked **Inferred** are the drafter's reading of which scripts, tests and rows the content touches. The open readings are in the prep decision sheet (decision-sheet-phase-5.md, outside the repository; its outcome is copied into this card at the phase start) (author items 1–5 and ambiguities P1–P6, L1–L10, V1–V6, G1–G4).
@@ -85,7 +87,7 @@ To be confirmed at the phase start on `origin/main` after phase 4 merges (base c
 - The `calib_*.py` scripts are in `skills/hep-statistics/scripts/`, with `calib_contrib.py` added in phase 4.
 - The phase gate harnesses are `tests/core/calibration_phase1_gates.py`, `calibration_phase2_gates.py`, `calibration_phase3_gates.py` and `calibration_phase4_gates.py`. The phase-0 harness is the Appendix C campaign (`tests/core/calibration_exhaustive.py`, campaign `campaigns/phase0-appendix-c-2/`).
 - hep-ml has `references/sbi-training.md`, `uncertainty-and-calibration.md` and `ml-analysis-weights.md`, and `assets/calibration.py` (Platt, isotonic, prior-ratio change). The training assets use PyTorch.
-- The recorded g4sim products of the phase-3 gate are at `/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3` (9.5 GB, present 2026-11-14).
+- The recorded g4sim products of the phase-3 gate are at `$AMS_SHARED/simcal-p3` (9.5 GB, present 2026-11-14).
 
 ## Technical Approach
 
@@ -122,7 +124,7 @@ Needs the author (each must be approved in `simcal-approvals.md` before the phas
 - Gap P1 (lines 788, 2771, 3465; E7 item 6), partial pooling: per-segment θ_s ~ N(θ̄, τ²) per parameter in link space; τ ≥ 0 estimated by the restricted (REML) marginal likelihood; the pooled θ_s and τ̂ enter σ_tot through the joint fit. Part B's test "τ̂ returns to 0" (line 3465, P2) reads: with the same truth in all segments, τ̂ = 0 in at least half of the replicas, and the one-sided 95% upper limit on τ covers 0 in at least 95%; approved, record A25
 - Gap V6 (§15.3; E7 item 6): the negative tests of the inferred form of V_model are this card's tests (a)–(d), including the refusal of the conditional-likelihood fit of f (f·ν non-identifiable, Part B line 1017); approved, record A25
 
-The remaining ambiguities are listed in the decision sheet (`/ceph/work/AMS/hsinyichou/hep-research-simcal-private/phase-5-prep/decision-sheet-phase-5.md`, Section 3); each is read by the work package that meets it and recorded in the execution log, or stopped and reported if it changes a gate.
+The remaining ambiguities are listed in the decision sheet (`$AMS_WORK/hep-research-simcal-private/phase-5-prep/decision-sheet-phase-5.md`, Section 3); each is read by the work package that meets it and recorded in the execution log, or stopped and reported if it changes a gate.
 
 Implemented as Part B writes them, the author confirming later (computation results; D19, D25 and the open §14.1 items, by front matter line 38), or settled by plugin source:
 
@@ -205,7 +207,7 @@ The gate passes when items 1–4 pass and the worktree is clean. Phase-5 results
 - **S4 second registration** (A29–A31), runs only if the pilot is sound: the configuration of the pilot with N_REF = 1000 reference toys (20 tasks of 50) and 2000 actual repetitions (40 tasks of 50); seeds SeedSequence([20261590, j, i, k]); rule (§8.7 note 4): the rejection rate at α = 0.05 within α ± 25%; non-converged repetitions reported. ≈ 13 core-hours; 6 GB per task. The first registration's result (0.010) stands.
 - **Gate run 3** (A33, after the independent review F1–F13; registered before it runs): the gate designs above, from one clean commit, with item 1's G4L list extended by four negatives (`G4L.test_15_3_1_no_cross_fitting_is_caught_by_the_record_not_the_closure`, `PriorRatio`, `DesignWithVLearn`, `test_calib_scripts.Phase1Scripts.test_calib_reweight_g4l_points`) and item 4 extended to 55 cases (the 50 unchanged plus 5 `p5base_*` cases over the modified default-off branches, goldens from a `git archive` of c7e5a610, case file SHA bound in the golden file). Item 3 is dispatched at the gate commit as before (≈ 45 core-hours; phase 2 gate 2 at 40 GB). No study is rerun.
 - **S3**: no second registration (A30): the configuration "two" failure stands as recorded, diagnosed as prior shrinkage of a weakly identified component.
-- Submission: from the clean worktree `tmp/wt-p5-gates` at the registering commit; Slurm `edr1-al9_short_serial`, account `ams`, 1 core, the node interpreter `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13`; outputs under `campaigns/p5-gates/` and `campaigns/p5-studies/`; auto-submit, user 2026-11-12. The gate passes when items 1–4 pass and the worktree is clean; the studies are recorded in the gate record (S1 decides whether G4-L results keep `provisional-thresholds`).
+- Submission: from the clean worktree `tmp/wt-p5-gates` at the registering commit; Slurm `edr1-al9_short_serial`, account `ams`, 1 core, the node interpreter `$AMS_WORK/hep-detector-reco/env/py313/bin/python3.13`; outputs under `campaigns/p5-gates/` and `campaigns/p5-studies/`; auto-submit, user 2026-11-12. The gate passes when items 1–4 pass and the worktree is clean; the studies are recorded in the gate record (S1 decides whether G4-L results keep `provisional-thresholds`).
 
 **Work packages (approved with A25, "start phase 5"; as subagents, Part A E7; each in its own worktree from the registered card commit, as in phase 4)**:
 
@@ -229,7 +231,7 @@ The gate passes when items 1–4 pass and the worktree is clean. Phase-5 results
 
 #### Environment
 
-- Python with the standard library plus NumPy/SciPy (§14). As recorded in phases 1–4: Python 3.13.2 (conda env `ml`, NumPy 2.2.2, SciPy 1.16.1) on the login host, and the batch interpreter `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13`.
+- Python with the standard library plus NumPy/SciPy (§14). As recorded in phases 1–4: Python 3.13.2 (conda env `ml`, NumPy 2.2.2, SciPy 1.16.1) on the login host, and the batch interpreter `$AMS_WORK/hep-detector-reco/env/py313/bin/python3.13`.
 - Batch work runs on NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, through `core/partition/` and `batch_campaign.py` (§14.1), under the submission rules of `simcal-task.md` Section E7 item 3. Arrays are submitted from a clean worktree at the registering commit (the user's standing permission for simcal arrays: register first, report each).
 - hep-research at the post-phase-4 `main`. g4sim is not used by the phase-5 content. The phase-3 gate rerun reads the recorded products only.
 
@@ -239,7 +241,7 @@ The gate passes when items 1–4 pass and the worktree is clean. Phase-5 results
 - Part B names no negative test for the inferred V_model (V6). The gate's "corresponding negative tests" are undefined for it until the author accepts a set. This is a STOP candidate.
 - §19-9 decides what WP-R may build. If it is unanswered, WP-R stops at the cross-fitted per-θ′ classifier (decision-sheet alternative (b)), or waits.
 - Rerunning the phase-2 and phase-3 gates at new code could fail for reasons unrelated to phase 5, for example a seed-dependent edge case or an environment change. A failure is a STOP (E7 item 4), never a redesign. The default-off identity test (item 4) is meant to localize the cause.
-- The phase-3 rerun depends on the recorded g4sim products at `/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3` (9.5 GB). If they are removed, the phase-3 Geant4 items cannot be rerun without new Geant4 production.
+- The phase-3 rerun depends on the recorded g4sim products at `$AMS_SHARED/simcal-p3` (9.5 GB). If they are removed, the phase-3 Geant4 items cannot be rerun without new Geant4 production.
 - Classifier training inside the NumPy/SciPy rule (§14) limits the model class. A PyTorch classifier can only live in an adapter or in hep-ml assets (L3), and `check_layering.py` enforces this.
 - The hep-statistics entry quick load has 4 bytes of headroom. Phase-5 documentation goes to hep-ml or to non-entry references.
 - No §8.7 row exists for phase 5. G4-L results carry `provisional-thresholds` unless S1 is registered and passes (L8).

@@ -1,5 +1,7 @@
 # Simulator calibration gate record: phase 1
 
+Placeholders: `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **Phase 1 (Evaluation and design stage): both gates pass.**
 - **Gate 1:** the negative tests of A0, P0, P2 and P5 each show their expected finding code, and each has a positive control that passes.
 - **Gate 2:** reweighting and rerun agree in all five registered cases, and the deterministic rerun is exact.
@@ -9,11 +11,11 @@
 | Field | Value |
 | --- | --- |
 | Phase | 1 (Evaluation and design stage) |
-| Worktree | `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-1` (in the private ceph folder, like phase 0) |
+| Worktree | `$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-1` (in the private ceph folder, like phase 0) |
 | Branch | `simcal/phase-1`, from `simcal/phase-0` 1a27ab10 (unmerged, PR #385; continued on the user's word) |
 | Commit | Gate runs and calibrations at `e940ef2e`; the full repository checks at `e940ef2e`, and the fixes they called for at `4462715b`, which change nothing that decides a gate (the emulator stub's input, the gate harness's subprocess timeouts, the documented-claims registry) |
 | Task-card SHA-256 (as registered) | `ca717b11c66be98b8d551f562f6ec2b6f7faecfc884c90b6b87aabd1c645726f` (registered before the repeated gate runs; earlier registrations `32bc1e6d…` and `fd133e30…`; later registrations change the execution log only) |
-| Environment | Login host: Python 3.13.2 (conda env `ml`, NumPy 2.2.2, SciPy 1.16.1), `TMPDIR` on the private ceph folder. Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13` (3.13.18, NumPy 2.4.6, SciPy 1.17.1) |
+| Environment | Login host: Python 3.13.2 (conda env `ml`, NumPy 2.2.2, SciPy 1.16.1), `TMPDIR` on the private ceph folder. Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `$AMS_WORK/hep-detector-reco/env/py313/bin/python3.13` (3.13.18, NumPy 2.4.6, SciPy 1.17.1) |
 | hep-research and g4sim versions | hep-research 0.65.1 plus `simcal/phase-0`; g4sim not used (§17: phases 0–2 do not depend on g4sim) |
 | Date | 2026-11-10 |
 
@@ -52,7 +54,7 @@ The other §8.7 values that phase-1 results use stay design values: f = 0.1 (pha
 
 ## Review (Section E4, step 10)
 
-- **Reviewer:** one fresh-context subagent under hep-review/1, aiming at tier R2, approved by the user ("Yes, one reviewer"). It read the phase-1 diff at `0f30cf3c` and Part B, and ran the unit tests and its own probes read-only. Report: `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/review/phase-1-review.md` (SHA-256 `38f9bfbfe4fda67142bc0923c8432decb28434d3dc39d9b0a9e2fbaf03037caf`).
+- **Reviewer:** one fresh-context subagent under hep-review/1, aiming at tier R2, approved by the user ("Yes, one reviewer"). It read the phase-1 diff at `0f30cf3c` and Part B, and ran the unit tests and its own probes read-only. Report: `$AMS_WORK/hep-research-simcal-private/review/phase-1-review.md` (SHA-256 `38f9bfbfe4fda67142bc0923c8432decb28434d3dc39d9b0a9e2fbaf03037caf`).
 - **Findings:** 1 major, 11 minor, 3 notes.
   - **F1 (major):** the P0 rerun reference was taken at the generation point, not at θ′, when a resimulated parameter's prior centre differs from it. This did not affect the registered gates, whose prior centres equal the nominal values.
   - **Minor:** F2 ω counting in P2. F3 the power of gate-2 criterion (ii). F4 shared streams between calibration-1 repetitions. F5 P5 without the final method. F6 silent missing support. F7 filtering ignorable without the plan's decision. F8 `seeds` and `effects_off` ignored. F9 ψ accepted without the design. F10 tracebacks, and an unrecorded A0 read on error. F11 default P0 points with rerun only. F12 the P5 scan limited to reweighted parameters.

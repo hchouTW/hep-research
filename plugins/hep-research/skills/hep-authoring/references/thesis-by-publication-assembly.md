@@ -33,7 +33,7 @@ document, not the LaTeX syntax itself.
    thesis's unifying question and how each paper contributes to answering
    it, and a Conclusion that synthesizes across papers — restating each
    paper's individual conclusion is not synthesis. Use
-   `../../hep-citations/references/literature-review.md`'s synthesis-vs-listing guidance for this framing
+   the synthesis-vs-listing guidance of `paper-structure.md` (related work) for this framing
    even though the "literature" here is the candidate's own prior work.
 4. **State each paper's individual contribution and co-author breakdown**
    explicitly where the papers are multi-author — this is usually a required

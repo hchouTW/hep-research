@@ -1,0 +1,516 @@
+{
+ "plan": [
+  {
+   "case": "rc-eval-08-rerun",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-08-rerun",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q17116559",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q17116559",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "qaa68b3ed",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "qaa68b3ed",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q5bd0654d",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q5bd0654d",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q0221bc65",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q0221bc65",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q3ca66860",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q3ca66860",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q020a6854",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q020a6854",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "qb4adf195",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "qb4adf195",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q739babb7",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q739babb7",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q29454cab",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q29454cab",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "qc16a520a",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "qc16a520a",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q9b6b7ab0",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q9b6b7ab0",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q5fba8873",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q5fba8873",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "q93dfda79",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "q93dfda79",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "qa023e624",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "qa023e624",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-04-significance",
+   "round": 1,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-04-significance",
+   "round": 1,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q3ca66860",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q3ca66860",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q5fba8873",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q5fba8873",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q9b6b7ab0",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q9b6b7ab0",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-04-significance",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-04-significance",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q5bd0654d",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q5bd0654d",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q739babb7",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q739babb7",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-08-rerun",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-08-rerun",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "qaa68b3ed",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "qaa68b3ed",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "qb4adf195",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "qb4adf195",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q93dfda79",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q93dfda79",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q020a6854",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q020a6854",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q0221bc65",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q0221bc65",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "qc16a520a",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "qc16a520a",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q17116559",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q17116559",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q29454cab",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "q29454cab",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "qa023e624",
+   "round": 2,
+   "version": "candidate"
+  },
+  {
+   "case": "qa023e624",
+   "round": 2,
+   "version": "baseline"
+  },
+  {
+   "case": "q9b6b7ab0",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q9b6b7ab0",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q93dfda79",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q93dfda79",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q739babb7",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q739babb7",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-04-significance",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-04-significance",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q3ca66860",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q3ca66860",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q5bd0654d",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q5bd0654d",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q020a6854",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q020a6854",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q17116559",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q17116559",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "qaa68b3ed",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "qaa68b3ed",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "qb4adf195",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "qb4adf195",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "qa023e624",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "qa023e624",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "rc-eval-08-rerun",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "rc-eval-08-rerun",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "qc16a520a",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "qc16a520a",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q5fba8873",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q5fba8873",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q0221bc65",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q0221bc65",
+   "round": 3,
+   "version": "candidate"
+  },
+  {
+   "case": "q29454cab",
+   "round": 3,
+   "version": "baseline"
+  },
+  {
+   "case": "q29454cab",
+   "round": 3,
+   "version": "candidate"
+  }
+ ],
+ "rule": "rounds in sequence; cases shuffled per round; odd rounds baseline first, even rounds candidate first",
+ "seed": 2861413636
+}

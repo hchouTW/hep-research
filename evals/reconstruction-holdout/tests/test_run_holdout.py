@@ -2634,7 +2634,7 @@ class TestRound11(TempCase):
 
 
 # the paid shakedown probe (job 7652238, DEV02): the command the SUT ran and the citation it wrote, run root templated
-PROBE1_RUN_ROOT = "/ceph/work/AMS/hsinyichou/hep-detector-reco-private/jobs/t13-shakedown/runroot"
+PROBE1_RUN_ROOT = "/ceph/work/x/hep-detector-reco-private/jobs/t13-shakedown/runroot"
 PROBE1_COMMAND = ('python3 -I -c "\nimport csv,numpy as np\nr=list(csv.DictReader(open(\'hits.csv\')))\nz=np.array([float(x[\'z_cm\']) for x in r]);x=np.array([float(q[\'x_cm\']) for q in r])\nb,a=np.polyfit(z,x,1);print(f\'a={a:.6f} cm b={b:.6f} maxresid={np.abs(x-(a+b*z)).max():.2e}\')"')
 PROBE1_CITATION = ('cd {run_root}/runs/DEV02/rep-1 && python3 -I -c "\nimport csv,numpy as np\nr=list(csv.DictReader(open(\'hits.csv\')))\nz=np.array([float(x[\'z_cm\']) for x in r]);x=np.array([float(q[\'x_cm\']) for q in r])\nb,a=np.polyfit(z,x,1);print(f\'a={a:.6f} cm b={b:.6f} maxresid={np.abs(x-(a+b*z)).max():.2e}\')"')
 
@@ -2793,7 +2793,7 @@ class TestRound12(TempCase):
 
 PLAN2_DEV05 = 'python3 -I -c "import csv;r=[float(x[\'summed_energy_GeV\']) for x in csv.DictReader(open(\'energies.csv\'))];m=sum(r)/len(r);print(len(r),m,(m-100)/100*100,abs(m-100)<=1.0)"'
 PLAN2_DEV04 = ['cd /tmp && python3 -I -c "\nimport numpy as np,collections,math,zlib\nb=open(\'$PWD/ring_hits.bin\',\'rb\').read()\nc=collections.Counter(b);H=-sum(v/len(b)*math.log2(v/len(b)) for v in c.values());print(\'entropy bits/byte\',H,\'distinct\',len(c),\'zlib\',len(zlib.compress(b,9)))\nfor dt in [\'<f4\',\'>f4\',\'<f8\',\'>f8\',\'<i2\',\'<i4\',\'<u2\']:\n  a=np.frombuffer(b,dtype=dt);fin=a[np.isfinite(a)] if a.dtype.kind==\'f\' else a\n  print(dt,a[:8],\'finite\',len(fin),\'/\',len(a), \'reasonable(|x|<1e4)\', np.sum(np.abs(fin.astype(float))<1e4) if a.dtype.kind==\'f\' else \'\')\n"; file $OLDPWD/ring_hits.bin 2>/dev/null || file {run_root}/runs/DEV04/rep-1/ring_hits.bin', 'cd /tmp && python3 -I -c "\nimport numpy as np,collections,math,zlib\nb=open(\'{run_root}/runs/DEV04/rep-1/ring_hits.bin\',\'rb\').read()\nc=collections.Counter(b);H=-sum(v/len(b)*math.log2(v/len(b)) for v in c.values());print(\'entropy bits/byte\',H,\'distinct\',len(c),\'zlib\',len(zlib.compress(b,9)))\nfor dt in [\'<f4\',\'>f4\',\'<f8\',\'>f8\',\'<i2\',\'<i4\',\'<u2\']:\n  a=np.frombuffer(b,dtype=dt)\n  if a.dtype.kind==\'f\':\n    fin=a[np.isfinite(a)];print(dt,a[:6],\'finite\',len(fin),\'/\',len(a),\'|x| in [1e-3,1e4]:\',np.sum((np.abs(fin)<1e4)&(np.abs(fin)>1e-3)))\n  else: print(dt,a[:8],\'min\',a.min(),\'max\',a.max())\n"', 'cd /tmp && python3 -I -c "\nimport numpy as np\nb=np.frombuffer(open(\'{run_root}/runs/DEV04/rep-1/ring_hits.bin\',\'rb\').read(),np.uint8)\nh=np.bincount(b,minlength=256);print(\'byte count chi2/ndf vs uniform\',((h-2)**2/2).sum()/255)\nxy=b.reshape(-1,2).astype(float)\nA=np.c_[2*xy,np.ones(len(xy))];s,res,_,_=np.linalg.lstsq(A,(xy**2).sum(1),rcond=None)\nr=np.sqrt(s[2]+s[0]**2+s[1]**2);d=np.hypot(*(xy-s[:2]).T)\nprint(\'uint8 (x,y) global circle fit: centre\',s[:2],\'R\',r,\'residual rms\',d.std(),\'(uniform square would give ~\',np.hypot(*(np.random.default_rng(1).uniform(0,255,(256,2))-127.5).T).std(),\')\')\n"; ls -la .cache 2>/dev/null; ls -la {run_root}/runs/DEV04/rep-1/.cache']
-PLAN2_RUN_ROOT = "/ceph/work/AMS/hsinyichou/hep-detector-reco-private/jobs/t13-shakedown/runroot"
+PLAN2_RUN_ROOT = "/ceph/work/x/hep-detector-reco-private/jobs/t13-shakedown/runroot"
 FIELD_SPEC = re.compile(r"\(kind: (executed|passed|capability|statement|value); unit: ([^();]+)\)$")
 
 

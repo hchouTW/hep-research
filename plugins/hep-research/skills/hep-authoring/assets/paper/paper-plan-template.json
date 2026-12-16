@@ -1,0 +1,52 @@
+{
+ "schema_version": "1.0.0",
+ "plan_id": "syn-plan-template",
+ "draft": "main.tex",
+ "language": "en",
+ "blueprint": "precision-measurement",
+ "intended_stage": "public-paper",
+ "communication_record": "hep-research-artifacts/syn-communication.json",
+ "length_budget": {
+  "total": 6000,
+  "unit": "words",
+  "convention": "words of running text; one unit per CJK character and per inline formula; floats, display equations and commands not counted"
+ },
+ "content": {
+  "items": [
+   {"id": "item-main-result", "kind": "result", "artifact_id": "syn-ratio-result", "claim_id": "syn-claim-ratio", "blueprint_item": "measured-quantity", "stage": "approved-for-publication", "placement": "main", "reason": "evidence for the central claim of the brief"},
+   {"id": "item-systematics", "kind": "systematic-study", "artifact_id": "syn-systematics", "blueprint_item": "uncertainty-breakdown", "stage": "approved-for-publication", "placement": "main", "reason": "answers the referee objection on the dominant uncertainty"},
+   {"id": "item-stability-checks", "kind": "cross-check", "artifact_id": "syn-stability-checks", "stage": "approved-for-publication", "placement": "appendix", "reason": "secondary checks summarised in one table; the main text cites the summary"},
+   {"id": "item-time-dependence", "kind": "result", "artifact_id": "syn-time-dependence", "stage": "internal", "placement": "omitted", "reason": "internal stage: may not appear in a public paper; flagged to the user"},
+   {"id": "item-unfolding", "kind": "systematic-study", "blueprint_item": "corrections", "placement": "undecided", "reason": "no artifact yet: requested from hep-measurement before drafting"},
+   {"id": "item-data-record", "kind": "dataset", "artifact_id": "syn-ratio-result", "blueprint_item": "data-availability", "placement": "data-record", "reason": "the result table goes to a data record; the availability statement names it"}
+  ],
+  "publication_unit": "one paper; a Letter with a companion paper was offered and declined by the user",
+  "notes": "SYNTHETIC template (references/paper-planning.md): every id, title and sentence is a placeholder, not physics; copy it beside the draft as paper-plan.json and replace them",
+  "venue": "[VALUE NEEDED: venue scope and article-type criteria, with URL, date opened and read level]"
+ },
+ "sections": [
+  {"id": "abstract", "title": "Abstract", "kind": "abstract", "role": "the central claim with its qualifiers and status, standing alone", "claims": ["syn-claim-ratio"], "prerequisites": ["every symbol and acronym used is defined in the abstract or replaced by words"], "budget_share": 0.04, "status": "planned"},
+  {"id": "intro", "title": "Introduction", "role": "what is known, what is open, and the advance of this paper", "citations": ["Synthetic:2026aa"], "budget_share": 0.12, "status": "planned"},
+  {"id": "method", "title": "Detector and data", "role": "the facts the analysis relies on", "prerequisites": ["acceptance and exposure defined before the results use them"], "budget_share": 0.2, "status": "planned"},
+  {"id": "analysis", "title": "Analysis", "role": "selection and corrections, with the open unfolding study", "artifacts": ["syn-systematics"], "budget_share": 0.22, "status": "planned"},
+  {"id": "results", "title": "Results", "role": "the measured quantity with its uncertainty breakdown", "claims": ["syn-claim-ratio"], "artifacts": ["syn-ratio-result", "syn-systematics"], "floats": [
+    {"label": "fig:ratio", "kind": "figure", "artifact_id": "syn-ratio-result", "message": "the ratio against the variable, with total uncertainty bands", "placement": "main"},
+    {"label": "tab:systematics", "kind": "table", "artifact_id": "syn-systematics", "message": "the uncertainty breakdown per bin", "placement": "main"}
+   ], "budget_share": 0.27, "status": "planned"},
+  {"id": "conclusions", "title": "Conclusions", "role": "restates the claims the results section carries; no new claim", "claims": ["syn-claim-ratio"], "budget_share": 0.07, "status": "planned"},
+  {"id": "stability", "title": "Stability checks", "kind": "appendix", "role": "summary of the secondary checks", "artifacts": ["syn-stability-checks"], "floats": [
+    {"label": "tab:stability", "kind": "table", "artifact_id": "syn-stability-checks", "message": "each check and what it varies", "placement": "main"}
+   ], "budget_share": 0.08, "status": "planned"}
+ ],
+ "claims": [
+  {"id": "map-ratio-measured", "claim_id": "syn-claim-ratio", "type": "measured", "location": "body", "support": [{"artifact_id": "syn-ratio-result"}, {"artifact_id": "syn-systematics"}], "warrant": "the result artifact holds the measured ratio and the systematics artifact its uncertainty breakdown", "qualifiers": ["q-range", "a-modulation-model"], "status": ["synthetic"]},
+  {"id": "map-ratio-abstract", "claim_id": "syn-claim-ratio", "type": "measured", "location": "abstract", "support": [{"claim": "map-ratio-measured"}], "warrant": "restates the body claim", "qualifiers": ["q-range", "a-modulation-model"], "status": ["synthetic"], "rebuttals": [{"objection": "the dominant uncertainty may be underestimated", "answered_at": "tab:systematics"}]}
+ ],
+ "assumptions": [
+  {"id": "a-modulation-model", "statement": "solar modulation is described by the adopted approximation in the low range", "stated_at": "analysis", "used_by": ["map-ratio-measured"], "basis": "adopted"}
+ ],
+ "open_markers": [
+  {"marker": "[VALUE NEEDED]", "section": "analysis", "note": "unfolding study", "handed_to": "hep-measurement"},
+  {"marker": "[CITATION NEEDED]", "section": "intro", "note": "previous measurements of the same ratio", "handed_to": "hep-citations"}
+ ]
+}

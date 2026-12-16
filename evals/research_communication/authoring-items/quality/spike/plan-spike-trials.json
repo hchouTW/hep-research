@@ -1,0 +1,12 @@
+{
+ "plan": [
+  {
+   "case": "sp-mr1",
+   "trial": 1
+  },
+  {
+   "case": "sp-mr2",
+   "trial": 1
+  }
+ ]
+}

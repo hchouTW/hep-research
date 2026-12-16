@@ -1,11 +1,13 @@
 # cr-flux-fits decision record (CP0)
 
+Placeholders: `<login node>` is the site's interactive login host.
+
 Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the maintainer, given in the Claude Code session on 2026-11-22. Every agent acts only on this record (§0.2). The plan is r15 (2026-11-14, checked against 0.66.1); the run starts at `origin/main` 3eda9d2a8 (hep-research 0.70.0). The 0.66.1 → 0.70.0 recheck of the [C] items ("Before starting") is recorded in VALIDATION.md CRFLUX-ACCEPTANCE (no repo-mismatch; no escalation).
 
 | # | Decision | Answer | Date | Basis |
 |---|---|---|---|---|
 | D1 | Source repo | `$CRFLUX_ROOT/hep-research`, a fresh clone of `hchouTW/hep-research` (remote `https://github.com/hchouTW/hep-research`, cloned over SSH); worktrees under its `.claude/worktrees/` | 2026-11-22 | maintainer, CP0 |
-| D2 | Execution host | NSTCCore (ASGC/TWGrid), environment label env-slurm; login node `slurm-ui-asiop.twgrid.org`; AlmaLinux 9; Ceph `/ceph/sharedfs`; site modules `gcc/13.1.0`, `root/v6.40.02` (module list probed by ENV) | 2026-11-22 | maintainer confirmed the default, CP0 |
+| D2 | Execution host | NSTCCore (ASGC/TWGrid), environment label env-slurm; login node `<login node>`; AlmaLinux 9; Ceph `/ceph/sharedfs`; site modules `gcc/13.1.0`, `root/v6.40.02` (module list probed by ENV) | 2026-11-22 | maintainer confirmed the default, CP0 |
 | D3 | Standing grant | As written in the plan §0.2 D3 | 2026-11-22 | default, reviewed at CP0 |
 | D4 | Network reads | As written in the plan §0.2 D4 | 2026-11-22 | default, reviewed at CP0 |
 | D5 | USINE | V3.5, `https://gitlab.com/dmaurin/USINE.git`, tag `V3.5` (commit fb53006d). Consented: build and patch USINE V3.5 (output format only, no physics change), F1C, 2026-11-13 (maintainer) | 2026-11-13 | maintainer |
@@ -25,7 +27,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 
 | Field | Value |
 |---|---|
-| Login node | `slurm-ui-asiop.twgrid.org` (session runs under tmux) |
+| Login node | `<login node>` (session runs under tmux) |
 | Partition | `edr1-al9_moderate_serial` or `edr2-al9_moderate_serial` (both 2 d max, 192 CPUs per node; edr2 added 2026-11-22 by the maintainer); pilots on `edr1-al9_short_serial` or `edr2-al9_short_serial` (4 h max). Each campaign config names exactly one of them (`batch_config.py` NAME pattern admits no comma list); a large run set may be split into one campaign per partition, each its own request. Approval item 5 checks the partition is one of these |
 | Account / QoS | `ams` / `normal` |
 | Per-job defaults (pilots) | `time_limit` 01:00:00, `memory_mb` 2000, 1 CPU |

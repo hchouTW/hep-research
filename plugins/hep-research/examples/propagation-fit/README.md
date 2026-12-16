@@ -20,10 +20,12 @@ written inside the repository: the inputs, one folder per stage (`result.json`, 
 
 ## Binning
 
-The provider returns the ratio averaged uniformly in ln(E/n) over each bin (`bin_semantics: bin-averaged`,
-convention `crsr:bin_average`), not the ratio of bin integrals of the propagation plan's rule P2: the profile has no
-primary spectra. The synthetic datasets are generated and declared with the same semantics. Data declared
-`bin-integrated` are refused by the fit (`tests/skills/hep_statistics/test_propagation_fit.py`).
+The provider returns the ratio of the bin-integrated fluxes of B and C (`bin_semantics: bin-integrated`, the
+propagation plan's rule P2; cr-flux-fits G3), weighted by the model's own carbon flux (`crsr:primary_spectrum`), not
+the ratio averaged uniformly in ln(E/n) over each bin (`crsr:bin_average`, kept for the profile's grid fits). The
+synthetic datasets are generated and declared with the provider's semantics. Data averaged in ln(E/n) are refused by
+the fit (`tests/skills/hep_statistics/test_propagation_fit.py`). `run.py` reads the provider version and the
+profile version from the profile's `profile.json`.
 
 ## Stages
 

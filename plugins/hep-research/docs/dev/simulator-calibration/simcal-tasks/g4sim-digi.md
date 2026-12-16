@@ -1,5 +1,7 @@
 # Simulator calibration task: re-digitization through `g4sim_digi`, conditions in C++, guarded toy inverse CDFs (task g4sim-digi)
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$HOME` is the maintainer's home folder on the login node.
+
 ## Background
 
 During simcal on the g4sim path Geant4 runs once per batch, but the response is re-digitized at every theta (about 47
@@ -56,7 +58,7 @@ Work packages in order WP0 -> WP2 -> WP6 -> WP1a -> WP1b -> WP3 -> WP5 -> WP4.
 
 ## Technical Approach
 
-1. Worktree `/ceph/sharedfs/work/AMS/hsinyichou/simcal-g4sim-digi/wt`, branch `perf/simcal-g4sim-digi` from main f744e72b0 (E2); uncommitted large outputs under `.simcal-work/` (git-excluded). Parallel work on `wip/*` branches in sibling worktrees, cherry-picked in package order.
+1. Worktree `$AMS_SHARED/simcal-g4sim-digi/wt`, branch `perf/simcal-g4sim-digi` from main f744e72b0 (E2); uncommitted large outputs under `.simcal-work/` (git-excluded). Parallel work on `wip/*` branches in sibling worktrees, cherry-picked in package order.
 2. Commit messages begin `simcal g4sim-digi:`; each sci-fix in its own commit with its regression test and ledger entry.
 3. Before each commit, on the login host: the touched module tests, `tools/check_layering.py`, `tools/check_naming.py --base origin/main`. At the end of each package: one approved Slurm job on the committed tree (full `tools/run_all_checks.py`, the slow tier from WP1a through WP5, packaging checks), plus the common checks.
 4. Python is normative; C++ follows it draw for draw. Repair limit: 3 iterations per package.
@@ -97,7 +99,7 @@ Fixed before any run; never loosened.
 #### Environment
 
 - Login host, `nice`, at most 4 processes, `OMP_NUM_THREADS=1`; never the full unittest suite on the login host.
-- Tests and T2: conda env `ml` (`/dicos_ui_home/hsinyichou/software/miniconda3/envs/ml/bin/python`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, glibc 2.34, x86_64). CI pins SciPy 1.17.1.
+- Tests and T2: conda env `ml` (`$HOME/software/miniconda3/envs/ml/bin/python`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, glibc 2.34, x86_64). CI pins SciPy 1.17.1.
 - Compiler: g++ 11.5.0 (C++17), CMake 3.26.5 on the login host; compute nodes probed by the baseline job.
 - Slurm: partition `edr1-al9_short_serial` (4 h limit, QoS up to 24 CPUs per job), account `ams`, nodes hpa-wn[05-24] (Intel Xeon, Cascadelake); the partition offers no CPU-model feature, so no `--constraint`. Job outputs under `<worktree>/.simcal-work/slurm/<wp>/<jobid>/`; each submission approved by the user.
 - hep-research 0.75.0 (main f744e72b0); `CORE_VERSION` 2.0.0, geant4 adapter 0.20.0. Geant4 is not run.

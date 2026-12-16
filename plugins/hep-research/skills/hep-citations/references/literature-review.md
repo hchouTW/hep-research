@@ -1,37 +1,17 @@
 # Literature Review
 
-How to turn a set of individually-read papers (see `reading-papers.md`) into a
-coherent literature review or a paper's own related-work/Introduction section.
+How to turn a set of individually-read papers (see `reading-papers.md`) into the basis of a literature review or a
+paper's related-work section: the comparison matrix, the gap, novelty verdicts and the positioning output. Writing
+the review or related-work prose itself (organizing principle, synthesis, writing pitfalls) is hep-authoring's:
+[related work and literature reviews](../../hep-authoring/references/paper-structure.md#related-work-and-literature-reviews-synthesis-not-a-list).
 
 ## Table of contents
-- [Organizing structure](#organizing-structure)
 - [Building a comparison matrix](#building-a-comparison-matrix)
-- [Synthesis, not a list](#synthesis-not-a-list)
+- [Comparison mode](#comparison-mode)
 - [Spotting the gap](#spotting-the-gap)
 - [Novelty assessment](#novelty-assessment)
+- [Positioning output](#positioning-output)
 - [Common pitfalls](#common-pitfalls)
-
-## Organizing structure
-
-Pick one primary organizing principle and use it consistently; mixing several
-mid-section is a common source of a confusing review:
-
-- **Chronological** — good when a field's understanding evolved in a clear sequence
-  (each result built on or corrected the last). Risk: can read as a list of "and then
-  X happened" without synthesis unless each transition explains *why* the field
-  moved on.
-- **Thematic** — group by sub-question or physical effect addressed, regardless of
-  publication date. Good for a broad field where several independent lines of work
-  converge on the same overall question. Most literature reviews and most papers'
-  related-work sections use this by default.
-- **Methodological** — group by technique/approach (e.g. "cut-based analyses" vs.
-  "multivariate analyses" vs. "unfolding-based approaches" for the same measurement).
-  Good when the user's own contribution is specifically a new method being compared
-  against prior methods.
-
-For a paper's own Introduction (as opposed to a standalone review article), keep this
-section short and purposeful — it exists to set up what's new in *this* paper, not to
-be exhaustive; see `../../hep-authoring/references/paper-structure.md`.
 
 ## Building a comparison matrix
 
@@ -62,30 +42,45 @@ The result is a compact table the user can paste straight into a draft and adjus
 prose around, rather than reformatting a spreadsheet by hand each time a paper is
 added.
 
-## Synthesis, not a list
+## Comparison mode
 
-A synthesized paragraph groups papers by what they share or where they disagree, and
-states the takeaway explicitly — it does not narrate a bibliography in citation
-order. Compare:
+`build_lit_matrix.py --compare` turns the matrix into a like-with-like check (the free-CSV default above is unchanged).
+It implies `--require-provenance` and needs these columns in every row (exit 1 lists rows that lack one):
 
-> **List (avoid):** Smith et al. measured X using method A [1]. Jones et al. later
-> measured X using method B [2]. Lee et al. extended this to a wider energy range [3].
+| Column | Holds |
+|---|---|
+| `identifier`, `read_level` | as for `--require-provenance` |
+| `quantity`, `quantity_definition` | what was measured, and its definition |
+| `convention` | units, per-nucleon or total, CL, local or global; `units=...; cl=95%; significance=local` pairs are compared key by key |
+| `regime` | energy or rigidity range, period, channel |
+| `uncertainty`, `uncertainty_type` | the uncertainty and its type (stat, syst, total) |
+| `status`, `version` | published, preliminary, superseded, erratum or retracted; the version read |
 
-> **Synthesis (prefer):** Two independent measurements of X, using different methods
-> [1, 2], agree within uncertainties, and a subsequent extension to a wider energy
-> range [3] found no significant energy dependence — together these establish X as
-> largely constant over the range relevant to this analysis.
+Optional, compared when two rows both declare them: `phase_space` (fiducial or total), `unfolding_level` (unfolded or
+detector), `energy_variable` (kinetic energy per nucleon, total energy per nucleon, total energy, rigidity, momentum),
+`dataset` (`experiment=...; period=...; selection=...`: the same experiment or dataset flags `may-share-data`),
+`oscillation_conventions` (mass ordering, fixed or profiled parameters), `correlation_matrix` (published or not);
+also `key`, `locator`, `value` and `superseded_by`.
 
-The synthesized version tells the reader *why* the citations are grouped together and
-what conclusion to draw, which is the actual job of a literature review paragraph.
+The mode flags every pair of rows whose **declared** fields differ (quantity, definition, convention keys such as CL,
+uncertainty type, regime, the optional fields). It never ranks rows, never converts a value (hep-theory's), never
+judges compatibility (hep-statistics'), and the output says that equal declared fields do not prove comparability.
+
+```
+python3 <plugin root>/skills/hep-citations/scripts/build_lit_matrix.py notes.csv --compare --positioning positioning.json --draft draft.tex --draft refs.bib -o lit_matrix.md
+```
+
+The table goes to `-o` as before; the positioning JSON beside it (`lit_matrix.positioning.json`, or
+`--positioning-out`).
+
+**Done when:** every row has the required fields and every flagged pair is either explained in the text or kept out
+of a like-with-like comparison.
 
 ## Spotting the gap
 
-Every literature review section (whether standalone or inside a paper's Introduction)
-should end by stating, explicitly, what is not yet addressed by the work just
-surveyed — this is what motivates the current paper or highlights an open question
-for a review article. Useful gap patterns to look for while building the comparison
-matrix:
+A review or related-work section ends by stating what the work surveyed does not yet
+address; identifying that gap from the matrix is done here, writing it is
+hep-authoring's. The four gap patterns (the `gap_type` of the positioning output):
 
 - **Coverage gap** — no prior work addresses this specific regime/channel/energy.
 - **Precision gap** — prior work addresses it, but with larger uncertainty than a new
@@ -95,9 +90,8 @@ matrix:
 - **Method gap** — prior work relies on an assumption or approximation that a new
   method avoids.
 
-State the gap in one or two sentences, directly connected to what the current paper
-(or the review's own conclusion) does about it — a gap identified but never
-addressed in the rest of the paper reads as an unfulfilled promise to the reader.
+Which pattern applies is a reader's judgement from the matrix and its flags: record it as `gap_type` in the
+positioning input; the script never picks it.
 
 ## Novelty assessment
 
@@ -124,6 +118,64 @@ Qualify coverage: "not found in the sources searched" is not proof of absence.
 Avoid "first" or "unprecedented" unless the evidence supports the stated scope.
 If the novelty depends on unresolved equivalence or inaccessible prior work,
 mark it unresolved rather than declaring the proposal novel or unoriginal.
+Record each priority claim's verdict, with the sources searched, query and date, in the positioning input below.
+
+**Done when:** the contribution is stated precisely, the closest prior work is read and located, and every priority
+claim has a recorded verdict or is marked unresolved.
+
+## Positioning output
+
+The positioning JSON (`schema_version` 1.1.0, `assets/literature-positioning.schema.json`) assembles what a reader
+recorded; the script decides nothing in it. The reader writes `--positioning` as JSON:
+
+```json
+{"quantity": "ratio R", "regime": "2-200 GV", "gap_type": "precision",
+ "closest_prior": [{"identifier": "arXiv:0000.00001v1", "locator": "Table 2"}],
+ "advance_axis": "precision",
+ "coverage": {"statement": "no other result on R above 200 GV in the sources searched",
+              "sources_searched": ["INSPIRE-HEP"], "queries": ["t ratio R"], "date": "2026-12-07"},
+ "priority_claims": [{"claim": "most precise measurement of R", "location": "draft.tex:12",
+   "verdict": "partially supported", "sources_searched": ["INSPIRE-HEP"], "query": "t ratio R",
+   "date": "2026-12-07", "sources": ["arXiv:0000.00001v1"], "recorded_by": "reader"}]}
+```
+
+(Synthetic values.) The output holds:
+
+- the **gap type**, one of the four patterns above, as recorded;
+- the **closest prior results** with locator, read level, status and version from the matrix; a row read below
+  `page` never supports a number here (its value is withheld and it is listed in `read_needed`); a retracted one is a
+  problem, one with an erratum a note (check the erratum's effect on the value);
+- the **advance axis** the user's result would move, only with `--user-result` (the user's result artifact, recorded
+  with its sha256); without it the axis is omitted and flagged;
+- the **coverage statement** with sources, queries and date, always with "not found in the sources searched is never
+  proof of absence";
+- per **priority claim** ("first", "most precise", "widest range") the verdict a reader recorded (supported,
+  partially supported, unsupported, unresolved) with sources searched, query and date; a missing verdict is reported
+  as `unresolved` with basis `missing`, and an incomplete search record is flagged; a supported or partially supported
+  claim needs every source it names to be a matrix row read at `full-text` (the policy's priority level) and not
+  retracted, and names at least one source;
+- the **comparison completeness** list (with `--draft`): for the stated quantity, the matrix's prior results with
+  status, marked `not-cited`, `cited-only-in-superseded-version`, `cited-in-another-arxiv-version`, `cited-retracted`
+  or `cited-with-erratum`, and cross-experiment pairs whose declared fields differ. It serves the author and the manuscript card; the script does
+  not judge whether a comparison is fair, and a result missing from the matrix is not listed.
+
+Exit 3 while a positioning item above is missing (no positioning input or an empty matrix included), a number rests
+on a row read below `page`, or a priority claim or closest prior result fails the checks above; comparability flags
+(an optional field declared in one row only is flagged too) and completeness marks are reported but do not change the
+exit code. The output is its own versioned report, not `literature-record`
+fields: the record's claim types are a closed list and it has no verdict field, so these would pass unvalidated
+there (a contract change would be needed to hold them). Claim-level support of the draft's citing sentences is
+[claim-evidence mapping](claim-evidence-mapping.md#positioning-and-priority-claims).
+
+Depth: **quick**, the matrix with `--require-provenance` and the gap stated inline; **standard**, `--compare` with a
+positioning input (gap type, closest prior results, coverage); **audit**, also `--draft` for the completeness list,
+a verdict and search record for every priority claim in the draft, and `--user-result` for the advance axis.
+Missing inputs: no positioning input, only the flags and the completeness list are written (`incomplete`); no draft, the
+list does not say what is cited; no user result, no advance axis; no literature records at all, build the matrix
+first (`reading-papers.md`); a non-English draft is parsed the same way (citation syntax, not language).
+
+**Done when:** the positioning JSON has status `pass`: a gap type, closest prior results read at `page` or above for
+any number quoted, a coverage statement, and a recorded verdict with its search record for every priority claim.
 
 ## Common pitfalls
 
@@ -132,16 +184,13 @@ mark it unresolved rather than declaring the proposal novel or unoriginal.
 - **Self-citation imbalance**: leaning heavily on the authors' own prior work rather
   than surveying the field broadly — referees notice and sometimes flag this
   explicitly (see also `../../hep-authoring/references/citations-and-bibliography.md`).
-- **Citation stuffing**: a string of four or more references for an uncontroversial general
-  statement, with no differentiation between them — pick the 1-2 most relevant/
-  foundational instead, or briefly note how the grouped papers differ if they must
-  all be cited together.
 - **Outdated comparison**: citing a method's original paper for "the state of the
   art" when later work has since improved on it — check the comparison matrix's
   `year` column before writing "the best current approach is..."
-- **Treating a review as a to-do list**: a review's job is to synthesize what's known
-  and identify gaps, not to exhaustively summarize every paper's abstract in
-  sequence — if a paragraph could be replaced by "see refs. [1-8]" without losing
-  information, it isn't yet doing a review's actual job.
+- **Uncited or superseded prior results**: the completeness list of the positioning output
+  shows results for the quantity that the draft does not cite or cites only in a superseded version.
 
-**Done when:** every paper in the matrix was read at the level recorded, and every synthesis sentence cites the papers it rests on.
+Writing pitfalls (citation stuffing, a review as a to-do list) are in hep-authoring's
+[related-work section](../../hep-authoring/references/paper-structure.md#related-work-and-literature-reviews-synthesis-not-a-list).
+
+**Done when:** every paper in the matrix was read at the level recorded, and the gap and every novelty verdict cite the rows they rest on.

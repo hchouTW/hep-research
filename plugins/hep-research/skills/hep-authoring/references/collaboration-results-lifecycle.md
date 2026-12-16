@@ -53,5 +53,7 @@ year.
 3. Who must sign off (speaker approval for a talk, editorial board, conference committee)?
 4. Is any of the material internal? If so it stays out of anything public.
 
+The content plan of `paper-planning.md` records each item's stage and places it only in documents of an allowed stage.
+
 **Done when:** every number in the text points to an approved note or paper at the right stage with its status label,
 the sign-off required for the stage is recorded in the `communication` record, and no internal material appears.

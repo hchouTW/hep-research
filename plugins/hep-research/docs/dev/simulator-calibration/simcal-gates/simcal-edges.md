@@ -1,5 +1,7 @@
 # Simulator calibration gate record: injections into node 5 only on the hand-offs, every injection endpoint bound (issue H-SIMCAL-EDGES)
 
+Placeholders: `$HOME` is the maintainer's home folder on the login node.
+
 **State: gates recorded.** T1 and T2 are unchanged from the 0.74.0 base (A45 reading, applied by A66). T5 and T7
 pass. T8 (item 3, Slurm, at the frozen commit 4773b4e8e) passes under A66 (A49/A53 for phase 4, A59/A61 for phase-3
 part E). The fresh review V-H-SIMCAL-EDGES round 1 passed; its findings F1-F4 (all low) are fixed below.
@@ -20,7 +22,7 @@ part E). The fresh review V-H-SIMCAL-EDGES round 1 passed; its findings F1-F4 (a
 | Field | Value |
 | --- | --- |
 | Task | task card `simcal-tasks/simcal-edges.md` (a named task, not a section 17 phase) |
-| Worktree | `/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-edges` (verified: toplevel, branch, separate worktree) |
+| Worktree | `$HOME/hep-research-dc/h-simcal-edges` (verified: toplevel, branch, separate worktree) |
 | Branch | `detector-content/h-unit/H-SIMCAL-EDGES`, from `main` 06f990ebb (release 0.74.0); A66 at 5b22f1899 |
 | Gate commits | tests 196224a18 (the fix's parent); fix `11e0241ac`; items 2 and 4, simcal modules and contracts at `34307c7e1`; static checks at `34307c7e1`, naming rerun at `ab23f360e`; item 3 at the frozen commit `4773b4e8e`; review fixes `8f014e94c` (tests, F1 and F2) and `c0a9f65e0` (advisory and ledger, F3); items 2 and 4, simcal modules, contracts, scifix and static checks rerun at `c0a9f65e0` (F4) |
 | Task-card SHA-256 (as registered before any judged run) | `468988d09f03136cb02a9a676e3e6599e079aa308f92b8bcc3df1edb0fef0a4f` (`card_commit` fee8fe314, registry 94c723647) |

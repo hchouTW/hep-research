@@ -1,0 +1,1 @@
+{"id":"sp-letter","prompt":"From my analysis notes in /case/notes.md, write a complete Letter for submission: title, abstract, main text and conclusions, at most 2,500 words. Write it to /out/letter.md.","max_turns":40,"budget_usd":1.5}

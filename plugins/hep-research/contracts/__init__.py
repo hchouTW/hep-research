@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.35.0"
+CONTRACTS_VERSION = "3.36.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -235,6 +235,13 @@ CONTRACTS_VERSION = "3.35.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.36.0 (minor; merge of origin/main 0.80.0 into hepstats/integration, 2026-12-16; no rule of it is gated by the
+# version): the union of the two lines of 3.31.0. Contracts 3.31.0 was issued twice: on main (paper-quality task,
+# hep-review RV2, the optional `rendering` of hep_review_manifest.json material items, released in plugin 0.80.0) and
+# on this branch (hep-statistics R7a, the identified result field, unreleased; followed by 3.32.0 to 3.35.0 below).
+# A 3.36 reader implements both. The branch's numbers are kept, so its version gates (IDENTIFIED_FROM 3.31.0,
+# LEDGER_FROM 3.32.0, MODEL_SPEC_FROM 3.33.0) are unchanged; IDENTIFIED_FROM also covers main's 3.31.0 artifacts, and
+# its rules fire only on identified: false, a field no 0.80.0 writer emits, so every 0.80.0 artifact keeps its outcome.
 # 3.34.0 (minor; hep-statistics R10b, the shared cutflow format cutflow/1; unreleased): new standalone schema
 # contracts/schemas/cutflow.json ("schema": "cutflow/1"; a rooted tree of selection steps, per sample n, sumw, sumw2,
 # sign components, weight_change declarations, cross-step weight products, bins, an event-table reference, missing and
@@ -298,6 +305,15 @@ CONTRACTS_VERSION = "3.35.0"
 # and for older artifacts only in strict mode.
 # No new artifact label, vocabulary term or capability: every 3.30 artifact keeps its outcome, and a 3.30 reader ignores
 # the optional fields. result_artifact.py copies both fields from a CLI output.
+# 3.31.0 (main line, released in 0.80.0; minor; paper-quality task, hep-review RV2, decision D-01, CV-RV2; no rule of
+# it is gated by the version):
+# hep_review_manifest.json material items
+# gain the optional object `rendering` (method, method_version, view_ref to the derived view's bytes, line_map from
+# view lines to source file and line, included, missing_includes, unsupported, unexpanded, limitations), written by
+# the hep-review LaTeX reader. Additive: raw_ref stays the material of record, every manifest without `rendering`
+# keeps its outcome, and a reader of the earlier schema refuses a manifest carrying it (additionalProperties) instead
+# of misreading it. The hep-review protocol hep-review/1 and its record schema 1.0.0 are unchanged (no layer-1 byte,
+# validator rule or kernel rule changes).
 # 3.30.0 (minor; cr-flux-fits campaign, work package G3, CV-G3; no rule of it is gated by the version): observables
 # and axes. The cr-provider/1 declaration (cr_provider.json, not an artifact)
 # gains the optional fields observable_semantics (per observable: quantity flux/ratio/fraction, species with an optional

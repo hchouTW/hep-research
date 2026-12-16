@@ -213,7 +213,7 @@ in the C2 section). v12.2 has not yet been re-reviewed.
 ### Round 8 (N1 only, review of v12.2), 2026-10-30
 
 After the user's decision to fix the round-7 defects (spec copy and model v12.2, `38573b63`; helper port `daf50076`):
-context `s0-reconstruction-v12-r8` in the store `/var/tmp/hsinyichou-hep-review`, same procedure, submission
+context `s0-reconstruction-v12-r8` in the store `/var/tmp/<user>-hep-review`, same procedure, submission
 digest-bound (`884f9fbb…`). Achieved R2; **N1 violated, 3 major and 3 minor; N1 still does not pass** — the "not
 through S0" label stays. Report `s0/round8-report.txt`, checkpoint `s0/round8-checkpoint.txt`, export
 `s0/s0-reconstruction-v12-r8.export.json` (`verify-export`: checkpoint `matches`, internal consistency ok); attack
@@ -761,7 +761,7 @@ Given by the maintainer in the conversation after the final report (transcribed 
   durable record — at `evals/reconstruction-v12/` (corrected on 2026-10-30: the first choice, the repository root
   `docs/dev/`, is refused by the repository's path guard). Future hep-review stores go on local disk, not NFS or Ceph (both refused): this
   host's only writable local disk is the root disk, where `/var/tmp` entries unused for 30 days are removed
-  (`systemd-tmpfiles`), so the store lives at `/var/tmp/hsinyichou-hep-review` and every context is exported to the
+  (`systemd-tmpfiles`), so the store lives at `/var/tmp/<user>-hep-review` and every context is exported to the
   repository after each round. The S0 store was copied there; the round-7 export from the copy verifies against its
   checkpoint.
 

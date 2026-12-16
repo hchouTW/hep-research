@@ -1,5 +1,7 @@
 # Simulator calibration task: refuse every mid-chain injection into Table 1 row 4b (issue H-SIMCAL-4B-SINGLE-PE)
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$HOME` is the maintainer's home folder on the login node.
+
 ## Background
 
 `core/simcal/chain.py` `g4sim_findings` reports `binding.injection_single_pe` for a mid-chain injection reference only
@@ -51,7 +53,7 @@ passing as judged under A45.
 
 ## Technical Approach
 
-1. Worktree `/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-4b`, branch `detector-content/h-unit/H-SIMCAL-4B` from main a324bd805, A58 at 9ba4658b5 (E2).
+1. Worktree `$HOME/hep-research-dc/h-simcal-4b`, branch `detector-content/h-unit/H-SIMCAL-4B` from main a324bd805, A58 at 9ba4658b5 (E2).
 2. Write and register this card before any judged run (E4.4).
 3. Commit the failing tests first; record their failure at the base; then the one-condition fix in `chain.py`.
 4. Docs, ledger, advisory, CHANGELOG; tests and common checks; items 2 and 4 in the capture environment.
@@ -91,7 +93,7 @@ Fixed before any run; never loosened.
 #### Environment
 
 - Login host, `nice`, at most 4 processes; never the full unittest suite on the login host.
-- Tests: `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content/venv/bin/python3` (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1).
+- Tests: `$AMS_SHARED/hep-detector-content/venv/bin/python3` (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1).
 - Items 2 and 4: the capture environment, conda env `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread.
 - Slurm (item 3): `edr1-al9_short_serial`, account `ams`; scripts only, submitted by the user's approval.
 - hep-research 0.73.1 (main a324bd805); standard library plus NumPy/SciPy (section 14). g4sim is not run.

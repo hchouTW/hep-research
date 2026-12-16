@@ -51,6 +51,26 @@ def old_names(text: str) -> str:
     return text
 
 
+# The placeholder edit of 2026-12-06 (simcal-approvals.md A72; maintainer's decision at the cr-flux-fits CP1): private
+# absolute paths, the login host and the user name in the protected task cards and gate records were replaced by
+# placeholders, each file gaining one "Placeholders:" line under its title, and the edited cards were registered again.
+# Each such file must be its phase-5 original with only those spellings replaced: `placeholder_form` maps both texts to
+# the placeholder spelling (by pattern, so no private string is written here) and drops the definition line.
+PLACEHOLDER_NOTE = "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
+_PLACEHOLDERS = [(r"/ceph/sharedfs/work/AMS/[A-Za-z0-9_.-]+", "$AMS_SHARED"), (r"~/AMS/[A-Za-z0-9_.-]+", "$AMS_SHARED"),
+                 (r"/ceph/work/AMS/[A-Za-z0-9_.-]+", "$AMS_WORK"), (r"/dicos_ui_home/[A-Za-z0-9_.-]+", "$HOME"),
+                 (r"\bslurm-ui-[a-z0-9]+(?:\.twgrid\.org)?", "<login node>")]
+
+
+def placeholder_form(text: str) -> str:
+    """The text with private path prefixes and the host in placeholder spelling and the "Placeholders:" line removed."""
+    import re
+    text = re.sub(r"\A(# [^\n]*\n\n)Placeholders: [^\n]*\n\n", r"\1", text)
+    for pattern, replacement in _PLACEHOLDERS:
+        text = re.sub(pattern, replacement, text)
+    return text
+
+
 def _base_reachable() -> bool:
     if not IN_REPO:
         return False
@@ -129,17 +149,34 @@ class Static(unittest.TestCase):
     def test_static_item_at_this_commit(self):
         """Since the phase-5 base, no protected file and no phase-0..4 registry entry changed, except the simcal rename
         (0.70.0): it moved the 5 protected harness files of RENAMED_PROTECTED, and each is its phase-5 original with
-        names substituted only. The item itself then reports exactly those 5 files (gate record rename-0.70)."""
+        names substituted only (gate record rename-0.70); and the placeholder edit (A72): protected cards and gate
+        records that are their phase-5 originals with private paths in placeholder spelling only, and registrations
+        appended after the base entries for exactly the current cards."""
         r = G.static_item()
-        self.assertEqual(r["registry_entries_differing"], [], r)
-        self.assertEqual(r["registry_entries_base"], r["registry_entries_head"])
+        base = G.prior_registry_entries(json.loads(G._git("show", f"{G.PHASE_BASE}:{G.REGISTRY}")))
+        head = G.prior_registry_entries(json.loads((REPO / G.REGISTRY).read_text(encoding="utf-8")))
+        self.assertEqual(r["registry_entries_base"], len(base))
+        self.assertEqual(r["registry_entries_head"], len(head))
+        # since A72: the base entries unchanged and in order, then only placeholder registrations of the current cards
+        self.assertEqual([json.dumps(e, sort_keys=True) for e in head[:len(base)]],
+                         [json.dumps(e, sort_keys=True) for e in base])
+        for e in head[len(base):]:
+            card = REPO / G.PLUGIN / G.SIMCAL_DOCS / e["card"]
+            self.assertTrue(e["reason"].startswith(PLACEHOLDER_NOTE), e)
+            self.assertEqual(e["sha256"], G.hashlib.sha256(card.read_bytes()).hexdigest(), e["card"])
         changed = set(r["protected_files_changed"])
-        self.assertLessEqual(changed, set(RENAMED_PROTECTED), r)
-        self.assertEqual(changed == set(RENAMED_PROTECTED), not r["passed"], r)
+        placeholder_edited = changed - set(RENAMED_PROTECTED)
+        self.assertLessEqual(placeholder_edited, set(G.PROTECTED) - set(RENAMED_PROTECTED), r)
+        self.assertEqual(r["passed"], not changed and len(head) == len(base), r)
         for renamed_path, old_path in RENAMED_PROTECTED.items():
             if renamed_path in changed:
                 original = G._git("show", f"{G.PHASE_BASE}:plugins/hep-research/{old_path}")
                 self.assertEqual(old_names((REPO / renamed_path).read_text(encoding="utf-8")), original, renamed_path)
+        for path in placeholder_edited:
+            original = G._git("show", f"{G.PHASE_BASE}:{path}")
+            current = (REPO / path).read_text(encoding="utf-8")
+            self.assertNotEqual(current, original, path)
+            self.assertEqual(placeholder_form(current), placeholder_form(original), path)
 
 
 class Rerun(unittest.TestCase):

@@ -69,6 +69,23 @@ sigma_js (effective, cumulative) and inelastic sigma_i; 1/lambda_i = sigma_i / m
    (continuity of N and N' at z = h). For the secondary, N_s = c + sum_j E_j cosh(k_j z) + F cosh(k_s z) with
    c = sum_j Gamma_js a_j/Gamma_s, E_j = Gamma_js A_j/(Gamma_s - D_s k_j^2) and F = -(c + sum_j E_j Delta_j)/Delta_s.
    As h -> 0 at fixed column h n_H this tends to step 2 (checked numerically: the difference falls linearly with h).
+5. **Primary flux and bin weight of the provider (`crsr:primary_spectrum`).** For the reference primary C, step 2
+   gives N_C(0) = S_C / (n_H v (sigma_C + D_C / (h n_H v L))), with D_C = D(R_C) at carbon's rigidity. The flux per
+   unit E_k/n is Phi_C = v N_C(0) / (4 pi) = S_C / (4 pi n_H (sigma_C + D_C / (h n_H v L))): v cancels. With the
+   harmonized-v1 source S_C proportional to R_C^-gamma per unit E_k/n (gamma = 2.3, no Jacobian),
+   Phi_C is proportional to R_C^-gamma / (sigma_C + D_C / (h n_H v L)) (`scripts/provider.py` `reference_flux`; the
+   normalization h, n_H, 4 pi cancels in the ratio). Since B and C share beta at equal E/n (`mass_approximation`),
+   Phi_B = (N_B / N_C) Phi_C at the same E/n with N_B / N_C from step 2. Both are densities per unit E_k/n, so a bin's
+   value is Int_bin Phi_B dE / Int_bin Phi_C dE, the Phi_C-weighted mean of B/C over the bin (8-node Gauss-Legendre in
+   ln(E/n)), not the uniform ln(E/n) average of `crsr:bin_average`. Limits: D -> 0 (or L -> infinity) gives
+   Phi_C proportional to the source, local slope d ln Phi_C / d ln R_C = -gamma; D -> infinity (or L -> 0) gives
+   Phi_C proportional to S_C h n_H v L / D, slope -(gamma + delta) (beta cancels between v and D). Stated limits: only
+   C is propagated with the model's source; O keeps its fixed observed ratio r_O to C and C is a pure primary (no
+   O -> C); the value is for bins in E_k/n only (a rigidity-binned B/C needs per-isotope fluxes on the rigidity axis);
+   solar modulation cannot be applied to the binned values. **Rule for extensions:** the weight is exact because the
+   transport is local in energy (no reacceleration, energy losses or convection, `crsr:transport_model`), so a
+   density per unit E_k/n stays one; when any energy-changing term is added to a closed-form provider, the weight
+   must be recomputed from the extended transport, since this solution no longer holds.
 
 ## Checks run
 
@@ -84,6 +101,9 @@ sigma_js (effective, cumulative) and inelastic sigma_i; 1/lambda_i = sigma_i / m
 | Finite disc tends to thin disc as h -> 0 at fixed column | h = 400, 100, 25, 6.25, 1.56 pc | 6.0e-2, 1.5e-2, 3.7e-3, 9.3e-4, 2.3e-4 (monotonic, linear in h) |
 | Units: grammage in g/cm^2, ratio dimensionless | by construction in the code and SymPy forms | pass |
 | A wrong grammage mapping (factor 2) breaks the equivalence check | `tests/test_derivation.py` | pass (negative test) |
+| Provider weight Phi_C (step 5): shape against the finite-disc solution with sources in \|z\| < h, q_C = 1 | physics review of escalation 17 (F1), `predict.halo_finite_disc_exact`, run once, not a profile test | v N_C(0) n_H / (Phi_C R_C^2.3) = 0.9934-0.9879 over 1-1000 GeV/n at h = 100 pc, 0.99935-0.99879 at 10 pc, 0.999935-0.999879 at 1 pc (finite-thickness term linear in h) |
+| Provider weight limits (step 5) | same review, local slopes of `reference_flux` over 10-100 GeV/n | -2.300 at D0 = 1e20 cm^2/s; -2.800 at D0 = 1e32 cm^2/s (delta = 0.5) |
+| Provider quadrature: 8 against 32 nodes | `tests/test_provider.py` (committed binnings); review F8 (wide bin) | < 1.2e-15 on every committed binning; 1.2e-6 for one bin over 1-1000 GeV/n, so the stated tolerance 1e-6 holds for bins up to about one decade |
 
 ## Checks not run
 

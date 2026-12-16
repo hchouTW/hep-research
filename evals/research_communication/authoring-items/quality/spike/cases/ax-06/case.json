@@ -1,0 +1,1 @@
+{"id": "ax-06", "prompt": "請根據 /case/sources.md 的三篇文獻，寫一段文獻回顧（繁體中文），比較擴散係數指數 δ 的結果。 請將結果存成 /out/review.md。", "max_turns": 25, "budget_usd": 0.8}

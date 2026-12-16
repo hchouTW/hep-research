@@ -1,0 +1,32 @@
+{
+ "schema": "e0-markers/2",
+ "note": "Candidate-only and process markers for the blind pair files (TASK §6.6). Regexes, case-insensitive. span_patterns: only the matched span is removed, never its line or paragraph. line_only_patterns: a line is removed only when the whole line matches (shell command lines). A draft losing more than max_removed_share of its words is flagged for manual review. Extend before the T4 freeze with the markers the candidate's new text introduces; frozen with the normaliser. count_only_patterns: terms the candidate's new text (M1/M2) introduces that carry content a grader may need; they are never removed, only counted per output as residual cues and reported (added at the T4 freeze, D-12).",
+ "span_patterns": [
+  "`?/(?:out|case|plugin|state|tmp)/[^\\s`)\\]>,;]*`?",
+  "`?\\bskills/[\\w.-]+/(?:references|scripts|assets)/[\\w./-]+`?",
+  "\\b(?:the\\s+)?`?hep-(?:authoring|citations|review|statistics|measurement|detector|theory|computing|ml)`?(?:\\s+skill)?\\b",
+  "\\b(?:the\\s+)?(?:Skill|Bash|Glob|Grep|Write|Edit|Read|Agent|Task)\\s+tool\\b",
+  "`?\\b[\\w-]*(?:plan|ledger|checklist)[\\w-]*\\.(?:md|json|jsonl|yaml|yml|txt)\\b`?",
+  "`?\\b[\\w-]+\\.py\\b`?"
+ ],
+ "line_only_patterns": [
+  "\\s*(?:\\$\\s+)?(?:python3?|bash|sh|cat|sed|grep|ls|cd)\\s+\\S.*"
+ ],
+ "plan_file_globs": [
+  "*plan*",
+  "*.plan.*",
+  "*ledger*",
+  "*checklist*"
+ ],
+ "max_removed_share": 0.02,
+ "count_only_patterns": [
+  "\\[WARRANT NEEDED",
+  "\\bargument map\\b",
+  "\\bassumption register\\b",
+  "\\bremoved_qualifiers\\b",
+  "\\bcitation[- ]context audit\\b",
+  "\\bread-needed\\b",
+  "\\bcontent plan\\b",
+  "\\bqualifiers travel\\b"
+ ]
+}

@@ -677,8 +677,12 @@ class TaskDeadline(unittest.TestCase):
         self.assertEqual(layout.classify_attempt("FAILED", 3, "00:00:40", [layout.STOPPED_AT_DEADLINE])[0], "NO-DRAW")   # before any draw
 
     def test_without_a_task_the_longest_limit_applies(self):
+        # A fixed clock, as in the deadline test above: with the real time.monotonic() of a host up for long, (now + L) - now rounds
+        # to L + 1 ulp (5280.000000000001 in the optional ROOT CI job), so the bound below failed without the rule being wrong.
+        # t04_evaluation_layout.py is in the frozen evaluation manifest and stays unchanged (decisions.md, post-freeze fix 1).
         layout.reset_task()
-        self.assertLessEqual(layout.subprocess_timeout(), max(layout.TASK_LIMIT_SECONDS.values()) - layout.RECORD_MARGIN_SECONDS)
+        longest = max(layout.TASK_LIMIT_SECONDS.values()) - layout.RECORD_MARGIN_SECONDS
+        self.assertEqual(layout.subprocess_timeout(now=100.0), longest)
         self.assertGreater(layout.subprocess_timeout(), 0)
 
 

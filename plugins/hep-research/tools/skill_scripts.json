@@ -412,6 +412,13 @@
    ]
   },
   {
+   "path": "skills/hep-authoring/scripts/check_paper_plan.py",
+   "depth": 3,
+   "skills": [
+    "hep-authoring"
+   ]
+  },
+  {
    "path": "skills/hep-authoring/scripts/check_terminology.py",
    "depth": 3,
    "skills": [
@@ -451,6 +458,13 @@
    "depth": 3,
    "skills": [
     "hep-authoring"
+   ]
+  },
+  {
+   "path": "skills/hep-citations/scripts/audit_citation_support.py",
+   "depth": 3,
+   "skills": [
+    "hep-citations"
    ]
   },
   {
@@ -1941,8 +1955,14 @@
  "unresolved": [
   {
    "skill": "hep-authoring",
+   "name": "audit_citation_support.py",
+   "source": "skills/hep-authoring/references/reviewer-style-assessment.md:47",
+   "matches": []
+  },
+  {
+   "skill": "hep-authoring",
    "name": "build_lit_matrix.py",
-   "source": "skills/hep-authoring/references/academic-papers-guide.md:165",
+   "source": "skills/hep-authoring/references/academic-papers-guide.md:163",
    "matches": []
   },
   {
@@ -1966,19 +1986,19 @@
   {
    "skill": "hep-citations",
    "name": "audit_claims.py",
-   "source": "skills/hep-citations/references/citation-verification.md:82",
+   "source": "skills/hep-citations/references/citation-verification.md:83",
    "matches": []
   },
   {
    "skill": "hep-citations",
    "name": "check_citations.py",
-   "source": "skills/hep-citations/references/literature-guide.md:117",
+   "source": "skills/hep-citations/references/citation-verification.md:103",
    "matches": []
   },
   {
    "skill": "hep-citations",
    "name": "check_manuscript.py",
-   "source": "skills/hep-citations/references/citation-verification.md:95",
+   "source": "skills/hep-citations/references/citation-verification.md:150",
    "matches": []
   },
   {
@@ -2002,7 +2022,7 @@
   {
    "skill": "hep-citations",
    "name": "render_results.py",
-   "source": "skills/hep-citations/references/claim-evidence-mapping.md:43",
+   "source": "skills/hep-citations/references/claim-evidence-mapping.md:45",
    "matches": []
   },
   {
@@ -2481,8 +2501,8 @@
   }
  ],
  "counts": {
-  "scripts": 260,
-  "unresolved": 90,
-  "named_without_main": 47
+  "scripts": 262,
+  "unresolved": 91,
+  "named_without_main": 49
  }
 }

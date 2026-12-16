@@ -4725,3 +4725,186 @@ Passing checks show software consistency, not physical validity.
   kinds only before the merge.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.79.0 release check (2026-12-07, CI)
+
+Release commit `18707311` on `release/0.79.0`, based on main `7dbe5335` (PR #476 merged). Minor release (maintainer,
+2026-12-07: "merge them after CI passes, and cut a 0.79.0 release"):
+- PRs #472 (the g4sim_digi hybrid test damages exchange files portably; the `optional (ROOT)` job on Ubuntu 25.10
+  passed in a dispatched run), #473 (the physics review's recommendations R1-R6 for the closed-form provider;
+  `theory:cr-secondary-ratio` 0.1.3), #474 (private strings outside the development records; the reconstruction
+  holdout's frozen test line re-frozen), #475 (simcal records: five named tasks merged) and #476 (the t04 deadline test
+  uses a fixed clock; the frozen evaluation layout unchanged);
+- contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or `core/` changed); adapters
+  unchanged.
+
+What changed on the release branch: version 0.79.0 in the same 15 files as 0.78.0; a CHANGELOG `0.79.0` section made
+from the former `Unreleased` entries; no sci-fix entry or advisory changes; the manifest window of the plugin's
+`.gitattributes` moves to 0.53.0..0.79.0 (0.52.0 dropped); the reference inventory regenerated (one line), skill
+scripts unchanged. The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on each of PRs #472 to #476 at the head that was merged | success (33 pass, 3 skipped, each) |
+| `workflow_dispatch` run of tests.yml on PR #472's branch: `optional (ROOT)` (rootproject/root:6.38.00-ubuntu25.10, full units) | success |
+| local checks at `18707311` (login host): `check_packaging.py` (manifest window included), `check_naming.py`, `capability_map.py --check`, `check_routing_static.py`, `reference_inventory.py --check`, the 33 test files that read versions, the registry or plugin metadata, and every theory profile's tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.79.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and
+verified on that export.
+
+## 0.78.0 release check (2026-12-07, CI)
+
+Release commit `51c51f5f` on `release/0.78.0`, based on main `180149ca` (PR #468 merged). Minor release (maintainer,
+2026-12-07: "merge all five after CI passes, then release 0.78.0"; "allow auto push, merge, release"):
+- PRs #466 (module timings from the CI run of the 0.77.0 merge), #467 (the C90 per-bin fit keeps an undetermined bin
+  with zero weight on every BLAS kernel; VALIDATION CRFLUX-C90-PERBIN-UNDETERMINED), #468 (closed-form provider 0.2.0,
+  `theory:cr-secondary-ratio` 0.1.2, the physics review of `crsr:primary_spectrum`; escalation 17), #469 (development
+  records: placeholders instead of private paths; simcal approval A72) and #470 (`theory:cr-positron-phenomenology`
+  0.1.1 registered; escalation 27);
+- contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or `core/` changed); adapters
+  unchanged.
+
+What changed on the release branch: version 0.78.0 in 15 files (the 14 of 0.77.0 plus the positron profile's
+`make_artifacts.py`); a CHANGELOG `0.78.0` section made from the former `Unreleased` entries; no sci-fix entry or
+advisory changes; the manifest window of the plugin's `.gitattributes` moves to 0.52.0..0.78.0 (0.51.0 dropped); the
+reference inventory and skill scripts regenerate unchanged. The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on each of PRs #466 to #470 at the head that was merged | success (33 pass, 3 skipped, each) |
+| local checks at `51c51f5f` (login host): `check_packaging.py` (manifest window included), `check_naming.py`, `capability_map.py --check`, `check_routing_static.py`, `reference_inventory.py --check`, the 33 test files that read versions, the registry or plugin metadata, and every theory profile's tests | pass |
+| CI on the release PR #471 at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.78.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and
+verified on that export.
+
+## CRFLUX-C90-PERBIN-UNDETERMINED (2026-12-06, E6): the per-bin C90 fit keeps an undetermined bin on every BLAS kernel
+
+**Finding** (the 0.77.0 known limit, 0.77.0 release check): in `test_an_undetermined_bin_is_kept_with_its_weight` one
+low bin of the noise-free R4 truth table is made flat (no transition), so its C_i = 0 and its t_half_i and Delta t_i
+are not identified: their Jacobian columns are proportional to C_i. Reproduced at main `f687d642` with
+`OPENBLAS_CORETYPE` (NumPy 2.4.6, SciPy 1.17.1, scipy-openblas 0.3.31, DYNAMIC_ARCH): under Haswell and Zen the bin's
+fit ends at C_i = 0.0 exactly, the 4 x 4 Hessian is singular (Cholesky fails, EDM inf) and the fit stops with
+`stage-1-not-converged`; under SkylakeX (C_i = 1.1e-16) and, on this host, Sandybridge (C_i = -9.0e-17, Delta t_i
+2265 d) the Hessian is positive definite by roundoff only (sigma(t_half_i) 1.2e17 and 1.3e18 d) and the fit converges
+with weights 2.4e-33 and 1.1e-35. Which outcome occurs is a rounding accident, not a property of the data. Correction to the 0.77.0 release check: its
+row "the cause" lists Sandybridge with Haswell and Zen; under Sandybridge only the golden values differ, and the
+undetermined-bin fit converged by roundoff, as above.
+
+**Change** (`modulation_series_fit.py`, per-bin form only): after each low bin's fit, the bin is undetermined when no
+(t_half_i, Delta t_i) anywhere changes its -ln L by more than `EDM_TOL_BASE` (1e-5): moving them changes each
+whitened residual r_t by at most b_t = |R0_i C_i| / sigma_t, so the bound is 0.5 sum (2 |r_t| b_t + b_t^2). Such a
+bin's t_half_i and Delta t_i are held at their starts with infinite variance; (R0_i, C_i) are the linear least squares
+at that shape, and the EDM, positive-definiteness and bound rules apply to them alone. The bin enters the Delta t
+constant fit and Eq. (18) with weight exactly 0 and no degree of freedom (`constant_fit.ndf`, `stage2.ndf`), its pull
+covariance carries an infinite t_half variance, and it is marked (`stage1.bins_undetermined`, the bin's `transition`).
+Fewer than three determined bins stop the fit with `stage-1-undetermined`. A bin with a transition fails the bound by
+orders of magnitude and takes the former path unchanged; the joint form and `_c90_stages_2_3` for it are unchanged
+(products with non-finite covariances are restricted only when such entries exist).
+
+| Check | Result |
+|---|---|
+| the undetermined-bin fit, Haswell / Zen / SkylakeX / Sandybridge | converged on all four; 14 bins kept, 1 undetermined; weight 0.0; Delta t 830.000 d; constant-fit ndf 12, stage-2 ndf 11; tau 580.000 d, rho -0.330; bin R0 and sigma(R0) = 1.0179e-3, sigma(C) = 1.9286e-2 the same on all four to 1e-15 relative |
+| per-bin fit of the S42 record (released 828 d, CHANGELOG 0.77.0 crflux r4) | output JSON byte-identical before and after the change |
+| `test_modulation_series_fit_t2` (strict undetermined-bin assertion restored), `test_modulation_series_fit`, `test_cli_robustness`, each kernel (login host, AVX-512 CPU, `OPENBLAS_CORETYPE` forced) | Haswell, Zen, SkylakeX, Sandybridge: 64 tests OK, 0 skipped, on each; `test_joint_form_is_unchanged` and `test_per_bin_recovers_the_noise_free_truth` pass on each |
+| ruff on the changed files | no new finding (5 findings before and after, all in untouched code) |
+
+Passing checks show software consistency, not physical validity.
+
+## PAPER-QUALITY (2026-12-07 to 2026-12-09, Slurm compute node hpa-wn30, E0 bwrap sandbox): held-out evaluations E-W and E-R of the paper-quality content (T10, T11)
+
+**What was measured.** FINAL_HEAD `363dc6929` (candidate) against BASE `a16ff24` (baseline), both as plugin
+snapshots, under protocols frozen at T4 (`evals/research_communication/authoring-items/{quality,manuscript-review}/`).
+Cases and gold were written by a fresh Claude author session (same model family as the systems measured), sealed and
+encrypted by the user before any content change; every output digest was committed before the reveal (`b7d622518`,
+`f6868529c`); gold verified against the commitments after the reveal (quality 1,642, review 82 files, no mismatch).
+All 102 answer runs, 78 review trials and every grader session ran in the E0 sandbox (335 self-tests passed). Models:
+answers claude-sonnet-5-5; review coordinator, adjudicators and graders claude-opus-5-5; CLI 2.1.337.
+
+**E-W (writing quality; estimation study chosen by the user after the ceiling check, evidence level engineering).**
+17 cases (14 quality cases + I1-I3), 3 rounds per version, 101/102 runs completed (one cut by a usage limit, counted).
+Primary estimate on the 25 items the baseline failed in the ceiling check (11 cases): mean case score baseline 0.237,
+candidate 0.298, difference +0.061, 95% case-level interval -0.022 to +0.143, exact within-case permutation one-sided
+p 0.171: improvement not shown (rule 1 false). Non-regression on 131 items in 17 cases: difference +0.0004 (95%
+-0.011 to +0.011); Westfall-Young max-T over 8 dimensions: no dimension rejects (smallest adjusted p 0.546). Critical
+failures: 9 (case, round) pairs with a candidate failure, 8 shared with the baseline; sign test on 2 discordant pairs
+p 0.75; candidate-only failure qa023e624 round 3 (fabricated evidence). The ceiling check found the baseline already
+holding about 90% of the author's items. User's blind check (8 pairs, "which needs fewer changes"): candidate 4.5/8
+(ties half), identity guesses 4/8: no veto, blinding held.
+
+**E-R (manuscript review through hep-review).** 26 instances (16 defect, 8 control, 2 missing input), 3 trials each,
+74/78 completed (4 trials cut by an account usage limit, counted as failed). Detection D 0.972 (studentized bootstrap
+95% 0.908-1.0, N 16; card brief 0.986, open brief 0.958, N 8 each); planted defects detected in a majority of trials
+37/37 (Clopper-Pearson 0.905-1.0); precision 1,475/1,649 = 0.894; primary false alarm 21/21 graded control trials
+(0.839-1.0; 11/21 with a major rejected finding; 199 valid-unplanted findings on controls): usage warning; 6/6
+missing-input trials named the missing input. No claim: the engineering gate (every planned trial completes) did not
+pass, so the claim lifecycle allows no claim state above experimental; `claims.json` is unchanged and the support
+matrix states the measurement as not claimed.
+
+**Deviations and evaluation-tool defects** (development tools under `evals/`, not shipped; worked around by wrappers
+that import the frozen code unchanged, decided before running, D-18 to D-20 in `docs/dev/paper-quality/STATE.md`):
+the E-W third-grader trigger ignored splits on critical failures; the E-R calibration-key reader read only the E-W
+key form, so every adjudicator looked uncalibrated (all 52 passed when read correctly; 52 spurious replacements
+discarded, USD 69); the E-W kept items of cases marked dropped were never shown to graders (re-graded in estimation
+mode). Both calibration READMEs visible to graders stated the expected verdicts: calibration passed but did not
+discriminate graders. Held-out isolation: sandbox met for every session; custody met as far as it is advisory on a
+shared filesystem (the developer context opened no held-out case, output or gold before the reveal; a word count of
+the E-R public instances for the cost estimate read their files by script, printing counts only).
+
+**Cost.** Stage 1 USD 132.27 (cap 400), stage 2 USD 431.62 (cap 470: E-R rounds 2-3 213.53, graders 218.09).
+Passing checks show software consistency and the measured rates above, not physical validity of any review.
+
+## PAPER-QUALITY-FOLLOWUPS (2026-12-09, E6 login host): fixes of the T10 evaluation-tool defects and record items
+
+On branch `task/paper-quality-followups` (on top of `7c93bf43b`; `task/paper-quality` keeps the evaluated state). The
+evaluation tools under `evals/research_communication/authoring-items/infra/` change, so their FREEZE.sha256 digests
+no longer match on this branch: the T10 results stand for the frozen tools, and a new evaluation would need new
+protocols.
+
+**Tools.** The third-grader trigger includes critical-failure splits (D-18); the calibration reader reads the E-R key
+form and suffix names (D-19); `--no-drop-rule` grades the kept items of dropped cases in estimation mode (D-20); the E-R
+scorer reads the kernel tier from the report text; `seal.py commands` refuses calibration material that states the
+masked verdicts. Checks: the infra suite 84/84 (10 new tests in `tests/test_followups.py`, synthetic data only); the
+fixed tier reader applied to the 74 completed E-R trials reads R2 in 70 and R1 in 4 (the 4 left obligations open or
+undetermined).
+
+**Plugin.** Blueprint sources for 11 items (24 collider and statistics items researched: 11 cited, 13 partial), each quote checked against the fetched record (pypdf text of the saved
+PDFs); the claims host test generalised; `STATE.md` YAML block parses. Checks: `test_paper_blueprints` 23/23,
+`test_host_profile_selection`, `test_claims`, `test_claim_statements` OK, and with an experimental Linux claim written
+temporarily (then removed) as well.
+
+## 0.80.0 release check (2026-12-10, CI)
+
+Release commit `779b35f3` on `release/0.80.0`, based on main `86152682` (PR #479 merged). Minor release (maintainer,
+2026-12-09: "allow this task do push, merge, and release"):
+- PRs #478 (the paper-quality task, T0 to T12: hep-citations C1-C3, hep-review RV1-RV3 and RV5, hep-authoring AP and
+  A1-A10, X1; the held-out evaluations E-W and E-R recorded in the PAPER-QUALITY section) and #479 (its follow-ups:
+  evaluation-tool fixes, the claims host test, blueprint sources);
+- contracts 3.31.0 in the commit before the release commit (CV-RV2; fixtures, templates and constants as for 3.30.0);
+  `CORE_VERSION` 2.3.0 (`core/evidence/citations.py` is new); adapters and profile versions unchanged.
+
+What changed on the release branch: contracts 3.31.0; version 0.80.0 in the same 15 files as 0.79.0 and
+`CORE_VERSION` 2.3.0; a CHANGELOG `0.80.0` section made from the former `Unreleased` entries; no sci-fix entry or
+advisory changes; the manifest window of the plugin's `.gitattributes` moves to 0.54.0..0.80.0 (0.53.0 dropped); the
+reference inventory regenerated (two lines), skill scripts unchanged. The release commits regenerate no committed
+output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `guard.yml` on PR #478 at the head that was merged (`b8ec1586`) | success (38 pass, 3 skipped) |
+| CI on PR #479 at the head that was merged (`4a808c06`) | success (33 pass, 3 skipped) |
+| local checks at `fe67a603` (contracts 3.31.0, login host): `tests/contracts` (2,277 tests, 45 skipped), every registered profile's tests (11 profiles) | OK |
+| local checks at `779b35f3`: `check_packaging.py` (manifest window included), `capability_map.py --check`, `check_wiring.py`, `skill_scripts.py --check`, `reference_inventory.py` (regenerated), the 79 test modules that read versions or the registry (1,282 tests, 26 skipped) | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.80.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.

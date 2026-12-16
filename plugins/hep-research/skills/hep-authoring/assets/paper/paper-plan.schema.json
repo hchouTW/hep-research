@@ -1,0 +1,493 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "paper-plan/1",
+ "title": "Paper plan file (hep-authoring, references/paper-planning.md)",
+ "$comment": "A working document kept beside the draft (for example paper-plan.json, with an optional Markdown rendering), never in artifacts_dir and never an artifact type. It refers to results, citations and claims by id only (artifact_id, citation key, communication claim id): it holds no number of a result, so it cannot become a second source of truth. The only numbers it may hold are layout parameters (length_budget.total, length_budget.tolerance, sections[].budget_share). Free text may not carry a decimal number, a percentage, an uncertainty or an integer with a unit (a heuristic pattern, $defs.prose). Every part is optional: a plan with only content or only sections is valid and is checked by scripts/check_paper_plan.py in the modes it supports. Validated with contracts/schema.py (a JSON Schema subset).",
+ "type": "object",
+ "required": [
+  "schema_version"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": {
+   "const": "1.0.0"
+  },
+  "plan_id": {
+   "$ref": "#/$defs/id"
+  },
+  "draft": {
+   "$ref": "#/$defs/path",
+   "$comment": "path of the main draft, relative to the plan file"
+  },
+  "language": {
+   "type": "string",
+   "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+   "$comment": "language tag of the draft (BCP 47 form), for example en or zh-Hant; identifiers stay English"
+  },
+  "blueprint": {
+   "$ref": "#/$defs/id",
+   "$comment": "a type of assets/paper-blueprints.json"
+  },
+  "intended_stage": {
+   "type": "string",
+   "enum": [
+    "internal-note",
+    "collaboration-review",
+    "approved-preliminary",
+    "public-paper",
+    "proceedings"
+   ],
+   "$comment": "stages of references/collaboration-results-lifecycle.md as encoded in assets/paper/stage-rules.json"
+  },
+  "communication_record": {
+   "$ref": "#/$defs/path",
+   "$comment": "path of the communication record whose claim ids the plan uses, relative to the plan file"
+  },
+  "length_budget": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "total": {
+     "type": "integer",
+     "minimum": 1,
+     "$comment": "the venue limit, taken from references/latex-venue-setup.md or the venue's instructions, never from memory"
+    },
+    "unit": {
+     "type": "string",
+     "enum": [
+      "words",
+      "characters",
+      "units"
+     ]
+    },
+    "convention": {
+     "$ref": "#/$defs/prose"
+    },
+    "tolerance": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 1,
+     "$comment": "relative deviation of a section's share from its budget share reported by plan-structure (default 0.25)"
+    }
+   }
+  },
+  "content": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/content_item"
+     }
+    },
+    "publication_unit": {
+     "$ref": "#/$defs/prose"
+    },
+    "venue": {
+     "$ref": "#/$defs/prose"
+    },
+    "notes": {
+     "$ref": "#/$defs/prose"
+    }
+   }
+  },
+  "sections": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/section"
+   }
+  },
+  "claims": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/claim"
+   }
+  },
+  "assumptions": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/assumption"
+   }
+  },
+  "open_markers": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/open_marker"
+   }
+  }
+ },
+ "$defs": {
+  "id": {
+   "type": "string",
+   "pattern": "^(?![-+.][0-9]|[0-9]+([.,][0-9]|%|[eE][-+]?[0-9]|$)|[0-9]+(?:[kMGTPE]?eV|[afpnµμm]b|sigma)(?![A-Za-z]))(?!.*\\d%)(?!.*\\d[.,]\\d+(?:[kMGTPE]?eV|[afpnµμm]b|sigma)(?![A-Za-z]))(?!.*=\\s*[-+.]?[0-9])[^\\s]+$",
+   "$comment": "an identifier: no whitespace; never a number form: a bare number, a sign or decimal number at the start (2.3pb, 0.5%, 3e-5, +3), an integer with an energy, cross-section or sigma unit at the start (125GeV), name=number (sigma=3.2), a percentage anywhere (eff-95%) or a decimal with a unit anywhere (mass-125.1GeV, xsec_2.3pb). Decimals without a unit after the start (sec-3.2), integers after the start (run2-13TeV) and a leading year (an ADS-style key) are allowed"
+  },
+  "ids": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/id"
+   }
+  },
+  "prose": {
+   "type": "string",
+   "minLength": 1,
+   "not": {
+    "pattern": "\\d[.,]\\d|\\d\\s*(%|\\\\%|％|‰|percent\\b|per\\s*cent\\b|per\\s*mille\\b)|(\\\\pm|±|\\+/-|\\+-)\\s*\\d|\\d\\s*(\\\\pm|±|\\+/-|\\+-)|\\\\(SI|num|qty)\\b|\\d\\s*[eE][-+]?\\d|(\\\\times|\\\\cdot|×|·)\\s*10|(^|[^\\d])10\\s*\\^|=\\s*\\$?\\s*[-+]?\\d|(?<![Rr]un )(?<![Rr]un~)\\d+(\\s|~|-|\\$|\\\\[,;:! ])*\\\\?((mathrm|text|textrm|rm|mbox|unit)\\s*\\{\\s*)?(?:[kMGTPE]?eV|[afpnµμm]b|[kcmµμn]?m|[mµμnpf]?s|[kMG]?Hz|T|K|m?rad|sr|sigma|σ|events?|candidates?)(?![A-Za-z-])"
+   },
+   "$comment": "free text; a decimal number, a percentage (3%, 40 percent), an uncertainty, an exponent form (3e-5, 3\\times10^{-5}, 10^{-5}), name = number (N = 1234) or an integer with a unit or a count word (125 GeV, 125-GeV, 5$\\sigma$, 3-sigma, 36 fb^{-1}, 17 events) belongs in an artifact, not in the plan; digits of any script count. A heuristic pattern, not a guarantee: integers without a unit (a year, a section number, Run 2) pass, and a number written in words is not seen"
+  },
+  "status": {
+   "type": "string",
+   "enum": [
+    "planned",
+    "drafted",
+    "checked"
+   ]
+  },
+  "content_item": {
+   "type": "object",
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "result",
+      "claim",
+      "figure",
+      "table",
+      "cross-check",
+      "systematic-study",
+      "dataset",
+      "citation",
+      "other"
+     ]
+    },
+    "artifact_id": {
+     "$ref": "#/$defs/id"
+    },
+    "claim_id": {
+     "$ref": "#/$defs/id"
+    },
+    "citation_key": {
+     "$ref": "#/$defs/id"
+    },
+    "blueprint_item": {
+     "$ref": "#/$defs/id"
+    },
+    "stage": {
+     "type": "string",
+     "enum": [
+      "internal",
+      "approved-preliminary",
+      "approved-for-publication",
+      "published"
+     ],
+     "$comment": "the stage of the result itself (references/collaboration-results-lifecycle.md)"
+    },
+    "placement": {
+     "type": "string",
+     "enum": [
+      "main",
+      "supplement",
+      "appendix",
+      "companion-paper",
+      "data-record",
+      "omitted",
+      "undecided"
+     ]
+    },
+    "reason": {
+     "$ref": "#/$defs/prose"
+    }
+   }
+  },
+  "float": {
+   "type": "object",
+   "required": [
+    "label"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "label": {
+     "$ref": "#/$defs/id",
+     "$comment": "the \\label (LaTeX) or {#fig:...}/{#tbl:...} id (Markdown) of the float"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "figure",
+      "table"
+     ]
+    },
+    "artifact_id": {
+     "$ref": "#/$defs/id"
+    },
+    "message": {
+     "$ref": "#/$defs/prose"
+    },
+    "placement": {
+     "type": "string",
+     "enum": [
+      "main",
+      "supplement"
+     ]
+    }
+   }
+  },
+  "section": {
+   "type": "object",
+   "required": [
+    "id",
+    "title",
+    "status"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "title": {
+     "$ref": "#/$defs/heading",
+     "$comment": "matched against the manuscript heading, case and spacing ignored"
+    },
+    "aliases": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/heading"
+     },
+     "$comment": "other headings that count as this section (for example a translated title)"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "abstract",
+      "body",
+      "appendix"
+     ]
+    },
+    "role": {
+     "$ref": "#/$defs/prose"
+    },
+    "claims": {
+     "$ref": "#/$defs/ids"
+    },
+    "artifacts": {
+     "$ref": "#/$defs/ids"
+    },
+    "citations": {
+     "$ref": "#/$defs/ids"
+    },
+    "floats": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/float"
+     }
+    },
+    "prerequisites": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/prose"
+     }
+    },
+    "budget_share": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "$comment": "fraction of the length budget"
+    },
+    "status": {
+     "$ref": "#/$defs/status"
+    }
+   }
+  },
+  "claim": {
+   "type": "object",
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false,
+   "$comment": "a node of the argument map (references/paper-argument-design.md; checked by check_paper_plan.py --mode argument)",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "claim_id": {
+     "$ref": "#/$defs/id",
+     "$comment": "the communication claim id, when a record exists"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "measured",
+      "derived",
+      "interpreted",
+      "assumed",
+      "cited"
+     ]
+    },
+    "location": {
+     "type": "string",
+     "enum": [
+      "abstract",
+      "conclusions",
+      "body"
+     ]
+    },
+    "support": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/support"
+     }
+    },
+    "warrant": {
+     "$ref": "#/$defs/prose"
+    },
+    "qualifiers": {
+     "$ref": "#/$defs/ids"
+    },
+    "removed_qualifiers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "qualifier",
+       "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "qualifier": {
+        "$ref": "#/$defs/id"
+       },
+       "reason": {
+        "$ref": "#/$defs/prose"
+       }
+      }
+     }
+    },
+    "rebuttals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "objection"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "objection": {
+        "$ref": "#/$defs/prose"
+       },
+       "answered_at": {
+        "$ref": "#/$defs/id"
+       }
+      }
+     }
+    },
+    "status": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/label"
+     },
+     "$comment": "status labels of its source, copied, never upgraded"
+    }
+   }
+  },
+  "support": {
+   "type": "object",
+   "additionalProperties": false,
+   "minProperties": 1,
+   "properties": {
+    "artifact_id": {
+     "$ref": "#/$defs/id"
+    },
+    "citation_key": {
+     "$ref": "#/$defs/id"
+    },
+    "claim": {
+     "$ref": "#/$defs/id"
+    }
+   }
+  },
+  "assumption": {
+   "type": "object",
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "statement": {
+     "$ref": "#/$defs/prose"
+    },
+    "stated_at": {
+     "$ref": "#/$defs/id"
+    },
+    "used_by": {
+     "$ref": "#/$defs/ids"
+    },
+    "basis": {
+     "type": "string",
+     "enum": [
+      "tested",
+      "cited",
+      "adopted"
+     ]
+    }
+   }
+  },
+  "open_marker": {
+   "type": "object",
+   "required": [
+    "marker"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "marker": {
+     "type": "string",
+     "enum": [
+      "[VALUE NEEDED]",
+      "[CITATION NEEDED]",
+      "[WARRANT NEEDED]"
+     ]
+    },
+    "section": {
+     "$ref": "#/$defs/id"
+    },
+    "note": {
+     "$ref": "#/$defs/prose"
+    },
+    "handed_to": {
+     "type": "string",
+     "pattern": "^hep-[a-z]+$"
+    }
+   }
+  },
+  "label": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*(:[A-Za-z0-9_.+-]+)?$",
+   "$comment": "a status label as written in contracts/vocab/core.json artifact_statuses, or a profile's namespaced extension (contracts/vocab.py form ns:term); copied, never upgraded, never a number"
+  },
+  "heading": {
+   "type": "string",
+   "minLength": 1,
+   "not": {
+    "pattern": "\\d[.,]\\d|\\d\\s*(%|\\\\%|％|‰|percent\\b|per\\s*cent\\b|per\\s*mille\\b)|(\\\\pm|±|\\+/-|\\+-)\\s*\\d|\\d\\s*(\\\\pm|±|\\+/-|\\+-)|\\\\(SI|num|qty)\\b|\\d\\s*[eE][-+]?\\d|(\\\\times|\\\\cdot|×|·)\\s*10|(^|[^\\d])10\\s*\\^|=\\s*\\$?\\s*[-+]?\\d(?!\\d*(\\s|~|\\$|\\\\[,;:! ])*(?:TeV|GeV)(?![A-Za-z-]))|(?<![Rr]un )(?<![Rr]un~)\\d+(\\s|~|-|\\$|\\\\[,;:! ])*\\\\?((mathrm|text|textrm|rm|mbox|unit)\\s*\\{\\s*)?(?!(?:TeV|GeV)(?![A-Za-z-]))(?:[kMGTPE]?eV|[afpnµμm]b|[kcmµμn]?m|[mµμnpf]?s|[kMG]?Hz|T|K|m?rad|sr|sigma|σ|events?|candidates?)(?![A-Za-z-])"
+   },
+   "$comment": "a section title or alias: prose (see prose), except that an integer with TeV or GeV passes, so a run condition such as 13 TeV or sqrt(s) = 13 TeV may name a section (a decimal energy such as 13.6 TeV is still refused: name the run); a heading never states a result"
+  },
+  "path": {
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^[^\\s=%$\\\\±×]+$",
+   "$comment": "a file path relative to the plan file: no whitespace, =, %, $, backslash, ± or ×, so a path cannot carry a statement of a result; digits in a file name (paper-v2.tex) pass"
+  }
+ }
+}

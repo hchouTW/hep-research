@@ -25,6 +25,8 @@ Commands (every one prints JSON with a "status" key; exit 0 ok, 1 negative verdi
                                             verify, then rebuild a store from an export
 Common: --store DIR (default $XDG_STATE_HOME/hep-research/hep-review or ~/.local/state/hep-research/hep-review;
 on Windows %LOCALAPPDATA%\\hep-research\\hep-review).
+Host profile: $HEP_REVIEW_HOST_PROFILE=<profile id> selects assets/host_profile*.json by its id (default
+assets/host_profile.json); it is never guessed from the platform, and an unknown id is refused.
 The checkpoint line must be copied from tool output, never retyped. Nothing here certifies physics as correct.
 """
 from __future__ import annotations
@@ -198,7 +200,7 @@ def run(args) -> int:
                          "fidelity": rec["submission_fidelity"], "limitations": rec["limitations"]}, 0)
         if cmd == "assign":
             st = load_state(args.state)
-            a = K.make_assignment(store, args.context, K.load_host_profile(),
+            a = K.make_assignment(store, args.context, store.host,
                                   {"via": args.via, "actor": args.actor, "authors_declared": args.authors_declared,
                                    "invocation_id": args.invocation_id}, spec_id=args.spec_id,
                                   plan_revision=args.plan_revision)

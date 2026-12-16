@@ -320,7 +320,7 @@ class FitSideModulation(unittest.TestCase):
                                    str(reg)], capture_output=True, text=True, timeout=300)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         rec = record(self.toa[0], RIGIDITY_EDGES)
-        cfg = {"provider": {"id": "cr-secondary-ratio-closed-form", "version": "0.1.0"},
+        cfg = {"provider": {"id": "cr-secondary-ratio-closed-form", "version": "0.2.0"},
                "datasets": [{"name": "bc", "measurement": rec, "observable": "B/C", "period": "2011_2016"}],
                "parameters": {"delta": {"start": 0.5}}, "fixed": {"D0_cm2_s": 3e28, "L_kpc": 4.0, PHI: 0.7},
                "modulation": {"by": "fit", "bounds": {PHI: [0.0, 2.0]}}}

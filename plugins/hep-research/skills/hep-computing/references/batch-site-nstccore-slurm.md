@@ -5,7 +5,7 @@
 Read it before submitting to the NSTCCore Slurm cluster run by ASGC/TWGrid (Taipei), with
 [batch-scheduling.md](batch-scheduling.md) (the adapter), the site guide and the Slurm pages for the site's version.
 Everything here is either a statement of a cited page or an observation on the cluster on 2026-10-10 (Slurm 24.05.1,
-cluster `slurm-ctrl01`, login node `slurm-ui-asiop.twgrid.org`, AlmaLinux 9); nothing is from memory, and an
+cluster `slurm-ctrl01`, an institute login node `<login node>`, AlmaLinux 9); nothing is from memory, and an
 observation holds for that version and day: partitions, priority tiers and node software change. Status:
 **documented, observed on 24.05.1**. Pages: guide = `https://nstccore.twgrid.org/documents/slurm/` (read 2026-10-10),
 storage = `https://nstccore.twgrid.org/documents/storage/` (read 2026-10-10); SchedMD pages from the 24.05.1 archive
@@ -17,7 +17,7 @@ priority_multifactor. Site support: the contact block at the end of the guide.
 
 | Topic | Fact | Page | Observed 2026-10-10 |
 |---|---|---|---|
-| Login, rules | log in with 2FA to `slurm-ui.twgrid.org` (round robin) or an institute node such as `slurm-ui-asiop`; compute nodes cannot be logged into; login nodes are for submitting, editing, monitoring and transfer only, and administrators may kill heavy processes without notice | guide | — |
+| Login, rules | log in with 2FA to `slurm-ui.twgrid.org` (round robin) or an institute login node (`<login node>`; the guide names the login hosts); compute nodes cannot be logged into; login nodes are for submitting, editing, monitoring and transfer only, and administrators may kill heavy processes without notice | guide | — |
 | Spaces | home `/dicos_ui_home/<user>` (100 GB, temporary, no integrity guarantee; over quota blocks login); group space `/ceph/work/<group>` (Ceph) is the working area; avoid very many files in one directory | guide, storage | home and group space are both mounted on the compute nodes; `/ceph/work` is a symbolic link into `/ceph/sharedfs/work`, so tools that resolve paths print the latter |
 | Partitions | `edr1-al9_*`, `edr2-al9_*`, `intel-g4-al9_*` each as `short`, `short_serial`, `moderate_serial`, `long_serial`, `large`; `global`, `bigmemory_hdr1`; GPU `a100_devel-al9` (20 min), `a100_short-al9`, `a100-al9`, `a100_long-al9`, `v100-al9_short`, `v100-al9`, `v100-al9_long`, `b6000-al9*` | — (`sinfo -s`) | default `edr1-al9_short` (3 h, PriorityTier 1); the `*_serial` partitions share its nodes (192 CPUs, 1.386 TB each) with PriorityTier 500 and QoS `cpu_single_short` (MaxTRES cpu=24, 4 h) |
 | Which partition | — | not stated | the default `edr1-al9_short` (PriorityTier 1) shares its nodes with the `*_serial` partitions (PriorityTier 500), and backfill gives free cores to the higher tier, so the default partition can starve while a `*_serial` partition starts jobs in seconds; `sbatch --test-only` does not see this and predicts an immediate start either way; compare the pending reasons per partition first (batch-scheduling.md, "Checking what a Slurm cluster can give you") |

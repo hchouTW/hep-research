@@ -64,7 +64,7 @@ from core.simcal import design_g4sim as DG  # noqa: E402
 from core.simcal import emulator as EM  # noqa: E402
 
 SERIES = "simcal-p3g"
-OUT_ROOT = Path("/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3g")
+OUT_ROOT = G.site_path("HEP_SIMCAL_P3G_ROOT")          # the campaign root (simcal-p3g)
 CAMPAIGN = "rich-p6cal"
 SAMPLES = G.RICH_SAMPLES
 LABEL = "synthetic"

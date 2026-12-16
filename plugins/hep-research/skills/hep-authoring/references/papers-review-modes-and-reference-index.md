@@ -24,7 +24,7 @@ verification, primary sources and systematic-review screening are hep-citations'
 - **Plagiarism and text-reuse checking** — copied/paraphrased text vs. legitimate quotation, self-citation, boilerplate: `plagiarism-and-text-reuse-checking.md`
 
 **Assessment and restructuring**
-- **Reviewer-style assessment** — contribution, validity, comparisons, actionable concerns: `reviewer-style-assessment.md`
+- **Reviewer-style assessment** — manuscript review at R0 (referee-style read) or R1/R2 through hep-review with its manuscript and citations cards; mock referee reports: `reviewer-style-assessment.md`
 - **Research-gap and novelty assessment** — compare the contribution to verified close prior work: novelty-assessment section of `../../hep-citations/references/literature-review.md`
 - **Scientific argument restructuring** — missing logical steps, reordering around evidence: argument-restructuring section of `paper-structure.md`
 - **Abstract and title optimization** — accurate variants for an audience/venue/length limit: abstract-and-title-variants section of `paper-structure.md`
