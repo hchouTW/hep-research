@@ -3,7 +3,8 @@
 - Spec: Part B §6.8 DOM-11 (A5.2 row 4.1, P3, layer L5, goal G; depends on R1b, R6b, MOD-2); builds on §3.3
   (model-spec), §3.5-§3.6 (applicability, ledger), §3.8, §5, §6.4 MOD-2 (morphing), §7.1; T3 depends on it (§7.7)
 - Branch / FORK: hepstats/dom-11 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main at the 0.81.0 release merge, PR #482)
-- Status: ready for step 8 (independent review). Steps 2-7 done: static and targeted-module campaigns at FORK and
+- Status: step 8 review handled (round 1), step 9 done, step 10 campaigns requested (WAITING_JOBS); earlier:
+  ready for step 8 (independent review). Steps 2-7 done: static and targeted-module campaigns at FORK and
   HEAD compared (Verification); code and docs at 87bf97e36, plus the test registry fix d87a9d67f found by units-head.
 
 ## Current state check
@@ -245,7 +246,20 @@ first commit; capability-matrix rows added; `docs/capability-map.json` unchanged
 already state tool, v1; `eft-global-fits` stays none); README counts unchanged (check_wiring); CHANGELOG entries
 under Unreleased; VALIDATION section HEPSTATS-DOM11 appended; no sci-fix entry (no wrong published number: the
 missing linearity warning and the missing model_comparison binding add output that was absent; recorded as Q6
-additive changes). Step 10 at the new HEAD: campaigns below.
+additive changes). VALIDATION readers (the 33 test modules that read VALIDATION.md; login node, lrun): 889 + 4
+modules' tests, one failure, `tests.adapters.test_g4sim_digi_assess` WithBinary (projected saving -0.85 core
+minutes, measured on the loaded login node; the module passed in units-fork and units-head and reads no DOM-11
+file's content that changed it); it is in the step-10 units list.
+
+Step 10 at 3acfb97ac (`$HUB/.hepstats/DOM-11/final/step7.txt`, 00:11Z): ruff `core contracts`, mypy (223 files),
+the generator `--check`s, check_layering, check_instruction_text, check_routing_static, check_wiring --since FORK,
+check_naming --base BASE_COMMIT (no new findings) all exit 0; append-only CHANGELOG/VALIDATION (+32, +35, 0
+deletions), path-join and sci-fixes unchanged. Module list rebuilt by modlist2.py at 3acfb97ac: the same 770
+modules as units-head (none added, none removed; model_comparison readers test_model_comparison and
+test_cli_robustness, test_reconstruction_old_recipes and the 62 registry scanners included), so the FORK list (769)
+and its results (units-fork-12, static-fork-2) stay valid; only HEAD-side requests are new: static-final and
+units-final (all 28 chunks as one full request: the same list, chunking and resources as units-head, whose pilot
+and 27 full chunks ran at most 582 s and 806 MB).
 
 ## Step 0 default tools
 
@@ -275,8 +289,10 @@ None (P3 item; no metamorphic test required).
 | DOM-11-units-head-8 | pilot (c0000 of 28) | 38e8b49ef | units-head (770 modules, same; config 93dd0d122933, bundle 2492094facf9) | submitted | 8452793 | COMPLETED (27 s, max RSS 52 MB; hpa-wn19) | 0.01 | yes | 28/28 modules OK |
 | DOM-11-units-fork-12 | full (c0001-c0027) | 49f2c40a0 | units-fork (same config 2f8d397b0348, bundle 6e5d68dac01e; RES 1 CPU, 2000 MB, 1 h kept, see Full checks) | submitted | 8465217 | 27 COMPLETED (26-545 s, max RSS 806 MB; hpa-wn19) | 2.19 | yes | 741 modules: all OK apart from event-display test_page (0 tests, as at HEAD) |
 | DOM-11-units-head-11 | full (c0001-c0027) | 38e8b49ef | units-head (same config 93dd0d122933, bundle 2492094facf9; same RES) | submitted | 8466404 | 27 COMPLETED (32-582 s, max RSS 802 MB; hpa-wn19) | 2.22 | yes | as FORK plus test_dom11_engines OK; test_reconstruction_old_recipes FAILED (fixed in d87a9d67f), test_executor_b2 timing failure (rerun OK) |
+| DOM-11-static-final-14 | full | 3acfb97ac | static-final (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config 28e508f87085, bundle 803aabdbd21a) | requested | | | | | |
+| DOM-11-units-final-16 | full (c0000-c0027) | 3acfb97ac | units-final (770 modules, the units-head order, 28 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 059b72694a9d, bundle 1565ac9af205) | requested | | | | | |
 
-Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -units-head-9, -units-fork-10 (written before the 8-node exclusion was reapplied; same bundles).
+Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -units-head-9, -units-fork-10, -static-final-13, -units-final-15 (written before the 8-node exclusion was reapplied; same bundles).
 
 ## Open issues
 - eft_scan.py reports a missing NumPy/SciPy as exit 2 `rejected` (core/status.py says 3); unchanged (an existing
