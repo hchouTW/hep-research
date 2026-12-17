@@ -468,3 +468,36 @@ c0000. The follow-up study's pilot is prepared only after approval.
   1:00:00 after the pilot.
 - `DOM-5-units-head2-32` (full at 1e6c73f90, c0001-c0033, 1:30:00) stays as prepared.
 - Plain block-5 requests superseded: -35, -37 and -39.
+
+## units-delta rejected; rebuilt as units-delta2 (2026-12-17)
+- `DOM-5-units-delta-40` was REJECTED by the approver on item 7, the module list. This is the first rejection of
+  units-delta. It is superseded, and its campaign is not used again. Cause: I took the class-3 set from modlist10, but
+  there many whole-tree scanners and copiers had been labelled class 1 or 2. The 92-module grep list therefore lacked
+  test_pyproject, test_no_bytecode, test_shipped_links, test_check_layering, test_reference_soft_budget,
+  test_check_instruction_text, test_check_retired_names, test_outputs_keep_their_version, test_scifix_ledger,
+  test_reference_inventory, test_documented_output_claims, test_doc_consistency, test_reference_links and
+  test_batch_privacy.
+- Rebuilt list (`$HUB/.hepstats/DOM-5/units-delta2.tsv`, 366 modules) is the union of:
+  - modlist2 over 1e6c73f90..069688794, run under lrun (142 s wall), with the fixed list and no earlier list:
+    356 modules (class1 2, class2 44, class3 glob 252, fixed 29, help-runner 29);
+  - the brief's named whole-tree scanners and step-10 readers, and UNC-4's `valreaders.list` (51): all already in
+    the modlist2 output;
+  - test_coupled_backgrounds_m4 (a JSON file changed);
+  - the 10 modules of the -40 list that modlist2 does not give: importers of contracts.project, communication and
+    routing tests. They are kept, as a superset is harmless.
+  Every one of the approver's 14 modules is in it; modlist2 gives each of them (test_no_bytecode, test_shipped_links,
+  test_documented_output_claims and test_batch_privacy as class 2, readers of tools/check_naming.py; the others as
+  class 3). Left out: only test_batch_privacy, which runs alone in `batch-privacy-head3` (brief: about 506 s).
+  units-head2 (771 modules at 1e6c73f90) covers everything else at the earlier commit.
+- The direct readers of `tools/naming_known_gaps.json`, test_check_naming and test_naming_check, passed under lrun
+  before freezing; the study test passed earlier (19 OK). Observation: `docs/dev/cr-flux-fits/workflow_check.py gaps
+  --base REV` (ALL-4) fails when the file gains a waiver that REV lacks, so it would flag the accepted `te` waiver
+  against an older base. No test runs that check.
+- Sizing (tmax11, every module timed): the total is 28624 s, in 31 chunks of 12 (order_max: at most one slow module
+  per chunk). Pilot c0000 is 943 s x 2.1 = 1980 s, under 1 h. The worst of c0001-c0030 is 935 s x 2.1 = 1964 s, so
+  the full request will be 1:00:00 after the pilot. Throttle 12.
+- New requests at 069688794 (block 5 + add_exclude_wn11):
+  - `DOM-5-batch-privacy-head3-42` (single chunk, pilot resources);
+  - `DOM-5-units-delta2-44` (pilot c0000).
+  The plain requests -41 and -43 are superseded. Already submitted and running: yellin-coverage2-36, static-head3-38
+  and units-head2-32.
