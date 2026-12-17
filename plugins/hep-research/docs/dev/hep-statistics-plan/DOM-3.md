@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
-- Status: in progress (step 9 done at b5f00c25d; step 10 WAITING_JOBS: static-head2, batch-privacy-head2 and the
-  units-head3 pilot collected; the units-head3 full request c0001-c0033 below)
+- Status: done, ready to merge (steps 8 and 9 done at b5f00c25d; step 10 collected: static-head2, batch-privacy-head2
+  and units-head3 agree with the FORK side; drain windows close 17:50-17:52Z on 2026-12-17)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -274,7 +274,7 @@
 | DOM-3-batch-privacy-head2-26 | pilot (single chunk, own pilot) | b5f00c25d | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle 840cffe2d0f9; cap 3 core-hours | submitted (approved) | 8496871 | COMPLETED 0:0, 5:00, MaxRSS 403 MB, hpa-wn19 | about 0.08 | 1 module OK (Ran 4 tests in 266 s) | same as batch-privacy-fork (4 tests OK, 253 s) |
 | DOM-3-units-head2-28 | pilot (c0000 of 34) | b5f00c25d | units-head2 (761 modules); config ad25d38ff9ae, bundle a4721aec6022 | rejected 2026-12-17 (approval item 7: the list was built over 09078f004..b5f00c25d with UNC-4's valreaders.list as the old list instead of FORK..HEAD with this package's units-head list; 11 modules missing); superseded by -30 | - | - | - | - | - |
 | DOM-3-units-head3-30 | pilot (c0000 of 34) | b5f00c25d | units-head3 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1443 s); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle 7c85cb1f3c00; cap 69 core-hours | submitted (approved) | 8497064 | COMPLETED 0:0, 5:53, MaxRSS 139 MB, hpa-wn05 | about 0.1 | c0000: 23 modules OK, 0 failed, 0 timed out | 22 modules in units-fork: same status and test count; test_state_space_study (new, not in units-fork) 4 tests OK, as in units-head |
-| DOM-3-units-head3-32 | full (c0001-c0033 of 34; c0000 not resubmitted) | b5f00c25d | units-head3 (1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config d980b7fba1d3, bundle 7c85cb1f3c00 (same as the pilot); cap 104 core-hours | requested 2026-12-17T15:21Z | - | - | - | - | - |
+| DOM-3-units-head3-32 | full (c0001-c0033 of 34; c0000 not resubmitted) | b5f00c25d | units-head3 (1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config d980b7fba1d3, bundle 7c85cb1f3c00 (same as the pilot); cap 104 core-hours | submitted (approved) | 8499077 (array 1-33) | 33/33 COMPLETED 0:0, 2:11-6:46 each, max MaxRSS 1.28 GB; wn05, wn18, wn19, wn22 | about 2.3 | merged with c0000 from -30: 34/34 chunks, 772 modules, 771 OK, 1 failed (test_page, NO TESTS RAN), 0 timed out | 770 common modules identical to units-fork (status and test count); HEAD-only: test_state_space 32 OK, test_state_space_study 4 OK |
 
 - Superseded before submission: the plain block-5 requests DOM-3-static-head2-23, -batch-privacy-head2-25,
   -units-head2-27, -units-head3-29 and -units-head3-31.
@@ -294,6 +294,19 @@
     (5400 s) limit. The next largest are c0031 1611.7 s, c0029 1581.5 s and c0025 1580.4 s. c0000 was estimated at
     1387 s and ran in 353 s.
   - Cap: 33 chunks x 1.5 h x 1 CPU, with retries, gives the 104 core-hours that block 5 set.
+- Step-10 result, units-head3 (2026-12-17, `$HUB/.hepstats/DOM-3/s10b/compare-full.txt`):
+  - `units-head3.merged.json`: complete, 34 of 34 chunks, no problems, no provenance warnings. The 34 meta files have
+    exit code 0 and runner_error null. No NUL bytes, no "Failed to find font", and a "Ran" line in all 772 module logs.
+  - Against units-fork (770 modules): all 770 common modules have the same status and test count. The only
+    non-OK module is `skills.hep-computing.assets.event-display.test_page` (Ran 0 tests, NO TESTS RAN), the same
+    on both sides and counted failed on each, so the denominator is unchanged (ruling 2026-12-14 (a)). The only
+    modules missing from units-fork are this package's own: test_state_space (32 OK; 27 at 09078f004, plus the 5
+    step-9 FailurePaths tests) and test_state_space_study (4 OK). No known item appeared (the test_constant_literals
+    / test_g4sim_digi_packaging_scan race, the t04 deadline, the test_g4sim_digi_fuzz seed 3386122464), and no
+    failure is unattributable.
+  - Drain windows (last chunk end + 2 h): hpa-wn05 17:50:44Z, hpa-wn18 17:50:45Z, hpa-wn19 17:50:20Z, hpa-wn22
+    17:51:25Z. At 16:15Z `sinfo -R` lists only hp-rtx6kp01 (not in the partition), and `sacctmgr show event` from
+    15:00Z lists nothing for the four nodes. The windows are still open and need a recheck after 17:51:25Z.
 - units-head2-28 rejected (approval item 7) and rebuilt (2026-12-17):
   - Cause: the step-10 list was built over the review delta 09078f004..b5f00c25d with UNC-4's `valreaders.list` as the
     old list. Brief rule (4) needs the earlier list of this package, and the delta must be FORK..HEAD: the regenerated
