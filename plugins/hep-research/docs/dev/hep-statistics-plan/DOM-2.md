@@ -177,7 +177,7 @@
 | DOM-2-static-head3-32 | full | b7dd64801 | static-head3 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 5624a99e9cba; cap 48 core-hours | submitted (by the orchestrator) | 8481600 | COMPLETED, exit 0 (477 s, 2100 MB; hpa-wn19, 02:46-02:54Z) | 1.06 | complete (1/1) | 31 pass, 2 skip, 0 fail: equal check by check to static-fork and static-head2 (33 checks) |
 | DOM-2-batch-privacy-head3-34 | pilot (single chunk, own pilot) | b7dd64801 | batch-privacy-head3 (1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e6d8047e559b, bundle 2ffecc80f81f; cap 3 core-hours | submitted (by the orchestrator) | 8483479 | COMPLETED, exit 0 (266 s, 394 MB; hpa-wn19) | 0.07 | complete (1/1) | 1 module ok, equal to batch-privacy-fork; closed |
 | DOM-2-units-head3-36 | pilot (c0000 of 34) | b7dd64801 | units-head3 (772 modules, the same order and chunking as units-head2; 1 CPU, 2000 MB, 1 h; throttle 12); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle eb638bdc6494; cap 69 core-hours | submitted (by the orchestrator) | 8485149 | COMPLETED, exit 0 (364 s, 320 MB; hpa-wn05, 03:11:27-03:17:31Z) | 0.10 | 1/34 | 23 of 23 modules ok |
-| DOM-2-units-head3-38 | full | b7dd64801 | units-head3 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config d980b7fba1d3, bundle eb638bdc6494 (as the pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-units-head3-38 | full | b7dd64801 | units-head3 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config d980b7fba1d3, bundle eb638bdc6494 (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8485619 | COMPLETED, exit 0, 33 tasks (wn19 24, wn05 9; 03:39-03:54Z; MaxRSS 829 MB) | about 3.6 | complete (34/34 with the pilot) | 772 modules: 771 OK, 1 no tests (event-display test_page); equal to units-head2 apart from test_multi_era_fit 25 -> 30 tests, and to FORK apart from the two new modules and test_constant_literals |
 
 - Superseded before submission: the plain block-5 requests DOM-2-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11, -era-coverage-15, -static-head2-17, -batch-privacy-head2-19,
@@ -244,6 +244,16 @@
   (below 1 h, but with 8% headroom only), so 1:30:00 as in units-head2 (1.6x over that); the pilot took 364 s against
   its estimate of 1382 s; memory 2000 MB (6x the pilot's 320 MB). The plain block-5 request DOM-2-units-head3-37 is
   superseded by the exclusion request DOM-2-units-head3-38 (the last request for the campaign).
+- units-head3-38 collection (2026-12-17 04:24Z): 33 tasks COMPLETED 0:0. Module by module (status and "Ran N"):
+  against units-head2 only test_multi_era_fit differs (OK 25 -> OK 30); against units-fork only the HEAD-only
+  test_multi_era_fit (OK 30) and test_multi_era_fit_study (OK 4), and test_constant_literals (FAILED 3 at FORK, OK 3
+  here). The known race: c0026 (test_g4sim_digi_packaging_scan, task _25, wn05 03:47:09-03:54:27Z) and c0029
+  (test_constant_literals, task _28, wn19 03:47:42-03:52:06Z) overlapped again, and test_constant_literals passed.
+  test_reconstruction_old_recipes OK (4) and test_intervals_studies OK (11) as on both earlier sides. Records: no NUL,
+  no "Failed to find font"; the only log without OK/FAILED is event-display test_page ("NO TESTS RAN", as at FORK and
+  HEAD2). Drain check at 04:24Z: `sinfo -R` lists no hpa node; `sacctmgr show event` has no event on wn05 or wn19
+  after 03:10:59Z. Windows close at 05:53:28Z (wn19, last end 03:53:28Z) and 05:54:27Z (wn05, last end 03:54:27Z);
+  the pilot windows close at 04:54:30Z, 05:05:54Z (wn19) and 05:17:31Z (wn05). Final drain check pending.
 - HEAD for every step-7 HEAD-side campaign is 48c9afd48 (code, study, docs, inventory, CHANGELOG); the later record commit
   changes only this file. The module list at 48c9afd48 equals the one at f3201880a (modlist2 rerun,
   `modlist2.h2.tsv`).
