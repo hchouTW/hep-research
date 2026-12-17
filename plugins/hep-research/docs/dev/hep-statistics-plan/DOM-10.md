@@ -80,6 +80,14 @@ the Q4 pre-approval list) and appended after the user's answer of 2026-12-17 (Op
   Python changed; mypy not rerun for the same reason); sci-fixes.json untouched; no shipped Python changed (path-join
   check not applicable).
 - Tests: no new test module (reference only).
+- After the hep-authoring append (login node, lrun, at 9409a2e5d, `after/units-login-2.txt`): test_routing_static,
+  test_theory_routing, test_reference_inventory, test_check_wiring, tools.test_shipped_links, test_reference_links,
+  test_check_instruction_text, test_check_layering, test_doc_consistency, test_documented_output_claims,
+  test_reference_soft_budget, test_one_owner_per_topic_x2, test_reference_overlap_error and hep_authoring
+  test_guidance_routing_t9, test_manuscript_review_route, test_terminology, test_communication_audit: 168 tests OK;
+  the one error is a mistyped name in the command (`tests.skills.test_shipped_links` does not exist; the real module
+  `tests.tools.test_shipped_links` ran and passed). check_wiring --since FORK pass, check_instruction_text 0
+  findings, check_layering ok.
 - Full checks: static FORK/HEAD and targeted-module FORK/HEAD campaigns (Batch runs), pending.
 - Module list rule (brief "Module lists", class rules of 2026-12-07/08/10/16): `modlist2.py` (copy of DOM-11's,
   `$HUB/.hepstats/tmp/DOM-10/`) over `git diff --name-only FORK 121c12397`: class 1 names of a changed file (path,
@@ -116,13 +124,19 @@ None (no executable behaviour).
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | DOM-10-static-fork-2 | full (check, 8 CPU, 16000 MB, 02:00:00) | dd06eaab2 | static-fork | pending | | | | | |
-| DOM-10-static-head-4 | full (check, 8 CPU, 16000 MB, 02:00:00) | 121c12397 | static-head | pending | | | | | |
+| DOM-10-static-head-4 | full | 121c12397 | static-head | superseded (never submitted): HEAD moved to 9409a2e5d | | | | | |
 | DOM-10-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12) | dd06eaab2 | units-fork | pending | | | | | |
-| DOM-10-units-head-8 | pilot (c0000; same) | 121c12397 | units-head | pending | | | | | |
+| DOM-10-units-head-8 | pilot | 121c12397 | units-head | superseded (never submitted): HEAD moved to 9409a2e5d | | | | | |
+| DOM-10-static-head2-10 | full (check, 8 CPU, 16000 MB, 02:00:00) | 9409a2e5d | static-head2 | pending | | | | | |
+| DOM-10-units-head2-12 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 9409a2e5d | units-head2 | pending | | | | | |
 
-Requests 1, 3, 5 and 7 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
+Requests 1, 3, 5, 7, 9 and 11 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
-`$HUB/.hepstats/jobs/DOM-10/`. The campaign commit 121c12397 is followed by a record-only commit.
+`$HUB/.hepstats/jobs/DOM-10/`. The HEAD campaign commit is 9409a2e5d (after the hep-authoring append); a record-only commit follows. Re-running
+modlist2.py at 9409a2e5d (with the earlier list as class 4) gives the same 351 modules: no module names the
+hep-authoring file; its readers are the whole-tree reference scanners and globs already listed (test_reference_links,
+tools.test_shipped_links, test_reference_inventory, test_check_instruction_text, test_check_wiring, routing tests,
+hep_authoring globbing modules). The FORK list is unchanged, so units-fork-6 stays valid.
 
 ## Open issues
 - Q-DOM10-1 (A4 #2, hep-authoring not in Q4; optional per spec). The spec says the wording rule is "enforced by
