@@ -4,8 +4,8 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: code, tests and two preregistrations committed; preregistrations returned for approval (A4 #5); static
-  and pilot campaigns prepared (WAITING_JOBS); no study run on its seeds
+- Status: static, batch-privacy and all pilots completed and compared; units and study full requests prepared
+  (WAITING_JOBS); the study verdicts are not computed yet
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -117,7 +117,16 @@
   test_reference_inventory, test_reference_soft_budget, test_shipped_links, test_skill_scripts,
   test_reconstruction_old_recipes, test_applicability_contracts, test_resonance_search): 314 tests OK (2 skipped),
   1116 s (`$HUB/.hepstats/DOM-8/readers-login.txt`).
-- Full checks: pending (Batch runs).
+- Full checks (Slurm; collected 2026-12-17, every record scanned: no NUL byte, no "Failed to find font", every module
+  log has its "Ran" line, runner_error null, exit 0; nodes hpa-wn05 and hpa-wn18 show no drain or event after 04:00Z):
+  - static-fork-2 (1a2e365e2) against static-head2-18 (0e0259d6d): 33 checks each, 31 pass and the same 2 skipped
+    (claude-plugin-validate, codex-plugin-load) on both sides; identical check by check.
+  - batch-privacy-fork-10 against batch-privacy-head2-22: `tests.adapters.test_batch_privacy` 4 tests OK on both
+    (251 s, 220 s).
+  - units pilots c0000 (units-fork-6 against units-head2-20): 32 of 32 modules OK on both sides, the same test count
+    per module; no difference, so none of the known items (test_constant_literals / test_g4sim_digi_packaging_scan
+    race, the t04 deadline recurrence, test_g4sim_digi_fuzz seed failures) occurred in c0000.
+  - Units c0001-c0027 and the study chunks c0001-c0009: full requests prepared (Batch runs).
 
 ## Test timings and optional modules
 - `test_resonance_search`: 18-23 s on the login node (the FC interval test about 10 s, the 2D scan with 400 toys
@@ -150,8 +159,10 @@ inventories (whole-tree scanners). `modlist2.py` at FORK..HEAD gives 772 modules
 as DOM-4 and R3a, the list is ALL test modules: `$HUB/.hepstats/DOM-8/units-all.txt`, 874 modules (every
 `tests/**/test_*.py` incl. the new `test_resonance_search`, absent at FORK; plus `docs:dev:cr-propagation:
 test_workflow_check`; built by `$HUB/.hepstats/tmp/DOM-8/mklist.py`, a copy of DOM-4's), a superset of the modlist2
-list except: `tests.adapters.test_batch_privacy` (own single-chunk campaigns, brief), the registered EIC profile's
-five test modules (covered by the static campaigns' `profile-tests:<id>` checks, user ruling 2026-12-07) and
+list except: `tests.adapters.test_batch_privacy` (own single-chunk campaigns, brief), the test modules of every
+profile registered in `profiles/registry.json` (all profiles with tests are registered; modlist2 named the EIC
+profile's five, the others are left out for the same reason: covered by the static campaigns' `profile-tests:<id>`
+checks, user ruling 2026-12-07) and
 `skills/hep-computing/assets/event-display/test_page.py` (a page helper with no test cases; reads no changed file).
 `tests.core.test_intervals_studies` is in the list. Same list at FORK and HEAD; chunks of 32 balanced by
 `tools/module_timings.json` (missing timings 10 s): 28 chunks, worst chunk about 603 s (x 2.1 = 1266 s, under
@@ -159,21 +170,45 @@ five test modules (covered by the static campaigns' `profile-tests:<id>` checks,
 exclude list by `add_exclude_wn11.sh`; `sinfo -R` at freezing (04:46Z): no drained CPU node. Reserved core-hours
 (max): static 48 + 48, units 57 + 57, batch-privacy 3 + 3, studies 21 + 21 = 258 (share 2000).
 
-The study pilots must not be submitted before the preregistrations are approved.
+Pilots (all COMPLETED, exit 0): static-fork 7 min 39 s and static-head2 6 min 59 s on hpa-wn05; batch-privacy 4 min
+20 s and 4 min 13 s; units-fork c0000 64 s (hpa-wn18) and units-head2 c0000 34 s (hpa-wn05); null-interference c0000
+166 s for 25000 items (6.6 ms per item, both settings) and bump-global c0000 56 s for 30000 items (1.9 ms per item),
+both on hpa-wn05.
+
+Full requests, sized from the pilots (phase-4 sizing rule):
+- Units (fork and head2, c0001-c0027, same list, config and bundle as the pilots apart from the time limit): per
+  module time = max(`$HUB/.hepstats/DOM-3/s10b/tmax.json`, every measured "Ran ... in" time in the records of
+  `$HUB/.hepstats/jobs/*/*/records`, collected with grep into `$HUB/.hepstats/DOM-8/ranlines.all.txt`, 888 modules),
+  test_cli_input_fuzz_scripts_a and _b at least 181 s and 132 s, 30 s for a module with neither (only the new
+  test_resonance_search, 23 s on the login node); summed over the frozen 32-module slices (script
+  `$HUB/.hepstats/DOM-8/size_units.py`, result `units-full.sizing.json`). Worst chunk c0003, 3458 s (it holds
+  test_cli_input_fuzz, measured up to 1218 s in SEL-3's units-head3, and test_t12_runtime, up to 1118 s in the same
+  campaign); x 2.1 = 7261 s, above 1:30:00, so the time limit is 02:30:00 (1.24 x the requirement; short partition,
+  limit 04:00:00). The next chunks: 3179, 3173, 3074 s. Memory stays 2000 MB (pilots well under it); throttle 12.
+  Reserved max 143 core-hours per side.
+- Studies (c0001-c0009 each, the preregistered N: 10 chunks of 25000 and 10 of 30000 items with c0000): per chunk
+  166 x 2.1 = 349 s and 56 x 2.1 = 118 s, so 01:00:00 is kept; 2000 MB (login-node peak RSS 36 MB and 167 MB);
+  throttle 10; 21 core-hours each.
+- Reserved core-hours now (max): static 48 + 48, units 143 + 143, batch-privacy 3 + 3, studies 21 + 21 = 430 (share
+  2000).
 
 | campaign | kind | commit | request | state |
 |---|---|---|---|---|
-| static-fork | full (check) | 1a2e365e2 | DOM-8-static-fork-2 | prepared |
-| units-fork | pilot (c0000) | 1a2e365e2 | DOM-8-units-fork-6 | prepared |
-| batch-privacy-fork | single chunk (own pilot) | 1a2e365e2 | DOM-8-batch-privacy-fork-10 | prepared |
-| static-head2 | full (check) | 0e0259d6d | DOM-8-static-head2-18 | prepared |
-| units-head2 | pilot (c0000) | 0e0259d6d | DOM-8-units-head2-20 | prepared |
-| batch-privacy-head2 | single chunk (own pilot) | 0e0259d6d | DOM-8-batch-privacy-head2-22 | prepared |
-| null-interference | pilot (c0000) | ba3d5e19e | DOM-8-null-interference-14 | prepared, submit after prereg approval |
-| bump-global | pilot (c0000) | ba3d5e19e | DOM-8-bump-global-16 | prepared, submit after prereg approval |
+| static-fork | full (check) | 1a2e365e2 | DOM-8-static-fork-2 | COMPLETED, compared, closed |
+| units-fork | pilot (c0000) | 1a2e365e2 | DOM-8-units-fork-6 | COMPLETED, 32/32 OK |
+| batch-privacy-fork | single chunk (own pilot) | 1a2e365e2 | DOM-8-batch-privacy-fork-10 | COMPLETED, OK, closed |
+| static-head2 | full (check) | 0e0259d6d | DOM-8-static-head2-18 | COMPLETED, equal to FORK, closed |
+| units-head2 | pilot (c0000) | 0e0259d6d | DOM-8-units-head2-20 | COMPLETED, 32/32 OK, equal to FORK |
+| batch-privacy-head2 | single chunk (own pilot) | 0e0259d6d | DOM-8-batch-privacy-head2-22 | COMPLETED, OK, closed |
+| null-interference | pilot (c0000) | ba3d5e19e | DOM-8-null-interference-14 | COMPLETED (counts not read) |
+| bump-global | pilot (c0000) | ba3d5e19e | DOM-8-bump-global-16 | COMPLETED (counts not read) |
+| units-fork | full (c0001-c0027), 02:30:00 | 1a2e365e2 | DOM-8-units-fork-28 | prepared |
+| units-head2 | full (c0001-c0027), 02:30:00 | 0e0259d6d | DOM-8-units-head2-30 | prepared |
+| null-interference | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-null-interference-24 | prepared |
+| bump-global | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-bump-global-26 | prepared |
 
 Config hashes and bundles: `$HUB/.hepstats/jobs/DOM-8/requests.jsonl` and `resume.json`. Superseded: the plain block-5
-requests (odd numbers 1-15, replaced by the add_exclude_wn11.sh freeze), and static-head-4, units-head-8,
+requests (odd numbers 1-29, replaced by the add_exclude_wn11.sh freeze), and static-head-4, units-head-8,
 batch-privacy-head-12 (frozen at ba3d5e19e before the check_naming rename; their campaigns are closed unused). The
 study campaigns stay at ba3d5e19e: the study script, preregistrations and tool are identical at 0e0259d6d.
 
