@@ -136,8 +136,9 @@ directly it overstates the significance. `combine_pvalues.py` computes the valid
   `toys` take one- or two-sided p-values as declared.
 - The uncorrected harmonic mean is not a p-value: it is anti-conservative. With L = 100 independent uniform p-values,
   P(HMP <= 0.05) = 0.076 in 20,000 toys (a factor 1.5); Wilson's Landau correction gave 0.049. The preregistered size
-  study of the correction (L = 10, 100, 1000; alpha = 0.05, 0.01, 0.001) is recorded in `VALIDATION.md`
-  (HEPSTATS-TST-4). The Landau law is derived for independent p-values; under dependence it is not guaranteed
+  study of the correction (L = 10, 100, 1000; alpha = 0.05, 0.01, 0.001; 2,100,000 toys per L) found its size
+  within 10% of alpha at every tested L and level (0.97 to 1.01 alpha), and the uncorrected harmonic mean at 0.076 and
+  0.091 for L = 100 and 1000 at alpha 0.05 (`VALIDATION.md`, HEPSTATS-TST-4-STUDY). The Landau law is derived for independent p-values; under dependence it is not guaranteed
   (Goeman et al. 2019), so `hmp` routes to `bonferroni` unless independence is declared. Below 10 tests it routes to
   `tippett` (exact).
 - Every p-value must lie in (0, 1]. A p-value of 0 from toys (k = 0 of B) is rejected: give (1 + k)/(B + 1).

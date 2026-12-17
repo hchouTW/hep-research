@@ -4989,3 +4989,42 @@ static and targeted-module campaigns run on Slurm (record `docs/dev/hep-statisti
 results are appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-4-STUDY (2026-12-17, E6): size of the corrected harmonic mean p-value (task hep-statistics TST-4)
+
+Preregistered study `hmp_size` (`docs/dev/hep-statistics-plan/studies/TST-4/hmp_size.prereg.json`, sha256
+90ac5233b22c5cc2..., committed before any run on its seeds and approved on 2026-12-16), run on Slurm at 96efe8ed3
+(7 chunks of 300,000 toys, seed 202667401, all on hpa-wn19, exit 0); verdict computed on the login node by
+`hmp_size.py verdict` from the merged counts. Toys: L independent uniform p-values (1 - random()), L = 10, 100, 1000;
+2,100,000 toys at each L, every toy in the denominator (2026-12-14 ruling (a)); no_estimate 0 at every L.
+Tested comparisons pass when |rate - alpha| <= 0.1 alpha + z sigma, z = 2.8376 (m = 11); negative controls pass when
+rate - alpha > 2.6086 sigma.
+
+| Role | L | alpha | rejections / toys | rate | rate / alpha | |rate - alpha| | bound | result |
+|---|---|---|---|---|---|---|---|---|
+| corrected HMP | 10 | 0.05 | 101916 / 2100000 | 0.048531 | 0.971 | 1.47e-3 | 5.43e-3 | pass |
+| corrected HMP | 10 | 0.01 | 20692 / 2100000 | 0.0098533 | 0.985 | 1.47e-4 | 1.19e-3 | pass |
+| corrected HMP | 10 | 0.001 | 2056 / 2100000 | 0.00097905 | 0.979 | 2.10e-5 | 1.62e-4 | pass |
+| corrected HMP | 100 | 0.05 | 103844 / 2100000 | 0.049450 | 0.989 | 5.50e-4 | 5.43e-3 | pass |
+| corrected HMP | 100 | 0.01 | 20718 / 2100000 | 0.0098657 | 0.987 | 1.34e-4 | 1.19e-3 | pass |
+| corrected HMP | 100 | 0.001 | 2094 / 2100000 | 0.00099714 | 0.997 | 2.86e-6 | 1.62e-4 | pass |
+| corrected HMP | 1000 | 0.05 | 105047 / 2100000 | 0.050022 | 1.000 | 2.24e-5 | 5.43e-3 | pass |
+| corrected HMP | 1000 | 0.01 | 21134 / 2100000 | 0.010064 | 1.006 | 6.38e-5 | 1.19e-3 | pass |
+| corrected HMP | 1000 | 0.001 | 2073 / 2100000 | 0.00098714 | 0.987 | 1.29e-5 | 1.62e-4 | pass |
+| negative control: uncorrected HMP | 100 | 0.05 | 159805 / 2100000 | 0.076098 | 1.522 | excess 2.61e-2 | 3.92e-4 | pass (anti-conservative) |
+| negative control: uncorrected HMP | 1000 | 0.05 | 191889 / 2100000 | 0.091376 | 1.828 | excess 4.14e-2 | 3.92e-4 | pass (anti-conservative) |
+
+Verdict: pass. Recorded rule: the hmp operation's size is within 10% relative (plus Monte Carlo error) of alpha at
+L = 10, 100, 1000 and alpha = 0.05, 0.01, 0.001 under independence, and the uncorrected harmonic mean read as a
+p-value is anti-conservative at alpha 0.05 for L = 100 and 1000 (ratio 1.52 and 1.83). The default threshold of
+`hmp-number-of-tests` stays 10. Recorded, not judged: uncorrected rates at L = 10 are 0.0637, 0.01056, 0.000988 and
+at alpha 0.01 and 0.001 for L = 100 and 1000 within 14% of alpha (the effect the specification calls too small to
+show). The corrected rates lie 0 to 3% below alpha at L = 10 (conservative), as expected of an asymptotic law.
+
+Targeted modules and static checks at FORK bf9f6f7c6 and HEAD 96efe8ed3 (Slurm, record Batch runs): static checks
+31 pass, 2 skip on both sides, identical; 768 modules at FORK all OK except `skills.hep-computing.assets.event-display.test_page`
+(no tests ran, both sides); at HEAD the new `test_combine_pvalues` (30 OK) and one regression,
+`tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a` (the fuzz filled `toys --statistic` with `mean`, not a
+choice of the new script), fixed by a per-script fill value and rerun on the login node (record).
+
+Passing checks show software consistency, not physical validity.

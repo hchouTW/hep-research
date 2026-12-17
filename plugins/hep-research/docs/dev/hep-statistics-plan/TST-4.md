@@ -106,7 +106,8 @@ timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 cor
 ## Verification
 - Baseline (Slurm, static-fork job 8455649 at bf9f6f7c6): `run_all_checks --part static`: 31 pass, 0 fail, 2 skip
   (`claude-plugin-validate`, `codex-plugin-load`). batch-privacy-fork (job 8457156): `tests.adapters.test_batch_privacy`
-  4 tests OK. units-fork pilot c0000 (job 8458266): 23 of 23 modules OK; chunks c0001-c0033 requested (Batch runs).
+  4 tests OK. units-fork (jobs 8458266 pilot, 8470751 c0001-c0033): 768 modules, 767 OK; the one not OK is
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", the same at HEAD).
 - Tests (login node, S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1): `tests.skills.hep_statistics.test_combine_pvalues`
   30 tests OK, 4.1 s. Measured (asserted bounds in the module docstring): dependence toys at alpha 0.05: Fisher
   without correction 0.1787, Stouffer unit variance 0.2398, Stouffer with the correlation 0.0495, Brown 0.0495
@@ -147,12 +148,45 @@ timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 cor
   `time-series-inference.md`, none of them changed or reaching a changed file.
 - Full checks (Slurm, static-head job 8456409 at 96efe8ed3): 31 pass, 0 fail, 2 skip, the same skips; per-check
   status and counts identical to static-fork (no check differs). batch-privacy-head (job 8457753): 4 tests OK, as at
-  FORK. units-head pilot c0000 (job 8458843): 23 of 23 modules OK (its chunk holds partly other modules than the FORK
-  c0000, because the HEAD list adds `test_combine_pvalues`; the per-module comparison waits for c0001-c0033).
+  FORK. units-head (jobs 8458843 pilot, 8472454 c0001-c0033): 769 modules, 767 OK. Per-module comparison over all
+  34 chunks of both sides (unittest status line and test count): the only module present on one side is the new
+  `tests.skills.hep_statistics.test_combine_pvalues` (HEAD, 30 tests OK); the only status difference is
+  `tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a` (FORK OK, HEAD FAILED (failures=3)): a real
+  regression of this package. The fuzz fills a required `--statistic` with the shared value `mean`, which is not a
+  choice of `combine_pvalues.py toys` (fisher, stouffer, tippett, hmp), so argparse exits 2 without JSON (cases
+  json_list, empty_object, nan_inside). Fix: `FILL_BY_SCRIPT["combine_pvalues.py"] = {"--statistic": "fisher"}` in
+  `tests/skills/hep_statistics/test_cli_input_fuzz.py`, as for `two_sample.py` and `robust_fit.py` (no check relaxed;
+  the script now receives the malformed inputs and must refuse them with JSON). Rerun on the login node (lrun):
+  `test_cli_input_fuzz_scripts_a` and `test_cli_input_fuzz` (the latter includes the every-script coverage test):
+  8 tests OK, 321 s. `test_reconstruction_old_recipes` at HEAD: 4 tests OK (as at FORK). The known flakes
+  `tests.core.test_constant_literals` and `test_executor_b2` passed on both sides (no difference to explain). Every
+  other module has the same status and test count on both sides.
   Collection checks: content scan of every record and output (NUL bytes, `Failed to find font`, bad JSON, empty test
   logs): clean (only the empty `stderr.log` of the static runs, which is their normal state). Every chunk ran on
   hpa-wn19; `sinfo -R` at 2026-12-16 23:18Z lists wn05, wn17 and wn10 (17:14Z) drained, wn19 not, and `sacctmgr show
   event` has no wn19 event since 12-16 00:00, so no chunk is suspect under the 2-h rule.
+  Full chunks (collected 2026-12-17): content scan of all 72 chunk records and outputs clean (same scan). Hosts:
+  hpa-wn19, and hpa-wn18 for units-fork c0015 and units-head c0028, c0029. `sinfo -R` and `sacctmgr show event`
+  (since 12-16 18:00) at 01:06Z: wn05, wn10, wn17 drained (ceph_write_problem), no event on wn18 or wn19. The last
+  chunk ended about 00:42Z (hmp-size), so the 2-h window of the last chunks closes at about 02:42Z on 2026-12-17;
+  rechecked at 01:47Z: unchanged (no wn18 or wn19 drain); the window is still open until about 02:42Z, so a
+  final `sinfo -R` / `sacctmgr show event` look after that time is left to the orchestrator.
+- After the verdict (2026-12-17, login node, lrun): `tools/reference_inventory.py` regenerated (multiple-testing.md
+  changed); `test_reference_inventory`, `test_reference_soft_budget`, `test_doc_consistency`, `test_core_stats_guide`,
+  `test_capability_map`, `test_reference_links`: 55 tests OK; `reference_inventory.py --check`, `capability_map.py
+  --check`: pass; ruff (`core contracts` and the fuzz module): clean. CHANGELOG and VALIDATION: additions only
+  against FORK; the study files are unchanged since 896265966.
+- Study `hmp_size` (preregistration sha256 90ac5233b22c5cc2..., byte-identical in the run worktree; script sha256
+  9406af5295660f92... equal in the run worktree and on the branch): 7 chunks merged (complete, 7 of 7), 2,100,000
+  toys at each L, `no_estimate` 0 at each L (2026-12-14 denominator ruling (a): every toy counted, none refused).
+  `hmp_size.py verdict --prereg ... --merged hmp-size.merged.json` on the login node: **pass**, m = 11, z = 2.8376
+  (two-sided), 2.6086 (one-sided). Corrected HMP rate/alpha at alpha = 0.05, 0.01, 0.001: L = 10: 0.971, 0.985,
+  0.979; L = 100: 0.989, 0.987, 0.997; L = 1000: 1.000, 1.006, 0.987 (all within the bounds 5.43e-3, 1.19e-3,
+  1.62e-4 absolute; largest |rate - alpha| 1.47e-3 at L = 10, alpha 0.05). Negative controls (uncorrected, alpha
+  0.05): L = 100 0.0761 (ratio 1.52), L = 1000 0.0914 (ratio 1.83), both above alpha + 3.9e-4: met. Every row in
+  VALIDATION HEPSTATS-TST-4-STUDY. Recorded rule applied: pass, so the claim covers L = 10, 100, 1000 and the default
+  threshold of `hmp-number-of-tests` stays 10; the capability row stays "tested" (the study removes "pending"; no
+  higher grade is claimed). Verdict output: `$HUB/.hepstats/TST-4/hmp-size.verdict.json`.
   Study pilot hmp-size c0000 (job 8459412, 22 s, 18 MB): failed and run counts only, as the 12-10 rule requires:
   300,000 toys at each of L = 10, 100, 1000, `no_estimate` 0 at each; no rate was read.
 
@@ -177,9 +211,9 @@ None (T1 is integrated; the module has its own metamorphic tests).
 | TST-4-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); config a2412503bb5e, bundle 4324e42c7b26; cap 69 | submitted | 8458266 | c0000 done, exit 0 (hpa-wn19, 267 s, 134 MB) | 0.07 | pilot only | 23/23 modules OK |
 | TST-4-units-head-12 | pilot (c0000 of 34) | 96efe8ed3 | units-head (769 modules, same chunking); config 0af9bcd71d95, bundle 69f38c365ee1; cap 69 | submitted | 8458843 | c0000 done, exit 0 (hpa-wn19, 299 s, 136 MB) | 0.08 | pilot only | 23/23 modules OK |
 | TST-4-hmp-size-14 | pilot (c0000 of 7; needs the preregistration approved first, A4 #5) | 96efe8ed3 | hmp-size (study hmp_size, 2,100,000 items, 7 chunks of 300,000 (about 75 s each), seed 202667401, 1 CPU, 2000 MB, 1 h, throttle 7); config 3a745fe4fefb, bundle d487539acba5; cap 15 | submitted (prereg approved 2026-12-16, option (a)) | 8459412 | c0000 done, exit 0 (hpa-wn19, 22 s, 18 MB) | 0.01 | pilot only | ran cleanly: 3 x 300,000 toys, 0 no_estimate; no outcome read |
-| TST-4-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork, 1 CPU, 2000 MB, 1:30:00 (worst estimated chunk 1435 s, about 3000 s with the 2.1x node factor; DOM-2 and DOM-6 used 1:30:00), throttle 12; config 2e8850d4f268, bundle 4324e42c7b26; cap 104 | not submitted | - | - | - | - | - |
-| TST-4-units-head-18 | full (c0001-c0033) | 96efe8ed3 | units-head (same resources); config 471323fe0c7e, bundle 69f38c365ee1; cap 104 | not submitted | - | - | - | - | - |
-| TST-4-hmp-size-20 | full (c0001-c0006) | 96efe8ed3 | hmp-size, 1 CPU, 1000 MB, 0:10:00 (pilot 22 s; 2.1x node factor gives 46 s, the limit leaves 13x headroom; memory: the chunk holds three arrays of 300,000 floats (7 MB) plus Python, NumPy and SciPy, about 150 MB, the 18 MB sacct sample misses short peaks, so 1000 MB), throttle 7; config 9fda5f30ed0f, bundle d487539acba5; cap 3 | not submitted | - | - | - | - | - |
+| TST-4-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork, 1 CPU, 2000 MB, 1:30:00 (worst estimated chunk 1435 s, about 3000 s with the 2.1x node factor; DOM-2 and DOM-6 used 1:30:00), throttle 12; config 2e8850d4f268, bundle 4324e42c7b26; cap 104 | submitted | 8470751 | 33 done, exit 0 (hpa-wn19, c0015 hpa-wn18; longest chunk 472 s, 1105 MB) | 2.04 (with the pilot) | complete 34/34 | 767/768 OK; event-display test_page no tests (both sides) |
+| TST-4-units-head-18 | full (c0001-c0033) | 96efe8ed3 | units-head (same resources); config 471323fe0c7e, bundle 69f38c365ee1; cap 104 | submitted | 8472454 | 33 done, exit 0 (hpa-wn19, c0028 and c0029 hpa-wn18; longest 482 s, 638 MB) | 2.09 (with the pilot) | complete 34/34 | 767/769 OK: test_page as FORK, test_cli_input_fuzz_scripts_a failed (fixed, rerun OK) |
+| TST-4-hmp-size-20 | full (c0001-c0006) | 96efe8ed3 | hmp-size, 1 CPU, 1000 MB, 0:10:00 (pilot 22 s; 2.1x node factor gives 46 s, the limit leaves 13x headroom; memory: the chunk holds three arrays of 300,000 floats (7 MB) plus Python, NumPy and SciPy, about 150 MB, the 18 MB sacct sample misses short peaks, so 1000 MB), throttle 7; config 9fda5f30ed0f, bundle d487539acba5; cap 3 | submitted | 8473843 | 6 done, exit 0 (hpa-wn19, at most 23 s, 21 MB) | 0.03 (with the pilot) | complete 7/7 | pass (VALIDATION HEPSTATS-TST-4-STUDY) |
 
 - Every request carries the 8-node exclusion of `add_exclude_wn11.sh` (wn06-09, wn23, wn24, wn10, wn11). Superseded
   before submission: the plain block-5 requests TST-4-static-fork-1, -batch-privacy-fork-3, -units-fork-5,
@@ -213,7 +247,25 @@ None (T1 is integrated; the module has its own metamorphic tests).
   option (a) (progress Notes 18037a0ba, sha256 90ac5233...); the file is unchanged.
 - Merge note: DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3 all add a `core-stats-commands.md` section 42 and change the
   README counts; the final numbers are set at merge.
-- Pending: units c0001-c0033 per-module FORK vs HEAD comparison; hmp_size verdict after all 7 chunks (VALIDATION,
-  capability row, recorded rule).
+- All campaigns (static-fork, static-head, batch-privacy-fork, batch-privacy-head, units-fork, units-head, hmp-size)
+  are compared and can be closed in the ledger.
+- A4 #10 (network use) for the citation condition: no source of the seven added citations exists in the repository
+  (searched `git grep` at FORK for the journal references, titles and author names; the hep-citations literature
+  library holds none of them), and INSPIRE does not index these statistics journals, so verification needs
+  downloads. Exactly what: (1) Crossref metadata (`api.crossref.org/works/<doi>`, or a bibliographic query when a DOI
+  does not match) for Brown, Biometrics 31 (1975) 987 (expected DOI 10.2307/2529826); Kost and McDermott, Stat.
+  Probab. Lett. 60 (2002) 183 (10.1016/S0167-7152(02)00310-3); Wilson, PNAS 116 (2019) 1195
+  (10.1073/pnas.1814092116); Goeman, Rosenblatt and Nichols, PNAS 116 (2019) 23382 (10.1073/pnas.1902157116),
+  plus the Crossref "updates" of each for corrections or errata; (2) the full texts needed for claim support: Wilson
+  2019 (open access: the Landau location ln L + 0.874, scale pi/2, and the stated range of validity) and Goeman et
+  al. 2019 (the dependence caveat), Kost and McDermott 2002 (the coefficients 3.263, 0.710, 0.027) and Brown 1975 (the
+  scaled chi-square c chi2_f, c = Var/(2 E), f = 2 E^2/Var), the last two only if a licensed copy is reachable;
+  (3) library catalog records (Open Library or WorldCat) for the books Fisher, Statistical Methods for Research
+  Workers, 4th ed., Oliver and Boyd 1932 (and the scan of section 21.1, archive.org), Stouffer et al., The American
+  Soldier vol. 1, Princeton University Press 1949, and Tippett, The Methods of Statistics, Williams and Norgate 1931.
+  Options: (a) allow these fetches through the hep-citations route at step 8/9 and record each source (claim ledger);
+  (b) the user supplies the sources (PDF or catalog records) into the repository or a local path; (c) keep the
+  citations and mark them unverified in the reference (`[Unverified]`), which does not meet the approval condition.
+  Recommendation: (a). Not fetched.
 - The location constant: the tool uses 1 - Euler gamma + ln(pi/2) = 0.874367 (the generalized-CLT location); Wilson's
   harmonicmeanp uses the rounded 0.874 (difference in p below 1e-4 relative at the levels used).

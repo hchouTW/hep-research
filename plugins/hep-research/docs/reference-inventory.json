@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 506922,
+   "bytes": 507111,
    "uncited": 0
   },
   "hep-theory": {
@@ -2954,7 +2954,7 @@
     "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "96efe8ed3 2026-12-16"
   },
   {
    "path": "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
@@ -5563,7 +5563,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "96efe8ed3 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5733,8 +5733,8 @@
   {
    "path": "skills/hep-statistics/references/multiple-testing.md",
    "owner": "hep-statistics",
-   "bytes": 14783,
-   "lines": 181,
+   "bytes": 14972,
+   "lines": 182,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/multimessenger-analysis.md",
@@ -5748,7 +5748,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "12c09eaef 2026-12-07"
+   "last_commit": "96efe8ed3 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/nonparametric-background.md",
@@ -5888,7 +5888,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "96efe8ed3 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
