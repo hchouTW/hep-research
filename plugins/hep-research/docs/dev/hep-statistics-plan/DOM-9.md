@@ -3,13 +3,12 @@
 - Spec: Part B §6.8 DOM-9 (depends on R1, MOD-4); builds on §3.3 (model-spec), §3.5-§3.6 (applicability, ledger),
   §6.4 MOD-4 (shape library, decay family), §7.1 (four-part set)
 - Branch / FORK: hepstats/dom-9 / 65e40205a (integration with DOM-4 and DOM-11)
-- Status: WAITING_APPROVAL (follow-up study) and WAITING_JOBS (step 10). Step 8 review done; step-9 fixes at
-  6d9b9cbef (Independent review). Step-10 requests DOM-9-static-head2-21 and DOM-9-units-head2-23 are approved
-  and submitted by the orchestrator. The acceptance study DOM-9-recovery is FAIL and the grade is experimental.
-  On 2026-12-17 the user decided A4 #5 (b): the follow-up DOM-9-recovery2 is preregistered at aa9fda655
-  (recovery2.prereg.json sha256 1bfed98ab51349a7157eea5c23e1cf001888046e5fd55960dc09db6b340801ab), and its pilot
-  request DOM-9-study-recovery2-25 is prepared, not submitted. Tool code is unchanged from 6d9b9cbef; the later
-  commits are the prereg and record-only.
+- Status: WAITING_JOBS. Step 8 review done; step-9 fixes at 6d9b9cbef. Step-10 static-head2-21 and the
+  units-head2-23 pilot are collected and equal to static-head and units-head c0000. The follow-up study
+  DOM-9-recovery2 (user A4 #5 (b)) was preregistered at aa9fda655 (sha256 1bfed98ab513...) and its pilot -25 has run.
+  Only timing and memory were read. Full requests DOM-9-study-recovery2-27 and DOM-9-units-head2-29 are prepared,
+  not submitted. The acceptance grade stays experimental until the recovery2 verdict. Tool code is unchanged from
+  6d9b9cbef.
 
 ## Current state check
 - Search commands: `rg -n -i 'dalitz|amplitude|flavour|flavor|mistag|tagging|dilution|angular|moments|folding'
@@ -171,11 +170,13 @@ full requests are prepared, not submitted.
 | DOM-9-units-head-17 | full (c0001-c0027) | 9692c4d94 | units-head (same list and bundle; same RES; config ca1dfda71671) | submitted | 8512440 | 27 COMPLETED (282-393 s, max RSS 1100 MB; c0025, c0026 one scheduler restart each) | 2.47 | yes | as FORK plus test_amplitude_and_angular OK |
 | DOM-9-study-recovery-19 | full (c0001-c0021) | 9692c4d94 | study-recovery (same; 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea) | submitted | 8512007 | 21 COMPLETED (70-108 s, max RSS 138 MB) | 0.52 | yes | FAIL (one binomial-error rule; see Verification) |
 
-| DOM-9-static-head2-21 | full (step 10) | 6d9b9cbef | static-head2 (check, static layout, 8 CPU, 16000 MB, 2 h; config 71fad10e9d29, bundle c77e9f3194b5) | pending | | | max 48 | | |
-| DOM-9-units-head2-23 | pilot (c0000 of 28; step 10) | 6d9b9cbef | units-head2 (774 modules: modlist2 over FORK..6d9b9cbef equals the units-head list, incl. test_pyproject, test_coupled_backgrounds_m4, test_reconstruction_old_recipes, test_intervals_studies, the brief's scanners and event-display test_page; units-head order, 1 CPU, 2000 MB, 1 h, throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | pending | | | max 57 | | |
-| DOM-9-study-recovery2-25 | pilot (c0000 of 25; follow-up study) | aa9fda655 | study-recovery2 (recovery2.py, seed 202675101, 2500 items, chunk 100; 1 CPU, 2000 MB, 1 h, throttle 10, 8-node exclusion; config 94dca9099a07, bundle aa44bfd49334) | pending | | | max 51 | | |
+| DOM-9-static-head2-21 | full (step 10) | 6d9b9cbef | static-head2 (check, static layout, 8 CPU, 16000 MB, 2 h; config 71fad10e9d29, bundle c77e9f3194b5) | s001 | 8514704 | COMPLETED (hpa-wn12, 7:32, max RSS 1.91 GB) | 0.13 (8 CPU) | complete: 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail | equal to static-head check by check (33) |
+| DOM-9-units-head2-23 | pilot (c0000 of 28; step 10) | 6d9b9cbef | units-head2 (774 modules: modlist2 over FORK..6d9b9cbef equals the units-head list, incl. test_pyproject, test_coupled_backgrounds_m4, test_reconstruction_old_recipes, test_intervals_studies, the brief's scanners and event-display test_page; units-head order, 1 CPU, 2000 MB, 1 h, throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | s001 | 8514829 | COMPLETED (hpa-wn05, 4:42, max RSS 138 MB) | 0.08 | c0000: 28 modules, 27 OK, 1 'failed' = event-display test_page (0 tests, as in units-fork and units-head) | equal to units-head c0000 module by module (status and test counts) |
+| DOM-9-study-recovery2-25 | pilot (c0000 of 25; follow-up study) | aa9fda655 | study-recovery2 (recovery2.py, seed 202675101, 2500 items, chunk 100; 1 CPU, 2000 MB, 1 h, throttle 10, 8-node exclusion; config 94dca9099a07, bundle aa44bfd49334) | s001 | 8514866 | COMPLETED (hpa-wn05, 1:12, max RSS 125 MB; record exists, runner_error null, exit 0) | 0.02 | not read (study: timing and memory only before the verdict) |  |
+| DOM-9-study-recovery2-27 | full (c0001-c0024) | aa9fda655 | study-recovery2 (1 CPU, 2000 MB, 1:00:00: pilot 72 s x 2.1 = 151 s; DOM-9-recovery's worst chunk was 108 s; throttle 10; config 94dca9099a07, bundle aa44bfd49334) | pending | | | max 51 | | |
+| DOM-9-units-head2-29 | full (c0001-c0027) | 6d9b9cbef | units-head2 (1 CPU, 2000 MB, 1:00:00 by the 2026-12-18 ruling: own times (max over units-fork, units-head, units-head2 pilot) for 772 modules, fuzz floors 181/132 s for scripts_a/b, tmax for none; worst c0008 396 s x 2.1 = 832 s; throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | pending | | | max 57 | | |
 
-Superseded before submission: DOM-9-study-recovery2-24 (block 5, before add_exclude_wn11.sh); DOM-9-static-head2-20, DOM-9-units-head2-22 (before add_exclude_wn11.sh); DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
+Superseded before submission: DOM-9-study-recovery2-26, DOM-9-units-head2-28 (block 5, before add_exclude_wn11.sh); DOM-9-study-recovery2-24 (block 5, before add_exclude_wn11.sh); DOM-9-static-head2-20, DOM-9-units-head2-22 (before add_exclude_wn11.sh); DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
 (before the exclusion), -units-fork-6, -units-head-8, -study-recovery-10 (throttle 28 / 22 before THROTTLE 12 / 10;
 same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 requests before add_exclude_wn11.sh).
 
@@ -193,8 +194,10 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
       at or below 0.01 at any observed coverage (p(1-p) <= 1/4); this is recommended, about 0.6 core-hours;
   (c) read the binomial-error rule as a design requirement at nominal C, which would change the verdict to pass.
       This is a post-hoc reinterpretation of a preregistered rule and is not recommended.
-- Drain windows of the full runs close at 20:29:16Z on 2026-12-17. At 19:31Z `sacctmgr show event` had no event
-  on hpa-wn05/18/19/22 since 07:00Z: recheck after the close.
+- Drain windows: the step-8 full runs closed at 20:29:16Z on 2026-12-17. The step-10 and recovery2 pilots ended
+  23:01:31Z (hpa-wn12), 23:12:16Z and 23:14:38Z (hpa-wn05), so their windows close at 01:01:31Z (wn12) and
+  01:14:38Z (wn05) on 2026-12-18. At 23:29Z `sacctmgr show event` had no event on hpa-wn05/12 since 22:00Z:
+  recheck after the close.
 - Follow-up study DOM-9-recovery2 (user A4 #5 (b), 2026-12-17): preregistered at aa9fda655 (sha256 1bfed98ab513...).
   It meets the reviewer's conditions:
   - first-study results in full and the outcome motivation;
