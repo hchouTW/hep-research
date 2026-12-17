@@ -4,7 +4,7 @@
   reference overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (the R1 approximation rule
   and its DOM-6 default control) and R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-6 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: step 10, WAITING_JOBS for the HEAD-side pilots of the review fixes (`## Batch runs`). Steps 8 (review) and
+- Status: step 10, WAITING_JOBS for DOM-6-units-head2-28 (the full units request after the review fixes; the static, batch-privacy and units pilots have passed, `## Batch runs`). Steps 8 (review) and
   9 (fixes) are done; see `## Independent review`. All step-7 requests ended (71 of 71 tasks COMPLETED, exit 0).
   The units FORK and HEAD results are equal apart from the two new modules. The study `mo_gaussian` passed on the
   preregistration's own tau q basis (VALIDATION HEPSTATS-DOM6 and HEPSTATS-DOM6-CORRECTION). The preregistration
@@ -225,9 +225,10 @@ campaigns rerun; only the verdict was recomputed (finding 1).
 | DOM-6-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle a27841fc2685; cap 104 core-hours | submitted (by the orchestrator) | 8468281 | COMPLETED, exit 0, 33 tasks (hpa-wn18 5, wn19 28 with the pilot on wn19; last end 23:22:59Z; longest chunk 495 s) | 2.19 (all 34 chunks) | complete (34 of 34 with the pilot) | 768 modules: 767 OK, 1 no tests (event-display test_page) |
 | DOM-6-units-head-18 | full (c0001-c0033) | 90f7c3864 | units-head (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 471323fe0c7e, bundle 13ae3b143a63; cap 104 core-hours | submitted (by the orchestrator) | 8469516 | COMPLETED, exit 0, 33 tasks (hpa-wn19; last end 23:45:56Z; longest chunk 437 s) | 1.98 (all 34 chunks) | complete (34 of 34 with the pilot) | 770 modules: 769 OK, 1 no tests (event-display test_page); equal to FORK apart from the two new modules |
 | DOM-6-mo-gaussian-20 | full (c0001-c0005) | 90f7c3864 | mo-gaussian (same bundle as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 6); 8-node exclusion (add_exclude_wn11); config 71b9208d6e77, bundle 0699ff8cd842; cap 7 core-hours | submitted (by the orchestrator) | 8470564 | COMPLETED, exit 0, 5 tasks (hpa-wn19; last end 23:50:31Z; longest chunk 19 s) | 0.02 (all 6 chunks) | complete (6 of 6 with the pilot) | pass (12 of 12 agree, control rejected, 0 failed) |
-| DOM-6-static-head2-22 | full (check) | 14490ee66 | static-head2 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle bea8c98e1b68; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-batch-privacy-head2-24 | pilot (single chunk, own pilot) | 14490ee66 | batch-privacy-head2 (step 10; tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e2297a96a088, bundle 56d1ab5d342d; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-6-units-head2-26 | pilot (c0000 of 34) | 14490ee66 | units-head2 (step 10; the same 770-module list and chunking as units-head, no new module; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 6c9c131c2e65; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-static-head2-22 | full (check) | 14490ee66 | static-head2 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle bea8c98e1b68; cap 48 core-hours | submitted (by the orchestrator) | 8482005 | COMPLETED, exit 0 (hpa-wn19, 02:53:14-03:00:53Z, 7:42, MaxRSS 2.18 GiB) | about 1.0 | complete (1 of 1) | 31 pass, 2 skip, 0 fail; equal to static-fork and static-head check by check |
+| DOM-6-batch-privacy-head2-24 | pilot (single chunk, own pilot) | 14490ee66 | batch-privacy-head2 (step 10; tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e2297a96a088, bundle 56d1ab5d342d; cap 3 core-hours | submitted (by the orchestrator) | 8483609 | COMPLETED, exit 0 (hpa-wn19, 03:06:56-03:11:31Z, 4:38, MaxRSS 387 MiB) | 0.08 | complete (1 of 1) | 1 module ok; equal to FORK |
+| DOM-6-units-head2-26 | pilot (c0000 of 34) | 14490ee66 | units-head2 (step 10; the same 770-module list and chunking as units-head, no new module; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 6c9c131c2e65; cap 69 core-hours | submitted (by the orchestrator) | 8485220 | COMPLETED, exit 0 (hpa-wn05, 03:19:14-03:25:07Z, 5:56, MaxRSS 135 MiB) | 0.10 | pilot only | c0000: 23 of 23 ok; equal to units-head c0000 module by module (status, test count) |
+| DOM-6-units-head2-28 | full (c0001-c0033) | 14490ee66 | units-head2 (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 6c9c131c2e65; cap 104 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-6-static-fork-1, DOM-6-static-head-3, DOM-6-batch-privacy-fork-5, DOM-6-batch-privacy-head-7, DOM-6-units-fork-9, DOM-6-units-head-11, DOM-6-mo-gaussian-13 (replaced by the exclusion requests of add_exclude_wn11, same bundles). The run worktrees are `$HUB/run-DOM-6-<campaign>`.
 
@@ -285,6 +286,29 @@ campaigns rerun; only the verdict was recomputed (finding 1).
   - `sinfo -R` at 2026-12-17 01:42Z shows the same drains (wn05, wn10, wn17).
   - Login-node tests before freezing (lrun): 20 reader modules, 380 tests, OK (36 skipped). Static checks pass, and
     check_naming passes after renaming one test helper.
+- Step 10 results (collected 2026-12-17 ~03:40Z):
+  - static-head2 lists the same 33 checks with the same status as static-fork and static-head: 31 pass, 2 skip.
+  - batch-privacy-head2 is OK, as at FORK.
+  - The units-head2 pilot c0000 has 23 of 23 modules OK, equal to units-head c0000 in status and test count.
+  - Record scan: no NUL bytes, no unparsable JSON, no "Failed to find font", and every module log has its "Ran" line.
+- Sizing of DOM-6-units-head2-28 (brief units sizing rule). Each module's time is the maximum of tmax.json and every
+  measured "Ran ... in" time in units-fork, units-head and units-head2. The fuzz modules are covered:
+  test_cli_input_fuzz_scripts_a and _b were measured at 128 s and 131 s, and the brief's 181 s and 132 s were used.
+  - The worst full chunk is c0001 at 1584 s. At the 2.1 node factor that is 3326 s, 0.92 of 1 h, so within about
+    1.2x of 1 h, and 1:30:00 is requested (5400 s, 1.6x over the factored estimate). The table is
+    `$HUB/.hepstats/DOM-6/units-head2.sizing.json`.
+  - Memory: 2000 MB, against a pilot MaxRSS of 135 MiB.
+  - DOM-6-units-head2-27 (plain block-5 request) is superseded. DOM-6-units-head2-28 is the last request of the
+    campaign.
+- Nodes and the 2-hour drain ruling:
+  - static-head2 and batch-privacy-head2 ran on hpa-wn19 (last end 03:11:31Z). The units pilot ran on hpa-wn05
+    (03:19:14-03:25:07Z).
+  - wn05 returned to service at 03:10:59Z (ruling cfd1c5ea8: wn05 and wn17 back and not excluded), before the chunk
+    started.
+  - `sinfo -R` at 03:42Z shows no ceph drain, and `sacctmgr show event` shows no event for wn19 or wn05 after
+    their chunks.
+  - The windows close at 05:11:31Z (wn19) and 05:25:07Z (wn05).
+  - For the step-7 runs: the wn18 and wn19 windows closed at 01:22:39Z and 01:50:31Z with no event.
 - HEAD for every step-7 HEAD-side campaign is 90f7c3864 (code, study, preregistration, docs, inventory, CHANGELOG). The
   later record commit changes only this file.
 - Nodes: `sinfo -R` at 2026-12-16 ~18:50Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem). wn10 is in
