@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress (waiting for the full units jobs; study verdict PASS)
+- Status: done-ready-for-review (study verdict PASS; step 8 next)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -110,7 +110,14 @@ verdicts stay in propagation_fit.py), DOM-4's open items (mandatory emulator_err
   - units pilots c0000 (32 modules each): every module the same test count and status at FORK and HEAD, all OK. The
     known items (test_constant_literals / test_g4sim_digi_packaging_scan race, the t04 deadline of 6b540b2de, the
     pre-existing test_g4sim_digi_fuzz seed 3386122464 failure) are not in c0000; they are judged in the full chunks.
-  - Full units c0001-c0027: pending (Batch runs).
+  - Full units (units-fork c0000 + fork-12, units-head c0000 + head-14; 28/28 chunks each, merged complete, no
+    problems): 877 modules each, every module with its "Ran" line. HEAD 877 OK; FORK 875 OK, 2 FAILED. The only
+    differences are the two new R3b modules, ImportError at FORK (module not present): test_simulator_inference
+    (FORK errors=1, HEAD OK 11) and test_propagation_fit_closure (FORK errors=1, HEAD OK 4). Every other module has
+    the same status and test count at both sides. tests.adapters.test_batch_privacy: OK 4 at FORK (122.8 s) and OK 4
+    at HEAD (91.7 s), c0018. Known items, none occurred: test_constant_literals OK 3 at both (c0022) and
+    test_g4sim_digi_packaging_scan OK 3 at both (c0010); t04 modules (evaluation_tasks 42, core 87 with 5 skips,
+    layout 55) OK at both; test_g4sim_digi_fuzz OK 1 at both. No not-attributable failure.
 - Study (coverage part, acceptance): PASS (VALIDATION HEPSTATS-R3B-CLOSURE result; verdict output
   `$HUB/.hepstats/R3b/engine-closure.verdict.json`). Prereg file SHA-256 e29836e2766abbda... identical in the run
   worktree and on the branch; merged 1/1 chunk, items [0, 1) covered. G8 passed; all-run check passed (smallest p
@@ -205,9 +212,9 @@ times 2.1 = 5991 s: above 1:30:00 (5400 s), so 02:00:00 (7200 s, 1.2x over 5991 
 FORK, d5429a271731... HEAD). `sinfo -R` at freezing: only hp-rtx6kp01.
 
 | R3b-units-fork-11 | full (c0001-c0027) | 65e40205a | units-fork | superseded by -12 (exclude list) | | | | | |
-| R3b-units-fork-12 | full (c0001-c0027) | 65e40205a | units-fork | waiting for approval | | | max 114 (campaign) | | |
+| R3b-units-fork-12 | full (c0001-c0027) | 65e40205a | units-fork | submitted by the orchestrator | 8508228 | 27 COMPLETED 0:0 (wn18 12, wn05 10, wn22 5), 33-541 s, MaxRSS max 1211 MB, 17:05:26-17:48:18Z | max 114 (campaign) | 28/28 with c0000 | 875 OK, 2 FAILED (new modules, ImportError); scan clean |
 | R3b-units-head-13 | full (c0001-c0027) | ba8276a07 | units-head | superseded by -14 (exclude list) | | | | | |
-| R3b-units-head-14 | full (c0001-c0027) | ba8276a07 | units-head | waiting for approval | | | max 114 (campaign) | | |
+| R3b-units-head-14 | full (c0001-c0027) | ba8276a07 | units-head | submitted by the orchestrator | 8511909 | 27 COMPLETED 0:0 (wn05 12, wn18 7, wn19 4, wn22 4), 49-537 s, MaxRSS max 1117 MB | max 114 (campaign) | 28/28 with c0000 | 877 OK; scan clean |
 
 Reserved core-hours (max): static 48 + 48, units 114 + 114, study 3 = 327 (package share 2000). Resume file:
 `$HUB/.hepstats/jobs/R3b/resume.json`.
@@ -236,10 +243,13 @@ Reserved core-hours (max): static 48 + 48, units 114 + 114, study 3 = 327 (packa
 - (Recorded) The engine's interface package depends on `core/simcal` for its components (the reverse of the usual
   core/client direction); `check_layering.py` passes.
 
+Full units collection (2026-12-17 18:00Z): both arrays 54/54 COMPLETED exit 0, one attempt each. Scan of all 933
+files per campaign: no NUL byte, no "Failed to find font", no missing "Ran" line, valid JSON, runner_error null.
+Worst chunk 541 s against the 02:00:00 limit (the estimate 5991 s was very conservative). Drain windows (2 h after the
+last full chunk per node): hpa-wn05 19:46:11Z, hpa-wn18 19:48:18Z, hpa-wn19 19:37:56Z, hpa-wn22 19:47:38Z; at 18:00Z
+`sinfo -R` shows only hp-rtx6kp01 and `sacctmgr show event` since 16:00Z no event on these nodes. The windows were
+still open at collection; a drain before 19:48:18Z would need a recheck.
+
 ## Resume
-- Done: steps 3-6 (code 05a6f563c, prereg ba8276a07), the login-node part of step 7, the static comparison, the units
-  pilots, the study (PASS, VALIDATION appended).
-- Waiting: R3b-units-fork-12 and R3b-units-head-14 (full c0001-c0027).
-- Next on resume: collect and scan; compare FORK and HEAD module by module (expected differences: the two new
-  modules, ImportError at FORK; known items: the constant_literals / g4sim_digi_packaging_scan race, the t04 deadline,
-  the g4sim_digi_fuzz seed 3386122464 failure); then done-ready-for-review.
+- Done: steps 3-7 (code 05a6f563c, prereg ba8276a07, study PASS, static and units FORK/HEAD comparisons).
+- Next: step 8 (review). Before it, confirm no drain of hpa-wn05/18/19/22 up to 19:48:18Z.
