@@ -191,6 +191,45 @@ timing on 3,000 toys with seed 1: 1.3 s, so about 75 s per chunk; about 0.15 cor
   300,000 toys at each of L = 10, 100, 1000, `no_estimate` 0 at each; no rate was read.
 
 ## Independent review
+Step 8 (fresh-context reviewer, 2026-12-17; findings saved by the orchestrator at
+`$HUB/.hepstats/tmp/review-tst4/findings.md`): 1 blocking, 3 should-fix, 9 notes; code and study correct, every
+recomputed number matches. Step 9 dispositions:
+1. Blocking, citation condition: decided by the user (progress note 2026-12-17): metadata-level verification
+   accepted for Fisher 1932, Stouffer et al. 1949, Tippett 1931, Brown 1975, Kost and McDermott 2002 (their
+   text-level `[Unverified]` marks stay; recorded in the claim ledger as `user_decision`); the user supplies Wilson's
+   correction and Goeman et al. 2019 in `$HUB/.hepstats/tmp/TST-4/sources/user-supplied/` (not fetched). Fixed the
+   minor gap: inline `[Unverified]` markers on the table rows citing Fisher, Brown, Stouffer and Tippett. Open: the two
+   user-supplied texts were not present at step 9 (folder empty); verifying the HMP sentences against them is the one
+   open item.
+2. Should-fix, "checked against levy_stable": fixed. The reference and claim C11 now say the `levy_stable` test checks
+   the parametrization at the tool's location; new oracle `Oracle.test_tail_equals_wilsons_printed_density`
+   integrates Wilson's printed density (location ln L + 0.874, scale pi/2; L = 10, 1000; y = 20, 100, 1000; 1e-3
+   relative asserted, below 1e-4 observed; about 1 s). VALIDATION: correction appended (HEPSTATS-TST-4-STEP9), the
+   old row unchanged.
+3. Should-fix, step-10 scope: HEAD-side campaigns prepared at the final HEAD (Batch runs, step 10).
+4. Should-fix, dense identity: fixed. `_correlation` returns None for independent input; `stouffer` uses w^T w,
+   `brown` has no covariance terms, `toys` draws N(0, I) directly. New test `Scaling` (L = 20000: stouffer, fisher,
+   brown, toys each about 0.2 s; stouffer equals sum z / sqrt(L)); `Oracle.test_brown_equals_fisher_when_independent`
+   also checks the None path.
+Step-9 checks (login node, lrun): `test_combine_pvalues` 34 tests OK (about 8 s), and together with
+   `test_cli_input_fuzz_scripts_a`, `test_cli_robustness`, `test_applicability_tools`, `test_applicability_contracts`,
+   `test_reconstruction_old_recipes`, `test_reference_inventory`, `test_reference_soft_budget`, `test_doc_consistency`,
+   `test_core_stats_guide`, `test_capability_map`, `test_reference_links`: OK; `build_applicability_table.py --check`,
+   `tool_contract.py`, `reference_inventory.py --check` (inventory regenerated), `capability_map.py --check`,
+   `check_wiring.py --since bf9f6f7c6`, `check_naming.py --base bf9f6f7c6` (no new findings), the claim ledger, ruff
+   and mypy: pass. The study `hmp_size` does not rerun: step 9 changed `_correlation`, `stouffer`, `brown`, `toys`
+   and the `hmp-independence` reason text, none of them on the study's path (`harmonic_mean_pvalue`,
+   `landau_tail`, `landau_location` and the constants are unchanged).
+5-7, 12, 13. Notes confirming correctness, the verdict, the numerics, the docs and scope: no action.
+8. Note, toys tests: added `Toys.test_toys_agree_with_brown_under_dependence` (one- and two-sided, 6 statistics,
+   equicorrelated 0.6, 19999 toys) and `Toys.test_two_sided_toys` (independent two-sided Fisher toys against the
+   exact p).
+9. Note, Brown validated only at rho = 0.5, L = 10, alpha = 0.05: recorded as an open issue (Open issues).
+10. Note, toys with stouffer and two-sided p-values: documented (help text, reference, an output note); the
+    operation keeps the request because the toy calibration is valid; tested in `test_two_sided_toys`.
+11. Note, Wilson's robustness claim: the reference and the `hmp-independence` reason quote Wilson's "is robust to
+    positive dependency between the p-values" (Discussion, PMC6347718) and label the Bonferroni routing as this
+    tool's choice.
 
 ## Step 0 default tools
 
@@ -247,6 +286,11 @@ None (T1 is integrated; the module has its own metamorphic tests).
   option (a) (progress Notes 18037a0ba, sha256 90ac5233...); the file is unchanged.
 - Merge note: DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3 all add a `core-stats-commands.md` section 42 and change the
   README counts; the final numbers are set at merge.
+- Brown's approximation is validated only at rho = 0.5, L = 10, alpha = 0.05 (size toys) plus the new toys
+  comparison at rho = 0.6, L = 6; its far tail and negative or near-singular correlations are not tested (step-8
+  note 9). Not a blocker: Brown is documented as an approximation; a study would be a later package.
+- Open (citation condition): verify the HMP sentences (Wilson Eq. 4 attribution, the dependence caveat) against the
+  user-supplied Wilson correction and Goeman et al. 2019 once they are in `$HUB/.hepstats/tmp/TST-4/sources/user-supplied/`.
 - All campaigns (static-fork, static-head, batch-privacy-fork, batch-privacy-head, units-fork, units-head, hmp-size)
   are compared and can be closed in the ledger.
 - A4 #10 (network use) for the citation condition: no source of the seven added citations exists in the repository
@@ -280,7 +324,9 @@ None (T1 is integrated; the module has its own metamorphic tests).
     says simulations show the assumptions can be relaxed): sentence rewritten to say both. A correction exists
     (doi:10.1073/pnas.1914128116, PNAS 116 (2019) 21948), text unreachable: added to Sources, `[Unverified]`, effect
     on the claims unassessed. The constant 0.874367 is not in Wilson's main text (0.874 only; SI not reached): the
-    reference now says the tool's value agrees to three decimals and is checked against `levy_stable`.
+    reference now says the tool's value agrees to three decimals (step 9 corrected the rest of this sentence: the
+    `levy_stable` test checks the parametrization at the tool's own location, not the constant; see Independent
+    review, item 2).
   - Goeman et al. 2019: the planned DOI 10.1073/pnas.1902157116 was wrong (it is Wilson's "Reply to Held"); correct
     doi:10.1073/pnas.1909339116, PNAS 116 (2019) 23382-23383, title "... Strong versus weak control, and the
     assumption of independence". Text unreachable: the caveat is now attributed at title level with `[Unverified]`;

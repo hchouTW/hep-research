@@ -4395,7 +4395,7 @@
       "on_fail": "route",
       "route_to": "bonferroni",
       "assumption_overridable": true,
-      "reason": "Wilson's Landau law of 1/HMP is derived for independent, identically distributed p-values (Wilson 2019, Eq. 2-4); its validity under dependence is not established, so the Bonferroni bound of the smallest p-value is used"
+      "reason": "Wilson's Landau law of 1/HMP is derived for independent, identically distributed p-values (Wilson 2019, Eq. 2-4); Wilson states that the HMP 'is robust to positive dependency between the p-values', which this tool does not validate: routing dependent p-values to the Bonferroni bound of the smallest p-value is this tool's choice"
      },
      {
       "id": "hmp-number-of-tests",

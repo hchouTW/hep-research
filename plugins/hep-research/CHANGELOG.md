@@ -36,6 +36,12 @@ Software checks establish contract consistency only, not physical validity.
   listed, Brown 1975 stated for one-sided tests, statements whose source text could not be read marked
   `[Unverified]`. The `hmp-independence` reason of `combine_pvalues.json` now cites Wilson's derivation instead of
   Goeman et al.
+- hep-statistics `combine_pvalues.py`: independent p-values no longer build an L x L identity matrix (stouffer,
+  brown and toys run at L = 20000 in well under a second; before, about 9 s at L = 8000 and memory exhausted at
+  1e5); `toys --statistic stouffer` with two-sided p-values adds a note that the direction of the effects is lost;
+  the `hmp-independence` reason quotes Wilson's robustness statement and labels the Bonferroni routing as the tool's
+  choice. New tests: the tail against Wilson's printed Landau density, toys against Brown under dependence, two-sided
+  toys, L = 20000.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

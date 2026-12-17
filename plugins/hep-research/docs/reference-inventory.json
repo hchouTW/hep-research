@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 508935,
+   "bytes": 509805,
    "uncited": 0
   },
   "hep-theory": {
@@ -5733,8 +5733,8 @@
   {
    "path": "skills/hep-statistics/references/multiple-testing.md",
    "owner": "hep-statistics",
-   "bytes": 16796,
-   "lines": 201,
+   "bytes": 17666,
+   "lines": 208,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/multimessenger-analysis.md",
@@ -5748,7 +5748,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "d44bd4977 2026-12-17"
+   "last_commit": "9021d51c9 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/nonparametric-background.md",

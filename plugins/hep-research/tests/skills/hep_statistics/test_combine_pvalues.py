@@ -1,8 +1,8 @@
 """hep-statistics TST-4: combine_pvalues.py, the combination of p-values (spec Part B section 6.3 TST-4).
 
 Four-part test set (section 7.1): oracle (SciPy's combine_pvalues for Fisher, weighted Stouffer and Tippett; closed
-forms; Brown's covariance against Monte Carlo and the Kost-McDermott polynomial; the Landau law against
-scipy.stats.levy_stable), coverage (size of every method in toys), negative benchmarks (rejected inputs, every
+forms; Brown's covariance against Monte Carlo and the Kost-McDermott polynomial; the parametrization of
+scipy.stats.landau against scipy.stats.levy_stable; the tail against the Landau density printed by Wilson 2019), coverage (size of every method in toys), negative benchmarks (rejected inputs, every
 route, the failures of Fisher and Stouffer without a dependence correction, the uncorrected harmonic mean) and ledger
 propagation (a route reaches the statistical result and the publication gate). Metamorphic checks: permutation
 invariance, weight scaling, repeating one test under full correlation. All inputs SYNTHETIC.
@@ -161,6 +161,26 @@ class Oracle(unittest.TestCase):
         got = CP.brown(ps, equicorr(5, 0.0), False)
         self.assertAlmostEqual(got["combined_p"], CP.fisher(ps)["combined_p"], delta=1e-13)
         self.assertEqual((got["brown"]["scale"], got["brown"]["degrees_of_freedom"]), (1.0, 10.0))
+        none = CP.brown(ps, None, False)  # no declared matrix: the identity without building it
+        self.assertEqual((none["combined_p"], none["brown"]["variance"]), (got["combined_p"], 20.0))
+
+    def test_tail_equals_wilsons_printed_density(self):
+        """Oracle from the source (Wilson 2019, Eq. 4, PMC6347718): P(Y >= y) for the density printed there,
+        f(x | mu, sigma) = 1/(pi sigma) int_0^inf exp(-t (x - mu)/sigma - (2/pi) t ln t) sin(2t) dt, mu = ln L +
+        0.874, sigma = pi/2; integrating over x gives (1/pi) int_0^inf exp(-t u - (2/pi) t ln t) sin(2t)/t dt,
+        u = (y - mu)/sigma. Tolerance 1e-3 relative covers Wilson's rounding of the location (observed below 1e-4)."""
+        from scipy import integrate
+
+        def printed_sf(y, m):
+            u = (y - (math.log(m) + 0.874)) / (math.pi / 2)
+
+            def f(t):
+                return math.exp(-t * u - (2 / math.pi) * t * math.log(t)) * math.sin(2 * t) / t if t > 0 else 2.0
+            return integrate.quad(f, 0.0, math.inf, limit=500)[0] / math.pi
+        for m in (10, 1000):
+            for y in (20.0, 100.0, 1000.0):
+                ref = printed_sf(y, m)
+                self.assertAlmostEqual(CP.landau_tail(y, m), ref, delta=1e-3 * ref, msg=(m, y))
 
     def test_harmonic_mean_landau_law(self):
         for m in (10, 100, 1000):
@@ -301,6 +321,52 @@ class Toys(unittest.TestCase):
             code, out = cli("toys", doc, "--statistic", stat, "--toys", "999", "--seed", "4")
             self.assertEqual((code, out["status"]), (0, "ok"))
             self.assertEqual(out["combined_p"], (1 + out["toys"]["n_at_or_above"]) / 1000)
+
+
+    def test_toys_agree_with_brown_under_dependence(self):
+        """Toys with the declared correlation against Brown's approximation, one- and two-sided (6 statistics,
+        equicorrelated 0.6): |toys - brown| <= 0.15 brown + 4 sigma_MC (Brown is an approximation)."""
+        ps = [0.02, 0.08, 0.15, 0.3, 0.05, 0.4]
+        for side in ("one-sided", "two-sided"):
+            doc = {"pvalues": ps, "dependence": "gaussian", "sidedness": side, "correlation": equicorr(6, 0.6)}
+            _, brown = cli("brown", doc)
+            _, out = cli("toys", doc, "--statistic", "fisher", "--toys", "19999", "--seed", "5")
+            p = brown["combined_p"]
+            self.assertLess(abs(out["combined_p"] - p), 0.15 * p + 4 * math.sqrt(p * (1 - p) / 19999), msg=side)
+
+    def test_two_sided_toys(self):
+        """Independent two-sided p-values are uniform: toys of Fisher's statistic equal the exact Fisher p within
+        4 sigma_MC; toys of the Stouffer sum keep the request but say that the direction is lost."""
+        doc = {"pvalues": [0.02, 0.08, 0.15, 0.3, 0.05, 0.4], "dependence": "independent", "sidedness": "two-sided"}
+        _, exact = cli("fisher", doc)
+        _, out = cli("toys", doc, "--statistic", "fisher", "--toys", "19999", "--seed", "6")
+        p = exact["combined_p"]
+        self.assertLess(abs(out["combined_p"] - p), 4 * math.sqrt(p * (1 - p) / 19999) + 1e-4)
+        code, out = cli("toys", doc, "--statistic", "stouffer", "--toys", "999", "--seed", "6")
+        self.assertEqual((code, out["status"], out["method"]), (0, "ok", "toys"))
+        self.assertTrue(any("direction of the effects is lost" in n for n in out["notes"]))
+        _, one = cli("toys", dict(doc, sidedness="one-sided"), "--statistic", "stouffer", "--toys", "999", "--seed", "6")
+        self.assertNotIn("notes", one)
+
+
+@unittest.skipIf(np is None, "needs NumPy and SciPy")
+class Scaling(unittest.TestCase):
+    def test_many_independent_tests_need_no_dense_matrix(self):
+        """L = 20000 independent p-values: no L x L matrix is built (step-8 finding 4); each operation runs in well
+        under the bound and stouffer equals sum z / sqrt(L)."""
+        import time
+        rnd = random.Random(7)
+        ps = [0.001 + 0.999 * rnd.random() for _ in range(20000)]
+        doc = indep(ps)
+        for op, extra in (("stouffer", ()), ("fisher", ()), ("brown", ()), ("toys", ("--statistic", "stouffer",
+                                                                                      "--toys", "99", "--seed", "1"))):
+            start = time.monotonic()
+            code, out = cli(op, doc, *extra)
+            self.assertEqual((code, out["status"], out["method"]), (0, "ok", op))
+            self.assertLess(time.monotonic() - start, 30.0, msg=op)  # dense: about 60 s at L = 20000, then memory
+        _, out = cli("stouffer", doc)
+        z = math.fsum(CP.z_score(p) for p in ps) / math.sqrt(len(ps))
+        self.assertAlmostEqual(out["statistic"]["value"], z, delta=1e-9)
 
 
 class Negative(unittest.TestCase):

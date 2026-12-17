@@ -17,7 +17,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "unresolved (bibliographic data verified; section 21.1 not read)",
-  "action": "Sources entry corrected (edition wording, Edinburgh) and marked [Unverified]"
+  "action": "Sources entry corrected (edition wording, Edinburgh) and marked [Unverified]",
+  "user_decision": "accepted by the user at metadata level (progress note 2026-12-17); text-level [Unverified] stays"
  },
  {
   "id": "C02",
@@ -37,7 +38,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "partially supported at metadata level: the title restricts Brown to one-sided tests; text not read",
-  "action": "table narrowed: 'for one-sided tests; the two-sided covariance is this tool's extension'; Sources gives title and DOI, text [Unverified]"
+  "action": "table narrowed: 'for one-sided tests; the two-sided covariance is this tool's extension'; Sources gives title and DOI, text [Unverified]",
+  "user_decision": "accepted by the user at metadata level (progress note 2026-12-17); text-level [Unverified] stays"
  },
  {
   "id": "C03",
@@ -57,7 +59,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "unresolved: coefficients not checked against the paper (they agree with the tool's independent Hermite series within 3e-4, a consistency check only)",
-  "action": "Sources gives title and DOI, coefficients [Unverified]"
+  "action": "Sources gives title and DOI, coefficients [Unverified]",
+  "user_decision": "accepted by the user at metadata level (progress note 2026-12-17); text-level [Unverified] stays"
  },
  {
   "id": "C04",
@@ -77,7 +80,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "unresolved (catalog verified, text not read)",
-  "action": "Sources lists the five authors from the catalog record, text [Unverified]"
+  "action": "Sources lists the five authors from the catalog record, text [Unverified]",
+  "user_decision": "accepted by the user at metadata level (progress note 2026-12-17); text-level [Unverified] stays"
  },
  {
   "id": "C05",
@@ -97,7 +101,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "unresolved (catalog verified, text not read)",
-  "action": "Sources adds London, text [Unverified]"
+  "action": "Sources adds London, text [Unverified]",
+  "user_decision": "accepted by the user at metadata level (progress note 2026-12-17); text-level [Unverified] stays"
  },
  {
   "id": "C06",
@@ -137,7 +142,7 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "partially supported: Eq. 2 is stated for equal weights and independent, identically distributed R_i; Wilson adds that simulations show these assumptions 'can be relaxed'",
-  "action": "sentence rewritten to state both; the contract reason cites Wilson Eq. 2-4 and no longer attributes the caveat to Goeman et al."
+  "action": "sentence rewritten to state both; the contract reason cites Wilson Eq. 2-4 and no longer attributes the caveat to Goeman et al.; step 9: Wilson's 'robust to positive dependency between the p-values' (Discussion) quoted, and the Bonferroni routing labelled the tool's choice"
  },
  {
   "id": "C08",
@@ -216,7 +221,7 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
-  "verdict": "not supported as a quotation: Wilson's main text gives 0.874 only; the precise value is the tool's own (generalized central limit law), checked numerically against scipy.stats.levy_stable",
-  "action": "the reference now says so (agrees with 0.874 to three decimals, not taken from Wilson)"
+  "verdict": "not supported as a quotation: Wilson's main text gives 0.874 only; the precise value is the tool's own (generalized central limit law). The levy_stable test checks scipy.stats.landau's parametrization at the tool's location, not the constant (step-8 item 2); the constant is checked by the oracle test test_tail_equals_wilsons_printed_density (Wilson's printed density, location ln L + 0.874: tool tail within 1e-3 relative, observed below 1e-4) and by the size study",
+  "action": "reference reworded (step 9): parametrization test and Wilson-density oracle named separately"
  }
 ]

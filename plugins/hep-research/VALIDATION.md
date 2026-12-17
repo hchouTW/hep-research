@@ -5028,3 +5028,19 @@ Targeted modules and static checks at FORK bf9f6f7c6 and HEAD 96efe8ed3 (Slurm, 
 choice of the new script), fixed by a per-script fill value and rerun on the login node (record).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-4-STEP9 (2026-12-17, E6): corrections after the independent review (task hep-statistics TST-4)
+
+Correction to HEPSTATS-TST-4, row "Wilson's Landau law of 1/HMP": that check passes the tool's own location
+(ln L + 1 - gamma + ln(pi/2)) to `scipy.stats.levy_stable`, so it verifies the parametrization of `scipy.stats.landau`
+(S1, alpha 1, beta 1, scale pi/2), not the location constant. The constant is now checked by an oracle from the source:
+
+| Check | Result |
+|---|---|
+| Tool tail against the numerical integral of the Landau density printed by Wilson 2019 (Eq. 4: location ln L + 0.874, scale pi/2), L = 10, 1000, y = 20, 100, 1000 | within 1e-3 relative (asserted; observed below 1e-4, the size of Wilson's rounding of the location) |
+| Toys of Fisher's statistic against Brown under dependence (6 statistics, equicorrelated 0.6, 19999 toys), one- and two-sided | within 0.15 Brown + 4 sigma_MC (one-sided Brown 0.0773, toys 0.0765; two-sided Brown 0.0566, toys 0.0592) |
+| Two-sided toys, independent p-values | Fisher toys equal the exact Fisher p within 4 sigma_MC; `toys --statistic stouffer` with two-sided p-values carries a note that the direction is lost |
+| L = 20000 independent p-values (stouffer, fisher, brown, toys) | no L x L matrix is built (before: about 9 s at L = 8000, memory exhausted at L = 1e5); each run well under the asserted 30 s (about 0.2 s observed); stouffer equals sum z / sqrt(L) |
+| `tests/skills/hep_statistics/test_combine_pvalues.py` | 34 tests OK, about 8 s |
+
+Passing checks show software consistency, not physical validity.

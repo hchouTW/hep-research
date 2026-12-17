@@ -110,10 +110,10 @@ directly it overstates the significance. `combine_pvalues.py` computes the valid
 
 | Subcommand | Statistic and null distribution | Valid when | Sensitive to |
 |---|---|---|---|
-| `fisher` | X = -2 sum ln p_i, chi2 with 2L degrees of freedom (Fisher 1932) | independent p-values | a few strong or many moderate effects |
-| `brown` | Fisher's X as c chi2_f with its mean and variance under Gaussian dependence (Brown 1975, for one-sided tests; the two-sided covariance is this tool's extension) | independent, or jointly Gaussian statistics with a declared correlation; an approximation | as Fisher |
-| `stouffer` | Z = sum w_i z_i / sqrt(w^T R w), z_i = Phi^-1(1 - p_i) (Stouffer et al. 1949; weighted form) | one-sided p-values; independent (R = I) or jointly Gaussian with correlation R (then exact) | many effects in the same direction |
-| `tippett` | 1 - (1 - p_min)^L (Tippett 1931; the Sidak correction of the smallest p) | independent; Gaussian two-sided (any correlation) or one-sided with correlations >= 0 (conservative) | one strong effect |
+| `fisher` | X = -2 sum ln p_i, chi2 with 2L degrees of freedom (Fisher 1932, `[Unverified]` at text level) | independent p-values | a few strong or many moderate effects |
+| `brown` | Fisher's X as c chi2_f with its mean and variance under Gaussian dependence (Brown 1975, for one-sided tests, `[Unverified]` at text level; the two-sided covariance is this tool's extension) | independent, or jointly Gaussian statistics with a declared correlation; an approximation | as Fisher |
+| `stouffer` | Z = sum w_i z_i / sqrt(w^T R w), z_i = Phi^-1(1 - p_i) (Stouffer et al. 1949, `[Unverified]` at text level; weighted form) | one-sided p-values; independent (R = I) or jointly Gaussian with correlation R (then exact) | many effects in the same direction |
+| `tippett` | 1 - (1 - p_min)^L (Tippett 1931, `[Unverified]` at text level; the Sidak correction of the smallest p) | independent; Gaussian two-sided (any correlation) or one-sided with correlations >= 0 (conservative) | one strong effect |
 | `bonferroni` | min(1, L p_min) | any dependence | one strong effect |
 | `hmp` | harmonic mean p-value with Wilson's (2019) Landau correction: p = P(Y >= (1/L) sum 1/p_i), Y Landau with location ln L + 0.874 and scale pi/2 | independent, L >= 10 `[Proposal]` | one or a few strong effects |
 | `toys` | the Fisher, Stouffer, Tippett or harmonic-mean statistic calibrated by toys z ~ N(0, R): (1 + #{T_b >= T_obs}) / (B + 1) | independent, or a declared Gaussian correlation | as the statistic chosen |
@@ -133,18 +133,24 @@ directly it overstates the significance. `combine_pvalues.py` computes the valid
   and in `route` (the operations visited).
 - Sidedness. Stouffer combines signed evidence: it needs one-sided p-values (each statistic oriented so that large
   values reject, as for the correlation matrix); two-sided or undeclared sidedness routes to `fisher`. `brown` and
-  `toys` take one- or two-sided p-values as declared.
+  `toys` take one- or two-sided p-values as declared; `toys --statistic stouffer` with two-sided p-values is
+  calibrated but loses the direction of the effects (the output says so), unlike `stouffer`, which routes them to
+  `fisher`.
 - The uncorrected harmonic mean is not a p-value: it is anti-conservative. With L = 100 independent uniform p-values,
   P(HMP <= 0.05) = 0.076 in 20,000 toys (a factor 1.5); Wilson's Landau correction gave 0.049. The preregistered size
   study of the correction (L = 10, 100, 1000; alpha = 0.05, 0.01, 0.001; 2,100,000 toys per L) found its size
   within 10% of alpha at every tested L and level (0.97 to 1.01 alpha), and the uncorrected harmonic mean at 0.076 and
   0.091 for L = 100 and 1000 at alpha 0.05 (`VALIDATION.md`, HEPSTATS-TST-4-STUDY). Wilson derives the Landau law
   for independent, identically distributed p-values with equal weights (his Eq. 2 to 4, exact as L grows; he
-  reports from simulations that these assumptions can be relaxed); Goeman et al. (2019) question the assumption of
-  independence (title; the letter's text `[Unverified]`). `hmp` therefore routes to `bonferroni` unless independence
-  is declared, and below 10 tests it routes to `tippett` (exact). The tool's location constant 1 - Euler gamma +
-  ln(pi/2) = 0.874367 agrees with Wilson's 0.874 to its three decimals; the more precise value is not in his main
-  text (his SI was not read) and is checked against `scipy.stats.levy_stable`, not taken from him.
+  reports from simulations that these assumptions can be relaxed, and states that the HMP "is robust to positive
+  dependency between the p-values"); Goeman et al. (2019) question the assumption of independence (title; the
+  letter's text `[Unverified]`). Routing `hmp` to `bonferroni` unless independence is declared is this tool's choice,
+  not Wilson's recommendation; below 10 tests it routes to `tippett` (exact). The tool's location constant 1 - Euler
+  gamma + ln(pi/2) = 0.874367 agrees with Wilson's 0.874 to its three decimals; the more precise value is not in his
+  main text (his SI was not read). Tests check that `scipy.stats.landau` at this location equals
+  `scipy.stats.levy_stable` (S1, alpha 1, beta 1, scale pi/2), the parametrization, and that the tool's tail equals
+  the numerical integral of the Landau density printed by Wilson (location ln L + 0.874, scale pi/2) within 1e-3
+  relative; the size study checks the calibration.
 - Every p-value must lie in (0, 1]. A p-value of 0 from toys (k = 0 of B) is rejected: give (1 + k)/(B + 1).
 - Weights (Stouffer, for example sqrt of the sample sizes) are fixed before the results are seen, like the family.
 
@@ -166,7 +172,8 @@ reference](core-stats-commands.md#combination-of-p-values-combine_pvaluespy).
 The sources cited in [combining p-values](#combining-p-values) (Brown, Fisher, Goeman et al., Kost and
 McDermott, Stouffer et al., Tippett, Wilson) were checked on 2026-12-17 against Crossref, PubMed Central and Open
 Library (TST-4 claim ledger); `[Unverified]` marks a statement whose source text could not be read there (paywalled
-or lending-only copies were not used).
+or lending-only copies were not used). For Brown, Fisher, Kost and McDermott, Stouffer et al. and Tippett the user
+accepted verification at metadata level on 2026-12-17; their text-level `[Unverified]` marks stay.
 
 - Benjamini, Y. and Hochberg, Y., J. R. Stat. Soc. B 57 (1995) 289 (the BH step-up procedure; FDR = q m0/m under
   independence).

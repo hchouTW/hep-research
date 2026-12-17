@@ -36,7 +36,8 @@ Subcommands (each is an operation of contracts/tool_contracts/combine_pvalues.js
   toys        calibrates the statistic of --statistic (fisher, stouffer, tippett or hmp) with --toys B toy families
               z ~ N(0, R) under the declared Gaussian (or independent) null, p-values one- or two-sided as declared:
               p = (1 + #{T_b >= T_obs}) / (B + 1). Needs a dependence model (toys-dependence-model; otherwise it routes
-              to bonferroni). NumPy and SciPy imported when used.
+              to bonferroni). --statistic stouffer with two-sided p-values is calibrated but loses the direction of
+              the effects (noted in the output). NumPy and SciPy imported when used.
 
 Input JSON (--input), the format of multiple_testing.py plus weights: {"pvalues": [p, ...] or {"name": p, ...},
   "dependence": "independent" | "prds" | "gaussian" | "arbitrary" (default arbitrary: not declared; prds gives no
@@ -167,11 +168,9 @@ def load(doc) -> dict:
     return inp
 
 
-def _correlation(inp: dict) -> list[list[float]]:
-    m = len(inp["pvalues"])
-    if inp["correlation"] is not None:
-        return inp["correlation"]
-    return [[1.0 if i == j else 0.0 for j in range(m)] for i in range(m)]
+def _correlation(inp: dict) -> list[list[float]] | None:
+    """The declared correlation matrix, or None for the identity (independent tests: no L x L matrix is built)."""
+    return inp["correlation"]
 
 
 # ---------------------------------------------------------------- applicability evidence
@@ -220,11 +219,15 @@ def upper_tail(z: float) -> float:
     return 0.5 * math.erfc(z / math.sqrt(2.0))
 
 
-def stouffer(ps: list[float], weights: list[float] | None, corr: list[list[float]]) -> dict:
+def stouffer(ps: list[float], weights: list[float] | None, corr: list[list[float]] | None) -> dict:
+    """corr None: the identity (w^T w, linear in L)."""
     m = len(ps)
     w = weights or [1.0] * m
     zs = [z_score(p) for p in ps]
-    var = math.fsum(w[i] * w[j] * corr[i][j] for i in range(m) for j in range(m))
+    if corr is None:
+        var = math.fsum(x * x for x in w)
+    else:
+        var = math.fsum(w[i] * w[j] * corr[i][j] for i in range(m) for j in range(m))
     if not var > 1e-12 * math.fsum(x * x for x in w):
         raise ValueError("the weighted sum of the z-scores has zero variance under the declared correlation "
                          "(w^T R w = 0): the Stouffer combination is undefined")
@@ -300,12 +303,13 @@ def brown_covariance(rho: float, two_sided: bool) -> float:
     return math.fsum(float(c) * float(c) * rho ** k for c, k in zip(a, n))
 
 
-def brown(ps: list[float], corr: list[list[float]], two_sided: bool) -> dict:
+def brown(ps: list[float], corr: list[list[float]] | None, two_sided: bool) -> dict:
+    """corr None: the identity (no covariance terms; Brown equals Fisher)."""
     _, _, stats = _scientific()
     m = len(ps)
     x = fisher_statistic(ps)
-    cov = math.fsum(brown_covariance(corr[i][j], two_sided) for i in range(m) for j in range(i + 1, m)
-                    if corr[i][j] != 0.0)
+    cov = 0.0 if corr is None else math.fsum(brown_covariance(corr[i][j], two_sided) for i in range(m)
+                                             for j in range(i + 1, m) if corr[i][j] != 0.0)
     var = 4.0 * m + 2.0 * cov
     if not var > 0:
         raise ValueError("Brown's variance of Fisher's statistic is not positive for the declared correlation")
@@ -333,10 +337,12 @@ def toys(inp: dict, statistic: str, n_toys: int, seed: int) -> dict:
     np, special, _ = _scientific()
     ps, m = inp["pvalues"], len(inp["pvalues"])
     two_sided = inp["sidedness"] == "two-sided"
-    corr = np.array(_correlation(inp), dtype=float)
-    vals, vecs = np.linalg.eigh(corr)
-    root = vecs * np.sqrt(np.clip(vals, 0.0, None))  # the declared matrix passed the semidefinite check unrepaired;
-    # eigenvalues within rounding below zero are set to zero only for the factorization
+    declared = _correlation(inp)
+    root = None  # None: independent toys, z ~ N(0, I) drawn directly (no L x L matrix)
+    if declared is not None:
+        vals, vecs = np.linalg.eigh(np.array(declared, dtype=float))
+        root = vecs * np.sqrt(np.clip(vals, 0.0, None))  # the declared matrix passed the semidefinite check
+        # unrepaired; eigenvalues within rounding below zero are set to zero only for the factorization
     w = np.array(inp["weights"] or [1.0] * m)
     obs_logp = np.log(np.array(ps))
     if statistic == "stouffer":
@@ -348,7 +354,9 @@ def toys(inp: dict, statistic: str, n_toys: int, seed: int) -> dict:
     exceed, done = 0, 0
     while done < n_toys:
         b = min(TOY_BLOCK, n_toys - done)
-        z = rng.standard_normal((b, m)) @ root.T
+        z = rng.standard_normal((b, m))
+        if root is not None:
+            z = z @ root.T
         if statistic == "stouffer":
             zt = -special.ndtri(special.ndtr(-np.abs(z)) * 2.0) if two_sided else z
             t = zt @ w
@@ -357,13 +365,21 @@ def toys(inp: dict, statistic: str, n_toys: int, seed: int) -> dict:
             t = _toy_statistic(statistic, logp, np)
         exceed += int(np.count_nonzero(t >= t_obs))
         done += b
-    return {"statistic": {"name": {"fisher": "fisher-X", "stouffer": "stouffer-weighted-sum", "tippett": "-ln min-p",
-                                   "hmp": "inverse-harmonic-mean"}[statistic], "value": t_obs},
+    out = {"statistic": {"name": {"fisher": "fisher-X", "stouffer": "stouffer-weighted-sum", "tippett": "-ln min-p",
+                                  "hmp": "inverse-harmonic-mean"}[statistic], "value": t_obs},
             "combined_p": (1 + exceed) / (n_toys + 1),
             "toys": {"statistic": statistic, "n_toys": n_toys, "seed": seed, "n_at_or_above": exceed,
                      "rule": "(1 + #{T_b >= T_obs}) / (B + 1)",
                      "null": "z ~ N(0, R) with the declared correlation (identity when independent); p-values "
                              + ("two-sided" if two_sided else "one-sided")}}
+    if statistic == "stouffer" and two_sided:
+        # unlike the stouffer operation (stouffer-one-sided routes two-sided input to fisher), toys keep the request:
+        # the calibration stays valid, but the sum runs over Phi^-1(1 - p) of two-sided p-values, so the direction of
+        # each effect is lost and it is not Stouffer's signed combination
+        out["notes"] = ["toys --statistic stouffer with two-sided p-values: the weighted sum of Phi^-1(1 - p) of "
+                        "two-sided p-values is calibrated by the toys, but the direction of the effects is lost (not "
+                        "Stouffer's signed combination); combine one-sided p-values for a directional test"]
+    return out
 
 
 def _finite(x):
