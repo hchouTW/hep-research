@@ -4,8 +4,9 @@
   (applicability, ledger, guards, vocabularies), §4 R1 (R1 approximation rule and its DOM-2 default control), §5,
   §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-2 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: step 10 (after the step-8 review fixes): pilots collected (static-head3, batch-privacy-head3 equal to FORK;
-  units-head3 c0000 ok); WAITING_JOBS for the full request DOM-2-units-head3-38 at b7dd64801; study era_coverage2 passes (VALIDATION HEPSTATS-DOM2; unchanged code paths)
+- Status: done (ready for merge into integration). Step 10 at b7dd64801 complete: static-head3, batch-privacy-head3
+  and units-head3 equal to the FORK and HEAD2 runs apart from the expected differences; drain recheck clean (06:00Z);
+  study era_coverage2 passes (VALIDATION HEPSTATS-DOM2; unchanged code paths)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'multi[-_ ]era|era_correlation|mix_period_responses|multi_era'` over
@@ -122,6 +123,15 @@
   (after regeneration), tool_contract on the contract: all pass; no removed lines against FORK in CHANGELOG.md,
   VALIDATION.md or docs/dev. The module list at b7dd64801 equals the earlier one (773 modules, `modlist2.h3.tsv`): no
   new test module, so units-head3 uses the same order and chunking (34 chunks of 23).
+
+- Step 10 result (HEAD b7dd64801, after the step-8 review fixes): static-head3 (8481600) 31 pass, 2 skip, equal check
+  by check to static-fork and static-head2; batch-privacy-head3 (8483479) 1 module ok as at FORK; units-head3
+  (pilot 8485149, full 8485619) 772 modules, 771 OK and event-display test_page with no tests (as on both earlier
+  sides); against units-head2 only test_multi_era_fit differs (25 -> 30 tests), against units-fork only the two
+  HEAD-only modules and the FORK-only test_constant_literals race failure. Records clean (no NUL, no font errors, no
+  truncated logs). Drain recheck by the orchestrator at 06:00Z: clean (`sinfo -R` no drain on wn05, wn17, wn18, wn19,
+  wn21, wn22; no sacctmgr events since 03:11Z), covering every window (the last closed 05:54:27Z). The study was not
+  rerun: its code paths are unchanged since e806e6a9f.
 
 ## Independent review
 - Step 8, 2026-12-17, fresh-context reviewer (findings saved by the orchestrator at
@@ -277,5 +287,6 @@
   capability-matrix row and in VALIDATION HEPSTATS-DOM2 and its correction note.
 - `tests.core.test_constant_literals` and `tests.tools.test_g4sim_digi_packaging_scan` can race when they run at the
   same time in one worktree (seen at FORK in units-fork c0029); not a DOM-2 change, noted for the orchestrator.
+  They overlapped again in units-head3 (c0026 and c0029, 2026-12-17 03:47-03:52Z) without failing.
 - The record commit, the VALIDATION section and the capability-matrix row change after the last campaign commit
   48c9afd48 (documentation only).
