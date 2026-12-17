@@ -402,3 +402,41 @@ c0000. The follow-up study's pilot is prepared only after approval.
   8000-8199, configuration E; 1 CPU, 2000 MB, 1 h; manifest seed 202674501, 50 chunks of 200; bundle 1a5b3fbb...).
   The plain block-5 request -29 is superseded. Step-10 requests at the same commit: static-head2-24, batch-privacy-head2-26
   and units-head2-28. This section is a docs-only append after that commit, so the requests stay at 1e6c73f90.
+
+## Step 10 results and the next requests (2026-12-17, collected ~17:40Z)
+- All four requests COMPLETED with exit 0: units-head2-28 (job 8500463, c0000, hpa-wn05, 389 s, 134 MB),
+  yellin-coverage2-30 (job 8500602), static-head2-24 (job 8503327, 447 s, 2234 MB) and batch-privacy-head2-26
+  (job 8511050, 245 s). Record scan: no NUL bytes, no "Failed to find font", no runner_error, every output parses,
+  and every module log has its "Ran" line (23 + 1).
+- static-head2 against static-fork, check by check: the same 33 checks, and only `naming` differs (FORK pass, HEAD2
+  fail). The six study-script findings are gone. Two new findings: `te` (yellin_coverage2.py:43, vocabulary) and
+  `new` (test_rare_event_limits_study.py:192, forbidden). My earlier scoped check had missed both. Its first run was
+  before yellin_coverage2.py existed, and file paths given as scopes scan zero inputs (only folders work).
+  Fixed in 069688794: the test variables are renamed. `te` gets a waiver in `tools/naming_known_gaps.json`, pending
+  maintainer approval, because the approved prereg pins the script by sha256 and its first chunk has run. A
+  folder-scoped gate gives both findings before the fix and 0 after. A static run at 069688794 decides it.
+- batch-privacy-head2: OK, as batch-privacy-fork.
+- units-head2 pilot c0000 against units-fork, module by module: all 23 modules have the same test count and status.
+- **Study pilot deviation.** The preregistered and requested pilot was c0040 (configuration E). The submission ran
+  array index 0, which is c0000 (configuration A, items 0-199): submission map s001, sacct 8500602_0, hpa-wn18,
+  16 s elapsed, 10 s CPU, MaxRSS 636 KB. That chunk is valid study data (same seeds and code; it is merged with the
+  rest). As a pilot it sizes nothing: it is A, not E, and too short for the memory sampler (well over 15 s is
+  required). **Disclosure:** while finding out which chunk had run, I printed the start of c0000's result, and with it
+  configuration A's counts in this chunk (max-gap 175 and optimum interval 176 covered of 200). Only timing and memory
+  were to be read. The verdict is computed by the preregistered rule from all 10000 items and cannot be steered by
+  this, but the counts were seen.
+- Next requests, prepared at 1e6c73f90 with block 5 + add_exclude_wn11 and not submitted:
+  - `DOM-5-units-head2-32` (full, c0001-c0033, 1 CPU, 2000 MB, 1:30:00). The module order is frozen in the campaign.
+    Per-module time is the max of tmax.json, the "Ran" times of units-fork, units-head and units-head2 c0000, and the
+    brief's fuzz floors (test_cli_input_fuzz_scripts_a 181 s, _b 132 s; earlier I had wrongly applied them to the
+    simcal fuzz modules, which have larger tmax values anyway). Every module has a measured time. Worst chunk c0012,
+    1447 s; x 2.1 = 3039 s, within 1.2x of 1 h, so 1:30:00. c0000's estimate was 1410 s against 389 s measured.
+  - `DOM-5-yellin-coverage2-34`: the preregistered pilot c0040 (E) again, at the pilot resources (1 CPU, 2000 MB,
+    1 h). It is written as kind full so that its chunk list (c0040 only) is explicit. The full study request is not
+    written: no representative pilot has completed.
+  - Sizing for the study's full request after c0040 (old yellin_coverage on Slurm, per configuration, max elapsed /
+    MaxRSS): A 17 s / -, B 32 s / 552 MB, C 27 s / 619 MB, D 30 s / 655 MB, E 23 s / 504 MB, F 14 s / -.
+    A-E run the same code at the same toy counts. F now has 20000 reference toys: from the login scratch (F 200 items
+    12.2 s, 110 MB against 10.7 s, 142 MB for the old F), F is about 14 x 12.2 / 10.7 = 16 s with memory under the old
+    F. Worst 32 s x 2.1 = 67 s and 655 MB x 2.1 = 1376 MB, so 1 CPU, 1500 MB, 0:30:00, as for yellin_coverage, unless
+    the c0040 pilot shows more.
