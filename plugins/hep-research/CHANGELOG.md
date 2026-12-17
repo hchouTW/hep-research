@@ -32,6 +32,10 @@ Software checks establish contract consistency only, not physical validity.
   inventory. Development record `docs/dev/hep-statistics-plan/DOM-6.md` and the preregistered study
   `docs/dev/hep-statistics-plan/studies/DOM-6/mo_gaussian.prereg.json` with `mo_gaussian.py` (not yet run). No
   version bump.
+- hep-statistics DOM-6, study result: the preregistered mass-ordering Gaussian-limit study `mo_gaussian` ran (Slurm,
+  6000 plug-in toys per stream, 2 synthetic configurations x 2 orderings, T0 about 13) and passed. All 12 tail
+  comparisons agree with N(+-T0, 2 sqrt T0) by the R1 rule, with no failed toys, and the Wilks chi2_1 control is
+  rejected. VALIDATION section HEPSTATS-DOM6. The capability-matrix row now cites the study. No behaviour change.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

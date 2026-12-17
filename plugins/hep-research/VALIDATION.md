@@ -4964,3 +4964,53 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM6 (2026-12-16/17, Slurm E6): mass-ordering Gaussian limit, the preregistered study (task hep-statistics DOM-6)
+
+`skills/hep-statistics/scripts/oscillation_stats.py mass-ordering` (hep-statistics DOM-6, Part B section 6.8).
+Acceptance: in the Gaussian limit the toy distribution of T = 2 (NLL_IO - NLL_NO) agrees with N(+T0, 2 sqrt T0) under
+the normal and N(-T0, 2 sqrt T0) under the inverted ordering (Blennow, Coloma, Huber and Schwetz 2014) by the R1
+approximation rule. Preregistration `docs/dev/hep-statistics-plan/studies/DOM-6/mo_gaussian.prereg.json` (commit
+90f7c3864, code 021e6546f, sha256 `c012ac6c…`), approved by the orchestrator on 2026-12-16 under the user's standing
+rule before any study seed was used. Script `mo_gaussian.py`. Campaign `mo-gaussian` at 90f7c3864: pilot c0000
+(request DOM-6-mo-gaussian-14, job 8459137) and full c0001-c0005 (DOM-6-mo-gaussian-20, job 8470564), 6 of 6 chunks
+COMPLETED, exit 0, all on `hpa-wn19.twgrid.org`, Python 3.13.18 (`env.lock`; NumPy for hep-theory's probabilities),
+69 s of chunk time in all. Bundle `0699ff8c…`. Merged by the orchestrator (`mo-gaussian.merged.json`, status complete,
+6 of 6). The verdict ran on the login node with lrun from the run worktree at 90f7c3864: `mo_gaussian.py verdict
+--prereg … --merged mo-gaussian.counts.json`. The counts file is the `merged` object of the campaign merge, extracted
+unchanged, because the script reads the counts at the top level.
+
+Configurations (SYNTHETIC): two channels (nu_mu -> nu_e and its antineutrino channel), 1300 km, 2.8 g/cm3, nine
+bins of 1.0 to 5.0 GeV, unoscillated 1000 and background 1000 per bin. A has all oscillation parameters fixed, and B
+adds a 5% signal_norm constraint. Plug-in toys at the declared values, 6000 per stream, with seeds 202668601 to
+202668604. Levels q = 0.9, 0.5 and 0.1 of the approximation's outer tail. tau = 0.15 q, m = 12, z = 2.865. The tail
+fraction is bounded by k/N and (k + failed)/N with N = n + failed (the 2026-12-14 denominator ruling (a)).
+
+| stream | T0 | q | threshold | k | failed | toy tail (both bounds) | abs(q - p) | bound | outcome |
+|---|---|---|---|---|---|---|---|---|---|
+| A normal | 13.011 | 0.9 / 0.5 / 0.1 | 3.766 / 13.011 / 22.257 | 5448 / 2974 / 599 | 0 | 0.90800 / 0.49567 / 0.09983 | 0.00800 / 0.00433 / 0.00017 | 0.1469 / 0.0928 / 0.0261 | agrees x3 |
+| A inverted | 12.951 | 0.9 / 0.5 / 0.1 | -3.727 / -12.951 / -22.175 | 5417 / 2973 / 568 | 0 | 0.90283 / 0.49550 / 0.09467 | 0.00283 / 0.00450 / 0.00533 | 0.1464 / 0.0928 / 0.0250 | agrees x3 |
+| B normal | 12.997 | 0.9 / 0.5 / 0.1 | 3.757 / 12.997 / 22.238 | 5398 / 2990 / 590 | 0 | 0.89967 / 0.49833 / 0.09833 | 0.00033 / 0.00167 / 0.00167 | 0.1461 / 0.0933 / 0.0258 | agrees x3 |
+| B inverted | 12.716 | 0.9 / 0.5 / 0.1 | -3.576 / -12.716 / -21.856 | 5385 / 2983 / 585 | 0 | 0.89750 / 0.49717 / 0.09750 | 0.00250 / 0.00283 / 0.00250 | 0.1458 / 0.0931 / 0.0256 | agrees x3 |
+
+No toy failed in any stream (limit 1%). Descriptive moments (toy against approximation): mean 13.008 / 13.011 and SD
+7.192 / 7.214 (A normal), -12.899 / -12.951 and 7.142 / 7.197 (A inverted), 13.018 / 12.997 and 7.254 / 7.210 (B
+normal), -12.627 / -12.716 and 7.113 / 7.132 (B inverted). Negative control (the R1 default for DOM-6): Wilks chi2_1
+for T at the 0.9 level of A normal (t = 3.766, T0 = 13.01 >= 9). It predicts 0.0523 against the toy tail 0.908, so it
+disagrees and is rejected. Verdict: **pass** (12 of 12 agree, the control is rejected, no stream over the failure
+limit).
+
+Scope of the claim. It holds in the Gaussian limit of these two configurations: counts of 1000 or more per bin, T0
+near 13, and fixed or tightly constrained parameters. It says nothing about low counts, or about fits where the
+octant or delta_CP is free. Because the tolerance is relative to p, the comparisons at q = 0.9 allow about 0.15 and
+constrain the approximation much less than those at q = 0.1 (about 0.026). The observed differences are at most
+0.008.
+
+Static checks, `--part static`: static-fork (job 8455371, FORK bf9f6f7c6) and static-head (job 8456130, 90f7c3864).
+Each has 33 checks: 31 pass and 2 skip (`claude-plugin-validate`, `codex-plugin-load`), and no check differs between
+them. Targeted modules (771, built by the modlist2 rule): units-fork 768 modules (jobs 8458012 and 8468281) and
+units-head 770 (jobs 8458575 and 8469516), 34 chunks each. Module by module, status and test counts are equal, except
+the two new modules, which exist at HEAD only (`test_oscillation_stats` 25 OK, `test_oscillation_stats_study` 6 OK).
+`skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN" on both sides, as in DOM-2 and MOD-7.
+`tests.adapters.test_batch_privacy` ran alone and was OK on both sides (jobs 8456885 and 8457510). No record had NUL
+bytes, a truncated log or "Failed to find font". Passing checks show software consistency, not physical validity.
