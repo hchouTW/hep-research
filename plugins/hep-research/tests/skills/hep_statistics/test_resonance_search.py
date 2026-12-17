@@ -40,7 +40,7 @@ import resonance_search as rs  # noqa: E402
 from contracts.validate import publication_gate, validate_artifact  # noqa: E402
 from core.stats import applicability  # noqa: E402
 
-ND = NormalDist()
+NORMAL = NormalDist()
 B10 = [100.0] * 10
 S10 = [1.0, 3.0, 8.0, 15.0, 20.0, 15.0, 8.0, 3.0, 1.0, 0.5]
 I10 = [-2.0, -5.0, -10.0, -20.0, -5.0, 10.0, 20.0, 10.0, 5.0, 2.0]
@@ -48,10 +48,10 @@ OBS10 = [100, 98, 95, 90, 102, 110, 115, 103, 101, 100]
 
 
 def call(args, doc=None):
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as work_dir:
         argv = list(args)
         if doc is not None:
-            p = Path(tmp) / "in.json"
+            p = Path(work_dir) / "in.json"
             p.write_text(json.dumps(doc))
             argv += ["--input", str(p)]
         buf = io.StringIO()
@@ -90,9 +90,9 @@ class ClosedForm(unittest.TestCase):
                 with self.subTest(d=d, u=u):
                     self.assertAlmostEqual(rs.closed_form_p(u, d), self.quadrature(u, d), delta=2e-5)
         for u in (1.0, 4.0):
-            self.assertAlmostEqual(rs.closed_form_p(u, 0.0), 1 - ND.cdf(math.sqrt(u)), places=14)
-            self.assertAlmostEqual(rs.closed_form_p(u, None), 2 * (1 - ND.cdf(math.sqrt(u))), places=14)
-            self.assertAlmostEqual(rs.closed_form_p(u, 3.0), 2 * (1 - ND.cdf(math.sqrt(u))), places=14)  # u <= d^2
+            self.assertAlmostEqual(rs.closed_form_p(u, 0.0), 1 - NORMAL.cdf(math.sqrt(u)), places=14)
+            self.assertAlmostEqual(rs.closed_form_p(u, None), 2 * (1 - NORMAL.cdf(math.sqrt(u))), places=14)
+            self.assertAlmostEqual(rs.closed_form_p(u, 3.0), 2 * (1 - NORMAL.cdf(math.sqrt(u))), places=14)  # u <= d^2
         d = 1.2
         self.assertAlmostEqual(rs.closed_form_p(d * d - 1e-12, d), rs.closed_form_p(d * d + 1e-12, d), places=9)
 
@@ -224,7 +224,7 @@ class Scan(unittest.TestCase):
         e = doc["bin_edges"]
         for wi, w in enumerate([0.03, 0.05]):
             for mi, m in enumerate([0.3, 0.5, 0.7]):
-                raw = [ND.cdf((e[k + 1] - m) / w) - ND.cdf((e[k] - m) / w) for k in range(60)]
+                raw = [NORMAL.cdf((e[k + 1] - m) / w) - NORMAL.cdf((e[k] - m) / w) for k in range(60)]
                 tot = sum(raw)
                 self.assertTrue(np.allclose(tp["templates"][wi][mi], [x / tot for x in raw], atol=1e-12))
         rng = np.random.default_rng(5)
@@ -238,7 +238,7 @@ class Scan(unittest.TestCase):
         e = [k / nb for k in range(nb + 1)]
 
         def gauss(m, w):
-            raw = [ND.cdf((e[k + 1] - m) / w) - ND.cdf((e[k] - m) / w) for k in range(nb)]
+            raw = [NORMAL.cdf((e[k + 1] - m) / w) - NORMAL.cdf((e[k] - m) / w) for k in range(nb)]
             return raw
         ref = [{"mass": m, "template": gauss(m, 0.04)} for m in (0.2, 0.4, 0.6, 0.8)]
         doc = {"background": [40.0] * nb, "observed": [40] * nb, "bin_edges": e,
