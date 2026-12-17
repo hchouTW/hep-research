@@ -163,16 +163,19 @@ The study pilots must not be submitted before the preregistrations are approved.
 
 | campaign | kind | commit | request | state |
 |---|---|---|---|---|
-| static-fork | full (check) | 1a2e365e2 | see resume.json | prepared |
-| units-fork | pilot (c0000) | 1a2e365e2 | see resume.json | prepared |
-| batch-privacy-fork | single chunk (own pilot) | 1a2e365e2 | see resume.json | prepared |
-| static-head | full (check) | HEAD (record commit) | see resume.json | prepared |
-| units-head | pilot (c0000) | HEAD (record commit) | see resume.json | prepared |
-| batch-privacy-head | single chunk (own pilot) | HEAD (record commit) | see resume.json | prepared |
-| null-interference | pilot (c0000) | ba3d5e19e | see resume.json | prepared, after prereg approval |
-| bump-global | pilot (c0000) | ba3d5e19e | see resume.json | prepared, after prereg approval |
+| static-fork | full (check) | 1a2e365e2 | DOM-8-static-fork-2 | prepared |
+| units-fork | pilot (c0000) | 1a2e365e2 | DOM-8-units-fork-6 | prepared |
+| batch-privacy-fork | single chunk (own pilot) | 1a2e365e2 | DOM-8-batch-privacy-fork-10 | prepared |
+| static-head2 | full (check) | 0e0259d6d | DOM-8-static-head2-18 | prepared |
+| units-head2 | pilot (c0000) | 0e0259d6d | DOM-8-units-head2-20 | prepared |
+| batch-privacy-head2 | single chunk (own pilot) | 0e0259d6d | DOM-8-batch-privacy-head2-22 | prepared |
+| null-interference | pilot (c0000) | ba3d5e19e | DOM-8-null-interference-14 | prepared, submit after prereg approval |
+| bump-global | pilot (c0000) | ba3d5e19e | DOM-8-bump-global-16 | prepared, submit after prereg approval |
 
-Request ids, config hashes and bundles: `$HUB/.hepstats/jobs/DOM-8/requests.jsonl` and `resume.json`.
+Config hashes and bundles: `$HUB/.hepstats/jobs/DOM-8/requests.jsonl` and `resume.json`. Superseded: the plain block-5
+requests (odd numbers 1-15, replaced by the add_exclude_wn11.sh freeze), and static-head-4, units-head-8,
+batch-privacy-head-12 (frozen at ba3d5e19e before the check_naming rename; their campaigns are closed unused). The
+study campaigns stay at ba3d5e19e: the study script, preregistrations and tool are identical at 0e0259d6d.
 
 ## Independent review
 
