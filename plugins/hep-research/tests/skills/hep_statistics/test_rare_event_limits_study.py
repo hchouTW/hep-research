@@ -1,6 +1,7 @@
-"""hep-statistics DOM-5: the study script docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.py (mechanics
-only: additive counts, chunk additivity, the preregistered verdict rules on hand-made counts, the sampler). Seeds 999
-and 998, outside every study stream; no study outcome is computed here."""
+"""hep-statistics DOM-5: the study scripts docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.py and the
+follow-up yellin_coverage2.py (mechanics only: additive counts, chunk additivity and list concatenation, the
+preregistered verdict rules on hand-made counts, the sampler, the reference construction against its exact empty-data
+limit). Seeds 999 and 998, outside every study stream; no study outcome is computed here."""
 import copy
 import importlib.util
 import json
@@ -30,6 +31,24 @@ def load():
 
 Y = load()
 PREREG = json.loads((STUDY / "yellin_coverage.prereg.json").read_text(encoding="utf-8"))
+_spec2 = importlib.util.spec_from_file_location("dom5_yellin_coverage2", STUDY / "yellin_coverage2.py")
+Y2 = importlib.util.module_from_spec(_spec2)
+_spec2.loader.exec_module(Y2)
+PREREG2 = json.loads((STUDY / "yellin_coverage2.prereg.json").read_text(encoding="utf-8"))
+
+
+def scratch2():
+    p = copy.deepcopy(PREREG2)
+    p["seed"], p["pl_seed"] = 999, 998
+    p["configurations"] = [
+        {"id": "A", "mu": 3.0, "b": 0.0, "items": 3, "tests": ["coverage:mg", "coverage:oi"]},
+        {"id": "E", "mu": 0.0, "b": 10.0, "items": 2, "reference": True, "reference_toys": 200,
+         "tests": ["median-not-below:mg", "median-not-below:oi"]},
+        {"id": "F", "mu": 0.0, "b": 0.01, "items": 3, "reference": True, "reference_toys": 4000,
+         "tests": ["agreement:mg", "agreement:oi"]}]
+    p["items"], p["m"] = 8, 6
+    p["merge_rules"] = {k: "concat" for cfg in p["configurations"] if cfg.get("reference") for k in Y2.list_keys(cfg)}
+    return p
 
 
 def scratch():
@@ -60,6 +79,22 @@ class Prereg(unittest.TestCase):
         del p["criteria"]
         with self.assertRaises(SystemExit):
             Y.check_prereg(p)
+
+
+@unittest.skipUnless(HAVE_NUMPY, "NumPy")
+class ReferenceOracle(unittest.TestCase):
+    def test_empty_data_reference_limit(self):
+        """No events at b = 0.01: the exact limit of the reference construction is -ln(1 - cl) - b = 2.29259 (q_obs =
+        2 mu; p(mu) = P(N >= 1 | mu + b) for toys). The toy-calibrated value scatters by sigma = sqrt(alpha (1 -
+        alpha) / k) / |dp/dmu| = 3 / sqrt(k) at the crossing (dp/dmu = -alpha there): 4 sigma is allowed (k = 20000,
+        seed 998, outside every study stream)."""
+        import numpy as np
+        p = scratch()
+        p["pl_toys"] = 20000
+        value = Y.Setup(p).reference_limit(np.array([]), 1, 0.01)
+        exact = -math.log(1.0 - p["cl"]) - 0.01
+        self.assertAlmostEqual(exact, 2.29259, places=5)
+        self.assertLess(abs(value - exact), 4.0 * 3.0 / math.sqrt(p["pl_toys"]), value)
 
 
 @unittest.skipUnless(HAVE_NUMPY, "NumPy")
@@ -144,6 +179,111 @@ class VerdictRules(unittest.TestCase):
         out = Y.verdict(p, c)
         self.assertEqual(out["verdict"], "fail")
         self.assertTrue(math.isfinite(out["tests"][-2]["yellin"]["value"]))
+
+
+class FollowUpPrereg(unittest.TestCase):
+    def test_committed_prereg_is_consistent_and_disjoint(self):
+        Y2.check_prereg(PREREG2)
+        self.assertEqual(PREREG2["chunks"] * PREREG2["chunk_size"], PREREG2["items"])
+        self.assertEqual(PREREG2["m"], 12)
+        old = {PREREG["seed"], PREREG["pl_seed"], Y.tool().CAL_SEED, 999, 998, 997, 996}
+        self.assertFalse({PREREG2["seed"], PREREG2["pl_seed"]} & old)
+        self.assertEqual([c["id"] for c in PREREG2["configurations"]], [c["id"] for c in PREREG["configurations"]])
+        for new, ref in zip(PREREG2["configurations"], PREREG["configurations"]):   # the same 12 tests
+            self.assertEqual({k: new[k] for k in ("mu", "b", "items", "tests")},
+                             {k: ref[k] for k in ("mu", "b", "items", "tests")})
+
+    def test_merge_rules_must_cover_the_lists(self):
+        p = scratch2()
+        p["merge_rules"].pop("F/pl/slopes")
+        with self.assertRaises(SystemExit):
+            Y2.check_prereg(p)
+
+
+@unittest.skipUnless(HAVE_NUMPY, "NumPy")
+class FollowUpMechanics(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = scratch2()
+        cls.setup = Y2.Setup(cls.p)
+        cls.whole = Y2.run(cls.p, 0, 8, cls.setup)
+        cls.parts = [Y2.run(cls.p, a, b, cls.setup) for a, b in ((0, 4), (4, 8))]
+
+    def test_numbers_add_and_lists_concatenate_in_item_order(self):
+        keys = set(Y2.empty(self.p))
+        self.assertEqual(set(self.whole), keys)
+        for k in keys:
+            for part in self.parts:
+                self.assertIn(k, part)
+            if isinstance(self.whole[k], list):
+                self.assertIn(k, self.p["merge_rules"])
+                self.assertEqual(self.whole[k], self.parts[0][k] + self.parts[1][k], k)
+            else:
+                self.assertEqual(self.whole[k], sum(part[k] for part in self.parts), k)
+        self.assertEqual(len(self.whole["F/pl/values"]), len(self.whole["F/pl/slopes"]))
+
+    def test_reference_toys_per_configuration(self):
+        self.assertEqual(len(self.setup.reference_point(1, 3, 10.0)), 200)
+        self.assertEqual(len(self.setup.reference_point(2, 3, 0.01)), 4000)
+
+    def test_empty_data_slope_is_alpha(self):
+        """No events: p(mu) = P(N = 0 | mu + b) = e^-(mu + b), so the secant over [0.9 L, 1.1 L] is about alpha = 0.1
+        (k = 4000: its noise is about sqrt(2 x 0.09 / 4000) / 0.46 = 0.015)."""
+        limit, slope = self.setup.reference_limit_and_slope(self.setup.np.array([]), 2, 0.01)
+        self.assertLess(abs(limit - 2.29259), 4 * 3 / math.sqrt(4000))
+        self.assertLess(abs(slope - 0.1), 0.06)
+
+
+class FollowUpVerdict(unittest.TestCase):
+    def counts(self, pl_value=2.29, slopes=True):
+        p = scratch2()
+        for cfg in p["configurations"]:
+            cfg["items"] = 1000
+        p["items"] = 3000
+        c = Y2.empty(p)
+        for cid in ("A", "E", "F"):
+            c[f"{cid}/items"] = 1000
+        for meth in ("mg", "oi"):
+            c[f"A/{meth}/covered"] = 905
+        for meth, v in (("mg", 5.0), ("oi", 5.4), ("pl", 4.0)):
+            c[f"E/{meth}/values"] = [v] * 1000
+        c["E/pl/slopes"] = [0.2] * 1000 if slopes else []
+        for meth, v in (("mg", 2.302585), ("oi", 2.35), ("pl", pl_value)):
+            c[f"F/{meth}/values"] = [v] * 1000
+        c["F/pl/slopes"] = [0.1] * 1000 if slopes else []
+        return p, c
+
+    def test_atom_uses_the_reference_calibration_error(self):
+        """All F values equal (an atom): the order-statistic sigmas are 0 and sigma_comb is sigma_cal_ref =
+        sqrt(alpha (1 - alpha) / k) / slope; with k = 400 it is 0.15 and the power condition fails
+        ((2.865 + 1.2816) 0.15 = 0.62 > 0.1 x 2.29)."""
+        p, c = self.counts()
+        p["configurations"][2]["reference_toys"] = 400
+        out = Y2.verdict(p, c)
+        rows = {(r["configuration"], r["test"]): r for r in out["tests"]}
+        f = rows[("F", "agreement:mg")]
+        self.assertAlmostEqual(f["sigma_cal_ref"], 0.15, places=12)
+        self.assertAlmostEqual(f["bounds"][0]["sigma_comb"], 0.15, places=12)
+        self.assertEqual(f["yellin"]["sigma"], 0.0)
+        self.assertFalse(f["power_condition_met"])
+        self.assertEqual(f["outcome"], "underpowered")
+        self.assertEqual(out["verdict"], "inconclusive")
+
+    def test_large_difference_fails_and_no_slope_is_undecided(self):
+        p, c = self.counts(pl_value=1.6)
+        rows = {(r["configuration"], r["test"]): r for r in Y2.verdict(p, c)["tests"]}
+        self.assertEqual(rows[("F", "agreement:mg")]["outcome"], "fail")
+        p, c = self.counts(slopes=False)
+        out = Y2.verdict(p, c)
+        self.assertTrue(all(r["outcome"] == "undecided" for r in out["tests"] if r["configuration"] != "A"))
+
+    def test_powered_pass_with_the_registered_toy_count(self):
+        p, c = self.counts()
+        p["configurations"][2]["reference_toys"] = 20000
+        rows = {(r["configuration"], r["test"]): r for r in Y2.verdict(p, c)["tests"]}
+        self.assertEqual(rows[("F", "agreement:mg")]["outcome"], "pass")
+        self.assertEqual(rows[("F", "agreement:oi")]["outcome"], "pass")
+        self.assertEqual(rows[("E", "median-not-below:mg")]["outcome"], "pass")
 
 
 if __name__ == "__main__":
