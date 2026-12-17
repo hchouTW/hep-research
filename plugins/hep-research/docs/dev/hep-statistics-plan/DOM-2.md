@@ -4,8 +4,8 @@
   (applicability, ledger, guards, vocabularies), §4 R1 (R1 approximation rule and its DOM-2 default control), §5,
   §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-2 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: step 10 (after the step-8 review fixes): WAITING_JOBS for the HEAD-side static, batch-privacy and units
-  pilots at b7dd64801; study era_coverage2 passes (VALIDATION HEPSTATS-DOM2; unchanged code paths)
+- Status: step 10 (after the step-8 review fixes): pilots collected (static-head3, batch-privacy-head3 equal to FORK;
+  units-head3 c0000 ok); WAITING_JOBS for the full request DOM-2-units-head3-38 at b7dd64801; study era_coverage2 passes (VALIDATION HEPSTATS-DOM2; unchanged code paths)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'multi[-_ ]era|era_correlation|mix_period_responses|multi_era'` over
@@ -174,9 +174,10 @@
 | DOM-2-units-fork-26 | full | 49f2c40a0 | units-fork full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle b20cf974888b (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8466862 | COMPLETED, exit 0, 33 tasks (hpa-wn18, wn19, wn22; last end 23:32Z) | 2.17 | complete (34/34 with the pilot) | 770 modules: 768 OK, 1 FAILED (test_constant_literals, a race, below), 1 no tests (event-display test_page) |
 | DOM-2-units-head2-28 | full | 48c9afd48 | units-head2 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 44fc2080b7f4 (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8468066 | COMPLETED, exit 0, 33 tasks | 2.11 | complete (34/34 with the pilot) | 772 modules: 771 OK, 1 no tests (event-display test_page); equal to FORK apart from the two new modules and test_constant_literals |
 | DOM-2-era-coverage2-30 | full | 48c9afd48 | era-coverage2 full (c0001-c0021, throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion (add_exclude_wn11); config 2b621002dc16, bundle c5177c23cbd1 (as the pilot); cap 23 core-hours | submitted (by the orchestrator) | 8469100 | COMPLETED, exit 0, 21 tasks (hpa-wn18 10, wn19 11) | 0.70 | complete (22/22 with the pilot); merged sha256 012ea4a4e6c0… | verdict pass (below) |
-| DOM-2-static-head3-32 | full | b7dd64801 | static-head3 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 5624a99e9cba; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-batch-privacy-head3-34 | pilot (single chunk, own pilot) | b7dd64801 | batch-privacy-head3 (1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e6d8047e559b, bundle 2ffecc80f81f; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-units-head3-36 | pilot (c0000 of 34) | b7dd64801 | units-head3 (772 modules, the same order and chunking as units-head2; 1 CPU, 2000 MB, 1 h; throttle 12); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle eb638bdc6494; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-static-head3-32 | full | b7dd64801 | static-head3 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 5624a99e9cba; cap 48 core-hours | submitted (by the orchestrator) | 8481600 | COMPLETED, exit 0 (477 s, 2100 MB; hpa-wn19, 02:46-02:54Z) | 1.06 | complete (1/1) | 31 pass, 2 skip, 0 fail: equal check by check to static-fork and static-head2 (33 checks) |
+| DOM-2-batch-privacy-head3-34 | pilot (single chunk, own pilot) | b7dd64801 | batch-privacy-head3 (1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e6d8047e559b, bundle 2ffecc80f81f; cap 3 core-hours | submitted (by the orchestrator) | 8483479 | COMPLETED, exit 0 (266 s, 394 MB; hpa-wn19) | 0.07 | complete (1/1) | 1 module ok, equal to batch-privacy-fork; closed |
+| DOM-2-units-head3-36 | pilot (c0000 of 34) | b7dd64801 | units-head3 (772 modules, the same order and chunking as units-head2; 1 CPU, 2000 MB, 1 h; throttle 12); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle eb638bdc6494; cap 69 core-hours | submitted (by the orchestrator) | 8485149 | COMPLETED, exit 0 (364 s, 320 MB; hpa-wn05, 03:11:27-03:17:31Z) | 0.10 | 1/34 | 23 of 23 modules ok |
+| DOM-2-units-head3-38 | full | b7dd64801 | units-head3 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config d980b7fba1d3, bundle eb638bdc6494 (as the pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-2-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11, -era-coverage-15, -static-head2-17, -batch-privacy-head2-19,
@@ -229,6 +230,20 @@
   node): OK (58 skipped); `capability_map --check` and `check_wiring --since FORK` pass.
 - Step 10: the plain block-5 requests DOM-2-static-head3-31, -batch-privacy-head3-33 and -units-head3-35 are
   superseded by the exclusion requests -32, -34 and -36 (b7dd64801). The FORK-side runs and the study are not rerun.
+- Step-10 collection (2026-12-17 03:21Z): the three jobs exit 0; static-head3 equal check by check to static-fork and
+  static-head2; batch-privacy-head3 1 module ok as at FORK; units-head3 c0000 23 of 23 ok. Records scanned: no NUL
+  bytes, no "Failed to find font", every module log ends with OK or FAILED (all OK); the only empty file is the
+  static `stderr.log`. Nodes: hpa-wn19 (static, batch-privacy) and hpa-wn05 (units pilot). `sinfo -R` at 03:21Z lists
+  no hpa node; `sacctmgr show event` shows wn05's drain ending 03:10:59Z (back in service, ruling cfd1c5ea8: wn05
+  and wn17 not excluded), 28 s before the pilot started; no event for wn19. 2-hour windows open at the collection:
+  wn19 until 04:54:30Z (static) and 05:05:54Z (batch-privacy), wn05 until 05:17:31Z (units pilot).
+- Full request units-head3 c0001-c0033 (sizing): per-module estimate = max(the MAX table `tmax.json`, the
+  measured "Ran ... in" times of units-fork, units-head2 and units-head3, and the approver's 181 s and 132 s for
+  `test_cli_input_fuzz_scripts_a` and `_b`); 37 list modules are absent from tmax.json, all measured in these
+  campaigns (the fuzz modules 139 s and 120 s here). Worst chunk c0004 1582 s, times the 2.1 node factor 3322 s
+  (below 1 h, but with 8% headroom only), so 1:30:00 as in units-head2 (1.6x over that); the pilot took 364 s against
+  its estimate of 1382 s; memory 2000 MB (6x the pilot's 320 MB). The plain block-5 request DOM-2-units-head3-37 is
+  superseded by the exclusion request DOM-2-units-head3-38 (the last request for the campaign).
 - HEAD for every step-7 HEAD-side campaign is 48c9afd48 (code, study, docs, inventory, CHANGELOG); the later record commit
   changes only this file. The module list at 48c9afd48 equals the one at f3201880a (modlist2 rerun,
   `modlist2.h2.tsv`).
