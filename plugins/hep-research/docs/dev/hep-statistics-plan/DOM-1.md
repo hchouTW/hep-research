@@ -379,9 +379,10 @@ Dispositions (fixes in the step-9 code commit; evidence in VALIDATION HEPSTATS-D
 | DOM-1-null-agreement2-36 | full (c0001-c0014) | 34711a8c4 | null-agreement2 full (throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion; config 40d333036254, bundle 809e15aee342 (as the pilot); cap 16 | submitted by the orchestrator (2026-12-17) | 8486632 | COMPLETED ×14, exit 0; hpa-wn05 12, wn19 2; slowest 170 s, largest MaxRSS 57 MB; last end 04:13:28Z | 0.66 | complete (15/15 with the pilot) | PASS (Studies above) |
 | DOM-1-injection-recovery2-26 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (study injection_recovery, 2000 items, one chunk; 1 CPU, 2000 MB, 1 h); config 0947de09b8c1, bundle 0f9899f3c30b; cap 3 | rejected by the approver (item 5: a 10 s chunk is below the 15 s MaxRSS sampling); superseded by -30, never submitted | - | - | - | - | - |
 | DOM-1-injection-recovery2-30 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (same campaign, config 0947de09b8c1 and bundle 0f9899f3c30b, identical to -26); peak memory measured on the login node (below); cap 3 | submitted by the orchestrator (2026-12-17) | 8473666 | COMPLETED, exit 0, 0:22, MaxRSS 18 MB (below the sampling; the login-node measurement, 37.6 MB, stands), hpa-wn19, end 00:39:37Z | 0.01 | complete (1/1: the pilot is the whole study) | PASS (Studies below) |
-| DOM-1-static-head3-38 | full | 58b6cf6e9 | static-head3 (check, static layout; site check resources 8 CPU, 16000 MB, 02:00:00, the S6 check values); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 61be9861b68c; cap 48 | not submitted | - | - | - | - | - |
-| DOM-1-batch-privacy-head3-40 | pilot (single chunk) | 58b6cf6e9 | batch-privacy-head3 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e6d8047e559b, bundle a8a27cd680b1; cap 3 | not submitted | - | - | - | - | - |
-| DOM-1-units-head3-42 | pilot (c0000 of 34) | 58b6cf6e9 | units-head3 (the same 772 modules and chunking as units-head2: modlist2 at 58b6cf6e9 gives the same 773-module set, test_batch_privacy run apart; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 0092343ddab5, bundle 07db778d570b; cap 69 | not submitted | - | - | - | - | - |
+| DOM-1-static-head3-38 | full | 58b6cf6e9 | static-head3 (check, static layout; site check resources 8 CPU, 16000 MB, 02:00:00, the S6 check values); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 61be9861b68c; cap 48 | submitted by the orchestrator (2026-12-17) | 8499033 | COMPLETED, exit 0, 9:15, MaxRSS 2.29 GB, hpa-wn18, end 15:47:32Z | 1.23 | complete (1/1) | 31 pass, 2 skip, 0 fail; equal to static-fork check by check |
+| DOM-1-batch-privacy-head3-40 | pilot (single chunk) | 58b6cf6e9 | batch-privacy-head3 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e6d8047e559b, bundle a8a27cd680b1; cap 3 | submitted by the orchestrator (2026-12-17) | 8500190 | COMPLETED, exit 0, 3:47, MaxRSS 393 MB, hpa-wn22, end 15:58:53Z | 0.06 | complete (1/1) | 1 module OK, as at FORK |
+| DOM-1-units-head3-42 | pilot (c0000 of 34) | 58b6cf6e9 | units-head3 (the same 772 modules and chunking as units-head2: modlist2 at 58b6cf6e9 gives the same 773-module set, test_batch_privacy run apart; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 0092343ddab5, bundle 07db778d570b; cap 69 | submitted by the orchestrator (2026-12-17) | 8498896 | COMPLETED, exit 0, 8:04 (estimate 1429 s), MaxRSS 265 MB, hpa-wn05, end 15:24:00Z | 0.13 | pilot c0000 (1/34) | 23 modules OK, the same status and test counts as units-fork2 c0000; full request -44 |
+| DOM-1-units-head3-44 | full (c0001-c0033) | 58b6cf6e9 | units-head3 full, in the same campaign as the pilot (throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion; config d980b7fba1d3, bundle 07db778d570b (as the pilot); cap 104 | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-1-static-fork-1, -static-head-3, -units-fork-5,
   -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -null-agreement-13 and -injection-recovery-15. The
@@ -482,6 +483,40 @@ Dispositions (fixes in the step-9 code commit; evidence in VALIDATION HEPSTATS-D
   - The plain block-5 requests -37, -39 and -41 are superseded by -38, -40 and -42.
   - The full units-head3 request follows its pilot. The FORK side (static-fork, batch-privacy-fork, units-fork2) is
     unchanged and already collected.
+- Collection of the step-10 jobs (2026-12-17, about 16:20Z). Jobs 8498896 (units-head3-42 pilot), 8499033
+  (static-head3-38) and 8500190 (batch-privacy-head3-40): all COMPLETED with exit 0, 0 quarantined, one run directory
+  per chunk.
+  - Scan:
+    - no NUL bytes and no "Failed to find font";
+    - every output JSON parses, and no `runner_error`;
+    - every module log has a "Ran" line (the static stdout and stderr logs are not unittest logs; stderr is empty).
+  - Comparison with FORK:
+    - static-head3 equals static-fork check by check: 33 checks, 31 pass, the same 2 skips.
+    - batch-privacy-head3: 1 module OK, as at FORK.
+    - units-head3 c0000 equals units-fork2 c0000 module by module: 23 modules OK, with the same statuses and test
+      counts.
+  - 2-hour drain windows:
+
+    | node | chunk | window closes | status at 16:20Z |
+    |---|---|---|---|
+    | hpa-wn05 | pilot, ended 15:24:00Z | 17:24:00Z | not in `sinfo -R`, no `sacctmgr` event since 13:00Z |
+    | hpa-wn18 | static, ended 15:47:32Z | 17:47:32Z | not in `sinfo -R`, no `sacctmgr` event since 13:00Z |
+    | hpa-wn22 | batch-privacy, ended 15:58:53Z | 17:58:53Z | not in `sinfo -R`, no `sacctmgr` event since 13:00Z |
+
+    The windows were still open at collection; recheck after 17:59Z.
+- Full request DOM-1-units-head3-44 (c0001 to c0033): in the same campaign units-head3, with the same bundle as the
+  pilot. c0000 is not resubmitted. Sized by the brief's phase-4 rule:
+  - Per module: the max of tmax.json (`$HUB/.hepstats/DOM-2/tmax.json`; the other packages' copies give the same
+    sums) and every measured "Ran ... in" time in units-fork2, units-head2 and the -42 pilot.
+    test_cli_input_fuzz_scripts_a is set to 181 s and _b to 132 s. Modules without a tmax entry (37) take their
+    measured times from the approver's collection (`$HUB/.hepstats/tmp/approver-dom1c/ran.txt`).
+  - The times are summed per chunk in the units-head2 order. Script: `$HUB/.hepstats/DOM-1/size_units_head3.py`;
+    output in `size_units_head3.txt`.
+  - Result: the worst chunk is c0006 at 1618 s (test_model_comparison 602 s). The approver's figure for the same
+    lists is 1657 s (c0002) and is the larger, so it governs: × 2.1 = 3480 s. That is within 1.2× of 1 h, so the
+    request is 1:30:00, which leaves 1.55× over it.
+  - The pilot took 484 s against its 1429 s estimate. 2000 MB is 7.5× the pilot's 265 MB.
+  - The plain block-5 request -43 is superseded by -44.
 - Superseded at the approver's review: -6 and -26 (rejected), and the plain block-5 requests -27 and -29. At the full
   requests: the plain block-5 requests -31, -33 and -35. The old
   units-fork campaign stays unsubmitted.
