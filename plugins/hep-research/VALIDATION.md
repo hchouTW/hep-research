@@ -4964,3 +4964,47 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM1 (2026-12-17, Slurm E6 compute nodes and login node): full-sky anisotropy (task hep-statistics DOM-1)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy 2.4.6. Tool `skills/hep-statistics/scripts/sky_anisotropy.py`
+  (operations `map`, `multipole`, `correlation`; tool contract `sky_anisotropy.json`). `anisotropy.py` gains an
+  `assumption_ledger` key (tool contract `anisotropy.json`). The record is in `docs/dev/hep-statistics-plan/DOM-1.md`.
+- Fast tier, login node: test_sky_anisotropy has 25 tests OK. test_anisotropy_ledger and the three existing anisotropy
+  modules have 33 tests OK (3 skipped). The 16 fixed `anisotropy.py` CLI cases are byte-identical to the FORK golden
+  outputs once the ledger is removed.
+- FORK bf9f6f7c6 against HEAD 34711a8c4, Slurm. All jobs COMPLETED with exit 0, 0 quarantined.
+  - Static checks: 33 on each side, 31 pass and the same 2 skip.
+  - tests.adapters.test_batch_privacy: OK on both sides.
+  - Targeted units, 34 chunks per side: FORK has 770 modules and 769 OK. HEAD has 772 modules and 771 OK.
+  - The one module that is not OK on both sides is `skills.hep-computing.assets.event-display.test_page`, with "NO
+    TESTS RAN".
+  - Every shared module has the same status and test count. The only differences are the two new HEAD modules,
+    test_sky_anisotropy (25 tests OK) and test_anisotropy_ledger (5 tests OK).
+- Preregistered study `null_agreement`, R1 agreement rule, PASS.
+  - Setup: Sommers planning map (latitude −35°, zenith ≤ 60°, nside 8, sky fraction 0.729), 1000 events, lmax 2.
+  - The tool's isotropy toys and brute-force isotropic toys use 6,000,000 runs each, with seeds 202667001 and
+    202667002, and 0 failed runs. The 2026-12-14 denominator ruling (a) applies.
+  - Tail probabilities of |d|, family α = 0.05 over m = 3 thresholds (z = 2.394):
+
+    | threshold | tool | brute force | difference | bound |
+    |---|---|---|---|---|
+    | 0.17804 | 0.49830 | 0.49815 | +0.00015 | 0.00069 |
+    | 0.34966 | 0.10356 | 0.10369 | −0.00013 | 0.00042 |
+    | 0.53089 | 0.01811 | 0.01816 | −0.00005 | 0.00018 |
+
+  - The power condition (2 % relative) is met at every threshold.
+  - Reported only, not tested: the Gaussian-limit tails (0.5, 0.1, 0.01) and the isotropic-σ Rayleigh χ²(3) tails
+    (0.61, 0.069, 0.00096). Neither describes the actual tails on this partial sky, which are 0.498, 0.104 and 0.018,
+    so the analytic forms must not be used here.
+- Preregistered study `injection_recovery`, PASS.
+  - Setup: 2000 runs, seed 202667101, 0 failed.
+  - The joint lmax-2 fit recovers the injected dipole, with bias per component x −0.00072, y −0.00080, z −0.00043.
+    Each is inside its bound τ + z·SE (0.0047, 0.0049, 0.0129), and the power condition is met. Pull widths are 1.03,
+    1.01 and 1.01.
+  - Negative control, the lmax-1 fit, component z: bias −0.2778 against the predicted −0.2773. The control is valid
+    and rejected.
+- Nodes hpa-wn05, wn19 and wn22. For every chunk, the node had no drain event within the 2 hours after the chunk ended
+  (`sacctmgr show event`; the last window closed at 07:22:49Z).
+- These checks show software consistency and the preregistered statistical agreement on synthetic skies. They do not
+  show physical validity.

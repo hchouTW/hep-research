@@ -261,7 +261,26 @@
     Every component is within its bound, and the power condition is met. Reported pull widths are 1.03, 1.01 and 1.01.
   - Negative control, the lmax-1 fit, component z: bias −0.2778 against the predicted −0.2773. The control is valid
     and rejected. Its x and y components are also outside their bounds (−0.0326 and −0.0052).
-- null_agreement: pilot chunk done. The verdict follows the full run (request -36).
+- Result of null_agreement: PASS. It ran in DOM-1-null-agreement2-24 (c0000, job 8477015) and -36 (c0001 to c0014,
+  job 8486632): 15 chunks, attempt a01 each, contiguous from item 0 to 6,000,000.
+  - The counts were summed (`$HUB/.hepstats/DOM-1/null.merged.json`) and run through `sky_studies.py verdict`
+    exactly as preregistered, at 34711a8c4, with prereg sha256 607464c5… unchanged. The output is
+    `$HUB/.hepstats/DOM-1/null.verdict.json`.
+  - Runs: 6,000,000 tool and 6,000,000 brute force, 0 failed on each side. The denominator is ruling (a).
+  - Results by threshold (z = 2.394):
+
+    | threshold | p_tool | p_brute | difference | bound |
+    |---|---|---|---|---|
+    | 0.17804 | 0.49830 | 0.49815 | +0.000149 | 0.000691 |
+    | 0.34966 | 0.10356 | 0.10369 | −0.000128 | 0.000421 |
+    | 0.53089 | 0.01811 | 0.01816 | −0.000046 | 0.000184 |
+
+    All three agree, and the power condition is met at all three.
+  - Reported only: the Gaussian-limit tails are 0.5, 0.1 and 0.01, and the isotropic-σ Rayleigh tails are 0.606,
+    0.0688 and 0.00096.
+- Capability grade: the row stays `tested`. It now names both passed studies (VALIDATION HEPSTATS-DOM1).
+  - `robust` would need property, metamorphic and fault-injection tests beyond those recorded.
+  - `benchmarked` would need a published record. Neither is claimed.
 - The seeds are disjoint from every prereg on hepstats/integration, on every hepstats/* branch, and in the DOM-2,
   DOM-4, DOM-11 and TST-4 worktrees. Every smoke run is disclosed in the preregistrations.
 
@@ -274,11 +293,11 @@
 | DOM-1-static-head2-18 | full | 34711a8c4 | static-head2 (check, static layout); 8-node exclusion; config 71fad10e9d29, bundle 70d4bfb37769; cap 48 | submitted by the orchestrator (2026-12-17) | 8472075 | COMPLETED, exit 0, 7:03, MaxRSS 2.37 GB, hpa-wn19, end 00:21:06Z | 0.94 | complete (1/1) | 31 pass, 2 skip, 0 fail; equal to static-fork |
 | DOM-1-batch-privacy-head2-22 | pilot (single chunk) | 34711a8c4 | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); config e2297a96a088, bundle fa48f2649f2f; cap 3 | submitted by the orchestrator (2026-12-17) | 8474231 | COMPLETED, exit 0, 3:24, MaxRSS 394 MB, hpa-wn19, end 00:51:37Z | 0.06 | complete (1/1) | 1 module OK, as at FORK |
 | DOM-1-units-head2-20 | pilot (c0000 of 34) | 34711a8c4 | units-head2 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1438 s; 1 CPU, 2000 MB, 1 h); config ad25d38ff9ae, bundle 76e9cd3abe84; cap 69 | submitted by the orchestrator (2026-12-17) | 8475497 | COMPLETED, exit 0, 8:26 (estimate 1438 s), MaxRSS 267 MB, hpa-wn19, end 01:16:18Z | 0.14 | pilot c0000 (1/34) | 23 modules OK, 439 tests; full request -34 |
-| DOM-1-units-head2-34 | full (c0001-c0033) | 34711a8c4 | units-head2 full (throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion; config 7244163fd2e7, bundle 76e9cd3abe84 (as the pilot); cap 104 | not submitted | - | - | - | - | - |
+| DOM-1-units-head2-34 | full (c0001-c0033) | 34711a8c4 | units-head2 full (throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion; config 7244163fd2e7, bundle 76e9cd3abe84 (as the pilot); cap 104 | submitted by the orchestrator (2026-12-17) | 8487939 | COMPLETED ×33, exit 0; hpa-wn05 20, wn19 9, wn22 4; slowest 734 s, largest MaxRSS 1.05 GB; last end 05:22:49Z | 2.84 | complete (34/34 with the pilot) | 772 modules: 771 OK, 1 NO TESTS RAN (event-display test_page, also at FORK); equal to FORK apart from the two HEAD-only modules |
 | DOM-1-units-fork2-28 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork2 (770 modules: the units-head2 list without the HEAD-only test_sky_anisotropy and test_anisotropy_ledger, in units-head2's chunks: chunks 9 and 24 each lose that module and take test_spectrum_transform and test_worked_example from the last chunk, which holds 11; worst estimated chunk 1438 s, at most one module over 300 s per chunk; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion; config 4f5151575580, bundle bf4b108569ba; cap 69 | submitted by the orchestrator (2026-12-17) | 8472679 | COMPLETED, exit 0, 6:59 (estimate 1438 s), MaxRSS 259 MB, hpa-wn19, end 00:30:29Z | 0.12 | pilot c0000 (1/34) | 23 modules OK, 439 tests, the same modules as units-head2 c0000; full request -32 |
-| DOM-1-units-fork2-32 | full (c0001-c0033) | bf9f6f7c6 | units-fork2 full (throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion; config bc63e6d74f0a, bundle bf4b108569ba (as the pilot); cap 104 | not submitted | - | - | - | - | - |
-| DOM-1-null-agreement2-24 | pilot (c0000 of 15; preregistration approved) | 34711a8c4 | null-agreement2 (study null_agreement, 6.0e6 items, 15 chunks of 4e5, about 9 min each; 1 CPU, 2000 MB, 1 h, throttle 10); config a322393da642, bundle 809e15aee342; cap 31 | submitted by the orchestrator (2026-12-17) | 8477015 | COMPLETED, exit 0, 3:02 (above the 15 s MaxRSS sampling), MaxRSS 52 MB, hpa-wn19, end 01:35:22Z | 0.05 | pilot c0000 (1/15) | counts only; verdict after the full run (request -36) |
-| DOM-1-null-agreement2-36 | full (c0001-c0014) | 34711a8c4 | null-agreement2 full (throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion; config 40d333036254, bundle 809e15aee342 (as the pilot); cap 16 | not submitted | - | - | - | - | - |
+| DOM-1-units-fork2-32 | full (c0001-c0033) | bf9f6f7c6 | units-fork2 full (throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion; config bc63e6d74f0a, bundle bf4b108569ba (as the pilot); cap 104 | submitted by the orchestrator (2026-12-17) | 8486939 | COMPLETED ×33, exit 0; hpa-wn05 13, wn19 9, wn22 11; slowest 764 s, largest MaxRSS 1.14 GB; last end 04:47:38Z | 2.95 | complete (34/34 with the pilot) | 770 modules: 769 OK, 1 NO TESTS RAN (event-display test_page) |
+| DOM-1-null-agreement2-24 | pilot (c0000 of 15; preregistration approved) | 34711a8c4 | null-agreement2 (study null_agreement, 6.0e6 items, 15 chunks of 4e5, about 9 min each; 1 CPU, 2000 MB, 1 h, throttle 10); config a322393da642, bundle 809e15aee342; cap 31 | submitted by the orchestrator (2026-12-17) | 8477015 | COMPLETED, exit 0, 3:02 (above the 15 s MaxRSS sampling), MaxRSS 52 MB, hpa-wn19, end 01:35:22Z | 0.05 | pilot c0000 (1/15) | counts only; merged with -36: PASS (Studies above) |
+| DOM-1-null-agreement2-36 | full (c0001-c0014) | 34711a8c4 | null-agreement2 full (throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion; config 40d333036254, bundle 809e15aee342 (as the pilot); cap 16 | submitted by the orchestrator (2026-12-17) | 8486632 | COMPLETED ×14, exit 0; hpa-wn05 12, wn19 2; slowest 170 s, largest MaxRSS 57 MB; last end 04:13:28Z | 0.66 | complete (15/15 with the pilot) | PASS (Studies above) |
 | DOM-1-injection-recovery2-26 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (study injection_recovery, 2000 items, one chunk; 1 CPU, 2000 MB, 1 h); config 0947de09b8c1, bundle 0f9899f3c30b; cap 3 | rejected by the approver (item 5: a 10 s chunk is below the 15 s MaxRSS sampling); superseded by -30, never submitted | - | - | - | - | - |
 | DOM-1-injection-recovery2-30 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (same campaign, config 0947de09b8c1 and bundle 0f9899f3c30b, identical to -26); peak memory measured on the login node (below); cap 3 | submitted by the orchestrator (2026-12-17) | 8473666 | COMPLETED, exit 0, 0:22, MaxRSS 18 MB (below the sampling; the login-node measurement, 37.6 MB, stands), hpa-wn19, end 00:39:37Z | 0.01 | complete (1/1: the pilot is the whole study) | PASS (Studies below) |
 
@@ -327,14 +346,46 @@
   - Memory: null-agreement2's pilot ran 182 s, above the 15 s MaxRSS sampling, so its own MaxRSS (52 MB) counts.
     injection-recovery2 ran 22 s; the login-node measurement covers it (37.6 MB, ruling 2026-12-17).
 - Full requests, sized from the pilots by the brief's rules. Each is the last request of its campaign:
-  - Units, 1 CPU, 2000 MB, 01:30:00. The worst chunk estimate from the per-module MAX table is 1438 s on both sides;
-    times the 2.1 node factor that is 3020 s. 1:30:00 leaves 1.8× over that. The pilots took 419 s and 506 s against
-    their 1438 s estimates. 2000 MB is 7.5× the pilots' 267 MB.
+  - Units, 1 CPU, 2000 MB, 01:30:00. Correction (coordinator, 2026-12-17): this line first gave the worst chunk
+    estimate as 1438 s, times 2.1 = 3020 s. That was the c0000 estimate, not the worst chunk. The approver measured
+    the worst chunk at 1657 s; times the 2.1 node factor that is 3480 s, and 1:30:00 (5400 s) leaves 1.55× over it.
+    The pilots took 419 s and 506 s. 2000 MB is 7.5× the pilots' 267 MB. In the full runs the slowest chunk took
+    764 s and the largest MaxRSS was 1.14 GB (below).
   - Null study, 1 CPU, 1000 MB, 00:30:00 for 400000 items per chunk. The pilot took 182 s; 2.1× is 382 s, so the
     limit leaves 4.7×. 1000 MB is 19× the pilot's 52 MB.
   - injection-recovery2 needs no full request: its one chunk is the whole study.
   - The plain block-5 requests -31, -33 and -35 are superseded by the exclusion requests -32, -34 and -36. Each has
     the same bundle as its pilot.
+- Collection of the full runs (2026-12-17, about 09:50Z): 80 array tasks, all COMPLETED with exit 0, 0 quarantined.
+  Jobs: 8486632 (null-agreement2-36, 14 tasks), 8486939 (units-fork2-32, 33) and 8487939 (units-head2-34, 33),
+  about 6.45 core-hours in all.
+  - Scan (`$HUB/.hepstats/DOM-1/compare_units_full.py`, output in `compare_units_full.txt`):
+    - no NUL bytes and no "Failed to find font";
+    - every output JSON parses, and no `runner_error`;
+    - every units module log has a "Ran" line;
+    - one run directory per chunk, and each list is complete (770 and 772 modules).
+  - Units FORK against HEAD, module by module with c0000:
+    - FORK: 770 modules, 769 OK, 13,634 tests. HEAD: 772 modules, 771 OK, 13,664 tests.
+    - `skills.hep-computing.assets.event-display.test_page` has NO TESTS RAN on both sides, in c0008, as at earlier
+      collections.
+    - No shared module differs in status or test count.
+    - The HEAD-only modules are test_sky_anisotropy (25 OK) and test_anisotropy_ledger (5 OK).
+  - Known GATE-4 items:
+    - test_constant_literals (c0009) and test_g4sim_digi_packaging_scan (c0030) are in different chunks and both
+      OK, so the race could not happen.
+    - The three test_t04_evaluation modules (core c0032, layout c0008, tasks c0010) are OK on both sides, so the
+      ruled test_t04 deadline issue did not recur.
+    - No failure needs attributing.
+  - 2-hour drain windows (`sinfo -R` and `sacctmgr show event` checked at 09:47:35Z). wn05 and wn17 are back in
+    service (cfd1c5ea8). Last chunk end and window close per node:
+
+    | node | chunks | last chunk end | window closes | events |
+    |---|---|---|---|---|
+    | hpa-wn05 | 45 | 05:22:49Z | 07:22:49Z | the drain that ended 03:10:59Z, before any chunk started (04:07Z); none after |
+    | hpa-wn19 | 20 | 05:14:19Z | 07:14:19Z | none |
+    | hpa-wn22 | 15 | 05:21:19Z | 07:21:19Z | none |
+
+    `sinfo -R` lists only hp-rtx6kp01, so no chunk is suspect.
 - Superseded at the approver's review: -6 and -26 (rejected), and the plain block-5 requests -27 and -29. At the full
   requests: the plain block-5 requests -31, -33 and -35. The old
   units-fork campaign stays unsubmitted.
