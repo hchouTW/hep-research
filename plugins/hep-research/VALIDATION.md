@@ -4964,3 +4964,62 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM3 (2026-12-16/17, login node and Slurm E6): state-space time series, the calibration study (task hep-statistics DOM-3)
+
+`skills/hep-statistics/scripts/state_space.py` (hep-statistics DOM-3, Part B section 6.8): linear Gaussian state-space
+models (level, local linear trend, AR(1) or OU, irregular) with an augmented Kalman filter (exact diffuse start), a
+Durbin-Koopman smoother and a toy-calibrated test of a zero state-noise variance. Synthetic inputs only; standard
+library only (no NumPy or SciPy).
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13): `tests/skills/hep_statistics/test_state_space.py` (27
+  tests) and `test_state_space_study.py` (4 tests) OK at f3d7f782e; on Slurm (units-head) OK as well.
+  - Oracles: the analytic local-level steady state, gain, interior smoothed variance and smoothing weights; a dense
+    REML likelihood and kriged signal for 5 component configurations (diffuse and fixed) within 1e-8; the zero-noise
+    limit equal to `core/stats/change_point.py` weighted fits; the OU likelihood equal to the `build_covariance.py`
+    exp-time covariance; the OU and AR(1) recursions equal to `periodicity_scan.py`; the Ljung-Box statistic equal to
+    `modulation_series_fit.py`.
+  - Negative benchmarks: unordered times rejected; correlated errors and low counts refused; a test without toys
+    incomplete; the toy cap not lifted; non-white residuals warned, failed only under a declared strict threshold.
+- Study `state_space_calibration` (section 7.1 coverage, CMB-2 pattern; R1 agreement rule for the size):
+  - Preregistration `docs/dev/hep-statistics-plan/studies/DOM-3/state_space_calibration.prereg.json`, committed in
+    c24c33d5f, amended in f3d7f782e before any run (code_commit only, disclosed); sha256 a8e0219ad7d3...; approved by the
+    orchestrator 2026-12-16. Code commit 0f4c8a8d1, run commit f3d7f782e. Seeds 202669001 (series) and 202669002 (inner
+    toys); 4000 items.
+  - Setting: local level, T = 100 unit steps, unit measurement errors, level at the midpoint t = 50; the size and
+    pile-up rows on white noise (q = 0).
+  - Campaign `state-space-calibration`: pilot DOM-3-state-space-calibration-16 (job 8468653, c0000, hpa-wn18, 1 CPU,
+    2000 MB, 1 h) and full DOM-3-state-space-calibration-22 (job 8485253, c0001-c0039, 1 CPU, 2000 MB, 30 min; nodes
+    hpa-wn05, -wn19, -wn22), partition `edr1-al9_short_serial`; bundle `a7b49e701a50...`; 40 of 40 chunks merged,
+    merged file sha256 `a93625f3334d...`. All chunks COMPLETED 0:0 (at most 440 s, MaxRSS at most 40 MB); no NUL bytes,
+    no runner errors; no drain of a used node within 2 h of a chunk's end (sinfo -R, sacctmgr events, 2026-12-17).
+  - Verdict (`state_space_calibration.py verdict`, as preregistered; failed runs per the 2026-12-14 ruling (a)):
+    **pass**, no inconclusive reason.
+
+| row | judged | runs | failed | result | criterion |
+|---|---|---|---|---|---|
+| C1_68 coverage, known variances, q = 1 | yes | 4000 | 0 | 0.6850 +- 0.0073 | >= 0.6827 - 0.03 |
+| C1_95 coverage, known variances, q = 1 | yes | 4000 | 0 | 0.9508 +- 0.0034 | >= 0.95 - 0.015 |
+| S1_05 size of the zero-variance test, alpha 0.05 | yes | 4000 | 1 (counted as rejection) | 0.0510 | within 0.05 +- 0.0068 (z 1.96, m = 1) |
+| P1 diffuse pile-up at zero, q = 0 | yes | 4000 | 1 (not at zero) | 0.6535 +- 0.0075 | 0.5 + 1.645 sigma, one-sided |
+| C2 plug-in coverage, q = 1 estimated | no | 4000 | 0 | 0.6773 / 0.9503 | nominal 0.6827 / 0.95 |
+| C3 plug-in coverage, q = 0.1 estimated | no | 4000 | 0 | 0.6568 / 0.9268 | nominal 0.6827 / 0.95 |
+| S1_10 size at alpha 0.10 | no | 4000 | 1 | 0.1030 | - |
+| P2 pile-up, initial level fixed | no | 4000 | 0 | 0.9228 | spec quotes about 0.93 |
+| P3 pile-up, AR(1) phi = 0.5 fixed, zero mean, no level | no | 4000 | 0 | 0.5393 | spec quotes about 0.59 |
+| R1 chi-bar-square rejection, same AR(1), nominal 0.05 | no | 4000 | 0 | 0.0468 | spec quotes 0.033 |
+
+- Inner toy fits failed: 111 of 796000 (0.014%), counted as exceeding (conservative).
+- Reading: the filter and smoother cover at the nominal rate when the variances are known; the toy-calibrated
+  zero-variance test has its nominal size; the ML random-walk variance piles up at zero far above 1/2, so the
+  chi-bar-square mixture does not describe it. With the variance estimated the plug-in intervals undercover at
+  q = 0.1 (0.927 at 95%), as the tool's `hyperparameters-known` warning says; no coverage is claimed for that case.
+  The AR(1) figures differ from those the specification quotes (0.539 against 0.59, 0.047 against 0.033); the
+  specification does not state its setting, and the tool never uses the chi-bar-square reference.
+- Targeted modules (units-fork DOM-3-units-fork-6/-18, jobs 8479245/8486559, 770 modules; units-head
+  DOM-3-units-head-8/-20, jobs 8479898/8487480, 772 modules; static and batch-privacy at FORK bf9f6f7c6 and HEAD
+  f3d7f782e): identical module by module (status and test count) except the two HEAD-only modules (OK);
+  `skills.hep-computing.assets.event-display.test_page` runs no tests at both sides (unittest "NO TESTS RAN", the one
+  module counted failed on each side); static 31 pass, 2 skip at both sides; batch-privacy OK at both sides.
+
+Software checks establish consistency with the preregistered criteria on synthetic data, not physical validity.

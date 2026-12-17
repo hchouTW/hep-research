@@ -7,8 +7,9 @@ component, and independent measurement errors, separated by the Kalman filter an
 [command reference](core-stats-commands.md#state-space-models-state_spacepy)). Covariance between time bins,
 periodicity and joint fits of several periods are in [time-series inference](time-series-inference.md).
 
-Status: **tested** on synthetic series (oracles, negative benchmarks; the calibration study of estimated variances and
-of the zero-variance test is recorded in `VALIDATION.md` when it has run).
+Status: **tested** on synthetic series (oracles, negative benchmarks; the preregistered study `state_space_calibration`,
+`VALIDATION.md` HEPSTATS-DOM3, passes: smoothed-level coverage with known variances and the size of the
+zero-variance test at 0.05, local level, T = 100, unit errors). Coverage with estimated variances is not claimed.
 
 ## Contents
 
@@ -46,12 +47,14 @@ smoother is a two-sided exponential average with ratio `1 - K`, `K` the steady-s
   (`change_point.weighted_fit`: the weighted mean, or the weighted line with a slope), which the model reproduces when
   every state variance is 0.
 - **Plug-in intervals.** The smoothed intervals are conditional on the fitted hyperparameters; their uncertainty is
-  not propagated (`hyperparameters-known` warns). On short series, or when a variance is small, they can undercover.
+  not propagated (`hyperparameters-known` warns). On short series, or when a variance is small, they can undercover:
+  at the midpoint of T = 100 with unit errors the DOM-3 study measured 0.677 and 0.950 (q = 1) but 0.657 and 0.927
+  (q = 0.1) at nominal 0.683 and 0.95 (4000 series each, binomial error at most 0.008).
 - **Estimates at zero.** Every subset of free variances at 0 is a candidate fit, so a variance on its bound is found
   exactly and accepted only as a valid boundary minimum (first- and second-order conditions). The ML estimate of a
   random-walk variance is 0 with probability well above 1/2 even when the variance is small but positive: for a local
   level with T = 100 and `q_level = 0` it is 0 with probability about 0.65 (diffuse) and about 0.93 (initial level
-  fixed). An estimate at 0 is warned (`variance-on-boundary`); it is not evidence that the level is constant.
+  fixed); the DOM-3 study measured 0.654 and 0.923 (4000 series, unit errors). An estimate at 0 is warned (`variance-on-boundary`); it is not evidence that the level is constant.
 
 ## Testing a zero state-noise variance
 
@@ -64,8 +67,10 @@ likelihood ratio `LR = 2 (NLL_0 - NLL_1)`, every other free hyperparameter refit
   from the null fit (plug-in), `p = (1 + #{LR* >= LR}) / (1 + N)`, failed toy fits counted as exceeding; the output
   also gives the pile-up fraction of the toys.
 - **Stationary components.** For an ar1, ou or irregular component with fixed dynamics the mixture
-  `1/2 chi2_0 + 1/2 chi2_1` is the asymptotic limit, but it converges slowly (for `phi = 0.5`, T = 100 the pile-up is
-  about 0.59 and the tail at nominal 0.05 about 0.033); the tool reports it as `chibar_reference` and never uses it.
+  `1/2 chi2_0 + 1/2 chi2_1` is the asymptotic limit, but it converges slowly (the task specification quotes a pile-up of
+  about 0.59 and a tail of 0.033 at nominal 0.05 for `phi = 0.5`, T = 100; the DOM-3 study measured 0.539 and 0.047
+  for a zero-mean AR(1) component with unit errors and no level, 4000 series: the finite-sample figures depend on the
+  setting); the tool reports it as `chibar_reference` and never uses it.
   Using it requires a toy verification under the R1 approximation rule with a preregistered tolerance.
 - **Davies.** With `phi` or `tau` free, they are not identified at zero variance; no chi-bar-square reference applies
   and only the toy p-value is reported.

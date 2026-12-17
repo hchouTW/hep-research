@@ -23,6 +23,11 @@ Software checks establish contract consistency only, not physical validity.
   capability matrix and map (`time-series`: state tool, item DOM-3), the README (sixty-seven helpers, twenty-five
   references; the final counts are set at merge) and the command reference (section 42; the final number is set at
   merge).
+- hep-statistics DOM-3 study `state_space_calibration` (preregistered, 4000 synthetic local-level series, T = 100,
+  unit errors): pass (VALIDATION.md HEPSTATS-DOM3). Smoothed-level coverage with known variances 0.685 and 0.951 at
+  68.27% and 95%; the toy-calibrated zero-variance test has size 0.051 at 0.05; the diffuse ML pile-up at zero is
+  0.654. Plug-in coverage with an estimated variance is reported, not claimed (0.927 at 95% for q = 0.1). The
+  capability-matrix row and `state-space-models.md` carry these figures.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

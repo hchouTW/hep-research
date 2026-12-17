@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
-- Status: in progress (WAITING_JOBS for the full units and study requests below; static, batch-privacy and the
-  pilots collected 2026-12-17; the study preregistration state_space_calibration approved 2026-12-16)
+- Status: done-ready-for-review (step 8 ahead): every campaign collected 2026-12-17; the study state_space_calibration
+  passes; FORK and HEAD agree module by module
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -125,9 +125,9 @@
 | DOM-3-units-head-8 | pilot (c0000 of 34) | f3d7f782e | units-head (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | submitted (approved) | 8479898 | COMPLETED 0:0, 5:02, MaxRSS 139 MB, hpa-wn19, end 02:23:49Z | 0.08 | c0000 | 23 of 23 modules OK, every log with a Ran line and OK |
 | DOM-3-state-space-calibration-14 | pilot | f3d7f782e | state-space-calibration (1 CPU, 1000 MB, 1 h); config b56704634960, bundle a7b49e701a50 | rejected 2026-12-16 (approval item 5: a first pilot must run at the S6 pilot resources, 1 CPU, 2000 MB, 1 h; the study's peak memory was never measured and a job over its memory request swaps on this site); superseded by -16 | - | - | - | - | - |
 | DOM-3-state-space-calibration-16 | pilot (c0000 of 40; preregistration approved by the orchestrator 2026-12-16, progress Notes 03bfe9212) | f3d7f782e | state-space-calibration (study state_space_calibration, 4000 items, 40 chunks of 100, seeds from the preregistration (202669001, 202669002), 1 CPU, 2000 MB, 1 h (S6 pilot resources), throttle 10); 8-node exclusion (add_exclude_wn11); config 16fa57107cc2, bundle a7b49e701a50; cap 81 core-hours | submitted (approved) | 8468653 | COMPLETED 0:0, 6:49, MaxRSS 36.8 MB, hpa-wn18, end 2026-12-16T23:24:52Z | 0.11 | c0000 (items 0-99) | counts not read before the full run (verdict on the merged 40 chunks only) |
-| DOM-3-units-fork-18 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list, config and bundle as the pilot; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-units-head-20 | full (c0001-c0033) | f3d7f782e | units-head (same list, config and bundle as the pilot; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-state-space-calibration-22 | full (c0001-c0039) | f3d7f782e | state-space-calibration (1 CPU, 2000 MB, 30 min, throttle 10); 8-node exclusion (add_exclude_wn11); config 05a1f0ac3253, bundle a7b49e701a50 (the pilot's); cap 41 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-units-fork-18 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list, config and bundle as the pilot; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | submitted (approved) | 8486559 | 33 COMPLETED 0:0, at most 676 s, MaxRSS at most 736 MB | 2.8 | 34 of 34 with c0000, sha256 56c5c078f46d | 769 of 770 modules OK; test_page "NO TESTS RAN" (same at HEAD) |
+| DOM-3-units-head-20 | full (c0001-c0033) | f3d7f782e | units-head (same list, config and bundle as the pilot; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | submitted (approved) | 8487480 | 33 COMPLETED 0:0, at most 628 s, MaxRSS at most 388 MB | 3.1 | 34 of 34 with c0000, sha256 d3266c3dd2ed | 771 of 772 modules OK; identical to FORK module by module except the two HEAD-only modules (OK) |
+| DOM-3-state-space-calibration-22 | full (c0001-c0039) | f3d7f782e | state-space-calibration (1 CPU, 2000 MB, 30 min, throttle 10); 8-node exclusion (add_exclude_wn11); config 05a1f0ac3253, bundle a7b49e701a50 (the pilot's); cap 41 core-hours | submitted (approved) | 8485253 | 39 COMPLETED 0:0, at most 440 s, MaxRSS at most 40 MB | 4.4 | 40 of 40 with c0000, sha256 a93625f3334d | pass (verdict below) |
 
 - Superseded before submission: the plain block-5 requests DOM-3-static-fork-1, -static-head-3, -units-fork-5,
   -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11, -state-space-calibration-13 and
@@ -163,6 +163,38 @@
     requests -17, -19, -21.
   - Expected use: units about 33 x 0.08 = 2.8 core-hours each side, study about 39 x 0.12 = 4.5 core-hours (caps 69,
     69, 41).
+- Collection of the full runs (2026-12-17 ~08:30Z; 105 array tasks, all COMPLETED 0:0, nodes hpa-wn05, -wn19,
+  -wn22; merged by the orchestrator, status complete, no problems or provenance warnings):
+  - Scans: no NUL bytes, no "Failed to find font", no runner_error, every exit code 0; every module log has its "Ran"
+    line; one log has no final OK: `skills.hep-computing.assets.event-display.test_page` ("Ran 0 tests", "NO TESTS
+    RAN", the one module counted failed on each side, chunk c0008 at both sides; it predates this package and has no
+    edge to its files).
+  - units FORK vs HEAD, module by module with c0000 (status and test count): 0 differences in the 770 common modules;
+    HEAD-only `test_state_space` (27 tests OK, c0018) and `test_state_space_study` (4 OK, c0032).
+    `tests.core.test_intervals_studies`: 11 tests, OK (skipped=1) at FORK (c0010) and HEAD (c0022). No failure of the
+    GATE-4 race pair (test_constant_literals, test_g4sim_digi_packaging_scan) or of test_t04 occurred.
+    Comparison file `$HUB/.hepstats/DOM-3/units-compare.txt`.
+  - Drain: `sinfo -R` and `sacctmgr show event` (from 2026-12-17T02:00Z) at 08:32Z: no drain on wn05, wn19 or wn22
+    after the chunks (wn05's earlier drain ended 03:10:59Z, before its chunks; wn06, excluded, drained 07:27-07:36Z).
+    2-hour windows (last chunk end + 2 h): hpa-wn19 06:51:06Z, hpa-wn22 07:02:39Z, hpa-wn05 07:07:29Z, all closed
+    clean; the pilots' wn19 windows (to 04:23:49Z) were confirmed clean by the orchestrator's 06:00Z recheck.
+  - Study verdict (`state_space_calibration.py verdict`, preregistration sha256 a8e0219ad7d3..., unchanged since
+    f3d7f782e; 2026-12-14 ruling (a)): **pass**, no inconclusive reason. Judged: C1_68 0.6850 (>= 0.6527), C1_95
+    0.95075 (>= 0.935), S1_05 0.051 (|0.051 - 0.05| <= 0.0068; one failed run counted as a rejection), P1 diffuse
+    pile-up 0.6535 (> 0.5 + 1.645 x 0.0075). Reported: C2 0.6773/0.9503 (q = 1 estimated), C3 0.6568/0.9268 (q = 0.1
+    estimated), S1_10 0.103, P2 fixed-initial pile-up 0.9228 (spec 0.93), P3 AR(1) pile-up 0.5393 (spec 0.59), R1
+    chi-bar-square rejection 0.0468 (spec 0.033); inner toy fits failed 111 of 796000. Output
+    `$HUB/.hepstats/DOM-3/verdict.json`.
+  - Docs after the verdict: VALIDATION.md section HEPSTATS-DOM3 (appended), a CHANGELOG Unreleased bullet (appended),
+    the capability-matrix row (tested, with the study figures; no claim for estimated-variance coverage),
+    `state-space-models.md` (status and measured figures beside the specification's), reference inventory
+    regenerated.
+  - Step-10 readers after these docs changes (login node, lrun): test_doc_consistency, test_documented_output_claims,
+    test_reference_links, test_shipped_links, test_reference_inventory, test_reference_soft_budget,
+    test_check_packaging_size, test_handoffs, test_acts_tracking, test_calo_records, test_photon_likelihood_records,
+    docs.dev.cr-propagation.test_workflow_check, test_applicability_contracts, test_capability_map,
+    test_scifix_ledger, test_check_wiring, test_routing_tables, test_state_space_study: 343 tests OK (35 skipped),
+    352 s (`$HUB/.hepstats/DOM-3/step10-readers.txt`); CHANGELOG.md and VALIDATION.md diffs add lines only.
 - HEAD for every HEAD-side campaign is f3d7f782e (code, study, preregistration, docs, inventory, CHANGELOG); the later
   record commit changes only this file. `resume.json`: `$HUB/.hepstats/jobs/DOM-3/resume.json`.
 - Nodes: `sinfo -R` 2026-12-16 ~20:35Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is in the
@@ -183,5 +215,11 @@
   the variance estimated (q = 1, q = 0.1), the size at alpha 0.10, the fixed-initial pile-up (quoted 0.93), the AR(1)
   pile-up (0.59) and its chi-bar-square rejection rate (0.033). Failures follow the 2026-12-14 ruling (a). About 8
   core-hours nominal, 17 with the node factor.
-- The capability-matrix row says tested (fast tier) with no coverage claim until the study has run.
+- The capability-matrix row says tested with the study's figures; the plug-in coverage with an estimated variance is
+  not claimed (it undercovers at q = 0.1: 0.927 at 95%), as the `hyperparameters-known` warning says.
+- The AR(1) pile-up and chi-bar-square tail measured here (0.539, 0.047; zero-mean AR(1), no level, unit errors)
+  differ from the figures the specification quotes (0.59, 0.033, setting not stated); both are reported, and the tool
+  never uses the chi-bar-square reference.
+- Step 10: after the docs commit, `tests.adapters.test_batch_privacy` (whole-tree scanner) was not rerun on the login
+  node (about 255 s; the brief puts it in a single-chunk campaign); the other step-10 readers ran with lrun (below).
 - Final section number (42) in core-stats-commands.md and the README counts are set at merge.
