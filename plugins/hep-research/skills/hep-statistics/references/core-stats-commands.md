@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Resonance searches (`resonance_search.py`)](#resonance-searches-resonance_searchpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1924,3 +1925,47 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Resonance searches (`resonance_search.py`)
+
+`skills/hep-statistics/scripts/resonance_search.py` (hep-statistics DOM-8; NumPy and SciPy, imported when used) is
+for bump hunts and resonance searches on a binned spectrum; every result is `[General method]`. When to use which
+subcommand, the Davies problem and the interference regimes: [resonance searches](resonance-searches.md). The mass and
+width are undefined without a signal, so every global p over a scan comes from background-only toys of the whole
+scan; no global p is a local asymptotic formula with a trials factor guessed from the grid.
+
+- `bumphunter --input F --toys N --seed S [--min-width 1] [--max-width W] [--sides excess|deficit|both]`: BumpHunter
+  (Choudalakis 2011) with a known background: every window of contiguous bins, the exact Poisson tail of its count,
+  t = -ln of the smallest tail, and the global p = the fraction of toys reaching the observed t (with its 95%
+  Clopper-Pearson upper bound; `toys-reach-observed` warns when no toy reaches it). The best window, its local
+  p and the trials factor are reported.
+- `scan --input F --toys N --seed S [--fit-levels 1 2]`: q0 at every template on a mass x width grid (Gaussian bin
+  integrals, or `morph` references in mass morphed by `syst_templates.py` vertical, horizontal or moment morphing,
+  with a leave-one-out closure that fails above an L1 distance of 0.05 `[Proposal]`, `morph-closure`, exit 1). The
+  global p comes from the toys; with one width the Gross-Vitells upcrossing expansion and with several widths the
+  Vitells-Gross Euler characteristic (`euler_characteristic.py`) are fitted from the same toys and checked against
+  them (`lee-toy-check`); the expansion is the headline only when that check holds, the grid resolves the template
+  correlation (`grid-resolution`, neighbour correlation >= 0.8) and the global p is at most 0.1 (`lee-domain`).
+  `asymptotic-counts` warns below 10 background events under the best template (bins above 1% of its peak).
+- `interference-test --input F (--toys N --seed S --ensemble KIND | --asymptotic)`: nu_k = b_k + g^2 S_k + g I_k,
+  tested at g = 0 with both signs of g, on a model-spec card (`model_spec.py`) with optional Gaussian normalization
+  nuisances on the background or on the signal (scaling S and I together). q = 2 (NLL(0) - NLL_min), the global fit
+  started on both sides of 0 and at -r/2. The local p comes from toys (`toy_ensemble.py run_model`, the declared
+  ensemble). `--asymptotic` gives a closed-form p only where one holds: a constant ratio r = I_k / S_k (the bounded
+  Gaussian law in h = g^2 + r g with d = h_min / sigma_h: between 1/2 chi2_0 + 1/2 chi2_1 at d = 0 and chi2_1 for
+  large d) or interference dominance (kappa = 3 sigma_g^2 / sigma_h <= 0.05 `[Proposal]`: chi2_1); elsewhere
+  `closed-form-regime` is not met (warned, no asymptotic p) and, without toys, the run is incomplete (exit 3): with different S and I shapes chi2_1
+  is not a conservative bound. Several `points` (masses or widths) give a local q per point and the global p of the
+  largest from the same toys (no global p without toys).
+- `interference-interval --input F --construction fc|cls --toys N --seed S --ensemble KIND [--cl 0.95] [--points
+  41]`: the g values not excluded on a grid over `g_range`, by a Feldman-Cousins Neyman construction with the
+  two-sided profile ratio or by CLs run separately for g > 0 and g < 0; the allowed set is reported as its disjoint
+  branches (`allowed_branches`), never as their hull. `grid-edge` warns when a branch touches the grid edge.
+
+Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound
+listed in the ledger (`expected-yield-positive`, with the excluded g intervals); a declared `physical_region` that
+contains such a point is refused (`physical-region-positive`, exit 1). With constant r (and no bin with S_k = 0 and
+I_k != 0) nu is invariant under g -> -g - r: the output names the mirror value, the interval has both branches, and an
+exclusion is a statement about the pair (`two-branch-symmetry` warns). Exit codes: 0 ok; 1 refused or failed; 2
+rejected input; 3 incomplete (NumPy or SciPy missing, toys needed but not given, failed toy fits). Tool contract:
+`contracts/tool_contracts/resonance_search.json`.

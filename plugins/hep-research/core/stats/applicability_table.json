@@ -8760,6 +8760,294 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/resonance_search.py": {
+   "bumphunter": {
+    "method": "bumphunter-toys",
+    "conditions": [
+     {
+      "id": "toys-reach-observed",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no toy reached the observed statistic: the global p is only bounded above (one-sided 95% bound); add toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p is the fraction of background-only toys whose statistic over every window reaches the observed one: the toys are the calibration the Davies condition asks for, and no asymptotic reference is used for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: toys are generated at it with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test of the background-only hypothesis: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   },
+   "scan": {
+    "method": "resonance-template-scan",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p reads q0 as half chi2_0 + half chi2_1, which needs large expected counts under the signal; the toy global p stays valid"
+     },
+     {
+      "id": "morph-closure",
+      "check": {
+       "computed": "max_leave_one_out_l1_distance",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "morphing requires closure (MOD-2): each interior reference template, morphed from its neighbours with it left out, must agree with itself within an L1 distance of 0.05 of the unit-normalized template [Proposal]"
+     },
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "min_neighbour_correlation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the upcrossings and the Euler characteristic are counted on the discretized field: the lag-1 correlation of q0 between neighbouring grid points (pooled over the toys) is at least 0.8 along each axis [Proposal; as look_elsewhere_2d.py]; otherwise the expansion is not used (the toys are)"
+     },
+     {
+      "id": "lee-domain",
+      "check": {
+       "computed": "lee_global_p",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the look-elsewhere expansion is asymptotic in the threshold: meant for global p below about 0.1 (TST-5); above it the expansion is not used (the toys are)"
+     },
+     {
+      "id": "lee-toy-check",
+      "check": {
+       "computed": "lee_toy_check_holds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the expansion disagrees with the toys at the highest level they resolve (R1 approximation rule with tau 0.20 to 0.15 and z 1.96, euler_characteristic.toy_check): it is not used"
+     },
+     {
+      "id": "toys-reach-observed",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no toy reached the observed statistic: the global p is only bounded above (one-sided 95% bound); add toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p always comes from background-only toys of the whole field; the look-elsewhere expansion is fitted to the same toys and only replaces them, after its toy check, where the toys do not reach the observed maximum"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: toys are generated at it with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test of the background-only hypothesis: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   },
+   "interference-test": {
+    "method": "interference-local-test",
+    "conditions": [
+     {
+      "id": "physical-region-positive",
+      "check": {
+       "computed": "physical_region_has_no_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the declared physical region itself contains a coupling at which some bin has b + g^2 S + g I < 0: the model cannot describe it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "no_point_with_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "coupling values where some bin's total expectation b + g^2 S + g I is negative (nominal nuisances) are excluded from the parameter space as a declared bound (Part B section 3.7; never clipped); the excluded g intervals are the evidence"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of g (started on both signs) or of the nuisances at g = 0 failed on the data"
+     },
+     {
+      "id": "two-branch-symmetry",
+      "check": {
+       "computed": "no_exact_g_symmetry",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with constant r = I/S in every bin, no bin with S = 0 and I != 0, and nuisances that scale S and I together, the expectation is invariant under g -> -g - r: the test of g = 0 is also a test of g = -r, intervals have both branches, and a CLs exclusion is a statement about the pair"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_under_signal",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the closed forms are asymptotic: every bin where S or I is non-zero needs a background of at least 10 [Proposal]; below it the asymptotic p is not computed and the toys decide"
+     },
+     {
+      "id": "closed-form-regime",
+      "check": {
+       "computed": "closed_form_applies",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the local null at g = 0 has a closed form only for constant I/S (between chi2_1 and half chi2_0 + half chi2_1, through d) or when the interference dominates (kappa = 3 sigma_g^2 / sigma_h <= 0.05 [Proposal]: chi2_1); with different S and I shapes it can exceed chi2_1, so the asymptotic p is not computed and the toys decide (without toys the run is incomplete)"
+     },
+     {
+      "id": "toys-given",
+      "check": {
+       "computed": "toys_run",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "local p-values of interference models are calibrated with toys, and the global p over several points always is (Davies)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p of the largest q over several points always comes from toys of the whole set of points; no asymptotic reference is computed for it"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of g = 0 with both signs allowed: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   },
+   "interference-interval": {
+    "method": "interference-interval",
+    "conditions": [
+     {
+      "id": "physical-region-positive",
+      "check": {
+       "computed": "physical_region_has_no_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the declared physical region itself contains a coupling at which some bin has b + g^2 S + g I < 0: the model cannot describe it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "no_point_with_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "coupling values where some bin's total expectation b + g^2 S + g I is negative (nominal nuisances) are excluded from the parameter space as a declared bound (Part B section 3.7; never clipped); the excluded g intervals are the evidence"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of g (started on both signs) or of the nuisances at g = 0 failed on the data"
+     },
+     {
+      "id": "two-branch-symmetry",
+      "check": {
+       "computed": "no_exact_g_symmetry",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with constant r = I/S in every bin, no bin with S = 0 and I != 0, and nuisances that scale S and I together, the expectation is invariant under g -> -g - r: the test of g = 0 is also a test of g = -r, intervals have both branches, and a CLs exclusion is a statement about the pair"
+     },
+     {
+      "id": "grid-edge",
+      "check": {
+       "computed": "allowed_set_inside_grid",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an allowed branch reaches the end of g_range: the set is cut by the grid, not by the data; widen g_range"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one signal point (fixed mass and width): no parameter undefined under the tested hypothesis is scanned"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/result_artifact.py": {
    "write": {
     "method": "statistical-result-writer",

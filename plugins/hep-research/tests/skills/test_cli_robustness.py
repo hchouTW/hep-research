@@ -152,6 +152,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/syst_templates.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/nonparametric_background.py": ["gp-fit", "--input", M],
     "skills/hep-statistics/scripts/look_elsewhere_2d.py": ["euler", "--input", M],
+    "skills/hep-statistics/scripts/resonance_search.py": ["interference-test", "--input", M, "--asymptotic"],
     "skills/hep-statistics/scripts/background_functions.py": ["order-select", "--input", M],
     "skills/hep-statistics/scripts/covariance_fit.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/propagation_fit.py": ["fit", "--input", M, "--provider-registry", M],

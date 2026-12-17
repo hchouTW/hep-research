@@ -1,0 +1,847 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "resonance-search",
+ "entry": "skills/hep-statistics/scripts/resonance_search.py",
+ "operations": [
+  {
+   "operation_id": "bumphunter",
+   "summary": "BumpHunter on a binned spectrum with a known background: the smallest Poisson window p over every window of a declared width range, and its global p from background-only toys",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--min-width",
+      "input": "min_width"
+     },
+     {
+      "flag": "--max-width",
+      "input": "max_width"
+     },
+     {
+      "flag": "--sides",
+      "input": "sides"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: background (> 0), observed (integer counts), optional bin_edges (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "background-only toys, integer in [1, 1000000]"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed; toy i uses toy_seed(seed, i)"
+    },
+    {
+     "name": "min_width",
+     "kind": "parameter",
+     "unit": "bins",
+     "required": false,
+     "constraint": "integer >= 1",
+     "default": 1
+    },
+    {
+     "name": "max_width",
+     "kind": "parameter",
+     "unit": "bins",
+     "required": false,
+     "constraint": "integer in [min_width, bins]; default half the bins"
+    },
+    {
+     "name": "sides",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "excess, deficit or both",
+     "default": "excess"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "t_observed",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "best_window",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "global",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "trials_factor",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed, or a morphing closure check failed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing, a route or calibration that needs toys that were not given, failed toy fits, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "bumphunter-toys",
+    "conditions": [
+     {
+      "id": "toys-reach-observed",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no toy reached the observed statistic: the global p is only bounded above (one-sided 95% bound); add toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p is the fraction of background-only toys whose statistic over every window reaches the observed one: the toys are the calibration the Davies condition asks for, and no asymptotic reference is used for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: toys are generated at it with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test of the background-only hypothesis: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "scan",
+   "summary": "template scan in mass (and width) over a known background: q0 at every Gaussian or morphed template, the global p from background-only toys of the whole field, and the Gross-Vitells (one width) or Euler-characteristic (mass x width) look-elsewhere expansion checked against the toys",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--fit-levels",
+      "input": "fit_levels"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: background, observed, bin_edges, signal {kind gaussian (masses, widths) or morph (method, reference, masses)} (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "background-only toys, integer in [1, 1000000]"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed; toy i uses toy_seed(seed, i)"
+    },
+    {
+     "name": "fit_levels",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "increasing positive q0 levels: the upcrossing level (one width) or the N1, N2 fitting levels (two or more)",
+     "default": "1 2"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "best",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "global",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "trials_factor",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed, or a morphing closure check failed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing, a route or calibration that needs toys that were not given, failed toy fits, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "resonance-template-scan",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p reads q0 as half chi2_0 + half chi2_1, which needs large expected counts under the signal; the toy global p stays valid"
+     },
+     {
+      "id": "morph-closure",
+      "check": {
+       "computed": "max_leave_one_out_l1_distance",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "morphing requires closure (MOD-2): each interior reference template, morphed from its neighbours with it left out, must agree with itself within an L1 distance of 0.05 of the unit-normalized template [Proposal]"
+     },
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "min_neighbour_correlation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the upcrossings and the Euler characteristic are counted on the discretized field: the lag-1 correlation of q0 between neighbouring grid points (pooled over the toys) is at least 0.8 along each axis [Proposal; as look_elsewhere_2d.py]; otherwise the expansion is not used (the toys are)"
+     },
+     {
+      "id": "lee-domain",
+      "check": {
+       "computed": "lee_global_p",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the look-elsewhere expansion is asymptotic in the threshold: meant for global p below about 0.1 (TST-5); above it the expansion is not used (the toys are)"
+     },
+     {
+      "id": "lee-toy-check",
+      "check": {
+       "computed": "lee_toy_check_holds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the expansion disagrees with the toys at the highest level they resolve (R1 approximation rule with tau 0.20 to 0.15 and z 1.96, euler_characteristic.toy_check): it is not used"
+     },
+     {
+      "id": "toys-reach-observed",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no toy reached the observed statistic: the global p is only bounded above (one-sided 95% bound); add toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p always comes from background-only toys of the whole field; the look-elsewhere expansion is fitted to the same toys and only replaces them, after its toy check, where the toys do not reach the observed maximum"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: toys are generated at it with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test of the background-only hypothesis: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "interference-test",
+   "summary": "test of g = 0 for nu = b + g^2 S + g I with both signs of g: the local p from toys (asymptotic only where a closed form holds), and the global p of the largest q over several mass or width points from the same toys",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--asymptotic",
+      "input": "asymptotic"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: background, observed, signal and interference (or points), g_range, optional physical_region and nuisances (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "background-only toys, integer in [1, 1000000]"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed; toy i uses toy_seed(seed, i)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind (conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior, plug-in); no default, required with toys"
+    },
+    {
+     "name": "asymptotic",
+     "kind": "flag",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "compute the closed-form local p (constant r, or interference dominated) and use it when it applies"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "points",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "global",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed, or a morphing closure check failed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing, a route or calibration that needs toys that were not given, failed toy fits, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "interference-local-test",
+    "conditions": [
+     {
+      "id": "physical-region-positive",
+      "check": {
+       "computed": "physical_region_has_no_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the declared physical region itself contains a coupling at which some bin has b + g^2 S + g I < 0: the model cannot describe it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "no_point_with_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "coupling values where some bin's total expectation b + g^2 S + g I is negative (nominal nuisances) are excluded from the parameter space as a declared bound (Part B section 3.7; never clipped); the excluded g intervals are the evidence"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of g (started on both signs) or of the nuisances at g = 0 failed on the data"
+     },
+     {
+      "id": "two-branch-symmetry",
+      "check": {
+       "computed": "no_exact_g_symmetry",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with constant r = I/S in every bin, no bin with S = 0 and I != 0, and nuisances that scale S and I together, the expectation is invariant under g -> -g - r: the test of g = 0 is also a test of g = -r, intervals have both branches, and a CLs exclusion is a statement about the pair"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_under_signal",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the closed forms are asymptotic: every bin where S or I is non-zero needs a background of at least 10 [Proposal]; below it the asymptotic p is not computed and the toys decide"
+     },
+     {
+      "id": "closed-form-regime",
+      "check": {
+       "computed": "closed_form_applies",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the local null at g = 0 has a closed form only for constant I/S (between chi2_1 and half chi2_0 + half chi2_1, through d) or when the interference dominates (kappa = 3 sigma_g^2 / sigma_h <= 0.05 [Proposal]: chi2_1); with different S and I shapes it can exceed chi2_1, so the asymptotic p is not computed and the toys decide (without toys the run is incomplete)"
+     },
+     {
+      "id": "toys-given",
+      "check": {
+       "computed": "toys_run",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "local p-values of interference models are calibrated with toys, and the global p over several points always is (Davies)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p of the largest q over several points always comes from toys of the whole set of points; no asymptotic reference is computed for it"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of g = 0 with both signs allowed: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "interference-interval",
+   "summary": "the set of couplings g not excluded at a declared CL for nu = b + g^2 S + g I: Feldman-Cousins Neyman construction or two-sided CLs on a grid over both signs, reported as disjoint branches",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--construction",
+      "input": "construction"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: background, observed, signal, interference, g_range, optional physical_region and nuisances (module --help)"
+    },
+    {
+     "name": "construction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "fc or cls"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "background-only toys, integer in [1, 1000000]"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed; toy i uses toy_seed(seed, i)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "toy ensemble kind (conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior, plug-in); no default, required with toys"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "in [0.5, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "points",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values over g_range, integer in [3, 401] (0 is added)",
+     "default": 41
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "allowed_branches",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "cls_limits",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed, or a morphing closure check failed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing, a route or calibration that needs toys that were not given, failed toy fits, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "interference-interval",
+    "conditions": [
+     {
+      "id": "physical-region-positive",
+      "check": {
+       "computed": "physical_region_has_no_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the declared physical region itself contains a coupling at which some bin has b + g^2 S + g I < 0: the model cannot describe it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "no_point_with_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "coupling values where some bin's total expectation b + g^2 S + g I is negative (nominal nuisances) are excluded from the parameter space as a declared bound (Part B section 3.7; never clipped); the excluded g intervals are the evidence"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of g (started on both signs) or of the nuisances at g = 0 failed on the data"
+     },
+     {
+      "id": "two-branch-symmetry",
+      "check": {
+       "computed": "no_exact_g_symmetry",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with constant r = I/S in every bin, no bin with S = 0 and I != 0, and nuisances that scale S and I together, the expectation is invariant under g -> -g - r: the test of g = 0 is also a test of g = -r, intervals have both branches, and a CLs exclusion is a statement about the pair"
+     },
+     {
+      "id": "grid-edge",
+      "check": {
+       "computed": "allowed_set_inside_grid",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an allowed branch reaches the end of g_range: the set is cut by the grid, not by the data; widen g_range"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one signal point (fixed mass and width): no parameter undefined under the tested hypothesis is scanned"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   }
+  }
+ ]
+}

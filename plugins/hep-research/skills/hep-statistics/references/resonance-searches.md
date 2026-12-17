@@ -1,0 +1,82 @@
+# Resonance searches
+
+Purpose: search a binned spectrum for a localized excess (a resonance of unknown mass and width) or for a signal that
+interferes with the background, and quote a local and a global significance or the allowed couplings without the two
+classic errors: a global p from a local asymptotic formula, and a test or interval that assumes one sign of an
+interfering coupling. Tool: `resonance_search.py` (skill script; needs NumPy and SciPy), with the commands in the
+[command reference](core-stats-commands.md#resonance-searches-resonance_searchpy). Every result is `[General method]`.
+
+## Contents
+
+1. [Choosing the method](#choosing-the-method)
+2. [The Davies problem](#the-davies-problem)
+3. [Signal plus interference](#signal-plus-interference)
+4. [Positivity and symmetry](#positivity-and-symmetry)
+5. [What the tool does not do](#what-the-tool-does-not-do)
+
+## Choosing the method
+
+- No signal model, only a smooth known background: `bumphunter` (Choudalakis 2011, arXiv:1101.0390). It is
+  model-independent in shape and has no closed-form global p: the toys are the result.
+- A signal shape known up to mass and width: `scan`. The template q0 is more powerful than the window statistic when
+  the shape is right. Template grids must be finer than the template correlation length (`grid-resolution`), or the
+  scan misses peaks and the look-elsewhere expansion is biased.
+- Signal templates simulated at a few masses only: `scan` with `morph` references; the morphing closure is part of
+  the result (`morph-closure`). Large mass steps compared with the width fail closure for vertical morphing first.
+- A signal that interferes with the background (a coupling g entering as g^2 in the signal and g in the interference):
+  `interference-test` and `interference-interval`. The background here is known up to normalization nuisances; a
+  background with a free shape belongs in a full model (`template_fit.py`, `background_functions.py`).
+
+The background model itself (function choice, spurious signal) is a separate decision: [choice of background
+function](nuisance-modeling.md#choice-of-background-function), [nonparametric backgrounds](nonparametric-background.md).
+
+## The Davies problem
+
+Under the background-only hypothesis the mass and width of a resonance do not exist (they are not identifiable when
+the amplitude is zero), so the maximum of the local statistic over the scan does not follow chi2 with more degrees of
+freedom (Davies 1987). The global p must come from background-only toys of the whole scan, or from an expansion whose
+coefficients are measured on such toys: the upcrossing expansion of Gross and Vitells (2010, arXiv:1005.1891) for one
+dimension, the Euler-characteristic expansion of Vitells and Gross (2011, arXiv:1105.4355) for a mass x width scan.
+The tool always runs the toys and reports the expansion beside them, as the headline only when it agrees with the toys
+and is in its domain (global p at most 0.1). Quote the local significance at the best point and the global one, with
+the scan range; a trials factor is global / local.
+
+## Signal plus interference
+
+With nu_k = b_k + g^2 S_k + g I_k the sign of g is physical (it sets the sign of the interference) and both signs must
+be allowed in the fit and in the test of g = 0. The local null distribution of q = 2 (NLL(g = 0) - NLL_min) depends on
+the regime:
+
+- interference dominant (S negligible near g = 0): chi2_1;
+- I_k / S_k = r constant in every bin: the expectation depends on g only through h = g^2 + r g >= -r^2 / 4, a
+  bounded Gaussian problem in h. With d = h_min / sigma_h (h_min the bound, sigma_h = (sum S^2 / b)^(-1/2))
+  P(q > u) = 2 Phi(-sqrt u) for u <= d^2 and Phi(-sqrt u) + Phi(-(u + d^2) / (2 d)) above: between 1/2 chi2_0 +
+  1/2 chi2_1 (d = 0, weak interference) and chi2_1 (large d);
+- different S and I shapes: no closed form, and chi2_1 is not conservative (the null can exceed it).
+
+The tool computes the asymptotic p only in the first two regimes (`--asymptotic`), routes the rest to toys, and gives
+the global p over several masses or widths from the same toys only. A constant-ratio search with weak interference
+quoted with chi2_1 overstates the p-value by up to a factor 2 at u = 4; the reverse error (half chi2_1 with different
+shapes) understates it.
+
+Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
+sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
+sign); never quote the hull of the branches as one interval, and never a symmetric Wald interval in g.
+
+## Positivity and symmetry
+
+For negative interference the expectation b + g^2 S + g I can be negative in some bins for some g. Those points are
+outside the parameter space: the likelihood is undefined there, the tool treats them as a declared bound and lists the
+excluded g intervals in the ledger. If the model's declared physical region itself contains such points, the model is
+wrong (the signal and interference are not a consistent squared amplitude), and the tool refuses.
+
+With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
+g = 0 is also the test of g = -r and every exclusion holds for the pair.
+
+## What the tool does not do
+
+- No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
+  model ([likelihood fitting](likelihood-fitting.md)).
+- No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
+- No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
+  first ([multiple testing](multiple-testing.md)).
