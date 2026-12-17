@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress (step 10: waiting for static-head2-16 and units-head2-18; study verdict PASS)
+- Status: in progress (step 10: waiting for units-head2-20; study verdict PASS)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -291,9 +291,27 @@ of 8 nodes; `sinfo -R` at freezing: only hp-rtx6kp01):
 | request | kind | commit | campaign | state | job | result | core-hours | chunks | notes |
 |---|---|---|---|---|---|---|---|---|---|
 | R3b-static-head2-15 | full | 894194619 | static-head2 | superseded by -16 (exclude list) | | | | | |
-| R3b-static-head2-16 | full | 894194619 | static-head2 | waiting for approval | | | max 48 | 1 | |
+| R3b-static-head2-16 | full | 894194619 | static-head2 | submitted by the orchestrator | 8514600 | COMPLETED on hpa-wn12, 495 s, MaxRSS 2358 MB, 22:47:50Z | max 48 | 1 | 31 pass, 2 skip, 0 fail, each check equal to static-head; scan clean |
 | R3b-units-head2-17 | pilot (c0000) | 894194619 | units-head2 | superseded by -18 (exclude list) | | | | | |
-| R3b-units-head2-18 | pilot (c0000) | 894194619 | units-head2 | waiting for approval | | | max 57 (campaign) | | |
+| R3b-units-head2-18 | pilot (c0000) | 894194619 | units-head2 | submitted by the orchestrator | 8514790 | COMPLETED on hpa-wn12, 29 s, MaxRSS 40 MB, 23:03:03Z | max 57 (campaign) | c0000 | 32/32 OK, each module's status and test count equal to units-head c0000; scan clean |
+| R3b-units-head2-19 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -20 (exclude list) | | | | | |
+| R3b-units-head2-20 | full (c0001-c0027) | 894194619 | units-head2 | waiting for approval | | | max 114 (campaign) | | |
+
+Step-10 collection (2026-12-17 23:11Z): both COMPLETED exit 0; records scanned (no NUL byte, no "Failed to find
+font", every module log has its "Ran" line, valid JSON, runner_error null). static-head2 equals static-head check by
+check (33: 31 pass, 2 skip); units-head2 c0000 equals units-head c0000 module by module (32 OK, same test counts).
+Drain windows (2 h after the chunk's end, hpa-wn12): 00:47:50Z (static-head2) and 01:03:03Z (units-head2 c0000); at
+23:11Z `sinfo -R` shows only hp-rtx6kp01 and `sacctmgr show event` since 22:00Z no event on hpa-wn12.
+modlist2 note (approver, step 10): `$HUB/.hepstats/R3b/ml2/modlist2.tsv` was run over ba8276a07..894194619 (the files
+changed since the units-head campaign), so its reasons come from that narrower diff (46 reader lines); the approver's
+rerun over FORK..894194619 (`$HUB/.hepstats/tmp/approver-r3bd/a/`, 57 reader lines) gives the identical module set.
+Full request units-head2-20 (sizing `$HUB/.hepstats/R3b/units-head2-sizing.json`): per module the max of tmax.json
+(`$HUB/.hepstats/DOM-6/tmax.json`), this package's own "Ran ... in" times (units-fork, units-head, units-head2: 877 of
+the 884 modules measured) and the fuzz floors 181 s and 132 s; test_engine_closure_study (no tmax entry, not in a
+campaign yet) at its login time 18.4 s. Worst chunk c0026 2825 s (test_simcal_phase5_gates and
+test_acts_track_outputs at their 600 s tmax entries, test_geant4_a1 486 s), times 2.1 = 5933 s: above 1:30:00, so
+02:00:00 (1.2x over). From the own times alone the worst chunk is c0013, 540 s (x 2.1 = 1133 s). Memory 2000 MB
+(units-head maximum 1117 MB); throttle 12; exclude list of 8 nodes; bundle 872a62e7d364... unchanged.
 
 ## Open issues
 - (A4 #5, approved and run: verdict PASS, 2026-12-17) Preregistration
@@ -328,8 +346,7 @@ of 8 nodes; `sinfo -R` at freezing: only hp-rtx6kp01):
   core/client direction); `check_layering.py` passes.
 
 ## Resume
-- Done: steps 3-9 (code 05a6f563c and 894194619, prereg ba8276a07, study PASS, FORK/HEAD comparisons, review fixes).
-- Waiting: R3b-static-head2-16 (full) and R3b-units-head2-18 (pilot c0000).
-- Next on resume: collect and scan; compare static-head2 with static-head check by check and units-head2 c0000 with
-  units-head c0000 module by module; then write the units-head2 full request (c0001-c0027, sized by the brief's rule
-  from this package's own times) into the same campaign.
+- Done: steps 3-9; step 10 static-head2 and the units-head2 pilot (both equal to their HEAD counterparts).
+- Waiting: R3b-units-head2-20 (full c0001-c0027).
+- Next on resume: collect and scan; compare units-head2 with units-head module by module (expected: the 7 added
+  modules only; known items as before); then done-ready-for-review.
