@@ -41,7 +41,8 @@ Applicability (tool contract contracts/tool_contracts/multi_era_fit.json, operat
 exposure-applied-once (reject: A_e T_e applied by the stack or by exposure, exactly once), era-correlation-declared
 (reject), era-correlation-positive-definite (reject), truth-bins-identified (reject: every POI has an expected yield in
 some era), era-normalization-identifiable (refuse: a free normalization on every era makes the common normalization
-unidentifiable), free-era-nuisance (warn: a free era nuisance removes that era's normalization information),
+unidentifiable), no-era-nuisance (warn: an explicit empty era_nuisances makes the joint fit the merged fit),
+free-era-nuisance (warn: a free era nuisance removes that era's normalization information),
 split-consistency (warn: p < alpha, default 0.01), boundary-minimum (fail), fit-converged (fail), regular-mle
 (refuse: a POI or a free era nuisance on a valid boundary minimum; run the Feldman-Cousins neyman construction of
 core/stats/intervals.py on --model-out), asymptotic-counts (warn below 10 expected counts in a bin with a non-zero
@@ -56,7 +57,7 @@ Input JSON (--input; paths relative to the input file):
    "ensemble": "conditional-fluctuated-aux" | "conditional-fixed-aux" | "unconditional-prior" | "plug-in"
                (written into the model card for toys run on it; no default),
    "measurement_spec": PATH (optional: a measurement-spec artifact or its extension),
-   "era_nuisances": [{"name", "systematic" (optional, a spec systematic), "era_correlation" (optional with
+   "era_nuisances" (required; [] warned): [{"name", "systematic" (optional, a spec systematic), "era_correlation" (optional with
                       systematic), "constraint": "gaussian" (default) | "free", "eras": [ERA] (default all),
                       "width": NUMBER | {ERA: NUMBER} (Gaussian; relative, in [0, 1)), "correlation": RHO | [[...]]
                       (partial only)}],
@@ -72,7 +73,9 @@ upper}}}}, era_nuisances_fitted (sigma from the Hessian), covariance (Hessian), 
 (data_sha256, implementation), model_out, assumption_ledger, warnings, label.
 Exit codes: 0 ok; 1 refused or failed (every era free, a fit on a bound, a fit that did not converge, a
 non-positive-definite Hessian, an unbracketed profile end); 2 bad input (also a reject condition); 3 incomplete (the
-split-consistency test could not run: NumPy or SciPy missing; or the applicability declaration is missing). Output
+split-consistency test could not run: NumPy or SciPy missing, incomplete_reasons split-consistency-not-run; or it
+was attempted and gave no p-value: rejected input, a singular covariance or a timeout, split-consistency-failed; or
+the applicability declaration is missing). With fewer than two testable eras the test is not attempted (a warning). Output
 labelled [General method].
 Standard library only (split_consistency.py, run as a subprocess, needs NumPy and SciPy).
 """
@@ -621,8 +624,11 @@ def run_split(doc: dict, args: list) -> tuple[int, dict]:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(doc, fh)
-        p = subprocess.run([sys.executable, "-B", str(script), "--input", name, *args], capture_output=True,
-                           text=True, timeout=SPLIT_TIMEOUT_S)
+        try:
+            p = subprocess.run([sys.executable, "-B", str(script), "--input", name, *args], capture_output=True,
+                               text=True, timeout=SPLIT_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            return 3, {"status": "failed", "error": f"split_consistency.py did not finish in {SPLIT_TIMEOUT_S} s"}
     finally:
         os.unlink(name)
     try:
@@ -651,7 +657,7 @@ def consistency(cfg: dict, stack, weights, counts, background, poi, nuisances, e
         est = res["estimates"]
         out.update(tested_eras=list(est), excluded_eras=excluded)
         if len(est) < 2:
-            out.update(p_value=None, reason="fewer than two eras can be tested")
+            out.update(p_value=None, reason="fewer than two eras can be tested", attempted=False)
             return out
         code, rep = run_split(consistency_input(est, nuisances), ["--alpha", repr(alpha)])
         out["split_consistency"] = rep
@@ -674,6 +680,8 @@ def consistency(cfg: dict, stack, weights, counts, background, poi, nuisances, e
         out["p_value"] = (rep.get("overall") or {}).get("p_value") if code in (0, 1) else None
     else:
         raise EraFitError("consistency.mode must be gaussian or unbinned")
+    out["attempted"] = True
+    out["exit_code"] = code
     if out.get("p_value") is None:
         rep = out.get("split_consistency") or {}
         out["reason"] = rep.get("error") or rep.get("status") or "the test gave no p-value"
@@ -748,7 +756,10 @@ def run_fit(a, options: dict) -> dict:
                        if has_exposure else "the stack was built without --weights: give exposure (A_e T_e per "
                        "era and truth bin)"))
     weights = exposure_weights(cfg["exposure"], eras, nt) if has_exposure else None
-    nuisances, facts = nuisance_scheme(cfg.get("era_nuisances"), eras, spec)
+    if "era_nuisances" not in cfg:
+        raise EraFitError("the input needs era_nuisances (a list; an explicit [] fits without era nuisances, which "
+                          "is the merged fit, and is warned)")
+    nuisances, facts = nuisance_scheme(cfg["era_nuisances"], eras, spec)
     ctx.check("era-correlation-declared", facts["declared"], evidence={"undeclared": facts["undeclared"]},
               message=f"era_correlation (or the partial scheme's correlation) is not declared for "
                       f"{facts['undeclared']}: give it per nuisance or in the measurement spec (systematics[]."
@@ -777,6 +788,9 @@ def run_fit(a, options: dict) -> dict:
     if all_free:
         out["status"] = "ok"
         return ctx.finish(out)
+    ctx.check("no-era-nuisance", bool(nuisances), evidence={"era_nuisances": len(nuisances)},
+              message="era_nuisances is empty: the joint fit has no era nuisance parameters, so it is the merged fit "
+                      "and nothing absorbs a difference between the eras")
     ctx.check("free-era-nuisance", not free_eras, evidence={"free_eras": sorted(free_eras)},
               message=f"era(s) {sorted(free_eras)} carry a free normalization nuisance: their normalization "
                       "information is removed (only their shape enters the POIs)")
@@ -787,13 +801,18 @@ def run_fit(a, options: dict) -> dict:
               evidence={"p_value": cons.get("p_value"), "mode": cons["mode"], "tested_eras": cons.get("tested_eras"),
                         "excluded_eras": sorted(cons.get("excluded_eras") or {})},
               message=f"the eras are inconsistent (split-consistency p = {cons.get('p_value')} < {cons['alpha']:g}): "
-                      "a correction or response that differs between eras; the joint fit with era nuisances is "
-                      "reported (the era nuisances partly absorb the difference), never a merge decided by the test")
+                      "a correction or response that differs between eras; "
+                      + ("the joint fit with era nuisances is reported (the era nuisances partly absorb the "
+                         "difference)" if nuisances else "the joint fit has no era nuisances (the merged fit), so "
+                         "nothing absorbs the difference") + ", never a merge decided by the test")
     if cons.get("p_value") is None:
         out.setdefault("warnings", []).append(f"split-consistency: not tested ({cons.get('reason')})")
         if cons.get("missing_dependency"):
             out["status"] = "incomplete"
             out["incomplete_reasons"] = ["split-consistency-not-run"]
+        elif cons.get("attempted"):
+            out["status"] = "incomplete"
+            out["incomplete_reasons"] = ["split-consistency-failed"]
     out["consistency"] = cons
     # 2. the joint fit with the era nuisances
     jf = joint_fit(full, names, cls)
@@ -818,9 +837,10 @@ def run_fit(a, options: dict) -> dict:
                       "--model-out")
     if not regular:
         return ctx.finish(out)
-    ctx.check("asymptotic-counts", jf["min_expected"],
-              message=f"a bin with a non-zero expectation has {jf['min_expected']:.3g} expected counts, below the "
-                      "asymptotic threshold: the coverage of the profile intervals is not assured; calibrate with the "
+    low = jf["min_expected"]
+    ctx.check("asymptotic-counts", low,
+              message=f"a bin with a non-zero expectation has {low if low is None else format(low, '.3g')} expected "
+                      "counts, below the asymptotic threshold: the coverage of the profile intervals is not assured; calibrate with the "
                       "Feldman-Cousins neyman construction of core/stats/intervals.py on --model-out")
     ctx.check("hessian-pd", jf["hessian_pd"])
     if not jf["hessian_pd"]:

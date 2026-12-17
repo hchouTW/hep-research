@@ -226,6 +226,18 @@ class JointFitOracles(unittest.TestCase):
         self.assertAlmostEqual(r0["estimate"], ru["estimate"], delta=1e-9)
         self.assertAlmostEqual(r0["sigma"], ru["sigma"], delta=1e-6 * ru["sigma"])
 
+    def test_partial_correlation_with_unequal_widths_matches_gls(self):
+        s1, s2, rho = 0.01, 0.02, 0.5
+        n1, n2 = 1.0e6, 4.0e5
+        cfg = one_bin(n1, n2, n1, n2, [{"name": "cal", "era_correlation": "partial",
+                                          "width": {"e1": s1, "e2": s2}, "correlation": rho}])
+        code, out = run(cfg)
+        self.assertEqual(code, 0, out)
+        v = [[1 / n1 + s1 * s1, rho * s1 * s2], [rho * s1 * s2, 1 / n2 + s2 * s2]]   # diag(1/N) + D rho D
+        det = v[0][0] * v[1][1] - v[0][1] ** 2
+        gls = math.sqrt(det / (v[0][0] + v[1][1] - 2 * v[0][1]))
+        self.assertAlmostEqual(out["results"]["norm"]["sigma"], gls, delta=0.01 * gls)
+
     def test_one_free_era_nuisance_removes_that_eras_information(self):
         n1, n2 = 1.0e5, 4.0e5
         cfg = one_bin(n1, n2, 1.02 * n1, 0.9 * n2,
@@ -324,6 +336,40 @@ class Consistency(unittest.TestCase):
         self.assertEqual(items(out)["split-consistency"]["result"], "not-checked")
 
 
+    def test_a_failed_consistency_run_is_incomplete(self):
+        cfg = one_bin(1e6, 4e5, 1e6, 4e5, [{"name": "era", "era_correlation": "uncorrelated", "width": 0.01}])
+        with mock.patch.object(TOOL, "run_split", return_value=(2, {"status": "rejected", "error": "singular"})):
+            code, out = run(cfg)
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["incomplete_reasons"], ["split-consistency-failed"])
+        self.assertEqual(items(out)["split-consistency"]["result"], "not-checked")
+        self.assertIn("results", out)      # the joint fit is still reported
+
+    def test_a_consistency_timeout_is_caught(self):
+        timeout = subprocess.TimeoutExpired(cmd="split_consistency.py", timeout=TOOL.SPLIT_TIMEOUT_S)
+        with mock.patch.object(TOOL.subprocess, "run", side_effect=timeout):
+            code, rep = TOOL.run_split({"splits": []}, [])
+        self.assertEqual(code, 3)
+        self.assertEqual(rep["status"], "failed")
+        cfg = one_bin(1e6, 4e5, 1e6, 4e5, [{"name": "era", "era_correlation": "uncorrelated", "width": 0.01}])
+        with mock.patch.object(TOOL, "run_split", return_value=(code, rep)):
+            code2, out = run(cfg)
+        self.assertEqual(code2, 3, out)
+        self.assertEqual(out["incomplete_reasons"], ["split-consistency-failed"])
+
+    def test_empty_era_nuisances_warn_and_the_message_says_nothing_absorbs(self):
+        cfg = one_bin(1e6, 4e5, 1e6, 4e5 * 1.05, [])
+        code, out = run(cfg)
+        self.assertEqual(code, 0, out)
+        it = items(out)
+        self.assertEqual(it["no-era-nuisance"]["result"], "fail")
+        self.assertEqual(it["split-consistency"]["result"], "fail")
+        text = " ".join(out.get("warnings", []))
+        self.assertIn("merged fit", text)
+        self.assertNotIn("partly absorb", text)
+        self.assertEqual(out["nuisances"], [])
+
+
 class Negative(unittest.TestCase):
     """Rejected, refused and warned inputs (no NumPy needed before the consistency step)."""
 
@@ -334,6 +380,11 @@ class Negative(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertEqual(out["status"], "rejected")
         self.assertIn(text, out["error"])
+
+    def test_era_nuisances_are_required(self):
+        cfg = one_bin(1e6, 4e5, 1e6, 4e5, self.NUS)
+        del cfg["era_nuisances"]
+        self.rejected(cfg, "needs era_nuisances")
 
     def test_exposure_never_applied(self):
         cfg = one_bin(1e6, 4e5, 1e6, 4e5, self.NUS)

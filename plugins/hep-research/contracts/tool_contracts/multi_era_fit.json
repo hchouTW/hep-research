@@ -185,6 +185,15 @@
       "reason": "with a free (unconstrained) normalization nuisance on every era the common normalization, the POI, is not identifiable; at least one era must be constrained (a reference era)"
      },
      {
+      "id": "no-era-nuisance",
+      "check": {
+       "computed": "era_nuisances_declared_nonempty",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "era_nuisances is an explicit empty list: the joint fit has no era nuisance parameters, so it is the merged fit and nothing absorbs a difference between the eras (the key itself is required)"
+     },
+     {
       "id": "free-era-nuisance",
       "check": {
        "computed": "no_free_era_nuisance",
