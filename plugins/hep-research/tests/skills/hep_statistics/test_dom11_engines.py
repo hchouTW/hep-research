@@ -291,6 +291,45 @@ class EftQuadraticForm(unittest.TestCase):
         with self.assertRaises(ValueError):
             eq.from_truncation_bins([dict(bins[0], quadratic={"a*b": 0.1, "b*a": 0.1})], ["a", "b"])
 
+    def test_truncation_conversion_refuses_what_eft_truncation_refuses(self):
+        """Each input eft_truncation.py refuses (non-zero exit) is refused by from_truncation_bins, and the valid base input
+        is accepted by both (review note 7: an off-diagonal term without cross_term_convention was accepted)."""
+        base = {"basis": "SYNTHETIC", "normalization": "C_i / Lambda^2", "input_scheme": "SYNTHETIC",
+                "lambda_tev": 2.0, "operators": ["a", "b"], "x_sm": 10.0, "linear": {"a": 1.5},
+                "quadratic": {"a*a": 0.3, "a*b": 0.2}, "cross_term_convention": "B_ab multiplies C_a C_b once"}
+        drop = lambda key: {k: v for k, v in base.items() if k != key}   # noqa: E731
+        bad = {"no convention": drop("cross_term_convention"), "no basis": drop("basis"),
+               "no linear": drop("linear"), "empty scheme": dict(base, input_scheme=" "),
+               "operator twice": dict(base, operators=["a", "a"]), "star in name": dict(base, operators=["a*b", "b"]),
+               "lambda zero": dict(base, lambda_tev=0.0), "x_sm text": dict(base, x_sm="1"),
+               "unknown linear": dict(base, linear={"z": 1.0}), "unknown pair": dict(base, quadratic={"a*z": 1.0}),
+               "bad key": dict(base, quadratic={"a*b*a": 1.0}), "pair twice": dict(base, quadratic={"a*b": 1, "b*a": 1}),
+               "nan term": dict(base, quadratic={"a*a": float("nan")}),
+               "negative fraction": dict(base, quadratic_flag_fraction=-0.1), "points object": dict(base, points={})}
+        script = ROOT / "skills" / "hep-theory" / "scripts" / "eft_truncation.py"
+        with tempfile.TemporaryDirectory() as td:
+            code, out = cli(script, put(td, "ok.json", base))
+            self.assertEqual(code, 0, out)
+            eq.from_truncation_bins([base], ["a", "b"])
+            for label, doc in bad.items():
+                with self.subTest(label):
+                    (Path(td) / "bad.json").write_text(json.dumps(doc, allow_nan=True))
+                    proc = subprocess.run([sys.executable, str(script), str(Path(td) / "bad.json")],
+                                          capture_output=True, text=True, timeout=300)
+                    self.assertNotEqual(proc.returncode, 0, proc.stdout)   # eft_truncation.py: 1 or 2
+                    with self.assertRaises(ValueError):
+                        eq.from_truncation_bins([doc], ["a", "b"])
+
+    def test_generator_refuses_counts_outside_the_domain(self):
+        """Review note 14: no toy is drawn where an expected count is <= 0 (no clipping to zero)."""
+        from core.stats.toy_ensemble import EnsembleError
+        form = {"b": [1.0, 5.0], "I": [[-1.0, 1.0]], "Q": [[[0.0, 0.0]]]}   # nu_0 = 1 - c
+        m = ms.from_document(eq.model_spec_document(form), dataset={"observed": [1, 5]})
+        for c in (1.0, 2.0):                                                 # nu_0 = 0 and -1
+            with self.subTest(c=c), self.assertRaises(EnsembleError):
+                m.toy_generator("plug-in", [c])
+        m.toy_generator("plug-in", [0.5])                                    # inside the domain
+
     def test_profile_interval_of_the_general_engine(self):
         """intervals.py profile on the eft-quadratic model of a regular 1D case: the closed-form roots of
         q(c) = 2 [nu - n - n ln(nu / n)] = 1 (68.27%) within 1e-6, and eft_scan.py's grid interval within a step."""
@@ -322,6 +361,29 @@ class EftQuadraticForm(unittest.TestCase):
         (g_lo, g_hi), = scan["allowed_intervals_wilks"]
         self.assertLessEqual(abs(g_lo - lo), 0.01 + 1e-9)
         self.assertLessEqual(abs(g_hi - hi), 0.01 + 1e-9)
+
+    def test_model_comparison_binds_the_adapter(self):
+        """model_comparison.py information-criteria on two eft-quadratic documents (quadratic and linear-only form,
+        same counts): each minimum -ln L equals the minimum of eft_quadratic.nll, k = 1, and the AIC difference is
+        twice the NLL difference. Run as a command, so only the tool's own imports register the adapter."""
+        from scipy import optimize
+        quad = {"b": [10.0, 4.0], "I": [[2.0, 1.0]], "Q": [[[0.1, 0.3]]]}
+        lin = {"b": [10.0, 4.0], "I": [[2.0, 1.0]], "Q": [[[0.0, 0.0]]]}
+        n = [12, 7]
+        models = {lab: {"model": eq.model_spec_document(f, bounds=[[-3.0, 3.0]]), "data": {"observed": n}}
+                  for lab, f in (("quadratic", quad), ("linear", lin))}
+        with tempfile.TemporaryDirectory() as td:
+            code, out = cli("model_comparison.py", "information-criteria", "--input",
+                            put(td, "ic.json", {"models": models}))
+        self.assertEqual(code, 0, out)
+        rows = out["models"]
+        for lab, f in (("quadratic", quad), ("linear", lin)):
+            best = optimize.minimize_scalar(lambda c: eq.nll(f, [c], n), bounds=(-3.0, 3.0), method="bounded",
+                                            options={"xatol": 1e-10})
+            self.assertEqual(rows[lab]["k"], 1)
+            self.assertAlmostEqual(rows[lab]["nll"], best.fun, delta=1e-7)
+        self.assertAlmostEqual(rows["quadratic"]["aic"] - rows["linear"]["aic"],
+                               2 * (rows["quadratic"]["nll"] - rows["linear"]["nll"]), delta=1e-12)
 
     def test_generator_draws_at_the_expected_counts(self):
         from core.stats import toy_ensemble as te

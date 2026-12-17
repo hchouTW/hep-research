@@ -4964,3 +4964,38 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM11 (2026-12-16, login node and Slurm E6): PDF and EFT tools on the general engines (task hep-statistics DOM-11)
+
+Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf_reweighting.py`,
+`model_comparison.py`; helper `core/stats/eft_quadratic.py`; tool contracts
+`contracts/tool_contracts/hessian_profiling.json` and `eft_scan.json`. SYNTHETIC inputs only.
+
+- Output identity: 30 fixed command-line cases of the three PDF and EFT tools give the 0.81.0 outputs (written at
+  `49f2c40a0` before any change) with the same exit codes; the only additions are `assumption_ledger` and, in six
+  cases, the `warnings` of a fired warn condition (`linearity`; `allowed-set-inside-grid`;
+  `wilks-regular-allowed-set`). The 56 `model_comparison.py` invocations of its own tests give identical exit codes
+  and output with the 0.81.0 script and the changed one.
+- Fast tier (login node, Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/skills/hep_statistics/test_dom11_engines.py` (25 tests, about 56 s):
+  - oracles: the `eft-quadratic` adapter's -ln L equals `eft_scan.py`'s within 1e-8 + 1e-12 M on two forms (1 and
+    2 coefficients); `intervals.py profile` on the form b 10, I 2, Q 0.1, n 12 gives c_hat = -10 + sqrt(120) and the
+    68.27% roots within 1e-6 (measured 3.1e-8); `model_comparison.py information-criteria` on two such documents
+    gives each minimum within 1e-7; `eft_truncation.py` inputs convert with a cross term B_kl entering as
+    Q_kl = Q_lk = B_kl / 2 (agreement to 12 places on two bins); the `hessian-profiling` adapter's minimum is the
+    tool's w_min with -ln L = (chi2_after + P) / 2;
+  - coverage: the Hessian profiled uncertainty of a linear observable under the prior ensemble (6 points, 3
+    eigenvectors, Delta chi^2 = 1, 3000 toys, seed 20261216) covers within 0.03 of 0.6827 and 0.015 of 0.95;
+  - negative benchmarks: replica sets, odd member counts, a covariance that is not positive definite refuse with the
+    ledger item; non-linear members warn; rounding-level asymmetries do not; malformed forms, inputs
+    `eft_truncation.py` refuses and toys at an expected count <= 0 are refused;
+  - ledger: through `result_artifact.py` to the publication-gate summary; the contracts equal the applicability
+    table; a missing declaration is exit 3.
+- Full targeted run at `38e8b49ef` (Slurm, hpa-wn19, partition edr1-al9_short_serial, 1 CPU, 2000 MB): 770 modules
+  (13,629 tests) against 769 (13,607) at `49f2c40a0`, same per-module test counts; differences: the new test
+  module, `test_reconstruction_old_recipes` (two new contracts unclassified, fixed), and one load-timing failure of
+  `test_executor_b2` (passes on rerun). Static checks equal on both sides (31 pass, 2 skip). The rerun at the final
+  commit is recorded in the work-package record (development record; source repository only).
+- Grades: `hessian_profiling.py` tested-in-declared-environment; `eft_scan.py` experimental (unchanged).
+- Passing checks show software consistency, not physical validity: no published PDF set or EFT analysis is
+  reproduced here.

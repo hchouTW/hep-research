@@ -30,15 +30,19 @@
     off-diagonal B once) and `pdf_uncertainty.py` (member combination by error type). Neither is an inference tool.
   - model-spec adapter pattern (R1b): a tool registers `register_adapter(ID, factory)` at import
     (`covariance_fit.py`, `tail_extrapolation.py`, `modulation_series_fit.py`); `core/stats/model_adapters.py` holds
-    the core ones and is imported by `intervals.py`, `model_comparison.py`, `uncertainty_breakdown.py` loaders.
+    the core ones and is imported by the `intervals.py` and `uncertainty_breakdown.py` loaders; at FORK
+    `model_comparison.load_model` did not import it (review should-fix 1: an eft-quadratic document was rejected as
+    "not registered"); DOM-11 adds the import (Design).
 - Differences from the spec's "Current state":
   - "pdf_reweighting.py and hessian_profiling.py are tested": true for both; pdf_reweighting is already declared and
     robust (T2), so for it DOM-11 only adds the refused-run ledger.
   - Correctness condition "keep the existing N_eff, Kish ESS and linearity checks, moved into applicability
     declarations": N_eff is already declared (T2); the linearity check exists only as a reported number (moved into a
-    declaration here, `linearity`); Kish ESS is reported, not checked, in pdf_reweighting.py. There is no Kish check to
-    move; adding one would add a warning to existing outputs, against the acceptance (outputs identical apart from the
-    ledger). Recorded here; Kish ESS stays a reported quantity. Not a scope-changing premise (no A4 #6 stop).
+    declaration here, `linearity`); pdf_reweighting.py only reports `kish_ess` and never checks it (grepped at FORK),
+    so there is no existing Kish check to move: the spec's premise is false for Kish. Kish ESS stays a reported
+    quantity; a Kish warn condition is an open option for a later package (Open issues). Not a scope-changing premise
+    (no A4 #6 stop). The acceptance "outputs identical apart from the new ledger fields" is judged with Q6 covering
+    the `warnings` entries of the new warn conditions (§3.5: a fired warn is a ledger item and its warning).
   - The task message says the PDF and EFT tools belong to other skills: the three tools are hep-statistics scripts
     (skills/hep-statistics/scripts); the other-skill tools are hep-theory's `eft_truncation.py` and
     `pdf_uncertainty.py`. DOM-11 changes neither (no R5b move): it converts `eft_truncation.py` inputs in a
@@ -98,6 +102,10 @@ Narrowed as follows (option (b) of A3 step 4):
   - pdf_reweighting / `reweight`: unchanged declarations; refused runs carry the ledger (`minimum-replicas`,
     `covariance-positive-definite`); the undeclared refusals (a Hessian set, Hessian replicas without the flag or
     with NNPDF weights) keep their old output.
+- model_comparison.py (should-fix 1): `load_model` now imports `core.stats.model_adapters` (as `intervals.load_model`
+  does), so `information-criteria`, `lrt`, `non-nested` and `cross-validation` bind the core adapters, eft-quadratic
+  included. Previously valid inputs are unaffected: the 56 model_comparison invocations of test_model_comparison
+  replayed as separate processes through the FORK script and the HEAD script give identical exit codes and stdout.
 - Ledger items: as above, `source: applicability:<method>`; a fired warn adds a top-level `warnings` list (new in
   hessian_profiling.py and eft_scan.py outputs; additive output change, Q6, CHANGELOG).
 - Test plan (four-part set §7.1, fast tier, ≤ 60 s module; no study, no prereg: no acceptance criterion needs toys):
@@ -182,11 +190,68 @@ Narrowed as follows (option (b) of A3 step 4):
   2026-12-17T00:50:12Z: not yet closed at the time of writing; recheck before relying on the result.
 
 ## Independent review
+Round 1 (step 8, 2026-12-16): fresh-context reviewer on FORK 49f2c40a0 .. a0ea0cb11 (findings saved by the
+orchestrating agent at `$HUB/.hepstats/tmp/review-dom11/findings.md`): 0 blocking, 2 should-fix, 14 notes. The
+reviewer reran test_dom11_engines, test_reconstruction_old_recipes, test_eft_scan, test_hessian_profiling and
+test_pdf_reweighting (42 OK) and the 30 cases with the FORK scripts. Handling (orchestrator decisions of 2026-12-16):
+- S1 (should-fix) model_comparison.py did not bind eft-quadratic although the record, the CHANGELOG and the
+  eft_scan.py docstring said it did: fixed. `load_model` imports `core.stats.model_adapters`; new test
+  `EftQuadraticForm.test_model_comparison_binds_the_adapter` (information-criteria on a quadratic and a linear-only
+  eft-quadratic document, as a separate process; each -ln L minimum equals the bounded minimum of
+  eft_quadratic.nll within 1e-7, k = 1, ΔAIC = 2 ΔNLL) fails before the fix ("adapter 'eft-quadratic' is not
+  registered", exit 2) and passes after. No existing output changes: the 56 invocations of test_model_comparison
+  replayed through the FORK and HEAD scripts give identical exit codes (0, 1, 2, 3 among them) and stdout. The four
+  statements are now true; CHANGELOG has an added line for the fix.
+- S2 (should-fix) Kish argued inconsistently with the new warnings: fixed in Current state check (only the valid
+  justification kept: kish_ess is reported, never checked, so nothing to move; acceptance judged with Q6 covering the
+  warn-condition warnings); a Kish warn condition is listed as an open option (Open issues), not added.
+- N3, N5, N6 (confirmations: closed-form interval, coverage on further seeds, 30-case identity): no action.
+- N4 (hessian adapter magnitude uses r^2): recorded as minor (Open issues).
+- N7 from_truncation_bins accepted inputs eft_truncation.py refuses (an off-diagonal term without
+  cross_term_convention): fixed; `_check_truncation_input` applies eft_truncation.evaluate's rules (required fields,
+  convention strings, operator list, Lambda, x_sm, linear and quadratic keys and values, a pair given twice, the
+  cross-term convention, the flag fraction, points); new test
+  `test_truncation_conversion_refuses_what_eft_truncation_refuses` (15 inputs: each refused by both, exit 1 or 2 from
+  eft_truncation.py; the base input accepted by both). The duplicated evaluation (NumPy in eft_scan.py, pure Python
+  here) stays, tied by the R1 test.
+- N8 the linearity reason named the reported value but the check uses the rounding-floored value: fixed (contract
+  reason names `linearity_check_value` and the 64-epsilon floor); applicability table regenerated.
+- N9 (pdf_reweighting's Hessian-set refusals without a declared condition, older): open item for a later package.
+- N10 (targeted list missed test_reconstruction_old_recipes): it was missing from the login-node list; the batch
+  list had it (units-head c0021 found the failure). The step-10 list is rebuilt at the new HEAD and checked to hold
+  every test that names tool_contracts, the applicability table, model_comparison, eft_truncation, the edited
+  references, the capability matrix, OWNERS.json or the generated registries (62 modules, all in the list).
+- N11 (test_executor_b2 timing failure unrelated): agreed; no action.
+- N12 pdf-fit-statistics.md "both scripts" after three bullets: fixed (names `pdf_reweighting.py` and
+  `hessian_profiling.py`).
+- N13 the hessian-profiling adapter is registered only by importing hessian_profiling.py: documented in its module
+  docstring and core-stats-commands.md (not a core adapter; `model_spec.py check` and `intervals.py` report it as not
+  registered; no poi, no generator).
+- N14 silent clipping: the eft-quadratic generator now refuses a point with an expected count <= 0 (EnsembleError,
+  new test `test_generator_refuses_counts_outside_the_domain`); eft_scan.py's older toy-belt `np.clip` is left and
+  recorded (Open issues).
+- N15 (2-D wilks condition counts only joint components): open item for a later package.
+- N16 (scope and campaign evidence consistent; drain window to 00:50Z): no action; the window is rechecked below.
+
+Review-fix verification (login node, lrun, uncommitted tree before the fix commit; `$HUB/.hepstats/DOM-11/after2/`):
+test_dom11_engines, test_model_comparison, test_hessian_profiling, test_eft_scan, test_pdf_reweighting,
+test_reconstruction_old_recipes, test_applicability_contracts, test_core_stats_guide, test_shipped_links,
+test_reference_soft_budget, test_documented_output_claims, test_model_spec: 161 tests OK, 1 skip (430 s); ruff
+`core contracts`, mypy (223 files) clean; reference_inventory, skill_scripts (regenerated), capability_map,
+interpreter guard, build_applicability_table `--check`, check_layering, check_instruction_text,
+check_routing_static, check_wiring --since FORK pass. Step 9 (A3.1): SKILL.md and references name every script
+(no new script); `eft_quadratic.py` in core-stats-commands.md and HELPERS; registries (NO_CLI, OWNERS) done in the
+first commit; capability-matrix rows added; `docs/capability-map.json` unchanged (`pdf-reweighting-and-profiling` is
+already state tool, v1; `eft-global-fits` stays none); README counts unchanged (check_wiring); CHANGELOG entries
+under Unreleased; VALIDATION section HEPSTATS-DOM11 appended; no sci-fix entry (no wrong published number: the
+missing linearity warning and the missing model_comparison binding add output that was absent; recorded as Q6
+additive changes). Step 10 at the new HEAD: campaigns below.
 
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- tests.skills.hep_statistics.test_dom11_engines: 50 s (login node, lrun). No pyhf or ROOT module.
+- tests.skills.hep_statistics.test_dom11_engines: 56 s after the review fixes (25 tests; 50 s for 22 before), login
+  node, lrun. No pyhf or ROOT module.
 
 ## Deferred metamorphic tests
 None (P3 item; no metamorphic test required).
@@ -216,6 +281,12 @@ Superseded before submission: DOM-11-static-fork-1, -static-head-3, -units-fork-
 ## Open issues
 - eft_scan.py reports a missing NumPy/SciPy as exit 2 `rejected` (core/status.py says 3); unchanged (an existing
   output; A4 #8). Suggest a separate fix package if wanted.
-- Kish ESS stays a reported quantity in pdf_reweighting.py (see Current state check); a declared Kish condition
-  would add warnings to existing outputs.
-- VALIDATION.md evidence section: step 9 (after the review).
+- Open option for a later package: a Kish ESS warn condition in pdf_reweighting.py (it is only reported now).
+- Later package (review note 9, older): pdf_reweighting.py's Hessian-set refusals (a Hessian set, Hessian replicas
+  without the flag or with NNPDF weights) have no declared condition, so their refused output carries no ledger.
+- Later package (review note 15): eft_scan.py's `wilks-regular-allowed-set` counts only the joint components in 2-D
+  (not the 1-D profiles of the 2-D scan).
+- Minor (review note 4): the hessian-profiling adapter's magnitude M uses r^2, small near the minimum; numerically
+  irrelevant for the R1 tolerance (about 2e-14).
+- eft_scan.py's toy belt still clips expected counts at zero (`np.clip`, older code, review note 14); the new
+  eft-quadratic generator refuses instead.

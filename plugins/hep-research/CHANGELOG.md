@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-11, step-8 review fixes (2026-12-16): `model_comparison.py` binds the core model-spec adapters
+  (its model loader now imports `core/stats/model_adapters.py`, as `intervals.py` does), so it runs on `eft-quadratic`
+  documents; at 0.81.0 such a document was rejected as "not registered". Other inputs give the same output.
+  `core/stats/eft_quadratic.py`: `from_truncation_bins` refuses what `eft_truncation.py` refuses (for example an
+  off-diagonal term without `cross_term_convention`), and the adapter's generator refuses a point with an expected
+  count <= 0 instead of drawing at zero. The `hessian_profiling.json` linearity reason names the checked value (with
+  its rounding floor); `core/stats/applicability_table.json` regenerated.
 - hep-statistics DOM-11 (task spec Part B section 6.8): the PDF and EFT tools on the general engines, methods
   unchanged. New `core/stats/eft_quadratic.py` (helper, no CLI, standard library): the quadratic form
   nu = b + sum c_k I_k + sum_kl c_k c_l Q_kl that `eft_scan.py` reads and `syst_templates.py morph --method quadratic`

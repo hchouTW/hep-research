@@ -110,10 +110,68 @@ def from_morphing_basis(coef: list, dim: int) -> dict:
     return {"b": coef[0], "I": [coef[1], coef[2]], "Q": [[coef[3], half], [half, coef[5]]]}
 
 
+TRUNCATION_REQUIRED = ("basis", "normalization", "input_scheme", "lambda_tev", "operators", "x_sm", "linear")
+
+
+def _check_truncation_input(d, j: int) -> None:
+    """Refuse what hep-theory eft_truncation.py evaluate() refuses (same rules, bin j named)."""
+    if not isinstance(d, dict):
+        raise ValueError(f"bin {j}: an eft_truncation.py input object")
+    missing = [x for x in TRUNCATION_REQUIRED if x not in d]
+    if missing:
+        raise ValueError(f"bin {j}: missing convention or input fields: {missing}")
+    for x in ("basis", "normalization", "input_scheme"):
+        if not isinstance(d[x], str) or not d[x].strip():
+            raise ValueError(f"bin {j}: {x} must be a non-empty string (a convention travels with the prediction)")
+    ops = d["operators"]
+    if (not isinstance(ops, list) or not ops
+            or not all(isinstance(o, str) and o.strip() and "*" not in o for o in ops)):
+        raise ValueError(f"bin {j}: operators must be a non-empty list of operator names (strings without '*')")
+    if len(set(ops)) != len(ops):
+        raise ValueError(f"bin {j}: operators lists a name twice: {ops}")
+    if not _finite(d["lambda_tev"]) or d["lambda_tev"] <= 0:
+        raise ValueError(f"bin {j}: lambda_tev must be a positive number")
+    if not _finite(d["x_sm"]):
+        raise ValueError(f"bin {j}: x_sm must be a finite number")
+    if not isinstance(d["linear"], dict):
+        raise ValueError(f"bin {j}: linear must be an object {{operator: A_i}}")
+    for x, v in d["linear"].items():
+        if x not in ops:
+            raise ValueError(f"bin {j}: linear coefficient {x!r} is not in the declared operator list")
+        if not _finite(v):
+            raise ValueError(f"bin {j}: linear[{x}] must be a finite number")
+    quadratic = d.get("quadratic", {})
+    if not isinstance(quadratic, dict):
+        raise ValueError(f"bin {j}: quadratic must be an object {{'i*j': B_ij}}")
+    seen: dict = {}
+    for key, v in quadratic.items():
+        parts = key.split("*")
+        if len(parts) != 2:
+            raise ValueError(f"bin {j}: quadratic key {key!r} does not split into exactly two operators 'i*j'")
+        if any(x not in ops for x in parts):
+            raise ValueError(f"bin {j}: quadratic key {key!r} names an operator outside the declared list")
+        pair = (min(parts), max(parts))
+        if pair in seen:
+            raise ValueError(f"bin {j}: the pair {pair[0]}, {pair[1]} is spelled twice ({seen[pair]!r}, {key!r})")
+        if not _finite(v):
+            raise ValueError(f"bin {j}: quadratic[{key}] must be a finite number")
+        seen[pair] = key
+    off = sorted(seen[q] for q in seen if q[0] != q[1])
+    conv = d.get("cross_term_convention")
+    if off and (not isinstance(conv, str) or not conv.strip()):
+        raise ValueError(f"bin {j}: off-diagonal quadratic terms {off} need a cross_term_convention string")
+    if "quadratic_flag_fraction" in d and (not _finite(d["quadratic_flag_fraction"])
+                                           or d["quadratic_flag_fraction"] < 0):
+        raise ValueError(f"bin {j}: quadratic_flag_fraction must be a number >= 0")
+    if not isinstance(d.get("points", []), list) or not all(isinstance(x, dict) for x in d.get("points", [])):
+        raise ValueError(f"bin {j}: points must be a list of objects {{operator: C_i}}")
+
+
 def from_truncation_bins(docs: list, names: list) -> dict:
     """The form from one eft_truncation.py input per bin, for the coefficients names (one or two operators of every
     bin's operator list). Each bin's lambda_tev rescales: I_k = A_k / Lambda^2, Q_kk = B_kk / Lambda^4 and a cross term
-    B_kl (key "k*l" or "l*k", counted once) gives Q_kl = Q_lk = B_kl / (2 Lambda^4)."""
+    B_kl (key "k*l" or "l*k", counted once) gives Q_kl = Q_lk = B_kl / (2 Lambda^4). An input eft_truncation.py
+    refuses is refused here too."""
     if not isinstance(names, list) or len(names) not in (1, 2) or len(set(names)) != len(names):
         raise ValueError("names lists one or two distinct operators")
     if not isinstance(docs, list) or not docs:
@@ -123,34 +181,18 @@ def from_truncation_bins(docs: list, names: list) -> dict:
     lin: list[list[float]] = [[] for _ in range(k)]
     quad: list[list[list[float]]] = [[[] for _ in range(k)] for _ in range(k)]
     for j, d in enumerate(docs):
-        if not isinstance(d, dict):
-            raise ValueError(f"bin {j}: an eft_truncation.py input object")
-        ops = d.get("operators")
-        if not isinstance(ops, list) or any(nm not in ops for nm in names):
+        _check_truncation_input(d, j)
+        if any(nm not in d["operators"] for nm in names):
             raise ValueError(f"bin {j}: operators must list {names}")
-        if not _finite(d.get("lambda_tev")) or d["lambda_tev"] <= 0:
-            raise ValueError(f"bin {j}: lambda_tev must be a positive number")
         lam = float(d["lambda_tev"])
-        if not _finite(d.get("x_sm")):
-            raise ValueError(f"bin {j}: x_sm must be a finite number")
-        linear, quadratic = d.get("linear") or {}, d.get("quadratic") or {}
-        if not isinstance(linear, dict) or not isinstance(quadratic, dict):
-            raise ValueError(f"bin {j}: linear and quadratic are objects")
+        linear, quadratic = d["linear"], d.get("quadratic", {})
         b.append(float(d["x_sm"]))
         for a, nm in enumerate(names):
-            v = linear.get(nm, 0.0)
-            if not _finite(v):
-                raise ValueError(f"bin {j}: linear[{nm}] must be a finite number")
-            lin[a].append(float(v) / lam ** 2)
+            lin[a].append(float(linear.get(nm, 0.0)) / lam ** 2)
         for a in range(k):
             for c in range(k):
                 keys = {f"{names[a]}*{names[c]}", f"{names[c]}*{names[a]}"}
-                found = [quadratic[x] for x in keys if x in quadratic]
-                if len(found) > 1:
-                    raise ValueError(f"bin {j}: the pair {names[a]}, {names[c]} is spelled twice")
-                v = found[0] if found else 0.0
-                if not _finite(v):
-                    raise ValueError(f"bin {j}: quadratic[{names[a]}*{names[c]}] must be a finite number")
+                v = next((quadratic[x] for x in keys if x in quadratic), 0.0)
                 quad[a][c].append(float(v) / lam ** 4 / (1.0 if a == c else 2.0))
     return {"b": b, "I": lin, "Q": quad}
 
@@ -202,10 +244,15 @@ def _factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
     def generator(kind, th, aux_obs):
         del kind, aux_obs
         nu = expected(form, list(th))
+        bad = [i for i, v in enumerate(nu) if not v > 0]
+        if bad:   # outside the Poisson domain (the NLL is +inf there): refused, never clipped to zero
+            from core.stats.toy_ensemble import EnsembleError
+            raise EnsembleError(f"eft-quadratic: expected counts <= 0 in bins {bad} at {list(th)}: no toy is drawn "
+                             "outside the Poisson domain")
 
         def generate(rng, index):
             del index
-            return Toy([poisson_draw(rng, max(v, 0.0)) for v in nu], (), tuple(th))
+            return Toy([poisson_draw(rng, v) for v in nu], (), tuple(th))
         return generate
 
     params = parameters_from(doc["parameters"]) if doc.get("parameters") else None

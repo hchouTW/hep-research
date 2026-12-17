@@ -765,8 +765,10 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   coefficient, +inf where any mean is <= 0; `from_morphing_basis` is the `eft_scan_input` of `syst_templates.py morph
   --method quadratic`, `from_truncation_bins` converts hep-theory `eft_truncation.py` inputs (one per bin), and
   `model_spec_document` writes the document. `hessian-profiling` (`hessian_profiling.py`): -ln L(w) = [chi2_new(w) +
-  sum_k (tbar_k w_k)^2] / 2, one nuisance per eigenvector, data block `data`, minimum at the tool's w_min, no
-  generator.
+  sum_k (tbar_k w_k)^2] / 2, one nuisance per eigenvector, data block `data`, minimum at the tool's w_min; no poi
+  and no generator. It is registered only when a Python caller imports `hessian_profiling.py` (not by
+  `model_adapters.py`): `model_spec.py check` and `intervals.py` on its document report it as not registered.
+  `model_comparison.py` registers the core adapters (`eft-quadratic` included) since DOM-11.
 - `check --model FILE [--dataset FILE] [--allow-plugin] [--applicability FILE]` binds the document (validate it
   first) and prints the parameter table, -ln L and its magnitude at the init column, the data hash, the generator
   kinds and stream, and the ledger: the conditions of contract `model_spec.json` (`data-hash-declared`, warn when

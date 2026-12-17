@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 499163,
+   "bytes": 499556,
    "uncited": 0
   },
   "hep-theory": {
@@ -5526,8 +5526,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 184204,
-   "lines": 1912,
+   "bytes": 184500,
+   "lines": 1914,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5563,7 +5563,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "87bf97e36 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5790,8 +5790,8 @@
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
    "owner": "hep-statistics",
-   "bytes": 8122,
-   "lines": 125,
+   "bytes": 8219,
+   "lines": 126,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/SKILL.md",
@@ -5804,7 +5804,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "6c7b8ea31 2026-10-23"
+   "last_commit": "87bf97e36 2026-12-16"
   },
   {
    "path": "skills/hep-statistics/references/python-api.md",
@@ -6570,7 +6570,7 @@
     "skills/hep-theory/scripts/eft_truncation.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fa29fcf34 2026-10-13"
+   "last_commit": "87bf97e36 2026-12-16"
   },
   {
    "path": "skills/hep-theory/references/solar-modulation-models.md",

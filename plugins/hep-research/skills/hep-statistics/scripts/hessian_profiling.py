@@ -30,7 +30,10 @@ fired) and linearity: a warning when the members' largest relative asymmetry exc
 0.1 (overridable); asymmetries at the rounding level of the member values (at most 64 machine epsilons of their
 magnitude) count as zero in this check, so it never fires on rounding alone.
 Model specification (DOM-11): importing this module registers the model-spec/1 adapter "hessian-profiling"
-(model_spec_document() writes its document): -ln L(w) = [chi2_new(w) + sum_k (tbar_k w_k)^2] / 2 with
+(model_spec_document() writes its document). It is not among the core adapters of core/stats/model_adapters.py:
+a command that binds a document (model_spec.py check, intervals.py) reports it as not registered unless the
+caller has imported hessian_profiling first (in Python). It has no poi (every parameter is a nuisance w_k) and no
+generator, so intervals and toys do not apply to it: -ln L(w) = [chi2_new(w) + sum_k (tbar_k w_k)^2] / 2 with
 chi2_new(w) = (y[S_0] + D w - y)^T C^-1 (y[S_0] + D w - y), one nuisance w_k per eigenvector (Gaussian penalty of
 width 1 / tbar_k), data block "data"; its minimum is w_min and -ln L(w_min) = (chi2_new_data_after + penalty_P) / 2.
 """

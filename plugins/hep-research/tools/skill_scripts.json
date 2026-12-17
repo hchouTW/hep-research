@@ -2251,13 +2251,13 @@
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1371",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1373",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "check_definitions.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:803",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:805",
    "matches": []
   },
   {
@@ -2287,7 +2287,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1422",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1424",
    "matches": []
   },
   {
@@ -2311,7 +2311,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1423",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1425",
    "matches": []
   },
   {

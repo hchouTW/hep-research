@@ -7111,7 +7111,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the members depart from the linear model: max_k,i |(y_i[S_k+] + y_i[S_k-]) / 2 - y_i[S_0]| / |D_ik| is above the declared [Proposal] default 0.1 (the quadratic part at the tolerance is above a tenth of the linear part); the linear profiling may not hold (the non-linear extension of Paukkunen and Zurita, arXiv:1402.6623v3, Sec. 3, is not implemented); a symmhessian set has no asymmetry by construction, so the check always passes there"
+      "reason": "the members depart from the linear model: max_k,i |(y_i[S_k+] + y_i[S_k-]) / 2 - y_i[S_0]| / |D_ik| is above the declared [Proposal] default 0.1 (the quadratic part at the tolerance is above a tenth of the linear part); the linear profiling may not hold (the non-linear extension of Paukkunen and Zurita, arXiv:1402.6623v3, Sec. 3, is not implemented); a symmhessian set has no asymmetry by construction, so the check always passes there; the checked value is the reported linearity_max_relative_asymmetry with every asymmetry at or below 64 machine epsilons of the member magnitude set to zero (a rounding floor, hessian_profiling.linearity_check_value), so the reported number can be large while the checked one is about 0 when D_ik is itself at rounding level"
      }
     ],
     "shared": {
