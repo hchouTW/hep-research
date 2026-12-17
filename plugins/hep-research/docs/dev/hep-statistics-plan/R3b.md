@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress
+- Status: in progress (waiting for jobs; the study preregistration waits for approval, A4 #5)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -63,8 +63,11 @@ verdicts stay in propagation_fit.py), DOM-4's open items (mandatory emulator_err
   fit_and_cover, names, sigma_design, bounds, center, seed, level, which)`: G8 for any client through the engine's
   closure component: injection points (`closure.injection_points`), N_c (`closure.n_c`), two disjoint seed streams
   `toy_seed(seed, i)` (interior i >= 0, boundary i >= 10^6), `closure.run_point` at each point and `closure.g8`;
-  returns the G8 record with the points, N_c, the ensembles' X and seeds counts. `CLIENTS["propagation_fit"]["uses"]`
-  gains `closure_study` and `closure`.
+  returns the G8 record with the points, N_c and per point the additive counts (completed, converged, not converged,
+  seeds drawn, covered at 68% and 95% and the sums of the error and its square per parameter). An ensemble stopped by
+  its ratio test before N_c converged sets gives `g8.ratio_test` (closure.g8 would otherwise divide by the count).
+  The interior point must lie 2 sigma_design inside every bound (else closure-input). `CLIENTS["propagation_fit"]
+  ["uses"]` gains `closure_study`.
 - `core/simcal/engine.py`: alias (`sys.modules[__name__]` = the new module; run as a script it runs the new `main`), so
   every `core.simcal.engine` import, patch and the documented CLI path keep working.
 - Callers re-pointed to `core.simulator_inference.engine`: the simcal scripts, propagation_fit.py.
@@ -89,3 +92,119 @@ verdicts stay in propagation_fit.py), DOM-4's open items (mandatory emulator_err
   provider at small N with seeds outside the study stream: mechanics, record, a biased-fit negative control that
   fails G8, refusal paths). Acceptance (the closure at the preregistered N_c) is a preregistered study (A4 #5), not a
   committed test.
+- Applicability and ledger: no new applicability declaration. propagation_fit.py has no tool contract (as DOM-4);
+  the engine's contract covers only its CLI `check` (unchanged apart from the entry path). The `engine_closure` record
+  carries the G8 decision, the injection points, the response models' records with their error components, the
+  interval rule and the basin note (labels tested in test_propagation_fit_closure).
+- Tiers (A9.6): fast tier for the mechanics (test_simulator_inference 13 s, test_propagation_fit_closure 37 s, lrun);
+  the acceptance (one G8 at level full, 2 x 483 pseudo-data sets of 1 + 2 fits, about 40 s by the level-standard probe
+  of 7.7 s) is a preregistered single-chunk study,
+  `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` and `engine_closure.py` (commit ba8276a07).
+
+## Verification
+- Baseline: the step-2 static check and the all-modules list run as Slurm campaigns at FORK (static-fork,
+  units-fork), prepared together with the HEAD campaigns (static-head, units-head) at ba8276a07 (Batch runs).
+  Results: pending.
+- Tests (login node, lrun): `tests.core.test_simulator_inference` 11 OK (13 s);
+  `tests.skills.hep_statistics.test_propagation_fit_closure` 4 OK (37 s); `tests.core.test_simcal_engine` 13 OK.
+  Four-part set: oracle (closure_study's record against closure.n_c, injection_points and toy_seed; the additive
+  counts reproduce G8's b-bar; the exact linear-Gaussian client passes at both levels; propagation_fit's record
+  against the engine), coverage (the preregistered study, pending), negatives (biased, undercovering and failing
+  clients; pseudo-data 1.5 sigma off in propagation_fit fail on bias; closure-input and configuration refusals;
+  priors refused), labels (record fields, run status failed with reason closure-failed).
+- Readers on the login node before freezing (lrun, 23 modules, `$HUB/.hepstats/tmp/R3b/dev/login-readers.txt`):
+  test_simcal_engine, test_simulator_inference, test_propagation_fit_closure, _dom4, _dom4_coverage,
+  test_applicability_contracts, test_tool_contract, test_reconstruction_old_recipes, test_check_ownership,
+  test_check_layering, test_skill_scripts, test_python_compat, test_capability_map, test_reference_inventory,
+  test_documented_output_claims, test_doc_consistency, test_reference_links, test_applicability_tools,
+  test_simcal_scripts, test_recipe_semantics, test_design_contracts, test_simcal_g4sim_eval_base,
+  tests.tools.test_shipped_links: 330 tests OK (2 skipped), 1349 s. The other readers run in the all-modules
+  campaigns.
+- Login-node checks at 05a6f563c (all exit 0): `check_layering.py`, `check_naming.py --base BASE_COMMIT` (pass, no
+  new finding after renaming NEW, OLD and tmp in the new test and study script), `check_wiring.py --since FORK`,
+  `skill_scripts.py --check`, `capability_map.py --check`, `check_instruction_text.py`,
+  `build_applicability_table.py --check`, `measure_entrypoints.py --no-cli`, `insert_interpreter_guard.py --check`;
+  lintenv `ruff check core contracts` (all checks passed) and mypy (no issues, 225 files). A3.1 step-7 checks:
+  append-only CHANGELOG and VALIDATION, path joins into left-out folders: pass; `docs/evidence/sci-fixes.json`
+  unchanged (no sci-fix: no released output was wrong).
+- Study smoke (non-study seed 909001, level standard): exit 0, counts only (prereg disclosure).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- New: `tests.core.test_simulator_inference` 11 tests, 13 s; `tests.skills.hep_statistics.test_propagation_fit_closure`
+  4 tests, 37 s (login node, lrun). Both need NumPy and SciPy (skip without); no pyhf or ROOT.
+
+## Deferred metamorphic tests
+None: R3b is P3, and T1 is integrated.
+
+## Batch runs
+Module-list rule (approver item 7): the diff moves `core/simcal/engine.py` (imported by every simcal script and their
+tests, and by propagation_fit.py) and regenerates `core/stats/applicability_table.json` (every module whose import
+closure reaches applicability.py is class 1), changes a tool contract (whole-folder readers), core/OWNERS.json,
+capability-matrix, CHANGELOG, VALIDATION, two references and the generated inventories: the list is ALL test modules,
+as R3a's and DOM-4's: `$HUB/.hepstats/R3b/units-all.txt`, 877 modules (every `tests/**/test_*.py` except fixtures,
+plus `docs:dev:cr-propagation:test_workflow_check`; DOM-4's 874 plus `test_dom11_engines` from the integration and the
+two new modules `tests.core.test_simulator_inference` and `tests.skills.hep_statistics.test_propagation_fit_closure`,
+absent at FORK: ImportError expected there). Left out, with reasons: the registered profiles' test modules (covered
+by the static campaigns' `profile-tests:<id>` checks, user ruling 2026-12-07);
+`skills/hep-computing/assets/event-display/test_page.py` (no test cases; reads no changed file). Built by
+`$HUB/.hepstats/tmp/R3b/mklist.py`: contiguous 32-module slices balanced by `tools/module_timings.json` (missing 10 s;
+the new modules at 13 and 37 s), 28 chunks, slice sums 501-604 s of CI time (`units-all.estimates.json`), total about
+14,835 s; at the node factor 2.1 the worst slice is about 1,270 s, under 01:00:00. Same list at FORK and HEAD;
+throttle 12; S6 pilot resources (1 CPU / 2000 MB / 01:00:00) for the pilots c0000; the full requests (c0001-c0027)
+are written only after the pilots complete (phase-4 lesson), sized by the phase-4 sizing rule. Static campaigns at
+the S6 check values (`--layout static --shards 1 --jobs 2`, full). Study `engine_closure`: one item, one chunk, at the
+S6 pilot resources, its own pilot (user ruling 2026-12-07); it may be submitted only after the preregistration is
+approved. Every config carries the 8-node exclude list (`add_exclude_wn11.sh`); `sinfo -R` at freezing
+(2026-12-17): only hp-rtx6kp01 drained. The plain block-5 requests are superseded by the exclude-list ones.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| R3b-static-fork-1 | full | 65e40205a | static-fork | superseded by -2 (exclude list) | | | | | |
+| R3b-static-fork-2 | full | 65e40205a | static-fork | waiting for approval | | | max 48 | | |
+| R3b-static-head-3 | full | ba8276a07 | static-head | superseded by -4 (exclude list) | | | | | |
+| R3b-static-head-4 | full | ba8276a07 | static-head | waiting for approval | | | max 48 | | |
+| R3b-units-fork-5 | pilot (c0000) | 65e40205a | units-fork | superseded by -6 (exclude list, throttle 12) | | | | | |
+| R3b-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | waiting for approval | | | max 57 (campaign) | | |
+| R3b-units-head-7 | pilot (c0000) | ba8276a07 | units-head | superseded by -8 (exclude list, throttle 12) | | | | | |
+| R3b-units-head-8 | pilot (c0000) | ba8276a07 | units-head | waiting for approval | | | max 57 (campaign) | | |
+| R3b-engine-closure-9 | pilot (single chunk, own pilot) | ba8276a07 | engine-closure | superseded by -10 (exclude list) | | | | | |
+| R3b-engine-closure-10 | pilot (single chunk, own pilot) | ba8276a07 | engine-closure | waiting for the preregistration's approval (A4 #5), then for the approver | | | max 3 | | |
+
+Reserved core-hours (max): static 48 + 48, units 57 + 57, study 3 = 213 (package share 2000). Resume file:
+`$HUB/.hepstats/jobs/R3b/resume.json`.
+
+## Open issues
+- (A4 #5, needs approval before the study runs) Preregistration
+  `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` (commit ba8276a07): one G8 at level full of
+  propagation_fit.py `engine_closure` on the closed-form B/C provider (D0 log, delta; truth 3e28, 0.5; boundary
+  delta), seed 202671801, N_c 483 per point; verdict pass = G8 passed and the all-run check (ruling 2026-12-14 (a):
+  non-converged sets counted as not covering, against the nominal c) passed; no extension on fail. Options: (a)
+  approve as committed; (b) ask for changes (a new study file, as A9.6 requires). Recommendation: (a). The rule adds no
+  new decision rule (G8 of core/simcal/closure.py), so the standing "auto continue" may let the orchestrator approve
+  it, recorded, as for DOM-4's preregistration clause.
+- (Spec deviation, A2 point 1; recorded, not blocking) §4 R3 asks to extract the six components (design, emulator,
+  likelihood, fit, closure, pooling) into `core/simulator_inference/`. They import simcal workflow modules (chain,
+  linear, identify, validate, use, toys_linear), so R3b moves the engine interface only and the components stay in
+  `core/simcal/`, reached through the engine (as R3a). Options: (a) keep this (done); (b) a later package moves the
+  components with alias modules in `core/simcal/` and splits their simcal-specific parts out (a large rename, A4 #8,
+  and the simcal task's code); (c) undo the move. Recommendation: (a); (b) only if a third client needs a component
+  without the simcal workflow.
+- (Recorded) R3a review N7 (`inside-box` of `check` compares exactly, `inside()` keeps 1e-9): not aligned here; the
+  closure path does not use either.
+- (Recorded) The new capability row is `demonstrated-on-synthetic-data` until the study's verdict; propagation_fit.py
+  has no tool contract, so the R6a row test does not allow `tested` for a propagation_fit row. After a pass the row
+  states the verdict; R3's phase-4 acceptance (with DOM-4) is then met.
+- (Recorded) The engine's interface package depends on `core/simcal` for its components (the reverse of the usual
+  core/client direction); `check_layering.py` passes.
+
+## Resume
+- Done: steps 3-6 (code 05a6f563c, prereg ba8276a07), the login-node part of step 7. Waiting: the approvals and jobs of
+  R3b-static-fork-2, R3b-static-head-4, R3b-units-fork-6, R3b-units-head-8 and, after the preregistration is
+  approved, R3b-engine-closure-10.
+- Next on resume: collect and scan (NUL, truncated log, font, drain within 2 h); write the full units requests
+  (c0001-c0027) sized from the pilots; compare FORK and HEAD module by module; run `engine_closure.py verdict` on the
+  merged study; append the verdict to VALIDATION HEPSTATS-R3B-CLOSURE and the capability row.
