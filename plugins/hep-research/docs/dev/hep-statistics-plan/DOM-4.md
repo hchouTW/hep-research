@@ -269,7 +269,11 @@ The plain block-5 requests (-13, -15, -17, -19, -21) are superseded by the exclu
 request was written before its pilot ran; the new pilot -22 replaces both. The full request c0001-c0027 is written
 only after -22 completes, sized from it, and approved separately. The login-node probe of the with-error arm at
 N = 2200 (0.678, k = 1492), run before the module was committed, is disclosed here; when slow-final-16 is collected,
-the record states whether the job reproduces it. Reserved core-hours (max):
+the record states whether the job reproduces it. Full request -24, sized from the pilot -22: 1 CPU / 2000 MB / 01:00:00. Time: the worst of
+c0001-c0027 is about 522 s by `tools/module_timings.json`, about 1,100 s at the 2.1x node factor (the units-head
+full run took 17-484 s), so 01:00:00 leaves a margin of more than 3x. Memory: the pilot MaxRSS was 62 MB, and the
+units-head full maximum 493 MB, under the S6 2000 MB, which is kept. At 00:33Z `sinfo -R` showed no drain on hpa-wn19
+(drained: wn05, wn10 and wn17, ceph_write_problem, and hp-rtx6kp01). Reserved core-hours (max):
 48 + 3 + 57 = 108.
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
@@ -283,7 +287,9 @@ the record states whether the job reproduces it. Reserved core-hours (max):
 | DOM-4-units-final-19 | full (c0001-c0027) | 2894edcb0 | units-final | superseded by -20 (exclude list) | | | | | |
 | DOM-4-units-final-20 | full (c0001-c0027) | 2894edcb0 | units-final | rejected (a full request is sized from a completed pilot; it was written before the pilot ran); superseded | | | | | |
 | DOM-4-units-final-21 | pilot (c0000) | 2894edcb0 | units-final | superseded by -22 (exclude list, throttle 12) | | | | | |
-| DOM-4-units-final-22 | pilot (c0000) | 2894edcb0 | units-final | waiting (config hash 059b72694a9d and bundle 83dd2a99b2ba, the same as -18) | | | max 57 (campaign) | | |
+| DOM-4-units-final-22 | pilot (c0000) | 2894edcb0 | units-final | submitted by the orchestrator (config hash 059b72694a9d and bundle 83dd2a99b2ba, the same as -18) | 8472892 | COMPLETED on hpa-wn19, 47 s, MaxRSS 62 MB, exit 0 | max 57 (campaign) | c0000 | 32/32 modules OK; every log has its Ran line; no NUL, no font error |
+| DOM-4-units-final-23 | full (c0001-c0027) | 2894edcb0 | units-final | superseded by -24 (exclude list, throttle 12) | | | | | |
+| DOM-4-units-final-24 | full (c0001-c0027), the last request of units-final | 2894edcb0 | units-final | waiting (same config hash 059b72694a9d and bundle 83dd2a99b2ba) | | | (in the 57 above) | | |
 
 ## Open issues
 - (Review 15) R3's phase-4 closure needs evidence that a client other than the simcal scripts uses the engine; DOM-4
