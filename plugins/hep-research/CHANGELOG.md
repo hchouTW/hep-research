@@ -20,6 +20,14 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-statistics/references/flavour-and-angular-analysis.md`, section 42 of `core-stats-commands.md`, tests
   `tests/skills/hep_statistics/test_amplitude_and_angular.py` and `tests/skills/hep_statistics/dom9_synthetic.py`.
   Existing tools' outputs are unchanged.
+- hep-statistics DOM-9 review fixes (`amplitude_and_angular.py`, its contract and tests):
+  - new reject `dilution-nonzero`, for tagging with `asymmetry` and for time-fit with S or C free;
+  - new warn `physical-boundary`, when |A| > 1 or S^2 + C^2 > 1 at the estimate;
+  - negative `known` weights are rejected;
+  - a numerical failure exits 1 (`failed`, with its reason) instead of 2;
+  - the contract lists failure states per operation;
+  - the boundaries and the quadrature check are documented in `flavour-and-angular-analysis.md` and section 42 of
+    `core-stats-commands.md`.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

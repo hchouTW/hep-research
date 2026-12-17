@@ -6,8 +6,9 @@ Four-part test set (spec section 7.1); tolerances fixed before running:
     integral against scipy.integrate.quad: absolute 1e-10 of the kernel's scale;
   * the untagged decay-time density with S = C = dgamma = 0 equals core/stats/shapes.py's decay family (MOD-4) with a
     measured-time histogram acceptance: relative 1e-10 pointwise;
-  * closed-form normalizations equal an independent quadrature (relative 1e-10), a power acceptance's quadrature its
-    refinement (1e-10);
+  * closed-form normalizations equal a composite Gauss-Legendre quadrature (relative 1e-10); a power acceptance's
+    quadrature equals its own refinement (same rule, twice the panels; 1e-10), a convergence check, not an
+    independent method;
   * Asimov fits (weights kind known equal to the expected density times quadrature weights) recover the true values:
     amplitude coefficients and time-fit S, C within 1e-4 absolute (newton_fit's EDM 1e-5 bounds the precision at
     about 0.005 sigma); moment coefficients on a Gauss-Legendre x uniform-phi grid within 1e-12;
@@ -15,12 +16,17 @@ Four-part test set (spec section 7.1); tolerances fixed before running:
     1 + eps (eps = 0.05) moves theta by eps sum_S d_i within 5% of the largest component (linearization);
   * the mistag-calibration Jacobian J of the time fit against refits at p0 +- 0.01: within 3%;
   * the sWeights covariance of a weighted mean (moment_covariance) equals sweighted_fit.py's independent stacked
-    estimating-equation (asymptotic) error of its lifetime, sum w t / sum w: relative 1e-4;
+    estimating-equation (asymptotic) error of its lifetime, sum w t / sum w: relative 1e-4; the sWeighted time-fit of
+    tau alone (no tag, resolution or acceptance) gives the same lifetime (1e-6) and error (relative 1e-3);
   * tagging with a constant mistag: eps_eff = eps_tag (1 - 2 omega)^2 and A = (N+ - N-) / (N_tagged D), calibration
     error 2 |A| sigma_p0 / D: relative 1e-9 (1e-6 for the fitted A).
 - coverage: judged by the preregistered DOM-9 recovery study (docs/dev/hep-statistics-plan/studies/DOM-9; development
   record), not by a committed test;
-- negative benchmarks: every reject condition, fit-converged (fail) on an unidentified time fit;
+- negative benchmarks: every reject condition of every operation (the shared tag, calibration and weight conditions
+  in time-fit as well as tagging), fit-converged (fail) in amplitude-fit and time-fit (newton_fit forced to fail) and
+  in tagging (a likelihood without an interior minimum), normalization-verified (fail; the check forced off), the
+  numerical-failure exit 1 and the missing-NumPy exit 3; the warn conditions effective-sample-size and
+  physical-boundary;
 - label and ledger propagation: declared conditions, warnings, overridable thresholds, the ledger in result_artifact.py,
   the model-spec/1 documents and adapter NLLs (spec 4 R1: |Delta NLL| <= 1e-8 + 1e-12 M).
 """
@@ -282,6 +288,30 @@ class CovarianceOracles(unittest.TestCase):
         led = {i["name"]: i["action"] for i in ctx.ledger()}
         self.assertEqual(led["sweights-factorization"], "declared")
 
+    def test_sweighted_lifetime_fit_equals_sweighted_fit(self):
+        """time-fit with sWeights, tau free, no tag, no resolution or acceptance: the weighted ML lifetime is
+        sum w t / sum w on [0, inf) and its asymptotic error is sweighted_fit.py's stacked one (relative 1e-3: the
+        tool's Hessian and scores are finite differences; the range [0, 60] truncates below 1e-20)."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("dom9_sweighted_fit2", SCRIPTS / "sweighted_fit.py")
+        sw = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sw)
+        rng = np.random.default_rng(SEED + 18)
+        ns, nb = 600, 1400
+        m = np.concatenate([np.clip(rng.normal(0.5, 0.05, ns), 0, 1), rng.random(nb)])
+        t = np.concatenate([rng.exponential(1.0, ns), rng.exponential(0.3, nb)])
+        ref = sw.chain(m, t, 0.5, 0.05)
+        F = np.column_stack([sw.f_sig(m, 0.5, 0.05), np.ones_like(m)])
+        doc = {"t": t.tolist(), "tag": [0.0] * t.size, "calibration": {"p0": 0.3, "covariance": [[0.0]]},
+               "range": [0.0, 60.0], "physics": {"tau": 1.0, "dm": 0.5, "S": 0.0, "C": 0.0}, "free": ["tau"],
+               "resolution": {"sigma_t": 0.0}, "weights": {"kind": "sweights", "discriminant": F.tolist(),
+                                                           "component": 0}}
+        out = aa.op_time_fit(doc, declared("no-tagging-asymmetry", "sweights-factorization", "sweights-shapes-fixed"))
+        self.assertEqual(out["status"], "ok", out.get("assumption_ledger"))
+        self.assertAlmostEqual(out["parameters"]["tau"], ref["tau"], delta=1e-6)
+        self.assertAlmostEqual(out["uncertainty"]["statistical"]["tau"] / ref["sigma"]["asymptotic"], 1.0, delta=1e-3)
+        self.assertIn("Langenbruch", out["covariance"]["statistical_method"])
+
     def test_tagging_closed_forms(self):
         q = np.array([1.0] * 700 + [-1.0] * 500 + [0.0] * 300)
         sp = 0.01
@@ -363,14 +393,98 @@ class Rejections(unittest.TestCase):
         self.assert_rejected("time-fit", dict(doc, acceptance=dict(doc["acceptance"], time="true")),
                             "acceptance-measured-time")
 
-    def test_unidentified_time_fit_fails(self):
+    def test_unidentified_time_fit_is_rejected(self):
         doc, _ = syn.decay_sample(np.random.default_rng(SEED + 7), 400)
-        doc = dict(doc, tag=[0.0] * len(doc["t"]))
-        code, out = run_cli("time-fit", doc, declared("no-tagging-asymmetry"))
+        self.assert_rejected("time-fit", dict(doc, tag=[0.0] * len(doc["t"])), "dilution-nonzero",
+                             declared("no-tagging-asymmetry"))
+        cal = dict(doc["calibration"], p0=0.5, p1=0.0)
+        self.assert_rejected("time-fit", dict(doc, calibration=cal), "dilution-nonzero",
+                             declared("no-tagging-asymmetry"))
+
+    def test_time_fit_tag_calibration_and_weight_rejections(self):
+        doc, _ = syn.decay_sample(np.random.default_rng(SEED + 11), 300)
+        bad = json.loads(json.dumps(doc))
+        bad["tag"][0] = 2.0
+        self.assert_rejected("time-fit", bad, "tags-valid")
+        self.assert_rejected("time-fit", dict(doc, calibration=dict(doc["calibration"], p0=1.3)),
+                             "mistag-in-unit-interval")
+        cov = [[-1e-4, 0.0], [0.0, 1e-4]]
+        self.assert_rejected("time-fit", dict(doc, calibration=dict(doc["calibration"], covariance=cov)),
+                             "calibration-covariance-valid")
+        self.assert_rejected("time-fit", dict(doc, weights={"kind": "signed"}), "weights-declared")
+        n = len(doc["t"])
+        self.assert_rejected("time-fit", dict(doc, weights={"kind": "known", "values": [-1.0] + [1.0] * (n - 1)}),
+                             "weights-declared")
+
+    def test_negative_known_weights_are_rejected(self):
+        doc, _ = syn.moments_sample(np.random.default_rng(SEED + 12), 300)
+        w = list(doc["weights"]["values"])
+        w[0] = -1.0
+        self.assert_rejected("moments", dict(doc, weights={"kind": "known", "values": w}), "weights-declared")
+
+    def test_tagging_dilution_zero_is_rejected_and_a_boundary_fit_fails(self):
+        zero = {"tag": [1, -1, 1, 0], "calibration": {"p0": 0.5, "covariance": [[1e-4]]}, "asymmetry": True}
+        self.assert_rejected("tagging", zero, "dilution-nonzero")
+        # every tagged event +1: the likelihood rises to the edge |A| = 1 / D, no interior minimum (review probe)
+        edge = {"tag": [1, 1, 1, 1], "calibration": {"p0": 0.1, "covariance": [[0.0]]}, "asymmetry": True}
+        code, out = run_cli("tagging", edge)
         self.assertEqual(code, 1, out)
         self.assertEqual(out["status"], "failed")
         self.assertEqual(ledger(out)["fit-converged"], ("fail", "none"))
-        self.assertNotIn("parameters", out)
+        self.assertNotIn("asymmetry", out)
+
+    def test_unconverged_fits_fail(self):
+        from unittest import mock
+        from core.stats import fit_diagnostics as fd
+
+        def never(f, x0, *a, **k):
+            return fd.FitResult(list(x0), math.inf, "failed", ["forced by the test"], 0, None, "max_iterations")
+        amp = Rejections.amp(self)
+        dec, _ = syn.decay_sample(np.random.default_rng(SEED + 13), 300)
+        for op, doc in (("amplitude-fit", amp), ("time-fit", dec)):
+            with self.subTest(op), mock.patch.object(fd, "newton_fit", never):
+                out = aa.OPERATIONS[op](doc, declared("no-tagging-asymmetry"))
+                self.assertEqual(out["status"], "failed")
+                self.assertEqual(ledger(out)["fit-converged"], ("fail", "none"))
+                self.assertNotIn("parameters", out)
+
+    def test_normalization_mismatch_fails(self):
+        from unittest import mock
+        doc, _ = syn.decay_sample(np.random.default_rng(SEED + 14), 300)
+        with mock.patch.object(aa.DecayModel, "verify_norm", lambda self, v: (1e-3, "analytic")):
+            out = aa.op_time_fit(doc, declared("no-tagging-asymmetry"))
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(ledger(out)["normalization-verified"], ("fail", "none"))
+
+    def test_numerical_failure_is_exit_1_with_a_reason(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        def singular(doc, options=None):
+            raise np.linalg.LinAlgError("Singular matrix")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "in.json"
+            p.write_text("{}")
+            buf = io.StringIO()
+            with mock.patch.dict(aa.OPERATIONS, {"moments": singular}), contextlib.redirect_stdout(buf):
+                code = aa.main(["moments", "--input", str(p)])
+        out = json.loads(buf.getvalue())
+        self.assertEqual(code, 1)
+        self.assertEqual(out["status"], "failed")
+        self.assertIn("LinAlgError", out["error"])
+
+    def test_missing_numpy_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "in.json"
+            p.write_text(json.dumps({"tag": [1], "calibration": {"p0": 0.3, "covariance": [[0.0]]}}))
+            code = ("import runpy, sys; sys.modules['numpy'] = None; sys.modules['scipy'] = None; "
+                    f"sys.argv = [{str(SCRIPT)!r}, 'tagging', '--input', {str(p)!r}]; "
+                    f"runpy.run_path({str(SCRIPT)!r}, run_name='__main__')")
+            r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 3, r.stderr[-800:])
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(json.loads(r.stdout)["status"], "incomplete")
 
 
 # ------------------------------------------------------------------------------------------- labels and ledger
@@ -415,6 +529,44 @@ class LedgerAndLabels(unittest.TestCase):
         self.assertEqual(led["sweights-factorization"], ("fail", "warned"))
         self.assertEqual(led["sweights-shapes-fixed"], ("fail", "warned"))
         self.assertIn("Langenbruch", out["covariance"]["method"])
+
+    def test_sweights_declarations_in_amplitude_and_time_fits(self):
+        rng = np.random.default_rng(SEED + 15)
+        amp, _ = syn.amplitude_sample(rng, 300, 600)
+        dec, _ = syn.decay_sample(rng, 300)
+        for op, doc, n in (("amplitude-fit", amp, len(amp["data"]["re"])), ("time-fit", dec, len(dec["t"]))):
+            m = rng.random(n)
+            F = np.column_stack([np.exp(-0.5 * ((m - 0.5) / 0.1) ** 2) / 0.2507, np.ones(n)])
+            doc = dict(doc, weights={"kind": "sweights", "discriminant": F.tolist(), "component": 0})
+            with self.subTest(op):
+                out = aa.OPERATIONS[op](doc, declared("no-tagging-asymmetry"))
+                led = ledger(out)
+                self.assertEqual(led["sweights-factorization"], ("fail", "warned"))
+                self.assertEqual(led["sweights-shapes-fixed"], ("fail", "warned"))
+                out = aa.OPERATIONS[op](doc, declared("no-tagging-asymmetry", "sweights-factorization",
+                                                      "sweights-shapes-fixed"))
+                self.assertEqual(ledger(out)["sweights-factorization"][1], "declared")
+                self.assertEqual(ledger(out)["sweights-shapes-fixed"][1], "declared")
+
+    def test_small_moment_sample_warns(self):
+        doc, _ = syn.moments_sample(np.random.default_rng(SEED + 16), 50)
+        out = aa.op_moments(doc)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(ledger(out)["effective-sample-size"], ("fail", "warned"))
+
+    def test_estimates_outside_the_physical_region_warn(self):
+        q = [1.0] * 900 + [-1.0] * 100
+        out = aa.op_tagging({"tag": q, "calibration": {"p0": 0.3, "covariance": [[1e-4]]}, "asymmetry": True})
+        self.assertGreater(abs(out["asymmetry"]["value"]), 1.0)
+        self.assertEqual(ledger(out)["physical-boundary"], ("fail", "warned"))
+        truth = dict(syn.DECAY_TRUTH, S=1.15, C=0.0)
+        doc, _ = syn.decay_sample(np.random.default_rng(SEED + 17), 4000, truth=truth)
+        doc = dict(doc, physics=dict(doc["physics"], S=0.7))
+        out = aa.op_time_fit(doc, declared("no-tagging-asymmetry"))
+        self.assertEqual(out["status"], "ok")
+        s2c2 = out["parameters"]["S"] ** 2 + out["parameters"]["C"] ** 2
+        self.assertGreater(s2c2, 1.0)
+        self.assertEqual(ledger(out)["physical-boundary"], ("fail", "warned"))
 
     def test_ledger_reaches_the_artifact_and_the_gate_summary(self):
         import importlib.util

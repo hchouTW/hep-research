@@ -56,7 +56,8 @@ flavour-odd term; the statistical power of a tagged sample is the effective tagg
 The tagged decay rate `e^(-Gamma t) [cosh(dGamma t / 2) + A_dGamma sinh(dGamma t / 2) + q D (C cos(dm t) -
 S sin(dm t))]` is convolved with the decay-time resolution and multiplied by the acceptance. For a Gaussian
 resolution every term has a closed form through the Faddeeva function; the acceptance of the measured time enters
-the normalization, which is checked against an independent quadrature. The sign conventions of `S`, `C` and
+the normalization, which is checked against a Gauss-Legendre quadrature (independent of the closed forms; for a
+power acceptance a refinement of the same quadrature). The sign conventions of `S`, `C` and
 `A_dGamma` differ between papers: state the formula. Fix the oscillation frequency and lifetime from external
 input only when their uncertainty is propagated or negligible; the mistag calibration is propagated here through
 the Jacobian of the estimates.
@@ -78,3 +79,9 @@ uncertainty is propagated separately.
 Not covered: building amplitude models (supply the per-event component amplitudes), per-event decay-time
 resolution, an acceptance of the true decay time in a tagged fit (the untagged lifetime fit with it is
 `shapes.py fit` with family `decay`), combinations of several taggers, and production or detection asymmetries.
+
+Boundaries: the tool imposes none on the estimates. An asymmetry with |A| > 1 or S^2 + C^2 > 1 is reported with
+the `physical-boundary` warning; near or beyond the boundary the symmetric error is only a local approximation, so
+use a likelihood scan or a Neyman construction for the interval. The asymmetry fit exists only for
+|A| < 1 / max |D|; it fails beyond. A tagger with D = 0 for every event (mistag 0.5) is rejected
+(`dilution-nonzero`). The phase of a component whose magnitude is near zero has no meaningful error.

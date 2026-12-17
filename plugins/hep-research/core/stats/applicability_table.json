@@ -2773,7 +2773,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "the covariance depends on what the event weights are: none, known per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
      },
      {
       "id": "sweights-factorization",
@@ -2871,7 +2871,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "the covariance depends on what the event weights are: none, known per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
      },
      {
       "id": "sweights-factorization",
@@ -2954,6 +2954,15 @@
       "reason": "the covariance of the calibration parameters (p0, p1), or of p0 alone without eta, is a finite symmetric positive-semidefinite matrix of the matching size"
      },
      {
+      "id": "dilution-nonzero",
+      "check": {
+       "computed": "dilution_nonzero",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one tagged event has a non-zero dilution D = 1 - 2 omega; with D = 0 everywhere (mistag 0.5) the flavour-odd parameters (the asymmetry, S and C) are not identified"
+     },
+     {
       "id": "fit-converged",
       "check": {
        "computed": "fit_converged",
@@ -2961,6 +2970,15 @@
       },
       "on_fail": "fail",
       "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "physical-boundary",
+      "check": {
+       "computed": "estimate_inside_physical_region",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a CP asymmetry lies in [-1, 1]; no boundary is imposed on the estimate, so an estimate outside is reported with this warning and its symmetric error is only a local approximation (a bounded interval needs a likelihood scan or a Neyman construction)"
      }
     ],
     "shared": {
@@ -3046,7 +3064,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "the covariance depends on what the event weights are: none, known per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
      },
      {
       "id": "sweights-factorization",
@@ -3073,6 +3091,15 @@
       "reason": "the normalization sums over the two tags, so the q-odd term integrates to zero only without production asymmetry and with equal tagging efficiencies and mistags for B and Bbar: declare it with a justification, or model the asymmetries outside this tool"
      },
      {
+      "id": "dilution-nonzero",
+      "check": {
+       "computed": "dilution_nonzero",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one tagged event has a non-zero dilution D = 1 - 2 omega; with D = 0 everywhere (mistag 0.5) the flavour-odd parameters (the asymmetry, S and C) are not identified"
+     },
+     {
       "id": "normalization-verified",
       "check": {
        "computed": "normalization_relative_difference",
@@ -3084,7 +3111,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form for no or a histogram acceptance; 20-point Gauss-Legendre quadrature for a power acceptance) agrees with an independent quadrature (twice the panels) to a relative 1e-8, at the start and at the fitted point"
+      "reason": "the normalization in use (closed form for no or a histogram acceptance; 20-point Gauss-Legendre quadrature for a power acceptance) agrees to a relative 1e-8 with a composite Gauss-Legendre quadrature (independent of the closed forms; for a power acceptance the same rule with twice the panels, a refinement check), at the start and at the fitted point"
      },
      {
       "id": "fit-converged",
@@ -3094,6 +3121,15 @@
       },
       "on_fail": "fail",
       "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "physical-boundary",
+      "check": {
+       "computed": "estimate_inside_physical_region",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "S^2 + C^2 <= 1 for a single decay amplitude ratio (|lambda| finite); no boundary is imposed on the estimate, so an estimate outside is reported with this warning and its symmetric error is only a local approximation (a bounded interval needs a likelihood scan or a Neyman construction)"
      }
     ],
     "shared": {

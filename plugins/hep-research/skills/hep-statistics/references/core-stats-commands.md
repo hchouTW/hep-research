@@ -1964,9 +1964,12 @@ discriminant densities (the stacked estimating-equation covariance of Langenbruc
 the naive inverse weighted Hessian is never reported. Applicability (tool contract
 `contracts/tool_contracts/amplitude_and_angular.json`): `weights-declared`, `amplitudes-valid`, `mc-weights-positive`,
 `components-independent`, `variables-in-range`, `fold-preserves-term`, `tags-valid`, `mistag-in-unit-interval`,
-`calibration-covariance-valid`, `events-inside-range`, `parameters-in-domain` and `acceptance-measured-time` reject;
+`calibration-covariance-valid`, `events-inside-range`, `parameters-in-domain`, `acceptance-measured-time` and
+`dilution-nonzero` (tagging with `asymmetry`; time-fit with S or C free) reject;
 `fit-converged` and `normalization-verified` (relative 1e-8) fail; `mc-integration-share` (above 0.25 of the
-statistical variance `[Proposal]`) and `effective-sample-size` (below 100 effective events `[Proposal]`) warn;
+statistical variance `[Proposal]`), `effective-sample-size` (below 100 effective events `[Proposal]`) and
+`physical-boundary` (|A| > 1, or S^2 + C^2 > 1 at the estimate: no boundary is imposed) warn;
 `sweights-factorization`, `sweights-shapes-fixed` and `no-tagging-asymmetry` are declarations that warn when not
 declared. The model-spec/1 adapters `amplitude-mc` and `tagged-decay-time` are registered when the script is
-imported. Exit codes: 0 ok, 1 failed, 2 rejected input, 3 incomplete (declaration, NumPy or SciPy missing).
+imported. Exit codes: 0 ok, 1 failed (a fail condition, or a numerical failure with its reason), 2 rejected
+input, 3 incomplete (declaration, NumPy or SciPy missing).

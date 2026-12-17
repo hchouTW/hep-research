@@ -125,7 +125,7 @@
   worktree's copy; verdict `$HUB/.hepstats/jobs/DOM-9/study-recovery.verdict.json`): no failed run; all 21 bias and
   21 width tests pass with power (|mean pull| <= 0.063, widths 0.974-1.028); coverage 0.6723-0.7100, all above
   0.6527; MC effect ok in all 8 rows (small MC sigma_mc / sigma_stat 0.64-0.91, stat-only widths 1.20-1.34; large
-  MC 0.13-0.18). Verdict FAIL: amplitude-small-mc re_NR has binomial error 0.010008 > binomial_error_max 0.01 at its
+  MC 0.13-0.18). Verdict FAIL: amplitude-small-mc re_NR has binomial error 0.010007 > binomial_error_max 0.01 at its
   observed coverage 0.6723. recovery.py evaluates that error at the observed coverage, while the toy count was
   derived at the nominal 0.6827. The verdict is reported as computed; VALIDATION HEPSTATS-DOM9-STUDY; grade
   experimental.
@@ -175,9 +175,10 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
 ## Open issues
 - Section number 42 of core-stats-commands.md and the README counts collide with other packages that append: set at
   merge.
-- The large-sample development check read a time-fit C of 0.046 +- 0.018 (truth 0, 40000 events); one sample, not
-  followed up; the preregistered study judges bias.
-- Acceptance study verdict FAIL, on one rule only: amplitude-small-mc re_NR binomial error 0.010008 > 0.01 at the
+- The large-sample development check read a time-fit C of 0.046 +- 0.018 (truth 0, 40000 events). The reviewer's
+  independent check (23 x 40000 events, mean zC -0.19 +- 0.23) shows it was a fluctuation, and the study's C test
+  passed.
+- Acceptance study verdict FAIL, on one rule only: amplitude-small-mc re_NR binomial error 0.010007 > 0.01 at the
   observed coverage. Everything the spec asks for passed: bias, pull widths, coverage point estimates and the MC
   effect. Options (decision for the user or orchestrator, A4 #5):
   (a) accept the fail and keep the grade experimental;
@@ -185,7 +186,52 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
       at or below 0.01 at any observed coverage (p(1-p) <= 1/4); this is recommended, about 0.6 core-hours;
   (c) read the binomial-error rule as a design requirement at nominal C, which would change the verdict to pass.
       This is a post-hoc reinterpretation of a preregistered rule and is not recommended.
-- Drain windows open until 20:29:16Z on 2026-12-17: recheck before relying on the results.
-- Independent review (step 8): left for the orchestrator (goal C).
+- Drain windows of the full runs closed at 20:29:16Z on 2026-12-17 (recheck reported in step 10).
+- Follow-up study (option (b)): waits for the user's A4 #5 decision; no new preregistration is written or frozen.
+  If approved, the reviewer's conditions apply:
+  - disclose the first study's full results and that the follow-up is outcome-motivated;
+  - keep the configurations, m = 21, the tolerances and the failure policy;
+  - use new seeds with checked disjointness;
+  - state that p(1-p)/N <= 0.01^2 for every p at N = 2500;
+  - state in advance that the first FAIL stays, that the new study alone decides the grade, and that there is no
+    pooling and no best-of-two.
 
 ## Independent review
+Step 8, 2026-12-17, fresh-context reviewer; findings in `$HUB/.hepstats/tmp/review-dom9/findings.md`: 0 blocking,
+6 should-fix, 10 notes. The mathematics was checked and found correct. Dispositions (step 9):
+- SF1 (binomial-error rule of recovery.py:235): the FAIL is kept as computed by the preregistered recovery.py (record,
+  VALIDATION HEPSTATS-DOM9-REVIEW, capability row). Added as a finding: the coverage point test passes (0.6723 >=
+  0.6527); the script's rule deviates from the prereg text and from the MOD-1/3/5/6/7 convention; its per-test
+  false-fail probability is 0.17. The verdict and the grade are unchanged, and recovery.py is not edited.
+- SF2: HEPSTATS-DOM9 "Grade: tested-in-declared-environment" (this branch's own text) changed to "experimental (see
+  HEPSTATS-DOM9-STUDY)".
+- SF3: tests added for every missing non-pass state:
+  - time-fit tags-valid, mistag-in-unit-interval, calibration-covariance-valid and weights-declared (also negative
+    known weights);
+  - normalization-verified (check forced off);
+  - fit-converged in amplitude-fit and time-fit (newton_fit forced to fail) and in tagging (the reviewer's probe,
+    exit 1);
+  - sweights-* warned and declared in amplitude-fit and time-fit;
+  - effective-sample-size (warn).
+  The test docstring and the matrix row now state exactly this.
+- SF4: sWeighted time-fit oracle: tau alone against sweighted_fit.chain, with tau within 1e-6 and the asymptotic
+  error within a relative 1e-3.
+- SF5: contract failure_states per operation. moments has no fail condition; exit 1 there is a numerical failure.
+- SF6: boundaries documented (script docstring, reference, commands section). D == 0 is rejected with
+  `dilution-nonzero` (tagging with asymmetry; time-fit with S or C free), which replaces the earlier
+  unidentified-fit exit 1 and the divide-by-zero warning. A new warn `physical-boundary` fires for |A| > 1 or
+  S^2 + C^2 > 1; it is tested in both operations.
+- Note 3: re_P line added (VALIDATION, record).
+- Note 6: 0.010008 corrected to 0.010007. It is fixed in place in the record and the matrix, and the VALIDATION
+  correction is appended.
+- Note 7: the tolerance and quadrature wording is corrected (script, test docstring, reference, contract), with an
+  appended VALIDATION correction.
+- Note 8: ValueError, LinAlgError and ArithmeticError now give exit 1 "failed" with the reason. TypeError is no
+  longer mapped to "rejected". Negative known weights are rejected.
+- Note 10: the missing-NumPy exit 3 path is tested.
+- Notes 1, 2, 4, 5, 9: no action.
+- Login node after step 9 (lrun, `$HUB/.hepstats/DOM-9/step9/units-login.txt`): the 21 modules plus test_cli_robustness
+  and test_coupled_backgrounds_m4: 314 tests OK, 4 skipped; test_amplitude_and_angular 35 OK (49 s); the CLI fuzz
+  cases on the script 3 OK; all step-7 checks pass again (naming, wiring, ruff, mypy among them).
+- Study code paths: the study's recovery.py counts for 20 items at a non-study seed (999) are byte-identical before
+  and after the changes (`$HUB/.hepstats/tmp/DOM-9/nonstudy-{before,after2}.json`).

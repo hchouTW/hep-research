@@ -47,10 +47,12 @@ labelled [General method]):
                  initial B (b-bar), A_CP(t) = [Gamma(Bbar -> f) - Gamma(B -> f)] / sum = S sin(dm t) - C cos(dm t)
                  at dgamma = 0. Acceptance of the measured time as in core/stats/shapes.py's decay family (none,
                  power (a, b), histogram (edges, values); MOD-4): histogram and none integrate in closed form, power
-                 by Gauss-Legendre quadrature; every normalization is checked against an independent quadrature
-                 (relative 1e-8). Input {"t": [...], "tag": [...], "eta"?: [...], "calibration": {...}, "range":
-                 [lo, hi], "physics": {"tau", "dgamma", "dm", "S", "C", "A_dg"}, "free": [names], "resolution":
-                 {"sigma_t", "bias"?}, "acceptance"?, "weights"?}. The mistag calibration is fixed at its central
+                 by Gauss-Legendre quadrature; every normalization is checked (relative 1e-8) against a composite
+                 20-point Gauss-Legendre quadrature: an independent method for the closed forms, a refinement of the
+                 same rule (800 against 400 panels) for a power acceptance. Input {"t": [...], "tag": [...],
+                 "eta"?: [...], "calibration": {...}, "range": [lo, hi], "physics": {"tau", "dgamma", "dm", "S",
+                 "C", "A_dg"}, "free": [names], "resolution": {"sigma_t", "bias"?}, "acceptance"?,
+                 "weights"?}. The mistag calibration is fixed at its central
                  values in the fit and propagated: V_cal = J C_p J^T, J = -H_theta^-1 H_theta,p (total = statistical
                  + calibration).
 
@@ -70,15 +72,21 @@ components-independent (reject: the MC integral matrix must be positive definite
 fit-converged (fail), mc-integration-share (warn when the MC covariance exceeds a [Proposal] 0.25 of the statistical
 variance of a parameter; it is included in the total either way); moments: variables-in-range, fold-preserves-term
 (reject), effective-sample-size (warn below a [Proposal] 100 effective events); tagging: tags-valid,
-mistag-in-unit-interval, calibration-covariance-valid (reject), fit-converged (fail, asymmetry); time-fit: tags-valid,
-mistag-in-unit-interval, calibration-covariance-valid, events-inside-range, parameters-in-domain,
-acceptance-measured-time (reject), normalization-verified, fit-converged (fail), no-tagging-asymmetry (declared, warn).
+mistag-in-unit-interval, calibration-covariance-valid, dilution-nonzero (reject, with asymmetry), fit-converged (fail,
+asymmetry), physical-boundary (warn: |A| > 1); time-fit: tags-valid, mistag-in-unit-interval,
+calibration-covariance-valid, events-inside-range, parameters-in-domain, acceptance-measured-time, dilution-nonzero
+(reject when a flavour-odd parameter S or C is free), normalization-verified, fit-converged (fail),
+no-tagging-asymmetry (declared, warn), physical-boundary (warn: S^2 + C^2 > 1 at the estimate).
+Boundaries: no physical boundary is imposed on the estimates (S^2 + C^2 <= 1, |A| <= 1 for a CP asymmetry): an
+estimate beyond one is reported with the physical-boundary warning, and its symmetric error is then only a local
+approximation. The asymmetry fit is defined for |A| < 1 / max |D| (positive probabilities); beyond, it fails. Phases of
+components whose magnitude is near zero have an ill-defined Jacobian: their phase errors are not meaningful.
 Model specification: importing this module registers the model-spec/1 adapters "amplitude-mc" and
 "tagged-decay-time"; the fits minimize ModelSpec.nll of the document model_spec_document() writes (data blocks of
 flat float lists; no generator).
 
-Exit codes: 0 ok; 1 failed (a fail condition fired); 2 rejected input; 3 incomplete (the applicability declaration
-or NumPy/SciPy missing).
+Exit codes: 0 ok; 1 failed (a fail condition fired, or a numerical failure such as a singular matrix, reported with
+its reason); 2 rejected input; 3 incomplete (the applicability declaration or NumPy/SciPy missing).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -180,6 +188,9 @@ class Weights:
             if not isinstance(w, list) or len(w) != n:
                 ctx.check("weights-declared", False, message=f"weights kind known needs values, one per event ({n})")
             self.w = _array(w, "weights.values", cond="weights-declared")
+            if np.any(self.w < 0):
+                ctx.check("weights-declared", False,
+                          message="weights kind known must be >= 0 (efficiency or acceptance weights)")
         else:
             F = _array(spec.get("discriminant"), "weights.discriminant", 2, cond="weights-declared")
             comp = spec.get("component", 0)
@@ -766,6 +777,8 @@ def op_tagging(doc: dict, options=None) -> dict:
     if doc.get("asymmetry"):
         qt, Dt = q[tagged], D[tagged]
         et = eta[tagged] if eta is not None else None
+        ctx.check("dilution-nonzero", bool(np.any(Dt != 0)), evidence={"max_abs_dilution": float(np.max(np.abs(Dt)))},
+                  message="every tagged event has dilution 0 (mistag 0.5): the asymmetry is not identified")
 
         def nll(a, dd=Dt):
             v = 1 + qt * dd * a
@@ -785,6 +798,8 @@ def op_tagging(doc: dict, options=None) -> dict:
             d_dil = [np.full(Dt.size, -2.0)] + ([-2.0 * (et - eref)] if et is not None else [])
             cross = np.array([float(np.sum(qt * d / den ** 2)) for d in d_dil])
             g = cross / info
+            ctx.check("physical-boundary", abs(a) <= 1.0, evidence={"A": a},
+                      message=f"the asymmetry estimate {a:.4g} is outside [-1, 1]; its error is a local approximation")
             out["asymmetry"] = {"value": a, "statistical": 1 / math.sqrt(info),
                                 "calibration": float(math.sqrt(max(g @ cov @ g, 0.0))),
                                 "total": float(math.sqrt(1 / info + max(g @ cov @ g, 0.0))), "fit": r.as_dict()}
@@ -938,8 +953,9 @@ class DecayModel:
         return hit
 
     def verify_norm(self, v):
-        """Relative difference of the normalization in use and an independent quadrature (twice the panels for a
-        quadrature normalization)."""
+        """Relative difference of the normalization in use and a composite Gauss-Legendre quadrature (400 panels: an
+        independent method for a closed form; for a quadrature normalization the same rule at 800 panels, i.e. a
+        refinement check, not an independent method)."""
         val, method = self.norm(v)
         check = self._quad_norm(v, 800 if method == "quadrature" else 400)
         return abs(check - val) / abs(val), method
@@ -1031,10 +1047,14 @@ def op_time_fit(doc: dict, options=None) -> dict:
     t, q, eta, cal, lo, hi, phys, free, sigma, bias, acc_shape = _decay_inputs(doc, ctx)
     wts = Weights(doc.get("weights"), t.size, ctx)
     ctx.check("no-tagging-asymmetry")
+    if any(f in ("S", "C") for f in free):
+        Dv = np.where(q != 0, 1 - 2 * _mistag(cal[0], eta, cal[2], t.size), 0.0)
+        ctx.check("dilution-nonzero", bool(np.any(Dv != 0)), evidence={"tagged": int(np.sum(q != 0))},
+                  message="no tagged event with a non-zero dilution: S and C are not identified")
     model = DecayModel(t, q, eta, cal, lo, hi, phys, free, sigma, bias, acc_shape, wts.w)
     rel, method = model.verify_norm(phys)
     ctx.check("normalization-verified", rel, evidence={"relative_difference": rel, "method": method},
-              message=f"the decay-time normalization differs from an independent quadrature by {rel:.3g} (relative)")
+              message=f"the decay-time normalization differs from its quadrature check by {rel:.3g} (relative)")
     spec = _bind(model_spec_document("time-fit", decay_parts(doc, model)))
     x0 = [phys[f] for f in free]
     r, _ = _fit(lambda th: spec.nll(list(th)), x0, ctx)
@@ -1049,6 +1069,10 @@ def op_time_fit(doc: dict, options=None) -> dict:
     rel2, _ = model.verify_norm(v)
     ctx.check("normalization-verified", rel2, evidence={"relative_difference": rel2, "at": "fitted point"})
     res = decay_uncertainties(model, wts, th)
+    if "S" in free or "C" in free:
+        s2c2 = v["S"] ** 2 + v["C"] ** 2
+        ctx.check("physical-boundary", s2c2 <= 1.0, evidence={"S2_plus_C2": float(s2c2)},
+                  message=f"S^2 + C^2 = {s2c2:.4g} > 1 at the estimate; its errors are a local approximation")
     out.update({"parameters": dict(zip(free, map(float, th))),
                 "fixed": {k: phys[k] for k in PHYSICS if k not in free},
                 "uncertainty": {"statistical": dict(zip(free, _errors(res["stat"]))),
@@ -1289,9 +1313,10 @@ def main(argv=None) -> int:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc),
                           **({"condition": cond} if cond else {})}, indent=2))
         return 2
-    except (ArithmeticError, TypeError) as exc:
-        print(json.dumps({"label": LABEL, "status": "rejected", "error": f"{type(exc).__name__}: {exc}"}, indent=2))
-        return 2
+    except (ArithmeticError, ValueError) as exc:   # numpy.linalg.LinAlgError is a ValueError
+        print(json.dumps({"label": LABEL, "status": "failed", "error": f"numerical failure: {type(exc).__name__}: {exc}"},
+                         indent=2))
+        return 1
     print(json.dumps(json_safe({**result, "trace": trace.provenance()}), indent=2, allow_nan=False, default=str))
     return exit_code(result["status"])
 

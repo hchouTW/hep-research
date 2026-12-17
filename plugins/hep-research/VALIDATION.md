@@ -5128,8 +5128,8 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
     `mc-integration-share` threshold is overridable, a reject is not; the ledger reaches the `statistical-result`
     artifact and the publication-gate summary; the contract equals the applicability table.
 - Recovery and pull widths with toys (spec acceptance): a preregistered Slurm study (DOM-9), recorded when merged.
-- Grade: tested-in-declared-environment. Passing checks show software consistency, not physical validity: no
-  published amplitude, angular or CP analysis is reproduced here.
+- Grade: experimental (see HEPSTATS-DOM9-STUDY). Passing checks show software consistency, not physical validity:
+  no published amplitude, angular or CP analysis is reproduced here.
 
 ## HEPSTATS-DOM9-STUDY (2026-12-17, Slurm E6): preregistered recovery study of amplitude_and_angular.py (task hep-statistics DOM-9)
 
@@ -5151,3 +5151,34 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
   a new study needs a new preregistration with new seeds.
 - Grade: `amplitude_and_angular.py` experimental (capability matrix), not raised. Passing tests show software
   consistency, not physical validity: synthetic samples only.
+
+## HEPSTATS-DOM9-REVIEW (2026-12-17, independent review of DOM-9 and step-9 changes)
+
+- The study verdict stays FAIL as computed by the preregistered recovery.py; the grade stays experimental.
+  Review finding SF1: the coverage point test of amplitude-small-mc re_NR passes (0.6723 >= 0.6527). The script
+  also requires the binomial error at the observed coverage to be <= 0.01 (recovery.py line 235). That rule is not
+  in the preregistration text (where 0.01 appears only in the toy-count derivation at the nominal 0.6827) and differs
+  from the MOD-1/3/5/6/7 convention (nominal C, or inconclusive). At N = 2200 it holds only for an observed coverage
+  >= 0.6732, so its per-test false-fail probability at the true 0.6827 is 0.17 (exact binomial), against 0.0013 for
+  the point test. Whether a new study runs is the user's decision (A4 #5).
+- Correction to HEPSTATS-DOM9-STUDY: the binomial error of re_NR is 0.010007 (1479 / 2200 = 0.672273), not 0.010008.
+- Correction to HEPSTATS-DOM9: the tagging closed forms are checked to 1e-12 (efficiency, power, dilution) and
+  relative 1e-6 (the fitted asymmetry and its calibration error), not 1e-9. The normalization check of a power
+  acceptance is the same composite Gauss-Legendre rule at 800 against 400 panels (a refinement check). For the closed
+  forms (no or a histogram acceptance) the 400-panel quadrature is an independent method.
+- Review note: re_P has a negative mean pull in both amplitude configurations (-0.051, -0.063; combined -0.057 +-
+  0.015, 3.8 sigma), within the preregistered 0.1 tolerance.
+- Step-9 changes (code at the step-10 commit). Rejects: `dilution-nonzero` (tagging with asymmetry; time-fit with S
+  or C free) and negative `known` weights. New warn `physical-boundary` (|A| > 1, S^2 + C^2 > 1). A numerical failure
+  (LinAlgError, ValueError, ArithmeticError) now exits 1 with its reason, where it used to be exit 2 "rejected" or a
+  traceback. The contract lists failure states per operation. New tests in test_amplitude_and_angular (35 tests):
+  - every reject condition in time-fit;
+  - fit-converged forced in amplitude-fit and time-fit, and the tagging boundary probe;
+  - normalization-verified;
+  - the sWeights declarations in amplitude-fit and time-fit;
+  - effective-sample-size and physical-boundary;
+  - exit 1 on a numerical failure and exit 3 without NumPy;
+  - the sWeighted tau-only time fit, equal to sweighted_fit.py's chain (tau within 1e-6, asymptotic error relative
+    1e-3).
+  None of these changes alters a study code path: the counts of 20 items at a non-study seed (999) are byte-identical
+  before and after.
