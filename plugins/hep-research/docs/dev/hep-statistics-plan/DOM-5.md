@@ -4,9 +4,9 @@
   overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (agreement and approximation rules) and
   R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-5 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: WAITING_JOBS. Static, batch-privacy and units pilots submitted by the orchestrator (2026-12-17); the study
-  pilot DOM-5-yellin-coverage-14 was rejected (short-pilot rule) and re-issued as DOM-5-yellin-coverage-16 after the
-  login-node peak-RSS measurements below. The preregistration `yellin_coverage` was approved by the orchestrator on
+- Status: WAITING_JOBS. Units pilots and the re-issued study pilot DOM-5-yellin-coverage-16 completed; full requests
+  units-fork-18, units-head-20 and yellin-coverage-22 written; static-fork-2 running, static-head-4 and the two
+  batch-privacy requests not yet submitted (04:24Z). The first study pilot -14 was rejected (short-pilot rule). The preregistration `yellin_coverage` was approved by the orchestrator on
   2026-12-17 (progress e57228e5a, sha256 a4fc0414...d484); no run has used its seeds.
 
 ## Current state check
@@ -167,18 +167,44 @@
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-5-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 678ff1b1c17a; cap 48 core-hours | approved, submitted (by the orchestrator) | | | | | |
-| DOM-5-static-head-4 | full | cc351b0bb | static-head (same); 8-node exclusion; config 31c115dee062, bundle 67c7a91c388c; cap 48 core-hours | approved, submitted (by the orchestrator) | | | | | |
-| DOM-5-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f1f2c5635f9b; cap 3 core-hours | approved, submitted (by the orchestrator) | | | | | |
-| DOM-5-batch-privacy-head-8 | pilot (single chunk, own pilot) | cc351b0bb | batch-privacy-head (same); 8-node exclusion; config 0fd02e0c1f6a, bundle eb161f7f9bc0; cap 3 core-hours | approved, submitted (by the orchestrator) | | | | | |
-| DOM-5-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (769 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config a2412503bb5e, bundle c5243874377c; cap 69 core-hours | approved, submitted (by the orchestrator) | | | | | |
-| DOM-5-units-head-12 | pilot (c0000 of 34) | cc351b0bb | units-head (771 modules, 34 chunks of 23, throttle 12); 8-node exclusion; config 0af9bcd71d95, bundle d30f9393f95c; cap 69 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 678ff1b1c17a; cap 48 core-hours | approved; in the submission ledger, running at 04:24Z | | | | | |
+| DOM-5-static-head-4 | full | cc351b0bb | static-head (same); 8-node exclusion; config 31c115dee062, bundle 67c7a91c388c; cap 48 core-hours | approved; not yet submitted at 04:24Z (no submission in its state) | | | | | |
+| DOM-5-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f1f2c5635f9b; cap 3 core-hours | approved; not yet submitted at 04:24Z (no submission in its state) | | | | | |
+| DOM-5-batch-privacy-head-8 | pilot (single chunk, own pilot) | cc351b0bb | batch-privacy-head (same); 8-node exclusion; config 0fd02e0c1f6a, bundle eb161f7f9bc0; cap 3 core-hours | approved; not yet submitted at 04:24Z (no submission in its state) | | | | | |
+| DOM-5-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (769 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config a2412503bb5e, bundle c5243874377c; cap 69 core-hours | submitted (by the orchestrator, 03:34Z) | 8485431 | COMPLETED, exit 0 (hpa-wn19, 03:34:11-03:40:29Z, 381 s, 137 MB) | 0.11 | pilot only | c0000: 23 of 23 ok |
+| DOM-5-units-head-12 | pilot (c0000 of 34) | cc351b0bb | units-head (771 modules, 34 chunks of 23, throttle 12); 8-node exclusion; config 0af9bcd71d95, bundle d30f9393f95c; cap 69 core-hours | submitted (by the orchestrator, 03:56Z) | 8486408 | COMPLETED, exit 0 (hpa-wn19, 03:56:54-04:03:25Z, 393 s, 133 MB) | 0.11 | pilot only | c0000: 23 of 23 ok |
 | DOM-5-yellin-coverage-14 | pilot (c0000 of 50, items 0-199, configuration A) | cc351b0bb | yellin-coverage (study, 10000 items, 50 chunks of 200, seed 202669501; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 7a4117b9d132, bundle 2e02e8ecf14a; cap 101 core-hours | rejected 2026-12-17 (item 5: c0000 runs about 14 s, under the 15 s MaxRSS rule, and does not represent the B/D and E/F chunks) | | | | | |
-| DOM-5-yellin-coverage-16 | pilot (c0000 of 50, re-issued after the peak-RSS measurements) | cc351b0bb | yellin-coverage (same config 7a4117b9d132 and bundle 2e02e8ecf14a as -14; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; cap 101 core-hours | waiting | | | | | |
+| DOM-5-yellin-coverage-16 | pilot (c0000 of 50, re-issued after the peak-RSS measurements) | cc351b0bb | yellin-coverage (same config 7a4117b9d132 and bundle 2e02e8ecf14a as -14; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; cap 101 core-hours | submitted (by the orchestrator, 03:40Z) | 8485670 | COMPLETED, exit 0 (hpa-wn19, 03:40:50-03:41:00Z, 12 s; sacct MaxRSS 1.2 MB, not sampled in 12 s: memory from the login measurements) | 0.003 | pilot only | c0000: 200 items, all 15636 keys present (equal to the script's empty key set); outcomes not read before the campaign is complete |
+| DOM-5-units-fork-18 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list and bundle c5243874377c as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 2e8850d4f268; cap 104 core-hours | waiting | | | | | |
+| DOM-5-units-head-20 | full (c0001-c0033) | cc351b0bb | units-head (same list and bundle d30f9393f95c as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e; cap 104 core-hours | waiting | | | | | |
+| DOM-5-yellin-coverage-22 | full (c0001-c0049) | cc351b0bb | yellin-coverage (same bundle 2e02e8ecf14a as the pilot; 1 CPU, 1500 MB, 0:30:00, throttle 10); 8-node exclusion; config 132f6a78845e; cap 51 core-hours | waiting | | | | | |
 
+- Resources of the full requests (written after the pilots completed).
+  - Units, by the phase-4 sizing rule (brief-common): per-module time = max(tmax.json, every measured "Ran ... in"
+    time of the two pilots, 181 s and 132 s for `test_cli_input_fuzz_scripts_a`/`_b`, 60 s and 20 s for the two new
+    modules; 30 s for the other modules missing from tmax.json: 35 at FORK, 37 at HEAD), summed per chunk of the frozen
+    order. Worst chunk 1575 s (FORK, c0016) and 1584 s (HEAD, c0001); x 2.1 = 3308 s and 3326 s, within 1.2x of
+    1:00:00, so 1:30:00 (5400 s, 1.6x). Memory stays 2000 MB (15x the pilots' 137 MB and 133 MB).
+  - Study: the pilot chunk (configuration A) took 12 s on hpa-wn19 against 18.3 s on the login node; the slowest
+    login chunk was E at 34.9 s, so every chunk should end within about a minute: 0:30:00 leaves over 50x. Memory:
+    sacct did not sample the 12 s pilot (1.2 MB); by the extended ruling (cfd1c5ea8) it is sized from max(681 MB login
+    peak, 808 MB floor) = 808 MB with margin: 1500 MB (1.9x the floor, 2.2x the largest measured peak).
+- Units pilots FORK against HEAD (c0000 only; the chunks hold different modules because the FORK list lacks the two
+  new modules, so the module-by-module comparison waits for all chunks): 23 of 23 modules OK on each side; the 8
+  modules in both pilot chunks have equal test counts and status; no NUL bytes, no "Failed to find font", every log
+  has its "Ran" line (`$HUB/.hepstats/DOM-5/units-pilot-compare.txt`). Both chunks ran on hpa-wn19, exit 0,
+  runner_error none.
+- Static and batch-privacy FORK against HEAD: not yet comparable. At 04:24Z only static-fork-2 is in the submission
+  ledger (running); static-head-4, batch-privacy-fork-6 and batch-privacy-head-8 have no submission yet.
+- Evidence scope: these static and units runs are at cc351b0bb. HEAD has since moved (0997cb646: the YellinPaper
+  tests, the citation ledger, docs). They are FORK-side and old-HEAD evidence; step 10 needs new HEAD-side static,
+  units and batch-privacy campaigns at the final HEAD, prepared as pilots only after the review and its fixes (not
+  prepared now). The study runs at cc351b0bb stay valid (tool, asset and study unchanged since).
+- Nodes: `sinfo -R` at 04:24Z lists only hp-rtx6kp01 (not used). By ruling cfd1c5ea8 hpa-wn05 and -wn17 are back in
+  service; a fast or I/O failure there counts as a site fault.
 - Superseded before submission: the plain block-5 requests DOM-5-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11 and -yellin-coverage-13 (replaced by the add_exclude_wn11
-  requests, same bundles), and DOM-5-yellin-coverage-15 (plain block-5 request of the re-issue, replaced by -16). Run worktrees: `$HUB/run-DOM-5-<campaign>`. Resume file:
+  requests, same bundles), DOM-5-yellin-coverage-15 (plain block-5 request of the re-issue, replaced by -16), and the plain full requests DOM-5-units-fork-17, -units-head-19 and -yellin-coverage-21 (replaced by -18, -20 and -22, same bundles). Run worktrees: `$HUB/run-DOM-5-<campaign>`. Resume file:
   `$HUB/.hepstats/jobs/DOM-5/resume.json`.
 - Nodes: `sinfo -R` at 2026-12-17 01:29Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem) and
   hp-rtx6kp01 (kill task failed); wn10 is in the exclusion list, wn05 and wn17 are unschedulable.
