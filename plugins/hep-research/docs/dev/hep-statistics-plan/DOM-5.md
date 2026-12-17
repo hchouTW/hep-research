@@ -4,10 +4,12 @@
   overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (agreement and approximation rules) and
   R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-5 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: WAITING_JOBS. Units pilots and the re-issued study pilot DOM-5-yellin-coverage-16 completed; full requests
-  units-fork-18, units-head-20 and yellin-coverage-22 written; static-fork-2 running, static-head-4 and the two
-  batch-privacy requests not yet submitted (04:24Z). The first study pilot -14 was rejected (short-pilot rule). The preregistration `yellin_coverage` was approved by the orchestrator on
-  2026-12-17 (progress e57228e5a, sha256 a4fc0414...d484); no run has used its seeds.
+- Status: done-ready-for-review (step 8 ahead). Every request has ended (all tasks COMPLETED, exit 0). The study
+  `yellin_coverage` ran in full and its preregistered verdict is **fail** (10 of 12 tests pass: all 8 coverage tests
+  and both median tests; the 2 agreement tests at negligible background fail; VALIDATION HEPSTATS-DOM5). Static-head
+  fails `naming` on the study script (6 findings). Units FORK = HEAD apart from the two new modules and one
+  seed-dependent failure of `test_g4sim_digi_fuzz` that reproduces at FORK. The preregistration was approved on
+  2026-12-17 (progress e57228e5a, sha256 a4fc0414...d484) and is unchanged.
 
 ## Current state check
 - Search commands (worktree at FORK): `grep -rl -i -E 'yellin|maximum gap|optimum interval|rolke|neutrino fog|discovery
@@ -167,17 +169,17 @@
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-5-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 678ff1b1c17a; cap 48 core-hours | approved; in the submission ledger, running at 04:24Z | | | | | |
-| DOM-5-static-head-4 | full | cc351b0bb | static-head (same); 8-node exclusion; config 31c115dee062, bundle 67c7a91c388c; cap 48 core-hours | approved; not yet submitted at 04:24Z (no submission in its state) | | | | | |
-| DOM-5-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f1f2c5635f9b; cap 3 core-hours | approved; not yet submitted at 04:24Z (no submission in its state) | | | | | |
-| DOM-5-batch-privacy-head-8 | pilot (single chunk, own pilot) | cc351b0bb | batch-privacy-head (same); 8-node exclusion; config 0fd02e0c1f6a, bundle eb161f7f9bc0; cap 3 core-hours | approved; not yet submitted at 04:24Z (no submission in its state) | | | | | |
+| DOM-5-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 678ff1b1c17a; cap 48 core-hours | submitted (by the orchestrator) | 8486737 | COMPLETED, exit 0 (hpa-wn19, end 04:20:34Z, 498 s, 1835 MB) | 1.11 | complete (1 of 1) | 31 pass, 2 skip |
+| DOM-5-static-head-4 | full | cc351b0bb | static-head (same); 8-node exclusion; config 31c115dee062, bundle 67c7a91c388c; cap 48 core-hours | submitted (by the orchestrator) | 8487457 | COMPLETED, exit 0 (hpa-wn05, end 04:50:35Z, 533 s, 2512 MB) | 1.18 | complete (1 of 1) | 30 pass, 2 skip, 1 fail (naming: 6 findings in yellin_coverage.py); all else equal to FORK |
+| DOM-5-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f1f2c5635f9b; cap 3 core-hours | submitted (by the orchestrator) | 8488172 | COMPLETED, exit 0 (hpa-wn19, end 05:12:45Z, 275 s, 383 MB) | 0.08 | complete (1 of 1) | 1 module ok |
+| DOM-5-batch-privacy-head-8 | pilot (single chunk, own pilot) | cc351b0bb | batch-privacy-head (same); 8-node exclusion; config 0fd02e0c1f6a, bundle eb161f7f9bc0; cap 3 core-hours | submitted (by the orchestrator) | 8489061 | COMPLETED, exit 0 (hpa-wn19, end 05:29:47Z, 277 s, 386 MB) | 0.08 | complete (1 of 1) | 1 module ok; equal to FORK |
 | DOM-5-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (769 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config a2412503bb5e, bundle c5243874377c; cap 69 core-hours | submitted (by the orchestrator, 03:34Z) | 8485431 | COMPLETED, exit 0 (hpa-wn19, 03:34:11-03:40:29Z, 381 s, 137 MB) | 0.11 | pilot only | c0000: 23 of 23 ok |
 | DOM-5-units-head-12 | pilot (c0000 of 34) | cc351b0bb | units-head (771 modules, 34 chunks of 23, throttle 12); 8-node exclusion; config 0af9bcd71d95, bundle d30f9393f95c; cap 69 core-hours | submitted (by the orchestrator, 03:56Z) | 8486408 | COMPLETED, exit 0 (hpa-wn19, 03:56:54-04:03:25Z, 393 s, 133 MB) | 0.11 | pilot only | c0000: 23 of 23 ok |
 | DOM-5-yellin-coverage-14 | pilot (c0000 of 50, items 0-199, configuration A) | cc351b0bb | yellin-coverage (study, 10000 items, 50 chunks of 200, seed 202669501; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 7a4117b9d132, bundle 2e02e8ecf14a; cap 101 core-hours | rejected 2026-12-17 (item 5: c0000 runs about 14 s, under the 15 s MaxRSS rule, and does not represent the B/D and E/F chunks) | | | | | |
 | DOM-5-yellin-coverage-16 | pilot (c0000 of 50, re-issued after the peak-RSS measurements) | cc351b0bb | yellin-coverage (same config 7a4117b9d132 and bundle 2e02e8ecf14a as -14; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; cap 101 core-hours | submitted (by the orchestrator, 03:40Z) | 8485670 | COMPLETED, exit 0 (hpa-wn19, 03:40:50-03:41:00Z, 12 s; sacct MaxRSS 1.2 MB, not sampled in 12 s: memory from the login measurements) | 0.003 | pilot only | c0000: 200 items, all 15636 keys present (equal to the script's empty key set); outcomes not read before the campaign is complete |
-| DOM-5-units-fork-18 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list and bundle c5243874377c as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 2e8850d4f268; cap 104 core-hours | waiting | | | | | |
-| DOM-5-units-head-20 | full (c0001-c0033) | cc351b0bb | units-head (same list and bundle d30f9393f95c as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e; cap 104 core-hours | waiting | | | | | |
-| DOM-5-yellin-coverage-22 | full (c0001-c0049) | cc351b0bb | yellin-coverage (same bundle 2e02e8ecf14a as the pilot; 1 CPU, 1500 MB, 0:30:00, throttle 10); 8-node exclusion; config 132f6a78845e; cap 51 core-hours | waiting | | | | | |
+| DOM-5-units-fork-18 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list and bundle c5243874377c as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 2e8850d4f268; cap 104 core-hours | submitted (by the orchestrator) | 8488490 | COMPLETED, exit 0, 33 tasks (hpa-wn05 8, wn19 23, wn22 2 with the pilot; last end 05:31:44Z; longest chunk 594 s, 490 MB) | 2.62 (all 34 chunks) | complete (34 of 34 with the pilot) | 769 modules: 768 OK, 1 no tests (event-display test_page) |
+| DOM-5-units-head-20 | full (c0001-c0033) | cc351b0bb | units-head (same list and bundle d30f9393f95c as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e; cap 104 core-hours | submitted (by the orchestrator) | 8489399 | COMPLETED, exit 0, 33 tasks (hpa-wn05 26, wn22 7; last end 05:57:41Z; longest chunk 495 s, 717 MB) | 2.52 (all 34 chunks) | complete (34 of 34 with the pilot) | 771 modules: 769 OK, 1 no tests (test_page), 1 failed (test_g4sim_digi_fuzz, seed-dependent, fails at FORK with the same seed) |
+| DOM-5-yellin-coverage-22 | full (c0001-c0049) | cc351b0bb | yellin-coverage (same bundle 2e02e8ecf14a as the pilot; 1 CPU, 1500 MB, 0:30:00, throttle 10); 8-node exclusion; config 132f6a78845e; cap 51 core-hours | submitted (by the orchestrator) | 8487571 | COMPLETED, exit 0, 49 tasks (hpa-wn05; last end 04:53:47Z; longest chunk 32 s, 655 MB) | 0.31 (all 50 chunks) | complete (50 of 50 with the pilot; items 0-9999 contiguous) | fail (10 of 12; the two agreement tests at b = 0.01 fail) |
 
 - Resources of the full requests (written after the pilots completed).
   - Units, by the phase-4 sizing rule (brief-common): per-module time = max(tmax.json, every measured "Ran ... in"
@@ -214,6 +216,62 @@
   F) also build the reference construction (2000 toys per grid value, cached per chunk). The full request is sized
   from the pilot with a margin for those chunks.
 
+
+## Results (2026-12-17, collected ~12:50Z)
+- Record scan of every chunk (static 1+1, batch-privacy 1+1, units 34+34, study 50): exit 0, runner_error none,
+  every output parses; no NUL bytes, no "Failed to find font"; every module log has its "Ran" line
+  (`$HUB/.hepstats/DOM-5/records-scan.txt`).
+- Static FORK against HEAD: the same 33 checks; only `naming` differs (FORK pass, HEAD fail). Its 6 new findings are
+  all in `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.py`: `pl_cache` (line 82), `pl_point` (127),
+  `pl_limit` (145) ("pl" resolves in no vocabulary layer), `test` (290, generic), and `one` declared twice in
+  `verdict` (308, 320). The local check_naming had timed out (Verification), so this was first seen here. Proposed
+  fix (pure renames, no behaviour change): `pl_*` to `reference_cache`, `reference_point`, `reference_limit`, `test`
+  to `test_spec`, the two `one` helpers to `median_bounds_check` and `agreement_bounds_check`. Not applied: it changes
+  the study code after the approved preregistration and after the study ran; open issue 5.
+- Units FORK against HEAD (all 34 chunks each, module by module from each module's log;
+  `$HUB/.hepstats/DOM-5/units-compare.txt`): 769 modules at FORK and 771 at HEAD; status and test counts are equal for
+  every common module except `tests.adapters.test_g4sim_digi_fuzz`. The two HEAD-only modules: `test_rare_event_limits`
+  28 OK (39 s) and `test_rare_event_limits_study` 10 OK (7 s). `skills.hep-computing.assets.event-display.test_page`
+  gives "NO TESTS RAN" on both sides (as in DOM-2, MOD-7, DOM-6).
+  - `tests.adapters.test_g4sim_digi_fuzz` (class 2 through `contracts/design.py`): FAILED at HEAD (c0001, hpa-wn05)
+    with its random seed 3386122464: one deliberate job (`lsb subnormal`, expected `both fail / signal-range`) gave
+    `both succeed`. At FORK it passed with seed 3425770117. Rerun on the login node with
+    `HEP_G4SIM_DIGI_FUZZ_SEED=3386122464` in the FORK run worktree (bf9f6f7c6) and the HEAD run worktree (cc351b0bb):
+    it fails identically on both. So it is a seed-dependent defect of the fuzz test or of g4sim_digi, present at FORK,
+    not caused by DOM-5. It is not one of the GATE-4 known items: `test_constant_literals` is OK on both sides (and
+    `test_g4sim_digi_packaging_scan` is not in the list, so the race cannot occur), and `test_t04_evaluation_*` are OK.
+    Recorded as not attributable to DOM-5 and not a known flake; open issue 6.
+  - `tests.core.test_intervals_studies` 11 OK (1 skipped), `test_reconstruction_old_recipes` 4 OK,
+    `tests.skills.hep_measurement.test_rare_event_m10` 4 OK, `test_cli_robustness` 10 OK on both sides.
+- batch-privacy: OK on both sides.
+- Study: chunk records cover items 0-9999 contiguously (50 chunks of 200); merged with `batch_campaign.py merge`
+  (complete, 50 of 50). The `merged` object was extracted unchanged into `$HUB/.hepstats/DOM-5/yellin-coverage.counts.json`;
+  the verdict ran from the run worktree at cc351b0bb with the preregistration sha256 a4fc0414...d484; output
+  `$HUB/.hepstats/DOM-5/yellin-coverage.verdict.json`. No item gave no estimate (noest 0 in every configuration), so
+  the ruling-(a) bounds coincide.
+  - Coverage (bound 0.8823 max-gap, 0.8814 optimum interval): A 0.8960 / 0.9045, B 0.9090 / 0.9165, C 0.9990 /
+    0.9995, D 0.9815 / 0.9900: 8 of 8 pass.
+  - Medians at b = 10 (E): max-gap 11.81 and optimum interval 11.11 against the reference 3.99: 2 of 2 pass.
+  - Agreement at b = 0.01 (F): max-gap 2.31 against 2.27 (|0.040| > 0.023) and optimum interval 2.35 against 2.27
+    (|0.080| > 0.05 + 0.023): 2 of 2 fail; the power condition held.
+  - Verdict: fail.
+  - Post-hoc diagnosis (after the verdict; not part of it): in F nearly every data set is empty. Yellin's limit is
+    then exactly 2.3026; the exact reference limit is -ln 0.1 - b = 2.2926. The reference's toy calibration for the F
+    configuration (2000 toys per grid value, identical for every item) gives p(2.30) = 0.085 against the exact 0.0993,
+    a 2.1-sigma binomial fluctuation, so every F reference limit came out at 2.26. That shared calibration error was
+    left out of sigma_comb in the preregistration (the draft had a term for it, removed when the median comparison was
+    rewritten before the preregistration was committed; my error). Against the exact reference the differences would
+    be 0.010 and 0.057. The commands: `Setup.pl_point` for configuration 5 at grid values 2.10-2.40 with q_obs = 2 mu,
+    run on the login node with lrun after the verdict.
+- Capability grade set as the verdict allows: the row says the study failed its acceptance and which parts passed.
+- Drain windows (2026-12-09 ruling; 2 h after each node's last chunk end): hpa-wn19 07:29:47Z (batch-privacy-head;
+  units-fork 05:24:09Z), hpa-wn05 07:55:46Z (units-head; also units-fork 05:31:44Z, study 04:53:47Z, static-head
+  04:50:35Z), hpa-wn22 07:57:41Z (units-head; units-fork 05:29:35Z). All closed. At 2026-12-17 12:51Z `sinfo -R` lists
+  only hp-rtx6kp01, and `sacctmgr show event` since 03:00Z shows only the wn05, wn10 and wn17 drains ending at
+  03:10:59Z (before any DOM-5 chunk started on wn05) and hpa-wn06 (07:27:51-07:36:52Z, excluded, unused). No chunk is
+  suspect. wn05 is in service (ruling cfd1c5ea8).
+- Use: about 7.9 core-hours in all (static 2.3, batch-privacy 0.16, units 5.14, study 0.31).
+
 ## Open issues
 1. A4 #10/#6, resolved 2026-12-17: the user allowed reading Yellin, Phys. Rev. D 66, 032005 (2002), through the open
    copy arXiv:physics/0203002 only (progress eb97bcbbc). Done by the hep-citations route: arXiv API metadata (latest
@@ -235,3 +293,13 @@
    step-10 rerun at the new HEAD covers the changed test module and docs.
 3. Merge collision: section 42 of `core-stats-commands.md` and the README helper count (sixty-seven) are also set by
    DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3; the final section number and count are set at merge.
+5. Study `yellin_coverage` failed (the two agreement tests at negligible background). Options: (a) accept the result
+   as it stands and keep the capability row as written (coverage and the medians against the reference are
+   established, the agreement is not); (b) a new preregistration (A4 #5) with new seeds whose reference is the exact
+   no-event limit or whose sigma_comb includes the reference's shared calibration error, run again; (c) both: (a) now,
+   (b) later. Recommendation: (c). The `naming` findings in the study script (proposed renames above) need a decision
+   too: renaming after the run changes no number but changes the approved script; recommendation: apply the renames as
+   a separate commit with the new preregistration of (b), or add them to the naming known gaps if (a) only.
+6. `tests.adapters.test_g4sim_digi_fuzz` fails with seed 3386122464 at FORK and HEAD (one deliberate "lsb subnormal"
+   case succeeds): a pre-existing seed-dependent defect outside DOM-5, for the owner of g4sim_digi.
+

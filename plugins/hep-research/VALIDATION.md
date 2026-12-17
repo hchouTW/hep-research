@@ -4964,3 +4964,70 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM5 (2026-12-17, Slurm E6): Yellin coverage and median against a calibrated likelihood ratio, the preregistered study (task hep-statistics DOM-5)
+
+`skills/hep-statistics/scripts/rare_event_limits.py max-gap` and `optimum-interval` (hep-statistics DOM-5, Part B
+section 6.8). Acceptance: coverage of the Yellin limits >= nominal - z_(1-alpha/m) sqrt(sigma_binom^2 + sigma_cal^2)
+with a known background; median_Yellin >= median_PL - z sigma_comb against an unbinned likelihood ratio with the known
+background calibrated by Neyman toys; with a negligible background the medians agree by the R1 agreement rule.
+Preregistration `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.prereg.json` (commit 707513b86, code
+33dc21362, sha256 `a4fc0414…`), approved by the orchestrator on 2026-12-17 before any study seed was used. Script
+`yellin_coverage.py`. Campaign `yellin-coverage` at cc351b0bb: pilot c0000 (request DOM-5-yellin-coverage-16, job
+8485670) and full c0001-c0049 (DOM-5-yellin-coverage-22, job 8487571), 50 of 50 chunks COMPLETED, exit 0 (hpa-wn19 1,
+hpa-wn05 49), Python 3.13.18, 1101 s of chunk time, largest chunk 32 s, largest MaxRSS 655 MB. Merged with
+`batch_campaign.py merge` (status complete, 50 of 50; items 0-9999 covered contiguously). The verdict ran on the login
+node with lrun from the run worktree at cc351b0bb: `yellin_coverage.py verdict --prereg … --merged
+yellin-coverage.counts.json` (the `merged` object, extracted unchanged).
+
+Configurations (SYNTHETIC): window [0, 10], signal spectrum piecewise linear through exp(-E/3), flat known background;
+CL 0.9; m = 12, z_(1-alpha/m) = 2.638 (one-sided), z_(1-alpha/(2m)) = 2.865. Every item counts (the 2026-12-14
+denominator ruling (a)); no item gave no estimate (noest 0 everywhere).
+
+| configuration | test | covered / N | coverage | bound | outcome |
+|---|---|---|---|---|---|
+| A (mu 3, b 0) | max-gap / optimum interval | 1792 / 1809 of 2000 | 0.8960 / 0.9045 | 0.8823 / 0.8814 | pass / pass |
+| B (mu 10, b 0) | max-gap / optimum interval | 1818 / 1833 of 2000 | 0.9090 / 0.9165 | 0.8823 / 0.8814 | pass / pass |
+| C (mu 3, b 10) | max-gap / optimum interval | 1998 / 1999 of 2000 | 0.9990 / 0.9995 | 0.8823 / 0.8814 | pass / pass |
+| D (mu 10, b 10) | max-gap / optimum interval | 1963 / 1980 of 2000 | 0.9815 / 0.9900 | 0.8823 / 0.8814 | pass / pass |
+
+| configuration | test | Yellin median | reference median | sigma_comb | criterion | outcome |
+|---|---|---|---|---|---|---|
+| E (b 10, N 1000) | median-not-below, max-gap | 11.81 [11.61, 12.09] | 3.99 [3.79, 4.13] | 0.294 | 11.81 >= 3.99 - 2.638 x 0.294 | pass |
+| E | median-not-below, optimum interval | 11.11 [11.11, 11.43] | 3.99 | 0.234 | 11.11 >= 3.99 - 0.62 | pass |
+| F (b 0.01, N 1000) | agreement, max-gap | 2.31 | 2.27 | 0.0082 | abs(0.040) <= 0 + 2.865 x 0.0082 = 0.023 | **fail** |
+| F | agreement, optimum interval | 2.35 | 2.27 | 0.0082 | abs(0.080) <= 0.05 + 0.023 = 0.073 | **fail** |
+
+(Medians are bin centres of width 0.02 with the order-statistic interval; the power condition held for both F tests.)
+Verdict: **fail** (10 of 12 tests pass; the two negligible-background agreement tests fail). No configuration was over
+the failure limit.
+
+Post-hoc diagnosis (after the verdict, not part of it; reported for the reviewer). In F almost every data set is
+empty, so each median is the limit for no events. Yellin's max-gap limit is then exactly -ln 0.1 = 2.3026 (bin 2.31);
+the exact Neyman limit of the reference for no events is -ln 0.1 - b = 2.2926. The reference's own toy calibration
+(2000 toys per grid value, the same toys for every item) gave p(2.30) = 0.085 against the exact 0.0993 (2.1 sigma of
+its binomial noise), which moved every F reference limit to 2.26 (bin 2.27). That calibration error is common to all
+items, so it does not enter the preregistered sigma_comb (order statistics and binning only); the preregistration
+omitted it. Against the exact reference the differences would be 0.010 (max-gap) and 0.057 (optimum interval, one
+grid step 0.05 allowed). This is not a rescue: the preregistered verdict stands, and a repeat needs a new
+preregistration (A4 #5).
+
+Scope of the claim. The coverage of both Yellin limits at or above 90% within the preregistered bounds holds for
+these four synthetic configurations (mu 3 and 10, background 0 and 10, the declared spectrum and flat background);
+with background the limits over-cover strongly, as expected for methods that subtract nothing. Yellin's limits are
+far weaker than the known-background reference at b = 10 (median about 3x). The agreement at negligible background
+was not established by this study.
+
+Static checks, `--part static`: static-fork (job 8486737, FORK bf9f6f7c6) and static-head (job 8487457, cc351b0bb),
+33 checks each. FORK: 31 pass, 2 skip. HEAD: 30 pass, 2 skip, 1 fail: `naming` with 6 new findings, all in the study
+script `yellin_coverage.py` (`pl_cache`, `pl_point`, `pl_limit`: "pl" in no vocabulary layer; `test`: generic; `one`
+declared twice in `verdict`). Every other check has the same status on both sides. Targeted modules (772 by the
+modlist2 rule): units-fork 769 modules (jobs 8485431, 8488490) and units-head 771 (jobs 8486408, 8489399), 34 chunks
+each. Module by module, status and test counts are equal, except the two new modules, which exist at HEAD only
+(`test_rare_event_limits` 28 OK, `test_rare_event_limits_study` 10 OK), and `tests.adapters.test_g4sim_digi_fuzz`, which
+failed at HEAD with its random seed 3386122464 (one deliberate case, "lsb subnormal", expected to fail, succeeded) and
+passed at FORK with seed 3425770117; rerun on the login node with seed 3386122464 it fails at FORK too, so it does not
+come from DOM-5. `skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN" on both sides, as in DOM-2,
+MOD-7 and DOM-6. `tests.adapters.test_batch_privacy` ran alone and was OK on both sides (jobs 8488172 and 8489061). No
+record had NUL bytes, a missing "Ran" line, a runner error or "Failed to find font". Passing checks show software
+consistency, not physical validity.

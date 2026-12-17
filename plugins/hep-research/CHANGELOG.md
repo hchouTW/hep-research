@@ -39,6 +39,10 @@ Software checks establish contract consistency only, not physical validity.
   `test_rare_event_limits.py`) check Eq. 2 as printed, the 2.3026 floor at 90%, Eq. B1 and the Table I thresholds
   (n = 1-37, each within one grid step of the registered table); the capability row says what was reproduced. The
   paper gives no worked-example limit. No tool change.
+- hep-statistics DOM-5, study result: the preregistered study `yellin_coverage` ran (Slurm, 10000 synthetic data
+  sets) and failed its acceptance. All 8 coverage tests (max-gap and optimum interval at mu 3 and 10, background 0 and
+  10) and both median tests against the known-background reference passed; the 2 agreement tests at negligible
+  background failed. VALIDATION section HEPSTATS-DOM5; the capability-matrix row states this. No behaviour change.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
