@@ -5,6 +5,20 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R7c (numerical guards, Part B section 4 R7, phase 4): the noise-aware verdicts of
+  `propagation_fit.py` are now part of `core/stats/fit_diagnostics.py`, so that any engine can use them:
+  `noise_floor`, `noise_steps`, `noise_edm_threshold` (`optimizer.noise`, VALIDATION.md CRPROP-K1), `bounded_verdict`,
+  `stencil_offsets`, `stencil_derivatives`, `stencil_edm`, `iterated_verdict` (the F1C campaign verdict: whitened
+  coordinates, `verdict_iterations`, damped Newton trials, `axis_check`), `response_surface` and
+  `response_surface_truncated` (F1C-R7, F1C-R11), with the constants `NOISE_*` and `RESPONSE_SURFACE_*`; the quadratic
+  regression helpers `quadratic_features`, `quadratic_parts` and `quadratic_edm` moved with them from
+  `core/simcal/engine.py`, which keeps the names. The code moved unchanged: `propagation_fit.py` keeps every old name
+  (`_verdict`, `_noise_floor`, `_campaign_verdict`, `_stencil_offsets`, `_edm`, `EDM_TOL_BASE`, `NOISE_EDM_FACTOR`,
+  `NOISE_STEP_RANGE`, ...) as an alias, so `examples/pbar-r2-setup1/r2_driver.py` and the F1C fixtures run as before,
+  and its output is unchanged (a replay of 17 test modules, 486 tests, at the fork and after the change gave the same
+  records byte for byte). Importing `fit_diagnostics` still loads no NumPy. The slow-tier coverage test of DOM-4
+  (`test_propagation_fit_dom4_coverage`) now prints its two coverage values. New test module
+  `tests/core/test_noise_aware_verdicts.py`.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

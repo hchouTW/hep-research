@@ -134,8 +134,9 @@ CLIENTS = {
                                  "prediction_error_covariance", "accuracy_bound_covariance", "EMULATOR_PROVIDERS"),
                         "verdicts": "the noise-aware newton_fit verdict (optimizer.noise) and the F1C campaign "
                                     "verdict (whitened coordinates, verdict_iterations, damped Newton trials, "
-                                    "response_surface through quadratic_*) stay in propagation_fit.py until R7c "
-                                    "generalizes them into core/stats/fit_diagnostics.py"},
+                                    "response_surface through quadratic_*) are core/stats/fit_diagnostics.py's "
+                                    "bounded_verdict, noise_floor, noise_steps, iterated_verdict and "
+                                    "response_surface(_truncated) since hep-statistics R7c"},
 }
 
 
@@ -171,34 +172,9 @@ class Target:
 
 
 # --------------------------------------------------------------------------- quadratic response surface (F1C-R7)
-def quadratic_features(U):
-    """Rows (1, u_i, u_i u_j for i <= j) of a full quadratic in u."""
-    U = np.atleast_2d(np.asarray(U, dtype=float))
-    n = U.shape[1]
-    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
-    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
-    return np.column_stack(cols)
-
-
-def quadratic_parts(beta, n):
-    """(b, A) of q(u) = c + b.u + u^T A u / 2 from the coefficients of quadratic_features."""
-    b = np.asarray(beta[1:1 + n], dtype=float)
-    A = np.zeros((n, n))
-    k = 1 + n
-    for i in range(n):
-        for j in range(i, n):
-            if i == j:
-                A[i, i] = 2 * beta[k]
-            else:
-                A[i, j] = A[j, i] = beta[k]
-            k += 1
-    return b, A
-
-
-def quadratic_edm(beta, n):
-    """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
-    b, A = quadratic_parts(beta, n)
-    return float(b @ np.linalg.solve(A, b) / 4.0)
+# moved to core/stats/fit_diagnostics.py by hep-statistics R7c (unchanged), with the response-surface verdict that
+# uses them; the engine keeps the names
+from core.stats.fit_diagnostics import quadratic_edm, quadratic_features, quadratic_parts  # noqa: E402,F401
 
 
 # --------------------------------------------------------------------------- emulator error (DOM-4)

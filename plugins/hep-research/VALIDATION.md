@@ -5104,3 +5104,39 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - Final rerun at `3acfb97ac` after the review fixes (Slurm, hpa-wn19, jobs 8475974 and 8477446): 770 test modules
   (13,632 tests), each with the same status and test count as at `49f2c40a0` apart from the new
   `test_dom11_engines` (25 OK); static checks 31 pass, 2 skip, equal to `49f2c40a0`.
+
+## HEPSTATS-R7C (2026-12-17, login node E6): noise-aware verdicts in fit_diagnostics.py (task hep-statistics R7c)
+
+Helper: `core/stats/fit_diagnostics.py` (new section: `noise_floor`, `noise_steps`, `noise_edm_threshold`,
+`bounded_verdict`, `stencil_offsets`, `stencil_derivatives`, `stencil_edm`, `iterated_verdict`, `response_surface`,
+`response_surface_truncated`, `quadratic_features`, `quadratic_parts`, `quadratic_edm`), moved unchanged from
+`skills/hep-statistics/scripts/propagation_fit.py` (`optimizer.noise`, CRPROP-K1; the F1C campaign verdict,
+CRFLUX-F1C) and `core/simcal/engine.py`; both keep the old names as aliases. SYNTHETIC inputs only.
+
+- Output identity: the 486 tests of 17 test modules that call `propagation_fit.py` or its verdicts (the eleven
+  `test_propagation_fit*` modules, `test_simcal_engine`, `test_pbar_r2_setup1`, `test_p2_likelihood`,
+  `test_bc_propagation_fit`, `test_cr_propagation`, `test_numerical_guards`) were run in one process at `65e40205a`
+  and after the change, with every outermost call of the moved functions and of `run` recorded (its JSON result or
+  exception) and every Python subprocess the tests start recorded (argument list, exit code, standard output and
+  error, the files of its output folder): 5175 records each (662 `_verdict`, 47 `_campaign_verdict`, 32
+  `_noise_floor`, 76 `_noise_steps`, 8 response-surface calls (one raising), 42 returns and 78 exceptions of `run`,
+  4175 subprocess runs, 34 of them `propagation_fit.py` itself), the same byte for byte after replacing the worktree
+  and temporary paths, apart from two `generated_at` time stamps written by a naming-gate tool. Both runs: 486
+  tests OK, 24 skipped.
+- Fast tier (Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1): `tests/core/test_noise_aware_verdicts.py`
+  (16 tests, about 14 s):
+  - oracles: a quadratic plus a perturbation proportional to (1, -4, 6, -4, 1) on the 5-point stencil, which is
+    orthogonal to every quadratic, gives the noise floor 2 eps sqrt(35) to 8 places; the stencil gradient, Hessian
+    and EDM of a quadratic agree with the analytic values within 1e-11; the step rule and the threshold
+    max(1e-5, 0.5 sigma) by hand; the regression EDM of a known quadratic within 1e-10;
+  - negative benchmarks: on a quadratic with a deterministic pseudo-noise of 2e-3 per -ln L evaluation,
+    `newton_fit`'s 1e-5 verdict refuses the true minimum and the noise-aware verdict accepts it; a point 3 sigma away
+    is refused by both; a saddle, a Fisher matrix that is not positive definite, non-finite values, a failed KKT sign
+    test at a bound and a stencil without room are refused or reported;
+  - propagation: the script's and the engine's names are the `fit_diagnostics` objects; importing
+    `fit_diagnostics` loads neither NumPy nor SciPy.
+- The noise floor assumes noise that is independent from point to point. Correlated (random-walk) noise, as the step
+  noise of a histogram template, is checked by hep-detector's `momentum_scale_fit.py cosmics` on chi2 itself
+  (`chi2_roughness`); the two are not interchangeable.
+- Passing checks show that the code moved without a change in its results; they add no new validation of the rule,
+  whose evidence remains CRPROP-K1 and CRFLUX-F1C.

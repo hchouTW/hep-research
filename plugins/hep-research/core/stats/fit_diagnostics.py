@@ -56,11 +56,31 @@ Numerical guards shared by every engine (hep-statistics R7a; the numerical-guard
   minima of each context; boundary_ledger_item() turns the observed ones into the assumption-ledger item
   boundary-minimum (source numerical-guard, result pass, summary true) that the migrated tools write.
 
-Standard library only.
+- Noise-aware verdicts (hep-statistics R7c; moved unchanged from propagation_fit.py, where they were optimizer.noise,
+  VALIDATION.md CRPROP-K1, and the F1C campaign verdict, CRFLUX-F1C). For an objective whose evaluations carry a
+  numerical noise (a simulator or a provider that prints rounded tables), the 1e-5 EDM rule cannot hold at the true
+  minimum: the noise of a finite-difference gradient alone exceeds it. noise_floor measures the noise sigma_m2lnl of
+  one -2 ln L evaluation (the residual scatter of a quadratic fitted at 5 points per coordinate, spaced NOISE_STENCIL
+  conditional sigma; it assumes noise that is independent from point to point, white), noise_steps sizes the
+  difference steps from it (h_i = a / sqrt(F_ii), F the curvature of -ln L, a in NOISE_STEP_RANGE), and
+  noise_edm_threshold gives the threshold max(EDM_TOL, NOISE_EDM_FACTOR sigma_m2lnl); bounded_verdict is newton_fit's
+  verdict judged in offsets from the best fit with stated steps, boundary_kkt at the bounds and that threshold.
+  iterated_verdict (whitened or axis coordinates, at most verdict_iterations stencils, damped Newton trials between
+  them, an optional response_surface or response_surface_truncated regression of -2 ln L when the stencils do not
+  converge, an optional axis_check) is the iterated verdict for objectives evaluated in batches (a barrier callback
+  marks where a batch campaign must evaluate the points asked so far). The threshold is never below EDM_TOL, the other
+  conditions are unchanged, and a caller that does not ask for the noise-aware rule keeps EDM_TOL. Noise that is
+  correlated from point to point (a random walk, as the step noise of a histogram template) is not what noise_floor
+  measures: hep-detector's momentum_scale_fit.py cosmics measures it on chi2 itself (chi2_roughness, second
+  differences at the fit points' lag with a polynomial removed).
+
+Standard library only at import; the noise-aware verdicts import NumPy (the response surface also SciPy) inside each
+function.
 """
 from __future__ import annotations
 
 import math
+import warnings
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -711,3 +731,682 @@ def boundary_ledger_item(parameters, minima: dict | None, *, note: str | None = 
             "note": note or ("the reported fit stopped on a parameter bound where the first- and second-order "
                              "Karush-Kuhn-Tucker conditions hold (a valid boundary minimum): no Hessian error applies "
                              "there; use a toy-calibrated profile likelihood ratio or Feldman-Cousins interval")}
+
+
+# ----------------------------------------------------------------------------- noise-aware verdicts (R7c)
+# Moved unchanged from hep-statistics' propagation_fit.py (optimizer.noise, VALIDATION.md CRPROP-K1; the F1C campaign
+# verdict, CRFLUX-F1C) and from core/simcal/engine.py (the quadratic regression of the response surface, R3a), so that
+# every engine can use them; propagation_fit.py and the engine keep their old names as aliases. They need NumPy (the
+# response surface also SciPy), imported inside each function, so importing this module stays standard library only.
+NOISE_EDM_FACTOR = 0.5           # k: the EDM may not exceed the noise of one -ln L evaluation (CRPROP-K1)
+NOISE_STENCIL = 0.02             # stencil spacing of the noise measurement, in conditional sigma (1 / sqrt(F_ii))
+NOISE_STEP_RANGE = (0.1, 1.0)    # the step factor a of the verdict's differences, in conditional sigma
+NOISE_BUDGET = 40                # default per-fit evaluation budget of the noise measurement (4 per coordinate)
+RESPONSE_SURFACE_MAHALANOBIS_MAX = 0.055   # F1C-R7: the regression minimum within 0.055 Mahalanobis sigma of the judged point
+RESPONSE_SURFACE_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks below its 99% quantile
+RESPONSE_SURFACE_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
+RESPONSE_SURFACE_CANDIDATES = 4096         # F1C-R11: Sobol candidates drawn per round to fill the truncated design
+
+
+def _no_barrier(_stage) -> None:
+    """The default barrier: every point is evaluated at once (no record mode)."""
+
+
+def round_sig(x):
+    """x rounded to 10 significant digits (None stays None): the form in which verdict records store derivatives."""
+    return None if x is None else float(f"{float(x):.10g}")
+
+
+def noise_edm_threshold(sigma_m2lnl) -> float:
+    """The noise-aware EDM threshold max(EDM_TOL, NOISE_EDM_FACTOR sigma_m2lnl) on -ln L, sigma_m2lnl the noise of
+    one -2 ln L evaluation (CRPROP-K1: never below EDM_TOL, so it only loosens where the noise forbids EDM_TOL)."""
+    return max(EDM_TOL, NOISE_EDM_FACTOR * float(sigma_m2lnl))
+
+
+def grid_offset(v, grid):
+    """An offset from the best fit; on the grid (noise-aware fits) rounded to 10 significant digits, so that the
+    verdict, the noise stencil and the Fisher matrix ask an expensive objective (a provider) for bit-identical points
+    (one cached run)."""
+    return float(f"{v:.10g}") if grid else v
+
+
+def bounded_verdict(nll_abs, x_abs, bounds_abs, held, steps=None, polish=0, edm_tol=None, grid=False):
+    """newton_fit's verdict on the interior, non-held coordinates of nll_abs at x_abs; boundary_kkt on the coordinates at
+    a bound of bounds_abs; held (a set of indices) is neither moved nor judged. Judged in offsets from x_abs, so the
+    verdict's difference steps are 1e-4 in every coordinate whatever its value (newton_fit steps 1e-4 x max(1, |x|),
+    which for a log-scaled parameter near 66 would be a sizeable fraction of sigma).
+    With steps (an objective with numerical noise: stated steps, or noise_steps) the offsets are measured in units of
+    step / 1e-4, so the Hessian's difference step is the stated step and boundary_kkt's is 1e-2 of it.
+    With polish > 0, newton_fit first takes up to that many damped Newton steps in the interior coordinates (kept
+    inside the bounds) and the verdict is on the point it reaches, returned as "x".
+    edm_tol (noise-aware fits: noise_edm_threshold) replaces EDM_TOL and is recorded as edm_threshold;
+    grid puts the offsets on the grid of grid_offset (10 significant digits, so that repeated evaluations of an
+    expensive objective ask for bit-identical points and a cache can serve them). Returns {"status": "converged" |
+    "failed", "reasons", "edm", "judged", "held", "at_bound", "kkt"} (plus "edm_threshold" and "x" as stated). (Moved
+    unchanged from propagation_fit.py's _verdict, hep-statistics R7c.)"""
+    x0 = [float(v) for v in x_abs]
+    unit = [1.0 if steps is None or steps[i] is None else steps[i] / 1e-4 for i in range(len(x0))]
+    kkt_scale = 1.0 if steps is None else 1e-2
+
+    tol = EDM_TOL if edm_tol is None else float(edm_tol)
+
+    def nll(d):
+        return nll_abs([a + grid_offset(b * u, grid) for a, b, u in zip(x0, d, unit)])
+    x = [0.0] * len(x0)
+    bounds = [((lo - c) / u, (hi - c) / u) for (lo, hi), c, u in zip(bounds_abs, x0, unit)]
+    at_bound, kkt = [], []
+    for i, (lo, hi) in enumerate(bounds):
+        if i in held:
+            continue
+        span = hi - lo
+        if x[i] <= lo + 1e-9 * span:
+            ok, d = boundary_kkt(nll, x, i, lo, scale=kkt_scale)
+            at_bound.append(i)
+            kkt.append({"index": i, "bound": "lower", "ok": bool(ok), "derivative": round_sig(d)})
+        elif x[i] >= hi - 1e-9 * span:
+            def flipped(z, i=i):
+                w = list(z)
+                w[i] = -w[i]
+                return nll(w)
+            z = list(x)
+            z[i] = -z[i]
+            ok, d = boundary_kkt(flipped, z, i, -hi, scale=kkt_scale)
+            at_bound.append(i)
+            kkt.append({"index": i, "bound": "upper", "ok": bool(ok), "derivative": round_sig(d)})
+    judged = [i for i in range(len(x)) if i not in held and i not in at_bound]
+
+    def reduced(z):
+        w = list(x)
+        for i, v in zip(judged, z):
+            w[i] = v
+        return nll(w)
+    if polish:
+        def clipped(z):
+            return reduced([min(max(v, bounds[i][0]), bounds[i][1]) for i, v in zip(judged, z)])
+        start = [x[i] for i in judged]
+        res = newton_fit(clipped, start, max_iter=polish, edm_tol=tol)
+        moved = [min(max(v, bounds[i][0]), bounds[i][1]) for i, v in zip(judged, res.x)]
+        if all(math.isfinite(v) for v in moved) and moved != list(res.x):
+            res = newton_fit(reduced, moved, max_iter=0, edm_tol=tol)    # judged where it was clipped back
+        elif not all(math.isfinite(v) for v in moved):
+            moved = start
+            res = newton_fit(reduced, moved, max_iter=0, edm_tol=tol)
+        for i, v in zip(judged, moved):
+            x[i] = v
+    else:
+        res = newton_fit(reduced, [x[i] for i in judged], max_iter=0, edm_tol=tol)
+    ok = res.ok and all(k["ok"] for k in kkt)
+    reasons = list(res.reasons) + [f"kkt_{k['bound']}_{k['index']}" for k in kkt if not k["ok"]]
+    out = {"status": "converged" if ok else "failed", "reasons": reasons, "edm": round_sig(res.edm),
+           "judged": judged, "held": sorted(held), "at_bound": at_bound, "kkt": kkt}
+    if edm_tol is not None:
+        out["edm_threshold"] = tol
+    if polish:
+        out["x"] = [a + grid_offset(b * u, grid) for a, b, u in zip(x0, x, unit)]
+    return out
+
+
+def interior_coordinates(t, bounds, held) -> list:
+    """Coordinates the verdict judges by the interior criterion: not held, not on a domain bound (as in _verdict)."""
+    out = []
+    for i, (lo, hi) in enumerate(bounds):
+        span = hi - lo
+        if i not in held and lo + 1e-9 * span < t[i] < hi - 1e-9 * span:
+            out.append(i)
+    return out
+
+
+def noise_floor(nll, t, F, held, bounds, cfg) -> dict:
+    """Noise floor of -2 ln L at the best fit t of nll (-ln L; propagation_fit.py optimizer.noise, VALIDATION.md
+    CRPROP-K1). cfg: {"mode": "declared", "sigma_m2lnl": s} or {"mode": "measure", "max_evaluations": n}; held and
+    bounds as in bounded_verdict. Declared: taken as given.
+    Measured: for each interior coordinate i (at most max_evaluations / 4 of them, in order), -ln L at
+    t + j s_i e_i, j = -2..2, s_i = NOISE_STENCIL / sqrt(F_ii) (F the least-squares Fisher matrix), a quadratic in j
+    fitted by least squares, and sigma_f^2 = sum RSS_i / (2 m) (2 residual degrees of freedom per coordinate): over
+    +-0.04 conditional sigma the smooth part of -ln L is a quadratic far below the noise, so the residual is the
+    non-smooth part (a deterministic provider gives nothing by repeating a point). sigma_m2lnl = 2 sigma_f, or None
+    with a reason when no coordinate can be measured (then the fit keeps EDM_TOL). The estimate assumes white noise
+    (independent from point to point); F is any positive curvature of -ln L at t (propagation_fit.py: J^T J)."""
+    import numpy as np
+    if cfg["mode"] == "declared":
+        return {"mode": "declared", "sigma_m2lnl": cfg["sigma_m2lnl"], "evaluations": 0}
+    t = [float(v) for v in t]
+    budget = cfg["max_evaluations"]
+    cand = []
+    for i in interior_coordinates(t, bounds, held):
+        if not F[i, i] > 0:
+            continue
+        s = float(f"{NOISE_STENCIL / math.sqrt(F[i, i]):.3g}")
+        if bounds[i][0] <= t[i] - 2 * s and t[i] + 2 * s <= bounds[i][1]:
+            cand.append((i, s))
+    cand = cand[:budget // 4]
+    rec = {"mode": "measure", "method": "residual scatter of a quadratic fitted to -ln L at 5 points (j = -2..2) "
+                                        "spaced NOISE_STENCIL conditional sigma along each coordinate",
+           "stencil_conditional_sigma": NOISE_STENCIL, "max_evaluations": budget}
+    if not cand:
+        return dict(rec, sigma_m2lnl=None, evaluations=0, reason="no interior coordinate has room for the stencil "
+                    "within the budget; fit_diagnostics' threshold and the stated steps are kept")
+    f0 = nll(t)
+    design = np.array([[1.0, j, j * j] for j in (-2, -1, 0, 1, 2)])
+    rss, per = 0.0, []
+    for i, s in cand:
+        vals = []
+        for j in (-2, -1, 0, 1, 2):
+            w = list(t)
+            w[i] = t[i] + grid_offset(j * s, True)
+            vals.append(0.0 if j == 0 else nll(w) - f0)
+        coef = np.linalg.lstsq(design, np.asarray(vals), rcond=None)[0]
+        r = float(np.sum((np.asarray(vals) - design @ coef) ** 2))
+        rss += r
+        per.append({"index": i, "spacing": s, "rms_m2lnl": 2 * math.sqrt(r / 2)})
+    dof = 2 * len(cand)
+    return dict(rec, sigma_m2lnl=2 * math.sqrt(rss / dof), dof=dof, evaluations=4 * len(cand), coordinates=per)
+
+
+def noise_steps(sigma_m2lnl, F, t, bounds, held, stated) -> dict:
+    """Difference steps sized from the noise floor, h_i = a / sqrt(F_ii), a = clip(2 sqrt(sigma_f V), NOISE_STEP_RANGE)
+    with sigma_f = sigma_m2lnl / 2 and V = sum_i F_ii (F^-1)_ii over the interior coordinates: the expected noise part
+    of the verdict's EDM, sigma_f^2 V / (4 a^2), is then at most sigma_f / 16 unless a is capped at one conditional
+    sigma (truncation). Rounded to 3 significant digits, at most half the distance to a domain bound; a coordinate
+    with no curvature keeps its stated step."""
+    import numpy as np
+    sigma_f = 0.5 * float(sigma_m2lnl)
+    judged = [i for i in interior_coordinates(t, bounds, held) if F[i, i] > 0]
+    V = math.inf
+    if judged:
+        try:
+            Fj = F[np.ix_(judged, judged)]
+            V = float(np.sum(np.diag(Fj) * np.diag(np.linalg.inv(Fj))))
+        except np.linalg.LinAlgError:
+            V = math.inf
+    lo_a, hi_a = NOISE_STEP_RANGE
+    a = hi_a if not (math.isfinite(V) and V > 0) else min(max(2.0 * math.sqrt(sigma_f * V), lo_a), hi_a)
+    steps = []
+    for i, (lo, hi) in enumerate(bounds):
+        if not F[i, i] > 0:
+            steps.append(stated[i] if stated is not None else None)
+            continue
+        h = a / math.sqrt(F[i, i])
+        room = min(t[i] - lo, hi - t[i])
+        if room > 0:
+            h = min(h, 0.5 * room)
+        steps.append(float(f"{h:.3g}"))
+    return {"step_factor": a, "variance_inflation_sum": V if math.isfinite(V) else None, "steps": steps}
+
+
+def stencil_offsets(n, h):
+    """The points of the verdict's central differences in offset space, in a fixed order: centre, +-h_a e_a, and the
+    four corners (+-h_a, +-h_b) of every pair a < b (2 n^2 + 1 points; core/stats/fit_diagnostics._derivatives)."""
+    import numpy as np
+    pts = [np.zeros(n)]
+    for a in range(n):
+        for s in (1.0, -1.0):
+            d = np.zeros(n)
+            d[a] = s * h[a]
+            pts.append(d)
+    for a in range(n):
+        for b in range(a + 1, n):
+            for sa, sb in ((1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)):
+                d = np.zeros(n)
+                d[a], d[b] = sa * h[a], sb * h[b]
+                pts.append(d)
+    return pts
+
+
+def stencil_derivatives(vals, h):
+    """(gradient, Hessian) from the values at _stencil_offsets, with fit_diagnostics' formulas."""
+    import numpy as np
+    n = len(h)
+    f0 = vals[0]
+    plus = [vals[1 + 2 * a] for a in range(n)]
+    minus = [vals[2 + 2 * a] for a in range(n)]
+    g = np.array([(plus[a] - minus[a]) / (2 * h[a]) for a in range(n)])
+    H = np.zeros((n, n))
+    k = 1 + 2 * n
+    for a in range(n):
+        H[a, a] = (plus[a] - 2 * f0 + minus[a]) / h[a] ** 2
+    for a in range(n):
+        for b in range(a + 1, n):
+            pp, pm, mp, mm = vals[k:k + 4]
+            k += 4
+            H[a, b] = H[b, a] = (pp - pm - mp + mm) / (4 * h[a] * h[b])
+    return g, H
+
+
+def stencil_edm(g, H):
+    """(EDM = g^T H^-1 g / 2 or None, positive definite, Hessian eigenvalues)."""
+    import numpy as np
+    if not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+        return None, False, None
+    eig = np.linalg.eigvalsh(H)
+    try:
+        np.linalg.cholesky(H)
+    except np.linalg.LinAlgError:
+        return None, False, eig
+    return float(0.5 * g @ np.linalg.solve(H, g)), True, eig
+
+
+def iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier=None):
+    """Iterated convergence verdict for a provider fit run as batch campaigns (F1C, VALIDATION.md CRFLUX-F1C; moved
+    unchanged from propagation_fit.py's _campaign_verdict, hep-statistics R7c). nll is -ln L, F its curvature at
+    t_start (positive definite on the judged coordinates for "whitened"), axis_steps the noise_steps steps, opt the
+    options {"coordinates": "whitened" | "axis", "verdict_iterations", "axis_check", "response_surface"} (the
+    optimizer block of propagation_fit.py), barrier(stage) a callback at every batch boundary (default: none).
+
+    The verdict works in offsets d of the interior, non-held coordinates J: t_J = t_start_J + B d. coordinates
+    "whitened": B = (L^T)^-1 with F_JJ = L L^T (F = J^T J of the least-squares residuals with priors at the start
+    point), so u = L^T (t - t_start) has unit Fisher matrix and every coordinate has variance inflation 1; the steps are
+    h = a in every coordinate, a = clip(2 sqrt(sigma_f n_J), 0.1, 1) (K1's step rule with V = n_J). coordinates
+    "axis": B = 1 and the K1 noise-sized steps (h_i = a / sqrt(F_ii)), i.e. K1's verdict. Each iteration evaluates the
+    2 n_J^2 + 1 stencil points at the current point (a barrier: in record mode the campaign evaluates them), forms
+    the central-difference gradient and Hessian, and accepts when the Hessian is positive definite and
+    EDM = g^T H^-1 g / 2 <= max(1e-5, 0.5 sigma_m2lnl) (K1's threshold; EDM does not depend on the coordinates).
+    Otherwise one damped Newton step (fit_diagnostics.newton_fit's damping, lambda from 1e-3 up by 10, at most 12
+    trials) is tried, kept inside the box; a trial is accepted when -ln L falls, and the next iteration's stencil is
+    centred on it. In record mode a trial point is recorded together with its own stencil, so one campaign evaluates
+    both. At most optimizer.verdict_iterations (default 3) iterations; with optimizer.axis_check (whitened only) the
+    axis verdict (K1's, one stencil, no polish) is also evaluated at the accepted point and recorded beside.
+    optimizer.hold (a list of free parameter names) holds those coordinates for the verdict as well, beside the
+    exactly flat directions: they keep their start values and are not judged (F1C-R10, BIG-Vc0 with V_A held as in
+    K1)."""
+    import numpy as np
+    barrier = barrier or _no_barrier
+    t_start = np.asarray(t_start, dtype=float)
+    lo = np.array([b[0] for b in bounds])
+    hi = np.array([b[1] for b in bounds])
+    judged = interior_coordinates(list(t_start), bounds, held)
+    at_bound = [i for i in range(len(t_start)) if i not in held and i not in judged]
+    thr = noise_edm_threshold(sigma_m2lnl)
+    coords = opt["coordinates"]
+    n = len(judged)
+    out = {"coordinates": coords, "judged": judged, "held": sorted(held), "at_bound": at_bound, "edm_threshold": thr,
+           "iterations": [], "trials": [], "kkt": []}
+    Fj = F[np.ix_(judged, judged)]
+    if coords == "whitened":
+        try:
+            L = np.linalg.cholesky(Fj)
+        except np.linalg.LinAlgError:
+            return dict(out, status="failed", reasons=["fisher_not_positive_definite"], edm=None, x=list(t_start))
+        B = np.linalg.inv(L.T)
+        lo_a, hi_a = NOISE_STEP_RANGE
+        a = float(f"{min(max(2.0 * math.sqrt(0.5 * float(sigma_m2lnl) * n), lo_a), hi_a):.3g}")
+        h = np.full(n, a)
+        out.update(step_factor=a, variance_inflation_sum=float(n), basis="(L^T)^-1, F_JJ = L L^T at the start point")
+    else:
+        B = np.eye(n)
+        h = np.array([axis_steps[i] for i in judged], dtype=float)
+        out.update(basis="identity (fit coordinates)")
+    out["steps"] = h.tolist()
+
+    def t_of(d, base=t_start, basis=B):
+        t = base.copy()
+        t[judged] = base[judged] + basis @ np.asarray(d, dtype=float)
+        return t
+
+    def stencil(center, hh, base=t_start, basis=B):
+        return [t_of(center + d, base, basis) for d in stencil_offsets(n, hh)]
+
+    def d_of(t):
+        return np.linalg.solve(B, np.asarray(t, dtype=float)[judged] - t_start[judged])
+
+    iterations = opt.get("verdict_iterations", 3)
+    # F1C-R6a: every Newton trial is evaluated with its own stencil (one campaign), so a rejected trial spends a
+    # stencil too; at most `iterations` stencils (gradient and Hessian evaluations) per family, accepted or not
+    stencils_used = 1
+    d_c = np.zeros(n)
+    status, reasons, edm = "failed", ["not_judged"], None
+    for it in range(iterations):
+        pts = stencil(d_c, h)
+        vals = [nll(p) for p in pts]
+        barrier(f"verdict-iteration-{it + 1}")
+        g, H = stencil_derivatives(vals, h)
+        edm, pd, eig = stencil_edm(g, H)
+        ok = pd and edm is not None and edm <= thr
+        rec = {"iteration": it + 1, "point": t_of(d_c).tolist(), "m2lnl": 2 * vals[0], "edm": edm,
+               "hessian_positive_definite": pd, "hessian_eigenvalues": None if eig is None else eig.tolist(),
+               "gradient": g.tolist(), "evaluations": len(pts)}
+        out["iterations"].append(rec)
+        if ok:
+            status, reasons = "converged", []
+            break
+        reasons = (["hessian_not_positive_definite"] if not pd else ["gradient_not_small"])
+        if it == iterations - 1 or not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+            reasons.append("verdict_iteration_cap" if it == iterations - 1 else "invalid_values")
+            break
+        lam, moved = 1e-3, False
+        for trial in range(12):
+            if stencils_used >= iterations:
+                break
+            try:
+                step = np.linalg.solve(H + np.diag(lam * (1.0 + np.abs(np.diag(H)))), -g)
+            except np.linalg.LinAlgError:
+                lam *= 10.0
+                continue
+            t_z = np.clip(t_of(d_c + step), lo, hi)
+            d_z = d_of(t_z)
+            f_z = nll(t_z)
+            stencils_used += 1
+            if not np.isfinite(f_z):   # record mode: the trial and its own stencil go to one campaign
+                for p in stencil(d_z, h):
+                    nll(p)
+            barrier(f"newton-trial-{it + 1}.{trial + 1}")
+            out["trials"].append({"iteration": it + 1, "trial": trial + 1, "lambda": lam, "point": t_z.tolist(),
+                                  "m2lnl": 2 * f_z, "predicted_change_m2lnl": float(2 * (g @ step + 0.5 * step @ H @ step)),
+                                  "accepted": bool(f_z < vals[0])})
+            if f_z < vals[0]:
+                d_c, moved = d_z, True
+                break
+            lam *= 10.0
+        if not moved:
+            reasons.append("verdict_stencil_cap" if stencils_used >= iterations else "line_search_stalled")
+            break
+    x = t_of(d_c)
+    out["stencils_used"] = stencils_used
+    if status != "converged" and opt.get("response_surface") and coords == "whitened":   # F1C step 4
+        method = (response_surface_truncated if opt["response_surface"].get("truncate") else response_surface)
+        rs = method(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
+        out["response_surface"] = rs
+        if rs["status"] == "converged":
+            status, reasons, x = "converged", [], np.asarray(rs["x"], dtype=float)
+            out["converged_by"] = "response-surface"
+        else:
+            reasons = reasons + [f"response_surface_{rs['reason']}"]
+    for i in at_bound:   # boundary_kkt at the accepted point, as _verdict does
+        lower = x[i] <= lo[i] + 1e-9 * (hi[i] - lo[i])
+        if lower:
+            okk, dd = boundary_kkt(lambda z: nll(np.asarray(z, dtype=float)), list(x), i, lo[i])
+        else:
+            def flipped(z, i=i):
+                w = np.asarray(z, dtype=float).copy()
+                w[i] = -w[i]
+                return nll(w)
+            z = x.copy()
+            z[i] = -z[i]
+            okk, dd = boundary_kkt(flipped, list(z), i, -hi[i])
+        out["kkt"].append({"index": i, "bound": "lower" if lower else "upper", "ok": bool(okk), "derivative": round_sig(dd)})
+    barrier("boundary-kkt")
+    if any(not k["ok"] for k in out["kkt"]):
+        status = "failed"
+        reasons = reasons + [f"kkt_{k['bound']}_{k['index']}" for k in out["kkt"] if not k["ok"]]
+    if status == "converged" and coords == "whitened" and opt.get("axis_check") and "converged_by" not in out:
+        ha = np.array([axis_steps[i] for i in judged], dtype=float)
+        vals = [nll(p) for p in stencil(np.zeros(n), ha, base=x, basis=np.eye(n))]
+        barrier("axis-check")
+        g, H = stencil_derivatives(vals, ha)
+        e2, pd2, eig2 = stencil_edm(g, H)
+        out["axis_check"] = {"edm": e2, "hessian_positive_definite": pd2, "steps": ha.tolist(),
+                             "status": "converged" if (pd2 and e2 is not None and e2 <= thr) else "failed",
+                             "rule": "K1's axis-aligned verdict (noise-sized steps, same threshold) at the accepted "
+                                     "point, one stencil, no polish"}
+    out.update(status=status, reasons=reasons, edm=edm, x=x.tolist(),
+               evaluations=sum(r["evaluations"] for r in out["iterations"]) + len(out["trials"]))
+    return out
+
+
+def quadratic_features(U):
+    """Rows (1, u_i, u_i u_j for i <= j) of a full quadratic in u."""
+    import numpy as np
+    U = np.atleast_2d(np.asarray(U, dtype=float))
+    n = U.shape[1]
+    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
+    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
+    return np.column_stack(cols)
+
+
+def quadratic_parts(beta, n):
+    """(b, A) of q(u) = c + b.u + u^T A u / 2 from the coefficients of quadratic_features."""
+    import numpy as np
+    b = np.asarray(beta[1:1 + n], dtype=float)
+    A = np.zeros((n, n))
+    k = 1 + n
+    for i in range(n):
+        for j in range(i, n):
+            if i == j:
+                A[i, i] = 2 * beta[k]
+            else:
+                A[i, j] = A[j, i] = beta[k]
+            k += 1
+    return b, A
+
+
+def quadratic_edm(beta, n):
+    """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
+    import numpy as np
+    b, A = quadratic_parts(beta, n)
+    return float(b @ np.linalg.solve(A, b) / 4.0)
+
+
+def response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier=None):
+    """F1C step 4 (VALIDATION.md CRFLUX-F1C, rule F1C-R7): quadratic regression of -2 ln L on 2 (n+1)(n+2)/2
+    scrambled Sobol points in the cube of +-1 whitened sigma around the judged point (u = 0, the same basis as the
+    whitened verdict), the centre included. Accepted when the regression is positive definite, its minimum lies within
+    0.055 Mahalanobis sigma (metric: the regression's -ln L Hessian) of the judged point, its EDM on -ln L is at most
+    the threshold with a standard error (white noise sigma_m2lnl per point) below half of it, and the 2n + 1 direct
+    evaluations at the minimum and +-0.5 whitened sigma along each axis agree: sum r^2 / (sigma_m2lnl^2 + prediction
+    variance) below the chi^2 99% quantile. Otherwise the next round is centred on the regression minimum; at most
+    cfg["rounds"] rounds. A design point outside the provider domain stops the method (reason design-outside-domain):
+    the fit's -ln L would be evaluated at the clipped point, not at the design point, so the regression would not
+    describe -2 ln L. In record mode the checks of a round and the design of the next go to one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    import numpy as np
+    barrier = barrier or _no_barrier
+    n = len(judged)
+    rounds, seed = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0))
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr,
+           "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX, "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def design(r):
+        with warnings.catch_warnings():   # the card fixes the design size, not a power of 2
+            warnings.simplefilter("ignore", UserWarning)
+            return qmc.Sobol(n, scramble=True, seed=seed + r).random(n_design) * 2.0 - 1.0
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    for r in range(1, rounds + 1):
+        U = design(r)
+        pts = [t_at(centre, u) for u in U]
+        outside = sum(not inside(p) for p in pts)
+        if outside:
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        outside_points=outside, round=r,
+                        detail=f"{outside} of {n_design} design points of round {r} leave the provider domain")
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = quadratic_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = quadratic_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min = -np.linalg.solve(A, b)
+        edm = quadratic_edm(beta, n)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (quadratic_edm(beta + e, n) - quadratic_edm(beta - e, n)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n) for sg in (1.0, -1.0)]
+        checks = [t_at(centre, u) for u in checks_u]
+        if not all(inside(p) for p in checks):
+            out["rounds"].append(dict(rec, status="failed", reason="design-outside-domain"))
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        detail=f"a direct check of round {r} leaves the provider domain")
+        yc = np.array([2 * nll(p) for p in checks])
+        if r < rounds and not np.all(np.isfinite(yc)):   # record mode: the next design goes with these checks
+            nxt = t_at(centre, u_min)
+            for u in design(r + 1):
+                p = t_at(nxt, u)
+                if inside(p):
+                    nll(p)
+        barrier(f"response-surface-{r}-checks")
+        Xc = quadratic_features(np.vstack(checks_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        out["rounds"].append(dict(rec, status="converged" if ok else "failed", edm=edm, edm_se=se, mahalanobis=maha,
+                                  checks_chi2=chi2v, checks_q99=q99, minimum=t_at(centre, u_min).tolist()))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist())
+        centre = t_at(centre, u_min)
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
+
+
+def response_surface_truncated(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier=None):
+    """F1C step 4 restricted to the provider domain (VALIDATION.md CRFLUX-F1C, rule F1C-R11; option (b) of
+    escalation 21). As _response_surface (F1C-R7), except: the design is truncated, not reflected: the scrambled Sobol
+    sequence (seed + round) in the cube of +-1 whitened sigma is taken in order and a point is kept only when it lies
+    in the provider domain, until (n+1)(n+2) points are kept (at most RESPONSE_SURFACE_CANDIDATES drawn, else the
+    method stops, design-cannot-fill); direct checks outside the domain are dropped and the chi^2 quantile counts the
+    checks kept. The surface minimum is taken over the domain: the unconstrained minimum when it lies inside
+    (interior, F1C-R7's criteria), else the minimum on the one domain face it crosses (boundary; a lower bound only,
+    else minimum-outside-domain). On the face the criteria are the same with the constrained minimum u* in place of
+    u_min (EDM = (q(0) - q(u*)) / 2 on -ln L, the expected decrease from the centre), and the face's coordinate is
+    judged by F1C-R10's sign test from direct probes at the face value + h and + 2h (h = cfg["boundary_step"]) with
+    every other value at u*: D1 >= 0 and g >= 0, no noise allowance. The next round is centred on the minimum (on the
+    face for a boundary minimum). In record mode the checks and probes of a round and the design of the next go to
+    one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    import numpy as np
+    barrier = barrier or _no_barrier
+    n = len(judged)
+    rounds, seed, h = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0)), float(cfg["boundary_step"])
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr, "truncated": True,
+           "boundary_step": h, "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX,
+           "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE, "rule": "VALIDATION.md CRFLUX-F1C F1C-R11"}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    def design(c, r):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            cand = qmc.Sobol(n, scramble=True, seed=seed + r).random(RESPONSE_SURFACE_CANDIDATES) * 2.0 - 1.0
+        kept = [u for u in cand if inside(t_at(c, u))][:n_design]
+        return np.array(kept), len(cand)
+
+    def face_minimum(beta, c):
+        """(u, face) of the regression minimum over the domain: face None inside, else (coordinate, bound)."""
+        b, A = quadratic_parts(beta, n)
+        u = -np.linalg.solve(A, b)
+        t = t_at(c, u)
+        if inside(t):
+            return u, None
+        crossed = [(i, "lower") for i in range(len(t)) if t[i] < lo[i]] + \
+                  [(i, "upper") for i in range(len(t)) if t[i] > hi[i]]
+        if len(crossed) != 1 or crossed[0][1] != "lower" or crossed[0][0] not in judged:
+            return u, ("outside", crossed)
+        i = crossed[0][0]
+        a = B[judged.index(i), :]
+        a_solved = np.linalg.solve(A, a)
+        u_star = u + a_solved * ((lo[i] - c[i]) - a @ u) / (a @ a_solved)
+        return u_star, (i, "lower")
+
+    def edm_of(beta, c):
+        b, A = quadratic_parts(beta, n)
+        u, _ = face_minimum(beta, c)
+        return float(-(b @ u + 0.5 * u @ A @ u) / 2.0)
+
+    def on_face(t, face):
+        if face is not None and face[0] != "outside":
+            t = t.copy()
+            t[face[0]] = lo[face[0]]   # exactly on the bound
+        return t
+
+    U, drawn = design(centre, 1)
+    for r in range(1, rounds + 1):
+        if len(U) < n_design:
+            return dict(out, status="failed", reason="design-cannot-fill", x=centre.tolist(), round=r,
+                        detail=f"{len(U)} of {drawn} Sobol candidates of round {r} lie in the provider domain")
+        pts = [t_at(centre, u) for u in U]
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = quadratic_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = quadratic_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "design_kept": len(U), "candidates_drawn": drawn,
+               "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min, face = face_minimum(beta, centre)
+        if face is not None and face[0] == "outside":
+            out["rounds"].append(dict(rec, status="failed", reason="minimum-outside-domain", crossed=face[1]))
+            return dict(out, status="failed", reason="minimum-outside-domain", x=centre.tolist())
+        edm = edm_of(beta, centre)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (edm_of(beta + e, centre) - edm_of(beta - e, centre)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        t_min = on_face(t_at(centre, u_min), face)
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n)
+                              for sg in (1.0, -1.0)]
+        kept_u = [u for k, u in enumerate(checks_u) if k == 0 or inside(t_at(centre, u))]
+        checks = [t_min] + [t_at(centre, u) for u in kept_u[1:]]
+        yc = np.array([2 * nll(p) for p in checks])
+        probes = []
+        if face is not None:   # F1C-R10's sign test on the face: the face value + h, + 2h, all else at u*
+            for k in (1, 2):
+                p = t_min.copy()
+                p[face[0]] = lo[face[0]] + k * h
+                probes.append(2 * nll(p))
+        nxt = t_min
+        if r < rounds:   # record mode: the next design goes with these checks
+            U_next, drawn_next = design(nxt, r + 1)
+            if not (np.all(np.isfinite(yc)) and np.all(np.isfinite(probes))):
+                for u in U_next:
+                    nll(t_at(nxt, u))
+        barrier(f"response-surface-{r}-checks")
+        Xc = quadratic_features(np.vstack(kept_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        rr = dict(rec, edm=edm, edm_se=se, mahalanobis=maha, checks_kept=len(checks), checks_chi2=chi2v,
+                  checks_q99=q99, minimum=t_min.tolist(),
+                  minimum_on=("interior" if face is None else {"index": face[0], "bound": face[1]}))
+        if face is not None:
+            m0, m1, m2 = yc[0], probes[0], probes[1]
+            d1, g = float(m1 - m0), float((-3.0 * m0 + 4.0 * m1 - m2) / (2.0 * h))
+            sign = {"m2lnl": [float(m0), float(m1), float(m2)], "h": h, "D1": d1, "gradient_m2lnl": g,
+                    "passed": bool(d1 >= 0.0 and g >= 0.0), "se_D1": sigma_m2lnl * math.sqrt(2.0),
+                    "se_gradient": sigma_m2lnl * math.sqrt(26.0) / (2.0 * h)}
+            rr["sign_test"] = sign
+            ok = ok and sign["passed"]
+        out["rounds"].append(dict(rr, status="converged" if ok else "failed"))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist(),
+                        **({"bound_index": face[0]} if face is not None else {}))
+        centre = nxt
+        if r < rounds:
+            U, drawn = U_next, drawn_next
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())

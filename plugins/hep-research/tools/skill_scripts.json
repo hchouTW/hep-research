@@ -2251,13 +2251,13 @@
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1397",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1410",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "check_definitions.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:829",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:842",
    "matches": []
   },
   {
@@ -2287,7 +2287,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1448",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1461",
    "matches": []
   },
   {
@@ -2305,13 +2305,13 @@
   {
    "skill": "hep-statistics",
    "name": "eft_truncation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:790",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:803",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1449",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1462",
    "matches": []
   },
   {
@@ -2334,6 +2334,12 @@
   },
   {
    "skill": "hep-statistics",
+   "name": "momentum_scale_fit.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:671",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
    "name": "my_components.py",
    "source": "skills/hep-statistics/references/extension-points.md:67",
    "matches": []
@@ -2341,7 +2347,7 @@
   {
    "skill": "hep-statistics",
    "name": "particle_ratio_with_uncertainty.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:716",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:729",
    "matches": []
   },
   {
@@ -2365,7 +2371,7 @@
   {
    "skill": "hep-statistics",
    "name": "stability_monitor.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:672",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:685",
    "matches": []
   },
   {
@@ -2389,7 +2395,7 @@
   {
    "skill": "hep-statistics",
    "name": "test_core_stats_guide.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:678",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:691",
    "matches": []
   },
   {
@@ -2515,7 +2521,7 @@
  ],
  "counts": {
   "scripts": 262,
-  "unresolved": 93,
+  "unresolved": 94,
   "named_without_main": 50
  }
 }

@@ -558,8 +558,9 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   (`out-of-domain`).
 - **Families** are declared, never inferred. One whose parameters the provider lacks (for example BIG or SLIM with
   `V_A_kms`, `R_break_gv` for a closed form without them) is listed under `families_not_expressible` with the names.
-- **Convergence:** `fit_diagnostics.newton_fit` verdict in offsets from the best fit; a coordinate on a domain
-  bound gets `boundary_kkt`; an exactly flat direction (Fisher eigenvalue below 1e-8 of the largest) is held, and its
+- **Convergence:** `fit_diagnostics.newton_fit` verdict in offsets from the best fit
+  (`fit_diagnostics.bounded_verdict`; with `optimizer.noise` and `optimizer.coordinates`, the noise-aware verdicts of
+  `fit_diagnostics.py`); a coordinate on a domain bound gets `boundary_kkt`; an exactly flat direction (Fisher eigenvalue below 1e-8 of the largest) is held, and its
   parameters get no error. At most 5 restarts (`restart-cap`; an unconverged fit without restarts has
   `not-converged`, and a run with no converged fit writes no `statistical-result.json`). With
   `optimizer.polish_steps`, a polished point with a higher -ln L than the optimizer's is discarded and the optimizer's
@@ -657,6 +658,18 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   no point estimate, the scan is the result, and a statistical-result carries `identified: false` with
   `identifiability.method` (contracts 3.31.0). Caps that are not overridable go through `_caps.refuse` with their kind
   (`numerical-accuracy`, `partitioning`).
+- **Noise-aware verdicts** (`fit_diagnostics.py`, hep-statistics R7c; moved unchanged from `propagation_fit.py`, whose
+  `optimizer.noise` and F1C campaign verdict now call them, with the same output). For an objective whose evaluations
+  carry numerical noise (a simulator, or a provider printing rounded tables) the 1e-5 EDM rule cannot hold even at
+  the true minimum. `noise_floor` measures the noise of one -2 ln L evaluation (residual scatter of a quadratic at 5
+  points per coordinate, 0.02 conditional sigma apart; it assumes white noise, independent from point to point),
+  `noise_steps` sizes the difference steps from it, `noise_edm_threshold` gives max(1e-5, 0.5 sigma), never less
+  than 1e-5; `bounded_verdict` judges a point with those steps and that threshold (KKT at the bounds), and
+  `iterated_verdict` iterates the stencil verdict in whitened or axis coordinates with damped Newton trials between
+  stencils and an optional quadratic `response_surface` (or `response_surface_truncated`, inside the domain). An
+  engine that does not ask for them keeps the 1e-5 rule. Correlated (random-walk) noise, such as the step noise of a
+  histogram template, is not what `noise_floor` measures: hep-detector's `momentum_scale_fit.py cosmics` checks it on
+  chi2 itself (`chi2_roughness`).
 - **Toy tails** (`tail_estimation.py`, helper, no CLI). A toy p-value is k exceedances of N toys. Outputs carry
   `toy_tail`: k, N, the estimate k/N (None at k = 0), the Clopper-Pearson interval at 68.27%, and at k = 0 a one-sided
   95% upper bound `1 - 0.05^(1/N)` (0.0295 for N = 100); the legacy `p_value_toys` and binomial-error fields are None
