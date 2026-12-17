@@ -3,9 +3,9 @@
 - Spec: Part B §6.8 DOM-9 (depends on R1, MOD-4); builds on §3.3 (model-spec), §3.5-§3.6 (applicability, ledger),
   §6.4 MOD-4 (shape library, decay family), §7.1 (four-part set)
 - Branch / FORK: hepstats/dom-9 / 65e40205a (integration with DOM-4 and DOM-11)
-- Status: WAITING_JOBS (steps 2-7 done; the static and targeted-module campaigns at FORK and HEAD and the study pilot
-  are prepared, not submitted; the study preregistration needs approval before its pilot runs). Code and docs at
-  9692c4d94; this record is a record-only commit after it.
+- Status: WAITING_JOBS (steps 2-7 done; static campaigns and the units and study pilots completed and compared; full
+  requests DOM-9-units-fork-15, DOM-9-units-head-17, DOM-9-study-recovery-19 prepared, not submitted). Code and docs
+  at 9692c4d94; the record commits after it are record-only.
 
 ## Current state check
 - Search commands: `rg -n -i 'dalitz|amplitude|flavour|flavor|mistag|tagging|dilution|angular|moments|folding'
@@ -96,10 +96,30 @@
   hep-computing README (unchanged) and t08_scenarios via import_module (no edge). Chunks: 28 of 28 (last 18 or 17)
   balanced by the DOM-11 units-final timings (estimated 268-330 s per chunk; 2.1 node factor about 700 s, within
   the 1 h S6 pilot resources).
-- Static and units results: pending (WAITING_JOBS). Pilot c0000 holds test_propagation_fit_m1 (330 s recorded), so
-  it runs well over the 15 s MaxRSS sampling interval.
+- Static (2026-12-17, both on hpa-wn05; `records/c0000/*/check-run-*.json`): static-head equals static-fork check by
+  check: 33 checks, 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load: tool absent on the node), no failure.
+  DOM-9 has no batch-privacy campaign (no batch or privacy code changed).
+- Units pilots c0000 (hpa-wn05, jobs 8491329 and 8491977; 256 s and 219 s wall, max RSS 134 and 130 MB): the same
+  28 modules on both sides with the same status and test count; 27 OK and
+  skills.hep-computing.assets.event-display.test_page with 0 tests on both sides (counted failed by the runner, as
+  in DOM-11; the scanner reports its log as truncated because it has no unittest summary). None of the known
+  items (test_constant_literals / test_g4sim_digi_packaging_scan race, the t04 deadline of 6b540b2de,
+  test_g4sim_digi_fuzz seed 3386122464) is in c0000.
+- Record scan of all five campaigns (scan_campaign.py and grep): no NUL bytes, no "Failed to find font",
+  runner_error null in every meta file; only the test_page log lacks a "Ran" summary line, as above. `sinfo -R` at
+  collection: no drained node apart from hp-rtx6kp01; hpa-wn05 has no drain event since the runs.
+- Units full sizing (brief rule of 2026-12-17 with its clarification): per module the maximum of the shared
+  tmax.json (868 entries, copy `$HUB/.hepstats/tmp/DOM-9/tmax.json`) and the "Ran ... in" times of DOM-9's own
+  pilots; fuzz floors scripts_a 181 s, scripts_b 132 s; test_amplitude_and_angular 52 s (login, own); 36 modules
+  without a tmax entry take their measured DOM-11 units-final times (0-20 s each). Worst chunk c0024 (FORK) 3159 s,
+  x 2.1 = 6634 s; HEAD worst c0011 2601 s, x 2.1 = 5462 s. Both exceed 1:30:00, so 2:00:00 (fits 6634 s), 1 CPU,
+  2000 MB (pilot RSS 134 MB, DOM-11 full max 806 MB), throttle 12, c0001-c0027 (c0000 not resubmitted); max 114
+  core-hours per side. Figures: `$HUB/.hepstats/tmp/DOM-9/sizing.json`.
 - Study DOM-9-recovery (acceptance): preregistered (`studies/DOM-9/recovery.prereg.json`, committed in 9692c4d94
-  before any run on its seeds), awaiting approval; pilot request prepared. Disclosure in the preregistration (a
+  before any run on its seeds). Pilot c0000 completed (job 8491351, hpa-wn05, 69 s wall for 100 items, max RSS
+  143 MB); only its timing was read, not its counts. Full request c0001-c0021 (the preregistered N = 2200): 0.69 s
+  per item x 2.1 = 145 s per chunk of 100, so the S6 default 1:00:00, 1 CPU, 2000 MB is kept; throttle 10; max 45
+  core-hours. Disclosure in the preregistration (a
   large-sample check with read estimates, smoke runs, a denied pull run that never ran, timing and exception
   smoke runs that printed no estimate).
 
@@ -111,19 +131,23 @@ None required by the spec for DOM-9.
 
 ## Batch runs
 All prepared with block 5 and `add_exclude_wn11.sh` (8-node exclusion); `sinfo -R` at 06:02Z on 2026-12-17: only
-hp-rtx6kp01 (not in the partition). Not submitted.
+hp-rtx6kp01 (not in the partition). The pilots and static runs below were submitted by the orchestrator; the
+full requests are prepared, not submitted.
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-9-static-fork-2 | full | 65e40205a | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; config a26641e4f700, bundle d8afd27972f3) | pending | | | max 48 | | |
-| DOM-9-static-head-4 | full | 9692c4d94 | static-head (same; config 31c115dee062, bundle f5dd18bcb082) | pending | | | max 48 | | |
-| DOM-9-units-fork-11 | pilot (c0000 of 28) | 65e40205a | units-fork (773 modules, 28 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12; config 2f8d397b0348, bundle 30c6b66fc82a) | pending | | | max 57 | | |
-| DOM-9-units-head-12 | pilot (c0000 of 28) | 9692c4d94 | units-head (774 modules, same; config 93dd0d122933, bundle bdba4ca7db13) | pending | | | max 57 | | |
-| DOM-9-study-recovery-13 | pilot (c0000 of 22) | 9692c4d94 | study-recovery (DOM-9-recovery, 2200 items, chunks of 100, 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea, bundle da0de0719662) | pending: needs the preregistration approved | | | max 45 | | |
+| DOM-9-static-fork-2 | full | 65e40205a | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; config a26641e4f700, bundle d8afd27972f3) | submitted | 8492244 | COMPLETED (405 s, max RSS 1839 MB; hpa-wn05) | 0.9 | yes | 31 pass, 2 skip, 0 fail |
+| DOM-9-static-head-4 | full | 9692c4d94 | static-head (same; config 31c115dee062, bundle f5dd18bcb082) | submitted | 8492331 | COMPLETED (457 s, max RSS 2458 MB; hpa-wn05) | 1.02 | yes | equal to static-fork check by check |
+| DOM-9-units-fork-11 | pilot (c0000 of 28) | 65e40205a | units-fork (773 modules, 28 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12; config 2f8d397b0348, bundle 30c6b66fc82a) | submitted | 8491329 | COMPLETED (256 s, max RSS 134 MB; hpa-wn05) | 0.07 | c0000 | 27 OK + test_page (0 tests) |
+| DOM-9-units-head-12 | pilot (c0000 of 28) | 9692c4d94 | units-head (774 modules, same; config 93dd0d122933, bundle bdba4ca7db13) | submitted | 8491977 | COMPLETED (219 s, max RSS 130 MB; hpa-wn05) | 0.06 | c0000 | equal to units-fork c0000 |
+| DOM-9-study-recovery-13 | pilot (c0000 of 22) | 9692c4d94 | study-recovery (DOM-9-recovery, 2200 items, chunks of 100, 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea, bundle da0de0719662) | submitted | 8491351 | COMPLETED (69 s, max RSS 143 MB; hpa-wn05) | 0.02 | c0000 | counts not read (timing only) |
+| DOM-9-units-fork-15 | full (c0001-c0027) | 65e40205a | units-fork (same list and bundle; RES 1 CPU, 2000 MB, 2:00:00, throttle 12; config 8aae05305f0e) | pending | | | max 114 | | |
+| DOM-9-units-head-17 | full (c0001-c0027) | 9692c4d94 | units-head (same list and bundle; same RES; config ca1dfda71671) | pending | | | max 114 | | |
+| DOM-9-study-recovery-19 | full (c0001-c0021) | 9692c4d94 | study-recovery (same; 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea) | pending | | | max 45 | | |
 
 Superseded before submission: DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
 (before the exclusion), -units-fork-6, -units-head-8, -study-recovery-10 (throttle 28 / 22 before THROTTLE 12 / 10;
-same bundles).
+same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 requests before add_exclude_wn11.sh).
 
 ## Open issues
 - Section number 42 of core-stats-commands.md and the README counts collide with other packages that append: set at
