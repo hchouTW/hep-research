@@ -440,3 +440,31 @@ c0000. The follow-up study's pilot is prepared only after approval.
     12.2 s, 110 MB against 10.7 s, 142 MB for the old F), F is about 14 x 12.2 / 10.7 = 16 s with memory under the old
     F. Worst 32 s x 2.1 = 67 s and 655 MB x 2.1 = 1376 MB, so 1 CPU, 1500 MB, 0:30:00, as for yellin_coverage, unless
     the c0040 pilot shows more.
+
+## Ruling of 2026-12-17 (orchestrator, progress Notes) and the requests after it
+- The study pilot is c0000 (a pilot always runs c0000, whatever chunk it names). It completed: sacct 8500602_0,
+  16 s elapsed, 10 s CPU, hpa-wn18. c0040 is not run separately: request -34 is superseded. My sight of c0000's
+  configuration-A counts is accepted as disclosed. It will be disclosed again in VALIDATION with the verdict. Until
+  the verdict, only sacct timing and memory are read from study chunks. The `te` waiver is accepted.
+- `DOM-5-yellin-coverage2-36` (full, c0001-c0049 including c0040, 1 CPU, 2000 MB, 1 h, throttle 10; at 1e6c73f90).
+  Sizing: c0000 (A) took 16 s, against 17 s for A in yellin_coverage. The old per-configuration Slurm maxima are B 32 s,
+  C 27 s, D 30 s, E 23 s, F 14 s; F scaled by the login scratch ratio 12.2 / 10.7 is about 16 s. The worst, 32 s x 2.1
+  = 67 s, is far under 1 h. Memory stays at 2000 MB (old maximum 655 MB, F scratch 110 MB, E scratch 454 MB): memory
+  does not scale with the node factor, and the margin is about 3x. The merge needs the prereg's 8 `--rule KEY=concat`
+  entries.
+- `DOM-5-static-head3-38` (full, check mode at the S6 values, at 069688794): it decides `naming` after the fix.
+- `DOM-5-units-delta-40` (pilot c0000, at 069688794; 92 modules in 8 chunks of 12). The changed files in
+  1e6c73f90..069688794 are the record, `test_rare_event_limits_study.py` and `tools/naming_known_gaps.json`.
+  modlist2 exceeded the 2 CPU-minute login budget (timeout at 115 s), so the list was built from the same rule pieces
+  by grep (`$HUB/.hepstats/DOM-5/units-delta.tsv`):
+  - 41 test modules that name or import a reader of the changed files or of the naming tools: naming_known_gaps,
+    check_naming, naming_check, extract_names, core.naming, contracts.project (`check_naming_block`), run_all_checks,
+    the workflow_check modules, naming_extractor_helpers;
+  - the study test (class 1);
+  - test_coupled_backgrounds_m4;
+  - the 48 whole-tree scanners, help runners and fixed modules of modlist10's class 3.
+  Times: tmax11. The total is 4674 s, so the list does not fit one chunk. Pilot c0000 holds test_propagation_fit_m1:
+  969 s x 2.1 = 2036 s, under 1 h. The worst of c0001-c0007 is 669 s x 2.1 = 1406 s, so their full request will be
+  1:00:00 after the pilot.
+- `DOM-5-units-head2-32` (full at 1e6c73f90, c0001-c0033, 1:30:00) stays as prepared.
+- Plain block-5 requests superseded: -35, -37 and -39.
