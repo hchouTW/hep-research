@@ -60,6 +60,9 @@ Check whether the evidence addresses the exact claim:
   conditions, and uncertainty; one dataset does not establish universal superiority.
 - A mechanism or causal claim needs evidence that separates plausible competing
   explanations; correlation alone supports an association.
+  To test a correlation in the user's own data (common drivers regressed out, surrogate and
+  Granger-type tests, the wording allowed), use
+  `../../hep-statistics/references/attribution-in-correlations.md`.
 - A theoretical claim depends on its assumptions and domain. Empirical examples
   illustrate a theorem but do not prove it. Use
   `../../hep-theory/references/mathematical-reasoning-and-proof.md`'s proof-status ladder to state how

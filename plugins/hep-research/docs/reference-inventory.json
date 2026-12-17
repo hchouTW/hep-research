@@ -10,7 +10,7 @@
   },
   "hep-citations": {
    "references": 11,
-   "bytes": 96357,
+   "bytes": 96565,
    "uncited": 0
   },
   "hep-computing": {
@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 24,
-   "bytes": 506186,
+   "references": 25,
+   "bytes": 518767,
    "uncited": 0
   },
   "hep-theory": {
@@ -303,9 +303,12 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/assets/diagrams/bayesian-model.md",
-    "skills/hep-authoring/references/academic-diagrams-guide.md"
+    "skills/hep-authoring/references/academic-diagrams-guide.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "ebb581365 2026-10-19"
   },
   {
@@ -521,11 +524,13 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-citations/references/claim-evidence-mapping.md",
     "skills/hep-review/references/domains/manuscript.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-theory/references/mathematical-reasoning-and-proof.md"
    ],
    "cited_by_other_skills": [
     "hep-citations",
     "hep-review",
+    "hep-statistics",
     "hep-theory"
    ],
    "last_commit": "f3a1eab81 2026-12-08"
@@ -1048,8 +1053,8 @@
   {
    "path": "skills/hep-citations/references/claim-evidence-mapping.md",
    "owner": "hep-citations",
-   "bytes": 7391,
-   "lines": 115,
+   "bytes": 7599,
+   "lines": 118,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
@@ -1063,6 +1068,7 @@
     "skills/hep-citations/references/literature-guide.md",
     "skills/hep-citations/references/literature-review.md",
     "skills/hep-review/references/domains/citations.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
     "skills/hep-theory/references/mathematical-reasoning-and-proof.md",
     "tests/skills/hep_review/test_domain_cards.py",
@@ -5263,6 +5269,7 @@
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/skill-scripts.md",
@@ -5500,6 +5507,21 @@
    "last_commit": "e03c03967 2026-10-22"
   },
   {
+   "path": "skills/hep-statistics/references/attribution-in-correlations.md",
+   "owner": "hep-statistics",
+   "bytes": 12294,
+   "lines": 155,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-citations/references/claim-evidence-mapping.md",
+    "skills/hep-statistics/references/core-stats-guide.md"
+   ],
+   "cited_by_other_skills": [
+    "hep-citations"
+   ],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-statistics/references/combinations.md",
    "owner": "hep-statistics",
    "bytes": 7436,
@@ -5570,8 +5592,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 7187,
-   "lines": 61,
+   "bytes": 7474,
+   "lines": 62,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5591,6 +5613,7 @@
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/python-api.md",
@@ -5740,6 +5763,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
     "skills/hep-statistics/scripts/multiple_testing.py"
@@ -5833,6 +5857,7 @@
     "core/stats/applicability_table.json",
     "core/stats/resample.py",
     "skills/hep-statistics/references/applicability.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "tools/skill_scripts.json"
    ],
@@ -5901,6 +5926,7 @@
     "skills/hep-computing/references/numerical-and-computational-methods.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-theory/references/mathematical-reasoning-and-proof.md",
     "tests/routing/test_theory_routing.py"
@@ -5945,6 +5971,7 @@
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
+    "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/scripts/build_covariance.py",
