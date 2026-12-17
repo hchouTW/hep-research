@@ -172,8 +172,9 @@ reference](core-stats-commands.md#combination-of-p-values-combine_pvaluespy).
 The sources cited in [combining p-values](#combining-p-values) (Brown, Fisher, Goeman et al., Kost and
 McDermott, Stouffer et al., Tippett, Wilson) were checked on 2026-12-17 against Crossref, PubMed Central and Open
 Library (TST-4 claim ledger); `[Unverified]` marks a statement whose source text could not be read there (paywalled
-or lending-only copies were not used). For Brown, Fisher, Kost and McDermott, Stouffer et al. and Tippett the user
-accepted verification at metadata level on 2026-12-17; their text-level `[Unverified]` marks stay.
+or lending-only copies were not used). For Brown, Fisher, Goeman et al., Kost and McDermott, Stouffer et al., Tippett
+and Wilson's correction the user accepted verification at metadata level on 2026-12-17; their text-level
+`[Unverified]` marks stay.
 
 - Benjamini, Y. and Hochberg, Y., J. R. Stat. Soc. B 57 (1995) 289 (the BH step-up procedure; FDR = q m0/m under
   independence).

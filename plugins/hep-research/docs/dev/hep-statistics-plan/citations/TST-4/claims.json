@@ -122,7 +122,8 @@
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-12-17",
   "verdict": "supported: Eq. 4 (location log L + 0.874, scale pi/2), 'A combined p-value, which becomes exact as the number of p-values L increases'",
-  "action": "kept; Sources gives title, DOI, PMC id and the correction"
+  "action": "kept; Sources gives title, DOI, PMC id and the correction",
+  "user_decision": "the unassessed effect of Wilson's correction (S04) on this claim is accepted at metadata level by the user (progress note bcbea4074, 2026-12-17)"
  },
  {
   "id": "C07",
@@ -142,7 +143,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "partially supported: Eq. 2 is stated for equal weights and independent, identically distributed R_i; Wilson adds that simulations show these assumptions 'can be relaxed'",
-  "action": "sentence rewritten to state both; the contract reason cites Wilson Eq. 2-4 and no longer attributes the caveat to Goeman et al.; step 9: Wilson's 'robust to positive dependency between the p-values' (Discussion) quoted, and the Bonferroni routing labelled the tool's choice"
+  "action": "sentence rewritten to state both; the contract reason cites Wilson Eq. 2-4 and no longer attributes the caveat to Goeman et al.; step 9: Wilson's 'robust to positive dependency between the p-values' (Discussion) quoted, and the Bonferroni routing labelled the tool's choice",
+  "user_decision": "the unassessed effect of Wilson's correction (S04) on this claim is accepted at metadata level by the user (progress note bcbea4074, 2026-12-17)"
  },
  {
   "id": "C08",
@@ -162,7 +164,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "unresolved: only the title ('... and the assumption of independence') was read",
-  "action": "rewritten as 'Goeman et al. (2019) question the assumption of independence (title; the letter's text [Unverified])'"
+  "action": "rewritten as 'Goeman et al. (2019) question the assumption of independence (title; the letter's text [Unverified])'",
+  "user_decision": "accepted by the user at metadata level (progress note bcbea4074, 2026-12-17: 'accept metadata-level check and merge TST-4'); the user-supplied texts will not come; text-level [Unverified] stays"
  },
  {
   "id": "C09",
@@ -182,7 +185,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "supported (and measured here): Wilson: direct interpretation 'is in fact anticonservative, but only very slightly for small alpha and small |R|'",
-  "action": "kept (the reference cites the toy measurement)"
+  "action": "kept (the reference cites the toy measurement)",
+  "user_decision": "the unassessed effect of Wilson's correction (S04) on this claim is accepted at metadata level by the user (progress note bcbea4074, 2026-12-17)"
  },
  {
   "id": "C10",
@@ -202,7 +206,8 @@
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-12-17",
   "verdict": "supported at metadata level (Crossref updated-by, type correction, 2019-10-07); content unread, effect on claims C06, C07, C09 unassessed",
-  "action": "added to Sources with its DOI, text [Unverified]"
+  "action": "added to Sources with its DOI, text [Unverified]",
+  "user_decision": "accepted by the user at metadata level (progress note bcbea4074, 2026-12-17: 'accept metadata-level check and merge TST-4'); the user-supplied texts will not come; text-level [Unverified] stays"
  },
  {
   "id": "C11",

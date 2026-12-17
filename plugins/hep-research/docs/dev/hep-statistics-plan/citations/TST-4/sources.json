@@ -140,7 +140,7 @@
   "read_note": "text not read: its effect on the cited claims is unassessed",
   "supersedes": [],
   "superseded_by": [],
-  "user_decision": "the user will supply the text (progress note 2026-12-17) in $HUB/.hepstats/tmp/TST-4/sources/user-supplied/; not fetched; not yet present at step 9"
+  "user_decision": "accepted by the user at metadata level (progress note bcbea4074, 2026-12-17: 'accept metadata-level check and merge TST-4'); the user-supplied texts will not come; text-level [Unverified] stays"
  },
  {
   "id": "S05",
@@ -189,7 +189,7 @@
   "read_note": "title and authors only; text not read",
   "supersedes": [],
   "superseded_by": [],
-  "user_decision": "the user will supply the text (progress note 2026-12-17) in $HUB/.hepstats/tmp/TST-4/sources/user-supplied/; not fetched; not yet present at step 9"
+  "user_decision": "accepted by the user at metadata level (progress note bcbea4074, 2026-12-17: 'accept metadata-level check and merge TST-4'); the user-supplied texts will not come; text-level [Unverified] stays"
  },
  {
   "id": "S06",

@@ -198,9 +198,8 @@ recomputed number matches. Step 9 dispositions:
    accepted for Fisher 1932, Stouffer et al. 1949, Tippett 1931, Brown 1975, Kost and McDermott 2002 (their
    text-level `[Unverified]` marks stay; recorded in the claim ledger as `user_decision`); the user supplies Wilson's
    correction and Goeman et al. 2019 in `$HUB/.hepstats/tmp/TST-4/sources/user-supplied/` (not fetched). Fixed the
-   minor gap: inline `[Unverified]` markers on the table rows citing Fisher, Brown, Stouffer and Tippett. Open: the two
-   user-supplied texts were not present at step 9 (folder empty); verifying the HMP sentences against them is the one
-   open item.
+   minor gap: inline `[Unverified]` markers on the table rows citing Fisher, Brown, Stouffer and Tippett. Later
+   (bcbea4074): the user accepted S04 and S05 at metadata level too; the texts will not come; item closed.
 2. Should-fix, "checked against levy_stable": fixed. The reference and claim C11 now say the `levy_stable` test checks
    the parametrization at the tool's location; new oracle `Oracle.test_tail_equals_wilsons_printed_density`
    integrates Wilson's printed density (location ln L + 0.874, scale pi/2; L = 10, 1000; y = 20, 100, 1000; 1e-3
@@ -256,7 +255,7 @@ None (T1 is integrated; the module has its own metamorphic tests).
 | TST-4-static-head-final-22 | full (step 10) | c89b2fafd | static-head-final (check, static layout; 8 CPU, 16000 MB, 2 h); config 04f9cee03018, bundle 58a45383bfb2; cap 48 | submitted | 8487679 | done, exit 0 (hpa-wn05, 505 s, 2382 MB) | about 1.1 | complete 1/1 | 31 pass, 2 skip; every check identical to static-fork |
 | TST-4-batch-privacy-head-final-24 | pilot (single chunk, own pilot; step 10) | c89b2fafd | batch-privacy-head-final (1 CPU, 2000 MB, 1 h); config 2d35dfd8e994, bundle 09103a528381; cap 3 | submitted | 8488677 | done, exit 0 (hpa-wn19, 257 s, 377 MB) | 0.07 | complete 1/1 | 4 tests OK, as FORK |
 | TST-4-units-head-final-26 | pilot (c0000 of 34; step 10) | c89b2fafd | units-head-final (the same 769-module list and order as units-head, 34 chunks of 23, throttle 12; 1 CPU, 2000 MB, 1 h); config c645fb06092f, bundle 95a98d08eea3; cap 69 | submitted | 8487378 | c0000 done, exit 0 (hpa-wn19, 459 s, 150 MB) | 0.13 | pilot only | 23/23 OK; status and test count equal to units-fork for each |
-| TST-4-units-head-final-28 | full (c0001-c0033; step 10; the last request of the campaign) | c89b2fafd | units-head-final, 1 CPU, 2000 MB, 1:30:00 (sizing rule: worst chunk 1559 s x 2.1 = 3273 s), throttle 12, 8-node exclusion; config 43df091188cf, bundle 95a98d08eea3 unchanged; cap 104 | not submitted | - | - | - | - | - |
+| TST-4-units-head-final-28 | full (c0001-c0033; step 10; the last request of the campaign) | c89b2fafd | units-head-final, 1 CPU, 2000 MB, 1:30:00 (sizing rule: worst chunk 1559 s x 2.1 = 3273 s), throttle 12, 8-node exclusion; config 43df091188cf, bundle 95a98d08eea3 unchanged; cap 104 | submitted | 8495235 | 33 done, exit 0 (hpa-wn05 27, hpa-wn18 4, hpa-wn22 2; longest chunk 526 s, 549 MB) | 2.34 | complete 34/34 with the pilot | 768/769 OK; only test_page (no tests, as FORK) |
 
 - Every request carries the 8-node exclusion of `add_exclude_wn11.sh` (wn06-09, wn23, wn24, wn10, wn11). Superseded
   before submission: the plain block-5 requests TST-4-static-fork-1, -batch-privacy-fork-3, -units-fork-5,
@@ -285,6 +284,24 @@ None (T1 is integrated; the module has its own metamorphic tests).
   1:30:00 (next: c0017 1498 s, c0009/c0010/c0013 1430 s). The pilot chunk c0000 took 459 s against 1380 s estimated.
   Superseded before submission: the plain block-5 request TST-4-units-head-final-27.
   Ready to close: static-head-final, batch-privacy-head-final (compared).
+- Step-10 units collection (2026-12-17 13:01Z): units-head-final merged complete (34 of 34: pilot c0000 of request
+  -26 and c0001-c0033 of request -28), 769 modules, 768 OK. Scan of every record and output: no NUL bytes, no
+  `Failed to find font`, every test log has its "Ran" line, `runner_error` null in every chunk's meta. Per-module
+  comparison with units-fork (status line and test count): the only module on one side is the HEAD-only
+  `test_combine_pvalues` (34 tests OK); no status or count differs; the one module not OK,
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN"), is the same at FORK. None of the known
+  items occurred (test_constant_literals race, t04 deadline, test_g4sim_digi_fuzz seed failure): nothing to
+  attribute. `test_cli_input_fuzz_scripts_a` 3 OK, `test_reconstruction_old_recipes` 4 OK,
+  `test_coupled_backgrounds_m4` 5 OK. Nodes and 2-h windows (last chunk end + 2 h): hpa-wn05 10:06Z -> 12:06Z,
+  hpa-wn22 10:04Z -> 12:04Z, hpa-wn18 09:58Z -> 11:58Z, hpa-wn19 (pilot) 04:43Z -> 06:43Z; at 13:01Z every
+  window is closed, `sinfo -R` lists no hpa node and `sacctmgr show event` since 05:00Z has no event on these
+  nodes: no chunk is suspect. units-head-final can be closed.
+- After the final campaign HEAD c89b2fafd only documentation changed: the record, `resume.json` (outside the repo),
+  the claim ledger (`user_decision` fields), one Sources sentence of `multiple-testing.md` (the list of sources
+  accepted at metadata level) and the regenerated reference inventory. Checked on the login node (lrun):
+  `reference_inventory.py --check`, claim ledger (`core/evidence/ledger.py --strict`), `check_naming.py --base
+  bf9f6f7c6` (no new findings): pass; `test_combine_pvalues`, `test_reference_inventory`, `test_doc_consistency`,
+  `test_reference_links`, `test_core_stats_guide`: 67 tests OK.
 - HEAD for every HEAD-side campaign is 96efe8ed3 (code, tests, docs, inventory, CHANGELOG, VALIDATION); later commits
   change only this record. The study's run worktree holds the preregistration byte-identical to commit 896265966.
 - Nodes: `sinfo -R` 2026-12-16 shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is excluded, wn05
@@ -314,8 +331,10 @@ None (T1 is integrated; the module has its own metamorphic tests).
 - Brown's approximation is validated only at rho = 0.5, L = 10, alpha = 0.05 (size toys) plus the new toys
   comparison at rho = 0.6, L = 6; its far tail and negative or near-singular correlations are not tested (step-8
   note 9). Not a blocker: Brown is documented as an approximation; a study would be a later package.
-- Open (citation condition): verify the HMP sentences (Wilson Eq. 4 attribution, the dependence caveat) against the
-  user-supplied Wilson correction and Goeman et al. 2019 once they are in `$HUB/.hepstats/tmp/TST-4/sources/user-supplied/`.
+- Citation condition closed (user, progress note bcbea4074, 2026-12-17: "accept metadata-level check and merge
+  TST-4"): Wilson's correction (S04) and Goeman et al. 2019 (S05) are accepted at metadata level like the five older
+  sources; the user-supplied texts will not come; text-level `[Unverified]` marks stay. Recorded as `user_decision` in
+  sources.json (S04, S05) and claims.json (C08, C10; C06, C07, C09 for the correction's unassessed effect).
 - All campaigns (static-fork, static-head, batch-privacy-fork, batch-privacy-head, units-fork, units-head, hmp-size)
   are compared and can be closed in the ledger.
 - A4 #10 (network use) for the citation condition: no source of the seven added citations exists in the repository
