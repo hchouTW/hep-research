@@ -40,12 +40,12 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 500502,
+   "bytes": 502198,
    "uncited": 0
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 250909,
+   "bytes": 251321,
    "uncited": 0
   }
  },
@@ -5393,8 +5393,10 @@
     "contracts/tool_contracts/cutflow_stats.json",
     "contracts/tool_contracts/data_driven_background.json",
     "contracts/tool_contracts/efficiency.json",
+    "contracts/tool_contracts/eft_scan.json",
     "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/fisher_forecast.json",
+    "contracts/tool_contracts/hessian_profiling.json",
     "contracts/tool_contracts/intervals.json",
     "contracts/tool_contracts/li_ma_significance.json",
     "contracts/tool_contracts/likelihood_limits.json",
@@ -5440,6 +5442,7 @@
     "skills/hep-statistics/references/extension-points.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/nonparametric-background.md",
+    "skills/hep-statistics/references/pdf-fit-statistics.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/two-sample.md",
     "skills/hep-statistics/scripts/background_functions.py",
@@ -5523,8 +5526,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 185926,
-   "lines": 1927,
+   "bytes": 187142,
+   "lines": 1938,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5544,6 +5547,7 @@
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
+    "skills/hep-statistics/references/pdf-fit-statistics.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/unfolding.md",
@@ -5559,7 +5563,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "2894edcb0 2026-12-16"
+   "last_commit": "ab0afd252 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5786,8 +5790,8 @@
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
    "owner": "hep-statistics",
-   "bytes": 7739,
-   "lines": 121,
+   "bytes": 8219,
+   "lines": 126,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/SKILL.md",
@@ -5800,7 +5804,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "6c7b8ea31 2026-10-23"
+   "last_commit": "3acfb97ac 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/python-api.md",
@@ -6558,8 +6562,8 @@
   {
    "path": "skills/hep-theory/references/smeft-and-eft.md",
    "owner": "hep-theory",
-   "bytes": 3421,
-   "lines": 48,
+   "bytes": 3833,
+   "lines": 53,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-theory/SKILL.md",
@@ -6567,7 +6571,7 @@
     "skills/hep-theory/scripts/eft_truncation.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fa29fcf34 2026-10-13"
+   "last_commit": "87bf97e36 2026-12-16"
   },
   {
    "path": "skills/hep-theory/references/solar-modulation-models.md",
