@@ -226,9 +226,9 @@ class Propagation(unittest.TestCase):
                  "_stencil_derivatives": "stencil_derivatives", "_edm": "stencil_edm",
                  "_campaign_verdict": "iterated_verdict", "_response_surface": "response_surface",
                  "_response_surface_truncated": "response_surface_truncated"}
-        for old, new in pairs.items():
-            with self.subTest(old=old):
-                self.assertIs(getattr(pf, old), getattr(fd, new))
+        for alias, target in pairs.items():
+            with self.subTest(alias=alias):
+                self.assertIs(getattr(pf, alias), getattr(fd, target))
         for name in ("NOISE_EDM_FACTOR", "NOISE_STENCIL", "NOISE_STEP_RANGE", "NOISE_BUDGET",
                      "RESPONSE_SURFACE_MAHALANOBIS_MAX", "RESPONSE_SURFACE_CHECK_QUANTILE",
                      "RESPONSE_SURFACE_CHECK_OFFSET", "RESPONSE_SURFACE_CANDIDATES"):

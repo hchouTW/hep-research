@@ -112,9 +112,51 @@ prints its two coverage values (stderr and assertion messages).
   output: the replay (Verification).
 
 ## Verification
-- Baseline: PENDING
-- Tests: PENDING
-- Full checks: PENDING
+- Baseline: the step-2 static check and the all-modules list run as Slurm campaigns at FORK (static-fork,
+  units-fork), prepared together with the HEAD campaigns (brief "Parallelism"); see Batch runs. On the login node at
+  FORK, before any edit: the replay below (486 tests OK, 24 skipped).
+- Output identity (the task message's condition: `propagation_fit.py`'s output byte for byte the same). Recorder
+  `$HUB/.hepstats/R7c/replay/record.py` runs 17 test modules in one process (the eleven `test_propagation_fit*`,
+  `tests.core.test_simcal_engine`, `tests.examples.test_pbar_r2_setup1` (r2_driver.py),
+  `tests.skills.hep_statistics.test_p2_likelihood`, `tests.examples.test_bc_propagation_fit`,
+  `tests.adapters.test_cr_propagation`, `tests.core.test_numerical_guards`) with the script's `run`, `fit_family`,
+  `_verdict`, `_campaign_verdict`, `_noise_floor`, `_noise_steps`, `_stencil_*`, `_edm`, `_response_surface*`,
+  `_interior`, `_diagnosis_record`, `profile_interval`, `run_toys`, `calibrate_families`, `covariance_alternatives`,
+  `write_outputs` and `main` wrapped: the outermost call of each is recorded (JSON of the result, or the exception),
+  and every Python subprocess the tests start (argv, exit code, stdout, stderr, the files of an `--out` folder), with
+  the worktree path, the temporary folders and object addresses replaced. FORK (the worktree at 65e40205a, before any edit;
+  1346 s) and HEAD (the code of 3209b752a; 1300 s): 486 tests OK, 24 skipped each; 5175 records each (662 `_verdict`,
+  47 `_campaign_verdict`, 32 `_noise_floor`, 76 `_noise_steps`, 3 `_edm`, 3 `_stencil_derivatives`, 4
+  `_stencil_offsets`, 4 + 3 + 1 response-surface calls, 44 `_diagnosis_record`, 42 returns and 78 exceptions of
+  `run`, 4175 subprocess runs, 34 of them `propagation_fit.py`). `compare.py`: 2 differences, both the
+  `generated_at` time stamp of the naming gate's report in `test_propagation_fit_m1.NamingGate` (a subprocess of
+  tools/check_naming.py); with that field masked, 0 differences. Evidence: `$HUB/.hepstats/R7c/replay/`
+  (record.py, compare.py, modules.txt, logs, fork.jsonl.gz, head.jsonl.gz).
+- Tests: `tests.core.test_noise_aware_verdicts` 16 OK, 14 s (login node, lrun).
+- Login-node checks at 3209b752a (all exit 0 except check_naming, fixed in the next commit): `capability_map.py
+  --check`, `check_wiring.py --since FORK`, `skill_scripts.py --check` (after regeneration: line-number shifts only),
+  `insert_interpreter_guard.py --check`, `reference_inventory.py --check` (after regeneration; the >24 KB warnings
+  predate the package), `measure_entrypoints.py --no-cli`, `check_routing_static.py`, `check_layering.py`,
+  `check_instruction_text.py`, `build_applicability_table.py --check`, `check_packaging.py`; `check_naming.py --base
+  BASE_COMMIT` found one new finding, the loop variable `new` in the new test (`naming.common.forbidden`), renamed
+  (`alias`, `target`). Lintenv `ruff check core contracts` and mypy (223 files) clean; ruff on propagation_fit.py
+  shows only its 4 pre-existing findings (B007 x2, UP037, B904; the removed `import warnings` would otherwise have
+  been F401). A3.1 step-7: append-only (CHANGELOG +14, VALIDATION +36, no line removed), signed-off sci-fix entries
+  unchanged (none), no path join into a left-out folder; sci-fixes.json unchanged (no wrong output fixed).
+- Readers on the login node (lrun, at the 3209b752a tree, `$HUB/.hepstats/R7c/readers-login.txt`): 67 modules
+  (every module that names a changed file or `fit_diagnostics`/the engine/`propagation_fit`, outside the replay set,
+  plus the whole-tree scanners test_documented_output_claims, test_shipped_links, test_check_layering,
+  test_check_packaging_size, test_reference_inventory, test_reference_soft_budget, test_subprocess_timeouts,
+  test_pyproject, test_metamorphic, test_intervals_studies, test_routing_static, test_capability_map,
+  test_skill_resources, test_check_ownership): 1225 tests, 1 failure, 70 skipped, 2378 s. Left to the campaign:
+  test_cli_input_fuzz (717 s) and test_batch_privacy (506 s). The failure:
+  `tests.adapters.test_g4sim_digi_assess.WithBinary.test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes`
+  (`saving_core_minutes` -0.395, a measured time saving of a hep-computing benchmark on the loaded login node; the
+  module reads CHANGELOG, nothing of this package's code); rerun alone with test_noise_aware_verdicts,
+  test_handoffs and docs.dev.cr-propagation.test_workflow_check (`readers-login-rerun.txt`): the same test fails
+  again (-0.471), the other 63 tests OK; at FORK (a `git archive` copy of 65e40205a): see `g4sim-assess-fork.txt`
+  below.
+- Full checks: Slurm campaigns, Batch runs (FORK and HEAD compared there).
 
 ## Independent review
 
@@ -130,4 +172,36 @@ None: R7c is P3, and T1 is integrated.
 PENDING
 
 ## Open issues
-PENDING
+- A4 #8 (question for the user, not done): make `emulator_error` mandatory for the emulator providers (DOM-4 open
+  issue; orchestrator ruling 2026-12-16 (1): "to be proposed with R7c with a CHANGELOG notice").
+  - Draft change (not committed): in `propagation_fit.py apply_emulator_error`, when the provider is listed in
+    `core/simcal/engine.py EMULATOR_PROVIDERS` (`emulator`, `emulator-pbar`) and the configuration has no
+    `emulator_error`, raise `FitRefused("emulator-error-undeclared", ...)` (exit 1, status `refused`, no fit, no
+    `statistical-result.json`) naming the supported sources, instead of fitting with the warning and
+    `emulator_error: {from: not-declared, entered: false}`. `{"from": "datasets"}` stays the declared way to say that
+    the dataset covariance already holds the error. Docstring, `core-stats-commands.md` ("Emulator error" bullet),
+    the exit-code reasons and a CHANGELOG notice change with it.
+  - Effect: every fit with `provider.id` `emulator` or `emulator-pbar` and no `emulator_error` key, which runs today
+    (exit 0, with a warning), is refused (exit 1). In the repository: the test driver
+    `tests/skills/hep_statistics/usine_emulator_family_study.py` (the C2UF study; its configuration puts the error
+    into the dataset covariance by hand) needs `"emulator_error": {"from": "datasets"}` to rerun (its committed
+    record is not rerun by the tests); `test_propagation_fit_dom4` has 3 tests that fit an emulator without the key
+    (lines 250, 283, 300 at FORK): `test_without_the_key_an_emulator_is_flagged` becomes a refusal test, and the
+    comparison fits of `test_provider_error_enters_the_covariance` and `test_datasets_statement_is_recorded_and_
+    changes_nothing` take `{"from": "datasets"}` (which adds nothing to the covariance); no shipped example fits an
+    emulator provider through `propagation_fit.py` (the pbar-dm-search scripts use their emulators directly). Fits with any other provider are unchanged. Users outside the repository with
+    emulator fits must add the key (one line).
+  - Options: (a) keep the additive warning (current; an emulator is silently treated as exact unless the user reads
+    the warning); (b) refuse from the next release (0.82.0) with a CHANGELOG notice, the DOM-4 recommendation;
+    (c) a deprecation step: the warning now says the fit will be refused from 0.83.0, refusal then.
+  - Recommendation: (b). `emulator_error` itself is unreleased (first in 0.82.0), so the key and the requirement
+    arrive together and no released configuration that used the key changes; the correctness condition of DOM-4
+    ("the emulator error must enter the likelihood") is then enforced, not advised; the escape `from: datasets`
+    keeps every legitimate use one line away. If the user prefers a softer path, (c).
+- Not done, recorded: no other engine is switched to the noise-aware rule (it stays opt-in; switching a tool would
+  change its verdicts, A4 #8). A calibration of the noise floor's estimator (bias and spread against a known white
+  noise over many seeds) would be a study needing a preregistration (A4 #5); not needed for this package, whose code
+  is moved unchanged and whose rule was judged in CRPROP-K1/CRFLUX-F1C.
+- From DOM-4 (Review 16): resolved here (the verdicts now live in `fit_diagnostics.py`; CLIENTS text updated).
+- From DOM-4 (slow-tier coverage values not printed): the test now prints both values (stderr and the assertion
+  messages); the slow-tier campaign at HEAD records them (Batch runs).
