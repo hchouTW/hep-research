@@ -123,16 +123,18 @@ None (no executable behaviour).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-10-static-fork-2 | full (check, 8 CPU, 16000 MB, 02:00:00) | dd06eaab2 | static-fork | approved, submitted by the orchestrator | | | | | |
+| DOM-10-static-fork-2 | full (check, 8 CPU, 16000 MB, 02:00:00) | dd06eaab2 | static-fork | approved, submitted | 8492416_0 (hpa-wn05, 07:56-08:03Z) | COMPLETED | <= 0.96 | complete, 1/1 | 31 pass, 0 fail, 2 skip |
 | DOM-10-static-head-4 | full | 121c12397 | static-head | superseded (never submitted): HEAD moved to 9409a2e5d | | | | | |
 | DOM-10-units-fork-6 | pilot | dd06eaab2 | units-fork | rejected by the approver (first rejection; test_coupled_backgrounds_m4 wrongly excluded), superseded, never submitted | | | | | |
 | DOM-10-units-head-8 | pilot | 121c12397 | units-head | superseded (never submitted): HEAD moved to 9409a2e5d | | | | | |
-| DOM-10-static-head2-10 | full (check, 8 CPU, 16000 MB, 02:00:00) | 9409a2e5d | static-head2 | approved, submitted by the orchestrator | | | | | |
+| DOM-10-static-head2-10 | full (check, 8 CPU, 16000 MB, 02:00:00) | 9409a2e5d | static-head2 | approved, submitted | 8492742_0 (hpa-wn19, 08:09-08:17Z) | COMPLETED | <= 1.1 | complete, 1/1 | 31 pass, 0 fail, 2 skip; identical to FORK |
 | DOM-10-units-head2-12 | pilot | 9409a2e5d | units-head2 | rejected by the approver (first rejection; same reason), superseded, never submitted | | | | | |
-| DOM-10-units-fork2-14 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12; 352 modules) | dd06eaab2 | units-fork2 | pending | | | | | |
-| DOM-10-units-head3-16 | pilot (c0000; same list and order) | 9409a2e5d | units-head3 | pending | | | | | |
+| DOM-10-units-fork2-14 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12; 352 modules) | dd06eaab2 | units-fork2 | approved, submitted | 8492905_0 (hpa-wn05, 08:16-08:22Z) | COMPLETED | 0.11 | c0000 collected | 16/16 modules ok |
+| DOM-10-units-fork2-18 | full (c0001-c0021, same config and bundle) | dd06eaab2 | units-fork2 | pending | | | | | |
+| DOM-10-units-head3-16 | pilot (c0000; same list and order) | 9409a2e5d | units-head3 | approved, submitted | 8493138_0 (hpa-wn05, 08:32-08:38Z) | COMPLETED | 0.10 | c0000 collected | 16/16 modules ok; identical to FORK |
+| DOM-10-units-head3-20 | full (c0001-c0021, same config and bundle) | 9409a2e5d | units-head3 | pending | | | | | |
 
-Requests 1, 3, 5, 7, 9, 11, 13 and 15 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
+Requests 1, 3, 5, 7, 9, 11, 13, 15, 17 and 19 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
 `$HUB/.hepstats/jobs/DOM-10/`. The HEAD campaign commit is 9409a2e5d (after the hep-authoring append); a record-only commit follows. Re-running
 modlist2.py at 9409a2e5d (with the earlier list as class 4) gives the same 351 modules: no module names the
@@ -181,3 +183,24 @@ plugin root. New campaigns units-fork2 (FORK) and units-head3 (9409a2e5d), same 
     campaigns at the new commit (Batch runs).
   - Q-DOM10-2: "Keep [Unverified] now (Recommended)", option (A): the 5 Sources entries stay [Unverified]; no
     network used. Open: checked later in a hep-citations pass.
+
+Collection of the static runs and the units pilots (2026-12-17):
+- Content scan of every record and output file: no NUL bytes, no "Failed to find font", every module log has a
+  "Ran" line, all JSON parses, `runner_error` null and exit 0 in every meta file. `sinfo -R` and `sacctmgr show event`
+  from 07:00Z show no ceph_write_problem drain (hpa-wn05, hpa-wn19 included).
+- Static FORK vs HEAD, check by check (33 checks): identical status and counts; 31 pass, 2 skip
+  (claude-plugin-validate, codex-plugin-load: tools absent on the nodes), 0 fail, at both sides.
+- Units pilot c0000, module by module (16 modules): the same result at both sides, all OK (skips identical: e.g.
+  test_simcal_toy_ppf 5, test_domain_shift_report 2). The race pair test_constant_literals and
+  test_g4sim_digi_packaging_scan, with test_check_layering, ran in the one chunk and passed at both sides.
+  test_t04_evaluation_tasks (the 6b540b2de deadline) and test_g4sim_digi_fuzz (pre-existing seed 3386122464 failure)
+  are in later chunks, not c0000; they are compared in the full runs.
+- Full requests (sizing rule, coordinator's clarification of 2026-12-17): per module, the max of every
+  `$HUB/.hepstats/*/tmax.json` and the "Ran ... in" times of DOM-10's own units campaigns and pilots; floors
+  test_cli_input_fuzz_scripts_a 181 s and _b 132 s; for 7 modules without an entry, their measured times in other
+  packages' units records (test_multi_era_fit 29.9 s, test_dom11_engines 25.0 s, test_multi_era_fit_study 15.4 s,
+  four under 1 s). Table `$HUB/.hepstats/tmp/DOM-10/tmax-full.json`. Worst full chunk c0021: 1,340 s x 2.1 =
+  2,814 s, 0.78 of 3,600 s (not within 1.2x of 1 h), so 01:00:00 is kept: requests units-fork2-18 and units-head3-20
+  for c0001-c0021 in the existing campaigns, unchanged config (hash equals the approved pilot's) and bundle. The
+  pilot c0000 took 381 s (FORK) and 348 s (HEAD) against an estimate of 1,310 s, so the estimates are conservative.
+
