@@ -53,6 +53,43 @@ Software checks establish contract consistency only, not physical validity.
     interval of two runs, `--theta-gen` validation, and the conditional generator.
   - The capability-matrix row now states the tested scope.
 
+- hep-statistics TST-4 (combination of p-values): new `skills/hep-statistics/scripts/combine_pvalues.py` with the
+  subcommands `fisher`, `brown` (Fisher's statistic as a scaled chi-square under a declared Gaussian dependence; the
+  covariance of -2 ln p from its Hermite series, one- or two-sided), `stouffer` (weighted; independent or with the
+  declared correlation, Z = sum w z / sqrt(w^T R w)), `tippett`, `bonferroni` (L times the smallest p), `hmp` (the
+  harmonic mean p-value with Wilson's Landau correction; the uncorrected harmonic mean is reported but is not a
+  p-value) and `toys` (toy calibration under a declared Gaussian null), and its tool contract
+  `contracts/tool_contracts/combine_pvalues.json` (seven operations; `core/stats/applicability_table.json`
+  regenerated). Applicability: dependent p-values never reach Fisher or Stouffer directly: `fisher` routes to `brown`
+  unless the p-values are declared independent, and `brown`, `stouffer`, `hmp` and `toys` route to `bonferroni`
+  without a dependence model; `stouffer` routes two-sided p-values to `fisher`; `hmp` routes below 10 tests to
+  `tippett` `[Proposal]`; every operation warns (`likelihood-combination-unavailable`) unless the user declares that
+  no likelihood-level combination is possible. A p-value of 0 is rejected (exit 2). New section "Combining p-values"
+  of `skills/hep-statistics/references/multiple-testing.md`, section 42 of `core-stats-commands.md`, the
+  `skill-scripts.md` and README lines (sixty-seven helpers); hep-detector's `multimessenger-analysis.md` now links the
+  general combination to that section (the link pointed at `inference-recipes.md`, which has no such section). New
+  test module `tests/skills/hep_statistics/test_combine_pvalues.py` (oracle against SciPy's `combine_pvalues`, Brown's
+  covariance against the Kost-McDermott polynomial and Monte Carlo, the Landau law against `scipy.stats.levy_stable`;
+  sizes in toys; negative tests: in 20000 toys of 10 one-sided Gaussian statistics equicorrelated 0.5, Fisher and
+  Stouffer without a dependence correction reject in 17.9% and 24.0% at alpha 0.05, and the uncorrected harmonic
+  mean of 100 independent p-values in 7.6%; routes, rejected inputs, ledger). Preregistered size study of the
+  corrected harmonic mean p-value: `docs/dev/hep-statistics-plan/studies/TST-4/` (development record; source
+  repository only).
+- hep-statistics `combine_pvalues.py hmp`: the preregistered size study `hmp_size` passed (2,100,000 toys per L; the
+  corrected size within 10% of alpha at L = 10, 100, 1000 and alpha = 0.05, 0.01, 0.001; the uncorrected harmonic
+  mean 0.076 and 0.091 at alpha 0.05 for L = 100 and 1000); the default threshold of `hmp-number-of-tests` stays 10
+  (VALIDATION HEPSTATS-TST-4-STUDY).
+- hep-statistics `multiple-testing.md` (combining p-values): the cited sources were checked against Crossref, PubMed
+  Central and Open Library; titles and DOIs added, Goeman et al. 2019 given its correct DOI, Wilson's 2019 correction
+  listed, Brown 1975 stated for one-sided tests, statements whose source text could not be read marked
+  `[Unverified]`. The `hmp-independence` reason of `combine_pvalues.json` now cites Wilson's derivation instead of
+  Goeman et al.
+- hep-statistics `combine_pvalues.py`: independent p-values no longer build an L x L identity matrix (stouffer,
+  brown and toys run at L = 20000 in well under a second; before, about 9 s at L = 8000 and memory exhausted at
+  1e5); `toys --statistic stouffer` with two-sided p-values adds a note that the direction of the effects is lost;
+  the `hmp-independence` reason quotes Wilson's robustness statement and labels the Bonferroni routing as the tool's
+  choice. New tests: the tail against Wilson's printed Landau density, toys against Brown under dependence, two-sided
+  toys, L = 20000.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

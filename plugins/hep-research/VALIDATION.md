@@ -5265,3 +5265,82 @@ theta23 intervals was run. The capability-matrix row states this scope.
 
 (3) Count. The "771" modules in HEPSTATS-DOM6 is the length of `modlist2.tsv`, which includes
 `tests.adapters.test_batch_privacy`. That module ran alone, so units-head has 770 modules and units-fork 768.
+## HEPSTATS-TST-4 (2026-12-16, E6): combination of p-values (task hep-statistics TST-4)
+
+`skills/hep-statistics/scripts/combine_pvalues.py` (Fisher, Brown, weighted Stouffer, Tippett, Bonferroni of the
+smallest p, the Landau-corrected harmonic mean p-value, toy calibration) with the applicability declarations of
+`contracts/tool_contracts/combine_pvalues.json`. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy
+1.17.1; branch `hepstats/tst-4`. All inputs synthetic.
+
+| Check | Result |
+|---|---|
+| Fisher, weighted Stouffer and Tippett against SciPy `combine_pvalues` (100 random families, L = 1 to 50) | equal within 1e-12 absolute plus 1e-9 relative; closed forms (L = 1, Fisher L = 2) exact |
+| Brown's covariance Cov(-2 ln p_i, -2 ln p_j) from 160 Hermite terms | equals 4 at rho = 1 within the series remainder (one-sided 5e-13, two-sided 2.1e-4); one-sided within 3e-4 of the Kost-McDermott polynomial at rho from -0.9 to 0.99; within 5 Monte Carlo errors of 400,000 correlated pairs at rho 0.5 and 0.9, one- and two-sided; Brown equals Fisher for independent p-values and returns p for one test repeated under full correlation |
+| Wilson's Landau law of 1/HMP | equals `scipy.stats.levy_stable` (S1, alpha 1, beta 1, scale pi/2, location ln L + 1 - gamma + ln(pi/2)) within 1e-6 relative at L = 10, 100, 1000 |
+| Size under independence (L = 10 uniform p-values, 20000 toys; fisher, stouffer, weighted stouffer, tippett at alpha 0.01, 0.05, 0.1; bound z_{1-0.05/24} sigma) | all 12 within the bound |
+| Dependence (L = 10 one-sided Gaussian statistics, equicorrelated rho 0.5, 20000 toys, alpha 0.05) | negative tests: Fisher without correction 0.1787, Stouffer with unit variance 0.2398 (both above alpha + z_{1-0.05/7} sigma); Stouffer with the declared correlation 0.0495 (exact); Brown 0.0495 one-sided, 0.0553 two-sided (declared tolerance 0.2 alpha plus z_{1-0.05/14} sigma); Tippett 0.0369 and Bonferroni 0.0364 (conservative) |
+| Harmonic mean (L = 100 independent uniform p-values, 20000 toys, alpha 0.05; fast tier, not the preregistered study) | uncorrected HMP 0.0762 (ratio 1.52, above alpha + z_{1-0.05/2} sigma: anti-conservative); corrected 0.0493 |
+| Routes and rejections (`test_combine_pvalues.py`) | 21 route cases (fisher to brown to bonferroni; stouffer to fisher or bonferroni; tippett, hmp, toys to bonferroni; hmp below 10 tests to tippett), each hop a `method-switched` ledger item; p-values outside (0, 1], malformed weights, non-semidefinite correlation and a zero-variance Stouffer sum rejected (exit 2); missing NumPy or SciPy for brown, hmp and toys incomplete (exit 3); `--help` and the standard-library operations run without NumPy |
+| `tests/skills/hep_statistics/test_combine_pvalues.py` | 30 tests OK, about 4 s |
+
+The preregistered size study of the corrected harmonic mean p-value (`hmp_size`, L = 10, 100, 1000, alpha 0.05, 0.01,
+0.001, 2,100,000 toys, seed 202667401; `docs/dev/hep-statistics-plan/studies/TST-4/`, development record) and the
+static and targeted-module campaigns run on Slurm (record `docs/dev/hep-statistics-plan/TST-4.md`, Batch runs); their
+results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-4-STUDY (2026-12-17, E6): size of the corrected harmonic mean p-value (task hep-statistics TST-4)
+
+Preregistered study `hmp_size` (`docs/dev/hep-statistics-plan/studies/TST-4/hmp_size.prereg.json`, sha256
+90ac5233b22c5cc2..., committed before any run on its seeds and approved on 2026-12-16), run on Slurm at 96efe8ed3
+(7 chunks of 300,000 toys, seed 202667401, all on hpa-wn19, exit 0); verdict computed on the login node by
+`hmp_size.py verdict` from the merged counts. Toys: L independent uniform p-values (1 - random()), L = 10, 100, 1000;
+2,100,000 toys at each L, every toy in the denominator (2026-12-14 ruling (a)); no_estimate 0 at every L.
+Tested comparisons pass when |rate - alpha| <= 0.1 alpha + z sigma, z = 2.8376 (m = 11); negative controls pass when
+rate - alpha > 2.6086 sigma.
+
+| Role | L | alpha | rejections / toys | rate | rate / alpha | |rate - alpha| | bound | result |
+|---|---|---|---|---|---|---|---|---|
+| corrected HMP | 10 | 0.05 | 101916 / 2100000 | 0.048531 | 0.971 | 1.47e-3 | 5.43e-3 | pass |
+| corrected HMP | 10 | 0.01 | 20692 / 2100000 | 0.0098533 | 0.985 | 1.47e-4 | 1.19e-3 | pass |
+| corrected HMP | 10 | 0.001 | 2056 / 2100000 | 0.00097905 | 0.979 | 2.10e-5 | 1.62e-4 | pass |
+| corrected HMP | 100 | 0.05 | 103844 / 2100000 | 0.049450 | 0.989 | 5.50e-4 | 5.43e-3 | pass |
+| corrected HMP | 100 | 0.01 | 20718 / 2100000 | 0.0098657 | 0.987 | 1.34e-4 | 1.19e-3 | pass |
+| corrected HMP | 100 | 0.001 | 2094 / 2100000 | 0.00099714 | 0.997 | 2.86e-6 | 1.62e-4 | pass |
+| corrected HMP | 1000 | 0.05 | 105047 / 2100000 | 0.050022 | 1.000 | 2.24e-5 | 5.43e-3 | pass |
+| corrected HMP | 1000 | 0.01 | 21134 / 2100000 | 0.010064 | 1.006 | 6.38e-5 | 1.19e-3 | pass |
+| corrected HMP | 1000 | 0.001 | 2073 / 2100000 | 0.00098714 | 0.987 | 1.29e-5 | 1.62e-4 | pass |
+| negative control: uncorrected HMP | 100 | 0.05 | 159805 / 2100000 | 0.076098 | 1.522 | excess 2.61e-2 | 3.92e-4 | pass (anti-conservative) |
+| negative control: uncorrected HMP | 1000 | 0.05 | 191889 / 2100000 | 0.091376 | 1.828 | excess 4.14e-2 | 3.92e-4 | pass (anti-conservative) |
+
+Verdict: pass. Recorded rule: the hmp operation's size is within 10% relative (plus Monte Carlo error) of alpha at
+L = 10, 100, 1000 and alpha = 0.05, 0.01, 0.001 under independence, and the uncorrected harmonic mean read as a
+p-value is anti-conservative at alpha 0.05 for L = 100 and 1000 (ratio 1.52 and 1.83). The default threshold of
+`hmp-number-of-tests` stays 10. Recorded, not judged: uncorrected rates at L = 10 are 0.0637, 0.01056, 0.000988 and
+at alpha 0.01 and 0.001 for L = 100 and 1000 within 14% of alpha (the effect the specification calls too small to
+show). The corrected rates lie 0 to 3% below alpha at L = 10 (conservative), as expected of an asymptotic law.
+
+Targeted modules and static checks at FORK bf9f6f7c6 and HEAD 96efe8ed3 (Slurm, record Batch runs): static checks
+31 pass, 2 skip on both sides, identical; 768 modules at FORK all OK except `skills.hep-computing.assets.event-display.test_page`
+(no tests ran, both sides); at HEAD the new `test_combine_pvalues` (30 OK) and one regression,
+`tests.skills.hep_statistics.test_cli_input_fuzz_scripts_a` (the fuzz filled `toys --statistic` with `mean`, not a
+choice of the new script), fixed by a per-script fill value and rerun on the login node (record).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-4-STEP9 (2026-12-17, E6): corrections after the independent review (task hep-statistics TST-4)
+
+Correction to HEPSTATS-TST-4, row "Wilson's Landau law of 1/HMP": that check passes the tool's own location
+(ln L + 1 - gamma + ln(pi/2)) to `scipy.stats.levy_stable`, so it verifies the parametrization of `scipy.stats.landau`
+(S1, alpha 1, beta 1, scale pi/2), not the location constant. The constant is now checked by an oracle from the source:
+
+| Check | Result |
+|---|---|
+| Tool tail against the numerical integral of the Landau density printed by Wilson 2019 (Eq. 4: location ln L + 0.874, scale pi/2), L = 10, 1000, y = 20, 100, 1000 | within 1e-3 relative (asserted; observed below 1e-4, the size of Wilson's rounding of the location) |
+| Toys of Fisher's statistic against Brown under dependence (6 statistics, equicorrelated 0.6, 19999 toys), one- and two-sided | within 0.15 Brown + 4 sigma_MC (one-sided Brown 0.0773, toys 0.0765; two-sided Brown 0.0566, toys 0.0592) |
+| Two-sided toys, independent p-values | Fisher toys equal the exact Fisher p within 4 sigma_MC; `toys --statistic stouffer` with two-sided p-values carries a note that the direction is lost |
+| L = 20000 independent p-values (stouffer, fisher, brown, toys) | no L x L matrix is built (before: about 9 s at L = 8000, memory exhausted at L = 1e5); each run well under the asserted 30 s (about 0.2 s observed); stouffer equals sum z / sqrt(L) |
+| `tests/skills/hep_statistics/test_combine_pvalues.py` | 34 tests OK, about 8 s |
+
+Passing checks show software consistency, not physical validity.

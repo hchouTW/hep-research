@@ -62,6 +62,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"template_fit.json", "unbinned_fit.json"}  
 LATER_CONTRACTS = LATER_CONTRACTS | {"hessian_profiling.json", "eft_scan.json"}  # hep-statistics DOM-11 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"multi_era_fit.json"}  # hep-statistics DOM-2 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"oscillation_stats.json"}  # hep-statistics DOM-6 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"combine_pvalues.json"}  # hep-statistics TST-4 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 
