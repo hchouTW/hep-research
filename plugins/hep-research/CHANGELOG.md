@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **Behaviour change (hep-statistics R7c, A4 #8, decided by the user 2026-12-17): fits with an emulator provider
+  without `emulator_error` are now refused.** `propagation_fit.py` refuses a provider listed in
+  `core/simcal/engine.py` `EMULATOR_PROVIDERS` (`emulator`, `emulator-pbar`) whose configuration has no
+  `emulator_error` key, before the provider is started: exit 1, new reason `emulator-error-undeclared`, the message
+  names the provider's supported sources. Until now such a fit ran with a warning and `emulator_error.state`
+  `not-declared`; that state is no longer produced. To keep a fit whose dataset covariance already holds the
+  emulator's error, add `"emulator_error": {"from": "datasets"}`. Other providers are unchanged and need no key. The
+  recorded emulator study driver (`tests/skills/hep_statistics/usine_emulator_family_study.py`) now declares
+  `{"from": "datasets"}` for its `emulator` uncertainty component.
 - hep-statistics R7c (numerical guards, Part B section 4 R7, phase 4): the noise-aware verdicts of
   `propagation_fit.py` are now part of `core/stats/fit_diagnostics.py`, so that any engine can use them:
   `noise_floor`, `noise_steps`, `noise_edm_threshold` (`optimizer.noise`, VALIDATION.md CRPROP-K1), `bounded_verdict`,

@@ -9,9 +9,10 @@ emulator_error. Four-part set (Part B section 7.1):
   test_propagation_fit_dom4_coverage.py (the section 7.1 toy count in the slow tier); here only a consistency check of
   the helper's covariance (it whitens the error it describes), which is not a coverage claim;
 - negatives: malformed components, fractions outside (0, 1], unknown sources, "provider" with a provider that returns
-  no numerical component (refused, emulator-error-missing, exit 1), bad configuration (exit 2);
-- labels and ledger: the result's emulator_error record (also in statistical-result.json), the warning for an
-  emulator fitted without it, the best-fit recheck of the provider's error, the covariance record of each dataset, and a non-converged family labelled failed (status failed, exit 1, no interval).
+  no numerical component (refused, emulator-error-missing, exit 1), an emulator provider without emulator_error
+  (refused before the provider starts, emulator-error-undeclared, exit 1; since 0.82.0, hep-statistics R7c A4 #8),
+  bad configuration (exit 2);
+- labels and ledger: the result's emulator_error record (also in statistical-result.json), the best-fit recheck of the provider's error, the covariance record of each dataset, and a non-converged family labelled failed (status failed, exit 1, no interval).
 The capability-map row stays outside v1 while D9 is NOT MET (QUAINT-Vc0 not converged, VALIDATION F1C-R18).
 """
 import copy
@@ -247,7 +248,7 @@ class EmulatorErrorInTheFit(unittest.TestCase):
         self.assertEqual(res["datasets"][0]["covariance"]["emulator_error"], entry)
         self.assertEqual(rec["warnings"], [])
         self.assertNotIn("emulator", " ".join(res["warnings"]))
-        exact = self.run_fit(self.emulator_config())
+        exact = self.run_fit(self.emulator_config(emulator_error={"from": "datasets"}))   # nothing added
         # C_total = C + E with E >= 0 bounds every Fisher variance between (1 + l_min) and (1 + l_max) times the
         # exact one, l the eigenvalues of C^-1/2 E C^-1/2 (Asimov data at the truth: chi2 0, Hessian = Fisher)
         s_data = 0.02 * np.asarray(self.record["extension"]["data"]["values"])
@@ -279,25 +280,34 @@ class EmulatorErrorInTheFit(unittest.TestCase):
         self.assertGreater(check["max_relative_change"], 0.1)    # recorded even when it is not acted on
         self.assertEqual(len(res["fits"]), 1)
 
-    def test_without_the_key_an_emulator_is_flagged(self):
-        res = self.run_fit(self.emulator_config())
-        self.assertEqual(res["status"], "ok")
-        rec = res["emulator_error"]
-        self.assertEqual({k: v for k, v in rec.items() if k not in ("warnings", "supported_sources_note")},
-                         {"from": "not-declared", "provider": "emulator", "entered": False, "state": "not-declared",
-                          "supported_sources": ["provider", "datasets"]})
-        self.assertIn("advisory", rec["supported_sources_note"])
-        self.assertTrue(any("emulator_error is not declared" in w for w in res["warnings"]))
-        self.assertEqual(rec["warnings"], [w for w in res["warnings"] if "emulator_error is not declared" in w])
-        self.assertNotIn("emulator_error", res["datasets"][0]["covariance"])
-        sr = pf.statistical_result_artifact(res, res["status_label"])  # entered false and the warning, downstream
-        self.assertIs(sr["extension"]["emulator_error"]["entered"], False)
-        self.assertEqual(sr["extension"]["emulator_error"]["warnings"], rec["warnings"])
-        self.assertTrue(validate_ok(sr))
+    def test_without_the_key_an_emulator_is_refused(self):
+        """A4 #8 (since 0.82.0): an emulator provider without emulator_error is refused, emulator-error-undeclared,
+        exit 1, before the provider is started (no provider call, nothing cached); the message names the sources."""
+        cache = self.work / "cache-undeclared"
+        with mock.patch.object(pf.Evaluator, "__init__", side_effect=AssertionError("provider started")), \
+                self.assertRaises(pf.FitRefused) as ctx:
+            self.run_fit(self.emulator_config(), cache="cache-undeclared")
+        self.assertEqual(ctx.exception.reason, "emulator-error-undeclared")
+        for source in ("'provider'", "'datasets'"):
+            self.assertIn(source, str(ctx.exception))
+        self.assertFalse(cache.exists() and any(cache.iterdir()))
+        code, out = self.cli(self.emulator_config())
+        self.assertEqual((code, out["status"], out["reason"]), (1, "failed", "emulator-error-undeclared"))
+        for pid, sources in (("emulator", "'provider' or 'datasets'"), ("emulator-pbar", "'accuracy-bound' or "
+                                                                                       "'datasets'")):
+            with self.subTest(provider=pid), self.assertRaises(pf.FitRefused) as ctx:
+                pf.apply_emulator_error([], {}, None, pid)
+            self.assertEqual(ctx.exception.reason, "emulator-error-undeclared")
+            self.assertIn(sources, str(ctx.exception))
+        self.assertEqual(pf.apply_emulator_error([], {}, None, CLOSED_FORM), (None, []))   # other providers: no key
+        self.assertIsNone(pf.require_emulator_error(CLOSED_FORM, None))
 
     def test_datasets_statement_is_recorded_and_changes_nothing(self):
         res = self.run_fit(self.emulator_config(emulator_error={"from": "datasets"}))
-        exact = self.run_fit(self.emulator_config())
+        with mock.patch.dict(pf._engine.EMULATOR_PROVIDERS):   # the same provider, not listed as an emulator
+            del pf._engine.EMULATOR_PROVIDERS["emulator"]
+            exact = self.run_fit(self.emulator_config())
+        self.assertNotIn("emulator_error", exact)
         self.assertEqual((res["emulator_error"]["entered"], res["emulator_error"]["state"]),
                          (False, "stated-by-caller"))
         self.assertEqual(self.sigma(res), self.sigma(exact))

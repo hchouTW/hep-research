@@ -391,6 +391,7 @@ def step_fit(args) -> int:
             {"name": "emulator", "kind": "systematic", "correlation": "uncorrelated",
              "values": [float(v) for v in val["error_component"][ds["name"]]]})
     cfg["provider"] = {"id": "emulator", "version": version}
+    cfg["emulator_error"] = {"from": "datasets"}   # the "emulator" component above (required since 0.82.0, A4 #8)
     # L1 (VALIDATION CRPROP-L1): B/C depends on V_A only through V_A^2; toy fits that fail in V_A retry in V_A^2
     cfg["parameters"]["V_A_kms"]["enters_squared"] = True
     cfg["fixed"] = {}

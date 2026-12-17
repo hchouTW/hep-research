@@ -133,10 +133,11 @@ only its background part, its dark-matter part is bounded by 5% relative and the
 not judged). "datasets" records that the caller's dataset covariance already holds it. The covariance then serves
 every fit, interval, toy and posterior, and is added again to every covariance alternative; the result and
 statistical-result.json (extension.emulator_error) record emulator_error with the added sigma per bin and its
-warnings. entered is a boolean (the fit added the error) and state says why: added, not-declared, stated-by-caller,
-pending (record mode). Without the key, a provider listed in core/simcal/engine.py EMULATOR_PROVIDERS (emulator,
-emulator-pbar) is fitted as before, with a warning and entered false (its supported_sources are advisory). "provider"
-with a prediction that carries no numerical component is refused (exit 1, reason emulator-error-missing); a component
+warnings. entered is a boolean (the fit added the error) and state says why: added, stated-by-caller, pending
+(record mode). Since 0.82.0 (hep-statistics R7c, A4 #8) a provider listed in core/simcal/engine.py EMULATOR_PROVIDERS
+(emulator, emulator-pbar) without the key is refused before the provider is started (exit 1, reason emulator-error-undeclared; the
+message names its supported sources); {"from": "datasets"} declares that the dataset covariance already holds the
+error. Other providers need no key. "provider" with a prediction that carries no numerical component is refused (exit 1, reason emulator-error-missing); a component
 or fraction the engine cannot use is refused with emulator-error-invalid. The helpers are the engine's
 prediction_error_covariance and accuracy_bound_covariance (core/simcal/engine.py, R3).
 For the family calibration, layout "union" (default) builds one model on the box spanning every family's best fit
@@ -266,7 +267,7 @@ Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain star
 response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
 modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed,
 charge-sign-missing, charge-sign-unsupported, modulation-parameter-unconstrained, emulator-error-missing,
-emulator-error-invalid); 2 bad input or NumPy/SciPy
+emulator-error-invalid, emulator-error-undeclared); 2 bad input or NumPy/SciPy
 missing; 3 incomplete (a dataset covariance is missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
@@ -1252,6 +1253,18 @@ def _set_emulator_cov(ds: Dataset, cov) -> None:
     ds.cov_without_emulator, ds.emulator_cov = base, cov
 
 
+def require_emulator_error(provider_id: str, ee: dict | None) -> None:
+    """A4 #8 (hep-statistics R7c, since 0.82.0): a provider of core.simcal.engine.EMULATOR_PROVIDERS without
+    emulator_error is refused, FitRefused emulator-error-undeclared; checked before the provider is started."""
+    known = _engine.EMULATOR_PROVIDERS.get(provider_id)
+    if ee is None and known is not None:
+        raise FitRefused("emulator-error-undeclared",
+                         f"provider {provider_id} is an emulator and emulator_error is not declared: its error would "
+                         f"not enter the likelihood. Declare emulator_error.from "
+                         f"{' or '.join(repr(s) for s in known['sources'])} ({{\"from\": \"datasets\"}} when the "
+                         "dataset covariance already holds it)")
+
+
 def apply_emulator_error(datasets, first_predictions: dict, ee: dict | None, provider_id: str,
                          start_missing: bool = False) -> tuple:
     """The emulator error enters the likelihood (Part B DOM-4, P10): with emulator_error.from "provider" the numerical
@@ -1259,21 +1272,14 @@ def apply_emulator_error(datasets, first_predictions: dict, ee: dict | None, pro
     sigma per bin (uncorrelated; a maximum bound used as a 1-sigma error), are added to each dataset covariance before
     any fit; the same error is added again to every covariance alternative, and "provider" is rechecked at the best fit
     (recheck_emulator_error). "datasets" records the caller's statement that the dataset covariance already holds it.
-    Without emulator_error a provider of core.simcal.engine.EMULATOR_PROVIDERS is fitted as if exact, with a warning.
-    The record's entered is a boolean (the fit added the error); state says why: added, not-declared, stated-by-caller
-    or pending. Returns (record or None, warnings); FitRefused emulator-error-missing when the provider returned no
-    numerical component for a dataset, emulator-error-invalid when a component or the fraction cannot be used."""
-    known = _engine.EMULATOR_PROVIDERS.get(provider_id)
+    Without emulator_error a provider of core.simcal.engine.EMULATOR_PROVIDERS is refused (FitRefused
+    emulator-error-undeclared, since 0.82.0); any other provider returns (None, []). The record's entered is a boolean
+    (the fit added the error); state says why: added, stated-by-caller or pending. Returns (record or None, warnings);
+    FitRefused emulator-error-missing when the provider returned no numerical component for a dataset,
+    emulator-error-invalid when a component or the fraction cannot be used."""
     if ee is None:
-        if known is None:
-            return None, []
-        rec = {"from": "not-declared", "provider": provider_id, "entered": False, "state": "not-declared",
-               "supported_sources": list(known["sources"]),
-               "supported_sources_note": "advisory, from core/simcal/engine.py EMULATOR_PROVIDERS; another source is "
-                                         "not refused"}
-        return rec, [f"provider {provider_id} is an emulator and emulator_error is not declared: its error is not "
-                     f"added to the likelihood (supported: emulator_error.from {' or '.join(known['sources'])}); "
-                     "unless the dataset covariance already holds it, the emulator is treated as exact"]
+        require_emulator_error(provider_id, ee)
+        return None, []
     rec = {"from": ee["from"], "provider": provider_id, "entered": True, "state": "added", "datasets": {},
            "rule": _engine.EMULATOR_ERROR_SOURCES[ee["from"]]}
     if "fraction" in ee:
@@ -3831,6 +3837,7 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
     for ds in datasets:
         labels.update(ds.labels)
     emulator_cfg = _emulator_error_cfg(cfg)
+    require_emulator_error(entry.provider_id, emulator_cfg)
     with ProviderRunner(registry, cache_dir=cache_dir, allow_outside=allow_outside, session="serve") as runner:
         decomposable = bool(entry.declaration.get("decomposable")) and fit_side is None
         ev = Evaluator(runner, entry.provider_id, entry.version, datasets, fixed_global, max_evaluations,

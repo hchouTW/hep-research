@@ -5140,3 +5140,30 @@ CRFLUX-F1C) and `core/simcal/engine.py`; both keep the old names as aliases. SYN
   (`chi2_roughness`); the two are not interchangeable.
 - Passing checks show that the code moved without a change in its results; they add no new validation of the rule,
   whose evidence remains CRPROP-K1 and CRFLUX-F1C.
+
+### HEPSTATS-R7C-A4-8 (2026-12-17, login node E6): an emulator provider without emulator_error is refused
+
+The user decided A4 #8 on 2026-12-17 ("Refuse from 0.82.0"). `propagation_fit.py` now refuses a provider of
+`core/simcal/engine.py` `EMULATOR_PROVIDERS` (`emulator`, `emulator-pbar`) whose configuration has no
+`emulator_error` key: exit 1, reason `emulator-error-undeclared`, raised by `require_emulator_error` before the
+provider is started. `{"from": "datasets"}` declares that the dataset covariance already holds the error. SYNTHETIC
+inputs only.
+
+- `tests/skills/hep_statistics/test_propagation_fit_dom4.py` (13 tests, with `test_noise_aware_verdicts` 31 tests
+  OK, 62 s): the test that flagged the undeclared fit now checks the refusal: `FitRefused` reason
+  `emulator-error-undeclared` with `Evaluator` patched to fail, so no provider runs and nothing is cached. It also
+  checks the command line (exit 1, status failed, the reason), the message naming the sources of `emulator` and
+  `emulator-pbar`, and that a provider that is not an emulator returns `(None, [])` without the key. The two
+  comparison fits declare the key: `{"from": "datasets"}`, or the same provider removed from `EMULATOR_PROVIDERS`
+  by a patch.
+- Output identity: the same 17 modules and 486 tests as above were replayed in one process at `65e40205a` and after the
+  change; both runs: 486 tests OK, 24 skipped. Records were compared test by test (5175 at FORK, 5176 after; the
+  `generated_at` stamps masked as above). 147 of 150 tests are identical byte for byte. The differences:
+  - the one FORK fit of an emulator without the key (a `run` result with `emulator_error.state` `not-declared`) is
+    now refused: the renamed test records the `FitRefused` and the command-line run that exits 1 with
+    `emulator-error-undeclared`;
+  - the two comparison fits that now declare the key match FORK once the `emulator_error` record and its
+    "not declared" warning are removed.
+  There is no other difference, and no other caller in these modules fits an emulator without the key.
+- Login-node checks after the change, all exit 0: the step-7 tool checks as above (`check_naming.py --base` with no new
+  finding); lintenv `ruff check core contracts` and mypy (223 files) clean.

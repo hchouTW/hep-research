@@ -606,8 +606,10 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   already holds it. That covariance serves every fit, interval, toy and posterior and is added again to every
   covariance alternative; `emulator_error` in the result and in `statistical-result.json` (`extension.emulator_error`)
   gives the added sigma per bin and its warnings (`entered` is true only when the fit added the error; `state`:
-  `added`, `not-declared`, `stated-by-caller`, `pending`). Without the key, `emulator` and `emulator-pbar` fits run as
-  before, with a warning and `entered: false` (the supported sources listed are advisory); `provider` with a provider
+  `added`, `stated-by-caller`, `pending`). Since 0.82.0 an `emulator` or `emulator-pbar` fit without the key is
+  refused before the provider starts (exit 1, `emulator-error-undeclared`; the message names the provider's sources):
+  declare `{"from": "datasets"}` when the dataset covariance already holds the error. Other providers need no key.
+  `provider` with a provider
   that returns no numerical component is refused (`emulator-error-missing`), a component or fraction the engine
   cannot use with `emulator-error-invalid`. The helpers are `core/simcal/engine.py` `prediction_error_covariance` and
   `accuracy_bound_covariance` (the simulator-inference engine, R3).
