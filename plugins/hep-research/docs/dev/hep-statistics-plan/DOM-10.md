@@ -123,20 +123,37 @@ None (no executable behaviour).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-10-static-fork-2 | full (check, 8 CPU, 16000 MB, 02:00:00) | dd06eaab2 | static-fork | pending | | | | | |
+| DOM-10-static-fork-2 | full (check, 8 CPU, 16000 MB, 02:00:00) | dd06eaab2 | static-fork | approved, submitted by the orchestrator | | | | | |
 | DOM-10-static-head-4 | full | 121c12397 | static-head | superseded (never submitted): HEAD moved to 9409a2e5d | | | | | |
-| DOM-10-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12) | dd06eaab2 | units-fork | pending | | | | | |
+| DOM-10-units-fork-6 | pilot | dd06eaab2 | units-fork | rejected by the approver (first rejection; test_coupled_backgrounds_m4 wrongly excluded), superseded, never submitted | | | | | |
 | DOM-10-units-head-8 | pilot | 121c12397 | units-head | superseded (never submitted): HEAD moved to 9409a2e5d | | | | | |
-| DOM-10-static-head2-10 | full (check, 8 CPU, 16000 MB, 02:00:00) | 9409a2e5d | static-head2 | pending | | | | | |
-| DOM-10-units-head2-12 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 9409a2e5d | units-head2 | pending | | | | | |
+| DOM-10-static-head2-10 | full (check, 8 CPU, 16000 MB, 02:00:00) | 9409a2e5d | static-head2 | approved, submitted by the orchestrator | | | | | |
+| DOM-10-units-head2-12 | pilot | 9409a2e5d | units-head2 | rejected by the approver (first rejection; same reason), superseded, never submitted | | | | | |
+| DOM-10-units-fork2-14 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12; 352 modules) | dd06eaab2 | units-fork2 | pending | | | | | |
+| DOM-10-units-head3-16 | pilot (c0000; same list and order) | 9409a2e5d | units-head3 | pending | | | | | |
 
-Requests 1, 3, 5, 7, 9 and 11 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
+Requests 1, 3, 5, 7, 9, 11, 13 and 15 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
 `$HUB/.hepstats/jobs/DOM-10/`. The HEAD campaign commit is 9409a2e5d (after the hep-authoring append); a record-only commit follows. Re-running
 modlist2.py at 9409a2e5d (with the earlier list as class 4) gives the same 351 modules: no module names the
 hep-authoring file; its readers are the whole-tree reference scanners and globs already listed (test_reference_links,
 tools.test_shipped_links, test_reference_inventory, test_check_instruction_text, test_check_wiring, routing tests,
-hep_authoring globbing modules). The FORK list is unchanged, so units-fork-6 stays valid.
+hep_authoring globbing modules). The FORK list was unchanged by the hep-authoring append.
+
+Approver rejection of units-fork-6 and units-head2-12 (2026-12-17, first rejection of each campaign):
+tests.skills.hep_measurement.test_coupled_backgrounds_m4 was excluded as "no edge", but its
+test_existing_specs_unchanged globs `ROOT/**/*.json`, which covers the changed tests/routing/cases.json and
+docs/reference-inventory.json (its artifact_type filter is not an exclusion reason). Fix: the module is added
+(352 modules; appended to the last chunk, c0021, now 16 modules, 1,357 s x 2.1 = 2,850 s < 3,000 s; its time 71 s is
+the max of the tmax.json files and units logs; c0000 unchanged), and the 532 "no edge" exclusions were re-checked:
+(1) each module file grepped for `glob(`, `rglob(`, `os.walk`, `"**"`, `iterdir`, `listdir`: 38 files hit, and
+every other hit globs a temporary folder, a fixture or asset folder, or one skill's own references (hep-detector,
+hep-measurement), or is a `**bold**` string or a `model.glob(...)` fit call; (2) the helper modules and tools that
+walk a tree (release_manifest, check_host_neutral, protected/identity, partition/bundle, contracts/validate,
+registry, design, blinding, revocation and others) were matched against the excluded modules: those that call them
+pass temporary or fixture roots (e.g. tests/tools/test_release_manifest.py builds a synthetic plugin tree), none the
+plugin root. New campaigns units-fork2 (FORK) and units-head3 (9409a2e5d), same list and order on both sides
+(`$HUB/.hepstats/tmp/DOM-10/units2.order`).
 
 ## Open issues
 - Q-DOM10-1 (A4 #2, hep-authoring not in Q4; optional per spec). The spec says the wording rule is "enforced by
