@@ -5104,3 +5104,24 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - Final rerun at `3acfb97ac` after the review fixes (Slurm, hpa-wn19, jobs 8475974 and 8477446): 770 test modules
   (13,632 tests), each with the same status and test count as at `49f2c40a0` apart from the new
   `test_dom11_engines` (25 OK); static checks 31 pass, 2 skip, equal to `49f2c40a0`.
+
+## HEPSTATS-R3B-CLOSURE (2026-12-17, login node E6): the engine's second client and its closure (task hep-statistics R3b)
+
+Part B section 4 R3, phase 4 ("at least one non-simcal client (DOM-4) completes closure"). New
+`core/simulator_inference/engine.py` (moved from `core/simcal/engine.py`, now an alias), `closure_study`,
+`propagation_fit.py` `engine_closure`. Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+- Move: `core.simcal.engine` is `core.simulator_inference.engine` (same object); `check` gives the same output at
+  both paths; the simcal scripts and `propagation_fit.py` import the new path; tool contract entry and
+  applicability table re-pointed (`tests.core.test_simulator_inference`, `tests.core.test_simcal_engine`).
+- `closure_study` on a linear-Gaussian client with an exact estimator (seed 7101, sigma 0.1 and 0.2, bounds
+  [0, 5] and [-3, 3]; not a study seed): G8 passes at level standard (N_c 93 per point) and full (N_c 483); with the
+  estimate biased by 1 sigma G8 fails on bias; with intervals half as wide it fails on 68% coverage (no bias
+  failure); with one fit in three failing the ensemble stops by its ratio test (`g8.ratio_test`); one in 150 is
+  replaced. Inputs that cannot be run raise `closure-input`.
+- `propagation_fit.py` `engine_closure` on the closed-form B/C provider (8 bins, 5% uncorrelated errors, D0 in log
+  and delta free, tensor response model with 5 nodes per point; level standard, seeds 1 and 2): the record follows
+  the engine (N_c 93, interior point at the truth, boundary point 0.5 Fisher sigma inside delta's lower domain bound,
+  93 converged pseudo-data sets per point); pseudo-data drawn 1.5 data sigma above the injected prediction make G8
+  fail on bias and the run `failed` (`closure-failed`). These are mechanics, not the acceptance.
+- Acceptance: the preregistered study `docs/dev/hep-statistics-plan/studies/R3b/` (development record; source
+  repository only); its verdict is appended here when the study has run.

@@ -218,7 +218,7 @@ class EngineStructure(unittest.TestCase):
                 if isinstance(node, ast.ImportFrom) and node.module == "core.simcal":
                     direct = {a.name for a in node.names} & self.COMPONENTS
                     self.assertFalse(direct, f"{path.name} imports {sorted(direct)} past the engine")
-                if isinstance(node, ast.ImportFrom) and node.module == "core.simcal.engine":
+                if isinstance(node, ast.ImportFrom) and node.module == "core.simulator_inference.engine":  # R3b
                     users.add(path.name)
         self.assertGreaterEqual(len(users), 11)
 

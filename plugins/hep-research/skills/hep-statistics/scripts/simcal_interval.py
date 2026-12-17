@@ -31,7 +31,7 @@ try:
     MISSING = None
     import numpy as np
     from core.simcal import io, interval, problems, toy_problem
-    from core.simcal.engine import fit as F
+    from core.simulator_inference.engine import fit as F
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 

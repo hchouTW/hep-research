@@ -134,11 +134,22 @@ not judged). "datasets" records that the caller's dataset covariance already hol
 every fit, interval, toy and posterior, and is added again to every covariance alternative; the result and
 statistical-result.json (extension.emulator_error) record emulator_error with the added sigma per bin and its
 warnings. entered is a boolean (the fit added the error) and state says why: added, not-declared, stated-by-caller,
-pending (record mode). Without the key, a provider listed in core/simcal/engine.py EMULATOR_PROVIDERS (emulator,
-emulator-pbar) is fitted as before, with a warning and entered false (its supported_sources are advisory). "provider"
+pending (record mode). Without the key, a provider listed in core/simulator_inference/engine.py EMULATOR_PROVIDERS
+(emulator, emulator-pbar) is fitted as before, with a warning and entered false (its supported_sources are advisory). "provider"
 with a prediction that carries no numerical component is refused (exit 1, reason emulator-error-missing); a component
 or fraction the engine cannot use is refused with emulator-error-invalid. The helpers are the engine's
-prediction_error_covariance and accuracy_bound_covariance (core/simcal/engine.py, R3).
+prediction_error_covariance and accuracy_bound_covariance (core/simulator_inference/engine.py, R3).
+Engine closure (hep-statistics R3b, Part B section 4 R3; opt-in engine_closure): the closure test G8 of one family
+through the simulator-inference engine's closure_study (core.simcal.closure: Holm over the bias at the interior point
+and the undercoverage at both points, alpha 0.05; level standard 68% only, full also 95%). sigma_design is the Fisher
+sigma at the truth; the interior point is the truth moved >= 2 sigma_design inside every domain bound, the boundary
+point lies 0.5 sigma_design inside the lower domain bound of parameter "boundary" (default the first). Per point a
+response model (response_model, the error in the covariance, P10) around it, N_c = core.simcal.closure.n_c pseudo-data
+sets (this script's toy generator at the point, seeds toy_seed(seed, i) and toy_seed(seed, 10^6 + i)), each fitted
+from the point; per parameter the profile delta chi2 at the true value against the chi2_1 quantiles at 0.68 and 0.95
+covers. A pseudo-data set whose fit fails is replaced (the ratio test of section 7.3 counts it). The record
+engine_closure holds the G8 decision; G8 failed or incomplete makes the run failed (reason closure-failed). Nuisance
+multipliers are profiled at their aux values; parameter priors are refused.
 For the family calibration, layout "union" (default) builds one model on the box spanning every family's best fit
 +- k sigma; layout "joint" the same box with k times the largest sigma of any family around every best fit (so a
 family's fit to another's null, which sits near that family's best fit, has its margin without a rebuild); layout
@@ -211,7 +222,9 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
   "toys": {"family", "n", "seed", "truth": {name: value}, "test": [names | "flattest"]},
   "family_toys": {"n", "seed", "alpha": 0.05}, "posterior": {"family", "chains": 4, "steps", "seed"},
   "emulator_error": {"from": "provider" | "accuracy-bound" | "datasets", "fraction": f (accuracy-bound)} (optional,
-                    DOM-4: how an emulator provider's error enters the likelihood, below)}
+                    DOM-4: how an emulator provider's error enters the likelihood, below),
+  "engine_closure": {"family", "truth": {name: value}, "boundary": name, "level": "standard" | "full", "seed",
+                     "max_iterations"} (optional, R3b: the closure test G8 through the engine, below)}
 Output: one JSON object on stdout (status, fits, families, degeneracies, toys and family toys with their per-toy rows,
 posterior, provider_evaluations with the provider's evaluation record of every result used and, with
 computational_runs, each computational-run reference resolved with the tool versions it names, ...);
@@ -266,7 +279,7 @@ Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain star
 response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
 modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed,
 charge-sign-missing, charge-sign-unsupported, modulation-parameter-unconstrained, emulator-error-missing,
-emulator-error-invalid); 2 bad input or NumPy/SciPy
+emulator-error-invalid, closure-failed, closure-input, flat-direction-in-closure); 2 bad input or NumPy/SciPy
 missing; 3 incomplete (a dataset covariance is missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
@@ -307,7 +320,7 @@ sys.dont_write_bytecode = True
 PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from core.simcal import engine as _engine  # noqa: E402  (response models; NumPy imported there in a try)
+from core.simulator_inference import engine as _engine  # noqa: E402  (response models; NumPy imported there in a try)
 
 LABEL = "[General method]"
 MAX_RESTARTS = 5            # restarts per optimization (r3 C2 loop limit)
@@ -346,7 +359,7 @@ REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs 
 CONFIG_KEYS = {"provider", "datasets", "gate_plan", "parameters", "fixed", "nuisances", "families", "optimizer",
                "degeneracy_scan", "theory_spec", "covariance_alternatives", "response_model", "toys", "family_toys",
                "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests",
-               "modulation", "emulator_error"}
+               "modulation", "emulator_error", "engine_closure"}
 TOTAL_COMPONENT = "total"   # the one pseudo-component of a provider that is not decomposable
 # fit-side isotopic modulation (cr-flux-fits G1): a modulation tool contract, called per isotope as a subprocess; since
 # M1 the model library's contract (its force-field model calls the force-field script, so force-field results are
@@ -1259,7 +1272,7 @@ def apply_emulator_error(datasets, first_predictions: dict, ee: dict | None, pro
     sigma per bin (uncorrelated; a maximum bound used as a 1-sigma error), are added to each dataset covariance before
     any fit; the same error is added again to every covariance alternative, and "provider" is rechecked at the best fit
     (recheck_emulator_error). "datasets" records the caller's statement that the dataset covariance already holds it.
-    Without emulator_error a provider of core.simcal.engine.EMULATOR_PROVIDERS is fitted as if exact, with a warning.
+    Without emulator_error a provider of core.simulator_inference.engine.EMULATOR_PROVIDERS is fitted as if exact, with a warning.
     The record's entered is a boolean (the fit added the error); state says why: added, not-declared, stated-by-caller
     or pending. Returns (record or None, warnings); FitRefused emulator-error-missing when the provider returned no
     numerical component for a dataset, emulator-error-invalid when a component or the fraction cannot be used."""
@@ -1269,8 +1282,8 @@ def apply_emulator_error(datasets, first_predictions: dict, ee: dict | None, pro
             return None, []
         rec = {"from": "not-declared", "provider": provider_id, "entered": False, "state": "not-declared",
                "supported_sources": list(known["sources"]),
-               "supported_sources_note": "advisory, from core/simcal/engine.py EMULATOR_PROVIDERS; another source is "
-                                         "not refused"}
+               "supported_sources_note": "advisory, from core/simulator_inference/engine.py EMULATOR_PROVIDERS; "
+                                         "another source is not refused"}
         return rec, [f"provider {provider_id} is an emulator and emulator_error is not declared: its error is not "
                      f"added to the likelihood (supported: emulator_error.from {' or '.join(known['sources'])}); "
                      "unless the dataset covariance already holds it, the emulator is treated as exact"]
@@ -3136,8 +3149,8 @@ def _pinv_kept(F):
 
 
 # --------------------------------------------------------------------------- response model
-# The response models live in the simulator-inference engine core/simcal/engine.py (hep-statistics R3a); these thin
-# subclasses bind it to the provider (simulate = the provider components at the transport coordinates) and keep this
+# The response models live in the simulator-inference engine core/simulator_inference/engine.py (hep-statistics R3a,
+# moved in R3b); these thin subclasses bind it to the provider (simulate = the provider components at the transport coordinates) and keep this
 # script's refusals, messages and records.
 class ResponseModel(_engine.TensorChebyshevResponse):
     """Tensor Chebyshev interpolation of the provider components on a box in fit coordinates (module docstring)."""
@@ -3829,6 +3842,94 @@ def _per_center_models(model, usable, names, scales, bounds, centers, width, com
 
 
 # --------------------------------------------------------------------------- posterior
+CLOSURE_LEVELS_CL = (0.68, 0.95)   # the G8 interval levels (core.simcal.closure: 68% and, at level full, 95%)
+
+
+def run_engine_closure(model, family, ccfg, rm_cfg, opt, fixed_global):
+    """The closure test G8 of a family through the simulator-inference engine (hep-statistics R3b, Part B section 4 R3:
+    propagation_fit.py is the engine's non-simcal client; module docstring, engine_closure)."""
+    _refuse_priors(model, "the closure test")
+    names, scales, bounds = model.coords(family["free"])
+    fixed = dict(fixed_global)
+    fixed.update(family.get("fixed") or {})
+    truth = ccfg["truth"]
+    unknown = sorted(set(truth) - set(names))
+    if unknown:
+        raise FitInputError(f"engine_closure.truth: {unknown} are not free parameters of family {family['name']}")
+    boundary = ccfg.get("boundary", names[0])
+    if boundary not in names:
+        raise FitInputError(f"engine_closure.boundary: {boundary!r} is not a free parameter of family "
+                            f"{family['name']}")
+    t_c = np.array([_to_fit(truth.get(n, model.params[n]["start"]), s) for n, s in zip(names, scales)])
+    for n, s, v, (a, b) in zip(names, scales, t_c, bounds):
+        if not a - 1e-12 <= v <= b + 1e-12:
+            raise FitRefused("out-of-domain", f"engine_closure.truth {n} = {_natural(v, s):.6g} is outside the "
+                             "provider domain")
+    nu_true = np.array([float(n["aux"]) for n in model.nuisances])
+    aux_true = list(nu_true)
+    F = _fisher_full(model, names, scales, list(t_c), fixed, nu_true)
+    cov, flat = _pinv_kept(F)
+    if flat.any():
+        raise FitRefused("flat-direction-in-closure", f"family {family['name']} has an exactly flat direction at the "
+                         "truth; closure of a parameter along it is undefined: fix it or add data that break it")
+    sig_t = np.sqrt(np.diag(cov))[:len(names)]
+    k = len(names)
+    q68, q95 = (float(chi2_dist.ppf(c, 1)) for c in CLOSURE_LEVELS_CL)
+    topt = dict(opt, max_iterations=ccfg.get("max_iterations", opt["max_iterations"]))
+    point_models: dict = {}
+
+    def point_model(pt):
+        """One response model and its fit per injection point (the error enters the covariance, P10)."""
+        key = tuple(float(x) for x in pt)
+        if key not in point_models:
+            rm = build_response_model(model, names, scales, [np.asarray(pt)], [sig_t], fixed, rm_cfg, bounds,
+                                      ccfg["seed"] + 7 + len(point_models))
+            point_models[key] = (rm, SurrogateFit(model, rm, names, scales, {}, (names, bounds)),
+                                 _mu_exact(model, names, scales, list(pt), fixed, nu_true))
+        return point_models[key]
+
+    def make_pseudo(pt, seed):
+        _, _, mu_true = point_model(pt)
+        return _toy_data(model, mu_true, aux_true, np.random.default_rng(seed))
+
+    def fit_and_cover(pt, pseudo, seed):
+        _, sf, _ = point_model(pt)
+        ys, aux = pseudo
+        z_true = np.concatenate([np.asarray(pt, dtype=float), nu_true])
+        fopt = dict(topt, seed=int(seed % 2 ** 32))
+        c0, z0, ok, _ = sf.fit(ys, aux, z_true, fopt)
+        if not ok:
+            return False, None, None, None, {"n": 0, "X": 0}, True
+        q = []
+        for i in range(k):
+            cc, _, okc, _ = sf.fit(ys, aux, z0, fopt, constraint=("index", i, float(pt[i])))
+            if not okc:
+                return False, None, None, None, {"n": 0, "X": 0}, True
+            q.append(max(cc - c0, 0.0))
+        q = np.asarray(q)
+        return True, np.asarray(z0[:k], dtype=float) - np.asarray(pt, dtype=float), q <= q68, q <= q95, \
+            {"n": 0, "X": 0}, True
+
+    try:
+        rec = _engine.closure_study(make_pseudo, fit_and_cover, names, sig_t, bounds, t_c, ccfg["seed"],
+                                    ccfg["level"], names.index(boundary))
+    except _engine.EngineError as exc:
+        raise FitRefused("closure-input", str(exc)) from None
+    coords = [f"ln({n})" if s == "log" else n for n, s in zip(names, scales)]
+    rec.update(family=family["name"], truth=dict(truth), seed=ccfg["seed"], coordinates=coords,
+               injection_points_natural={p: {n: _natural(v, s) for n, s, v in zip(names, scales, pt)}
+                                         for p, pt in rec["injection_points"].items()},
+               response_models=[m[0].record() for m in point_models.values()],
+               interval="profile delta chi2 at the true value <= the chi2_1 quantile at 0.68 and 0.95 (Wilks), "
+                        "constrained fit from the estimate",
+               basin="not judged (basin_ok true): the remedy of a failure is plan",
+               engine="core/simulator_inference/engine.py closure_study (the closure component, G8)")
+    rec["status"] = "ok" if rec["decision"]["status"] == "passed" else "failed"
+    if rec["status"] != "ok":
+        rec["reason"] = "closure-failed"
+    return rec
+
+
 def _covers(rm, names, fixed, t_hat, sig, k_sigma, bounds) -> bool:
     """True when a response model can be reused: same coordinates, its fixed values among ours, and its box holds
     t_hat +- k sigma (clipped to the domain)."""
@@ -4594,6 +4695,24 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
             result["toys"] = run_toys(model, fam, tcfg["truth"], tcfg, rm_cfg, opt, fixed_global)
             if result["toys"]["status"] != "ok":
                 status = "failed"
+        if cfg.get("engine_closure") is not None:
+            cc = _keys(cfg["engine_closure"], {"family", "truth", "boundary", "level", "seed", "max_iterations"},
+                       "engine_closure")
+            if not isinstance(cc.get("truth") or {}, dict):
+                raise FitInputError("engine_closure.truth must be an object {parameter: value}")
+            ccfg = {"truth": {n: _num(v, f"engine_closure.truth.{n}") for n, v in (cc.get("truth") or {}).items()},
+                    "seed": _int(cc.get("seed", 1), "engine_closure.seed", 0, 2 ** 31),
+                    "level": cc.get("level", "standard")}
+            if ccfg["level"] not in _engine.CLOSURE_LEVELS:
+                raise FitInputError(f"engine_closure.level must be one of {list(_engine.CLOSURE_LEVELS)}")
+            if "boundary" in cc:
+                ccfg["boundary"] = str(cc["boundary"])
+            if "max_iterations" in cc:
+                ccfg["max_iterations"] = _int(cc["max_iterations"], "engine_closure.max_iterations", 1, 10000)
+            fam = _family(families, cc.get("family", families[0]["name"]), "engine_closure")
+            result["engine_closure"] = run_engine_closure(model, fam, ccfg, rm_cfg, opt, fixed_global)
+            if result["engine_closure"]["status"] != "ok":
+                status = "failed"
         if cfg.get("posterior") is not None:
             pc = _keys(cfg["posterior"], {"family", "chains", "steps", "seed", "burn_fraction"}, "posterior")
             steps = pc.get("steps", 20000)
@@ -4620,7 +4739,7 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
     result["status"] = status
     if status == "failed":
         reasons = [f.get("reason") for f in fits if f.get("reason")]
-        for key in ("toys", "family_calibration"):
+        for key in ("toys", "family_calibration", "engine_closure"):
             if (result.get(key) or {}).get("reason"):
                 reasons.append(result[key]["reason"])
         result["reason"] = reasons[0] if reasons else "failed"

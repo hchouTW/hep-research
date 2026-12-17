@@ -124,7 +124,7 @@
     "note": "hep-statistics R10b: the three warn-only conditions name what the rules cannot catch; the design listed no applicability conditions, and adding them is a user-confirmed deviation (user ruling 2026-12-10)"
    }
   },
-  "core/simcal/engine.py": {
+  "core/simulator_inference/engine.py": {
    "check": {
     "method": "emulator-response-model",
     "conditions": [

@@ -40,7 +40,7 @@ import sys
 try:
     MISSING = None
     from core.simcal import evaluator, io, reweight
-    from core.simcal.engine import design
+    from core.simulator_inference.engine import design
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 
@@ -113,7 +113,7 @@ def required_points_missing(ev, contract, plan, points) -> list:
     """Section 8.2 note 1 for user-given G4-L points (A33, review F13): the section 5.4 spot checks of the plan (P0's,
     before any evaluation) and the worst-ESS point of P0's scan (kernel_check.default_points) must be among them."""
     from core.simcal import kernel_check
-    from core.simcal.engine import emulator
+    from core.simulator_inference.engine import emulator
     out = []
     spots = kernel_check.missing_spot_checks(points, kernel_check.required_spot_checks(contract, plan), "P0")
     if spots:
@@ -128,7 +128,7 @@ def required_points_missing(ev, contract, plan, points) -> list:
 
 
 def _g4l(ev, contract, plan, args):
-    from core.simcal.engine import design as design_mod
+    from core.simulator_inference.engine import design as design_mod
     from core.simcal import kernel_check, learned, linear
     methods = {p: ev.default_method(p) for p in ev.parameters}
     if design_mod.applicability(methods)["gates"]["G4-L"] != "applicable":

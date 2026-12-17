@@ -33,7 +33,7 @@ try:
     MISSING = None
     import numpy as np
     from core.simcal import io
-    from core.simcal.engine import closure
+    from core.simulator_inference.engine import closure
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 

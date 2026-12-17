@@ -615,6 +615,14 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   cr-flux-fits F1C default BIG and SLIM meet it and QUAINT-Vc0 does not converge (`VALIDATION.md` CRFLUX-F1C,
   F1C-R18). A non-converged family is `failed` and is not a result. `VALIDATION.md` section HEPSTATS-DOM4-D9
   records the verdict per family.
+- **Engine closure** (hep-statistics R3b): `"engine_closure": {"family", "truth", "boundary", "level", "seed"}` runs
+  the closure test G8 of one family through the simulator-inference engine
+  (`core/simulator_inference/engine.py` `closure_study`; `core/simcal/engine.py` is its alias): an interior point at the
+  truth (moved 2 sigma inside the domain if needed) and a boundary point 0.5 sigma inside the lower domain bound of
+  `boundary`, sigma the Fisher sigma at the truth; per point a response model, N_c pseudo-data sets (N_c from
+  `core/simcal/closure.py`: 93 at level `standard`, 483 at `full` for two parameters) fitted from the point, profile
+  intervals at 68% and 95%; Holm over the bias and the undercoverage, alpha 0.05. G8 failed or incomplete makes the run
+  `failed` (`closure-failed`); `engine_closure` in the result holds the decision.
 
 Measured with the closed-form B/C provider on SYNTHETIC data (`examples/propagation-fit/run.py`, criteria in
 `VALIDATION.md` section CRPROP-C2): Asimov recovery within 0.1 sigma, also at a domain bound (one-sided width);

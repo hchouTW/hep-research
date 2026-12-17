@@ -49,7 +49,7 @@ try:
     MISSING = None
     import numpy as np
     from core.simcal import io, problems, toy_problem, data_checks, contract as cc
-    from core.simcal.engine import fit as F, pooling
+    from core.simulator_inference.engine import fit as F, pooling
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 

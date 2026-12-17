@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 502198,
+   "bytes": 503313,
    "uncited": 0
   },
   "hep-theory": {
@@ -5526,8 +5526,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 187142,
-   "lines": 1938,
+   "bytes": 188000,
+   "lines": 1946,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5857,8 +5857,8 @@
   {
    "path": "skills/hep-statistics/references/simcal.md",
    "owner": "hep-statistics",
-   "bytes": 4485,
-   "lines": 58,
+   "bytes": 4742,
+   "lines": 61,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/README.md",

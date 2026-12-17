@@ -5,6 +5,19 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R3b (second client of the simulator-inference engine, Part B section 4 R3): the engine interface
+  moves to its own package, new `core/simulator_inference/__init__.py` and `core/simulator_inference/engine.py`
+  (moved from `core/simcal/engine.py`, which stays as an alias: `core.simcal.engine` is the same module object and
+  `python3 core/simcal/engine.py check` runs the same command). The components design, emulator, likelihood, fit,
+  closure and pooling stay in `core/simcal/` and are reached through the engine. New `closure_study`: the closure test
+  G8 of `core/simcal/closure.py` for any client of the engine. `propagation_fit.py fit` takes an optional
+  `engine_closure` (`{"family", "truth", "boundary", "level", "seed", "max_iterations"}`) that runs it for one family
+  and records it in the new result field `engine_closure`; G8 failed or incomplete makes the run `failed` (new reasons
+  `closure-failed`, `closure-input`, `flat-direction-in-closure`). Without the key the output is unchanged. Tool
+  contract `simcal_engine.json`: `entry` now `core/simulator_inference/engine.py` (operations unchanged);
+  `core/stats/applicability_table.json` regenerated; `core/OWNERS.json` gains the `simulator_inference` module
+  (steward hep-statistics). The simcal scripts and `propagation_fit.py` import the engine from its new path. Tests:
+  `tests/core/test_simulator_inference.py`, `tests/skills/hep_statistics/test_propagation_fit_closure.py`.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts
