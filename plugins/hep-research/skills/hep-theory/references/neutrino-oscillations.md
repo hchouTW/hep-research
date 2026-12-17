@@ -69,6 +69,9 @@ reactor antineutrinos at a few MeV and L near 50 km reach the solar-splitting os
 baselines, not parameter values.
 <!-- /example -->
 
+Statistics of oscillation parameters (Feldman-Cousins intervals with a periodic delta_CP, the mass-ordering test,
+raster and global scans) belong to hep-statistics: [`oscillation_stats.py`](../../hep-statistics/references/core-stats-commands.md#neutrino-oscillation-statistics-oscillation_statspy).
+
 ## Source
 
 Particle Data Group, Review of Particle Physics (2026 edition), "Neutrino Masses, Mixing, and Oscillations" (revised

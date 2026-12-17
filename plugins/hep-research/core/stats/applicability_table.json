@@ -8683,6 +8683,265 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/oscillation_stats.py": {
+   "interval": {
+    "method": "oscillation-feldman-cousins",
+    "conditions": [
+     {
+      "id": "periodic-grid-one-period",
+      "check": {
+       "computed": "grid_spans_one_period",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a periodic parameter (delta_cp) is scanned over exactly one period [LO, LO + period) and its accepted set is reported as arcs on the circle; a grid that truncates the circle at 0 and 2 pi, or covers more than one period, is refused"
+     },
+     {
+      "id": "octant-resolved",
+      "check": {
+       "computed": "octant_minima_delta_nll",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with theta23 free, the best fits in the two octants (theta23 below and above 45 deg) differ by at least 0.5 in -ln L [Proposal]; when they do not, the octant is not resolved and the accepted set can consist of two disjoint runs (reported as such)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval of one declared parameter: no parameter is undefined under a tested value, and no global p-value is computed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation (core/stats/intervals.py), whose conditions are part of this run's ledger"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: there is no one- or two-sided choice; the engine's neyman operation records the sidedness item"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "mass-ordering": {
+    "method": "mass-ordering-test",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the observed data (every ordering or the grid minimum) must converge; a failed fit is never a result"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian limit needs large counts: the smallest expected count of a bin under either fitted ordering is at least 10 [Proposal]; below it the normal approximation is less reliable and only the toy p-values should be used"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "normal_approximation_agrees_with_toys",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "the orderings are not nested hypotheses, so T has no chi2 (Wilks) reference; the normal approximation N(+-T0, 2 sqrt T0) holds in the Gaussian limit only and is compared with the toys at T_obs by the R1 approximation rule, |p_approx - p_toy| <= 0.2 p_toy + z_(1-0.05/4) sigma_toy for each ordering (m = 2); it cannot decide with fewer than 10 toys on either side of T_obs, so a resolved ordering (T_obs beyond the reach of the toys) gives an incomplete run, never the approximation as a calibrated p-value; without toys the observed p-values are not computed and the run is incomplete"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped: any failed toy makes the run incomplete (its p-values or acceptances are bounded, not exact); a failure fraction above the threshold also warns, since it can bias the toy p-values"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the two orderings are discrete hypotheses with every parameter defined under both; no scan over undefined parameters"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the toys of each ordering are generated here from the declared ensemble kind, at the declared values (plug-in, unconditional-prior) or at the conditional fit on the data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test between two orderings, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "raster": {
+    "method": "oscillation-raster-scan",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit on the observed data of every row (fixed dm2) must converge; a failed fit is never a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "dm2 is fixed in each row: every row is a one-parameter interval with nothing undefined under the tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation in each row (the first row's ledger is part of this run's ledger; every row lists its items that are not pass)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "global-scan": {
+    "method": "oscillation-global-scan",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the observed data (every ordering or the grid minimum) must converge; a failed fit is never a result"
+     },
+     {
+      "id": "minimum-inside-dm2-grid",
+      "check": {
+       "computed": "best_grid_dm2_inside",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the grid minimum on the observed data lies at the first or last dm2 value: the global minimum may lie outside the scanned range and every t is then measured from too high a minimum; widen the dm2 range"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped: any failed toy makes the run incomplete (its p-values or acceptances are bounded, not exact); a failure fraction above the threshold also warns, since it can bias the toy p-values"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "dm2 is undefined at sin2_2theta = 0, so neither the test of no oscillation nor the joint region may use chi2_2 (Wilks); this operation is itself the toy construction and never uses an asymptotic reference"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the toys of each grid value are generated here from the declared ensemble kind"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "pull-covariance": {
+    "method": "pull-covariance-equivalence",
+    "conditions": [
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the statistical covariance V and the total covariance V + sum s s^T must be positive definite; no regularization or repair is applied (COV-NOREPAIR)"
+     },
+     {
+      "id": "linear-in-pulls",
+      "check": {
+       "computed": "max_relative_shift_asymmetry",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1e-09,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the pull and covariance methods are equivalent only when the prediction is linear in the pulls; asymmetric shifts (down != -up, measured as max |up + down| / (|up| + |down|)) break it: the covariance method uses the symmetric part (up - down) / 2 and the piecewise-linear pull result is reported beside it"
+     },
+     {
+      "id": "gaussian-errors",
+      "check": {
+       "declared": "gaussian-errors"
+      },
+      "on_fail": "warn",
+      "reason": "both methods assume Gaussian errors with a covariance that does not depend on the parameters (for counts: the Gaussian limit, with V fixed); the tool cannot check it, so it is declared (--applicability declarations)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a chi2 evaluation at a given prediction: no test over parameters undefined under a null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/partial_pooling.py": {
    "reml": {
     "method": "partial-pooling-reml",

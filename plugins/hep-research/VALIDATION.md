@@ -5181,3 +5181,87 @@ is 0.9455 (as in the table). After the review the tool requires `era_nuisances` 
 `no-era-nuisance`) and makes a split-consistency run that gives no p-value, a timeout included, incomplete; these
 changes touch none of the code paths of the study (`load_stack`, `nuisance_scheme`, `build_card`, `joint_fit`), so
 the study evidence stands.
+## HEPSTATS-DOM6 (2026-12-16/17, Slurm E6): mass-ordering Gaussian limit, the preregistered study (task hep-statistics DOM-6)
+
+`skills/hep-statistics/scripts/oscillation_stats.py mass-ordering` (hep-statistics DOM-6, Part B section 6.8).
+Acceptance: in the Gaussian limit the toy distribution of T = 2 (NLL_IO - NLL_NO) agrees with N(+T0, 2 sqrt T0) under
+the normal and N(-T0, 2 sqrt T0) under the inverted ordering (Blennow, Coloma, Huber and Schwetz 2014) by the R1
+approximation rule. Preregistration `docs/dev/hep-statistics-plan/studies/DOM-6/mo_gaussian.prereg.json` (commit
+90f7c3864, code 021e6546f, sha256 `c012ac6c…`), approved by the orchestrator on 2026-12-16 under the user's standing
+rule before any study seed was used. Script `mo_gaussian.py`. Campaign `mo-gaussian` at 90f7c3864: pilot c0000
+(request DOM-6-mo-gaussian-14, job 8459137) and full c0001-c0005 (DOM-6-mo-gaussian-20, job 8470564), 6 of 6 chunks
+COMPLETED, exit 0, all on `hpa-wn19.twgrid.org`, Python 3.13.18 (`env.lock`; NumPy for hep-theory's probabilities),
+69 s of chunk time in all. Bundle `0699ff8c…`. Merged by the orchestrator (`mo-gaussian.merged.json`, status complete,
+6 of 6). The verdict ran on the login node with lrun from the run worktree at 90f7c3864: `mo_gaussian.py verdict
+--prereg … --merged mo-gaussian.counts.json`. The counts file is the `merged` object of the campaign merge, extracted
+unchanged, because the script reads the counts at the top level.
+
+Configurations (SYNTHETIC): two channels (nu_mu -> nu_e and its antineutrino channel), 1300 km, 2.8 g/cm3, nine
+bins of 1.0 to 5.0 GeV, unoscillated 1000 and background 1000 per bin. A has all oscillation parameters fixed, and B
+adds a 5% signal_norm constraint. Plug-in toys at the declared values, 6000 per stream, with seeds 202668601 to
+202668604. Levels q = 0.9, 0.5 and 0.1 of the approximation's outer tail. tau = 0.15 q, m = 12, z = 2.865. The tail
+fraction is bounded by k/N and (k + failed)/N with N = n + failed (the 2026-12-14 denominator ruling (a)).
+
+| stream | T0 | q | threshold | k | failed | toy tail (both bounds) | abs(q - p) | bound | outcome |
+|---|---|---|---|---|---|---|---|---|---|
+| A normal | 13.011 | 0.9 / 0.5 / 0.1 | 3.766 / 13.011 / 22.257 | 5448 / 2974 / 599 | 0 | 0.90800 / 0.49567 / 0.09983 | 0.00800 / 0.00433 / 0.00017 | 0.1469 / 0.0928 / 0.0261 | agrees x3 |
+| A inverted | 12.951 | 0.9 / 0.5 / 0.1 | -3.727 / -12.951 / -22.175 | 5417 / 2973 / 568 | 0 | 0.90283 / 0.49550 / 0.09467 | 0.00283 / 0.00450 / 0.00533 | 0.1464 / 0.0928 / 0.0250 | agrees x3 |
+| B normal | 12.997 | 0.9 / 0.5 / 0.1 | 3.757 / 12.997 / 22.238 | 5398 / 2990 / 590 | 0 | 0.89967 / 0.49833 / 0.09833 | 0.00033 / 0.00167 / 0.00167 | 0.1461 / 0.0933 / 0.0258 | agrees x3 |
+| B inverted | 12.716 | 0.9 / 0.5 / 0.1 | -3.576 / -12.716 / -21.856 | 5385 / 2983 / 585 | 0 | 0.89750 / 0.49717 / 0.09750 | 0.00250 / 0.00283 / 0.00250 | 0.1458 / 0.0931 / 0.0256 | agrees x3 |
+
+No toy failed in any stream (limit 1%). Descriptive moments (toy against approximation): mean 13.008 / 13.011 and SD
+7.192 / 7.214 (A normal), -12.899 / -12.951 and 7.142 / 7.197 (A inverted), 13.018 / 12.997 and 7.254 / 7.210 (B
+normal), -12.627 / -12.716 and 7.113 / 7.132 (B inverted). Negative control (the R1 default for DOM-6): Wilks chi2_1
+for T at the 0.9 level of A normal (t = 3.766, T0 = 13.01 >= 9). It predicts 0.0523 against the toy tail 0.908, so it
+disagrees and is rejected. Verdict: **pass** (12 of 12 agree, the control is rejected, no stream over the failure
+limit).
+
+Scope of the claim. It holds in the Gaussian limit of these two configurations: counts of 1000 or more per bin, T0
+near 13, and fixed or tightly constrained parameters. It says nothing about low counts, or about fits where the
+octant or delta_CP is free. Because the tolerance is relative to p, the comparisons at q = 0.9 allow about 0.15 and
+constrain the approximation much less than those at q = 0.1 (about 0.026). The observed differences are at most
+0.008.
+
+Static checks, `--part static`: static-fork (job 8455371, FORK bf9f6f7c6) and static-head (job 8456130, 90f7c3864).
+Each has 33 checks: 31 pass and 2 skip (`claude-plugin-validate`, `codex-plugin-load`), and no check differs between
+them. Targeted modules (771, built by the modlist2 rule): units-fork 768 modules (jobs 8458012 and 8468281) and
+units-head 770 (jobs 8458575 and 8469516), 34 chunks each. Module by module, status and test counts are equal, except
+the two new modules, which exist at HEAD only (`test_oscillation_stats` 25 OK, `test_oscillation_stats_study` 6 OK).
+`skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN" on both sides, as in DOM-2 and MOD-7.
+`tests.adapters.test_batch_privacy` ran alone and was OK on both sides (jobs 8456885 and 8457510). No record had NUL
+bytes, a truncated log or "Failed to find font". Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-DOM6-CORRECTION (2026-12-17, login node E6): tolerance basis and scope of HEPSTATS-DOM6
+
+Correction to HEPSTATS-DOM6, which is left as written (append-only), from the DOM-6 step-8 review.
+
+(1) Tolerance basis. The preregistration (`verdict_rule`, `tau_basis`) states the bound |q - p| <= tau q +
+z sigma(p), relative to the approximation's tail level q. The committed `mo_gaussian.py` at 90f7c3864 computed
+tau p, relative to the toy tail p, and the "bound" column of HEPSTATS-DOM6 holds those tau p values. That section
+also says "relative to p". This is a deviation of the script from the preregistration. The script now computes tau q,
+and the verdict was rerun on the login node from the same merged counts (no study rerun; the preregistration is
+unchanged, sha256 `c012ac6c…`). Bounds, tau q against tau p:
+
+| stream | q = 0.9 | q = 0.5 | q = 0.1 |
+|---|---|---|---|
+| A normal | 0.14569 / 0.14689 | 0.09349 / 0.09284 | 0.02609 / 0.02606 |
+| A inverted | 0.14596 / 0.14638 | 0.09349 / 0.09282 | 0.02583 / 0.02503 |
+| B normal | 0.14611 / 0.14606 | 0.09350 / 0.09325 | 0.02601 / 0.02576 |
+| B inverted | 0.14622 / 0.14584 | 0.09349 / 0.09307 | 0.02597 / 0.02560 |
+
+On the preregistered tau q basis all 12 comparisons agree, with the same |q - p| values as in HEPSTATS-DOM6. The
+largest ratio of |q - p| to its bound is 0.206 (A inverted, q = 0.1). The Wilks chi2_1 control has |D| = 0.8557
+against a bound of 0.0185, so it is rejected. The R1 control requirement (0.1581 against the design gap 0.8477)
+holds. The verdict is **pass** on the preregistration's own basis, and it is also pass on the tau p basis.
+
+(2) Scope. The q = 0.1 rows, the tightest bounds, are the outer tails of the approximation. The observed p-values
+use the other tails (p_normal = P(T <= T_obs given NO), p_inverted = P(T >= T_obs given IO)). Those tails are tested
+only through the q = 0.9 comparisons, whose bound of about 0.146 allows a complement tail anywhere in [0, 0.246].
+Nothing below tail level 0.1 is tested. The observed complements (0.092, 0.097, 0.100 and 0.103) lie within about 8%
+of 0.1. Configuration A has no free parameter, so T is a sum of independent bin terms and close to Gaussian by
+construction; B has one constrained nuisance. The claim is limited to the mass-ordering Gaussian limit at tail levels
+0.1 to 0.9, for these fixed or one-nuisance configurations at T0 about 13. No FC coverage study of delta_CP or
+theta23 intervals was run. The capability-matrix row states this scope.
+
+(3) Count. The "771" modules in HEPSTATS-DOM6 is the length of `modlist2.tsv`, which includes
+`tests.adapters.test_batch_privacy`. That module ran alone, so units-head has 770 modules and units-fork 768.

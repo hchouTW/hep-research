@@ -46,6 +46,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
 42. [Multi-era joint fit (`multi_era_fit.py`)](#multi-era-joint-fit-multi_era_fitpy)
+43. [Neutrino-oscillation statistics (`oscillation_stats.py`)](#neutrino-oscillation-statistics-oscillation_statspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1972,3 +1973,66 @@ construction). In the linear-Gaussian limit an era-2 shift delta moves the POI b
 `split-consistency-failed` when it ran and gave no p-value, e.g. rejected input or a timeout; the joint fit is still
 reported). With fewer than two testable eras the test is not attempted (a warning). Guidance:
 [time-series inference](time-series-inference.md#multi-era-joint-fits).
+
+## Neutrino-oscillation statistics (`oscillation_stats.py`)
+
+`skills/hep-statistics/scripts/oscillation_stats.py` does inference on oscillation parameters. The probabilities come
+from hep-theory's `neutrino_oscillation.py` (three flavours in vacuum or constant-density matter, which needs NumPy) or
+from the closed two-flavour formula sin^2 2theta sin^2(1.267 dm2 L / E). The constructions are those of
+`core/stats/intervals.py` and the toys are those of `core/stats/toy_ensemble.py`. The input (`--input`) is a JSON
+object. `channels` lists the channels. Each channel has a `probability` (`{"kind": "two-flavour", "mode":
+"appearance"|"disappearance"}` or `{"kind": "three-flavour", "from", "to", "antineutrino", "density_g_cm3", "ye"}`),
+a `baseline_km`, and `bins`. Each bin has `energy_gev` (or `energies_gev`, which are averaged), `unoscillated`,
+`background` and an integer `observed`. `parameters` lists the parameters, each with `name`, `value`, `role`
+(`poi`, `nuisance` or fixed), optional `lower`/`upper`, and an optional Gaussian `constraint` (`sigma`, `observed`).
+The two-flavour parameters are `sin2_2theta` and `dm2`. The three-flavour parameters are `theta12`, `theta13`,
+`theta23`, `delta_cp`, `dm21` and `dm31` (`angle_unit` deg or rad). `signal_norm` and `background_norm` are optional.
+The expected count is signal_norm u P + background_norm b.
+
+- `interval --points N --toys T --seed S --ensemble KIND [--poi-range LO HI] [--theta-gen JSON]`: a Feldman-Cousins
+  interval of one parameter, built by `run_neyman` with multistart fits: four phases of a free `delta_cp`, and the
+  mirrored start 90 deg - theta23 (pi/2 - theta23 in rad) of a free `theta23`. `delta_cp` is periodic. It is
+  unbounded in the fit (the likelihood is periodic in it), and bounds on it are refused. The grid covers exactly one
+  period [LO, LO + 360) in deg, or [LO, LO + 2 pi) in rad, with no duplicated endpoint, and any other range is refused (`periodic-grid-one-period`). The
+  accepted set is reported as arcs on the circle (`accepted_set.arcs`; an arc with `wraps: true` passes through LO,
+  and `to_unwrapped` gives its end beyond the period). A free `theta23` is fitted from both octants, and the
+  `octant` block gives the two minima (fitted from several starts per octant). When they differ by less than 0.5 in
+  -ln L `[Proposal]`, the octant is not resolved and the run warns (`octant-resolved`). An unresolved octant can give
+  an accepted set of two runs, one in each octant. `minimum_at_octant_boundary` names an octant whose minimum lies on
+  45 deg, meaning it has no interior minimum. `--theta-gen` (plug-in only) must be a JSON object of free, unscanned
+  parameters with finite values inside their bounds. Anything else is rejected (exit 2). The Wilks chi2_1 set on the same grid is printed under
+  `not_used.wilks_set` as a comparison only.
+- `mass-ordering [--toys T --seed S --ensemble KIND]`: the test of the normal against the inverted ordering. The
+  statistic is T = 2 (NLL_IO - NLL_NO). The inverted hypothesis mirrors `dm31` (a constraint on `dm31` constrains
+  |dm31|), and every free (non-fixed) parameter is refitted under each hypothesis. T0 of each ordering is computed from its Asimov data
+  set. The output gives the Gaussian-limit p-values from N(+T0, 2 sqrt T0) under NO and N(-T0, 2 sqrt T0) under IO
+  (Blennow, Coloma, Huber and Schwetz 2014), and `median_sensitivity` (sqrt T0). sqrt T0 is the median sensitivity of
+  that approximation, never the observed significance. Without toys, `gaussian-limit` calibrates and the run is
+  incomplete (exit 3). With toys, the NO ensemble uses seed S and the IO ensemble seed S + 1. p_inverted is
+  P(T >= T_obs | IO), p_normal is P(T <= T_obs | NO), and the toy tails are compared with the approximation by the R1
+  rule (`gaussian-limit`; undecided with fewer than 10 toys in a tail). A resolved ordering, where no toy of the other
+  ordering reaches T_obs, therefore gives an incomplete run (exit 3), with the toy bound (`upper_bound_95`) and the
+  approximation's value side by side. The Gaussian approximation is not offered as a route for such runs. Any failed
+  toy fit is counted and also makes the run incomplete. A toy-failure fraction above 1% additionally warns. The
+  acceptance study is
+  `docs/dev/hep-statistics-plan/studies/DOM-6/` (source repository).
+- `raster --dm2-values LIST --mixing-range LO HI --mixing-points N --toys ...` and `global-scan` (same options): two
+  different questions. `raster` gives a one-parameter Feldman-Cousins interval of sin^2 2theta at each fixed dm2.
+  `global-scan` gives the joint two-parameter Neyman region in (sin^2 2theta, dm2), with toys at every grid point
+  (`minimum-inside-dm2-grid` warns when the best dm2 lies on the grid edge). dm2 is undefined at zero mixing, a
+  Davies case: every dm2 has the same likelihood there, so the no-mixing line is accepted or rejected as a whole. The
+  toys of every grid value use the same seed stream (common random numbers), so neighbouring acceptances are
+  correlated. The cost is about G T (G + 1) fits for G grid values and T toys. It is printed as `cost`, and a scan
+  above 5,000,000 fits `[Proposal]` is rejected. Never read one output as the other.
+- `pull-covariance --input F`: the pull (nuisance-parameter) and covariance forms of chi2 for linear shifts
+  (`observed`, `prediction`, `stat_sigma` or `stat_covariance`, and `shifts` with `up` and optional `down`). The
+  two forms are equal by the Woodbury identity when the shifts are linear, the errors Gaussian and the pull priors
+  unit Gaussian. The output gives both values, their difference, and the pulls with their posterior errors.
+  Asymmetric shifts break the identity: `linear-in-pulls` warns, and a piecewise-linear pull fit is added.
+
+Applicability (tool contract `contracts/tool_contracts/oscillation_stats.json`): `periodic-grid-one-period` and
+`covariance-positive-definite` reject. `fit-converged` fails. `gaussian-limit` calibrates. `octant-resolved`,
+`asymptotic-counts`, `toy-failure-rate`, `minimum-inside-dm2-grid`, `linear-in-pulls` and `gaussian-errors`
+(declarable) warn. Exit codes: 0 ok, 1 failed, 2 rejected input, 3 incomplete (no toys where they are required, or
+three-flavour probabilities without NumPy). Physics of the probabilities:
+[neutrino oscillations](../../hep-theory/references/neutrino-oscillations.md).
