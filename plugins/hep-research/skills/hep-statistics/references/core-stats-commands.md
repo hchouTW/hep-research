@@ -1921,11 +1921,17 @@ uses the same conditional fits with Brent's method to 1e-3 sigma. Subcommands (o
   doubled quadrature panels in units of -ln L (`normalization-precision` fails above 0.01), a refit with independent
   integration points (`integration-seed-stability` fails above 0.1 sigma), `poi-interior` and `asymptotic-events`
   (below 100 events) warn. `--closure-toys N --seed S` refits N samples generated at the fitted point
-  (`acceptance-closure` calibrates: holds when the bias is within 3 standard errors and 2 standard errors are below
-  `--closure-tolerance` toy sd, default 0.1; undecided with too few toys); without it the run is incomplete (exit 3).
+  (`acceptance-closure` calibrates by the R1 approximation rule, tau = `--closure-tolerance` toy sd, default 0.1:
+  holds when |bias| <= tau + 1.96 sigma_comb and (1.96 + 0.84) sigma_comb <= tau, about 800 toys; a bias beyond or an
+  undecided closure is incomplete); without it the run is incomplete (exit 3). More than 1% failed closure toys
+  fails (`closure-toy-failures`).
 - `closure`: `{"model", "n_events", "truth"}` with `--toys N --seed S`: bias, its standard error, toy sd, pull mean
-  and width, Wald-interval coverage; `closure-unbiased` fails on a bias beyond 3 standard errors, `enough-toys` warns
-  below 400.
+  and width, the fraction of Wald intervals covering the truth; `closure-unbiased` fails on a bias beyond tau + 1.96
+  sigma_comb, `closure-decided` makes an unresolved closure incomplete (exit 3, result inconclusive),
+  `closure-toy-failures` fails above 1% failed toys, `enough-toys` warns below 800.
+- The closure toys keep the transfer-function constraint centres nominal: their pull width and Wald coverage are
+  conditional on that and are no coverage check when the transfer-function uncertainties are comparable to the
+  statistical error.
 
 `events-in-window` and `tf-nuisances-profiled` reject; `tf-exact` warns unless declared (both uncertainties 0).
 Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Caps: 20000 events and 1024 points x replicas (o), 2000 closure

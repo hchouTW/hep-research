@@ -16,8 +16,10 @@ tests/skills/hep_statistics/test_matrix_element_likelihood.py):
 - negative benchmarks: ignoring the acceptance correction (normalizing by the total integral) biases the
   forward-backward asymmetry and the mass by many standard errors on a large sample, while the acceptance-corrected
   fit recovers them; outside the family domains -ln L is +inf; malformed models are rejected; the generator refuses an
-  envelope violation instead of truncating; closure_outcome gives fails for a significant bias and undecided for too
-  few toys;
+  envelope violation instead of truncating (and closure counts such a toy as failed); closure_outcome follows the R1
+  approximation rule at a forced bias (holds inside tau + z sigma_comb even when the bias is significant, fails
+  outside, undecided when the power condition is unmet); the Brent profile interval equals intervals.profile_interval
+  within 2 xtol sigma (oracle);
 - label and ledger: in the command-line tests.
 All inputs SYNTHETIC.
 """
@@ -257,6 +259,62 @@ class Negative(unittest.TestCase):
         self.assertEqual(me.closure_outcome({"bias": 0.01, "bias_error": 0.05, "toy_sd": 2.0})["outcome"], "holds")
         self.assertEqual(me.closure_outcome({"bias": None, "bias_error": None, "toy_sd": None})["outcome"],
                          "undecided")
+
+    def test_closure_outcome_is_the_r1_rule_at_a_forced_bias(self):
+        # toy sd 1, 1000 toys (sigma_comb 0.0316, power (1.96 + 0.84) 0.0316 = 0.089 <= tau 0.1): the bound is
+        # tau + 1.96 sigma_comb = 0.162. A bias of 0.15 sd is 4.7 standard errors from 0 but inside the tolerance:
+        # it holds (a pure significance test would fail it); 0.17 sd is outside: it fails.
+        err = 1 / math.sqrt(1000)
+        inside = me.closure_outcome({"bias": 0.15, "bias_error": err, "toy_sd": 1.0}, 0.1)
+        self.assertEqual(inside["outcome"], "holds", inside)
+        self.assertAlmostEqual(inside["bound"], 0.1 + me.CLOSURE_Z * err, places=12)
+        self.assertTrue(inside["power_condition"])
+        self.assertEqual(me.closure_outcome({"bias": -0.17, "bias_error": err, "toy_sd": 1.0}, 0.1)["outcome"],
+                         "fails")
+        # 100 toys: the power condition fails (0.28 > 0.1), so a small bias is undecided, never a pass; a bias beyond
+        # the bound still fails
+        err = 0.1
+        self.assertEqual(me.closure_outcome({"bias": 0.0, "bias_error": err, "toy_sd": 1.0}, 0.1)["outcome"],
+                         "undecided")
+        self.assertEqual(me.closure_outcome({"bias": 0.5, "bias_error": err, "toy_sd": 1.0}, 0.1)["outcome"], "fails")
+
+    def test_closure_counts_a_generation_failure(self):
+        spec = me.Spec(TOP)
+        saved = me.ENVELOPE_SAFETY
+        me.ENVELOPE_SAFETY = 0.5      # every toy's generation raises: counted as failed toys, never a traceback
+        try:
+            recs = me.closure(spec, spec.init(), 300, 0, 2, 11, points=8, replicas=2)
+        finally:
+            me.ENVELOPE_SAFETY = saved
+        self.assertEqual([r["ok"] for r in recs], [False, False])
+        self.assertTrue(all("envelope" in r["error"] for r in recs), recs)
+        summ = me.summarize_closure(recs, 172.5)
+        self.assertEqual((summ["n_failed"], summ["failure_fraction"], summ["bias"]), (2, 1.0, None))
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class ProfileInterval(unittest.TestCase):
+    def test_brent_interval_equals_the_shared_engine(self):
+        """Oracle: matrix_element.profile_interval (Brent on conditional fits) against intervals.profile_interval
+        (the shared engine's bracketing and bisection) on the same Problem and global fit, with a profiled
+        transfer-function nuisance: both endpoints agree within 2 xtol sigma."""
+        from core.stats import intervals
+        model = doc(AFB, transfer_function=dict(AFB["transfer_function"], scale_uncertainty=0.1,
+                                                shift_uncertainty=0.02))
+        spec = me.Spec(model)
+        ev = me.generate(spec, spec.init(), 300, np.random.default_rng(21))
+        lik = me.Likelihood(spec, ev, points=8, replicas=4, seed=6)
+        prob = me.problem(lik)
+        glob = prob.fit(None, None, [spec.init()])
+        self.assertTrue(glob.ok, glob.reasons)
+        sigma = intervals.wald_interval(prob, glob, 0.6827, "unified")["sigma"]
+        ours = me.profile_interval(prob, glob, 0.6827, sigma)
+        ref = intervals.profile_interval(prob, glob, 0.6827, "unified", sigma)
+        for key in ("lower", "upper"):
+            self.assertTrue(ours[f"{key}_bracketed"] and ref[f"{key}_bracketed"], (ours, ref))
+            self.assertLess(abs(ours[key] - ref[key]), 2 * me.PROFILE_XTOL * sigma, (key, ours[key], ref[key]))
+        self.assertLess(ours["lower"], glob.x[prob.p])
+        self.assertGreater(ours["upper"], glob.x[prob.p])
 
     def test_same_seed_same_likelihood(self):
         spec = me.Spec(TOP)

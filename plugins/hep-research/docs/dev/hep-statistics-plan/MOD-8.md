@@ -66,8 +66,10 @@
 - Generator (closure toys): rejection sampling under a 512-cell envelope x 1.25 including the peak; an envelope
   violation raises (never truncates); process k with probability f_k; a draw outside the window is redrawn.
 - Closure: `closure` op at a declared truth and `fit --closure-toys N --seed S` at the fitted point (plug-in);
-  outcome fails on |bias| > 3 standard errors, undecided while 2 standard errors exceed 0.1 toy sd `[Proposal]`,
-  else holds; `acceptance-closure` calibrates (without it `fit` is incomplete, exit 3). Closure toys keep the
+  outcome by the R1 approximation rule (step 9; was a 3-standard-error test): tau = 0.1 toy sd `[Proposal]`, holds
+  when |bias| <= tau + 1.96 sigma_comb and (1.96 + 0.84) sigma_comb <= tau, fails beyond, else undecided;
+  `acceptance-closure` calibrates (without it `fit` is incomplete, exit 3); in `closure` an undecided outcome is
+  incomplete (`closure-decided`) and more than 1% failed toys fail (`closure-toy-failures`). Closure toys keep the
   constraint centers at nominal (global observables not randomized), so the toy spread excludes the
   transfer-function uncertainty and the Wald pull width is below 1 when that uncertainty dominates (documented in the
   preregistration; reported, not judged).
@@ -125,11 +127,83 @@
   03:55-04:05Z on wn22; HEAD 04:23-04:28Z vs 04:27-04:39Z, both wn05), both OK, so the race did not occur.
 
 ## Independent review
+- Step 8 (fresh-context reviewer, 2026-12-17, range FORK..bb78011da; findings saved by the orchestrator in
+  `$HUB/.hepstats/tmp/review-mod8/findings.md`): 1 blocking, 4 should-fix, 10 notes. The reviewer independently
+  confirmed the mem_closure verdict, pass: the 48 chunks re-sum exactly to the merged file and a rerun of the verdict
+  reproduces it. A probe with 150 toys at seed 777001 showed a conditional pull sd of 0.447 with nominal constraint
+  centres, and 1.086 (coverage 0.680) with the transfer-function truth randomized, so the tool's error is correct.
+- Step 9 dispositions:
+  - **B1 (an undecided closure passed): fixed.** The `closure` operation has a new condition `closure-decided`
+    (calibrate). An undecided closure is now result inconclusive and status incomplete (exit 3). `closure-unbiased`
+    is not checked then, and fails only on a measured bias (exit 1). `closure-toy-failures` is fail (was warn) in
+    both operations: more than 1% failed toys means status failed, per the 2026-12-14 (a) ruling. The contract
+    failure_states now name both cases; the applicability table was regenerated. The test
+    `test_closure_operation` now expects exit 3 for 3 toys and exit 0 only at tolerance 5. The reviewer's
+    `probe_allfail.py` now gives exit 1, failed: closure-toy-failures fail, closure-decided inconclusive.
+  - **S1 (closure toys presented as a coverage check): fixed by option (b).**
+    - The reference ("Acceptance normalization and closure", new paragraph; "Scope and handoffs"), the command
+      reference, the script docstring and help, the `poi-interior` and `asymptotic-events` messages and contract
+      reasons, the acceptance-closure reason and the `closure()` docstring now say the same thing. Closure toys keep
+      the transfer-function constraint centres nominal, so their pull width and Wald coverage are conditional on
+      that. They are no coverage check when the transfer-function uncertainties are comparable to the statistical
+      error.
+    - Option (a), toys that randomize the constraint centres, was not added. It would change the generator interface
+      and needs its own oracle, so a small, well-tested version is not possible in this step. It is recorded as a
+      later extension.
+  - **S2 (closure_outcome was a 3-standard-error test): fixed.** `closure_outcome` now applies the R1 approximation
+    rule for one comparison: tau = tolerance x toy sd, z = 1.96, z_beta = 0.84.
+    - holds: |bias| <= tau + z sigma_comb and (z + z_beta) sigma_comb <= tau;
+    - fails: |bias| > tau + z sigma_comb;
+    - undecided: otherwise.
+    - This applies to `acceptance-closure` and `closure-unbiased`. `enough-toys` now warns below 800 toys (was 400),
+      because the power condition at tau 0.1 sd needs 784. The default tolerance is unchanged.
+    - Tests: `test_closure_outcome_is_the_r1_rule_at_a_forced_bias`, where 0.15 sd at 1000 toys holds although it
+      is 4.7 standard errors from 0, 0.17 sd fails, and 100 toys are undecided. The CLI test
+      `test_forced_closure_bias` covers a bias inside and outside the tolerance: closure exit 0 or 1, fit exit 3.
+    - The study is not affected. `mem_closure.py` does not import `closure_outcome`; it has its own preregistered
+      verdict (m = 2, z 2.241), which is unchanged.
+  - **S3 (non-pass tests missing): fixed** by the new class `NonPass` in `test_matrix_element_likelihood.py`:
+    - fit-converged, with a forced fit failure: exit 1;
+    - normalization-precision and integration-seed-stability, by threshold overrides: exit 1;
+    - asymptotic-events, by an override: warned;
+    - poi-interior, with the POI upper bound below the data: warned;
+    - closure-toy-failures, with 2 of 100 toys forced to fail: exit 1 in both operations;
+    - closure-unbiased, with a forced bias: see S2;
+    - an undecided closure: see B1.
+    - Writing the poi-interior test exposed two real defects, both fixed in the script. The check compared the POI
+      name with `at_bound`, whose keys are indices, so it never fired. And a valid boundary minimum of the POI
+      failed fit-converged, because there is no Wald interval at a bound. Now a valid boundary minimum is converged
+      and poi-interior warns.
+  - **S4 (no oracle for the Brent profile interval): fixed** with `ProfileInterval.test_brent_interval_equals_the_shared_engine`.
+    On an A_FB model with transfer-function nuisances (300 events), both endpoints agree with
+    `intervals.profile_interval` on the same Problem and global fit within 2 x xtol sigma.
+  - **Notes:**
+    - N1 fixed: the docstring exit codes were made per operation, and the closure operation's exit-2 meaning no
+      longer names events-in-window.
+    - N2 fixed by an appended correction, VALIDATION HEPSTATS-MOD8-REVIEW: Slurm elapsed 82-117 s, meta 79-104 s.
+      The earlier section is unchanged.
+    - N3 fixed: the reference says the mass benchmark treats the transfer function as exact and fixes the fraction,
+      and why.
+    - N4 accepted: the power condition is data-independent because tau is proportional to the sd, as preregistered
+      and approved.
+    - N5 noted: T's mean error of -2.13 sigma_comb is consistent with an O(1/n) MLE bias of 0.06 sd. It is inside
+      the preregistered bound, and with S2 the tool's own rule now treats such a bias as tolerated.
+    - N6 fixed: a `MatrixElementError` from `generate` in a closure toy is a failed toy (`{ok: False, error}`);
+      test `test_closure_counts_a_generation_failure`.
+    - N7 accepted as a limitation: the closure operation checks precision on toy 0's events only, with no seed
+      repetition. Each toy draws its own integration seed, and a noisy integral shows up as toy spread and bias in
+      the closure itself. The reference already states which checks `closure` makes.
+    - N8 noted for R3b: R3 use is limited to the engine's Sobol design; revisit the interface after R3b merges.
+    - N9 fixed: "exact given the (fixed-order) matrix element".
+    - N10: no action (scope rules confirmed).
+- Study code path: unchanged. `closure()` changed only in its generation-error branch, which the study never took
+  (0 failed); `mem_closure.py` counts any exception as failed either way, and its verdict code is untouched. Neither
+  the study nor the FORK-side campaigns rerun. The HEAD side reruns at the final code commit (step 10, Batch runs).
 
 ## Test timings and optional modules
-- `tests.core.test_matrix_element` about 17 s, `tests.skills.hep_statistics.test_matrix_element_likelihood` about
-  18 s (login node, lrun). Both need NumPy and SciPy; no pyhf, ROOT or other optional module. Not added to
-  `tools/module_timings.json` or `tools/optional_modules.json` (brief).
+- `tests.core.test_matrix_element` about 22 s (16 tests) and `tests.skills.hep_statistics.test_matrix_element_likelihood`
+  about 58 s (13 tests) after step 9 (login node, lrun). Both need NumPy and SciPy; no pyhf, ROOT or other optional
+  module. Not added to `tools/module_timings.json` or `tools/optional_modules.json` (brief).
 
 ## Deferred metamorphic tests
 - None (P3 item).

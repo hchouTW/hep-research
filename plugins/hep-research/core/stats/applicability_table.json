@@ -7347,7 +7347,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "at a bound the Wald and profile-likelihood intervals are not calibrated (Chernoff); the closure toys' coverage or a Neyman construction is needed there"
+      "reason": "at a bound the Wald and profile-likelihood intervals are not calibrated (Chernoff); a Neyman construction is needed there (the closure toys keep the transfer-function constraint centres nominal and are no coverage check)"
      },
      {
       "id": "normalization-precision",
@@ -7403,7 +7403,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the profile-likelihood interval relies on Wilks' theorem; below this many events its coverage is not assured (check it with the closure toys)"
+      "reason": "the profile-likelihood interval relies on Wilks' theorem; below this many events its coverage is not assured (check it with toys that also vary the transfer-function constraint centres; the closure toys do not)"
      },
      {
       "id": "closure-toy-failures",
@@ -7411,13 +7411,13 @@
        "computed": "closure_failure_fraction",
        "op": "<="
       },
-      "on_fail": "warn",
+      "on_fail": "fail",
       "threshold": {
        "value": 0.01,
        "proposal": true,
        "overridable": true
       },
-      "reason": "closure toys whose fit failed are left out of the bias, which is then conditional on convergence"
+      "reason": "every closure toy is in the denominator (hep-statistics 2026-12-14 ruling (a)): a toy whose generation or fit fails gives no estimate, so a bias computed without more than this fraction of the toys is no measurement of the closure"
      },
      {
       "id": "acceptance-closure",
@@ -7426,7 +7426,7 @@
        "op": "true"
       },
       "on_fail": "calibrate",
-      "reason": "the bias of the acceptance normalization must be measured with closure, recovery on toys generated with known parameters (spec Part B section 6.4 MOD-8): holds when the toy-mean bias of the POI is within 3 standard errors of 0 and 2 standard errors are below closure_tolerance toy standard deviations",
+      "reason": "the bias of the acceptance normalization must be measured with closure, recovery on toys generated with known parameters (spec Part B section 6.4 MOD-8), by the R1 approximation rule with tau = closure_tolerance toy standard deviations: holds when |bias| <= tau + 1.96 sigma_comb and (1.96 + 0.84) sigma_comb <= tau, fails beyond tau + 1.96 sigma_comb (incomplete: no calibrated value replaces it), undecided otherwise (incomplete). The toys keep the transfer-function constraint centres nominal: their pull width and Wald coverage are conditional on that, not a coverage check",
       "calibration_input": "closure_toys"
      }
     ],
@@ -7526,13 +7526,13 @@
        "computed": "closure_failure_fraction",
        "op": "<="
       },
-      "on_fail": "warn",
+      "on_fail": "fail",
       "threshold": {
        "value": 0.01,
        "proposal": true,
        "overridable": true
       },
-      "reason": "closure toys whose fit failed are left out of the bias, which is then conditional on convergence"
+      "reason": "every closure toy is in the denominator (hep-statistics 2026-12-14 ruling (a)): a toy whose generation or fit fails gives no estimate, so a bias computed without more than this fraction of the toys is no measurement of the closure"
      },
      {
       "id": "enough-toys",
@@ -7542,20 +7542,30 @@
       },
       "on_fail": "warn",
       "threshold": {
-       "value": 400,
+       "value": 800,
        "proposal": true,
        "overridable": true
       },
-      "reason": "with fewer toys 2 standard errors of the toy mean exceed 0.1 toy standard deviations: a bias of that size is not resolved"
+      "reason": "with fewer toys (1.96 + 0.84) standard errors of the toy mean exceed 0.1 toy standard deviations (needs about 784): a bias of that size is not resolved and the closure is likely undecided"
+     },
+     {
+      "id": "closure-decided",
+      "check": {
+       "computed": "closure_power_condition_met",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "the closure must resolve the tolerated bias: the power condition (1.96 + 0.84) sigma_comb <= tau of the R1 approximation rule, with at least two converged toys; otherwise no bias was measured and the run is incomplete (result inconclusive)",
+      "calibration_input": "toys"
      },
      {
       "id": "closure-unbiased",
       "check": {
-       "computed": "closure_bias_within_three_standard_errors",
+       "computed": "closure_bias_within_r1_bound",
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "unbiased recovery on MC with known parameters within toy precision (spec Part B section 6.4 MOD-8 acceptance): a toy-mean bias beyond 3 standard errors means that the acceptance normalization or the integration does not close"
+      "reason": "unbiased recovery on MC with known parameters within toy precision (spec Part B section 6.4 MOD-8 acceptance), by the R1 approximation rule: a toy-mean bias beyond tau + 1.96 sigma_comb (tau = closure_tolerance toy sd) means that the acceptance normalization or the integration does not close; not checked when the closure is undecided"
      }
     ],
     "shared": {

@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-8 review fixes in `matrix_element_likelihood.py` and `core/stats/matrix_element.py` (both new in
+  this release, so no released behaviour changes):
+  - The closure decision is now the R1 approximation rule: tau = `--closure-tolerance` toy sd; it holds within
+    tau + 1.96 sigma_comb when the power condition is met, fails beyond that, and is otherwise undecided.
+  - An undecided `closure` run is incomplete (exit 3, new condition `closure-decided`).
+  - More than 1% failed closure toys fails the run.
+  - `enough-toys` warns below 800 toys.
+  - `poi-interior` now fires when the POI stops on its bound, and a valid boundary minimum is converged.
+  - A closure toy whose generation raises is counted as failed.
+  - The reference and the messages now say that closure toys keep the transfer-function constraint centres nominal,
+    so their pull width and Wald coverage are no coverage check.
+
 - hep-statistics MOD-8 (matrix element method): new skill script `skills/hep-statistics/scripts/matrix_element_likelihood.py`
   (`fit`, `closure`) over the new core module `core/stats/matrix_element.py` (core gains a module; `CORE_VERSION`
   stays 2.4.0 until the next release, as for the other phase-4 additions), with the tool contract

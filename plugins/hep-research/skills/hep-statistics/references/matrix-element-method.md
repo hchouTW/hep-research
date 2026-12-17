@@ -32,15 +32,25 @@ needs an extended term with the luminosity and the cross section, which this too
 sigma_k must be the integral over what the selection keeps, not the total cross section. When the acceptance depends
 on y, normalizing by the total integral (ignoring the acceptance correction) biases the estimate. In the tool's tests
 (synthetic): a forward-backward asymmetry of 0.2 with the window [-0.6, 0.9] in cos theta, an efficiency slope of 0.3
-and 3000 events is biased by more than 8 standard errors, and a mass of 172.5 with a width of 1.4, a transfer-function
-width of 3, the window [168, 190] and 2000 events by more than 5. The bias of the acceptance normalization is measured with closure: generate
-samples at known parameters through the same matrix element, transfer function and selection, fit each, and report
-the toy-mean bias with its standard error. `fit --closure-toys N --seed S` does this at the fitted point
-(`acceptance-closure` calibrates; without it the run is incomplete) and `closure` at a declared truth. A closure holds
-when the bias is within 3 standard errors of 0 and 2 standard errors are below `--closure-tolerance` (0.1 toy standard
-deviations, `[Proposal]`), which needs about 400 toys. A closure on the generator of the fit itself tests the
-normalization, the integration and the fit; it does not test whether the matrix element or the transfer function
-describes the data.
+and 3000 events is biased by more than 8 standard errors. A mass of 172.5 with a width of 1.4, the window [168, 190]
+and 2000 events is biased by more than 5; that benchmark treats the transfer function (width 3) as exact and fixes the
+signal fraction, because with them free the acceptance-ignored fit runs to a parameter bound. The bias of the
+acceptance normalization is measured with closure: generate samples at known parameters through the same matrix
+element, transfer function and selection, fit each, and report the toy-mean bias with its standard error.
+`fit --closure-toys N --seed S` does this at the fitted point (`acceptance-closure` calibrates; without it the run is
+incomplete) and `closure` at a declared truth. The decision is the R1 approximation rule with tau =
+`--closure-tolerance` toy standard deviations (0.1, `[Proposal]`): the closure holds when |bias| <= tau + 1.96
+sigma_comb and the toys resolve tau, (1.96 + 0.84) sigma_comb <= tau, which needs about 800 toys; it fails when
+|bias| > tau + 1.96 sigma_comb; otherwise it is undecided and the run is incomplete (exit 3). Every toy counts: more
+than 1% failed toys fails the run. A closure on the generator of the fit itself tests the normalization, the
+integration and the fit; it does not test whether the matrix element or the transfer function describes the data.
+
+The closure toys keep the constraint centres of the transfer-function nuisances at nominal (the global observables are
+not randomized). Their toy spread therefore leaves out the transfer-function uncertainty that the Wald and profile
+errors include, so the pull width and the Wald coverage they report are conditional on nominal transfer-function
+constraints. When the transfer-function uncertainties are comparable to the statistical error (in a mass fit with a
+shift uncertainty of 0.5 and a statistical error of 0.3, the pulls have a width of about 0.5), they are not a
+coverage check of the interval; that needs toys that also draw the constraint centres.
 
 ## Transfer functions and their uncertainty
 
@@ -68,7 +78,7 @@ channel, combined with the balance heuristic); a single channel matched to the t
 ## Relation to neural simulation-based inference
 
 Both estimate the per-event likelihood or a likelihood ratio. The matrix element method computes it from an explicit
-matrix element and a parametrized transfer function, so it is exact at the parton level and approximate where the
+matrix element and a parametrized transfer function, so it is exact given the (fixed-order) matrix element and approximate where the
 transfer function is (showering, hadronization and detector effects folded into W). Neural simulation-based inference
 learns the ratio from full simulation, so it includes those effects but carries the network's calibration error. The
 statistical requirements after the per-event likelihood are the same: the normalization (here explicit, in NSBI the
@@ -85,6 +95,7 @@ in [ML-assisted inference](ml-assisted-inference.md).
   ([event generation](../../hep-theory/references/event-generation.md)); several parton-level variables, other
   transfer-function shapes or expensive integrals need a new family or the simulator-inference engine (`core/simcal/
   engine.py`), whose Sobol design the tool already uses for its integration points.
-- The profile-likelihood interval relies on Wilks' theorem (`asymptotic-events` warns below 100 events); its coverage,
-  and that of the Wald interval, is checked with closure toys, not assumed.
+- The profile-likelihood interval relies on Wilks' theorem (`asymptotic-events` warns below 100 events). The closure
+  toys check the bias, not the coverage of the interval (they keep the transfer-function constraints nominal, above);
+  a coverage check needs toys that also vary the constraint centres, which this tool does not generate.
 - Commands, options, caps and conditions: [command reference](core-stats-commands.md#matrix-element-method-matrix_element_likelihoodpy).

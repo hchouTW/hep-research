@@ -605,7 +605,12 @@ def fit(lik: Likelihood, cl: float = 0.6827, *, interval: bool = True, starts=()
 def closure(spec: Spec, truth, n_events: int, start: int, stop: int, seed: int, *, points: int = 32,
             replicas: int = 8, cl: float = 0.6827, acceptance: bool = True) -> list:
     """Toys start <= i < stop at truth: generate n_events with toy_seed(seed, i), fit with independent integration
-    points, and return per toy {index, ok, estimate, sigma (Wald), pull, covered (the Wald interval at cl)}."""
+    points, and return per toy {index, ok, estimate, sigma (Wald), pull, covered (the Wald interval at cl)}; a toy
+    whose generation raises MatrixElementError is {index, ok: False, error}.
+    The constraint centres of tf.scale and tf.shift stay at nominal in every toy (global observables not randomized),
+    so the toy spread of the POI excludes the transfer-function uncertainty that the Wald error includes: pull width
+    and Wald coverage are conditional on nominal transfer-function constraints, not a coverage check of the interval
+    when that uncertainty is comparable to the statistical error."""
     import numpy as np
     from core.stats import intervals
     from core.stats.toy_ensemble import toy_seed
@@ -614,11 +619,15 @@ def closure(spec: Spec, truth, n_events: int, start: int, stop: int, seed: int, 
     out = []
     for i in range(start, stop):
         rng = np.random.default_rng(toy_seed(seed, i))
-        events = generate(spec, truth, n_events, rng)
+        try:
+            events = generate(spec, truth, n_events, rng)
+        except MatrixElementError as exc:  # e.g. an envelope violation: a failed toy, counted, never a traceback
+            out.append({"index": i, "ok": False, "error": str(exc)})
+            continue
         lik = Likelihood(spec, events, points=points, replicas=replicas, seed=int(rng.integers(1, 2 ** 62)),
                          acceptance=acceptance)
         res = fit(lik, cl, interval=False, starts=[list(truth)])
-        rec = {"index": i, "ok": bool(res["ok"] and res.get("wald", {}).get("hessian_pd"))}
+        rec: dict[str, object] = {"index": i, "ok": bool(res["ok"] and res.get("wald", {}).get("hessian_pd"))}
         if rec["ok"]:
             est, sig = res["theta"][p], res["wald"]["sigma"]
             rec.update(estimate=est, sigma=sig, pull=(est - truth[p]) / sig, covered=bool(abs(est - truth[p]) <= z * sig))
@@ -647,24 +656,32 @@ def summarize_closure(records: list, truth_poi: float) -> dict:
     return out
 
 
-CLOSURE_TOLERANCE = 0.1   # [Proposal] closure must resolve a bias of this many toy standard deviations
-CLOSURE_Z = 2.0           # ... at this many standard errors of the toy mean
-BIAS_SIGNIFICANCE = 3.0   # a toy-mean bias beyond this many standard errors is a closure failure
+CLOSURE_TOLERANCE = 0.1   # [Proposal] tolerated closure bias, in toy standard deviations
+CLOSURE_Z = 1.959964      # z_(1 - alpha / 2), alpha 0.05: the R1 approximation rule for one comparison
+CLOSURE_Z_BETA = 0.841621  # z_(1 - beta), beta 0.2: its power condition
 
 
 def closure_outcome(summary: dict, tolerance: float = CLOSURE_TOLERANCE) -> dict:
-    """holds (no bias beyond BIAS_SIGNIFICANCE standard errors and the toys resolve tolerance toy sd), fails (a bias
-    beyond BIAS_SIGNIFICANCE standard errors) or undecided (too few converged toys to resolve tolerance)."""
+    """The R1 approximation rule for "the estimate is unbiased", with tau = tolerance x toy sd and
+    sigma_comb = bias_error (the standard error of the toy mean): fails when |bias| > tau + z sigma_comb; holds when
+    |bias| <= tau + z sigma_comb and the power condition (z + z_beta) sigma_comb <= tau is met; undecided otherwise
+    (too few converged toys to resolve tau, or fewer than two). z = CLOSURE_Z, z_beta = CLOSURE_Z_BETA."""
     bias, err, sd = summary.get("bias"), summary.get("bias_error"), summary.get("toy_sd")
     if bias is None or err is None or sd is None or not err > 0:
         return {"outcome": "undecided", "verdict": "fewer than two converged closure toys"}
-    significance = abs(bias) / err
-    if significance > BIAS_SIGNIFICANCE:
-        return {"outcome": "fails", "significance": significance,
-                "verdict": f"closure bias {bias:.4g} is {significance:.2f} standard errors from 0"}
-    if CLOSURE_Z * err > tolerance * sd:
-        return {"outcome": "undecided", "significance": significance,
-                "verdict": f"{CLOSURE_Z:g} standard errors of the toy mean ({CLOSURE_Z * err:.3g}) exceed {tolerance:g} "
-                           f"toy sd ({tolerance * sd:.3g}): more closure toys are needed"}
-    return {"outcome": "holds", "significance": significance,
-            "verdict": f"closure bias {bias:.4g} +- {err:.2g} (toy sd {sd:.3g}) consistent with 0"}
+    tau = tolerance * sd
+    bound = tau + CLOSURE_Z * err
+    out = {"significance": abs(bias) / err, "tau": tau, "bound": bound,
+           "power_condition": (CLOSURE_Z + CLOSURE_Z_BETA) * err <= tau}
+    if abs(bias) > bound:
+        return {**out, "outcome": "fails",
+                "verdict": f"closure bias {bias:.4g} exceeds tau + z sigma_comb = {bound:.3g} (tau {tolerance:g} toy sd "
+                           f"= {tau:.3g}, sigma_comb {err:.2g})"}
+    if not out["power_condition"]:
+        return {**out, "outcome": "undecided",
+                "verdict": f"(z + z_beta) sigma_comb = {(CLOSURE_Z + CLOSURE_Z_BETA) * err:.3g} exceeds tau = "
+                           f"{tau:.3g} ({tolerance:g} toy sd): more closure toys are needed (about "
+                           f"{math.ceil(((CLOSURE_Z + CLOSURE_Z_BETA) / tolerance) ** 2)})"}
+    return {**out, "outcome": "holds",
+            "verdict": f"closure bias {bias:.4g} +- {err:.2g} within tau + z sigma_comb = {bound:.3g} "
+                       f"(toy sd {sd:.3g})"}

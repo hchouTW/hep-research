@@ -5021,3 +5021,36 @@ refit, closure toys. Synthetic inputs only.
 - 2-hour drain windows close at: hpa-wn18 2026-12-17T01:09:25Z, hpa-wn19 06:02:24Z, hpa-wn22 06:05:16Z and hpa-wn05
   06:42:30Z. `sinfo -R` and `sacctmgr show event` at 06:09Z show no drain of these nodes after their chunks ran (the
   wn05 drain ended at 03:10:59Z, before its first chunk).
+
+## HEPSTATS-MOD8-REVIEW (2026-12-17): corrections after the step-8 review (task hep-statistics MOD-8)
+
+- Adds to section HEPSTATS-MOD8 above, which stays as written.
+- Correction to HEPSTATS-MOD8, which says "chunks 89-100 s" for the mem-closure campaign. Slurm elapsed times of
+  the 48 chunks are 82-117 s, and the meta start-to-end times are 79-104 s. Every other figure there is unchanged.
+  The step-8 reviewer reproduced the study verdict independently from the 48 chunk outputs: pass.
+- Tool changes after the study (step 9), none of them in the study's code path. The study calls
+  `core.stats.matrix_element.closure` and decides with its own preregistered verdict in `mem_closure.py`, which does
+  not import `closure_outcome`. In `closure`, only the branch for a generation error changed; the study never took it
+  (0 failed of 1200 in every test and control), and the study script already counted any exception as a failed run.
+  So the verdict above stands without a rerun.
+  - `closure_outcome` (`acceptance-closure` in `fit`, `closure-unbiased` in `closure`) now follows the R1
+    approximation rule instead of a 3-standard-error significance test. It holds when |bias| <= tau + 1.96
+    sigma_comb and (1.96 + 0.84) sigma_comb <= tau. It fails beyond that bound and is undecided otherwise.
+  - An undecided closure in the `closure` operation is now incomplete (exit 3; new condition `closure-decided`,
+    calibrate) instead of ok.
+  - More than 1% failed closure toys now fails the run (`closure-toy-failures` fail, was warn).
+  - `enough-toys` warns below 800 toys (was 400), as the R1 power condition requires.
+  - The `fit` operation tested `poi-interior` against parameter names, while the fit reports bounds by index, so the
+    check never fired. It is now fixed, and a valid boundary minimum of the POI counts as converged; before, it failed
+    `fit-converged` because there is no Wald interval at a bound.
+  - A closure toy whose generation raises is now counted as failed instead of ending the run with a traceback.
+- Fast tier after these changes (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_matrix_element.py` 16 OK and `tests/skills/hep_statistics/test_matrix_element_likelihood.py` 13 OK.
+  The new tests are:
+  - the R1 rule at a forced bias: 0.15 toy sd at 1000 toys holds, although it is 4.7 standard errors from 0; 0.17
+    toy sd fails;
+  - an oracle of the Brent profile interval against `intervals.profile_interval` (within 2 x 1e-3 sigma);
+  - generation failures counted;
+  - the non-pass paths: fit-converged, normalization-precision, integration-seed-stability, asymptotic-events,
+    poi-interior, closure-toy-failures, an undecided closure, and a forced closure bias inside and outside the
+    tolerance.

@@ -18,8 +18,15 @@ Subcommands (each is an operation of contracts/tool_contracts/matrix_element_lik
            the run is incomplete (exit 3, acceptance-closure: the bias of the acceptance normalization is measured by
            closure, spec Part B section 6.4 MOD-8).
   closure  closure at a declared truth (the init column of the parameter table, or "truth"): --toys data sets of
-           "n_events" events, each fitted; bias, its standard error, toy sd, pull mean and width, the coverage of the
-           Wald interval, failures.
+           "n_events" events, each fitted; bias, its standard error, toy sd, pull mean and width, the fraction of
+           Wald intervals covering the truth, failures.
+Closure rule (both operations): the R1 approximation rule for "the estimate is unbiased" with tau = --closure-tolerance
+toy sd: holds when |bias| <= tau + 1.96 sigma_comb and (1.96 + 0.84) sigma_comb <= tau (sigma_comb = the standard
+error of the toy mean; about 800 toys at tau 0.1 sd), fails when |bias| > tau + 1.96 sigma_comb, else undecided. More
+than 1% failed closure toys fails the run (closure-toy-failures: every toy is in the denominator).
+Closure toys keep the transfer-function constraint centres at nominal: their pull width and Wald coverage are
+conditional on nominal transfer-function constraints and are not a coverage check of the interval when the
+transfer-function uncertainties are comparable to the statistical error (the toy spread then leaves them out).
 
 Input JSON (--input):
   fit:     {"model": MODEL, "events": [x_1, ..., x_n] (inside the reconstruction window)}
@@ -43,8 +50,8 @@ Usage:
   python3 matrix_element_likelihood.py fit --input events.json --closure-toys 400 --seed 7
   python3 matrix_element_likelihood.py closure --input truth.json --toys 400 --seed 8
 Exit codes: 0 ok; 1 failed (the fit did not converge, the integration or normalization precision or the
-integration-seed stability check failed, closure bias); 2 rejected input; 3 incomplete (no or undecided closure,
-NumPy or SciPy missing). Output is labeled [General method]. Requires NumPy and SciPy (not needed for --help).
+integration-seed stability check failed, more than 1% failed closure toys; in closure also a closure bias); 2 rejected
+input; 3 incomplete (fit: no, undecided or biased acceptance closure; closure: undecided; NumPy or SciPy missing). Output is labeled [General method]. Requires NumPy and SciPy (not needed for --help).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -210,7 +217,11 @@ def op_fit(run: Run, doc: dict) -> dict:
     lik = me.Likelihood(spec, ev, points=args.points, replicas=args.replicas, seed=args.integration_seed)
     out: dict = {"operation": "fit", "model": spec.record(), "settings": _settings(args), "n_events": len(ev)}
     res = me.fit(lik, args.cl)
-    converged = bool(res["ok"] and (res.get("wald") or {}).get("hessian_pd"))
+    bounds = res.get("at_bound") or {}       # keyed by parameter index (intervals.Fit.at_bound)
+    poi_at_bound = spec.index[spec.poi] in bounds or spec.poi in bounds
+    on_bound = poi_at_bound and bool((res.get("boundary_minimum") or {}).get("ok"))
+    # a valid boundary minimum of the POI is converged (no Wald interval there: poi-interior warns)
+    converged = bool(res["ok"] and ((res.get("wald") or {}).get("hessian_pd") or on_bound))
     ctx.check("fit-converged", converged, evidence={"reasons": res.get("reasons"), "at_bound": res.get("at_bound")},
               message="the fit did not converge, stopped on a bound that is not a valid minimum, or its Hessian is "
                       "not positive definite")
@@ -219,9 +230,10 @@ def op_fit(run: Run, doc: dict) -> dict:
         return out
     theta = res["theta"]
     out.update(parameters=dict(zip(spec.names, theta)), nll=res["nll"], poi=_poi_block(spec, res, args.cl))
-    ctx.check("poi-interior", spec.poi not in (res.get("at_bound") or {}),
-              message="the POI stops on its bound: the Wald and profile intervals are not calibrated there; use the "
-                      "closure toys' coverage or a Neyman construction")
+    ctx.check("poi-interior", not poi_at_bound,
+              message="the POI stops on its bound: the Wald and profile intervals are not calibrated there; use a "
+                      "Neyman construction (the closure toys keep the transfer-function constraints nominal and are "
+                      "no coverage check)")
     out.update(_precision_checks(ctx, lik, theta))
     seed2 = te.toy_seed(args.integration_seed, 1) % (2 ** 62)
     lik2 = me.Likelihood(spec, ev, points=args.points, replicas=args.replicas, seed=seed2)
@@ -237,8 +249,8 @@ def op_fit(run: Run, doc: dict) -> dict:
               message="the POI estimate moves by more than the threshold (in units of its sigma) when the fit is "
                       "repeated with independent integration points: the per-event integrals are too noisy")
     ctx.check("asymptotic-events", len(ev),
-              message="few events: the profile-likelihood interval relies on Wilks' asymptotics; use the closure toys' "
-                      "coverage")
+              message="few events: the profile-likelihood interval relies on Wilks' asymptotics; check its coverage "
+                      "with toys that also vary the transfer-function constraint centres (the closure toys do not)")
     calibration = None
     if args.closure_toys:
         if args.seed is None:
@@ -251,7 +263,8 @@ def op_fit(run: Run, doc: dict) -> dict:
         out["closure"] = summ
         ctx.check("closure-toy-failures", summ["failure_fraction"],
                   evidence={"n_failed": summ["n_failed"], "n_toys": summ["n_toys"]},
-                  message=f"{summ['n_failed']} of {summ['n_toys']} closure toys failed to fit: the bias ignores them")
+                  message=f"{summ['n_failed']} of {summ['n_toys']} closure toys failed: the bias, computed without "
+                          "them, is not a measurement of the closure")
         calibration = {"method": "closure toys at the fitted point", "n_toys": args.closure_toys,
                        "tolerance": args.closure_tolerance, **verdict}
     ctx.check("acceptance-closure", False, calibration=calibration,
@@ -295,14 +308,20 @@ def op_closure(run: Run, doc: dict) -> dict:
     out["closure"] = summ
     ctx.check("closure-toy-failures", summ["failure_fraction"],
               evidence={"n_failed": summ["n_failed"], "n_toys": summ["n_toys"]},
-              message=f"{summ['n_failed']} of {summ['n_toys']} closure toys failed to fit: the bias ignores them")
+              message=f"{summ['n_failed']} of {summ['n_toys']} closure toys failed: the bias, computed without them, "
+                      "is not a measurement of the closure")
     ctx.check("enough-toys", args.toys, message=f"{args.toys} closure toys: a bias of {args.closure_tolerance:g} toy "
                                                 "sd is not resolved")
-    ctx.check("closure-unbiased", summ["outcome"] != "fails",
-              evidence={"bias": summ.get("bias"), "bias_error": summ.get("bias_error"),
-                        "significance": summ.get("significance")},
-              message="the POI estimate is biased beyond 3 standard errors of the toy mean at the declared truth: the "
-                      "acceptance normalization or the integration does not close")
+    outcome = summ["outcome"]
+    calibration = {"method": "closure toys at the declared truth", "n_toys": args.toys,
+                   "tolerance": args.closure_tolerance, "outcome": outcome, "verdict": summ.get("verdict")}
+    ctx.check("closure-decided", outcome != "undecided", calibration=None if outcome != "undecided" else calibration,
+              message="the closure toys do not resolve the tolerated bias (power condition of the R1 rule unmet, or "
+                      "fewer than two converged toys): no bias was measured; give more --toys")
+    ctx.check("closure-unbiased", None if outcome == "undecided" else outcome == "holds",
+              evidence={"bias": summ.get("bias"), "bias_error": summ.get("bias_error"), "bound": summ.get("bound")},
+              message="the POI estimate is biased beyond tau + z sigma_comb at the declared truth: the acceptance "
+                      "normalization or the integration does not close")
     return out
 
 
@@ -319,7 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     helps = {"fit": "MEM fit: MLE, Wald and profile interval, integration precision, seed stability, closure",
-             "closure": "closure at a declared truth: bias, pulls and interval coverage from fitted toys"}
+             "closure": "closure at a declared truth: bias and pulls from fitted toys (constraint centres nominal)"}
     for name in OPERATIONS:
         g = sub.add_parser(name, help=helps[name], allow_abbrev=False)
         g.add_argument("--input", required=True, help="JSON input (module --help)")
@@ -333,7 +352,7 @@ def build_parser() -> argparse.ArgumentParser:
             g.add_argument("--toys", type=int, required=True, help="closure toys")
         g.add_argument("--seed", type=int, default=None, help="seed of the closure toys (recorded)")
         g.add_argument("--closure-tolerance", type=float, default=0.1,
-                       help="bias the closure must resolve, in toy standard deviations (default 0.1, [Proposal])")
+                       help="tolerated closure bias tau in toy standard deviations (R1 rule; default 0.1, [Proposal])")
         g.add_argument("--cl", type=float, default=0.6827, help="confidence level of the intervals (default 0.6827)")
         _plugin_import("_caps").add_argument(g)
         _plugin_import("applicability").add_argument(g)
