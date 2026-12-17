@@ -253,9 +253,10 @@ None (T1 is integrated; the module has its own metamorphic tests).
 | TST-4-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork, 1 CPU, 2000 MB, 1:30:00 (worst estimated chunk 1435 s, about 3000 s with the 2.1x node factor; DOM-2 and DOM-6 used 1:30:00), throttle 12; config 2e8850d4f268, bundle 4324e42c7b26; cap 104 | submitted | 8470751 | 33 done, exit 0 (hpa-wn19, c0015 hpa-wn18; longest chunk 472 s, 1105 MB) | 2.04 (with the pilot) | complete 34/34 | 767/768 OK; event-display test_page no tests (both sides) |
 | TST-4-units-head-18 | full (c0001-c0033) | 96efe8ed3 | units-head (same resources); config 471323fe0c7e, bundle 69f38c365ee1; cap 104 | submitted | 8472454 | 33 done, exit 0 (hpa-wn19, c0028 and c0029 hpa-wn18; longest 482 s, 638 MB) | 2.09 (with the pilot) | complete 34/34 | 767/769 OK: test_page as FORK, test_cli_input_fuzz_scripts_a failed (fixed, rerun OK) |
 | TST-4-hmp-size-20 | full (c0001-c0006) | 96efe8ed3 | hmp-size, 1 CPU, 1000 MB, 0:10:00 (pilot 22 s; 2.1x node factor gives 46 s, the limit leaves 13x headroom; memory: the chunk holds three arrays of 300,000 floats (7 MB) plus Python, NumPy and SciPy, about 150 MB, the 18 MB sacct sample misses short peaks, so 1000 MB), throttle 7; config 9fda5f30ed0f, bundle d487539acba5; cap 3 | submitted | 8473843 | 6 done, exit 0 (hpa-wn19, at most 23 s, 21 MB) | 0.03 (with the pilot) | complete 7/7 | pass (VALIDATION HEPSTATS-TST-4-STUDY) |
-| TST-4-static-head-final-22 | full (step 10) | c89b2fafd | static-head-final (check, static layout; 8 CPU, 16000 MB, 2 h); config 04f9cee03018, bundle 58a45383bfb2; cap 48 | not submitted | - | - | - | - | - |
-| TST-4-batch-privacy-head-final-24 | pilot (single chunk, own pilot; step 10) | c89b2fafd | batch-privacy-head-final (1 CPU, 2000 MB, 1 h); config 2d35dfd8e994, bundle 09103a528381; cap 3 | not submitted | - | - | - | - | - |
-| TST-4-units-head-final-26 | pilot (c0000 of 34; step 10) | c89b2fafd | units-head-final (the same 769-module list and order as units-head, 34 chunks of 23, throttle 12; 1 CPU, 2000 MB, 1 h); config c645fb06092f, bundle 95a98d08eea3; cap 69 | not submitted | - | - | - | - | - |
+| TST-4-static-head-final-22 | full (step 10) | c89b2fafd | static-head-final (check, static layout; 8 CPU, 16000 MB, 2 h); config 04f9cee03018, bundle 58a45383bfb2; cap 48 | submitted | 8487679 | done, exit 0 (hpa-wn05, 505 s, 2382 MB) | about 1.1 | complete 1/1 | 31 pass, 2 skip; every check identical to static-fork |
+| TST-4-batch-privacy-head-final-24 | pilot (single chunk, own pilot; step 10) | c89b2fafd | batch-privacy-head-final (1 CPU, 2000 MB, 1 h); config 2d35dfd8e994, bundle 09103a528381; cap 3 | submitted | 8488677 | done, exit 0 (hpa-wn19, 257 s, 377 MB) | 0.07 | complete 1/1 | 4 tests OK, as FORK |
+| TST-4-units-head-final-26 | pilot (c0000 of 34; step 10) | c89b2fafd | units-head-final (the same 769-module list and order as units-head, 34 chunks of 23, throttle 12; 1 CPU, 2000 MB, 1 h); config c645fb06092f, bundle 95a98d08eea3; cap 69 | submitted | 8487378 | c0000 done, exit 0 (hpa-wn19, 459 s, 150 MB) | 0.13 | pilot only | 23/23 OK; status and test count equal to units-fork for each |
+| TST-4-units-head-final-28 | full (c0001-c0033; step 10; the last request of the campaign) | c89b2fafd | units-head-final, 1 CPU, 2000 MB, 1:30:00 (sizing rule: worst chunk 1559 s x 2.1 = 3273 s), throttle 12, 8-node exclusion; config 43df091188cf, bundle 95a98d08eea3 unchanged; cap 104 | not submitted | - | - | - | - | - |
 
 - Every request carries the 8-node exclusion of `add_exclude_wn11.sh` (wn06-09, wn23, wn24, wn10, wn11). Superseded
   before submission: the plain block-5 requests TST-4-static-fork-1, -batch-privacy-fork-3, -units-fork-5,
@@ -273,6 +274,17 @@ None (T1 is integrated; the module has its own metamorphic tests).
   -units-head-final-25. Later full units request (c0001-c0033): 1:00:00 suffices, because the longest units-head
   chunk took 482 s, about 1000 s at the 2.1x node factor (the fuzz modules' 181 s and 132 s included); 1:30:00 only if
   the pilot shows otherwise.
+- Step-10 collection (2026-12-17 09:36Z): content scan of the three campaigns clean (NUL, `Failed to find font`, bad
+  JSON, empty logs); `sinfo -R` lists no hpa node; `sacctmgr show event` since 03:00Z shows only the old wn05 drain
+  (ended 2026-12-17 03:10:59Z, before the static job ran 04:57-05:06Z; wn05 back in service, ruling cfd1c5ea8). static-head-final against static-fork: same counts,
+  no check differs. batch-privacy-head-final: 4 tests OK, as at FORK. units-head-final pilot c0000: each of its 23
+  modules has the status and test count of units-fork.
+- Units full request sizing (brief rule 2026-12-17): per-module time = max(tmax.json, every measured "Ran ... in"
+  time in units-fork, units-head and the units-head-final pilot, 181 s and 132 s for the two fuzz modules), summed
+  per chunk of the units-head order: worst chunk c0016 1559 s, times 2.1 = 3273 s, within 1.2x of 1:00:00, so
+  1:30:00 (next: c0017 1498 s, c0009/c0010/c0013 1430 s). The pilot chunk c0000 took 459 s against 1380 s estimated.
+  Superseded before submission: the plain block-5 request TST-4-units-head-final-27.
+  Ready to close: static-head-final, batch-privacy-head-final (compared).
 - HEAD for every HEAD-side campaign is 96efe8ed3 (code, tests, docs, inventory, CHANGELOG, VALIDATION); later commits
   change only this record. The study's run worktree holds the preregistration byte-identical to commit 896265966.
 - Nodes: `sinfo -R` 2026-12-16 shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is excluded, wn05
