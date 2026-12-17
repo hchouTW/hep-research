@@ -159,6 +159,32 @@ prints its two coverage values (stderr and assertion messages).
   `g4sim-assess-fork.txt`) the same test fails too (-0.066; 22 tests, 1 failure): a pre-existing, load-dependent
   failure of the login node, not caused by this package; the campaigns compare it FORK against HEAD on compute
   nodes.
+- A4 #8 change (user decision 2026-12-17, code commit 3c335767f; evidence `$HUB/.hepstats/R7c/replay/`,
+  `step7-login-undeclared.txt`, `readers-login-undeclared.txt`):
+  - replay: the same 17 modules (486 tests) rerun at 3c335767f (`head3.jsonl.gz`, `head3.log`: 486 OK, 24 skipped,
+    5176 records) and compared with FORK test by test (`compare_undeclared.py`, `compare-undeclared.txt`;
+    `generated_at` masked; exit 0): 147 of 150 tests identical byte for byte. The differences: (i) FORK's one
+    emulator fit without the key (`test_without_the_key_an_emulator_is_flagged`, a `run` result with state
+    not-declared) is refused at HEAD, in the renamed test `test_without_the_key_an_emulator_is_refused` (a
+    `FitRefused` record and a command-line run with exit 1, `emulator-error-undeclared`); (ii) the comparison fits of
+    `test_provider_error_enters_the_covariance` and `test_datasets_statement_is_recorded_and_changes_nothing` now
+    declare the key, and each equals FORK once the `emulator_error` record and the "not declared" warning are
+    removed. No other record differs. No other caller in these modules fits an emulator without the key;
+  - tests: dom4 13 + noise-aware 16, 31 OK (62 s, lrun); readers (lrun): test_cli_robustness, both
+    test_cli_contract, test_documented_output_claims, test_doc_consistency, test_reference_inventory,
+    test_skill_scripts, test_validation_volumes, test_core_stats_guide, test_shipped_links, test_reference_links,
+    test_reconstruction_old_recipes, test_capability_map, test_emulator_pbar, test_provider_g3, test_check_layering,
+    test_routing_static, test_theory_routing, test_simcal_scripts, test_reference_soft_budget,
+    test_noise_aware_verdicts: 259 OK, 1108 s; after the VALIDATION append, test_validation_volumes,
+    test_doc_consistency and test_documented_output_claims 27 OK;
+  - step-7 login checks at the change (the 12 tools as above, incl. `check_naming.py --base BASE_COMMIT`), all exit
+    0, no new naming finding; lintenv ruff core contracts and mypy (223 files) clean; ruff on the three changed
+    Python files: only the 4 pre-existing propagation_fit.py findings; CHANGELOG and VALIDATION against FORK remove no
+    line; `reference_inventory` and `skill_scripts` regenerated (line shifts). Registries: no tool contract or
+    reason vocabulary lists the propagation_fit reasons (they are in its docstring, `core-stats-commands.md`, the
+    tests, CHANGELOG and VALIDATION); `MISSING_FILE_ARGS` and `test_reconstruction_old_recipes` need no change (no
+    new script, no new contract); hep-theory's `cosmic-ray-propagation.md` sentence ("enters such a fit with its
+    error") stays true and is not edited. sci-fixes.json unchanged (a policy change, not a fix of wrong output).
 - Full checks: Slurm campaigns, Batch runs (FORK and HEAD compared there).
 
 ## Independent review
@@ -199,49 +225,52 @@ e724cad57 (static-head2, units-head2, slow-head2; same lists and resources). The
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-static-fork-1 | full | 65e40205a | static-fork | superseded by -2 (exclude list) | | | | | |
-| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | pending approval | | | max 48 | | |
+| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | approved 2026-12-17, being submitted (orchestrator) | | | max 48 | | |
 | R7c-static-head-3, -4 | full | 3209b752a | static-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-units-fork-5 | pilot | 65e40205a | units-fork | superseded by -6 (exclude list, throttle 12) | | | | | |
-| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | pending approval | | | max 81 (campaign) | | |
+| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | approved 2026-12-17, being submitted (orchestrator) | | | max 81 (campaign) | | |
 | R7c-units-head-7, -8 | pilot | 3209b752a | units-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-slow-head-9, -10 | full | 3209b752a | slow-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-static-head2-11 | full | e724cad57 | static-head2 | superseded by -12 (exclude list) | | | | | |
-| R7c-static-head2-12 | full (check, 8 CPU / 16000 MB / 02:00:00) | e724cad57 | static-head2 | pending approval | | | max 48 | | |
+| R7c-static-head2-12 | full (check, 8 CPU / 16000 MB / 02:00:00) | e724cad57 | static-head2 | withdrawn, superseded by -18 (A4 #8 code change); never submitted | | | max 48 | | |
 | R7c-units-head2-13 | pilot | e724cad57 | units-head2 | superseded by -14 (exclude list, throttle 12) | | | | | |
-| R7c-units-head2-14 | pilot (c0000) | e724cad57 | units-head2 | pending approval | | | max 81 (campaign) | | |
+| R7c-units-head2-14 | pilot (c0000) | e724cad57 | units-head2 | withdrawn, superseded by -20 (A4 #8 code change); never submitted | | | max 81 (campaign) | | |
 | R7c-slow-head2-15 | full | e724cad57 | slow-head2 | superseded by -16 (exclude list) | | | | | |
-| R7c-slow-head2-16 | full (1 slow module, own pilot: `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, now printing its two coverage values) | e724cad57 | slow-head2 | pending approval | | | max 3 | | |
+| R7c-slow-head2-16 | full (1 slow module, own pilot: `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, now printing its two coverage values) | e724cad57 | slow-head2 | withdrawn, superseded by -22 (A4 #8 code change); never submitted | | | max 3 | | |
+
+A4 #8 refreeze (2026-12-17, user decision; coordinator instruction): the code changed again (3c335767f), so the HEAD
+side is refrozen at 3c335767f as static-head3, units-head3 and slow-head3 (same lists, resources, throttle and the
+8-node exclude list; `sinfo -R` at 08:03Z: only hp-rtx6kp01, Kill task failed, 12-14). R7c-static-head2-12,
+R7c-units-head2-14 and R7c-slow-head2-16 are withdrawn, superseded by -18, -20 and -22, and were never submitted.
+The FORK requests R7c-static-fork-2 and R7c-units-fork-6 were approved and are being submitted by the orchestrator;
+they stay valid (FORK did not change). Approver notes: `tests.core.test_noise_aware_verdicts` is an expected
+ImportError at FORK (the module is absent there; counted in modules_failed of units-fork); it and
+`tests.skills.hep_statistics.test_dom11_engines` have no timing entry (the list builder gave them 10 s). Measured
+on the login node (lrun): noise-aware about 14 s, dom11_engines 81 s wall with 256 s user time (multi-threaded), so up
+to about 256 s on 1 CPU. dom11_engines sits in c0029 (estimate 1,263 s): with 256 s it is about 1,509 s, x 2.1 =
+3,169 s, above 3,000 s, so a full request sized before the pilots measure it gives c0029 01:30:00 (or all chunks,
+if one time limit is used); the noise-aware module (c0017) adds about 4 s.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| R7c-static-head3-17 | full | 3c335767f | static-head3 | superseded by -18 (exclude list) | | | | | |
+| R7c-static-head3-18 | full (check, 8 CPU / 16000 MB / 02:00:00) | 3c335767f | static-head3 | pending approval | | | max 48 | | |
+| R7c-units-head3-19 | pilot | 3c335767f | units-head3 | superseded by -20 (exclude list, throttle 12) | | | | | |
+| R7c-units-head3-20 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | units-head3 | pending approval | | | max 81 (campaign) | | |
+| R7c-slow-head3-21 | full | 3c335767f | slow-head3 | superseded by -22 (exclude list) | | | | | |
+| R7c-slow-head3-22 | full (1 slow module, `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, printing its two coverage values; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | slow-head3 | pending approval | | | max 3 | | |
 
 The full units requests (c0001-c0039) are written only after the two pilots complete, sized from them (phase-4
 lesson of 2026-12-17). Resume file: `$HUB/.hepstats/jobs/R7c/resume.json`.
 
 ## Open issues
-- A4 #8 (question for the user, not done): make `emulator_error` mandatory for the emulator providers (DOM-4 open
-  issue; orchestrator ruling 2026-12-16 (1): "to be proposed with R7c with a CHANGELOG notice").
-  - Draft change (not committed): in `propagation_fit.py apply_emulator_error`, when the provider is listed in
-    `core/simcal/engine.py EMULATOR_PROVIDERS` (`emulator`, `emulator-pbar`) and the configuration has no
-    `emulator_error`, raise `FitRefused("emulator-error-undeclared", ...)` (exit 1, status `refused`, no fit, no
-    `statistical-result.json`) naming the supported sources, instead of fitting with the warning and
-    `emulator_error: {from: not-declared, entered: false}`. `{"from": "datasets"}` stays the declared way to say that
-    the dataset covariance already holds the error. Docstring, `core-stats-commands.md` ("Emulator error" bullet),
-    the exit-code reasons and a CHANGELOG notice change with it.
-  - Effect: every fit with `provider.id` `emulator` or `emulator-pbar` and no `emulator_error` key, which runs today
-    (exit 0, with a warning), is refused (exit 1). In the repository: the test driver
-    `tests/skills/hep_statistics/usine_emulator_family_study.py` (the C2UF study; its configuration puts the error
-    into the dataset covariance by hand) needs `"emulator_error": {"from": "datasets"}` to rerun (its committed
-    record is not rerun by the tests); `test_propagation_fit_dom4` has 3 tests that fit an emulator without the key
-    (lines 250, 283, 300 at FORK): `test_without_the_key_an_emulator_is_flagged` becomes a refusal test, and the
-    comparison fits of `test_provider_error_enters_the_covariance` and `test_datasets_statement_is_recorded_and_
-    changes_nothing` take `{"from": "datasets"}` (which adds nothing to the covariance); no shipped example fits an
-    emulator provider through `propagation_fit.py` (the pbar-dm-search scripts use their emulators directly). Fits with any other provider are unchanged. Users outside the repository with
-    emulator fits must add the key (one line).
-  - Options: (a) keep the additive warning (current; an emulator is silently treated as exact unless the user reads
-    the warning); (b) refuse from the next release (0.82.0) with a CHANGELOG notice, the DOM-4 recommendation;
-    (c) a deprecation step: the warning now says the fit will be refused from 0.83.0, refusal then.
-  - Recommendation: (b). `emulator_error` itself is unreleased (first in 0.82.0), so the key and the requirement
-    arrive together and no released configuration that used the key changes; the correctness condition of DOM-4
-    ("the emulator error must enter the likelihood") is then enforced, not advised; the escape `from: datasets`
-    keeps every legitimate use one line away. If the user prefers a softer path, (c).
+- A4 #8: DECIDED by the user 2026-12-17, "Refuse from 0.82.0 (Recommended)" (option (b); progress commit fe59f9bd7),
+  implemented in 3c335767f: `require_emulator_error` refuses `emulator` and `emulator-pbar` without `emulator_error`
+  before the provider starts (exit 1, status `failed`, reason `emulator-error-undeclared`; the draft said status
+  `refused`, but the script reports every `FitRefused` as `failed` with its reason, as for `emulator-error-missing`);
+  `{"from": "datasets"}` is the declared escape; other providers unchanged; CHANGELOG behaviour-change notice;
+  VALIDATION HEPSTATS-R7C-A4-8 appended; the C2UF driver and the 3 dom4 tests changed as drafted. The draft
+  (options (a) to (c)) is in this file's history (commit ffe3dc455).
 - Not done, recorded: no other engine is switched to the noise-aware rule (it stays opt-in; switching a tool would
   change its verdicts, A4 #8). A calibration of the noise floor's estimator (bias and spread against a known white
   noise over many seeds) would be a study needing a preregistration (A4 #5); not needed for this package, whose code
