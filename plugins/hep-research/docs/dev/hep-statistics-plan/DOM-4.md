@@ -264,19 +264,26 @@ all-modules list, and a slow-tier job for the new section 7.1 coverage test. Lis
 units-final.txt`, 874 modules (units-all plus `tests.skills.hep_statistics.test_propagation_fit_dom4_coverage`, in
 chunk c0019; same builder): 28 chunks, slices c0000 about 1,205 s, c0001-c0026 about 521-522 s, c0027 about 3 s
 (summed over the actual 32-module slices), total about 14,775 s; throttle 12; exclude list by `add_exclude_wn11.sh`.
-The plain block-5 requests (-13, -15, -17, -19) are superseded by the exclude-list ones. Reserved core-hours (max):
+The plain block-5 requests (-13, -15, -17, -19, -21) are superseded by the exclude-list ones. Approver result
+(2026-12-17): -14 and -16 approved and submitted. -18 is refused by block 6 and -20 is rejected because the full
+request was written before its pilot ran; the new pilot -22 replaces both. The full request c0001-c0027 is written
+only after -22 completes, sized from it, and approved separately. The login-node probe of the with-error arm at
+N = 2200 (0.678, k = 1492), run before the module was committed, is disclosed here; when slow-final-16 is collected,
+the record states whether the job reproduces it. Reserved core-hours (max):
 48 + 3 + 57 = 108.
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | DOM-4-static-final-13 | full | 2894edcb0 | static-final | superseded by -14 (exclude list) | | | | | |
-| DOM-4-static-final-14 | full | 2894edcb0 | static-final | waiting | | | max 48 | | |
+| DOM-4-static-final-14 | full | 2894edcb0 | static-final | approved, submitted by the orchestrator | | | max 48 | | |
 | DOM-4-slow-final-15 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | superseded by -16 (exclude list) | | | | | |
-| DOM-4-slow-final-16 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | waiting | | | max 3 | | |
+| DOM-4-slow-final-16 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | approved, submitted by the orchestrator | | | max 3 | | |
 | DOM-4-units-final-17 | pilot (c0000) | 2894edcb0 | units-final | superseded by -18 (exclude list, throttle 12) | | | | | |
-| DOM-4-units-final-18 | pilot (c0000) | 2894edcb0 | units-final | waiting | | | max 57 (campaign) | | |
+| DOM-4-units-final-18 | pilot (c0000) | 2894edcb0 | units-final | superseded by -22 (approved, but block 6 refuses it: the later requests -19 and -20 exist for the campaign) | | | max 57 (campaign) | | |
 | DOM-4-units-final-19 | full (c0001-c0027) | 2894edcb0 | units-final | superseded by -20 (exclude list) | | | | | |
-| DOM-4-units-final-20 | full (c0001-c0027), after the pilot -18 passes | 2894edcb0 | units-final | waiting | | | (in the 57 above) | | |
+| DOM-4-units-final-20 | full (c0001-c0027) | 2894edcb0 | units-final | rejected (a full request is sized from a completed pilot; it was written before the pilot ran); superseded | | | | | |
+| DOM-4-units-final-21 | pilot (c0000) | 2894edcb0 | units-final | superseded by -22 (exclude list, throttle 12) | | | | | |
+| DOM-4-units-final-22 | pilot (c0000) | 2894edcb0 | units-final | waiting (config hash 059b72694a9d and bundle 83dd2a99b2ba, the same as -18) | | | max 57 (campaign) | | |
 
 ## Open issues
 - (Review 15) R3's phase-4 closure needs evidence that a client other than the simcal scripts uses the engine; DOM-4
