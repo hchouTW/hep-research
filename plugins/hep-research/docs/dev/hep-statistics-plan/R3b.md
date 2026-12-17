@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress (step 10: waiting for the final campaigns; study verdict PASS)
+- Status: in progress (step 10: waiting for static-head2-16 and units-head2-18; study verdict PASS)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -271,6 +271,30 @@ last full chunk per node): hpa-wn05 19:46:11Z, hpa-wn18 19:48:18Z, hpa-wn19 19:3
 `sinfo -R` shows only hp-rtx6kp01 and `sacctmgr show event` since 16:00Z no event on these nodes. The windows were
 still open at collection; a drain before 19:48:18Z would need a recheck.
 
+Step 10 (final code commit 894194619; prepared 2026-12-17 ~19:00Z with block 5 + `add_exclude_wn11.sh`, exclude list
+of 8 nodes; `sinfo -R` at freezing: only hp-rtx6kp01):
+- static-head2: full at the S6 check values (8 CPU, 16000 MB, 02:00:00, 1 chunk, throttle 1, max 48 core-hours).
+- units-head2: a NEW campaign, pilot c0000 (1 CPU, 2000 MB, 01:00:00, throttle 12, max 57). List
+  `$HUB/.hepstats/R3b/units-head2.txt`, 884 modules in 28 chunks of 32: the units-head list (877, same order, so
+  c0000 holds the same 32 modules) plus the 7 modules modlist2 adds (`$HUB/.hepstats/R3b/ml2/`, DOM-5's modlist2.py
+  under lrun, FORK ba8276a07, HEAD 894194619, the units-head list as the earlier list and the brief's whole-tree
+  scanners as the fixed list; 143 s): tests.skills.hep_statistics.test_engine_closure_study (new, class 1),
+  skills.hep-computing.assets.event-display.test_page (class 2 through core/simulator_inference/engine.py; an
+  out-of-tree module that the earlier all-modules rule, tests/** only, missed: it ran in neither units-fork nor
+  units-head) and the 5 modules of the registered profile experiment:eic (class 2; registered profiles are covered by
+  the static profile-tests check, ruling 2026-12-07, listed anyway). The union equals modlist2's set; its 68
+  exclusions (`modlist2.excluded.tsv`) are all registered-profile test modules. Changed since ba8276a07: JSON files
+  (core/OWNERS.json, docs/reference-inventory.json, tools/skill_scripts.json; test_coupled_backgrounds_m4 listed), test
+  files (test_pyproject and test_subprocess_timeouts listed), no tool contract and no applicability table change (the
+  applicability.py importers are in the list anyway: it holds every tests/** module).
+
+| request | kind | commit | campaign | state | job | result | core-hours | chunks | notes |
+|---|---|---|---|---|---|---|---|---|---|
+| R3b-static-head2-15 | full | 894194619 | static-head2 | superseded by -16 (exclude list) | | | | | |
+| R3b-static-head2-16 | full | 894194619 | static-head2 | waiting for approval | | | max 48 | 1 | |
+| R3b-units-head2-17 | pilot (c0000) | 894194619 | units-head2 | superseded by -18 (exclude list) | | | | | |
+| R3b-units-head2-18 | pilot (c0000) | 894194619 | units-head2 | waiting for approval | | | max 57 (campaign) | | |
+
 ## Open issues
 - (A4 #5, approved and run: verdict PASS, 2026-12-17) Preregistration
   `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` (commit ba8276a07): one G8 at level full of
@@ -304,5 +328,8 @@ still open at collection; a drain before 19:48:18Z would need a recheck.
   core/client direction); `check_layering.py` passes.
 
 ## Resume
-- Done: steps 3-7 (code 05a6f563c, prereg ba8276a07, study PASS, static and units FORK/HEAD comparisons).
-- Next: step 8 (review). Before it, confirm no drain of hpa-wn05/18/19/22 up to 19:48:18Z.
+- Done: steps 3-9 (code 05a6f563c and 894194619, prereg ba8276a07, study PASS, FORK/HEAD comparisons, review fixes).
+- Waiting: R3b-static-head2-16 (full) and R3b-units-head2-18 (pilot c0000).
+- Next on resume: collect and scan; compare static-head2 with static-head check by check and units-head2 c0000 with
+  units-head c0000 module by module; then write the units-head2 full request (c0001-c0027, sized by the brief's rule
+  from this package's own times) into the same campaign.
