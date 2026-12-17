@@ -3,9 +3,10 @@
 - Spec: Part B §6.8 DOM-9 (depends on R1, MOD-4); builds on §3.3 (model-spec), §3.5-§3.6 (applicability, ledger),
   §6.4 MOD-4 (shape library, decay family), §7.1 (four-part set)
 - Branch / FORK: hepstats/dom-9 / 65e40205a (integration with DOM-4 and DOM-11)
-- Status: WAITING_JOBS (steps 2-7 done; static campaigns and the units and study pilots completed and compared; full
-  requests DOM-9-units-fork-15, DOM-9-units-head-17, DOM-9-study-recovery-19 prepared, not submitted). Code and docs
-  at 9692c4d94; the record commits after it are record-only.
+- Status: done, ready for review (step 8 next). Steps 2-7 done; all campaigns merged and compared. The units
+  comparison is clean. The preregistered acceptance study's verdict is FAIL on one rule (Verification, Open issues),
+  so the grade stays experimental. Code at 9692c4d94; later commits change only the record, VALIDATION and the
+  capability-matrix grade.
 
 ## Current state check
 - Search commands: `rg -n -i 'dalitz|amplitude|flavour|flavor|mistag|tagging|dilution|angular|moments|folding'
@@ -119,7 +120,29 @@
   before any run on its seeds). Pilot c0000 completed (job 8491351, hpa-wn05, 69 s wall for 100 items, max RSS
   143 MB); only its timing was read, not its counts. Full request c0001-c0021 (the preregistered N = 2200): 0.69 s
   per item x 2.1 = 145 s per chunk of 100, so the S6 default 1:00:00, 1 CPU, 2000 MB is kept; throttle 10; max 45
-  core-hours. Disclosure in the preregistration (a
+  core-hours.
+- Study result (merged c0000-c0021, items 0-2200 contiguous, prereg sha256 a22f95b96e830f1e matches the run
+  worktree's copy; verdict `$HUB/.hepstats/jobs/DOM-9/study-recovery.verdict.json`): no failed run; all 21 bias and
+  21 width tests pass with power (|mean pull| <= 0.063, widths 0.974-1.028); coverage 0.6723-0.7100, all above
+  0.6527; MC effect ok in all 8 rows (small MC sigma_mc / sigma_stat 0.64-0.91, stat-only widths 1.20-1.34; large
+  MC 0.13-0.18). Verdict FAIL: amplitude-small-mc re_NR has binomial error 0.010008 > binomial_error_max 0.01 at its
+  observed coverage 0.6723. recovery.py evaluates that error at the observed coverage, while the toy count was
+  derived at the nominal 0.6827. The verdict is reported as computed; VALIDATION HEPSTATS-DOM9-STUDY; grade
+  experimental.
+- Units full comparison (units-fork-15 job 8512212 and units-head-17 job 8512440, c0001-c0027 merged with the
+  c0000 pilots; 244-368 s and 282-393 s per chunk, sums 8384 s and 8898 s, max RSS 453 and 1100 MB). Hosts:
+  hpa-wn05, hpa-wn18, hpa-wn19, hpa-wn22. In units-head, c0025 and c0026 were restarted by the scheduler once and
+  completed on the attempt that followed. FORK has 773 modules and 13,664 tests; HEAD has 774 and 13,688. Every
+  common module has the same status and test count. The only HEAD-only module is test_amplitude_and_angular
+  (24 OK, c0026). test_intervals_studies is 11 OK (1 skip) on both sides. Every module is OK except
+  skills.hep-computing.assets.event-display.test_page (0 tests, no summary line, both sides, unchanged). None of
+  the known items (constant_literals / packaging_scan race, t04 deadline, g4sim_digi_fuzz seed 3386122464)
+  failed. Records: no NUL bytes, no "Failed to find font", runner_error null in all 78 meta files, "Ran" line in
+  every log but test_page.
+- Drain windows (2 h after each node's last full chunk). `sinfo -R` and `sacctmgr show event` at 18:37Z show no
+  event on these nodes during the runs; hpa-wn05's drain ended 2026-12-17T03:10:59Z, before the first DOM-9 job.
+  Windows close: hpa-wn05 2026-12-17T20:23:59Z, hpa-wn19 20:24:03Z, hpa-wn18 20:25:00Z, hpa-wn22 20:29:16Z (open
+  at the time of writing). Disclosure in the preregistration (a
   large-sample check with read estimates, smoke runs, a denied pull run that never ran, timing and exception
   smoke runs that printed no estimate).
 
@@ -141,9 +164,9 @@ full requests are prepared, not submitted.
 | DOM-9-units-fork-11 | pilot (c0000 of 28) | 65e40205a | units-fork (773 modules, 28 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12; config 2f8d397b0348, bundle 30c6b66fc82a) | submitted | 8491329 | COMPLETED (256 s, max RSS 134 MB; hpa-wn05) | 0.07 | c0000 | 27 OK + test_page (0 tests) |
 | DOM-9-units-head-12 | pilot (c0000 of 28) | 9692c4d94 | units-head (774 modules, same; config 93dd0d122933, bundle bdba4ca7db13) | submitted | 8491977 | COMPLETED (219 s, max RSS 130 MB; hpa-wn05) | 0.06 | c0000 | equal to units-fork c0000 |
 | DOM-9-study-recovery-13 | pilot (c0000 of 22) | 9692c4d94 | study-recovery (DOM-9-recovery, 2200 items, chunks of 100, 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea, bundle da0de0719662) | submitted | 8491351 | COMPLETED (69 s, max RSS 143 MB; hpa-wn05) | 0.02 | c0000 | counts not read (timing only) |
-| DOM-9-units-fork-15 | full (c0001-c0027) | 65e40205a | units-fork (same list and bundle; RES 1 CPU, 2000 MB, 2:00:00, throttle 12; config 8aae05305f0e) | pending | | | max 114 | | |
-| DOM-9-units-head-17 | full (c0001-c0027) | 9692c4d94 | units-head (same list and bundle; same RES; config ca1dfda71671) | pending | | | max 114 | | |
-| DOM-9-study-recovery-19 | full (c0001-c0021) | 9692c4d94 | study-recovery (same; 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea) | pending | | | max 45 | | |
+| DOM-9-units-fork-15 | full (c0001-c0027) | 65e40205a | units-fork (same list and bundle; RES 1 CPU, 2000 MB, 2:00:00, throttle 12; config 8aae05305f0e) | submitted | 8512212 | 27 COMPLETED (244-368 s, max RSS 453 MB) | 2.33 | yes | 772 OK + test_page (0 tests) |
+| DOM-9-units-head-17 | full (c0001-c0027) | 9692c4d94 | units-head (same list and bundle; same RES; config ca1dfda71671) | submitted | 8512440 | 27 COMPLETED (282-393 s, max RSS 1100 MB; c0025, c0026 one scheduler restart each) | 2.47 | yes | as FORK plus test_amplitude_and_angular OK |
+| DOM-9-study-recovery-19 | full (c0001-c0021) | 9692c4d94 | study-recovery (same; 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea) | submitted | 8512007 | 21 COMPLETED (70-108 s, max RSS 138 MB) | 0.52 | yes | FAIL (one binomial-error rule; see Verification) |
 
 Superseded before submission: DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
 (before the exclusion), -units-fork-6, -units-head-8, -study-recovery-10 (throttle 28 / 22 before THROTTLE 12 / 10;
@@ -154,6 +177,15 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
   merge.
 - The large-sample development check read a time-fit C of 0.046 +- 0.018 (truth 0, 40000 events); one sample, not
   followed up; the preregistered study judges bias.
+- Acceptance study verdict FAIL, on one rule only: amplitude-small-mc re_NR binomial error 0.010008 > 0.01 at the
+  observed coverage. Everything the spec asks for passed: bias, pull widths, coverage point estimates and the MC
+  effect. Options (decision for the user or orchestrator, A4 #5):
+  (a) accept the fail and keep the grade experimental;
+  (b) a new preregistration with new seeds and N = 2500 toys per configuration, so that the binomial error stays
+      at or below 0.01 at any observed coverage (p(1-p) <= 1/4); this is recommended, about 0.6 core-hours;
+  (c) read the binomial-error rule as a design requirement at nominal C, which would change the verdict to pass.
+      This is a post-hoc reinterpretation of a preregistered rule and is not recommended.
+- Drain windows open until 20:29:16Z on 2026-12-17: recheck before relying on the results.
 - Independent review (step 8): left for the orchestrator (goal C).
 
 ## Independent review

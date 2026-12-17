@@ -5130,3 +5130,24 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - Recovery and pull widths with toys (spec acceptance): a preregistered Slurm study (DOM-9), recorded when merged.
 - Grade: tested-in-declared-environment. Passing checks show software consistency, not physical validity: no
   published amplitude, angular or CP analysis is reproduced here.
+
+## HEPSTATS-DOM9-STUDY (2026-12-17, Slurm E6): preregistered recovery study of amplitude_and_angular.py (task hep-statistics DOM-9)
+
+- Preregistration `docs/dev/hep-statistics-plan/studies/DOM-9/recovery.prereg.json` (sha256 a22f95b96e830f1e...,
+  committed in 9692c4d94 before any run on its seeds), script `recovery.py` at 9692c4d94; seed bases 202673901-906;
+  2200 toys per configuration; 22 chunks of 100 (Slurm jobs 8491351 and 8512007, hosts hpa-wn05, hpa-wn18,
+  hpa-wn19; 69-108 s per chunk, max RSS 143 MB); merged items 0-2200 contiguous; verdict by `recovery.py verdict`
+  on the merged counts, exactly as preregistered; 2026-12-14 denominator ruling (a): no run failed in any
+  configuration.
+- Results (m = 21 pairs; z_b = 3.241 for the bias and width family of 42): every mean pull within z_b SE of 0
+  (largest |mean| 0.063, amplitude-large-mc re_P) and every pull width within z_b SE_w of 1 (0.974-1.028), all with
+  their power conditions; coverage of the +-1 sigma total error 0.6723-0.7100 (all >= 0.6527).
+- MC error of the normalization integral (spec acceptance): with N_MC = 2 N the mean sigma_mc / sigma_stat is
+  0.64-0.91 and the stat-only pulls are 1.20-1.34 wide (stat-only coverage 0.54-0.59), while the total-error pulls
+  pass; with N_MC = 50 N it is 0.13-0.18 (<= 0.25). All eight rows ok.
+- Verdict: FAIL, on one rule only. amplitude-small-mc re_NR has coverage 0.6723, above the 0.6527 line, but its
+  binomial error at the observed coverage is 0.010008, above the preregistered binomial_error_max 0.01 (2200 toys
+  were derived for 0.01 at the nominal 0.6827). The other 20 pairs pass. The preregistration allows no further toys;
+  a new study needs a new preregistration with new seeds.
+- Grade: `amplitude_and_angular.py` experimental (capability matrix), not raised. Passing tests show software
+  consistency, not physical validity: synthetic samples only.
