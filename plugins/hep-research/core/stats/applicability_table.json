@@ -8482,7 +8482,7 @@
       },
       "on_fail": "calibrate",
       "calibration_input": "toys",
-      "reason": "the orderings are not nested hypotheses, so T has no chi2 (Wilks) reference; the normal approximation N(+-T0, 2 sqrt T0) holds in the Gaussian limit only and is compared with the toys at T_obs by the R1 approximation rule, |p_approx - p_toy| <= 0.2 p_toy + z_(1-0.05/4) sigma_toy for each ordering (m = 2); it cannot decide with fewer than 10 toys on either side of T_obs; without toys the observed p-values are not computed and the run is incomplete"
+      "reason": "the orderings are not nested hypotheses, so T has no chi2 (Wilks) reference; the normal approximation N(+-T0, 2 sqrt T0) holds in the Gaussian limit only and is compared with the toys at T_obs by the R1 approximation rule, |p_approx - p_toy| <= 0.2 p_toy + z_(1-0.05/4) sigma_toy for each ordering (m = 2); it cannot decide with fewer than 10 toys on either side of T_obs, so a resolved ordering (T_obs beyond the reach of the toys) gives an incomplete run, never the approximation as a calibrated p-value; without toys the observed p-values are not computed and the run is incomplete"
      },
      {
       "id": "toy-failure-rate",
@@ -8496,7 +8496,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+      "reason": "failed toy fits are counted, never dropped: any failed toy makes the run incomplete (its p-values or acceptances are bounded, not exact); a failure fraction above the threshold also warns, since it can bias the toy p-values"
      }
     ],
     "shared": {
@@ -8583,7 +8583,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+      "reason": "failed toy fits are counted, never dropped: any failed toy makes the run incomplete (its p-values or acceptances are bounded, not exact); a failure fraction above the threshold also warns, since it can bias the toy p-values"
      }
     ],
     "shared": {

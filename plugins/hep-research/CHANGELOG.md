@@ -36,6 +36,22 @@ Software checks establish contract consistency only, not physical validity.
   6000 plug-in toys per stream, 2 synthetic configurations x 2 orderings, T0 about 13) and passed. All 12 tail
   comparisons agree with N(+-T0, 2 sqrt T0) by the R1 rule, with no failed toys, and the Wilks chi2_1 control is
   rejected. VALIDATION section HEPSTATS-DOM6. The capability-matrix row now cites the study. No behaviour change.
+- hep-statistics DOM-6, review fixes (step 9):
+  - `oscillation_stats.py` rejects a malformed `--theta-gen` (exit 2) before any fit: not JSON, not an object, a key
+    that is not a free unscanned parameter (for example `dm2` in `global-scan`, which before was applied and
+    overwrote the grid value), a non-finite value, a value out of bounds, or use without `--ensemble plug-in`.
+  - A failed conditional fit of the toy generator now fails the run (exit 1). Before, toys silently fell back to the
+    declared values.
+  - The octant check fits several starts per octant and reports `minimum_at_octant_boundary`.
+  - `global-scan` prints its fit count (`cost`) and the common-random-number use of the seed, and rejects a scan
+    above 5,000,000 fits `[Proposal]`.
+  - Contract texts: any failed toy makes the run incomplete, and a resolved ordering gives an incomplete
+    mass-ordering run.
+  - The study script `mo_gaussian.py` computes the preregistered tolerance tau q (it computed tau p); the verdict is
+    unchanged (VALIDATION HEPSTATS-DOM6-CORRECTION).
+  - New tests: a toy p-value and z oracle, fault injection of failed toys (mass-ordering, global-scan), a theta23
+    interval of two runs, `--theta-gen` validation, and the conditional generator.
+  - The capability-matrix row now states the tested scope.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

@@ -116,6 +116,7 @@ OCTANT = "theta23"
 MAX_BINS = 1000                 # bins over all channels (input check)
 MAX_NODES = 64                  # energy nodes per bin
 MAX_GRID_POINTS = 2500          # grid values of a raster or global scan
+GLOBAL_SCAN_MAX_FITS = 5_000_000   # [Proposal] fits a global scan may run (G grid values x T toys x (G + 1) fits)
 MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen (the contract's default)
 GAUSSIAN_TAU = 0.2              # [Proposal] tau_approx of the gaussian-limit check (relative to the toy p)
 GAUSSIAN_MIN_EXCEEDANCES = 10   # toys beyond T_obs needed before the gaussian-limit check can decide
@@ -397,7 +398,10 @@ def build_model(exp: Experiment, rows: list | None = None, observed=None) -> ms.
         if not free:
             return list(th)
         r = multistart_fit(model, exp, {"observed": blocks["observed"], "aux": list(aux)}, free, list(th))
-        return list(r.x) if r.ok else list(th)
+        if not r.ok:   # never fall back to the declared values: the toys would come from another point
+            raise OscFailed("the conditional fit of the nuisances for the toy generator failed "
+                            f"({'; '.join(r.reasons) or 'not converged'}); no toys were generated")
+        return list(r.x)
 
     def generator(kind, th, aux_obs):
         aux0 = list(blocks["aux"]) if aux_obs is None else list(aux_obs)
@@ -584,12 +588,25 @@ def _octant_check(ctx, exp: Experiment, model, glob: iv.Fit) -> dict | None:
         x0 = list(glob.x)
         if not lo <= x0[i] <= hi:          # start from the mirror image of the best fit in the other octant
             x0[i] = _clamp(exp.right - x0[i], lo, hi)
-        r = iv._bounded_fit(lambda x: model.nll(x), x0, free, lw, up)
-        out[side] = {"ok": r.ok, "nll": r.nll, OCTANT: r.x[i]}
+        best = None
+        for start in (x0[i], 0.5 * (lo + hi), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)):   # a few starts per side
+            xs = list(x0)
+            xs[i] = start
+            r = iv._bounded_fit(lambda x: model.nll(x), xs, free, lw, up)
+            if best is None or (r.ok and (not best.ok or r.nll < best.nll)):
+                best = r
+        r = best
+        edge = 0.5 * exp.right     # theta23 = 45 deg (pi/4): the boundary between the octants
+        at_boundary = abs(r.x[i] - edge) <= 1e-6 * exp.right
+        out[side] = {"ok": r.ok, "nll": r.nll, OCTANT: r.x[i], "at_octant_boundary": at_boundary}
     if not (out["lower"]["ok"] and out["upper"]["ok"]):
         return out
     out["delta_nll"] = abs(out["lower"]["nll"] - out["upper"]["nll"])
-    ctx.check("octant-resolved", out["delta_nll"], evidence={"delta_nll": out["delta_nll"]})
+    out["minimum_at_octant_boundary"] = [sd for sd in ("lower", "upper") if out[sd]["at_octant_boundary"]]
+    # a side whose minimum sits on 45 deg has no interior minimum: the delta_nll then compares the other side's
+    # minimum with maximal mixing, which is reported (not hidden) through the flag
+    ctx.check("octant-resolved", out["delta_nll"], evidence={"delta_nll": out["delta_nll"],
+                                                             "minimum_at_octant_boundary": out["minimum_at_octant_boundary"]})
     return out
 
 
@@ -885,6 +902,36 @@ def _two_flavour_rows(exp: Experiment, dm2_fixed: float | None) -> list:
     return rows
 
 
+def _parse_theta_gen(exp: Experiment, args, scanned) -> dict | None:
+    """--theta-gen validated: a JSON object {nuisance: number} naming only free parameters that are not scanned
+    (the POI, or sin2_2theta and dm2 of a scan), with finite values inside their bounds; only with --ensemble plug-in.
+    Anything else is rejected (OscError, exit 2), never passed on or applied partly."""
+    text = getattr(args, "theta_gen", None)
+    if text is None:
+        return None
+    if args.ensemble != "plug-in":
+        raise OscError("--theta-gen is used only with --ensemble plug-in (the nuisance point the toys are made at)")
+    try:
+        plug = json.loads(text)
+    except ValueError as exc:
+        raise OscError(f"--theta-gen is not JSON: {exc}") from None
+    if not isinstance(plug, dict):
+        raise OscError("--theta-gen must be a JSON object {nuisance: value}")
+    rows = {r["name"]: r for r in exp.rows}
+    out = {}
+    for k, v in plug.items():
+        r = rows.get(k)
+        if r is None or r["role"] == "fixed" or k in scanned:
+            raise OscError(f"--theta-gen: {k!r} is not a nuisance of this run (allowed: "
+                           f"{sorted(n for n, x in rows.items() if x['role'] != 'fixed' and n not in scanned)})")
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise OscError(f"--theta-gen: {k!r} must be a finite number")
+        if (r["lower"] is not None and v < r["lower"]) or (r["upper"] is not None and v > r["upper"]):
+            raise OscError(f"--theta-gen: {k} = {v} lies outside [{r['lower']}, {r['upper']}]")
+        out[k] = float(v)
+    return out
+
+
 def _toy_required(args, what: str) -> None:
     if not args.toys or args.seed is None or args.ensemble is None:
         raise OscError(f"{what} needs --toys, --seed and --ensemble (a Feldman-Cousins construction; no chi2 reference)")
@@ -945,6 +992,13 @@ def global_scan(exp: Experiment, args, options) -> tuple[dict, list]:
         model = build_model(exp, _two_flavour_rows(exp, m))
         probs[m] = (model, OscProblem(model, exp, "sin2_2theta"))
     fullprob = OscProblem(full, exp, "sin2_2theta")
+    n_grid = len(mix) * len(dm2)
+    cost = {"grid_values": n_grid, "toys_per_value": args.toys, "fits": n_grid * args.toys * (n_grid + 1),
+            "definition": "every toy is profiled over the whole grid (G fits) plus one refining fit, at each of the G "
+                          "grid values"}
+    if cost["fits"] > GLOBAL_SCAN_MAX_FITS:
+        raise OscError(f"global-scan would run {cost['fits']} fits (G = {n_grid} grid values, {args.toys} toys each), "
+                       f"above {GLOBAL_SCAN_MAX_FITS} [Proposal]: use a coarser grid, fewer toys, or partition the grid")
     fails = [0]
 
     def profile_grid(ds):
@@ -981,11 +1035,8 @@ def global_scan(exp: Experiment, args, options) -> tuple[dict, list]:
             th = p.model.init()
             th[p.p] = s
             if args.ensemble == "plug-in":
-                if args.theta_gen:
-                    for k, v in json.loads(args.theta_gen).items():
-                        if k not in model.names:
-                            raise OscError(f"--theta-gen: {k!r} is not a parameter")
-                        th[model.index(k)] = float(v)
+                for k, v in (_parse_theta_gen(exp, args, ("sin2_2theta", "dm2")) or {}).items():
+                    th[model.index(k)] = v
             spec = te.EnsembleSpec(kind=args.ensemble, seed=args.seed, n_toys=args.toys)
 
             first = not rows
@@ -1024,7 +1075,10 @@ def global_scan(exp: Experiment, args, options) -> tuple[dict, list]:
                        "Feldman-Cousins construction); not the union of raster intervals",
            "method": "Neyman construction on the (sin2_2theta, dm2) grid, t = 2 (NLL(s, dm2) - min over the grid "
                      "refined by a fit), toys at each grid value",
-           "toys": args.toys, "seed": args.seed, "ensemble": args.ensemble, "failed_toys": failed}
+           "toys": args.toys, "seed": args.seed, "ensemble": args.ensemble, "failed_toys": failed, "cost": cost,
+           "random_numbers": "common random numbers: the toys of every grid value use the same --seed stream "
+                             "(toy i of each grid value draws from toy_seed(seed, i)), so neighbouring grid values "
+                             "are correlated and their acceptances are not independent"}
     if failed:
         out["status"] = "incomplete"
         out["incomplete_reasons"] = ["toy-fits-failed"]
@@ -1198,6 +1252,10 @@ def run(args) -> tuple[dict, list]:
     if args.toys and not 1 <= args.toys <= iv.MAX_TOYS:
         raise OscError(f"--toys must lie in [1, {iv.MAX_TOYS}]")
     exp = parse_experiment(doc)
+    if args.command in ("interval", "raster", "global-scan") and getattr(args, "theta_gen", None) is not None:
+        pois = [r["name"] for r in exp.rows if r["role"] == "poi"]
+        scanned = ((args.poi,) if args.poi else tuple(pois)) if args.command == "interval" else ("sin2_2theta", "dm2")
+        _parse_theta_gen(exp, args, scanned)
     try:
         return {"interval": interval, "mass-ordering": mass_ordering, "raster": raster,
                 "global-scan": global_scan}[args.command](exp, args, options)

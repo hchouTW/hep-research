@@ -101,6 +101,12 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(res["verdict"], "inconclusive")
         self.assertTrue(res["streams_over_failure_limit"])
 
+    def test_tolerance_is_tau_q(self):
+        """The preregistration's tau_basis is tau q (q the approximation's tail level): at q = 0.5 and a toy tail of
+        0.578 with N = 1e8 (sigma negligible) the comparison disagrees, although it would agree under tau p."""
+        self.assertEqual(S._agree(0.5, 57_800_000, 0, 100_000_000, 0.15, 2.865), "disagrees")
+        self.assertEqual(S._agree(0.5, 57_400_000, 0, 100_000_000, 0.15, 2.865), "agrees")
+
     def test_required_keys(self):
         with self.assertRaises(SystemExit):
             S.check_prereg({k: v for k, v in PREREG.items() if k != "tau_rel"})

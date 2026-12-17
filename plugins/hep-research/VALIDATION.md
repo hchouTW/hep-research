@@ -5014,3 +5014,38 @@ the two new modules, which exist at HEAD only (`test_oscillation_stats` 25 OK, `
 `skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN" on both sides, as in DOM-2 and MOD-7.
 `tests.adapters.test_batch_privacy` ran alone and was OK on both sides (jobs 8456885 and 8457510). No record had NUL
 bytes, a truncated log or "Failed to find font". Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-DOM6-CORRECTION (2026-12-17, login node E6): tolerance basis and scope of HEPSTATS-DOM6
+
+Correction to HEPSTATS-DOM6, which is left as written (append-only), from the DOM-6 step-8 review.
+
+(1) Tolerance basis. The preregistration (`verdict_rule`, `tau_basis`) states the bound |q - p| <= tau q +
+z sigma(p), relative to the approximation's tail level q. The committed `mo_gaussian.py` at 90f7c3864 computed
+tau p, relative to the toy tail p, and the "bound" column of HEPSTATS-DOM6 holds those tau p values. That section
+also says "relative to p". This is a deviation of the script from the preregistration. The script now computes tau q,
+and the verdict was rerun on the login node from the same merged counts (no study rerun; the preregistration is
+unchanged, sha256 `c012ac6c…`). Bounds, tau q against tau p:
+
+| stream | q = 0.9 | q = 0.5 | q = 0.1 |
+|---|---|---|---|
+| A normal | 0.14569 / 0.14689 | 0.09349 / 0.09284 | 0.02609 / 0.02606 |
+| A inverted | 0.14596 / 0.14638 | 0.09349 / 0.09282 | 0.02583 / 0.02503 |
+| B normal | 0.14611 / 0.14606 | 0.09350 / 0.09325 | 0.02601 / 0.02576 |
+| B inverted | 0.14622 / 0.14584 | 0.09349 / 0.09307 | 0.02597 / 0.02560 |
+
+On the preregistered tau q basis all 12 comparisons agree, with the same |q - p| values as in HEPSTATS-DOM6. The
+largest ratio of |q - p| to its bound is 0.206 (A inverted, q = 0.1). The Wilks chi2_1 control has |D| = 0.8557
+against a bound of 0.0185, so it is rejected. The R1 control requirement (0.1581 against the design gap 0.8477)
+holds. The verdict is **pass** on the preregistration's own basis, and it is also pass on the tau p basis.
+
+(2) Scope. The q = 0.1 rows, the tightest bounds, are the outer tails of the approximation. The observed p-values
+use the other tails (p_normal = P(T <= T_obs given NO), p_inverted = P(T >= T_obs given IO)). Those tails are tested
+only through the q = 0.9 comparisons, whose bound of about 0.146 allows a complement tail anywhere in [0, 0.246].
+Nothing below tail level 0.1 is tested. The observed complements (0.092, 0.097, 0.100 and 0.103) lie within about 8%
+of 0.1. Configuration A has no free parameter, so T is a sum of independent bin terms and close to Gaussian by
+construction; B has one constrained nuisance. The claim is limited to the mass-ordering Gaussian limit at tail levels
+0.1 to 0.9, for these fixed or one-nuisance configurations at T0 about 13. No FC coverage study of delta_CP or
+theta23 intervals was run. The capability-matrix row states this scope.
+
+(3) Count. The "771" modules in HEPSTATS-DOM6 is the length of `modlist2.tsv`, which includes
+`tests.adapters.test_batch_privacy`. That module ran alone, so units-head has 770 modules and units-fork 768.

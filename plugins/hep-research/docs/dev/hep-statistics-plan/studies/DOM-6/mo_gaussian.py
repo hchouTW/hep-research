@@ -20,7 +20,7 @@ control level).
 
 Verdict (every tolerance from a key of the preregistration): failed toys enter the denominator and bound the tail
 fraction between k / N and (k + failed) / N, N = n + failed (the 2026-12-14 denominator ruling (a)); a comparison agrees
-when |q - p| <= tau p + z sigma(p) at both bounds (z = z_(1 - alpha / (2 m)), sigma(p) = sqrt(p (1 - p) / N)),
+when |q - p| <= tau q + z sigma(p) at both bounds (z = z_(1 - alpha / (2 m)), sigma(p) = sqrt(p (1 - p) / N)),
 disagrees when it fails at both, else is undecided; the control is rejected when it disagrees. pass: every comparison
 agrees and the control is rejected; fail: a comparison disagrees; inconclusive otherwise, or when the control is not
 rejected, or when a stream has more than max_failed_fraction failed.
@@ -159,7 +159,7 @@ def _agree(pred: float, k: int, failed: int, n: int, tau: float, z: float) -> st
     for kk in (k, k + failed):
         p = kk / total
         sigma = math.sqrt(max(p * (1.0 - p), 0.0) / total)
-        res.append(abs(pred - p) <= tau * p + z * sigma)
+        res.append(abs(pred - p) <= tau * pred + z * sigma)   # tau q: the preregistered tau_basis (q, the prediction)
     return "agrees" if all(res) else ("disagrees" if not any(res) else "undecided")
 
 

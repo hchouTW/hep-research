@@ -4,10 +4,11 @@
   reference overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (the R1 approximation rule
   and its DOM-6 default control) and R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-6 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: done-ready-for-review (step 8). Every request has ended (71 of 71 tasks COMPLETED, exit 0). The units
-  FORK and HEAD results are equal apart from the two new modules. The study `mo_gaussian` passed (VALIDATION
-  HEPSTATS-DOM6). The preregistration `mo_gaussian`
-  was approved by the orchestrator on 2026-12-16 under the user's standing rule (progress Notes 8e6827fec,
+- Status: step 10, WAITING_JOBS for the HEAD-side pilots of the review fixes (`## Batch runs`). Steps 8 (review) and
+  9 (fixes) are done; see `## Independent review`. All step-7 requests ended (71 of 71 tasks COMPLETED, exit 0).
+  The units FORK and HEAD results are equal apart from the two new modules. The study `mo_gaussian` passed on the
+  preregistration's own tau q basis (VALIDATION HEPSTATS-DOM6 and HEPSTATS-DOM6-CORRECTION). The preregistration
+  `mo_gaussian` was approved by the orchestrator on 2026-12-16 under the user's standing rule (progress Notes 8e6827fec,
   sha256 c012ac6c...); it is unchanged since 90f7c3864.
 
 ## Current state check
@@ -33,8 +34,9 @@
   precedent of `propagation_fit.py`). It is never imported as a skill and never moved (no R5b question). The
   two-flavour formula uses hep-theory's phase factor (`phase_k()`).
 - Ownership decision (spec option 2, under Q4 appends and links): hep-statistics owns the statistical part. A
-  two-line pointer was appended to hep-theory's `neutrino-oscillations.md`, matching the sentence already there. No
-  guidance was copied, so the two references do not overlap.
+  two-line link paragraph was inserted before "## Source" of hep-theory's `neutrino-oscillations.md` (not at the
+  end of the file), matching the sentence already there. It is a link only, within Q4. The ownership "agreement" was
+  decided inside this package under Q4. No guidance was copied, so the two references do not overlap.
 - Not covered: three-flavour fits with energy-dependent density profiles (hep-theory provides constant density
   only), a vectorized probability call, and a benchmark against a published oscillation release (see T3 below).
 
@@ -84,6 +86,23 @@
   input instead of `route`: no other operation is its target. (3) The global-scan ensemble sample is taken at one
   grid point (above). (4) The two-flavour P is computed here, with hep-theory's k, because hep-theory has no
   two-flavour entry point.
+- DEVIATION FROM THE PREREGISTRATION (found in step 8, finding 1). `mo_gaussian.py` at 90f7c3864, the script the
+  study ran and whose verdict was first reported, computed the tolerance as tau p + z sigma(p), relative to the toy
+  tail p. The preregistration's `verdict_rule` and `tau_basis` say tau q + z sigma(p), relative to the approximation's
+  level q.
+  - Both computations, on the same merged counts (z 2.86526, N 6000, 0 failed): all 12 comparisons agree on both
+    bases. The largest |q - p| / bound is 0.206 (A inverted, q = 0.1: 0.00533 against 0.02583 under tau q and 0.02503
+    under tau p).
+  - Control: |D| = 0.8557 against 0.0185 (tau q) or 0.1469 (tau p), so it is rejected. The R1 control requirement
+    (0.1581 against the design gap 0.8477) holds.
+  - The full bound table is in VALIDATION HEPSTATS-DOM6-CORRECTION.
+  - The pass verdict is taken on the preregistration's tau q basis (orchestrator ruling, 2026-12-17). The
+    preregistration was not edited, and the study was not rerun.
+  - `mo_gaussian.py` now computes tau q. The verdict was rerun on the login node from the unchanged counts and gives
+    pass with exactly the reviewer's tau q bounds (`$HUB/.hepstats/DOM-6/mo-gaussian.verdict-tauq.json`).
+  - A unit test (`test_tolerance_is_tau_q`) fixes the basis.
+  - The script at HEAD therefore differs from the preregistration's code commit 021e6546f in this one line and its
+    docstring. The run and merge path, which produced the counts, is unchanged.
 
 ## Verification
 - Baseline: the static and units campaigns at FORK (`## Batch runs`) were prepared together with the HEAD ones.
@@ -143,6 +162,49 @@
     hep-computing and hep-theory READMEs, which are unchanged. Neither reaches a changed file.
 
 ## Independent review
+Step 8 (fresh-context reviewer, 2026-12-17; findings in `$HUB/.hepstats/tmp/review-dom6/findings.md`): 0 blocking,
+6 should-fix, 7 notes. The verdict "pass" holds on both tolerance bases; the reviewer re-summed the raw outputs (equal
+to the merge) and checked the seeds. Dispositions (step 9, orchestrator rulings of 2026-12-17):
+1. tau p in the script against tau q in the preregistration: recorded as a deviation from the preregistration with
+   both computations (`## Design`). Verdict taken on the tau q basis (pass). VALIDATION correction appended
+   (HEPSTATS-DOM6-CORRECTION); preregistration not edited; study not rerun. Script fixed to tau q, verdict rerun on
+   the login node from the same counts: pass, bounds equal to the reviewer's. Test added.
+2. Scope of the claim: capability-matrix row narrowed to the mass-ordering Gaussian limit at tail levels 0.1-0.9, the
+   used tails only at the q = 0.9 tolerance, fixed or one-nuisance configurations at T0 about 13, and explicitly no
+   FC coverage study of delta_CP or theta23. The record's "implicitly" claim corrected (T3 item 3). VALIDATION
+   correction part (2).
+3. `--theta-gen`: validated before any fit (`_parse_theta_gen`): not JSON, not an object, a key that is not a free
+   unscanned parameter (dm2 in global-scan, the POI, a fixed parameter), a non-finite or out-of-bounds value, or use
+   without plug-in, all reject with exit 2 and a JSON message. Test `test_theta_gen_is_validated` (seven global-scan
+   cases, raster, interval POI key, interval with a conditional ensemble).
+4. Conditional generator fallback: a failed conditional fit now raises OscFailed (exit 1), with no toys at the declared
+   values. Test `test_conditional_generator_never_falls_back`.
+5. Test gaps:
+   - (i) `test_toy_p_values_and_z_oracle`: the toy p-values and z are recomputed outside the tool, from the same
+     toy streams and the closed form of T for fixed parameters. The status is asserted from the agreement.
+   - (ii) Fault injection of failed toy fits in mass-ordering and global-scan: the failures are counted (recomputed
+     from the toy streams), the run is incomplete, and toy-failure-rate warns.
+   - (iii) `test_unresolved_octant_gives_two_runs`: a theta23 FC interval of two runs around 40 and 50 deg, with
+     maximal mixing excluded and octant-resolved warned. The 8 new tests take about 15 s.
+6. Resolved ordering gives incomplete: the Blennow route was not implemented. It is recorded as an open issue for
+   gate 4 with options. The behaviour is stated in the contract, the command reference and the matrix row, and is
+   tested.
+7. Contract text of toy-failure-rate aligned: any failed toy makes the run incomplete, and above 1% it also warns.
+   The applicability table was regenerated.
+8. Command reference: the multistart wording is corrected (four delta_cp phases with a free delta_cp, mirrored
+   theta23 starts), the period is given in deg and rad, and "every free (non-fixed) parameter is refitted".
+9. Octant check: several starts per octant, and an at-boundary flag (`at_octant_boundary` per side,
+   `minimum_at_octant_boundary` in the output and the check's evidence).
+10. hep-theory link: the record now says the paragraph was inserted before "## Source". It is a link only, within Q4.
+11. global-scan cost: `cost` (G T (G + 1) fits) is printed, a scan above 5,000,000 fits `[Proposal]` is rejected
+    (tested), and the common random numbers are printed (`random_numbers`) and documented.
+12. pull/covariance numerics: no action (the reviewer found them sound).
+13. Units evidence: no action. The "771" in VALIDATION is the length of modlist2.tsv including
+    test_batch_privacy; VALIDATION correction part (3) says so.
+Code paths of the study: the study's run path (`parse_experiment`, `build_model`, `_ordering_rows`, `_fit_hyp`, the
+plug-in generator) is not changed by these fixes. The conditional-fit change affects only the conditional kinds, and
+the octant, theta-gen and global-scan changes are not used by the study. So neither the study nor the FORK-side
+campaigns rerun; only the verdict was recomputed (finding 1).
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_oscillation_stats` takes about 40 s and `test_oscillation_stats_study` about
@@ -228,11 +290,12 @@
     oscillation fit release with binned predictions, or the toy oscillation example of Feldman and Cousins 1998,
     Sec. V, as an intermediate check. Neither was downloaded or reproduced here: a network download for data is
     A4 #10, and no number from it was verified.
-  - (2) The `robust` grade's fault-injection tests (§7.4) were not written in this package. T3 or T2 brings the
-    chosen item to robust.
-  - (3) No FC coverage study of the delta_CP interval itself was run (cost). Coverage of `run_neyman` is INF-1's
-    evidence. This tool's own coverage is not claimed, and the capability-matrix row says so implicitly by claiming
-    tested only.
+  - (2) The full §7.4 fault-injection set of the `robust` grade was not written. The step-9 fixes add only the
+    failed-toy injection for mass-ordering and global-scan, and the failed conditional generator. T3 or T2 brings
+    the chosen item to robust.
+  - (3) No FC coverage study of the delta_CP or theta23 intervals was run (cost). Coverage of `run_neyman` is INF-1's
+    evidence. This tool's own coverage is not claimed, and the capability-matrix row states this explicitly (step 9,
+    finding 2).
   - (4) A vectorized three-flavour probability call would make realistic fits (many bins x grid x toys) feasible.
     At about 336 µs per call, a 12-point delta_CP interval with 20 toys and 6 bins took 33 s. A benchmark at
     release size would need this hep-theory addition (an append under Q4, or a separate package).
@@ -253,8 +316,17 @@
     failed in a stream gives inconclusive.
 - Section numbering (merge note from the orchestrator, 2026-12-16): DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3 all
   add a `core-stats-commands.md` section 42 and change the README helper counts. The final numbers are set at merge.
-- The capability-matrix row is now graded tested (Slurm E6, 2026-12-17) and cites the passed study. It does not
-  claim robust or benchmarked (see T3).
-- For review: the R1 tolerance is relative to p (tau q), so the three q = 0.9 comparisons per configuration allow
-  about 0.15 and test the approximation much less than the q = 0.1 ones (about 0.026). This follows the approved
-  preregistration and is stated in VALIDATION.
+- The capability-matrix row is graded tested (Slurm E6, 2026-12-17), with the scope stated in the row (step 9,
+  finding 2). It does not claim robust or benchmarked (see T3).
+- Gate 4 (finding 6, design): mass-ordering cannot complete when the ordering is resolved. When T_obs is beyond the
+  reach of the toys (fewer than 10 toys beyond it), the gaussian-limit check is undecided and the run is incomplete
+  (exit 3). Reviewer probe: T_obs 102 and T0 101 with 60 toys.
+  - The spec allows the Blennow approximation as a route for this case. It was not implemented. A sound route needs
+    its own preregistered validity criterion: in which (T0, tail) region the approximation may replace toys, and how
+    a toy check at a reachable quantile licenses an unreachable one. That is a design question, not a small fix.
+  - The behaviour is kept and stated in the contract, the command reference, the capability-matrix row and a test
+    (`test_resolved_ordering_is_incomplete`). The output still gives the approximation's p-values and the toy bound
+    `upper_bound_95` side by side, not labelled as calibrated.
+  - Options: (a) keep incomplete (current); (b) a route to the approximation when a preregistered toy check at a
+    reachable quantile passes; (c) importance-sampled toys. Recommendation: (a) for this package; (b) as a follow-up
+    item with its own study.

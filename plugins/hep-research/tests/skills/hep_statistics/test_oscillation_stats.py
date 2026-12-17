@@ -454,5 +454,210 @@ class PropertyAndMetamorphic(unittest.TestCase):
         self.assertIn("ensemble-consistency", {i["name"] for i in a["assumption_ledger"]})
 
 
+def ordering_input(observed="midpoint"):
+    """Two channels x 9 bins, every parameter fixed (the study's configuration A): T is a closed function of the
+    counts, T(n) = 2 sum[(mu_IO - mu_NO) - n ln(mu_IO / mu_NO)]."""
+    pars = [{"name": "theta12", "value": 33.4}, {"name": "theta13", "value": 8.6}, {"name": "theta23", "value": 45.0},
+            {"name": "delta_cp", "value": 270.0}, {"name": "dm21", "value": 7.4e-5}, {"name": "dm31", "value": 2.5e-3}]
+
+    def chan(name, anti):
+        return {"name": name, "probability": {"kind": "three-flavour", "from": "mu", "to": "e", "antineutrino": anti,
+                                              "density_g_cm3": 2.8}, "baseline_km": 1300.0,
+                "bins": [{"energy_gev": 1.0 + 0.5 * k, "unoscillated": 1000.0, "background": 1000.0, "observed": 0}
+                         for k in range(9)]}
+    doc = {"channels": [chan("nu", False), chan("nubar", True)], "parameters": pars}
+    exp = O.parse_experiment(doc)
+    mu_no = exp.expected([r["init"] for r in O._ordering_rows(exp, False)])
+    mu_io = exp.expected([r["init"] for r in O._ordering_rows(exp, True)])
+    obs = iter([round(0.5 * (a + b)) if observed == "midpoint" else round(a) for a, b in zip(mu_no, mu_io)])
+    for c in doc["channels"]:
+        for b in c["bins"]:
+            b["observed"] = int(next(obs))
+    return doc, mu_no, mu_io
+
+
+def closed_t(n, mu_no, mu_io):
+    return 2.0 * sum((b - a) - k * math.log(b / a) for k, a, b in zip(n, mu_no, mu_io))
+
+
+def draw(seed, i, mu):
+    import random
+    from core.stats import model_spec as ms
+    from core.stats import toy_ensemble as te
+    rng = random.Random(te.toy_seed(seed, i))
+    return [ms.poisson_draw(rng, m) for m in mu]
+
+
+@unittest.skipUnless(HAVE_NUMPY, "three-flavour probabilities need NumPy")
+class MassOrderingToys(unittest.TestCase):
+    def test_toy_p_values_and_z_oracle(self):
+        """Toy p-values recomputed outside the tool: the same toy streams (toy_seed(S, i), toy_seed(S + 1, i)) and the
+        closed form of T for fixed parameters; z = -Phi^-1(p)."""
+        doc, mu_no, mu_io = ordering_input()
+        n_obs = [b["observed"] for c in doc["channels"] for b in c["bins"]]
+        t_obs = closed_t(n_obs, mu_no, mu_io)
+        seed, toys = 41, 400
+        code, out = cli("mass-ordering", doc, "--toys", str(toys), "--seed", str(seed), "--ensemble", "plug-in")
+        self.assertAlmostEqual(out["statistic"]["observed"], t_obs, delta=1e-6 * max(1.0, abs(t_obs)))
+        t_no = [closed_t(draw(seed, i, mu_no), mu_no, mu_io) for i in range(toys)]
+        t_io = [closed_t(draw(seed + 1, i, mu_io), mu_no, mu_io) for i in range(toys)]
+        k_no = sum(1 for t in t_no if t <= t_obs)
+        k_io = sum(1 for t in t_io if t >= t_obs)
+        toy = out["observed"]["toys"]
+        self.assertEqual((toy["p_normal"]["k"], toy["p_normal"]["n"]), (k_no, toys))
+        self.assertEqual((toy["p_inverted"]["k"], toy["p_inverted"]["n"]), (k_io, toys))
+        self.assertGreaterEqual(min(k_no, k_io, toys - k_no, toys - k_io), 10)   # both tails decidable here
+        from statistics import NormalDist
+        self.assertAlmostEqual(toy["z_normal"], -NormalDist().inv_cdf(k_no / toys), places=12)
+        self.assertAlmostEqual(toy["z_inverted"], -NormalDist().inv_cdf(k_io / toys), places=12)
+        self.assertEqual(toy["failed_toys"], 0)
+        check = toy["gaussian_limit_check"]["per_ordering"]
+        self.assertTrue(check["normal"]["decided"] and check["inverted"]["decided"])
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "gaussian-limit")
+        agrees = check["normal"]["agrees"] and check["inverted"]["agrees"]
+        self.assertEqual(code, 0 if agrees else 3)
+        self.assertEqual(item["result"], "pass" if agrees else "fail")
+
+    def test_resolved_ordering_is_incomplete(self):
+        """Observed at the NO expectation (T_obs = T0 = 13): no IO toy reaches T_obs, the Gaussian-limit check cannot
+        decide, and the run is incomplete (exit 3) rather than quoting the approximation as calibrated."""
+        doc, _no, _io = ordering_input(observed="normal")
+        code, out = cli("mass-ordering", doc, "--toys", "60", "--seed", "43", "--ensemble", "plug-in")
+        self.assertEqual(code, 3)
+        per = out["observed"]["toys"]["gaussian_limit_check"]["per_ordering"]
+        self.assertFalse(per["inverted"]["decided"])
+        self.assertEqual(out["observed"]["toys"]["p_inverted"]["k"], 0)
+        self.assertIn("upper_bound_95", out["observed"]["toys"]["p_inverted"])
+
+    def test_failed_toys_are_counted_and_make_the_run_incomplete(self):
+        """Fault injection: every toy fit whose first count is a multiple of 7 fails; the failures are counted per
+        stream (recomputed from the same toy streams) and the run is incomplete."""
+        doc, mu_no, mu_io = ordering_input()
+        real = O._fit_hyp
+
+        def flaky(model, exp, dataset):
+            if dataset is not None and isinstance(dataset["observed"][0], int) and dataset["observed"][0] % 7 == 0:
+                return iv.Fit(model.init(), math.inf, False, ["injected"])
+            return real(model, exp, dataset)
+        from core.stats import intervals as iv
+        args = SimpleNamespace(toys=60, seed=47, ensemble="plug-in")
+        with mock.patch.object(O, "_fit_hyp", flaky):
+            out, parts = O.mass_ordering(O.parse_experiment(doc), args, None)
+        res = O._finish(out, parts)
+        expect = sum(1 for i in range(60) if draw(47, i, mu_no)[0] % 7 == 0) + \
+            sum(1 for i in range(60) if draw(48, i, mu_io)[0] % 7 == 0)
+        self.assertGreater(expect, 0)
+        self.assertEqual(res["observed"]["toys"]["failed_toys"], expect)
+        self.assertEqual(res["observed"]["toys"]["p_normal"]["n"] + res["observed"]["toys"]["p_inverted"]["n"],
+                         120 - expect)
+        self.assertEqual(res["status"], "incomplete")
+        self.assertIn("toy-fits-failed", res["incomplete_reasons"])
+        item = next(i for i in res["assumption_ledger"] if i["name"] == "toy-failure-rate")
+        self.assertEqual(item["action"], "warned")      # above 1% failed
+
+
+class FaultsAndInputs(unittest.TestCase):
+    DOC = Scans.DOC
+    ARGS = ("--dm2-values", "0.5,8", "--mixing-range", "0", "0.5", "--mixing-points", "3", "--toys", "20",
+            "--seed", "3", "--ensemble", "plug-in")
+
+    def test_theta_gen_is_validated(self):
+        doc = dict(self.DOC, parameters=self.DOC["parameters"] + [
+            {"name": "signal_norm", "value": 1.0, "role": "nuisance", "constraint": {"sigma": 0.1}, "lower": 0.0}])
+        for bad, needle in (("{bad", "not JSON"), ("[1, 2]", "JSON object"), ('{"dm2": 5.0}', "not a nuisance"),
+                            ('{"sin2_2theta": 0.1}', "not a nuisance"), ('{"signal_norm": "x"}', "finite number"),
+                            ('{"signal_norm": -1}', "outside"), ('{"theta12": 1}', "not a nuisance")):
+            code, out = cli("global-scan", doc, *self.ARGS, "--theta-gen", bad)
+            self.assertEqual((code, out["status"]), (2, "rejected"), bad)
+            self.assertIn(needle, out["error"], bad)
+        code, out = cli("raster", doc, *self.ARGS, "--theta-gen", "{bad")
+        self.assertEqual(code, 2)
+        code, out = cli("interval", two_flavour(), "--poi-range", "0", "0.5", "--points", "4", "--toys", "5",
+                        "--seed", "1", "--ensemble", "plug-in", "--theta-gen", '{"sin2_2theta": 0.2}')
+        self.assertEqual(code, 2)
+        self.assertIn("not a nuisance", out["error"])
+        code, out = cli("interval", two_flavour(), "--poi-range", "0", "0.5", "--points", "4", "--toys", "5",
+                        "--seed", "1", "--ensemble", "conditional-fluctuated-aux", "--theta-gen", "{}")
+        self.assertEqual(code, 2)
+        self.assertIn("only with --ensemble plug-in", out["error"])
+        code, out = cli("global-scan", doc, *self.ARGS, "--theta-gen", '{"signal_norm": 1.1}')
+        self.assertEqual(code, 0, out)
+
+    def test_conditional_generator_never_falls_back(self):
+        exp = O.parse_experiment(two_flavour())
+        model = O.build_model(exp)
+        from core.stats import intervals as iv
+        with mock.patch.object(O, "multistart_fit", lambda *a, **k: iv.Fit(model.init(), math.inf, False, ["injected"])):
+            with self.assertRaises(O.OscFailed):
+                model.toy_generator("conditional-fluctuated-aux", model.init(), None)
+            gen = model.toy_generator("plug-in", model.init(), None)       # plug-in needs no fit
+        self.assertTrue(callable(gen))
+
+    def test_global_scan_failed_toys_are_counted(self):
+        real = O.OscProblem.fit
+
+        def flaky(self_, dataset=None, mu=None, starts=()):
+            if dataset is not None and dataset["observed"][0] % 5 == 0:
+                return iv.Fit(self_.model.init(), math.inf, False, ["injected"])
+            return real(self_, dataset, mu, starts)
+        from core.stats import intervals as iv
+        args = SimpleNamespace(toys=20, seed=3, ensemble="plug-in", theta_gen=None, cl=0.9, dm2_values="0.5,8",
+                               dm2_range=None, dm2_points=None, mixing_range=[0.0, 0.5], mixing_points=3)
+        exp = O.parse_experiment(self.DOC)
+        with mock.patch.object(O.OscProblem, "fit", flaky):
+            out, parts = O.global_scan(exp, args, None)
+        res = O._finish(out, parts)
+        # recompute: toy i of every grid value draws from toy_seed(3, i) around that value's expectation
+        expect = 0
+        for m in (0.5, 8.0):
+            model = O.build_model(exp, O._two_flavour_rows(exp, m))
+            for s in (0.0, 0.25, 0.5):
+                th = model.init()
+                th[model.index("sin2_2theta")] = s
+                expect += sum(1 for i in range(20) if draw(3, i, exp.expected(th))[0] % 5 == 0)
+        self.assertGreater(expect, 0)
+        self.assertEqual(res["failed_toys"], expect)
+        self.assertEqual(sum(r["n"] for r in res["rows"]), 6 * 20 - expect)
+        self.assertEqual(res["status"], "incomplete")
+        self.assertEqual(res["cost"]["fits"], 6 * 20 * 7)
+        self.assertIn("common random numbers", res["random_numbers"])
+
+    def test_global_scan_cost_guard(self):
+        code, out = cli("global-scan", self.DOC, "--dm2-values", ",".join(str(0.1 * k) for k in range(1, 51)),
+                        "--mixing-range", "0", "0.5", "--mixing-points", "50", "--toys", "10", "--seed", "3",
+                        "--ensemble", "plug-in")
+        self.assertEqual(code, 2)
+        self.assertIn("fits", out["error"])
+
+
+@unittest.skipUnless(HAVE_NUMPY, "three-flavour probabilities need NumPy")
+class OctantInterval(unittest.TestCase):
+    def test_unresolved_octant_gives_two_runs(self):
+        """nu_mu disappearance with theta12 = theta13 = 0, dm21 = 0 in vacuum depends on sin^2 2theta23 only, so the
+        likelihood is symmetric about 45 deg: the FC set of theta23 at truth 40 deg is two runs (around 40 and 50),
+        maximal mixing is excluded, and octant-resolved warns."""
+        pars = [{"name": "theta12", "value": 0.0}, {"name": "theta13", "value": 0.0},
+                {"name": "theta23", "value": 40.0, "role": "poi"}, {"name": "delta_cp", "value": 0.0},
+                {"name": "dm21", "value": 0.0}, {"name": "dm31", "value": 2.5e-3}]
+        doc = {"channels": [{"name": "d", "probability": {"kind": "three-flavour", "from": "mu", "to": "mu"},
+                             "baseline_km": 295.0, "bins": [{"energy_gev": e, "unoscillated": 2000.0, "background": 5.0,
+                                                             "observed": 0} for e in (0.6, 0.9)]}], "parameters": pars}
+        exp = O.parse_experiment(doc)
+        for b, m in zip(doc["channels"][0]["bins"], exp.expected([r["init"] for r in exp.rows])):
+            b["observed"] = int(round(m))
+        code, out = cli("interval", doc, "--poi-range", "36", "54", "--points", "10", "--toys", "15", "--seed", "5",
+                        "--ensemble", "plug-in", "--theta-gen", "{}")
+        self.assertEqual(code, 0, out)
+        runs = out["accepted_set"]["runs"]
+        self.assertEqual(len(runs), 2)
+        self.assertLess(runs[0][1], 45.0)
+        self.assertGreater(runs[1][0], 45.0)
+        self.assertFalse(out["accepted_set"]["convex"])
+        self.assertAlmostEqual(out["octant"]["lower"]["theta23"] + out["octant"]["upper"]["theta23"], 90.0, places=3)
+        self.assertEqual(out["octant"]["minimum_at_octant_boundary"], [])
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "octant-resolved")
+        self.assertEqual(item["action"], "warned")
+
+
 if __name__ == "__main__":
     unittest.main()
