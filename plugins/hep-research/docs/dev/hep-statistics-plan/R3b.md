@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress (step 10: waiting for units-head2-22; study verdict PASS)
+- Status: done-ready-for-merge (steps 8-10 done; study verdict PASS; gate-4 items in Open issues)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -297,7 +297,23 @@ of 8 nodes; `sinfo -R` at freezing: only hp-rtx6kp01):
 | R3b-units-head2-19 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -20 (exclude list) | | | | | |
 | R3b-units-head2-20 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -22 (sizing ruling 2026-12-18) | | | | | |
 | R3b-units-head2-21 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -22 (exclude list) | | | | | |
-| R3b-units-head2-22 | full (c0001-c0027) | 894194619 | units-head2 | waiting for approval | | | max 57 (campaign) | | |
+| R3b-units-head2-22 | full (c0001-c0027) | 894194619 | units-head2 | submitted by the orchestrator | 8514953 | 27 COMPLETED 0:0 (wn05 14, wn12 13), 27-508 s, MaxRSS max 1042 MB, 23:23:14-23:37:24Z | max 57 (campaign) | 28/28 with c0000 | 883 OK, 1 no tests (test_page, not attributable); scan clean |
+
+units-head2 collection (2026-12-17 23:45Z): merged 28/28 chunks, no problems, 884 modules (883 OK, 1 counted failed).
+Scan of all 940 files: no NUL byte, no "Failed to find font", every module log has its "Ran" line, valid JSON,
+runner_error null. Module by module against units-head (and units-fork): every module of the 877 has the same status
+and test count except the two R3b modules that gained tests at step 9 (test_propagation_fit_closure OK 4 -> OK 7,
+test_simulator_inference OK 11 -> OK 12; at FORK both ImportError, the module absent). The 7 added modules:
+test_engine_closure_study OK 3; the 5 eic profile modules OK (14, 34, 12, 8, 30);
+skills.hep-computing.assets.event-display.test_page "Ran 0 tests ... NO TESTS RAN", counted failed: it is a
+command-line browser test script (`test_page.py BUNDLE_DIR`, Playwright) named test_*, with no TestCase; the file is
+unchanged since FORK and has no edge to R3b's change (modlist2 listed it by an import-closure edge through the
+event-display tools); not attributable, a list-rule false positive. Known items: none occurred
+(test_constant_literals OK 3, test_g4sim_digi_packaging_scan OK 3, the t04 modules OK 42 / 87 (5 skipped) / 55,
+test_g4sim_digi_fuzz OK 1, test_g4sim_digi_assess OK 29); test_batch_privacy OK 4 (c0018). Drain windows (2 h after
+each node's last full chunk): hpa-wn05 2026-12-18T01:37:24Z, hpa-wn12 01:33:47Z (also 00:47:50Z and 01:03:03Z for
+static-head2 and the pilot); at 23:45Z `sinfo -R` shows only hp-rtx6kp01 and `sacctmgr show event` since 22:00Z no
+event on hpa-wn05 or hpa-wn12.
 
 Step-10 collection (2026-12-17 23:11Z): both COMPLETED exit 0; records scanned (no NUL byte, no "Failed to find
 font", every module log has its "Ran" line, valid JSON, runner_error null). static-head2 equals static-head check by
@@ -354,7 +370,6 @@ request. Sizing file updated (`used: own_only`).
   core/client direction); `check_layering.py` passes.
 
 ## Resume
-- Done: steps 3-9; step 10 static-head2 and the units-head2 pilot (both equal to their HEAD counterparts).
-- Waiting: R3b-units-head2-22 (full c0001-c0027, 01:00:00).
-- Next on resume: collect and scan; compare units-head2 with units-head module by module (expected: the 7 added
-  modules only; known items as before); then done-ready-for-review.
+- Done: steps 3-10 (code 05a6f563c and 894194619, prereg ba8276a07, study PASS, review fixes, final campaigns).
+- Before merge: confirm no drain of hpa-wn05 up to 2026-12-18T01:37:24Z and of hpa-wn12 up to 01:33:47Z.
+- Gate 4: the component-move deviation (keep, or option (b')) and the admission of core/simulator_inference.
