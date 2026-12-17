@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
-- Status: in progress (step 7 prepared: WAITING_JOBS for the static, units, batch-privacy and study-pilot requests
-  below; the study preregistration state_space_calibration approved 2026-12-16; study pilot re-requested as -16)
+- Status: in progress (WAITING_JOBS for the full units and study requests below; static, batch-privacy and the
+  pilots collected 2026-12-17; the study preregistration state_space_calibration approved 2026-12-16)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -117,14 +117,17 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-3-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle a4dff2cdab1b; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-static-head-4 | full | f3d7f782e | static-head (same); 8-node exclusion (add_exclude_wn11); config 31c115dee062, bundle 1fc05038a2ba; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-batch-privacy-fork-10 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle c4d2d6fe1d75; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-batch-privacy-head-12 | pilot (single chunk, own pilot) | f3d7f782e | batch-privacy-head (same); 8-node exclusion (add_exclude_wn11); config 0fd02e0c1f6a, bundle c01e3d9877e7; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-units-head-8 | pilot (c0000 of 34) | f3d7f782e | units-head (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle a4dff2cdab1b; cap 48 core-hours | submitted (approved) | 8474608 | COMPLETED 0:0, 6:59, MaxRSS 2.37 GB, hpa-wn19, end 2026-12-17T01:01:18Z | 0.93 | 1 of 1 | 31 pass, 0 fail, 2 skip |
+| DOM-3-static-head-4 | full | f3d7f782e | static-head (same); 8-node exclusion (add_exclude_wn11); config 31c115dee062, bundle 1fc05038a2ba; cap 48 core-hours | submitted (approved) | 8476510 | COMPLETED 0:0, 7:39, MaxRSS 2.33 GB, hpa-wn19, end 01:31:42Z | 1.02 | 1 of 1 | 31 pass, 0 fail, 2 skip; every check equal to FORK |
+| DOM-3-batch-privacy-fork-10 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config 83bc183865e2, bundle c4d2d6fe1d75; cap 3 core-hours | submitted (approved) | 8477953 | COMPLETED 0:0, 4:35, MaxRSS 390 MB, hpa-wn19, end 01:51:48Z | 0.08 | 1 of 1 | Ran 4 tests, OK (253 s) |
+| DOM-3-batch-privacy-head-12 | pilot (single chunk, own pilot) | f3d7f782e | batch-privacy-head (same); 8-node exclusion (add_exclude_wn11); config 0fd02e0c1f6a, bundle c01e3d9877e7; cap 3 core-hours | submitted (approved) | 8478630 | COMPLETED 0:0, 4:36, MaxRSS 389 MB, hpa-wn19, end 02:02:44Z | 0.08 | 1 of 1 | Ran 4 tests, OK (256 s); same as FORK |
+| DOM-3-units-fork-6 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | submitted (approved) | 8479245 | COMPLETED 0:0, 5:00, MaxRSS 136 MB, hpa-wn19, end 02:13:08Z | 0.08 | c0000 | 23 of 23 modules OK, every log with a Ran line and OK |
+| DOM-3-units-head-8 | pilot (c0000 of 34) | f3d7f782e | units-head (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | submitted (approved) | 8479898 | COMPLETED 0:0, 5:02, MaxRSS 139 MB, hpa-wn19, end 02:23:49Z | 0.08 | c0000 | 23 of 23 modules OK, every log with a Ran line and OK |
 | DOM-3-state-space-calibration-14 | pilot | f3d7f782e | state-space-calibration (1 CPU, 1000 MB, 1 h); config b56704634960, bundle a7b49e701a50 | rejected 2026-12-16 (approval item 5: a first pilot must run at the S6 pilot resources, 1 CPU, 2000 MB, 1 h; the study's peak memory was never measured and a job over its memory request swaps on this site); superseded by -16 | - | - | - | - | - |
-| DOM-3-state-space-calibration-16 | pilot (c0000 of 40; preregistration approved by the orchestrator 2026-12-16, progress Notes 03bfe9212) | f3d7f782e | state-space-calibration (study state_space_calibration, 4000 items, 40 chunks of 100 (about 12 min each, 26 min with the node factor), seeds from the preregistration (202669001, 202669002; the campaign's per-chunk seeds are not used by the script), 1 CPU, 2000 MB, 1 h (S6 pilot resources, RES unset), throttle 10); 8-node exclusion (add_exclude_wn11); config 16fa57107cc2, bundle a7b49e701a50; cap 81 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-state-space-calibration-16 | pilot (c0000 of 40; preregistration approved by the orchestrator 2026-12-16, progress Notes 03bfe9212) | f3d7f782e | state-space-calibration (study state_space_calibration, 4000 items, 40 chunks of 100, seeds from the preregistration (202669001, 202669002), 1 CPU, 2000 MB, 1 h (S6 pilot resources), throttle 10); 8-node exclusion (add_exclude_wn11); config 16fa57107cc2, bundle a7b49e701a50; cap 81 core-hours | submitted (approved) | 8468653 | COMPLETED 0:0, 6:49, MaxRSS 36.8 MB, hpa-wn18, end 2026-12-16T23:24:52Z | 0.11 | c0000 (items 0-99) | counts not read before the full run (verdict on the merged 40 chunks only) |
+| DOM-3-units-fork-18 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list, config and bundle as the pilot; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle d4e5128691df; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-units-head-20 | full (c0001-c0033) | f3d7f782e | units-head (same list, config and bundle as the pilot; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion (add_exclude_wn11); config 0af9bcd71d95, bundle 59b4e9ccf501; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-state-space-calibration-22 | full (c0001-c0039) | f3d7f782e | state-space-calibration (1 CPU, 2000 MB, 30 min, throttle 10); 8-node exclusion (add_exclude_wn11); config 05a1f0ac3253, bundle a7b49e701a50 (the pilot's); cap 41 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-3-static-fork-1, -static-head-3, -units-fork-5,
   -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11, -state-space-calibration-13 and
@@ -135,6 +138,31 @@
   `resources` is a timing note, not a protocol parameter.
 - Submitted by the orchestrator (approved): static-fork-2, static-head-4, batch-privacy-fork-10,
   batch-privacy-head-12, units-fork-6, units-head-8.
+- Collection (2026-12-17 ~02:50Z): all seven approved requests COMPLETED with exit 0 (sacct above).
+  - static FORK vs HEAD, check by check: the same 33 checks with the same status (31 pass, 2 skip:
+    claude-plugin-validate, codex-plugin-load), including naming, wiring, reference_inventory, routing_static and
+    the 14 registered-profile test checks.
+  - batch-privacy: OK at both sides (4 tests).
+  - units pilots: c0000 of each side, 23 modules OK each. The chunks hold different modules (the two lists differ by
+    the two new modules, so the chunk assignment differs); the module-by-module comparison follows on the full runs.
+  - Scans of every record and output: no NUL bytes, every JSON output parses, every module log has its "Ran" line and
+    a final OK, no "Failed to find font".
+  - Nodes: `sinfo -R` and `sacctmgr show event` (from 2026-12-16T20:00Z) at 02:46Z show no event on hpa-wn18 or
+    hpa-wn19 (events only on wn05, wn10 (in the exclusion list) and wn17). The 2-hour windows: study pilot (wn18)
+    closed 01:24:52Z, clean; wn19 chunks close at 03:01:18Z (static-fork), 03:31:42Z (static-head), 03:51:48Z and
+    04:02:44Z (batch-privacy), 04:13:08Z and 04:23:49Z (units pilots), open at collection and to be rechecked.
+- Sizing of the full requests (2026-12-17):
+  - units: c0000 is the worst estimated chunk in both lists (1434 s fork, 1436 s head, from the per-module MAX table);
+    it ran in 300 s and 302 s, MaxRSS 136-139 MB. Time stays 1 h (worst estimate x 2.1 = 3016 s); memory stays
+    2000 MB (other chunks hold other modules).
+  - study: 409 s for 100 items (about 4.1 s per item), MaxRSS 36.8 MB from a pilot well over 15 s, so the A9.5
+    memory rule is met by the pilot itself (the short-pilot ruling of progress d096d559b is not needed). The chunks
+    have equal item counts; time 30 min (409 s x 2.1 = 859 s; 30 min is 4.4x the pilot), memory 2000 MB.
+  - Full requests written after the pilots completed, block 5 with RES then add_exclude_wn11 with KIND=full: units-fork
+    -18, units-head -20 (configs equal to the pilots'), state-space-calibration -22. Superseded: the plain block-5
+    requests -17, -19, -21.
+  - Expected use: units about 33 x 0.08 = 2.8 core-hours each side, study about 39 x 0.12 = 4.5 core-hours (caps 69,
+    69, 41).
 - HEAD for every HEAD-side campaign is f3d7f782e (code, study, preregistration, docs, inventory, CHANGELOG); the later
   record commit changes only this file. `resume.json`: `$HUB/.hepstats/jobs/DOM-3/resume.json`.
 - Nodes: `sinfo -R` 2026-12-16 ~20:35Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is in the
