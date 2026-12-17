@@ -70,8 +70,37 @@ because hep-authoring is not in the Q4 pre-approval list.
   `reference_inventory.py --check` pass, no overlap pair involving the new page (soft-budget warnings unchanged in
   kind, the new page is 12.3 KB < 24 KB); `check_wiring.py --since FORK` pass (no findings); `check_layering.py` ok;
   `check_instruction_text.py` 0 findings.
+- Targeted modules on the login node (lrun, worktree at e165721d3, `$HUB/.hepstats/DOM-10/after/units-login.txt`):
+  test_routing_static, test_reference_inventory, test_core_stats_guide, test_routing_tables, test_reference_links,
+  tools.test_shipped_links, test_doc_consistency, test_documented_output_claims, test_check_wiring,
+  test_reference_soft_budget, test_skill_resources, test_one_owner_per_topic_x2, test_capability_map,
+  test_theory_routing, test_ml_inference_routing, test_cap_override_s7, test_check_ownership,
+  test_reference_overlap_error, hep_citations.test_build_lit_matrix: 172 tests OK, 2 skips (394 s). Append-only
+  CHANGELOG/VALIDATION check ok; `ruff check core contracts tests/routing/make_cases.py` clean (no core or contracts
+  Python changed; mypy not rerun for the same reason); sci-fixes.json untouched; no shipped Python changed (path-join
+  check not applicable).
 - Tests: no new test module (reference only).
-- Full checks: see Batch runs.
+- Full checks: static FORK/HEAD and targeted-module FORK/HEAD campaigns (Batch runs), pending.
+- Module list rule (brief "Module lists", class rules of 2026-12-07/08/10/16): `modlist2.py` (copy of DOM-11's,
+  `$HUB/.hepstats/tmp/DOM-10/`) over `git diff --name-only FORK 121c12397`: class 1 names of a changed file (path,
+  name, joined-path forms; CHANGELOG.md, core-stats-guide.md, claim-evidence-mapping.md, cases.json,
+  reference-inventory.json), class 2 static import closures reaching a reader of a changed data file (e.g.
+  extract_names.py, design_fixtures.py), class 3 whole-tree scanners, globs and folder loaders, plus the fixed list
+  (`fixed.list`: the brief's class-3 list, the step-10 doc readers test_handoffs, test_reference_inventory,
+  test_pyproject, test_documented_output_claims, test_doc_consistency, test_reference_links, test_routing_static,
+  test_check_wiring, and test_g4sim_digi_packaging_scan). Result: 351 modules, the same list and order at FORK and
+  HEAD (no test module added or removed). VALIDATION.md and sci-fixes.json are unchanged, so the VALIDATION path
+  readers and test_run_required_backends are not added beyond what the rule finds. Exclusions
+  (`modlist2.excluded.tsv`, 600): 68 registered hyphenated-profile test modules (covered by the static campaigns'
+  profile-tests checks, ruling 2026-12-07) and 532 "no edge". Every "no edge" module was grepped for the changed
+  names, `README.md` reads and reference-folder globs: 13 hits, all reading other files (study folders under
+  docs/dev/hep-statistics-plan/studies, core/blinding/README.md, hep-computing and hep-theory README.md, docstrings).
+- Chunking (brief sizing rule): per-module time = max of module_timings.json, every `*/tmax.json` under
+  `$HUB/.hepstats` and every "Ran ... in" time in the DOM-* and T2* units records (`tmax.json` here; sum 28,438 s,
+  conservative: several 600 s values are earlier timeouts), test_cli_input_fuzz_scripts_a/_b at 181/132 s. Greedy
+  packing into 22 chunks of 16 modules (last 15): worst chunk 1,297 s x 2.1 = 2,724 s < 3,000 s (1.2x margin of
+  01:00:00), so the S6 pilot resources hold for the full request too. test_constant_literals (core and tools),
+  test_g4sim_digi_packaging_scan and test_check_layering share chunk c0000 (known races in a shared run worktree).
 
 ## Independent review
 
@@ -84,6 +113,16 @@ No new test module.
 None (no executable behaviour).
 
 ## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| DOM-10-static-fork-2 | full (check, 8 CPU, 16000 MB, 02:00:00) | dd06eaab2 | static-fork | pending | | | | | |
+| DOM-10-static-head-4 | full (check, 8 CPU, 16000 MB, 02:00:00) | 121c12397 | static-head | pending | | | | | |
+| DOM-10-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12) | dd06eaab2 | units-fork | pending | | | | | |
+| DOM-10-units-head-8 | pilot (c0000; same) | 121c12397 | units-head | pending | | | | | |
+
+Requests 1, 3, 5 and 7 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
+full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
+`$HUB/.hepstats/jobs/DOM-10/`. The campaign commit 121c12397 is followed by a record-only commit.
 
 ## Open issues
 - Q-DOM10-1 (A4 #2, hep-authoring not in Q4; optional per spec). The spec says the wording rule is "enforced by
