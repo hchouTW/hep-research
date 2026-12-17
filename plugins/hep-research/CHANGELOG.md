@@ -5,6 +5,36 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-5 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/rare_event_limits.py`**,
+  limits of low-background and rare-event searches. `max-gap` and `optimum-interval`: Yellin's maximum gap (closed
+  form C0) and optimum interval (Phys. Rev. D 66, 032005 (2002)) on the signal cumulative fraction of a declared
+  spectrum (a table or hep-theory's `dm_direct_rate.py` output with an exposure); no background is subtracted (the
+  ledger says so), upper limits only. The optimum interval uses the registered C_max-bar calibration
+  **`skills/hep-statistics/assets/rare_event_limits_cmax.json`** (CL 0.9 and 0.95, 170 grid values of mu from 0.5 to
+  51.65, 20000 toys per set, seed 202669599), recomputed and compared at run time; the limit is the first excluded grid
+  value (conservative by at most one step). `calibrate` regenerates the table. `rolke`: the Rolke-Lopez-Conrad
+  profile-likelihood interval with an OFF-count or Gaussian background and a binomial or Gaussian efficiency, with
+  the fits of `core/stats/intervals.py`; below 10 expected events `[Proposal]` the engine's Feldman-Cousins
+  construction with toys replaces it (without toys: incomplete, exit 3). `discovery` and `neutrino-fog`: the counting
+  discovery limit (UNC-4's exact known-background tail, or the Asimov median with sigma_b) and the fog index
+  n = -(d ln sigma_DL / d ln exposure)^-1 (O'Hare 2021). Yellin's statistics are computed in this L5 tool (no engine
+  provides them; a recorded design deviation). New tool contract **`contracts/tool_contracts/rare_event_limits.json`**
+  (1.2.0, six operations), the regenerated `core/stats/applicability_table.json`, `LATER_CONTRACTS` in
+  `tests/contracts/test_reconstruction_old_recipes.py`; `MISSING_FILE_ARGS` entry in
+  `tests/skills/test_cli_robustness.py`; `tools/skill_scripts.json` regenerated. Tests:
+  `tests/skills/hep_statistics/test_rare_event_limits.py` (28 tests: C0 against Monte Carlo and the zero-event limit,
+  the registered table reproduced, Rolke endpoints against the closed form, discovery against UNC-4, the three fog
+  regimes, negatives, ledger to the artifact and the gate, metamorphic and property tests) and
+  `tests/skills/hep_statistics/test_rare_event_limits_study.py` (the study script with seeds outside its streams).
+  Documentation: section "Low-background and rare-event searches" of
+  `skills/hep-statistics/references/core-stats-commands.md`, `skill-scripts.md`, the hep-statistics README
+  (sixty-seven helpers, the asset), a pointer appended to hep-measurement's `rare-event-and-neutrino-measurements.md`,
+  the capability-matrix row and its applicability declaration rows, `docs/capability-map.json` (item DOM-5 of
+  `fits-and-limits`) and the regenerated `capability-map.md` and reference inventory. Development record
+  `docs/dev/hep-statistics-plan/DOM-5.md` and the preregistered study
+  `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.prereg.json` with `yellin_coverage.py` (not yet run).
+  No version bump.
+
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

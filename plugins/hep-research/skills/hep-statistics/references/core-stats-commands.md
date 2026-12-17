@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Low-background and rare-event searches (`rare_event_limits.py`)](#low-background-and-rare-event-searches-rare_event_limitspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1900,3 +1901,60 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Low-background and rare-event searches (`rare_event_limits.py`)
+
+`skills/hep-statistics/scripts/rare_event_limits.py` gives the limits of searches with a handful of events and a
+background that is not known well enough to subtract. The input of `max-gap` and `optimum-interval` (`--input`) is a
+JSON object: `window` [lo, hi], `events` (energies, every one inside the window), and `signal_spectrum`, either
+`{"energies": [...], "rates": [...]}` (dR/dE at increasing energies that cover the window, linear between nodes, any
+units) or `{"from": "dm_direct_rate", "output": <the JSON of hep-theory's dm_direct_rate.py>, "exposure": <kg day>}`.
+The optional `signal_per_unit` (expected signal events in the window per unit of the signal parameter; computed for
+`dm_direct_rate` input, per cm^2 of sigma_n) converts the limit on mu, the expected number of signal events in the
+window, into a limit on the parameter.
+
+- `max-gap [--cl CL]`: Yellin's maximum gap (Phys. Rev. D 66, 032005 (2002)). The events are mapped to the signal
+  cumulative fraction u = F(E); the largest gap, window edges included, holds x = mu g expected signal events, and the
+  limit solves C0(x, mu) = CL with Yellin's closed form. With no events it is -ln(1 - CL) (2.303 at 90%). Standard
+  library only.
+- `optimum-interval [--cl CL]`: Yellin's optimum interval. C_max = max_n C_n over the largest intervals with at most n
+  events, and mu is excluded when C_max exceeds C_max-bar(CL, mu). C_n and C_max-bar come from Monte Carlo on the
+  registered grid of mu (0.5 to 51.65; steps of 0.05 below 5 and 3% above), two independent toy sets per grid value
+  (20000 toys each, seed 202669599). The registered table `assets/rare_event_limits_cmax.json` (CL 0.9 and 0.95) is
+  recomputed at run time and compared (`calibration-table-match`: a difference fails). The limit is the first excluded
+  grid value, conservative by at most one grid step; the interpolated value is shown beside it. A limit outside the
+  grid is rejected (`limit-inside-grid`). The calibration's coverage error sqrt(CL (1 - CL) / 20000) is printed. Needs
+  NumPy (without it: incomplete, exit 3).
+- `calibrate [--cl CL ...] [--toys K] [--seed S] [--mu-max M]`: the C_max-bar table; at the registered seed and toy
+  count it reproduces the registered asset. At least 1000 toys (`calibration-toys`).
+- `rolke --n N (--b B [--sigma-b SB] | --off M --tau T) [--efficiency E [--sigma-eff SE] | --eff-trials M
+  --eff-passed K] [--cl CL] [--toys T --seed S --ensemble KIND --poi-range LO HI --points N]`: the Rolke-Lopez-Conrad
+  profile-likelihood interval (Nucl. Instrum. Meth. A551 (2005) 493) of a signal count with a background from an OFF
+  count or a Gaussian measurement and an efficiency from a binomial count or a Gaussian measurement. The interval is
+  {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, z = Phi^-1((1 + CL) / 2), with the fits of `core/stats/intervals.py`.
+  Below 10 expected events `[Proposal]` (`asymptotic-counts`) the asymptotic interval needs calibration: with
+  `--toys` the engine's Feldman-Cousins construction on the same model replaces it (method switched, its ledger
+  included); without toys the run is incomplete (exit 3) and the asymptotic interval is printed under `not_used`.
+- `discovery --b B [--sigma-b SB] [--z Z] [--power P] [--signal-per-unit S]`: the smallest signal that reaches Z (3 by
+  default) with probability P. A known background uses the exact Poisson tail of `expected_bands.py`; with
+  `--sigma-b` only the median (P = 0.5) is defined, the Asimov signal with Z_A(s, b, sigma_b) = Z of
+  `sensitivity_and_gof.py` (other P rejected; `asimov-discovery-counts` warns below b = 10).
+- `neutrino-fog --input F`: the median discovery limit against exposure for a signal and an irreducible background
+  (`signal_per_unit_exposure`, `background_per_exposure`, `background_uncertainty` fractional, increasing `exposures`,
+  at least 3, optional `z`) and the index n = -(d ln sigma_DL / d ln exposure)^-1 (O'Hare, Phys. Rev. Lett. 127,
+  251802 (2021)): about 1 background free, about 2 Poisson limited, above 2 the fog, where the background uncertainty
+  stops the gain from exposure. Below the Asimov threshold the exact known-background tail is used and the change of
+  method is reported (`method_changes_at`). Counting only: spectral discrimination between signal and the neutrino
+  background is not modelled.
+
+The Yellin methods never subtract the background (the ledger says so), need the signal's spectral shape, give upper
+limits only and never a discovery claim; their coverage is a property of the ensemble. Do not mix them with
+known-background methods in one result without saying so; with a background model that is trusted, a likelihood
+with that background is more powerful. Applicability (tool contract `contracts/tool_contracts/rare_event_limits.json`):
+`events-inside-window`, `limit-inside-grid`, `calibration-toys`, `median-only-with-uncertainty` and `exposure-grid`
+reject; `registered-calibration`, `calibration-table-match` and `fit-converged` fail; `asymptotic-counts`
+calibrates; `asimov-discovery-counts` and `background-uncertainty-negligible` warn; `no-background-subtraction` is
+recorded in every Yellin ledger. Exit codes: 0 ok, 1 failed, 2 rejected input, 3 incomplete. The acceptance study is
+`docs/dev/hep-statistics-plan/studies/DOM-5/` (source repository). Measurement side (exposure, efficiencies, the
+neutrino backgrounds): hep-measurement's
+[rare-event measurements](../../hep-measurement/references/rare-event-and-neutrino-measurements.md).
