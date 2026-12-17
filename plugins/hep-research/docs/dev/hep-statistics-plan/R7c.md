@@ -3,8 +3,9 @@
 - Spec: Part B §4 R7 (phase-4 part), §3.7, §6.8 DOM-4 (phase 4, order 4.2, P3); A5.2 row R7c (depends on R7b, DOM-4;
   no coordination column entry)
 - Branch / FORK: hepstats/r7c / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: steps 2-7 done on the login node; the step-2/7 static and all-modules campaigns are frozen (pilots and check
-  jobs, FORK and HEAD), WAITING_JOBS; one question for the user (A4 #8, `emulator_error` mandatory), drafted below
+- Status: steps 3-6 done; step-2/7 login-node parts done; the step-2/7 static and all-modules campaigns are frozen
+  (FORK 65e40205a, HEAD e724cad57: check jobs and pilots), WAITING_JOBS; one question for the user (A4 #8,
+  `emulator_error` mandatory), drafted under Open issues
 
 ## Current state check
 - Search commands (plugin root): `grep -n 'noise\|_campaign_verdict\|_verdict(\|NOISE_\|EDM_TOL_BASE\|_edm(\|_stencil'
@@ -133,13 +134,13 @@ prints its two coverage values (stderr and assertion messages).
   tools/check_naming.py); with that field masked, 0 differences. Evidence: `$HUB/.hepstats/R7c/replay/`
   (record.py, compare.py, modules.txt, logs, fork.jsonl.gz, head.jsonl.gz).
 - Tests: `tests.core.test_noise_aware_verdicts` 16 OK, 14 s (login node, lrun).
-- Login-node checks at 3209b752a (all exit 0 except check_naming, fixed in the next commit): `capability_map.py
+- Login-node checks at 3209b752a (all exit 0 except check_naming, fixed in e724cad57): `capability_map.py
   --check`, `check_wiring.py --since FORK`, `skill_scripts.py --check` (after regeneration: line-number shifts only),
   `insert_interpreter_guard.py --check`, `reference_inventory.py --check` (after regeneration; the >24 KB warnings
   predate the package), `measure_entrypoints.py --no-cli`, `check_routing_static.py`, `check_layering.py`,
   `check_instruction_text.py`, `build_applicability_table.py --check`, `check_packaging.py`; `check_naming.py --base
   BASE_COMMIT` found one new finding, the loop variable `new` in the new test (`naming.common.forbidden`), renamed
-  (`alias`, `target`). Lintenv `ruff check core contracts` and mypy (223 files) clean; ruff on propagation_fit.py
+  (`alias`, `target`); rerun at e724cad57: pass, no new finding (`$HUB/.hepstats/R7c/naming-head2.json`). Lintenv `ruff check core contracts` and mypy (223 files) clean; ruff on propagation_fit.py
   shows only its 4 pre-existing findings (B007 x2, UP037, B904; the removed `import warnings` would otherwise have
   been F401). A3.1 step-7: append-only (CHANGELOG +14, VALIDATION +36, no line removed), signed-off sci-fix entries
   unchanged (none), no path join into a left-out folder; sci-fixes.json unchanged (no wrong output fixed).
@@ -154,8 +155,10 @@ prints its two coverage values (stderr and assertion messages).
   (`saving_core_minutes` -0.395, a measured time saving of a hep-computing benchmark on the loaded login node; the
   module reads CHANGELOG, nothing of this package's code); rerun alone with test_noise_aware_verdicts,
   test_handoffs and docs.dev.cr-propagation.test_workflow_check (`readers-login-rerun.txt`): the same test fails
-  again (-0.471), the other 63 tests OK; at FORK (a `git archive` copy of 65e40205a): see `g4sim-assess-fork.txt`
-  below.
+  again (-0.471), the other 63 tests OK; at FORK (a checkout of 65e40205a through a temporary index under TMPDIR,
+  `g4sim-assess-fork.txt`) the same test fails too (-0.066; 22 tests, 1 failure): a pre-existing, load-dependent
+  failure of the login node, not caused by this package; the campaigns compare it FORK against HEAD on compute
+  nodes.
 - Full checks: Slurm campaigns, Batch runs (FORK and HEAD compared there).
 
 ## Independent review
@@ -169,7 +172,48 @@ prints its two coverage values (stderr and assertion messages).
 None: R7c is P3, and T1 is integrated.
 
 ## Batch runs
-PENDING
+Module-list rule (approver item 7): the diff changes `core/stats/fit_diagnostics.py` (its import closure reaches
+`likelihood_limits.py`, `applicability.py` and about 270 modules, ruling (a) of 2026-12-08), `core/simcal/engine.py`
+(every simcal script and test), `propagation_fit.py`, `core-stats-commands.md`, CHANGELOG, VALIDATION, generated
+inventories and two test modules, so the list is ALL test modules, as DOM-4's and R3a's:
+`$HUB/.hepstats/R7c/units-all.txt`, 876 modules (every `tests/**/test_*.py` outside fixtures, incl. the new
+`tests.core.test_noise_aware_verdicts`, absent at FORK, so an ImportError is expected there; plus
+`docs:dev:cr-propagation:test_workflow_check`). Left out, with reasons: the registered profiles' test modules (all
+profiles with tests are in `profiles/registry.json`; covered by the static campaigns' `profile-tests:<id>` checks,
+user ruling 2026-12-07); `skills/hep-computing/assets/event-display/test_page.py` (a page helper with no test cases).
+Same list at FORK and HEAD. Builder `$HUB/.hepstats/tmp/R7c/mklist.py`: per-module time = max(`tools/
+module_timings.json`, DOM-5's `tmax.json`, every measured "Ran ... in" of DOM-4's units campaigns, the brief's floors
+181 s and 132 s for `test_cli_input_fuzz_scripts_a`/`_b`; missing: 10 s, only for the two new modules), greedy
+balance into fixed slices (the job runs items [22 k, 22 k + 22)): 40 chunks of 22 (c0039: 18), each slice 1,240-1,266
+s by those times (total about 50,525 s, inflated by the 600 s time-outs that tmax.json records), so the worst slice
+x 2.1 = about 2,659 s, under 3,000 s (1.2 x below 1:00:00): 1 CPU / 2000 MB / 01:00:00 (S6 pilot values). c0000,
+the pilot, holds `test_propagation_fit_m1` (924 s), the slowest module. Throttle 12; exclude list by
+`add_exclude_wn11.sh` (8 nodes). `sinfo -R` at freezing (05:54Z and 06:42Z, again 06:50Z): only hp-rtx6kp01 (Kill task failed, 12-14).
+Reserved core-hours (max): static 48 + 48, units 81 + 81, slow 3 = 261 (share 2000).
+
+The first HEAD freeze (at 3209b752a: R7c-static-head-4, R7c-units-head-8, R7c-slow-head-10) is withdrawn: the
+step-7 `check_naming` found a forbidden name in the new test, fixed in e724cad57, and the HEAD side was refrozen at
+e724cad57 (static-head2, units-head2, slow-head2; same lists and resources). The plain block-5 requests (-1, -3, -5,
+-7, -9, -11, -13, -15) are superseded by the `add_exclude_wn11.sh` ones.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| R7c-static-fork-1 | full | 65e40205a | static-fork | superseded by -2 (exclude list) | | | | | |
+| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | pending approval | | | max 48 | | |
+| R7c-static-head-3, -4 | full | 3209b752a | static-head | withdrawn (refrozen at e724cad57) | | | | | |
+| R7c-units-fork-5 | pilot | 65e40205a | units-fork | superseded by -6 (exclude list, throttle 12) | | | | | |
+| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | pending approval | | | max 81 (campaign) | | |
+| R7c-units-head-7, -8 | pilot | 3209b752a | units-head | withdrawn (refrozen at e724cad57) | | | | | |
+| R7c-slow-head-9, -10 | full | 3209b752a | slow-head | withdrawn (refrozen at e724cad57) | | | | | |
+| R7c-static-head2-11 | full | e724cad57 | static-head2 | superseded by -12 (exclude list) | | | | | |
+| R7c-static-head2-12 | full (check, 8 CPU / 16000 MB / 02:00:00) | e724cad57 | static-head2 | pending approval | | | max 48 | | |
+| R7c-units-head2-13 | pilot | e724cad57 | units-head2 | superseded by -14 (exclude list, throttle 12) | | | | | |
+| R7c-units-head2-14 | pilot (c0000) | e724cad57 | units-head2 | pending approval | | | max 81 (campaign) | | |
+| R7c-slow-head2-15 | full | e724cad57 | slow-head2 | superseded by -16 (exclude list) | | | | | |
+| R7c-slow-head2-16 | full (1 slow module, own pilot: `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, now printing its two coverage values) | e724cad57 | slow-head2 | pending approval | | | max 3 | | |
+
+The full units requests (c0001-c0039) are written only after the two pilots complete, sized from them (phase-4
+lesson of 2026-12-17). Resume file: `$HUB/.hepstats/jobs/R7c/resume.json`.
 
 ## Open issues
 - A4 #8 (question for the user, not done): make `emulator_error` mandatory for the emulator providers (DOM-4 open
