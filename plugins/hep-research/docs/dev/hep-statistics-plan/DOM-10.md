@@ -193,8 +193,8 @@ Collection of the static runs and the units pilots (2026-12-17):
 - Units pilot c0000, module by module (16 modules): the same result at both sides, all OK (skips identical: e.g.
   test_simcal_toy_ppf 5, test_domain_shift_report 2). The race pair test_constant_literals and
   test_g4sim_digi_packaging_scan, with test_check_layering, ran in the one chunk and passed at both sides.
-  test_t04_evaluation_tasks (the 6b540b2de deadline) and test_g4sim_digi_fuzz (pre-existing seed 3386122464 failure)
-  are in later chunks, not c0000; they are compared in the full runs.
+  test_t04_evaluation_tasks (the 6b540b2de deadline) is in chunk c0016 and is compared in the full run;
+  test_g4sim_digi_fuzz (pre-existing seed 3386122464 failure) is not in DOM-10's list (excluded "no edge").
 - Full requests (sizing rule, coordinator's clarification of 2026-12-17): per module, the max of every
   `$HUB/.hepstats/*/tmax.json` and the "Ran ... in" times of DOM-10's own units campaigns and pilots; floors
   test_cli_input_fuzz_scripts_a 181 s and _b 132 s; for 7 modules without an entry, their measured times in other
