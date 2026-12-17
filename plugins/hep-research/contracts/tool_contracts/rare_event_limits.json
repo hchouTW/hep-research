@@ -1,0 +1,1080 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "rare-event-limits",
+ "entry": "skills/hep-statistics/scripts/rare_event_limits.py",
+ "operations": [
+  {
+   "operation_id": "max-gap",
+   "summary": "Yellin maximum-gap upper limit on the expected signal (unknown background, known signal shape)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: window [lo, hi], events (energies inside the window), signal_spectrum {energies, rates} (dR/dE, linear between nodes, covering the window) or {from dm_direct_rate, output, exposure}; optional signal_per_unit"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.9
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "upper_limit",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "upper_limit_parameter",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "gap",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the limit lies above the evaluated range (mu > 1000)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "yellin-maximum-gap",
+    "conditions": [
+     {
+      "id": "events-inside-window",
+      "check": {
+       "computed": "events_inside_window",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every event lies inside the declared window; the signal fraction u = F(E) is defined there only"
+     },
+     {
+      "id": "no-background-subtraction",
+      "check": {
+       "computed": "no_background_subtraction",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "recorded in every run: Yellin's methods subtract no background (every event may be signal), so the limit is conservative and its coverage holds for any background; the ledger notes it (Part B DOM-5)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an upper limit on one signal mean whose spectral shape is fixed: no parameter is undefined under a tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no ensemble choice: the limit is analytic (maximum gap) or calibrated with signal-only uniform toys at the registered seed (optimum interval); there are no nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the method gives upper limits only (Part B DOM-5): there is no one- or two-sided choice to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "optimum-interval",
+   "summary": "Yellin optimum-interval upper limit, C_n and C_max-bar calibrated by Monte Carlo on the registered grid",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: window [lo, hi], events (energies inside the window), signal_spectrum {energies, rates} (dR/dE, linear between nodes, covering the window) or {from dm_direct_rate, output, exposure}; optional signal_per_unit"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.9
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "upper_limit",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "upper_limit_parameter",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "scan",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "calibration",
+     "kind": "provenance",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the run-time calibration differs from the registered table, or no registered table exists for the confidence level"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "yellin-optimum-interval",
+    "conditions": [
+     {
+      "id": "events-inside-window",
+      "check": {
+       "computed": "events_inside_window",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every event lies inside the declared window; the signal fraction u = F(E) is defined there only"
+     },
+     {
+      "id": "no-background-subtraction",
+      "check": {
+       "computed": "no_background_subtraction",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "recorded in every run: Yellin's methods subtract no background (every event may be signal), so the limit is conservative and its coverage holds for any background; the ledger notes it (Part B DOM-5)"
+     },
+     {
+      "id": "registered-calibration",
+      "check": {
+       "computed": "registered_table_present",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the registered C_max-bar table (assets/rare_event_limits_cmax.json) has the confidence level and the registered seed and toy count"
+     },
+     {
+      "id": "calibration-table-match",
+      "check": {
+       "computed": "calibration_equals_table",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the run-time Monte Carlo calibration at the registered seed reproduces the registered C_max-bar values (within 1e-12) at every grid value used; a difference means the random streams or the code changed"
+     },
+     {
+      "id": "limit-inside-grid",
+      "check": {
+       "computed": "limit_inside_grid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the limit lies inside the calibrated grid (mu from 0.5 to 51.65); above it the data need a larger calibration"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an upper limit on one signal mean whose spectral shape is fixed: no parameter is undefined under a tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no ensemble choice: the limit is analytic (maximum gap) or calibrated with signal-only uniform toys at the registered seed (optimum interval); there are no nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the method gives upper limits only (Part B DOM-5): there is no one- or two-sided choice to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "calibrate",
+   "summary": "the C_max-bar table of the optimum interval on the grid (Monte Carlo, two toy sets per grid value)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--mu-max",
+      "input": "mu_max"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "one or more confidence levels in (0, 1)",
+     "default": "0.9 0.95"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per set and grid value, 1000 to 200000",
+     "default": 20000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed (the registered one by default)",
+     "default": 202669599
+    },
+    {
+     "name": "mu_max",
+     "kind": "signal-mean",
+     "unit": "1",
+     "required": false,
+     "constraint": "largest grid value calibrated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "levels",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "not used"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "yellin-calibration",
+    "conditions": [
+     {
+      "id": "calibration-toys",
+      "check": {
+       "computed": "toys",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "reason": "at least 1000 toys per set: the order-statistic interval of the C_max-bar quantile needs them",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": false
+      }
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a table of quantiles: no test"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "signal-only uniform toys with a declared seed stream; no nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is computed"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "rolke",
+   "summary": "Rolke-Lopez-Conrad profile-likelihood interval of a count with an uncertain background and efficiency; with toys the engine's Feldman-Cousins construction on the same model",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--off",
+      "input": "off"
+     },
+     {
+      "flag": "--tau",
+      "input": "tau"
+     },
+     {
+      "flag": "--efficiency",
+      "input": "efficiency"
+     },
+     {
+      "flag": "--sigma-eff",
+      "input": "sigma_eff"
+     },
+     {
+      "flag": "--eff-trials",
+      "input": "eff_trials"
+     },
+     {
+      "flag": "--eff-passed",
+      "input": "eff_passed"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "observed count, integer 0 to 100000"
+    },
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "background: known value, or the Gaussian measurement with --sigma-b"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute Gaussian background uncertainty >= 0"
+    },
+    {
+     "name": "off",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "OFF count M ~ Pois(tau b), integer >= 0"
+    },
+    {
+     "name": "tau",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "OFF to ON exposure ratio > 0"
+    },
+    {
+     "name": "efficiency",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "efficiency in (0, 1], known or the Gaussian measurement",
+     "default": 1.0
+    },
+    {
+     "name": "sigma_eff",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute Gaussian efficiency uncertainty >= 0"
+    },
+    {
+     "name": "eff_trials",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "binomial efficiency trials M"
+    },
+    {
+     "name": "eff_passed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "passed K of the M trials, 1 <= K <= M"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.9
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per grid value, 1 to 100000 (0: none)",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer, required with --toys"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind, required with --toys (no default)"
+    },
+    {
+     "name": "poi_range",
+     "kind": "interval",
+     "unit": "1",
+     "required": false,
+     "constraint": "signal grid LO HI, required with --toys"
+    },
+    {
+     "name": "points",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "signal grid values",
+     "default": 41
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "interval",
+     "unit": "1"
+    },
+    {
+     "name": "rolke",
+     "kind": "interval",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit on the data failed, or an interval end was not bracketed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the expected counts are below the asymptotic-counts screen and no toys were run, toy fits failed, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "rolke-profile-likelihood",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the bounded fit on the data converged (fit_diagnostics)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "calibrate",
+      "reason": "the smallest expected count (signal region at the fit, OFF region, efficiency trials) is at least 10 [Proposal]; below it the chi2_1 threshold of the profile-likelihood interval is checked by the calibrated Feldman-Cousins construction with toys (--toys), which then replaces it",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "calibration_input": "toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one signal mean whose nuisances are defined under every tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation (core/stats/intervals.py) when toys run; its conditions are part of this run's ledger"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the two-sided threshold z = Phi^-1((1 + CL)/2) with the bounded MLE goes over from an upper limit to a two-sided interval without a choice (as Feldman-Cousins)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "discovery",
+   "summary": "counting discovery limit: the smallest signal with P(Z >= z) >= power (exact for a known background, median Asimov with sigma_b)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--z",
+      "input": "z"
+     },
+     {
+      "flag": "--power",
+      "input": "power"
+     },
+     {
+      "flag": "--signal-per-unit",
+      "input": "signal_per_unit"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "expected background > 0"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute background uncertainty >= 0",
+     "default": 0.0
+    },
+    {
+     "name": "z",
+     "kind": "parameter",
+     "unit": "sigma",
+     "required": false,
+     "constraint": "discovery significance, 0 < z <= 30",
+     "default": 3.0
+    },
+    {
+     "name": "power",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "discovery probability in (0, 1)",
+     "default": 0.5
+    },
+    {
+     "name": "signal_per_unit",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "expected signal per unit of the signal parameter > 0"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "discovery_limit",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "discovery_limit_parameter",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the discovery signal was not bracketed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "counting-discovery-limit",
+    "conditions": [
+     {
+      "id": "median-only-with-uncertainty",
+      "check": {
+       "computed": "power_is_median",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "with --sigma-b only the median (power 0.5) Asimov discovery signal is computed; other powers need toys (expected_bands.py power-curve --sigma-b --toys)"
+     },
+     {
+      "id": "asimov-discovery-counts",
+      "check": {
+       "computed": "background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "the Asimov sigma_b form approximates the median significance when the background is at least 10 [Proposal]; below it compare with toys (expected_bands.py significance-bands)",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      }
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery threshold, not an interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "neutrino-fog",
+   "summary": "median discovery limit against exposure with an irreducible background of known rate and fractional uncertainty, and the neutrino-fog index n",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: signal_per_unit_exposure, background_per_exposure, background_uncertainty, exposures (increasing, at least 3), optional z"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rows",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a discovery signal was not bracketed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "neutrino-fog",
+    "conditions": [
+     {
+      "id": "exposure-grid",
+      "check": {
+       "computed": "exposures_increasing",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least 3 strictly increasing exposures: the index is a derivative in log exposure"
+     },
+     {
+      "id": "asimov-discovery-counts",
+      "check": {
+       "computed": "background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "exposures whose background reaches 10 [Proposal] use the Asimov sigma_b form; below it the exact known-background tail is used (the threshold sets the switch)",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "background-uncertainty-negligible",
+      "check": {
+       "computed": "sigma_b_over_sqrt_b",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "where the exact known-background tail is used the neglected uncertainty is small against the Poisson one: background_uncertainty x sqrt(b) <= 0.3 [Proposal]",
+      "threshold": {
+       "value": 0.3,
+       "proposal": true,
+       "overridable": true
+      }
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength per exposure"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery threshold, not an interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  }
+ ]
+}

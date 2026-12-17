@@ -1,0 +1,353 @@
+"""hep-statistics DOM-5: rare_event_limits.py (Yellin's maximum gap and optimum interval, the Rolke interval, the
+counting discovery limit and the neutrino fog).
+Fast tier: oracles, negative benchmarks, label and ledger propagation, property and metamorphic tests (spec Part B
+sections 6.8 DOM-5 and 7.1-7.3). The acceptance criteria (Yellin coverage with a known background, the median against
+a toy-calibrated unbinned profile likelihood) are the preregistered study docs/dev/hep-statistics-plan/studies/DOM-5/
+(Slurm), whose script is tested in test_rare_event_limits_study.py; nothing here claims them."""
+import importlib.util
+import json
+import math
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+sys.dont_write_bytecode = True
+
+SCRIPTS = ROOT / "skills" / "hep-statistics" / "scripts"
+SCRIPT = SCRIPTS / "rare_event_limits.py"
+
+
+def load_script(name):
+    spec = importlib.util.spec_from_file_location(f"dom5_{name}", SCRIPTS / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+R = load_script("rare_event_limits")
+try:
+    import numpy  # noqa: F401
+    HAVE_NUMPY = True
+except ImportError:
+    HAVE_NUMPY = False
+
+FLAT = {"energies": [0.0, 10.0], "rates": [1.0, 1.0]}
+
+
+def events_doc(events, spectrum=FLAT, window=(0.0, 10.0), **extra):
+    return {"window": list(window), "events": list(events), "signal_spectrum": spectrum, **extra}
+
+
+def cli(*args, doc=None, applicability=None):
+    with tempfile.TemporaryDirectory() as scratch_dir:
+        extra = []
+        if doc is not None:
+            p = Path(scratch_dir) / "in.json"
+            p.write_text(doc if isinstance(doc, str) else json.dumps(doc))
+            extra = ["--input", str(p)]
+        if applicability is not None:
+            q = Path(scratch_dir) / "app.json"
+            q.write_text(json.dumps(applicability))
+            extra += ["--applicability", str(q)]
+        res = subprocess.run([sys.executable, str(SCRIPT), *args, *extra], capture_output=True, text=True, timeout=300)
+    return res.returncode, json.loads(res.stdout)
+
+
+def ledger(out):
+    return {i["name"]: i for i in out["assumption_ledger"]}
+
+
+class MaximumGapOracles(unittest.TestCase):
+    def test_no_events_is_the_poisson_limit(self):
+        for cl in (0.9, 0.95):
+            r = R.max_gap_limit([], cl)
+            self.assertAlmostEqual(r["upper_limit"], -math.log(1.0 - cl), places=9)
+            self.assertAlmostEqual(R.c0(r["upper_limit"], r["upper_limit"]), cl, places=9)
+
+    def test_c0_limits(self):
+        self.assertAlmostEqual(R.c0(3.0, 3.0), 1.0 - math.exp(-3.0), places=12)
+        self.assertEqual(R.c0(4.0, 3.0), 1.0)
+        self.assertEqual(R.c0(0.0, 3.0), 0.0)
+        # an integer mu / x (the k = m term of Yellin's form is singular as written; the expanded form is not)
+        self.assertTrue(0.0 <= R.c0(2.0, 6.0) <= 1.0)
+        xs = [0.5 * k for k in range(1, 13)]
+        vals = [R.c0(x, 6.0) for x in xs]
+        self.assertTrue(all(b >= a - 1e-12 for a, b in zip(vals, vals[1:])), vals)
+
+    @unittest.skipUnless(HAVE_NUMPY, "NumPy")
+    def test_c0_against_monte_carlo(self):
+        """C0(x, mu) is the probability that the largest gap of a Poisson(mu) uniform sample is below x / mu."""
+        import numpy as np
+        rng = np.random.default_rng(20021)
+        mu, k = 8.0, 20000
+        for x in (2.0, 3.0, 4.5):
+            n = rng.poisson(mu, size=k)
+            hits = 0
+            for m in n:
+                u = np.sort(rng.random(m))
+                g = np.diff(np.concatenate([[0.0], u, [1.0]])).max()
+                hits += g * mu < x
+            p = hits / k
+            self.assertLess(abs(p - R.c0(x, mu)), 4.0 * math.sqrt(p * (1 - p) / k) + 1e-3, (x, p, R.c0(x, mu)))
+
+    def test_spectrum_cdf_and_dm_direct_rate_input(self):
+        s = R.Spectrum([0.0, 5.0, 10.0], [2.0, 1.0, 0.5], (0.0, 10.0))
+        self.assertAlmostEqual(s.total, 7.5 + 3.75, places=12)
+        self.assertAlmostEqual(s.cdf(5.0), 7.5 / 11.25, places=12)
+        self.assertAlmostEqual(s.cdf(2.5), (2.5 * (2.0 + 1.5) / 2) / 11.25, places=12)
+        out = {"rows": [{"er_kev": 1.0, "dR_dE_per_kg_day_kev": 2e-6}, {"er_kev": 11.0, "dR_dE_per_kg_day_kev": 1e-6}],
+               "inputs": {"sigma_n_cm2": 1e-46}}
+        events, spec, per_unit, note = R.parse_events_input(events_doc([], {"from": "dm_direct_rate", "output": out,
+                                                                            "exposure": 1000.0}, (2.0, 10.0)))
+        self.assertEqual(note["parameter"], "sigma_n_cm2")
+        self.assertAlmostEqual(per_unit, spec.total * 1000.0 / 1e-46, delta=1e-6 * per_unit)
+
+    def test_cli_with_signal_per_unit(self):
+        code, out = cli("max-gap", doc=events_doc([1.0, 2.5, 7.0], {"energies": [0, 5, 10], "rates": [2, 1, 0.5]},
+                                                  signal_per_unit=4.0))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["gap"]["energies"], [2.5, 7.0])
+        self.assertAlmostEqual(out["upper_limit_parameter"], out["upper_limit"] / 4.0, places=12)
+        self.assertAlmostEqual(R.c0(out["x_at_limit"], out["upper_limit"]), 0.9, places=8)
+
+
+@unittest.skipUnless(HAVE_NUMPY, "NumPy")
+class OptimumInterval(unittest.TestCase):
+    def test_registered_table_reproduced(self):
+        """The registered C_max-bar values are what the calibration gives at the registered seed (first grid values)."""
+        cal = R.OptimumCalibration()
+        for cl in R.CAL_LEVELS:
+            table = R.registered_table(cl)
+            self.assertIsNotNone(table)
+            for j in range(0, 40, 7):
+                self.assertEqual(cal.at(j).quantile(cl)["value"], table[f"{R.MU_GRID[j]:.6g}"])
+
+    def test_no_events_and_ordering_against_max_gap(self):
+        cal = R.OptimumCalibration()
+        empty = R.optimum_interval_limit([], 0.9, cal)
+        # with no events C_max = 1 - exp(-mu): the limit is the first grid value above -ln 0.1 = 2.3026 or at most
+        # a few grid steps above it (C_max-bar >= 0.9 makes the optimum interval at least as conservative here)
+        self.assertGreaterEqual(empty["upper_limit"], 2.30)
+        self.assertLessEqual(empty["upper_limit"], 2.6)
+        rng = random.Random(5)
+        u = sorted(rng.random() for _ in range(8))
+        oi = R.optimum_interval_limit(u, 0.9, cal)["upper_limit"]
+        self.assertGreater(oi, 8 * 0.5)
+        self.assertLess(oi, 40.0)
+
+    def test_cli_ledger_and_table_mismatch_fails(self):
+        doc = events_doc([1.0, 2.5, 7.0])
+        code, out = cli("optimum-interval", doc=doc)
+        self.assertEqual(code, 0, out)
+        led = ledger(out)
+        self.assertEqual(led["calibration-table-match"]["result"], "pass")
+        self.assertEqual(led["no-background-subtraction"]["result"], "pass")
+        self.assertIn("no background subtraction", led["no-background-subtraction"]["evidence"]["note"])
+        self.assertEqual(out["calibration"]["seed"], R.CAL_SEED)
+        # a tampered table: the run-time calibration no longer equals it
+        bad = {k: v + 0.01 for k, v in R.registered_table(0.9).items()}
+        with mock.patch.object(R, "registered_table", return_value=bad):
+            from core.stats import applicability
+            ctx = applicability.Context(applicability.load(R.ENTRY, "optimum-interval"), None, error=R.RareError)
+            res = R.optimum_interval_limit([0.1, 0.25, 0.7], 0.9, R.OptimumCalibration(), bad)
+            ctx.check("calibration-table-match", not res["table_mismatch"])
+            self.assertEqual(ctx.status("ok"), "failed")
+
+    def test_numpy_missing_is_incomplete(self):
+        with mock.patch.dict(sys.modules, {"numpy": None}):
+            with self.assertRaises(R.RareIncomplete):
+                R.OptimumCalibration()
+
+
+class Rolke(unittest.TestCase):
+    def test_known_background_endpoints(self):
+        """Known b and efficiency: the ends solve 2 [(s + b) - n ln(s + b) - (n - n ln n)] = z^2 (z = 1.6449 at 90%)."""
+        setup = R.RolkeSetup(50, b=10.0)
+        out, _parts = R.rolke(setup, 0.9, None)
+        z2 = 1.6448536269514722 ** 2
+        t = lambda s: 2 * ((s + 10.0) - 50 * math.log(s + 10.0) - (50 - 50 * math.log(50)))  # noqa: E731
+        lo, hi = out["interval"]["lower"], out["interval"]["upper"]
+        self.assertAlmostEqual(t(lo), z2, delta=1e-4)
+        self.assertAlmostEqual(t(hi), z2, delta=1e-4)
+        self.assertLess(lo, 40.0)
+        self.assertGreater(hi, 40.0)
+
+    def test_nuisances_widen_the_interval(self):
+        known, _ = R.rolke(R.RolkeSetup(50, b=10.0, eff=0.8), 0.9, None)
+        unc, _ = R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0, eff=0.8, sigma_eff=0.08), 0.9, None)
+        self.assertLess(unc["interval"]["lower"], known["interval"]["lower"])
+        self.assertGreater(unc["interval"]["upper"], known["interval"]["upper"])
+
+    def test_low_counts_need_calibration(self):
+        code, out = cli("rolke", "--n", "3", "--off", "4", "--tau", "2", "--eff-trials", "50", "--eff-passed", "40")
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["incomplete_reasons"], ["calibration-not-done"])
+        self.assertIsNone(out["interval"])
+        self.assertIn("rolke_asymptotic", out["not_used"])
+        self.assertEqual(ledger(out)["asymptotic-counts"]["action"], "none")
+
+    def test_toys_switch_to_the_engine_construction(self):
+        code, out = cli("rolke", "--n", "3", "--b", "1.0", "--sigma-b", "0.3", "--toys", "40", "--seed", "11",
+                        "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "9", "--points", "7")
+        self.assertIn(code, (0, 3), out)
+        led = ledger(out)
+        self.assertEqual(led["asymptotic-counts"]["action"], "method-switched")
+        self.assertIn("grid-resolution", led)   # the engine's neyman conditions are part of the ledger
+        self.assertIsNotNone(out["interval"])
+        self.assertIn("Feldman-Cousins", out["method"])
+
+    def test_negatives(self):
+        for args in (["--n", "3"], ["--n", "3", "--off", "2"], ["--n", "-1", "--b", "1"],
+                     ["--n", "3", "--b", "1", "--eff-trials", "10"], ["--n", "3", "--b", "1", "--toys", "10"]):
+            code, out = cli("rolke", *args)
+            self.assertEqual(code, 2, (args, out))
+            self.assertEqual(out["status"], "rejected")
+
+
+class DiscoveryAndFog(unittest.TestCase):
+    def test_known_background_is_unc4s_discovery_potential(self):
+        eb = load_script("expected_bands")
+        out, _ = R.discovery(3.0, 0.0, 3.0, 0.9, None, None)
+        self.assertEqual(out["discovery_limit"], eb._discovery_potential(3.0, 3.0, 0.9)["signal_exact"])
+
+    def test_sigma_b_is_the_asimov_median(self):
+        sg = load_script("sensitivity_and_gof")
+        out, _ = R.discovery(30.0, 3.0, 3.0, 0.5, 2.0, None)
+        self.assertAlmostEqual(sg.z_asimov(out["discovery_limit"], 30.0, 3.0), 3.0, places=8)
+        self.assertAlmostEqual(out["discovery_limit_parameter"], out["discovery_limit"] / 2.0, places=12)
+        code, err = cli("discovery", "--b", "30", "--sigma-b", "3", "--power", "0.9")
+        self.assertEqual(code, 2, err)
+
+    def test_low_background_asimov_warns(self):
+        code, out = cli("discovery", "--b", "2", "--sigma-b", "0.5")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(ledger(out)["asimov-discovery-counts"]["action"], "warned")
+
+    def test_fog_regimes(self):
+        """n about 1 without background, about 2 Poisson limited, above 2 when a 10 % background uncertainty
+        dominates (O'Hare 2021)."""
+        free, _ = R.neutrino_fog({"signal_per_unit_exposure": 1.0, "background_per_exposure": 1e-6,
+                                  "exposures": [10.0, 20.0, 40.0]}, None)
+        self.assertAlmostEqual(free["rows"][1]["index_n"], 1.0, delta=0.05)
+        poisson, _ = R.neutrino_fog({"signal_per_unit_exposure": 1.0, "background_per_exposure": 1.0,
+                                     "exposures": [1e4, 2e4, 4e4]}, None)
+        self.assertAlmostEqual(poisson["rows"][1]["index_n"], 2.0, delta=0.05)
+        fog, _ = R.neutrino_fog({"signal_per_unit_exposure": 1.0, "background_per_exposure": 1.0,
+                                 "background_uncertainty": 0.1, "exposures": [1e3, 1e4, 1e5, 1e6]}, None)
+        self.assertGreater(fog["rows"][-2]["index_n"], 2.5)
+        self.assertTrue(fog["rows"][-2]["fog"])
+        self.assertTrue(all(r["method"] == "asimov-sigma-b" for r in fog["rows"]))
+
+    def test_fog_negatives_and_method_change(self):
+        code, out = cli("neutrino-fog", doc={"signal_per_unit_exposure": 1.0, "background_per_exposure": 1.0,
+                                             "exposures": [3.0, 2.0, 1.0]})
+        self.assertEqual(code, 2, out)
+        code, out = cli("neutrino-fog", doc={"signal_per_unit_exposure": 1.0, "background_per_exposure": 1.0,
+                                             "background_uncertainty": 0.2, "exposures": [1.0, 5.0, 20.0, 80.0]})
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out["method_changes_at"])
+        self.assertTrue(any(w.startswith("method-change") for w in out["warnings"]))
+
+
+class Negatives(unittest.TestCase):
+    def test_rejected_inputs(self):
+        cases = [events_doc([11.0]), {"window": [0, 10], "events": []},
+                 events_doc([], {"energies": [1.0, 10.0], "rates": [1.0, 1.0]}),
+                 events_doc([], {"energies": [0.0, 10.0], "rates": [0.0, 0.0]}),
+                 events_doc([], {"energies": [0.0, 10.0, 5.0], "rates": [1.0, 1.0, 1.0]}),
+                 events_doc([float("nan")]), "not json", {"window": [5, 1], "events": [], "signal_spectrum": FLAT}]
+        for doc in cases:
+            code, out = cli("max-gap", doc=doc)
+            self.assertEqual(code, 2, (doc, out))
+            self.assertEqual(out["status"], "rejected")
+        code, out = cli("max-gap", "--cl", "1.5", doc=events_doc([]))
+        self.assertEqual(code, 2, out)
+        code, out = cli("discovery", "--b", "0")
+        self.assertEqual(code, 2, out)
+
+    def test_outside_window_names_the_condition(self):
+        code, out = cli("max-gap", doc=events_doc([-1.0, 3.0]))
+        self.assertEqual(code, 2)
+        self.assertIn("events-inside-window", out["error"])
+
+
+class LabelsAndLedger(unittest.TestCase):
+    def test_ledger_reaches_the_artifact_and_the_gate(self):
+        code, out = cli("max-gap", doc=events_doc([2.0, 4.0]))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["label"], "[General method]")
+        ra = load_script("result_artifact")
+        a = SimpleNamespace(paradigm="frequentist", construction="Yellin maximum gap", test_statistic="max-gap",
+                            coverage_check="not-checked", coverage_method="not studied", coverage_value=None,
+                            coverage_n_toys=None, label=["synthetic"], backend=None, poi=["mu"], model=None,
+                            prior=None, sampler=None, assume_status=None, artifact_id="dom5", objective="DOM-5",
+                            created="2026-12-17")
+        art = ra.build(out, a, None)
+        self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                         json.dumps(out["assumption_ledger"], sort_keys=True))
+
+    def test_declarations_equal_the_contract(self):
+        contract = json.loads((ROOT / "contracts" / "tool_contracts" / "rare_event_limits.json").read_text())
+        from core.stats import applicability
+        for op in contract["operations"]:
+            self.assertEqual(applicability.load(R.ENTRY, op["operation_id"])["conditions"],
+                             op["applicability"]["conditions"])
+
+    def test_help_without_numpy(self):
+        code = ("import sys; sys.modules['numpy'] = None; sys.modules['scipy'] = None; sys.argv = ['x', '--help'];"
+                f"import runpy; runpy.run_path({str(SCRIPT)!r}, run_name='__main__')")
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("optimum-interval", r.stdout)
+
+
+class PropertyAndMetamorphic(unittest.TestCase):
+    def test_energy_reparametrization_metamorphic(self):
+        """A monotone change of the energy variable with the spectrum transformed by its Jacobian leaves u, the gaps
+        and the limit unchanged (here E -> 3 E + 2 on a linear spectrum)."""
+        ev = [1.0, 2.5, 7.0, 8.2]
+        a = R.parse_events_input(events_doc(ev, {"energies": [0, 5, 10], "rates": [2, 1, 0.5]}))
+        b = R.parse_events_input(events_doc([3 * x + 2 for x in ev], {"energies": [2, 17, 32],
+                                                                    "rates": [2 / 3, 1 / 3, 0.5 / 3]}, (2.0, 32.0)))
+        ua, ub = R.unit_positions(a[0], a[1]), R.unit_positions(b[0], b[1])
+        for x, y in zip(ua, ub):
+            self.assertAlmostEqual(x, y, places=12)
+        self.assertAlmostEqual(R.max_gap_limit(ua, 0.9)["upper_limit"], R.max_gap_limit(ub, 0.9)["upper_limit"],
+                               places=9)
+
+    def test_adding_an_event_never_lowers_the_max_gap_limit(self):
+        """An added event can only shorten the largest gap, which is evidence for more signal: the limit cannot fall."""
+        rng = random.Random(3)
+        for _ in range(60):
+            u = [rng.random() for _ in range(rng.randrange(0, 12))]
+            base = R.max_gap_limit(u, 0.9)["upper_limit"]
+            more = R.max_gap_limit(u + [rng.random()], 0.9)["upper_limit"]
+            self.assertGreaterEqual(more, base - 1e-9)
+
+    def test_limit_increases_with_cl(self):
+        u = [0.1, 0.4, 0.45, 0.9]
+        self.assertLess(R.max_gap_limit(u, 0.8)["upper_limit"], R.max_gap_limit(u, 0.9)["upper_limit"])
+
+    def test_max_gap_small_coverage(self):
+        """Signal-only toys at mu = 5: the maximum-gap limit covers at least 90 % within 3 binomial sigma (300 toys;
+        a smoke check of the fast tier, not the acceptance criterion)."""
+        rng = random.Random(202669)
+        mu, k, cover = 5.0, 300, 0
+        for _ in range(k):
+            n, t = 0, rng.expovariate(1.0)
+            while t < mu:
+                n, t = n + 1, t + rng.expovariate(1.0)
+            u = [rng.random() for _ in range(n)]
+            cover += R.max_gap_limit(u, 0.9)["upper_limit"] >= mu
+        self.assertGreaterEqual(cover / k, 0.9 - 3 * math.sqrt(0.09 / k))
+
+
+if __name__ == "__main__":
+    unittest.main()
