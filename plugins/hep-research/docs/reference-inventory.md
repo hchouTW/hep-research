@@ -165,7 +165,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
 | `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | fff6c3e51 2026-12-08 |
-| `claim-evidence-mapping.md` | hep-citations | 7.6 | yes | 16 | hep-authoring, hep-review, hep-statistics, hep-theory | fff6c3e51 2026-12-08 |
+| `claim-evidence-mapping.md` | hep-citations | 7.6 | yes | 16 | hep-authoring, hep-review, hep-statistics, hep-theory | e165721d3 2026-12-17 |
 | `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
 | `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | ebb581365 2026-10-19 |
 | `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | fff6c3e51 2026-12-08 |
@@ -367,10 +367,10 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 0d25b5538 2026-12-08 |
 | `applicability.md` | hep-statistics | 15.9 | no | 88 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
-| `attribution-in-correlations.md` | hep-statistics | 12.3 | no | 2 | hep-citations | untracked |
+| `attribution-in-correlations.md` | hep-statistics | 12.3 | no | 2 | hep-citations | e165721d3 2026-12-17 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 12 | hep-review | b63e5dcbd 2026-12-10 |
 | `core-stats-commands.md` | hep-statistics | 190.8 | yes | 28 | hep-detector, hep-measurement, hep-theory | b95da9948 2026-12-17 |
-| `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
+| `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | e165721d3 2026-12-17 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
 | `inference-recipes.md` | hep-statistics | 37.8 | yes | 22 | hep-detector, hep-measurement, hep-ml, hep-review | ff2ae8415 2026-12-11 |

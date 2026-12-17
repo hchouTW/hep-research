@@ -1080,7 +1080,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "fff6c3e51 2026-12-08"
+   "last_commit": "e165721d3 2026-12-17"
   },
   {
    "path": "skills/hep-citations/references/interpreting-scientific-graphics.md",
@@ -5519,7 +5519,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "untracked"
+   "last_commit": "e165721d3 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/combinations.md",
@@ -5627,7 +5627,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "2e0948c4a 2026-12-11"
+   "last_commit": "e165721d3 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/cutflow-statistics.md",
