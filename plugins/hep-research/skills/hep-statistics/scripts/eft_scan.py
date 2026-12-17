@@ -21,9 +21,19 @@ What it reports, and what it refuses to do:
 Validity: Wilks thresholds hold only where the quadratic model is locally regular; near a degenerate minimum or a
 second solution they do not, and the toy belt is the reference. Results stay labelled experimental.
 
-Usage: eft_scan.py scan --input MODEL.json [--cl 0.95] [--toys 0 --seed 1]
+Usage: eft_scan.py scan --input MODEL.json [--cl 0.95] [--toys 0 --seed 1] [--applicability FILE]
   MODEL.json: {"b": [...], "n": [...], "I": [[...] per c], "Q": [[[...] per c, c]] , "grid": [[lo, hi, points] per c]}
-Exit codes: 0 ok; 2 bad input. Output JSON labelled [General method] EXPERIMENTAL.
+Exit codes: 0 ok; 2 bad input; 3 the applicability declaration is missing. Output JSON labelled [General method]
+EXPERIMENTAL.
+Shared form and engines (hep-statistics DOM-11): b, I and Q are the quadratic form of core/stats/eft_quadratic.py,
+which syst_templates.py morph --method quadratic prints as eft_scan_input and hep-theory's eft_truncation.py inputs
+convert to (from_truncation_bins: a cross term counted once there is split as Q_kl = Q_lk = B_kl / 2 here); the same
+module binds the form as the model-spec/1 adapter eft-quadratic, so the general engines (core/stats/intervals.py,
+model_comparison.py, uncertainty_breakdown.py) run on the same likelihood. Applicability
+(contracts/tool_contracts/eft_scan.json through core/stats/applicability_table.json): "assumption_ledger" lists
+poisson-domain (reject: no grid point with a positive mean in every bin), allowed-set-inside-grid (warn when the
+allowed set reaches the end of the grid) and wilks-regular-allowed-set (warn when the Wilks set has more than one
+interval or joint component and no toy belt was run).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -52,6 +62,7 @@ except ImportError:  # pragma: no cover
     np = ndimage = stats = None  # type: ignore[assignment]
 
 LABEL = "[General method] EXPERIMENTAL"
+ENTRY = "skills/hep-statistics/scripts/eft_scan.py"  # key of the declaration in the applicability table
 
 
 def expected(model: dict, c: np.ndarray) -> np.ndarray:
@@ -142,7 +153,13 @@ def scan(model: dict, cl: float = 0.95, toys: int = 0, seed: int = 1) -> dict:
     return out
 
 
+class _Rejected(ValueError):
+    """A reject condition or a bad --applicability file (exit 2)."""
+
+
 def main(argv=None) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root (core.stats)
+    from core.stats import applicability
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     s = sub.add_parser("scan")
@@ -150,18 +167,42 @@ def main(argv=None) -> int:
     s.add_argument("--cl", type=float, default=0.95)
     s.add_argument("--toys", type=int, default=0)
     s.add_argument("--seed", type=int, default=1)
+    applicability.add_argument(s)
     a = ap.parse_args(argv)
     if np is None:
         print(json.dumps({"status": "rejected", "error": "NumPy and SciPy are required"}))
         return 2
     try:
+        ctx = applicability.Context(applicability.load(ENTRY, "scan"),
+                                    applicability.read_options(a.applicability, _Rejected), error=_Rejected)
+    except applicability.DeclarationMissing as exc:
+        print(json.dumps({"status": "incomplete", "error": str(exc)}))
+        return 3
+    except _Rejected as exc:
+        print(json.dumps({"status": "rejected", "error": str(exc)}))
+        return 2
+    try:
         out = scan(json.loads(Path(a.input).read_text()), a.cl, a.toys, a.seed)
+        _apply(ctx, out)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
     out["status"] = "ok"
+    out = ctx.finish(out)
     print(json.dumps(out))
     return 0
+
+
+def _apply(ctx, out: dict) -> None:
+    """The declared conditions (DOM-11) of a scan that passed scan()'s own rejections (poisson-domain among them)."""
+    ctx.check("poisson-domain", True)
+    ctx.check("allowed-set-inside-grid", not out["reaches_grid_edge"], evidence={"reaches_grid_edge": out["reaches_grid_edge"]})
+    if out["coefficients"] == 1:
+        pieces, calibrated = len(out["allowed_intervals_wilks"]), "toy_belt" in out
+    else:
+        pieces, calibrated = out["joint_region_components"], False
+    ctx.check("wilks-regular-allowed-set", pieces <= 1 or calibrated,
+              evidence={"pieces": pieces, "toy_belt": calibrated})
 
 
 if __name__ == "__main__":

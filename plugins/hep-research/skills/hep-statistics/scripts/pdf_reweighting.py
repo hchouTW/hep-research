@@ -28,7 +28,8 @@ replicas without the flag, fewer replicas than --min-replicas, a covariance that
 applicability declaration is missing). Requires NumPy (core stack).
 Applicability (hep-statistics T2; contracts/tool_contracts/pdf_reweighting.json through
 core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" lists minimum-replicas and
-covariance-positive-definite (both refuse, as above) and effective-replicas: without --min-neff, a warning when N_eff
+covariance-positive-definite (both refuse, as above; since DOM-11 a refused run carries the ledger up to the condition
+that refused) and effective-replicas: without --min-neff, a warning when N_eff
 is below the declared [Proposal] default 10 (a very small effective sample: the reweighted moments rest on a few
 replicas; refit); with --min-neff the user's threshold is used instead (item effective-replicas-user-threshold).
 """
@@ -65,9 +66,14 @@ SOURCES = {"nnpdf": "Ball et al., arXiv:1012.0836v4, Eqs. 8-10 (read 2026-10-23)
 
 
 class RwError(ValueError):
-    def __init__(self, msg, status="rejected"):
+    def __init__(self, msg, status="rejected", condition=None):
         super().__init__(msg)
         self.status = status
+        self.condition = condition  # the applicability condition a refusal belongs to (DOM-11)
+
+
+# the declared refusals in the order run() reaches them (a refused run's ledger passes the ones before; DOM-11)
+REFUSALS = ("minimum-replicas", "covariance-positive-definite")
 
 
 def weights(chi2, n_data: int, form: str):
@@ -132,13 +138,15 @@ def run(doc: dict, form: str, min_replicas: int, min_neff: float | None, n_unwei
     if not (np.all(np.isfinite(t)) and np.all(np.isfinite(d)) and np.all(np.isfinite(c))):
         raise RwError("non-finite values in the input")
     if t.shape[0] < min_replicas:
-        raise RwError(f"{t.shape[0]} replicas are fewer than --min-replicas {min_replicas}", status="refused")
+        raise RwError(f"{t.shape[0]} replicas are fewer than --min-replicas {min_replicas}", status="refused",
+                      condition="minimum-replicas")
     if not np.allclose(c, c.T, rtol=1e-12, atol=0):
         raise RwError("the covariance is not symmetric")
     try:
         L = np.linalg.cholesky(c)
     except np.linalg.LinAlgError as exc:
-        raise RwError("the covariance is not positive definite", status="refused") from exc
+        raise RwError("the covariance is not positive definite", status="refused",
+                      condition="covariance-positive-definite") from exc
     r = np.linalg.solve(L, (d[None, :] - t).T)
     chi2 = np.sum(r * r, axis=0)
     n = d.size
@@ -191,6 +199,7 @@ def main(argv=None) -> int:
     applicability.add_argument(ap)
     a = ap.parse_args(argv)
     base = {"status_label": a.status, "inputs": {k: v for k, v in vars(a).items() if k != "status"}}
+    ctx = None
     try:
         try:
             import numpy  # noqa: F401
@@ -212,7 +221,13 @@ def main(argv=None) -> int:
         out = run(doc, a.weights, a.min_replicas, a.min_neff, a.unweight, a.allow_hessian_replicas)
         _apply(ctx, out, a)
     except RwError as exc:
-        print(json.dumps({"status": exc.status, **base, "reason": str(exc)}, indent=1))
+        res = {"status": exc.status, **base, "reason": str(exc)}
+        if ctx is not None and exc.status == "refused" and exc.condition in REFUSALS:
+            for cond in REFUSALS[:REFUSALS.index(exc.condition)]:
+                ctx.check(cond, True)
+            ctx.check(exc.condition, False, message=str(exc))
+            res["assumption_ledger"] = ctx.ledger()  # the refused run's ledger (hep-statistics DOM-11)
+        print(json.dumps(res, indent=1))
         return exit_code(exc.status)
     res = ctx.finish({"status": "ok", **base, "method": SOURCES[a.weights], "outputs": out})
     if "warnings" in res:  # the warnings stay in outputs.warnings, where they always were

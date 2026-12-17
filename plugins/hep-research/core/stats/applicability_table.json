@@ -6640,6 +6640,59 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/eft_scan.py": {
+   "scan": {
+    "method": "quadratic-grid-scan",
+    "conditions": [
+     {
+      "id": "poisson-domain",
+      "check": {
+       "computed": "some_grid_point_has_positive_means",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one grid point gives a positive Poisson mean in every bin; points where a mean is <= 0 are outside the model's domain (q = +inf), never clipped"
+     },
+     {
+      "id": "allowed-set-inside-grid",
+      "check": {
+       "computed": "allowed_set_off_the_grid_edge",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the allowed set reaches the end of the grid (reaches_grid_edge): it is cut by the grid, not by the data; widen the grid"
+     },
+     {
+      "id": "wilks-regular-allowed-set",
+      "check": {
+       "computed": "connected_or_toy_calibrated",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the Wilks allowed set has more than one interval (1D) or joint component (2D) and no toy belt was run: near a second solution or a degenerate minimum the Wilks thresholds need not hold; in 1D rerun with --toys (the Neyman belt is the reference); in 2D there is no toy belt here"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "every coefficient is identified at every tested point (no parameter undefined under the null); the scan reports allowed sets, not a global test over a nuisance-free look-elsewhere scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no nuisance parameters: the toy belt draws the Poisson counts at each tested point, so every ensemble kind gives the same toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "allowed sets ordered by the likelihood ratio (a unified construction): no one-sided or two-sided choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_eft_scan.py",
+     "tests/skills/hep_statistics/test_dom11_engines.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/expected_bands.py": {
    "asymptotic-limit-bands": {
     "method": "asimov-expected-limit-bands",
@@ -7012,6 +7065,73 @@
     "validated_by": [
      "tests/skills/hep_statistics/test_fisher_forecast.py",
      "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/hessian_profiling.py": {
+   "profile": {
+    "method": "hessian-profiling",
+    "conditions": [
+     {
+      "id": "hessian-set",
+      "check": {
+       "computed": "error_type_is_hessian",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the input is a Hessian set (error_type hessian or symmhessian); a replica set goes to pdf_reweighting.py"
+     },
+     {
+      "id": "eigenvector-pairs",
+      "check": {
+       "computed": "asymmetric_members_in_pairs",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an asymmetric Hessian set has pairs of eigenvector members after the central one (LHAPDF counts the central member: 1 + 2N in total)"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the chi2 of the new data needs a positive-definite covariance (no silent repair)"
+     },
+     {
+      "id": "linearity",
+      "check": {
+       "computed": "linearity_max_relative_asymmetry",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the members depart from the linear model: max_k,i |(y_i[S_k+] + y_i[S_k-]) / 2 - y_i[S_0]| / |D_ik| is above the declared [Proposal] default 0.1 (the quadratic part at the tolerance is above a tenth of the linear part); the linear profiling may not hold (the non-linear extension of Paukkunen and Zurita, arXiv:1402.6623v3, Sec. 3, is not implemented); a symmhessian set has no asymmetry by construction, so the check always passes there; the checked value is the reported linearity_max_relative_asymmetry with every asymmetry at or below 64 machine epsilons of the member magnitude set to zero (a rounding floor, hessian_profiling.linearity_check_value), so the reported number can be large while the checked one is about 0 when D_ik is itself at rounding level"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a linear profiling of a Hessian set"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: symmetric uncertainties at the set's tolerance (Eq. 3.12)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_hessian_profiling.py",
+     "tests/skills/hep_statistics/test_dom11_engines.py"
     ]
    }
   },

@@ -31,6 +31,37 @@ Software checks establish contract consistency only, not physical validity.
   as its background-only maximum bound used as an uncorrelated 1-sigma error. New test module
   `tests/skills/hep_statistics/test_propagation_fit_dom4_coverage.py` (propagation_fit.py's own toys with and without
   the error; the section 7.1 toy count in the slow tier).
+- hep-statistics DOM-11, step-8 review fixes (2026-12-16): `model_comparison.py` binds the core model-spec adapters
+  (its model loader now imports `core/stats/model_adapters.py`, as `intervals.py` does), so it runs on `eft-quadratic`
+  documents; at 0.81.0 such a document was rejected as "not registered". Other inputs give the same output.
+  `core/stats/eft_quadratic.py`: `from_truncation_bins` refuses what `eft_truncation.py` refuses (for example an
+  off-diagonal term without `cross_term_convention`), and the adapter's generator refuses a point with an expected
+  count <= 0 instead of drawing at zero. The `hessian_profiling.json` linearity reason names the checked value (with
+  its rounding floor); `core/stats/applicability_table.json` regenerated.
+- hep-statistics DOM-11 (task spec Part B section 6.8): the PDF and EFT tools on the general engines, methods
+  unchanged. New `core/stats/eft_quadratic.py` (helper, no CLI, standard library): the quadratic form
+  nu = b + sum c_k I_k + sum_kl c_k c_l Q_kl that `eft_scan.py` reads and `syst_templates.py morph --method quadratic`
+  prints as `eft_scan_input` (its `_eft_input` now calls `from_morphing_basis`), the conversion of hep-theory
+  `eft_truncation.py` inputs (a cross term counted once there becomes Q_kl = Q_lk = B_kl / 2), and the model-spec/1
+  adapter `eft-quadratic`, registered through `core/stats/model_adapters.py`, so `intervals.py`,
+  `model_comparison.py` and `uncertainty_breakdown.py` run on the same likelihood. `hessian_profiling.py` registers
+  the model-spec/1 adapter `hessian-profiling` (minimum at w_min; `model_spec_document()`). New tool contracts
+  `contracts/tool_contracts/hessian_profiling.json` (operation `profile`: `hessian-set`, `eigenvector-pairs`,
+  `covariance-positive-definite` refuse; `linearity` warns above the [Proposal] 0.1, overridable; asymmetries at the
+  rounding level of the members do not count) and `contracts/tool_contracts/eft_scan.json` (operation `scan`:
+  `poisson-domain` rejects; `allowed-set-inside-grid` and `wilks-regular-allowed-set` warn);
+  `core/stats/applicability_table.json` regenerated. Visible output changes (additive): `hessian_profiling.py` and
+  `eft_scan.py` print `assumption_ledger` and take `--applicability FILE`; a fired warn condition adds a top-level
+  `warnings` list (`hessian_profiling.py`: the linearity check, which the module docstring always described as a
+  warning; `eft_scan.py`: an allowed set cut by the grid edge, or a disconnected Wilks set without a toy belt); a
+  missing applicability declaration is exit 3 (`incomplete`); refused runs of `hessian_profiling.py` and
+  `pdf_reweighting.py` (`minimum-replicas`, `covariance-positive-definite`) carry the ledger up to the condition that
+  refused. Every other output is unchanged: 30 fixed cases (`tests/skills/hep_statistics/dom11_cases.py`) give the
+  fork-point outputs key by key (`tests/skills/hep_statistics/dom11_golden.json`). Tests:
+  `tests/skills/hep_statistics/test_dom11_engines.py` (outputs unchanged; R1 agreement of both adapters with the
+  tools; the general profile interval on the EFT form against the closed form; the morphing and eft_truncation
+  conversions; the Hessian profiled uncertainty covers at 0.6827 and 0.95 under the prior ensemble, 3000 toys;
+  refusals, rejections, overrides and the ledger through `result_artifact.py` to the publication gate).
 
 ## 0.81.0 (2026-12-16)
 
