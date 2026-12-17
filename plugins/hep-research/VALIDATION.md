@@ -5066,3 +5066,55 @@ section above stays as written; these entries correct or qualify it.
   treated as exact, it is below 0.6527. The test asserts these bounds but does not print the two coverage values, so
   the job record does not hold them. The earlier login probe of the with-error arm (0.678, k = 1492 of 2200) used toy
   seed 5, not 20261216, so the job is a different ensemble and cannot reproduce it exactly. Both lie within the band.
+
+## HEPSTATS-DOM8-RESONANCE (2026-12-17, Slurm E6): resonance searches, preregistered null and look-elsewhere studies (task hep-statistics DOM-8)
+
+Part B section 6.8 DOM-8, phase 4. New: `skills/hep-statistics/scripts/resonance_search.py` (`bumphunter`, `scan`,
+`interference-test`, `interference-interval`), tool contract `contracts/tool_contracts/resonance_search.json`, tests
+`tests/skills/hep_statistics/test_resonance_search.py`. Batch nodes hpa-wn05, wn18, wn19, wn22; Python 3.13.18, NumPy
+2.4.6, SciPy 1.17.1 (site lock). All inputs SYNTHETIC. Study script and preregistrations:
+`docs/dev/hep-statistics-plan/studies/DOM-8/` (development record), committed at ba3d5e19e before any run on their
+seeds, run unchanged (sha256 of each preregistration in the run worktree equal to the committed file). Every chunk
+completed at its first attempt (exit 0); the merges cover items 0 to N contiguously.
+
+**null_interference** (seed 202670801; 250000 background-only Poisson toys per setting; 10 bins, b = 1000, Gaussian
+S with peak 50 and width 1.5 bins, I = r S, no nuisance; q from the tool's own fit; failed fits count as exceeding,
+none occurred). Closed-form P(q >= u) of the constant-ratio test against the toys, R1 approximation rule
+|p_cf / p_toy - 1| <= tau + z sigma_rel, z = 2.638 (m = 6):
+
+| setting | u | closed form | toys | relative difference | tau + z sigma | holds |
+|---|---|---|---|---|---|---|
+| d = 0.3 (r = -0.682) | 1 | 0.19329 | 0.19369 | -0.0021 | 0.161 | yes |
+| d = 0.3 | 4 | 0.02275 | 0.02316 | -0.0177 | 0.216 | yes |
+| d = 0.3 | 9 | 0.00135 | 0.00124 | +0.0851 | 0.362 | yes |
+| d = 1.5 (r = -1.526) | 1 | 0.31731 | 0.31581 | +0.0048 | 0.158 | yes |
+| d = 1.5 | 4 | 0.04136 | 0.04152 | -0.0038 | 0.194 | yes |
+| d = 1.5 | 9 | 0.00144 | 0.00147 | -0.0202 | 0.335 | yes |
+
+Negative control: chi2_1 at d = 0.3, u = 4 (0.04550 against the toys' 0.02316): relative difference +0.965, rejected
+(above tau + z sigma = 0.250) and above the required tau + (z + 3.1) sigma = 0.329. Verdict **PASS**.
+
+**bump_global** (seed 202670802; 300000 background-only toys; 100 bins on [0, 1], b = 50 per bin, Gaussian templates
+at 71 masses 0.15 to 0.85 and 4 widths 0.03 to 0.06; no non-finite field). N1 = 2.041, N2 = 0.326 fitted from the
+merged Euler characteristics at levels 1 and 2; the expansion's global p against the toy fraction of field maxima at
+or above u, z = 2.394 (m = 3), sigma_rel including the error of N1 and N2:
+
+| level | u | expansion | toys | relative difference | tau + z sigma | holds |
+|---|---|---|---|---|---|---|
+| p1e-3 | 16.16 | 0.00107 | 0.00098 | +0.0922 | 0.354 | yes |
+| p1e-2 | 11.45 | 0.01062 | 0.01078 | -0.0155 | 0.244 | yes |
+| p5e-2 | 8.15 | 0.05264 | 0.05116 | +0.0290 | 0.188 | yes |
+
+Negative control: the local p (half chi2_1 tail) at the p1e-2 level, 0.00036 against 0.01078 (trials factor 30.2 >= 3):
+relative difference -0.967, rejected and above the required 0.203. Verdict **PASS**.
+
+Reading against the acceptance: where the tool offers an asymptotic p (constant I/S ratio), it agrees with
+brute-force toys by the R1 approximation rule in the weak and intermediate interference regimes, and chi2_1, the usual
+shortcut, is rejected in the weak regime; the mass x width look-elsewhere expansion agrees with brute-force toys at
+1e-3 to 5e-2, and the uncorrected local p is rejected. The tool's limits on g (Feldman-Cousins, CLs) are themselves
+toy constructions; their coverage was not studied here.
+
+**Regression.** All 874 test modules (incl. the new one; `tests.adapters.test_batch_privacy` in its own campaign) at
+FORK 1a2e365e2 and HEAD 0e0259d6d, 28 chunks each: 874 OK at HEAD; at FORK 873 OK and
+`test_resonance_search` failed (absent at FORK); test counts equal module by module. Static checks (33) and
+`test_batch_privacy` equal at both commits.

@@ -4,8 +4,8 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: static, batch-privacy and all pilots completed and compared; units and study full requests prepared
-  (WAITING_JOBS); the study verdicts are not computed yet
+- Status: done, ready for review (step 8 next): all campaigns collected and compared, both preregistered studies PASS,
+  capability row tested-in-declared-environment, VALIDATION HEPSTATS-DOM8-RESONANCE appended
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -126,7 +126,25 @@
   - units pilots c0000 (units-fork-6 against units-head2-20): 32 of 32 modules OK on both sides, the same test count
     per module; no difference, so none of the known items (test_constant_literals / test_g4sim_digi_packaging_scan
     race, the t04 deadline recurrence, test_g4sim_digi_fuzz seed failures) occurred in c0000.
-  - Units c0001-c0027 and the study chunks c0001-c0009: full requests prepared (Batch runs).
+  - Units full (units-fork-32 against units-head2-34, merged with their c0000 pilots; 28 chunks each, all COMPLETED
+    at the first attempt, exit 0, runner_error null; 874 module logs per side, every one with its "Ran" line, no NUL
+    byte, no "Failed to find font"): 874 modules on each side, the same set; HEAD 874 OK; FORK 873 OK and
+    `tests.skills.hep_statistics.test_resonance_search` failed (1 import error: the module and the tool do not exist
+    at FORK; HEAD 19 OK). Every other module has the same status and test count at both commits. None of the known
+    items (constant_literals / packaging_scan race, t04 deadline, g4sim_digi_fuzz seed 3386122464) occurred.
+    Comparison output `$HUB/.hepstats/DOM-8/units-compare.txt`. Chunk times 4-720 s, under the 02:00:00 limit.
+  - Drain windows (2026-12-09 ruling): last full-chunk end per node hpa-wn19 18:42:49Z, wn05 18:44:42Z, wn18 18:47:17Z,
+    wn22 18:47:29Z; the 2-h windows closed by 20:47:29Z. At 22:57Z `sinfo -R` listed no hpa node and `sacctmgr show
+    event` since 12:00Z had no hpa node event, so no chunk is suspect.
+  - After the verdicts, VALIDATION.md and the capability-matrix row changed (HEAD differs from the campaign commit
+    0e0259d6d in VALIDATION.md, docs/capability-matrix.md and this record): login-node readers
+    test_validation_volumes, test_applicability_contracts, test_capability_map, test_doc_consistency OK, and the
+    UNC-4 VALIDATION reader list (50 modules without test_batch_privacy, `$HUB/.hepstats/DOM-8/valreaders-login.txt`):
+    1108 tests, 1 failure, 71 skipped. The failure is `test_g4sim_digi_assess.WithBinary.
+    test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` (projected saving -0.34 core-minutes, a
+    timing measurement on the loaded login node); it fails the same way at FORK 1a2e365e2 on the login node and passes
+    at both commits on the batch nodes (29 OK in units-fork and units-head2), and DOM-8 has no edge to g4sim_digi:
+    not attributable. Step 10 reruns the readers.
 
 ## Test timings and optional modules
 - `test_resonance_search`: 18-23 s on the login node (the FC interval test about 10 s, the 2D scan with 400 toys
@@ -150,6 +168,20 @@ Failed fits or non-finite fields count as exceedances (2026-12-14 denominator ru
 they exceed 1% of the items. Toy-count derivations are in the preregs ((z + z_beta) sigma <= tau at the smallest p).
 Timing (login node, benchmark seeds): null_interference about 10-15 ms per item (both settings), peak RSS 36 MB;
 bump_global about 4-5 ms per item, peak RSS 167 MB; pilot chunks run well over 15 s, so Slurm's MaxRSS applies.
+
+Results (2026-12-17; merges complete, items 0 to N contiguous, first attempts only; preregistration sha256 in the run
+worktrees equal to the committed files 412d0639e99791aa / 830feb919c40a9b0 (prefixes); verdict run with the frozen
+`resonance_studies.py verdict` from the run worktrees on the merged counts, `$HUB/.hepstats/DOM-8/*.counts.json` and
+`*.verdict.json`):
+- null_interference **PASS**: all six comparisons hold (relative differences -0.021 to +0.085 against tau + z sigma
+  0.158 to 0.362); chi2_1 control rejected (+0.965 against 0.250, requirement 0.329 met); 0 failed fits of 500000.
+- bump_global **PASS**: N1 = 2.041, N2 = 0.326; the three levels hold (+0.092, -0.016, +0.029 against 0.354, 0.244,
+  0.188); local-p control rejected (-0.967, trials factor 30.2, requirement 0.203 met); 0 non-finite fields.
+- Gate-4 item "limits agree with toys": the studies show that the asymptotic p-values the tool offers (constant-ratio
+  closed form; Euler-characteristic look-elsewhere) agree with brute-force toys by the R1 approximation rule, and that
+  the shortcuts (chi2_1, uncorrected local p) are rejected. The limits on g are toy constructions (FC, CLs), so they
+  agree with toys by construction; their coverage was not measured. If the gate needs a measured coverage of the
+  limits, that is a new preregistration (Open issues).
 
 ## Batch runs
 Module-list rule (approver item 7): the diff regenerates `core/stats/applicability_table.json` (every module whose
@@ -206,10 +238,10 @@ Full requests, sized from the pilots (phase-4 sizing rule):
 | batch-privacy-head2 | single chunk (own pilot) | 0e0259d6d | DOM-8-batch-privacy-head2-22 | COMPLETED, OK, closed |
 | null-interference | pilot (c0000) | ba3d5e19e | DOM-8-null-interference-14 | COMPLETED (counts not read) |
 | bump-global | pilot (c0000) | ba3d5e19e | DOM-8-bump-global-16 | COMPLETED (counts not read) |
-| units-fork | full (c0001-c0027), 02:00:00 | 1a2e365e2 | DOM-8-units-fork-32 | prepared (supersedes -28, unsubmitted) |
-| units-head2 | full (c0001-c0027), 02:00:00 | 0e0259d6d | DOM-8-units-head2-34 | prepared (supersedes -30, unsubmitted) |
-| null-interference | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-null-interference-24 | prepared |
-| bump-global | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-bump-global-26 | prepared |
+| units-fork | full (c0001-c0027), 02:00:00 | 1a2e365e2 | DOM-8-units-fork-32 (job 8512374) | COMPLETED 27/27, compared, closed (-28 superseded unsubmitted) |
+| units-head2 | full (c0001-c0027), 02:00:00 | 0e0259d6d | DOM-8-units-head2-34 (job 8512699) | COMPLETED 27/27, equal to FORK except the new module (-30 superseded unsubmitted) |
+| null-interference | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-null-interference-24 (job 8511937) | COMPLETED 9/9 (159-196 s per chunk), verdict PASS |
+| bump-global | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-bump-global-26 (job 8512269) | COMPLETED 9/9 (56-74 s per chunk), verdict PASS |
 
 Config hashes and bundles: `$HUB/.hepstats/jobs/DOM-8/requests.jsonl` and `resume.json`. Superseded: the plain block-5
 requests (odd numbers 1-33, replaced by the add_exclude_wn11.sh freeze), units-fork-28 and units-head2-30 (resized,
@@ -222,8 +254,10 @@ study campaigns stay at ba3d5e19e: the study script, preregistrations and tool a
 ## Open issues
 1. Merge collisions: command-reference section number 42 and the README counts (twenty-five references,
    sixty-seven helpers) are set at merge.
-2. Preregistrations `null_interference` and `bump_global` await approval (A4 #5); the study pilots wait for it.
-3. "Limits agree with toys": interpreted as above (the limits are toy-based; the asymptotic null is studied). A
+2. Both preregistered studies ran and PASS. The CHANGELOG Unreleased entry still says the studies are "not yet run"
+   (append-only file; the VALIDATION section and the capability row give the results).
+3. "Limits agree with toys" (gate-4 item): interpreted as above (the limits are toy-based; the asymptotic nulls are
+   studied and PASS). A
    coverage study of `interference-interval` (FC and CLs, both signs, constant and non-constant r) could be added as a
    later preregistration if wanted.
 4. kappa <= 0.05 for interference dominance and the morphing closure L1 <= 0.05 are `[Proposal]` thresholds.
