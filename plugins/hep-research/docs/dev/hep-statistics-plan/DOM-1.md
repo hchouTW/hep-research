@@ -218,6 +218,85 @@
     or reaches a changed file.
 
 ## Independent review
+Step 8, 2026-12-17: a fresh-context reviewer, saved by the orchestrator. It reviewed FORK bf9f6f7c6 against HEAD
+3733fb5a3, with the tool at 34711a8c4. Findings: `$HUB/.hepstats/tmp/review-dom1/findings.md`. 1 blocking, 7
+should-fix and 9 notes. Both study verdicts were confirmed (null_agreement PASS, injection_recovery PASS).
+The user decided A4 #2 on 2026-12-17: "Fix (1), record (2)". (1) is SF6 and (2) is SF5.
+
+Dispositions (fixes in the step-9 code commit; evidence in VALIDATION HEPSTATS-DOM1-REVIEW):
+- B1, fixed.
+  - `_clopper_pearson` uses the log-space incomplete beta function (`_cp_large`) for every n.
+  - Tests: (1000, 2000) and seven more points against scipy.stats.beta.ppf (skipped without SciPy), and the CLI with
+    `--toys 2000` on the review's case.
+  - `main` reports ArithmeticError as JSON (`failure` arithmetic-error, exit 1), with a test.
+- SF1, fixed. With `--toys` the lmax-shift chi2 is calibrated with the same toys (`ShiftStatistic`; `p_toys` per
+  row; `lmax-sensitivity` checks it). Without toys the contract reason, the row note and the command reference say
+  the p is valid only in the Gaussian limit.
+  - The existing quadrupole test now uses 200 toys: with 20 the smallest p_toys is 1/21, so the 0.01 check cannot
+    fire. The reference says at least 99 toys are needed to reach 0.01.
+- SF2, fixed.
+  - New warn condition `gaussian-limit` on sigma(a_00) / a_00 > 0.03 `[Proposal]`. The reviewer's numbers justify
+    the threshold: the miscalibration is seen at 0.096 (1000 events: tail at the 0.01 quantile 0.010 against 0.018,
+    and P(min p < 0.01) 0.072 against about 0.020), and calibration holds at about 0.021 (20000 events: 0.021). 0.03
+    sits just above the calibrated point and well below the failing one. The scaling between the two points was not
+    measured, so the value stays a proposal.
+  - `sigma_amplitude_isotropic` is renamed `sigma_component_rms_isotropic` and documented as sqrt(tr C / 3).
+  - Study code paths: not affected. sky_studies.py imports none of the changed functions: `_clopper_pearson` and
+    `_cp_large` (docstring only), `run_multipole`, `_lmax_sensitivity`, `main`, and the new `ShiftStatistic` and
+    `_calibrate_shifts`. Everything it reaches has the same AST as at 34711a8c4 (checked by AST comparison), so the
+    study results stand.
+- SF3, fixed. Tests fire `coupling-conditioning` (polar cap, lmax 3) and `intensity-positive` (events at the north
+  pole). The capability-matrix row (new and mine, edited in place) now says "four of six conditions fire; cl-range
+  and live-time-positive are pre-validated by the existing input checks".
+- SF4, fixed and recorded. New tests: global = local p at one scale, and a size test on 150 isotropic skies. The
+  covariance pulls (injection pull widths 1.03, 1.01, 1.01) are reported, not tested; this is recorded here, in the
+  matrix row and in VALIDATION.
+- SF5, recorded as a known limitation (user decision: record): `anisotropy.py` has no `--applicability`, so
+  flip-flopping is always not-checked, and spurious-modulation is not-checked without `--time-column`. The gate then
+  gives `gate.ledger_not_checked`, which no input clears. No `--applicability` was added. Recorded here, in the
+  matrix row and in Open issues 4.
+- SF6, fixed (user decision: fix). `anisotropy.py` catches DeclarationMissing and reports it as incomplete (exit 3,
+  JSON reason), as `sky_anisotropy.py` does. Its tool contract gains that failure state. Tests were added for both
+  scripts. No other output change: the 16 golden cases are identical.
+- SF7, fixed.
+  - The "unless the exposure is uniform" wording now states the real condition, "a uniform full sky with at least
+    100 events", in cosmic-ray-measurements.md, skill-scripts.md and the README.
+  - The two older matrix rows (M9 right ascension; the cosmic-ray index) are not mine. Each got only an appended
+    sentence: "Superseded for the full-sky dipole and multipole fits by the DOM-1 row below." Their text is
+    unchanged apart from the full stop before it.
+- Note 1, the recomputed verdicts: they agree with the record; nothing to do.
+- Note 2, merges and the bit-identical injection rerun: nothing to do.
+- Note 3, the prereg hashes: they match; nothing to do.
+- Note 4, fixed by an appended VALIDATION correction (HEPSTATS-DOM1-REVIEW). The prereg file is not edited.
+  - The Gaussian-limit tails 0.5, 0.1 and 0.01 are tautological.
+  - The column 0.606, 0.069, 0.00096 is chi2(3) at the moment-matched sigma, not the tool's |d|^2 N / 3 law (0.0143,
+    7.4e-9, 3.1e-20). The prereg's description of it is wrong.
+  - The Gaussian-limit failure is −3.6% at 0.1 and −45% at 0.01, not "neither describes".
+- Note 5, recorded. injection_recovery is close to tautological. It draws from the tool's own pixel-centre generator
+  (`sky_model`) in one configuration, so it tests the estimator and its covariance on the model's own sky, not the
+  pixelization: event positions inside a pixel are not modelled, an effect of about 0.1% of d at nside 8.
+- Note 6, recorded, no change.
+  - The estimators are correct.
+  - lmax 1 on a partial sky passes `multipole-coupling` and is caught only by the `lmax-sensitivity` warn.
+  - A d^T C^-1 d statistic would be more powerful than |d|. That would be a later method choice: the preregistered
+    studies test |d|.
+  - The raw amplitude is Rice-biased. The command reference now says so (`sigma_component_rms_isotropic` paragraph),
+    but no condition flags it.
+- Note 7, the scope of the `anisotropy.py` change: it is slightly beyond the literal "about 20 lines in
+  harmonic_run". There are 5 lines in main for the exposure operation, an 8-line helper and 2 docstring lines. Now add
+  the SF6 catch: 3 lines and the docstring's exit-code line. Recorded; the user approved both.
+- Note 8, fixed. The capability map moves DOM-1 from hep-measurement's `cosmic-ray-flux` to hep-statistics'
+  `fits-and-limits` (fits, significance and look-elsewhere effects); `capability_map.py --write`.
+- Note 9, the "Sommers 2001 eq. 4" number: unverified (no network); recorded. The planning model is labelled a
+  planning model, and no result depends on the equation number.
+- Step-9 checks, at 58b6cf6e9:
+  - test_sky_anisotropy 34 OK; test_anisotropy_ledger 6 OK;
+  - on the login node, the 78 reader modules of the changed files (`$HUB/.hepstats/DOM-1/readers3.run`): 1675 tests
+    OK, 41 skipped;
+  - ruff and mypy (222 files) clean;
+  - these pass: build_applicability_table --check, capability_map --check, check_instruction_text, check_naming (run
+    after the commit; no new findings), check_layering, insert_interpreter_guard --check, check_wiring --since FORK,
+    check_routing_static, reference_inventory --check and skill_scripts --check.
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_sky_anisotropy`: about 2.4 s, or 11 s with the interpreter start (login node). It
@@ -300,6 +379,9 @@
 | DOM-1-null-agreement2-36 | full (c0001-c0014) | 34711a8c4 | null-agreement2 full (throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion; config 40d333036254, bundle 809e15aee342 (as the pilot); cap 16 | submitted by the orchestrator (2026-12-17) | 8486632 | COMPLETED ×14, exit 0; hpa-wn05 12, wn19 2; slowest 170 s, largest MaxRSS 57 MB; last end 04:13:28Z | 0.66 | complete (15/15 with the pilot) | PASS (Studies above) |
 | DOM-1-injection-recovery2-26 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (study injection_recovery, 2000 items, one chunk; 1 CPU, 2000 MB, 1 h); config 0947de09b8c1, bundle 0f9899f3c30b; cap 3 | rejected by the approver (item 5: a 10 s chunk is below the 15 s MaxRSS sampling); superseded by -30, never submitted | - | - | - | - | - |
 | DOM-1-injection-recovery2-30 | pilot (the single chunk; preregistration approved) | 34711a8c4 | injection-recovery2 (same campaign, config 0947de09b8c1 and bundle 0f9899f3c30b, identical to -26); peak memory measured on the login node (below); cap 3 | submitted by the orchestrator (2026-12-17) | 8473666 | COMPLETED, exit 0, 0:22, MaxRSS 18 MB (below the sampling; the login-node measurement, 37.6 MB, stands), hpa-wn19, end 00:39:37Z | 0.01 | complete (1/1: the pilot is the whole study) | PASS (Studies below) |
+| DOM-1-static-head3-38 | full | 58b6cf6e9 | static-head3 (check, static layout; site check resources 8 CPU, 16000 MB, 02:00:00, the S6 check values); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 61be9861b68c; cap 48 | not submitted | - | - | - | - | - |
+| DOM-1-batch-privacy-head3-40 | pilot (single chunk) | 58b6cf6e9 | batch-privacy-head3 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e6d8047e559b, bundle a8a27cd680b1; cap 3 | not submitted | - | - | - | - | - |
+| DOM-1-units-head3-42 | pilot (c0000 of 34) | 58b6cf6e9 | units-head3 (the same 772 modules and chunking as units-head2: modlist2 at 58b6cf6e9 gives the same 773-module set, test_batch_privacy run apart; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 0092343ddab5, bundle 07db778d570b; cap 69 | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-1-static-fork-1, -static-head-3, -units-fork-5,
   -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -null-agreement-13 and -injection-recovery-15. The
@@ -386,6 +468,20 @@
     | hpa-wn22 | 15 | 05:21:19Z | 07:21:19Z | none |
 
     `sinfo -R` lists only hp-rtx6kp01, so no chunk is suspect.
+- Step 10 (2026-12-17, about 13:45Z): new HEAD-side campaigns at the final code commit 58b6cf6e9 (step-9 fixes),
+  prepared with block 5 and add_exclude_wn11.sh: static-head3-38 (full, S6 check values), batch-privacy-head3-40
+  (pilot) and units-head3-42 (pilot c0000).
+  - Units list: modlist2.py at 58b6cf6e9, with units-head2 as the earlier list, gives the same 773 modules as at
+    4307bfff0 (`$HUB/.hepstats/DOM-1/modlist2.h4.tsv`; class1 53, class2 671, class3 49). It covers:
+    - every reader of the changed files;
+    - the modules importing applicability.py (the table and both contracts changed);
+    - test_coupled_backgrounds_m4 (JSON changed);
+    - every reader of anisotropy.py and of the hep-measurement and hep-statistics docs;
+    - the whole-tree scanners.
+    test_batch_privacy runs apart, so units-head3 is the 772-module units-head2 list in the same order and chunks.
+  - The plain block-5 requests -37, -39 and -41 are superseded by -38, -40 and -42.
+  - The full units-head3 request follows its pilot. The FORK side (static-fork, batch-privacy-fork, units-fork2) is
+    unchanged and already collected.
 - Superseded at the approver's review: -6 and -26 (rejected), and the plain block-5 requests -27 and -29. At the full
   requests: the plain block-5 requests -31, -33 and -35. The old
   units-fork campaign stays unsubmitted.
@@ -410,3 +506,11 @@
    gets the ledger through the context, but it does not use `ctx.finish`: decision 2 keeps the
    outputs byte-identical. A fired warn is therefore in the ledger only and not in `warnings`. If hep-measurement
    wants these warnings in the output, that is a later, visible output change.
+4. Known limitation (review SF5, user decision 2026-12-17 "record"): `anisotropy.py` has no `--applicability`.
+   flip-flopping is therefore always not-checked, and spurious-modulation is not-checked without `--time-column`. The
+   publication gate gives `gate.ledger_not_checked`, which no input clears. The INF-1 connection is shared vocabulary
+   only. Adding `--applicability` is a later, visible change and needs the user.
+5. The covariance pulls of the joint fit (injection pull widths 1.03, 1.01, 1.01) are reported, not tested (review
+   SF4).
+6. The `gaussian-limit` threshold 0.03 is a proposal, bracketed by the reviewer's two points (0.021 calibrated, 0.096
+   not). The scaling between them was not measured.
