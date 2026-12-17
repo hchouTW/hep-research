@@ -523,12 +523,19 @@ def _lag1(y) -> float:
     return min(max(phi, -0.9), 0.9)
 
 
+FIRST_STARTS = (math.log(1e-3), math.log(0.1), 0.0)   # variance starts (log, in units of the data scale)
+RESTART_STARTS = (math.log(1e-5), math.log(1e-4), math.log(1e-2), math.log(10.0))
+
+
 def fit(model: Model, t, y, h, zero=(), fixed_extra=None) -> dict:
     """ML hyperparameters. zero: free variances held at 0 (H0 of test). Every subset of the remaining free variances
     at 0 is a candidate (exact boundary values); the others are fitted by fit_diagnostics.newton_fit in log (variances),
-    atanh (phi) and log (tau) coordinates from two starts. The lowest NLL among converged candidates is taken (a
-    zero-variance candidate within ZERO_TIE wins a tie); a candidate with variances at 0 must pass
-    fit_diagnostics.boundary_minimum in scaled natural coordinates."""
+    atanh (phi) and log (tau) coordinates from the starts FIRST_STARTS (one near the bound, 1e-3 of the scale). The
+    lowest NLL among converged candidates is taken (a zero-variance candidate within ZERO_TIE wins a tie); a candidate
+    with variances at 0 must pass fit_diagnostics.boundary_minimum in scaled natural coordinates. When it does not (a
+    descent direction into the interior: an interior minimum the starts missed), every candidate is refitted from
+    RESTART_STARTS as well, and the choice and the boundary check are repeated once (DOM-3 step-8 review: a series
+    with a local minimum at q = 0.06 and the global one at q = 7e-4 failed with two starts)."""
     fd = _import("core.stats.fit_diagnostics")
     scale = _scale(y, h)
     base = dict(model.fixed)
@@ -542,73 +549,86 @@ def fit(model: Model, t, y, h, zero=(), fixed_extra=None) -> dict:
     dt_mean = (t[-1] - t[0]) / max(1, len(t) - 1)
     dyn_start = {"ar1_phi": phi0, "ou_tau": -dt_mean / math.log(phi0) if phi0 > 0.05 else 3.0 * dt_mean}
     log = fd.FitLog()
-    cands = []
-    for mask in range(1 << len(var_free)):
-        zs = [var_free[k] for k in range(len(var_free)) if mask >> k & 1]
-        rest_v = [nm for nm in var_free if nm not in zs]
-        cyc_zero = model.cycle is not None and (f"{model.cycle}_variance" in zs or
-                                                base.get(f"{model.cycle}_variance") == 0.0)
-        rest_d = [nm for nm in dyn_free if not cyc_zero]   # dynamics of a zero-variance component: not identified
-        hp0 = dict(base)
-        for nm in zs:
-            hp0[nm] = 0.0
-        for nm in dyn_free:
-            hp0.setdefault(nm, dyn_start[nm])
-        names = rest_v + rest_d
+    best: dict = {}   # mask -> best candidate of that zero set
 
-        def to_hp(u, names=names, hp0=hp0):
-            hp = dict(hp0)
-            for nm, val in zip(names, u):
-                if nm.endswith("_variance"):
-                    hp[nm] = scale * math.exp(min(val, 700.0))
-                elif nm == "ar1_phi":
-                    hp[nm] = math.tanh(val)
-                else:
-                    hp[nm] = math.exp(min(val, 700.0))
-            return hp
+    def run_candidates(starts) -> None:
+        for mask in range(1 << len(var_free)):
+            zs = [var_free[k] for k in range(len(var_free)) if mask >> k & 1]
+            rest_v = [nm for nm in var_free if nm not in zs]
+            cyc_zero = model.cycle is not None and (f"{model.cycle}_variance" in zs or
+                                                    base.get(f"{model.cycle}_variance") == 0.0)
+            rest_d = [nm for nm in dyn_free if not cyc_zero]   # dynamics of a zero-variance component: not identified
+            hp0 = dict(base)
+            for nm in zs:
+                hp0[nm] = 0.0
+            for nm in dyn_free:
+                hp0.setdefault(nm, dyn_start[nm])
+            names = rest_v + rest_d
 
-        def f(u, to_hp=to_hp):
-            hp = to_hp(u)
-            if "ar1_phi" in hp and not -1.0 < hp["ar1_phi"] < 1.0:
-                return math.inf
-            if hp.get("ou_tau", 1.0) <= 0:
-                return math.inf
-            kf = kalman(model, hp, t, y, h)
-            return kf["nll"] if kf is not None else math.inf
+            def to_hp(u, names=names, hp0=hp0):
+                hp = dict(hp0)
+                for nm, val in zip(names, u):
+                    if nm.endswith("_variance"):
+                        hp[nm] = scale * math.exp(min(val, 700.0))
+                    elif nm == "ar1_phi":
+                        hp[nm] = math.tanh(val)
+                    else:
+                        hp[nm] = math.exp(min(val, 700.0))
+                return hp
 
-        if not names:
-            val = f([])
-            if math.isfinite(val):
-                cands.append({"hp": to_hp([]), "nll": val, "zeros": zs, "ok": True, "fit": None})
-            continue
-        best = None
-        for start_v in (math.log(0.1), 0.0):
-            u0 = [start_v] * len(rest_v) + [math.atanh(hp0[nm]) if nm == "ar1_phi" else math.log(hp0[nm])
-                                             for nm in rest_d]
-            r = log.record(fd.newton_fit(f, u0))
-            if not r.ok:
+            def f(u, to_hp=to_hp):
+                hp = to_hp(u)
+                if "ar1_phi" in hp and not -1.0 < hp["ar1_phi"] < 1.0:
+                    return math.inf
+                if hp.get("ou_tau", 1.0) <= 0:
+                    return math.inf
+                kf = kalman(model, hp, t, y, h)
+                return kf["nll"] if kf is not None else math.inf
+
+            if not names:
+                if mask not in best:
+                    val = f([])
+                    if math.isfinite(val):
+                        best[mask] = {"hp": to_hp([]), "nll": val, "zeros": zs, "ok": True, "fit": None}
                 continue
-            hp = to_hp(r.x)
-            if any(hp[nm] < TINY_REL * scale for nm in rest_v):
-                continue   # drifted onto the bound: the zero-variance candidate covers it
-            if best is None or r.fval < best["nll"]:
-                best = {"hp": hp, "nll": r.fval, "zeros": zs, "ok": True, "fit": r.as_dict()}
-        if best is not None:
-            cands.append(best)
-    if not cands:
+            for start_v in starts:
+                u0 = [start_v] * len(rest_v) + [math.atanh(hp0[nm]) if nm == "ar1_phi" else math.log(hp0[nm])
+                                                 for nm in rest_d]
+                r = log.record(fd.newton_fit(f, u0))
+                if not r.ok:
+                    continue
+                hp = to_hp(r.x)
+                if any(hp[nm] < TINY_REL * scale for nm in rest_v):
+                    continue   # drifted onto the bound: the zero-variance candidate covers it
+                if mask not in best or r.fval < best[mask]["nll"]:
+                    best[mask] = {"hp": hp, "nll": r.fval, "zeros": zs, "ok": True, "fit": r.as_dict()}
+
+    def choose():
+        cands = list(best.values())
+        low = min(c["nll"] for c in cands)
+        tied = [c for c in cands if c["nll"] <= low + ZERO_TIE]
+        return max(tied, key=lambda c: (len(c["zeros"]), -c["nll"]))
+
+    run_candidates(FIRST_STARTS)
+    if not best:
         return {"ok": False, "reasons": ["no-candidate-converged"], "log": log, "scale": scale}
-    low = min(c["nll"] for c in cands)
-    tied = [c for c in cands if c["nll"] <= low + ZERO_TIE]
-    chosen = max(tied, key=lambda c: (len(c["zeros"]), -c["nll"]))
+    chosen = choose()
+    boundary = _boundary_check(model, t, y, h, chosen, free, scale, fd) if chosen["zeros"] else None
+    restarted = False
+    if boundary is not None and not boundary["ok"]:
+        restarted = True
+        run_candidates(RESTART_STARTS)
+        chosen = choose()
+        boundary = _boundary_check(model, t, y, h, chosen, free, scale, fd) if chosen["zeros"] else None
     out = {"ok": True, "hp": chosen["hp"], "nll": chosen["nll"], "zeros": chosen["zeros"], "log": log,
-           "scale": scale, "candidates": len(cands), "fit": chosen["fit"], "boundary": None}
-    if chosen["zeros"]:
-        out["boundary"] = _boundary_check(model, t, y, h, chosen, free, scale, fd)
-        if not out["boundary"]["ok"]:
+           "scale": scale, "candidates": len(best), "fit": chosen["fit"], "boundary": boundary,
+           "restarted": restarted}
+    if boundary is not None:
+        if not boundary["ok"]:
             out["ok"] = False
             out["reasons"] = ["boundary_not_a_minimum"]
         else:
-            log.boundary_minimum(out["boundary"]["regime"])
+            log.boundary_minimum(boundary["regime"])
     return out
 
 
@@ -745,8 +765,16 @@ def _context(operation: str, options: dict):
 
 
 def _hyper_out(model: Model, hp: dict, zeros) -> dict:
-    return {nm: {"estimate": hp.get(nm, 0.0), "fixed": nm not in model.free, "at_bound": nm in zeros}
-            for nm, _k, _c in model.hyper}
+    """Estimates; phi or tau of a stationary component whose variance is 0 is not identified (Davies): reported as
+    null with identified false instead of its start value (unless it was fixed by the input)."""
+    out = {}
+    for nm, kind, comp in model.hyper:
+        unidentified = (kind == "dynamics" and nm in model.free and hp.get(f"{comp}_variance") == 0.0)
+        out[nm] = {"estimate": None if unidentified else hp.get(nm, 0.0), "fixed": nm not in model.free,
+                   "at_bound": nm in zeros}
+        if kind == "dynamics":
+            out[nm]["identified"] = not unidentified
+    return out
 
 
 def _fit_section(ctx, model, fr) -> None:
@@ -814,7 +842,8 @@ def run_smooth(a, options: dict) -> dict:
         ctx.check("variance-on-boundary", True)
     ctx.check("hyperparameters-known", not model.free, evidence={"free": list(model.free)},
               message="the smoothed intervals are conditional on the ML hyperparameters (plug-in): their uncertainty "
-                      "is not propagated, so the intervals can undercover on short series")
+                      "is not propagated, so the intervals can undercover on short series (DOM-3 study, local level, "
+                      "T = 100, unit errors, q = 0.1 estimated: 0.927 at nominal 0.95, 0.657 at 0.683)")
     kf = kalman(model, hp, t, y, h, keep=True)
     out["nll"] = kf["nll"]
     out["loglik"] = -kf["nll"]
@@ -945,6 +974,9 @@ def run_test(a, options: dict) -> dict:
     ctx.check("toy-fits-converged", frac, evidence={"failed_toys": res["failed_toys"], "toys": a.toys},
               message=f"{res['failed_toys']} of {a.toys} toy fits failed (counted as exceeding the observed "
                       "statistic): above the declared share the toy p-value is not a result")
+    if ctx.status() == "failed":   # a failed run carries no p-value; the computed value is kept, marked, for diagnosis
+        out["p_value_not_a_result"] = out["p_value"]
+        out["p_value"] = None
     ctx.ensemble("plug-in", generation=res["generation"], undecidable=None if a.toys >= 2 else
                  "fewer than two toys: the generation points cannot show the ensemble signature")
     out["status"] = "ok"

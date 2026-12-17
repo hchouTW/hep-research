@@ -5023,3 +5023,15 @@ library only (no NumPy or SciPy).
   module counted failed on each side); static 31 pass, 2 skip at both sides; batch-privacy OK at both sides.
 
 Software checks establish consistency with the preregistered criteria on synthetic data, not physical validity.
+
+## HEPSTATS-DOM3 correction (2026-12-17): the setting of the AR(1) figures the specification quotes
+
+The section HEPSTATS-DOM3 above says the specification does not state the setting of its AR(1) figures (pile-up about
+0.59, chi-bar-square tail 0.033 at nominal 0.05, phi = 0.5, T = 100). The DOM-3 step-8 reviewer identified it by an
+independent NumPy computation on white-noise data (grid profile likelihood; `.hepstats/tmp/review-dom3/scripts/
+ar1np.py`): a constant mean fitted by ML (in the tool: `level` variance 0, `initial: fixed`) with known unit errors gives
+a pile-up of 0.5955 and a tail of 0.0321; with the noise variance also free, 0.590 and 0.0337 (the quoted figures). A
+known zero mean with known errors (the study's row P3/R1) gives 0.531 +- 0.0025 and 0.0438 +- 0.0010 in that
+computation, against the study's 0.539 +- 0.008 and 0.047 +- 0.003. The tool's LR equals the NumPy LR to 1e-9 in the
+constant-mean setting. The difference is therefore one of setting, not a tool error. `state-space-models.md` states the
+setting and both sets of figures. The study verdict (pass) is unchanged: these rows are reported, not judged.

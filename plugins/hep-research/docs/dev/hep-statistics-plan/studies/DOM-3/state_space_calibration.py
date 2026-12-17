@@ -5,10 +5,15 @@ spec Part B section 6.8 DOM-3; coverage part of the section 7.1 test set). Devel
 only).
 
 Every item is one toy index i; its generator is random.Random(toy_ensemble.toy_seed(seed, i)), which draws, in the
-order of the preregistration's "series" list, one series per configuration with state_space.simulate (unit time steps,
-unit measurement errors, initial level 0). Each series is analysed exactly as the command line does it (state_space.fit,
-kalman, smooth, lr_statistic, toy_pvalue). The size test's inner toys use the seed toy_seed(inner_seed, i) of item i
-(passed to toy_pvalue, which draws toy j from toy_seed(that seed, j)).
+order of the preregistration's "series" list, one series per configuration (unit time steps, unit measurement errors,
+initial level 0; a level-only series is drawn by generate() itself so that its true level path is kept, any other by
+state_space.simulate). Each series is analysed with the tool's own functions (state_space.fit, kalman, smooth,
+lr_statistic, toy_pvalue), but not through the command line: in particular the size rows use the toy p-value alone
+and do not apply the command line's toy-fits-converged condition (a run with more than 1% failed inner toy fits,
+i.e. 2 or more of 199, would be failed there); failed inner toy fits count as exceeding, as in toy_pvalue, and are
+counted in inner_failed. (Docstring corrected after the step-8 review of DOM-3, should-fix 1; the code is unchanged
+since the preregistered code commit; recorded as a deviation in DOM-3.md.) The size test's inner toys use the seed
+toy_seed(inner_seed, i) of item i (passed to toy_pvalue, which draws toy j from toy_seed(that seed, j)).
 
 Counted (additive only):
   coverage rows (configuration, cl): runs, failed (a fit that did not converge or a smoother failure: not covering, the

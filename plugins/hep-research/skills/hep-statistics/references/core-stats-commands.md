@@ -1924,5 +1924,6 @@ refuse; `fit-converged` and `boundary-minimum` fail; `variance-on-boundary` and 
 `residual-whiteness` warns below p = 0.01 (the p-value in the ledger); `residual-whiteness-strict` fails only under a
 strict threshold declared in advance (default 0); `test` also: `boundary-null-calibrated` calibrates (the toy p-value
 replaces the reference, `method-switched`; without `--toys` incomplete) and `toy-fits-converged` fails above 1% failed
-toy fits. Caps: 20000 points (validated range), 10000 toys (not overridable). Exit codes: 0 ok, 1 failed or refused,
-2 rejected input, 3 incomplete. Guidance: [state-space models](state-space-models.md).
+toy fits; a failed `test` run reports `p_value` null (the computed value as `p_value_not_a_result`). Caps: 20000
+points (validated range), 10000 toys (not overridable). Exit codes: 0 ok, 1 failed or refused, 2 rejected input, 3
+incomplete. Guidance: [state-space models](state-space-models.md).

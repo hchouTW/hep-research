@@ -525,6 +525,118 @@ class ZeroVarianceTest(unittest.TestCase):
         self.assertIn("Davies", out["chibar_reference"]["note"])
 
 
+# A white-noise series (T = 100, unit errors; item 1416 of the DOM-3 study, rounded to 1e-12) whose restricted
+# likelihood in q has a local minimum at q = 0.059 (NLL 161.664) and the global one at q = 7.0e-4 (NLL 161.485), with
+# NLL(0) = 161.563: with the two starts of the first release both fits reached the local minimum, the zero candidate
+# won, its boundary check failed and the fit failed (step-8 review, should-fix 2).
+BIMODAL = [
+    0.163131880293, -2.309024143666, -0.766122182774, -1.058595781775, 2.056728661343, 0.820317409,
+    1.073372337325, 0.422129640586, -1.552365355284, 0.672362488067, 0.711096867947, -0.178713050876,
+    -0.826530653701, -0.83220794952, 1.565291350734, 0.966408827172, 1.06718306335, 0.002239888386,
+    0.643217806708, -0.720170810169, 0.207259325236, 0.659893072577, -0.006005053049, -2.149641744157,
+    -1.663943508392, -0.672469815408, -4.006965425398, -1.047817589618, -0.525348120141, -0.254876296534,
+    0.382770437207, -0.161594281873, 0.420345126205, 0.954472670931, 2.214504897056, 1.814130939026,
+    1.761088176918, -0.905101814076, 2.898716580422, 0.054159447879, 0.469214187966, 0.146030822299,
+    -0.213106205282, -0.303637150432, 0.520377868987, -1.465713917556, -0.082119352179, 0.012117336129,
+    -1.787942611259, -0.343336310745, 0.339705982472, 0.648902199517, 1.091956354303, 0.383769350615,
+    0.210045847025, 2.320317227686, 0.300410041229, -1.409086321492, 0.53292931873, 1.168825832475,
+    1.249435841732, 0.23384604212, 0.74626442604, -0.964298649762, 0.372176164963, -1.305792110123,
+    0.423924346843, 0.445122452134, 1.078992167574, 1.107654772421, 0.358783323004, 0.929525787731,
+    2.537502760274, -0.279572794957, -1.13748557417, 0.567596348077, 1.732945185884, -3.313612953633,
+    2.048062262, -0.793371424114, -1.060943874427, 0.931596166952, 0.279215950059, 0.87882489239,
+    0.470454268518, -0.372003450111, -0.084553820062, -0.869409974482, -0.12449082021, -0.001067461102,
+    2.042208509255, 0.626026277707, 0.701068211993, -1.902265108386, 0.29821584736, 0.654884019663,
+    1.111620207421, -0.026967028969, 0.03229714381, 0.626482852999,
+]
+
+
+class FailurePaths(unittest.TestCase):
+    """fit-converged, boundary-minimum and toy-fits-converged fail the run (exit 1, status failed), with their ledger
+    result and action (step-8 review, blocking 1); a failed test run carries no p-value (should-fix 3); the
+    near-bound start and the restart after a failed boundary check find the global minimum (should-fix 2)."""
+
+    def cfg(self):
+        return {"values": series(40, 0.3, seed=21), "errors": [1.0] * 40, "model": {"level": {"variance": "free"}}}
+
+    def patched(self, name, value):
+        old = getattr(TOOL, name)
+        setattr(TOOL, name, value)
+        self.addCleanup(setattr, TOOL, name, old)
+        return old
+
+    def test_fit_not_converged_fails(self):
+        self.patched("fit", lambda *a, **k: {"ok": False, "reasons": ["no-candidate-converged"],
+                                             "log": TOOL._import("core.stats.fit_diagnostics").FitLog(), "scale": 1.0})
+        code, out = run(self.cfg())
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out["status"], "failed")
+        it = items(out)["fit-converged"]
+        self.assertEqual((it["result"], it["action"]), ("fail", "none"))
+        code, out = run(self.cfg(), "--component", "level", "--toys", "5", "--seed", "1", command="test")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out["status"], "failed")
+        it = items(out)["fit-converged"]
+        self.assertEqual((it["result"], it["action"]), ("fail", "none"))
+        self.assertNotIn("p_value", out)
+
+    def test_boundary_not_a_minimum_fails(self):
+        y = series(60, 0.0, seed=12)          # its estimate lies on the bound (test_zero_variance_on_its_bound)
+        self.patched("_boundary_check", lambda *a, **k: {"ok": False, "regime": "not-a-minimum",
+                                                         "parameters": ["level_variance"]})
+        code, out = run({"values": y, "errors": [1.0] * 60, "model": {"level": {"variance": "free"}}})
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out["status"], "failed")
+        led = items(out)
+        self.assertEqual((led["boundary-minimum"]["result"], led["boundary-minimum"]["action"]), ("fail", "none"))
+        self.assertEqual(led["fit-converged"]["result"], "fail")
+
+    def test_failed_toy_fits_fail_the_test_and_null_the_p_value(self):
+        real = TOOL.lr_statistic
+        calls = {"n": 0}
+
+        def flaky(*a, **k):
+            calls["n"] += 1
+            r = real(*a, **k)
+            if calls["n"] > 1 and calls["n"] % 3 == 0:     # every third toy fit fails: far above the 1% share
+                return {"ok": False, "f0": r["f0"], "f1": r["f1"]}
+            return r
+        self.patched("lr_statistic", flaky)
+        code, out = run(self.cfg(), "--component", "level", "--toys", "9", "--seed", "3", command="test")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out["status"], "failed")
+        it = items(out)["toy-fits-converged"]
+        self.assertEqual((it["result"], it["action"]), ("fail", "none"))
+        self.assertEqual(out["failed_toys"], 3)
+        self.assertIsNone(out["p_value"])
+        self.assertIsNotNone(out["p_value_not_a_result"])
+
+    def test_bimodal_likelihood_reaches_the_global_minimum(self):
+        t, h = [float(i) for i in range(100)], [1.0] * 100
+        m = TOOL.Model({"level": {"variance": "free"}})
+        fr = TOOL.fit(m, t, BIMODAL, h)
+        self.assertTrue(fr["ok"], fr.get("reasons"))
+        self.assertAlmostEqual(fr["hp"]["level_variance"], 6.965e-4, delta=2e-6)
+        self.assertAlmostEqual(fr["nll"], 161.48511, delta=1e-4)
+        self.assertLess(fr["nll"], TOOL.kalman(m, {"level_variance": 0.0}, t, BIMODAL, h)["nll"])
+        r = TOOL.lr_statistic(m, t, BIMODAL, h, "level")
+        self.assertTrue(r["ok"])
+        self.assertAlmostEqual(r["lr"], 0.15576, delta=1e-4)
+        # the restart alone (with the first release's two starts) also finds it
+        self.patched("FIRST_STARTS", (math.log(0.1), 0.0))
+        fr2 = TOOL.fit(m, t, BIMODAL, h)
+        self.assertTrue(fr2["ok"] and fr2["restarted"], fr2.get("reasons"))
+        self.assertAlmostEqual(fr2["hp"]["level_variance"], fr["hp"]["level_variance"], delta=1e-7)
+
+    def test_dynamics_of_a_zero_variance_component_are_not_identified(self):
+        y = series(60, 0.0, seed=12)
+        code, out = run({"values": y, "errors": [1.0] * 60,
+                         "model": {"level": {"variance": 0.0}, "ar1": {"variance": 0.0, "phi": "free"}}})
+        self.assertEqual(code, 0, out)
+        ph = out["hyperparameters"]["ar1_phi"]
+        self.assertIsNone(ph["estimate"])
+        self.assertFalse(ph["identified"])
+
+
 class LabelsAndLedger(unittest.TestCase):
     def test_ledger_reaches_the_artifact_and_the_gate_summary(self):
         cfg = {"values": series(40, 0.3), "errors": [1.0] * 40, "model": {"level": {"variance": "free"}}}

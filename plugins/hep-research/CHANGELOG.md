@@ -28,6 +28,14 @@ Software checks establish contract consistency only, not physical validity.
   68.27% and 95%; the toy-calibrated zero-variance test has size 0.051 at 0.05; the diffuse ML pile-up at zero is
   0.654. Plug-in coverage with an estimated variance is reported, not claimed (0.927 at 95% for q = 0.1). The
   capability-matrix row and `state-space-models.md` carry these figures.
+- hep-statistics DOM-3 step-8 review fixes to `state_space.py` (unreleased tool): the hyperparameter fit adds a start
+  near the bound (1e-3 of the data scale) and, when a chosen zero variance fails its boundary check, refits every
+  candidate from four more starts (output key `restarted`); on 400 study items (2000 fits) every fit that converged
+  before gives the same estimate and statistic, and the one failed fit (a bimodal likelihood) now converges. A `test`
+  run that fails (for example toy-fits-converged) reports `p_value` null and the computed value as
+  `p_value_not_a_result`. phi or tau of a component whose variance is 0 is reported null with `identified` false.
+  The `hyperparameters-known` warning cites the measured undercoverage. VALIDATION.md HEPSTATS-DOM3 correction states
+  the setting of the specification's AR(1) figures.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

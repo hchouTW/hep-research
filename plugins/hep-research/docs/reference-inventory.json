@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 25,
-   "bytes": 509886,
+   "bytes": 510409,
    "uncited": 0
   },
   "hep-theory": {
@@ -5524,8 +5524,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 185714,
-   "lines": 1929,
+   "bytes": 185805,
+   "lines": 1930,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5886,8 +5886,8 @@
   {
    "path": "skills/hep-statistics/references/state-space-models.md",
    "owner": "hep-statistics",
-   "bytes": 9174,
-   "lines": 118,
+   "bytes": 9606,
+   "lines": 122,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5896,7 +5896,7 @@
     "skills/hep-statistics/scripts/state_space.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fee3d379d 2026-12-16"
+   "last_commit": "09078f004 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
