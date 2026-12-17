@@ -5,7 +5,7 @@
 - Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
 - Status: DONE_READY (steps 2-7 complete; step 8 review ahead). Study `mem_closure` verdict **pass** (VALIDATION
   HEPSTATS-MOD8); FORK/HEAD equal in static, batch-privacy and all 34 units chunks apart from the two new modules;
-  capability-matrix row raised to `tested`. Last 2-h drain window closes 2026-12-17T06:42:30Z (hpa-wn05)
+  capability-matrix row raised to `tested`. all 2-h drain windows closed without a drain (last, hpa-wn05, at 2026-12-17T06:42:30Z)
 
 ## Current state check
 - Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
@@ -197,7 +197,8 @@
 - 2-h drain rule, last chunk end per node + 2 h: hpa-wn18 01:09:25Z, hpa-wn19 06:02:24Z, hpa-wn22 06:05:16Z, hpa-wn05
   06:42:30Z (2026-12-17). At 06:09Z neither `sinfo -R` nor `sacctmgr show event` shows a drain of these nodes after
   their chunks. The wn05 drain (ceph_write_problem) ended at 03:10:59Z (back in service, cfd1c5ea8), before its first
-  MOD-8 chunk. The wn05 window is still open: recheck after 06:42:30Z.
+  MOD-8 chunk. Recheck at 06:43:01Z, after the last window closed: no `sinfo -R` entry and no `sacctmgr` event since
+  03:11Z for hpa-wn05, wn18, wn19 or wn22, so no chunk is suspect.
 
 ## Open issues
 - Study verdict pass (table in VALIDATION HEPSTATS-MOD8): T mass mean error -0.0189 (toy sd 0.307, bound 0.0506),
@@ -212,5 +213,5 @@
   docs.dev.cr-propagation.test_workflow_check OK; `capability_map --check` ok.
 - Reported, not judged: T Wald pull width 0.52 (Wald coverage 0.944), because the nominal constraint centers leave
   the shift uncertainty out of the toy spread; A pulls 1.01 (0.680).
-- wn05's 2-h window closes 2026-12-17T06:42:30Z; recheck before the evidence is used.
+- All 2-h windows closed by 06:42:30Z with no drain (rechecked 06:43:01Z).
 - Not done, by scope: SKILL.md, routing cases, appends in hep-theory/hep-detector/hep-ml references.
