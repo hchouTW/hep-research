@@ -1,0 +1,180 @@
+{
+ "study": "state_space_calibration",
+ "package": "DOM-3",
+ "date": "2026-12-16",
+ "code_commit": "0f4c8a8d130b57b83527a543f137293fdcaf319a",
+ "script": "state_space_calibration.py",
+ "correctness_conditions_part_b_6_8_dom3_verbatim": "a residual whiteness test is part of the applicability conditions: on failure `warn` and record the p-value in the ledger (a level-α test fails a fraction α of correct models by construction); `fail` only under a strict threshold declared in advance. The linear-Gaussian Kalman filter requires Gaussian measurement errors (low Poisson counts `route` to a non-Gaussian state-space method); a test of zero state-noise variance is a boundary test whose null distribution is non-standard: for random-walk (non-stationary) state components the MLE piles up at zero with probability well above ½ (for a local-level model with T = 100: about 0.65 with diffuse initialization, about 0.93 when the initial level is estimated as a fixed parameter by ML) and ½χ²₀ + ½χ²₁ does not hold even asymptotically, so the null distribution is always calibrated with toys (or a declared locally best invariant test with its tabulated distribution); ½χ²₀ + ½χ²₁ may be used only for a stationary state component whose dynamic parameters (for example the AR coefficient) are fixed (if they are free they are not identified at zero variance: the Davies problem, §3.5), and only after toy verification by the R1 approximation rule (convergence is slow: about 0.59 pile-up and a tail of 0.033 at nominal 0.05 for φ = 0.5, T = 100).",
+ "acceptance_part_b_6_8_dom3_verbatim": "agreement with the analytic local-level model.",
+ "rule_verbatim_section_7_1": "**Coverage**: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "rule_verbatim_r1_agreement": "This **R1 agreement rule** (|Δ| ≤ z_{1−α/(2m)}·σ_comb) is for two implementations of the same quantity.",
+ "purpose": "Supplementary to the acceptance (agreement with the analytic local-level model, met by the fast-tier oracle tests of tests/skills/hep_statistics/test_state_space.py): the coverage part of the section 7.1 test set for the smoothed level with known variances, the size of the always-toy-calibrated zero-variance test, and the pile-up figures of the correctness conditions (the mixture row shows that 1/2 chi2_0 + 1/2 chi2_1 does not describe a random walk). Reported rows give the plug-in coverage with an estimated variance (no coverage claim is made for it) and the quoted stationary-component figures.",
+ "items": 4000,
+ "chunk_size": 100,
+ "chunks": 40,
+ "seed": 202669001,
+ "inner_seed": 202669002,
+ "inner_toys": 199,
+ "seed_rule": "item i: random.Random(toy_seed(202669001, i)) draws the series A, B, H0 in that order (generate() of the script); the inner toys of the size test of item i run in state_space.toy_pvalue with seed toy_seed(202669002, i) (its toy j from toy_seed(that seed, j)); no other seed, no in-study offset",
+ "seed_disjointness": "DOM-3 bases 202669001 (outer) and 202669002 (inner seed base) only. Scanned 2026-12-16 ~20:20Z on all 82 local branches (every hepstats/* branch and the integration branch; git grep over .json, .py, .md for 2026687xx-2026699xx): the only match is 202669999, the upper end of a range quoted in T2-F2.md and three preregistrations' seed_disjointness text, not a seed. Taken bases named by the orchestrator: 202666301 (DOM-2), 202667401 (TST-4), 202667001/002/101 (DOM-1), 202668601-604 (DOM-6). toy_seed hashes (base, i), so only an equal base could collide. The unit tests use seeds 9000-9399, 12 and small integers; the study test and the timing run use 999 and 998, outside every stream.",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "cl": [
+  0.682689492137086,
+  0.95
+ ],
+ "binomial_error_max": 0.01,
+ "max_failed_fraction": 0.01,
+ "size_power_tolerance": 0.01,
+ "size_power_tolerance_basis": "the R1 toy-count condition (z_(1-alpha/(2m)) + z_(1-beta)) sigma <= 0.01 (beta = 0.2): with m = 1 judged size row at alpha = 0.05 and N = 4000, (1.960 + 0.842) sqrt(0.0475 / 4000) = 0.00965; the test is exact under H0 (module docstring), so the agreement rule applies with the binomial sigma of the one estimate and no approximation tolerance",
+ "length": 100,
+ "index": 50,
+ "index_basis": "the interior point t = 50 of T = 100 unit steps with unit errors, where the analytic steady-state smoothed variance sigma^2 sqrt(q / (q + 4)) holds to high accuracy",
+ "series": [
+  {
+   "name": "A",
+   "model": {
+    "level": {
+     "variance": 1.0
+    }
+   },
+   "q": 1.0
+  },
+  {
+   "name": "B",
+   "model": {
+    "level": {
+     "variance": 0.1
+    }
+   },
+   "q": 0.1
+  },
+  {
+   "name": "H0",
+   "model": {
+    "level": {
+     "variance": 0.0
+    }
+   },
+   "q": 0.0
+  }
+ ],
+ "coverage_tests": [
+  {
+   "name": "C1_68",
+   "series": "A",
+   "variances": "known",
+   "cl": 0.682689492137086,
+   "delta": 0.03
+  },
+  {
+   "name": "C1_95",
+   "series": "A",
+   "variances": "known",
+   "cl": 0.95,
+   "delta": 0.015
+  }
+ ],
+ "coverage_reported": [
+  {
+   "name": "C2_68",
+   "series": "A",
+   "variances": "estimated",
+   "initial": "diffuse",
+   "cl": 0.682689492137086,
+   "delta": 0.03
+  },
+  {
+   "name": "C2_95",
+   "series": "A",
+   "variances": "estimated",
+   "initial": "diffuse",
+   "cl": 0.95,
+   "delta": 0.015
+  },
+  {
+   "name": "C3_68",
+   "series": "B",
+   "variances": "estimated",
+   "initial": "diffuse",
+   "cl": 0.682689492137086,
+   "delta": 0.03
+  },
+  {
+   "name": "C3_95",
+   "series": "B",
+   "variances": "estimated",
+   "initial": "diffuse",
+   "cl": 0.95,
+   "delta": 0.015
+  }
+ ],
+ "size_tests": [
+  {
+   "name": "S1_05",
+   "series": "H0",
+   "alpha": 0.05,
+   "judged": true
+  },
+  {
+   "name": "S1_10",
+   "series": "H0",
+   "alpha": 0.1,
+   "judged": false
+  }
+ ],
+ "mixture_test": {
+  "name": "P1_diffuse",
+  "series": "H0",
+  "mixture_mass": 0.5,
+  "quoted": 0.65
+ },
+ "reported": [
+  {
+   "name": "P2_fixed",
+   "kind": "pile-up",
+   "series": "H0",
+   "initial": "fixed",
+   "quoted": 0.93
+  },
+  {
+   "name": "P3_ar1",
+   "kind": "pile-up",
+   "series": "H0",
+   "model": {
+    "ar1": {
+     "variance": "free",
+     "phi": 0.5
+    }
+   },
+   "component": "ar1",
+   "quoted": 0.59
+  },
+  {
+   "name": "R1_ar1_chibar",
+   "kind": "chibar-rejection",
+   "series": "H0",
+   "model": {
+    "ar1": {
+     "variance": "free",
+     "phi": 0.5
+    }
+   },
+   "component": "ar1",
+   "alpha": 0.05,
+   "quoted": 0.033
+  }
+ ],
+ "m": {
+  "coverage": 2,
+  "size": 1,
+  "mixture": 1
+ },
+ "minimum_items": "coverage (m = 2, z = 1.960): z^2 C(1-C)/delta^2 = 925 at 68.27% and 811 at 95%; the binomial error 0.01 at 68.27% needs 2167; size: 4000 for the power condition (basis above); 4000 items",
+ "failure_policy": "2026-12-14 denominator ruling (a): a coverage run whose fit does not converge (including a bound that is not a valid boundary minimum) or whose smoother fails counts as not covering; a size run whose observed fits fail counts as a rejection; failed inner toy fits count as exceeding (as in the tool) and are counted (inner_failed); a pile-up run whose fit fails is not at zero; more than max_failed_fraction failed runs in a judged row makes the verdict inconclusive",
+ "verdict_rule": "verdict() of state_space_calibration.py (module docstring): pass when C1_68, C1_95, S1_05 and P1_diffuse pass and no inconclusive reason exists (a run count other than 4000 in any row, too many failed runs in a judged row, a sample-size or power condition not met); the reported rows never change the verdict",
+ "ensemble": "plug-in at the true variances: local level with unit measurement errors and level 0 at t = 0 (A: q = 1, B: q = 0.1); H0 is white noise of unit variance around the constant level 0. The tool's diffuse likelihood does not depend on the initial level, so the choice of 0 is without loss of generality",
+ "resources": "login-node timing (seed 999, items 0-3, 2026-12-16): 29 s wall for 4 items, about 7.3 s per item (the size test's 199 inner toys dominate); a chunk of 100 items is about 730 s, about 1530 s with the 2.1x node factor; 1 CPU, 1000 MB, time limit 1 h per chunk; 40 chunks, about 8 core-hours nominal and 17 with the node factor",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-99); the full request (the remaining 39 chunks, throttle <= 10) follows only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "disclosure": "Complete, in order (2026-12-16). Before this file was committed the study script ran only with seed 998/999 (a scratch preregistration outside the repository: items 0-0 and 0-3 for timing); only the failed counts were looked at (all 0; one failed inner toy fit). The fast-tier test tests/skills/hep_statistics/test_state_space_study.py runs items 0-1 with seed 999 and 9 inner toys and computes no study outcome. The seeds 202669001 and 202669002 have not been run. The tool's unit tests (test_state_space.py; seeds 9000-9399 for a 400-toy known-variance coverage check at 68.27% and 95%, and small integers) do not use these streams; their outcomes did not inform any choice here. Amendment 2026-12-16, before any run on the study seeds: code_commit changed from fee3d379d8784a47a0b206aa60de8fc391cdb844 to 0f4c8a8d130b57b83527a543f137293fdcaf319a, which renames the local variable data to draws in state_space_calibration.py (check_naming; no behaviour change); nothing else in this file changed, and no study output had been produced."
+}

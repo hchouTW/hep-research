@@ -327,6 +327,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/data_driven_background.py": ["kappa", "--yields", M, "--source", "mc"],
     "skills/hep-statistics/scripts/multi_era_fit.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/oscillation_stats.py": ["interval", "--input", M],
+    "skills/hep-statistics/scripts/state_space.py": ["smooth", "--input", M],
 }
 NO_INPUT_FILE = {  # script: why the missing-file check does not apply
     "adapters/geant4/assets/g4sim_physics_check.py": "a library of g4sim_run.py; only --help",
