@@ -4999,3 +4999,6 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - Grades: `hessian_profiling.py` tested-in-declared-environment; `eft_scan.py` experimental (unchanged).
 - Passing checks show software consistency, not physical validity: no published PDF set or EFT analysis is
   reproduced here.
+- Final rerun at `3acfb97ac` after the review fixes (Slurm, hpa-wn19, jobs 8475974 and 8477446): 770 test modules
+  (13,632 tests), each with the same status and test count as at `49f2c40a0` apart from the new
+  `test_dom11_engines` (25 OK); static checks 31 pass, 2 skip, equal to `49f2c40a0`.
