@@ -3,8 +3,9 @@
 - Spec: Part B §6.4 MOD-8 (A5.2 row 4.1; P3; dependencies R1b, R3a); rules: §4 R1 approximation rule, §3.5-§3.8
   (applicability, ledger), §7.1-§7.4, the 2026-12-14 denominator ruling
 - Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
-- Status: WAITING_JOBS and waiting for the user: the preregistration `mem_closure` awaits approval (A4 #5); static,
-  batch-privacy and units campaigns at FORK and HEAD are prepared, not submitted (Batch runs)
+- Status: WAITING_JOBS MOD-8-units-fork-20, MOD-8-units-head-22, MOD-8-mem-closure-24 (full requests after the
+  pilots). Preregistration `mem_closure` approved 2026-12-16 (A4 #5, orchestrator under the standing instruction,
+  progress d096d559b, sha256 201cbf15...). Static and batch-privacy FORK/HEAD equal; pilots collected
 
 ## Current state check
 - Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
@@ -140,13 +141,16 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-8-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle a529f11cba18; cap 48 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-static-head-4 | full | 7664f04c6 | static-head (same); config 31c115dee062, bundle f8f4e2f5cbd5; cap 48 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-batch-privacy-fork-13 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f80aef5fec8f; cap 3 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-batch-privacy-head-14 | pilot (single chunk, own pilot) | 7664f04c6 | batch-privacy-head (same); config 0fd02e0c1f6a, bundle 261fecfa7e5d; cap 3 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-units-fork-15 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s); 8-node exclusion; config a2412503bb5e, bundle 3afd0eae6a13; cap 69 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-units-head-16 | pilot (c0000 of 34) | 7664f04c6 | units-head (770 modules, same layout); 8-node exclusion; config 0af9bcd71d95, bundle 16b248706b90; cap 69 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-mem-closure-18 | pilot (c0000 of 48; needs the preregistration approved first, A4 #5) | 7664f04c6 | mem-closure (study mem_closure, 1200 items, 48 chunks of 25, seed 202668801, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 061904e83e16, bundle 775e34be408d; cap 97 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle a529f11cba18; cap 48 core-hours | submitted (approved) | 8467739 | COMPLETED 0:0, 7:29, MaxRSS 2150 MB, hpa-wn18 | 1.00 | - | 33 checks: 31 pass, 2 skip |
+| MOD-8-static-head-4 | full | 7664f04c6 | static-head (same); config 31c115dee062, bundle f8f4e2f5cbd5; cap 48 core-hours | submitted (approved) | 8468532 | COMPLETED 0:0, 7:25, MaxRSS 2454 MB, hpa-wn19 | 0.99 | - | equal to FORK check by check |
+| MOD-8-batch-privacy-fork-13 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f80aef5fec8f; cap 3 core-hours | submitted (approved) | 8469706 | COMPLETED 0:0, 3:11, MaxRSS 379 MB, hpa-wn19 | 0.05 | - | 1/1 module OK |
+| MOD-8-batch-privacy-head-14 | pilot (single chunk, own pilot) | 7664f04c6 | batch-privacy-head (same); config 0fd02e0c1f6a, bundle 261fecfa7e5d; cap 3 core-hours | submitted (approved) | 8470259 | COMPLETED 0:0, 3:21, MaxRSS 378 MB, hpa-wn19 | 0.06 | - | 1/1 module OK (equal) |
+| MOD-8-units-fork-15 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s); 8-node exclusion; config a2412503bb5e, bundle 3afd0eae6a13; cap 69 core-hours | submitted (approved) | 8471179 | COMPLETED 0:0, 5:11, CPU 3:44, MaxRSS 155 MB, hpa-wn19 | 0.09 | - | c0000 23/23 OK |
+| MOD-8-units-head-16 | pilot (c0000 of 34) | 7664f04c6 | units-head (770 modules, same layout); 8-node exclusion; config 0af9bcd71d95, bundle 16b248706b90; cap 69 core-hours | submitted (approved) | 8472278 | COMPLETED 0:0, 5:34, CPU 3:40, MaxRSS 131 MB, hpa-wn19 | 0.09 | - | c0000 23/23 OK |
+| MOD-8-mem-closure-18 | pilot (c0000 of 48) | 7664f04c6 | mem-closure (study mem_closure, 1200 items, 48 chunks of 25, seed 202668801, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 061904e83e16, bundle 775e34be408d; cap 97 core-hours | submitted (approved) | 8473442 | COMPLETED 0:0, 1:29, CPU 1:18, MaxRSS 93 MB, hpa-wn19 | 0.02 | - | 25 runs per test and control, 0 failed (outcome not read before the full run) |
+| MOD-8-units-fork-20 | full (c0001-c0033) | bf9f6f7c6 | units-fork (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 2e8850d4f268, bundle 3afd0eae6a13 (= pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-units-head-22 | full (c0001-c0033) | 7664f04c6 | units-head (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e, bundle 16b248706b90 (= pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-mem-closure-24 | full (c0001-c0047) | 7664f04c6 | mem-closure (as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 10); 8-node exclusion; config 98d65529f308, bundle 775e34be408d (= pilot); cap 49 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded (never submitted): the plain block-5 requests MOD-8-static-fork-1, -static-head-3,
   -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mem-closure-17 (replaced by the
@@ -156,12 +160,30 @@
   wn10 is in the exclusion list).
 - Reserved: 337 core-hours (static 96, batch-privacy 6, units 138, study 97), within the 2000 per-package share.
 - HEAD campaigns run 7664f04c6; this record's commit changes only this file.
+- Collection of the seven pilots/checks (2026-12-17 ~01:50Z, A9.6): all COMPLETED, exit 0, 0 quarantined
+  (`batch_campaign.py status`; sacct). Records and outputs scanned: no NUL bytes, no bad JSON, no "Failed to find
+  font", the only empty files the two static `stderr.log`; every units and batch-privacy module log has one "Ran N
+  tests" line and ends OK. Nodes hpa-wn18 and hpa-wn19: not in `sinfo -R` at 02:05Z and no `sacctmgr show event`
+  since 2026-12-16 20:00Z (drains in that window: wn10 19:21Z, wn17 2026-12-17 00:55Z; no chunk ran there). The
+  last 2-hour window (mem-closure c0000, ended 00:37:08Z) closes 02:37:08Z; recheck at the next collection.
+- FORK/HEAD: static-fork and static-head equal check by check (33 checks, 31 pass and the same 2 skips:
+  claude-plugin-validate, codex-plugin-load), including naming, wiring and layering at HEAD; batch-privacy 1/1 OK on
+  both sides. Units c0000 23/23 OK on both sides; the full comparison follows the full runs.
+- Resources of the full requests (sized from the pilots, within S6): units 1 CPU, 2000 MB, 1:30:00: the worst chunk
+  estimate from the per-module MAX table is 1435 s, times the 2.1 node factor 3014 s; 1:30:00 leaves 1.8x over that
+  (the c0000 pilots took 311 s and 334 s against their estimates); memory 2000 MB is 13x the pilots' 155 MB. Study
+  1 CPU, 1000 MB, 0:30:00: the pilot chunk took 89 s (well over the 15 s MaxRSS sampling) and 93 MB; 2.1x is 187 s,
+  so 0:30:00 leaves 9.6x; memory 10x. Plain block-5 requests MOD-8-units-fork-19, -units-head-21 and
+  -mem-closure-23 are superseded by the exclusion requests -20, -22 and -24 (same bundles as the pilots), each the
+  last request of its campaign.
+- Brief lessons checked: `tests.contracts.test_reconstruction_old_recipes` is in the list (class 1; the new contract
+  is in LATER_CONTRACTS); `tests.core.test_constant_literals` and `tests.tools.test_g4sim_digi_packaging_scan` are
+  both in the list (a failure of the former next to the latter is checked as a race with a login-node rerun).
+- Reserved after the full requests: 594 core-hours (pilots and checks 337, full 257), within the 2000 share.
 
 ## Open issues
-- A4 #5: approve the preregistration `mem_closure` (options: approve as is; change tau, the toy count or the
-  configurations before any run; recommendation: approve as is). The capability-matrix row stays
+- The preregistration was approved (A4 #5, 2026-12-16). The capability-matrix row stays
   `demonstrated-on-synthetic-data` until the verdict; a pass would justify `tested` for the closure claim.
-- After the pilots: full requests for units-fork/units-head c0001-c0033 and mem-closure c0001-c0047 (KIND=full
-  CHUNKS=...); collection with the NUL/truncation/font scan and the 2-h drain rule; FORK/HEAD comparison
+- After the full runs: collection with the NUL/truncation/font scan and the 2-h drain rule; FORK/HEAD comparison
   (test_intervals_studies on both sides); study verdict; VALIDATION section.
 - Not done, by scope: SKILL.md, routing cases, appends in hep-theory/hep-detector/hep-ml references.
