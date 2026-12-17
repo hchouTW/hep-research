@@ -40,12 +40,12 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 506186,
+   "bytes": 513182,
    "uncited": 0
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 251321,
+   "bytes": 251621,
    "uncited": 0
   }
  },
@@ -5408,6 +5408,7 @@
     "contracts/tool_contracts/multi_era_fit.json",
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/nonparametric_background.json",
+    "contracts/tool_contracts/oscillation_stats.json",
     "contracts/tool_contracts/partial_pooling.json",
     "contracts/tool_contracts/pdf_reweighting.json",
     "contracts/tool_contracts/poisson_bootstrap.json",
@@ -5459,6 +5460,7 @@
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/nonparametric_background.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
     "skills/hep-statistics/scripts/partial_pooling.py",
     "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5527,8 +5529,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 190782,
-   "lines": 1975,
+   "bytes": 197282,
+   "lines": 2039,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5555,6 +5557,7 @@
     "skills/hep-statistics/references/unfolding.md",
     "skills/hep-statistics/scripts/cutflow_factorization.py",
     "skills/hep-statistics/scripts/data_driven_background.py",
+    "skills/hep-theory/references/neutrino-oscillations.md",
     "skills/hep-theory/references/recasting-toolchain.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5565,7 +5568,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "b95da9948 2026-12-17"
+   "last_commit": "bea3b0e3d 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5873,8 +5876,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 11172,
-   "lines": 48,
+   "bytes": 11668,
+   "lines": 49,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5885,7 +5888,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3c6d8bbd3 2026-12-16"
+   "last_commit": "bea3b0e3d 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -6360,12 +6363,13 @@
   {
    "path": "skills/hep-theory/references/neutrino-oscillations.md",
    "owner": "hep-theory",
-   "bytes": 4562,
-   "lines": 77,
+   "bytes": 4862,
+   "lines": 80,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-review/references/domains/manuscript.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-theory/SKILL.md",
     "skills/hep-theory/references/astroparticle-essentials.md",
     "skills/hep-theory/references/particle-physics-essentials.md",
@@ -6373,9 +6377,10 @@
    ],
    "cited_by_other_skills": [
     "hep-measurement",
-    "hep-review"
+    "hep-review",
+    "hep-statistics"
    ],
-   "last_commit": "69f359f5b 2026-10-17"
+   "last_commit": "021e6546f 2026-12-16"
   },
   {
    "path": "skills/hep-theory/references/nuclear-cross-sections.md",
