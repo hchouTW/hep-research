@@ -5125,3 +5125,27 @@ Part B section 4 R3, phase 4 ("at least one non-simcal client (DOM-4) completes 
   fail on bias and the run `failed` (`closure-failed`). These are mechanics, not the acceptance.
 - Acceptance: the preregistered study `docs/dev/hep-statistics-plan/studies/R3b/` (development record; source
   repository only); its verdict is appended here when the study has run.
+
+## HEPSTATS-R3B-CLOSURE result (2026-12-17, Slurm): the preregistered engine closure of propagation_fit.py
+
+- Study: `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` (development record; source repository
+  only; commit ba8276a07, file SHA-256 e29836e2766abbda...), script `engine_closure.py` in the same folder; run commit
+  ba8276a07. Campaign `engine-closure`: configuration hash 12b1780c6801..., bundle digest 7242f3508fd1...; one chunk
+  (its own pilot), Slurm job 8491076 on hpa-wn05, partition edr1-al9_short_serial, 34 s, MaxRSS 128 MB, exit 0.
+  Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock). Record scan: no NUL byte, no "Failed to find font", valid
+  JSON, no runner error; no drain of hpa-wn05 within 2 h of the chunk's end (06:24:21Z).
+- Design (SYNTHETIC): one G8 at level full of `propagation_fit.py` `engine_closure` on the closed-form B/C provider,
+  8 bins with 5% uncorrelated errors, D0 (log) and delta free, truth 3e28 and 0.5, boundary point on delta, seed
+  202671801, N_c = 483 converged pseudo-data sets per point.
+- Merged counts: interior 483 completed, 483 converged; boundary 484 completed, 483 converged, 1 not converged
+  (replaced). Covered at 68%: interior D0 337, delta 330 of 483; boundary D0 338, delta 339 of 484 (all-run
+  denominator). At 95%: interior 462 and 462 of 483; boundary 464 and 465 of 484. Mean error at the interior point:
+  D0 6.9e-4 in ln D0 (0.009 sigma_design, sigma_design 0.0739), delta -1.2e-5 (0.0007 sigma_design, sigma_design
+  0.0162).
+- Verdict (preregistered rule, `engine_closure.py verdict`): PASS. G8 passed; the all-run check (ruling 2026-12-14
+  (a): a non-converged set counted as not covering, against the nominal c) passed, smallest p 0.577 (68% at the
+  interior point, delta), no Holm-significant test. propagation_fit.py, a non-simcal client, completes closure
+  through the simulator-inference engine: the phase-4 acceptance of Part B section 4 R3 is met (with DOM-4).
+- Scope of the claim: one synthetic two-parameter family of one closed-form provider with a tensor response model;
+  asymptotic profile intervals; this tests the engine's closure path for a second client, not the physics of any
+  propagation model.

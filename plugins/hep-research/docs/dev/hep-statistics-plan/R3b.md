@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress (waiting for jobs; the study preregistration waits for approval, A4 #5)
+- Status: in progress (waiting for the full units jobs; study verdict PASS)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -104,7 +104,20 @@ verdicts stay in propagation_fit.py), DOM-4's open items (mandatory emulator_err
 ## Verification
 - Baseline: the step-2 static check and the all-modules list run as Slurm campaigns at FORK (static-fork,
   units-fork), prepared together with the HEAD campaigns (static-head, units-head) at ba8276a07 (Batch runs).
-  Results: pending.
+  - static (static-fork-2 vs static-head-4): the same 33 checks with the same status each (31 pass, 2 skip:
+    claude-plugin-validate, codex-plugin-load; 0 fail). R3b has no separate batch-privacy campaign:
+    tests.adapters.test_batch_privacy is on the all-modules list.
+  - units pilots c0000 (32 modules each): every module the same test count and status at FORK and HEAD, all OK. The
+    known items (test_constant_literals / test_g4sim_digi_packaging_scan race, the t04 deadline of 6b540b2de, the
+    pre-existing test_g4sim_digi_fuzz seed 3386122464 failure) are not in c0000; they are judged in the full chunks.
+  - Full units c0001-c0027: pending (Batch runs).
+- Study (coverage part, acceptance): PASS (VALIDATION HEPSTATS-R3B-CLOSURE result; verdict output
+  `$HUB/.hepstats/R3b/engine-closure.verdict.json`). Prereg file SHA-256 e29836e2766abbda... identical in the run
+  worktree and on the branch; merged 1/1 chunk, items [0, 1) covered. G8 passed; all-run check passed (smallest p
+  0.577, no Holm-significant test). Counts: interior 483/483 converged, boundary 483 of 484 (1 replaced); covered at
+  68% interior 337 and 330 of 483, boundary 338 and 339 of 484; at 95% 462, 462, 464, 465; interior mean errors
+  0.009 and 0.0007 sigma_design. The capability row records the pass and stays demonstrated-on-synthetic-data
+  (no tool contract for propagation_fit.py, R6a row test).
 - Tests (login node, lrun): `tests.core.test_simulator_inference` 11 OK (13 s);
   `tests.skills.hep_statistics.test_propagation_fit_closure` 4 OK (37 s); `tests.core.test_simcal_engine` 13 OK.
   Four-part set: oracle (closure_study's record against closure.n_c, injection_points and toy_seed; the additive
@@ -164,21 +177,43 @@ approved. Every config carries the 8-node exclude list (`add_exclude_wn11.sh`); 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R3b-static-fork-1 | full | 65e40205a | static-fork | superseded by -2 (exclude list) | | | | | |
-| R3b-static-fork-2 | full | 65e40205a | static-fork | waiting for approval | | | max 48 | | |
+| R3b-static-fork-2 | full | 65e40205a | static-fork | submitted by the orchestrator | | COMPLETED on hpa-wn05, 523 s, MaxRSS 2173 MB, 07:01:20Z | max 48 | c0000 | 31 pass, 2 skip, 0 fail; scan clean |
 | R3b-static-head-3 | full | ba8276a07 | static-head | superseded by -4 (exclude list) | | | | | |
-| R3b-static-head-4 | full | ba8276a07 | static-head | waiting for approval | | | max 48 | | |
+| R3b-static-head-4 | full | ba8276a07 | static-head | submitted by the orchestrator | | COMPLETED on hpa-wn05, 452 s, MaxRSS 2099 MB, 07:20:07Z | max 48 | c0000 | 31 pass, 2 skip, 0 fail, each check equal to FORK; scan clean |
 | R3b-units-fork-5 | pilot (c0000) | 65e40205a | units-fork | superseded by -6 (exclude list, throttle 12) | | | | | |
-| R3b-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | waiting for approval | | | max 57 (campaign) | | |
+| R3b-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | submitted by the orchestrator | | COMPLETED on hpa-wn22, 47 s, MaxRSS 111 MB, 06:19:49Z | max 57 (campaign) | c0000 | 32/32 OK; scan clean |
 | R3b-units-head-7 | pilot (c0000) | ba8276a07 | units-head | superseded by -8 (exclude list, throttle 12) | | | | | |
-| R3b-units-head-8 | pilot (c0000) | ba8276a07 | units-head | waiting for approval | | | max 57 (campaign) | | |
+| R3b-units-head-8 | pilot (c0000) | ba8276a07 | units-head | submitted by the orchestrator | | COMPLETED on hpa-wn05, 55 s, MaxRSS 98 MB, 06:41:05Z | max 57 (campaign) | c0000 | 32/32 OK, equal to FORK; scan clean |
 | R3b-engine-closure-9 | pilot (single chunk, own pilot) | ba8276a07 | engine-closure | superseded by -10 (exclude list) | | | | | |
-| R3b-engine-closure-10 | pilot (single chunk, own pilot) | ba8276a07 | engine-closure | waiting for the preregistration's approval (A4 #5), then for the approver | | | max 3 | | |
+| R3b-engine-closure-10 | pilot (single chunk, own pilot) | ba8276a07 | engine-closure | submitted by the orchestrator | 8491076 | COMPLETED on hpa-wn05, 34 s, MaxRSS 128 MB, 06:24:21Z | max 3 | 1/1 | PASS; scan clean |
 
-Reserved core-hours (max): static 48 + 48, units 57 + 57, study 3 = 213 (package share 2000). Resume file:
+Collection (2026-12-17 16:3xZ): all five ended COMPLETED exit 0. Scan of every record and output file: no NUL byte,
+no "Failed to find font", every module log has its "Ran" line, valid JSON, runner_error null. Nodes hpa-wn05 and
+hpa-wn22: `sinfo -R` and `sacctmgr show event` since 05:00Z show no drain of either (only hpa-wn06, excluded,
+07:27-07:36Z); the last chunk ended 07:20:07Z, so every 2-h window has closed.
+
+Full units requests (written after the pilots completed, into the existing campaigns; c0000 not resubmitted): sizing
+`$HUB/.hepstats/R3b/units-full-sizing.json`. Per module the max of the MAX table `$HUB/.hepstats/DOM-6/tmax.json`
+(SHA-256 3f2cf1813451..., the table DOM-2 used), the "Ran ... in" times of this package's own units-fork and
+units-head pilots, and the fixed 181 s and 132 s for test_cli_input_fuzz_scripts_a and _b; 38 list modules have
+neither a tmax entry nor an own measurement (new or recent modules) and take max(tools/module_timings.json, the
+login-node time for the two R3b modules, 10 s), 594 s in all. Chunk sums c0001-c0027: 820-2853 s; worst c0026
+2853 s (test_simcal_phase5_gates and test_acts_track_outputs at their 600 s timeout entries, test_geant4_a1 486 s),
+times 2.1 = 5991 s: above 1:30:00 (5400 s), so 02:00:00 (7200 s, 1.2x over 5991 s). Memory 2000 MB (pilots 111 and
+98 MB; DOM-4's full all-modules maximum 615 MB). The configs keep throttle 12 and the 8-node exclude list
+(`add_exclude_wn11.sh`); the resources change gives new config hashes, the bundles are unchanged (f8ebfe1835e4...
+FORK, d5429a271731... HEAD). `sinfo -R` at freezing: only hp-rtx6kp01.
+
+| R3b-units-fork-11 | full (c0001-c0027) | 65e40205a | units-fork | superseded by -12 (exclude list) | | | | | |
+| R3b-units-fork-12 | full (c0001-c0027) | 65e40205a | units-fork | waiting for approval | | | max 114 (campaign) | | |
+| R3b-units-head-13 | full (c0001-c0027) | ba8276a07 | units-head | superseded by -14 (exclude list) | | | | | |
+| R3b-units-head-14 | full (c0001-c0027) | ba8276a07 | units-head | waiting for approval | | | max 114 (campaign) | | |
+
+Reserved core-hours (max): static 48 + 48, units 114 + 114, study 3 = 327 (package share 2000). Resume file:
 `$HUB/.hepstats/jobs/R3b/resume.json`.
 
 ## Open issues
-- (A4 #5, needs approval before the study runs) Preregistration
+- (A4 #5, approved and run: verdict PASS, 2026-12-17) Preregistration
   `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` (commit ba8276a07): one G8 at level full of
   propagation_fit.py `engine_closure` on the closed-form B/C provider (D0 log, delta; truth 3e28, 0.5; boundary
   delta), seed 202671801, N_c 483 per point; verdict pass = G8 passed and the all-run check (ruling 2026-12-14 (a):
@@ -186,7 +221,7 @@ Reserved core-hours (max): static 48 + 48, units 57 + 57, study 3 = 213 (package
   approve as committed; (b) ask for changes (a new study file, as A9.6 requires). Recommendation: (a). The rule adds no
   new decision rule (G8 of core/simcal/closure.py), so the standing "auto continue" may let the orchestrator approve
   it, recorded, as for DOM-4's preregistration clause.
-- (Spec deviation, A2 point 1; recorded, not blocking) §4 R3 asks to extract the six components (design, emulator,
+- (Spec deviation, A2 point 1; stands as a gate-4 item, orchestrator 2026-12-17) §4 R3 asks to extract the six components (design, emulator,
   likelihood, fit, closure, pooling) into `core/simulator_inference/`. They import simcal workflow modules (chain,
   linear, identify, validate, use, toys_linear), so R3b moves the engine interface only and the components stay in
   `core/simcal/`, reached through the engine (as R3a). Options: (a) keep this (done); (b) a later package moves the
@@ -202,9 +237,9 @@ Reserved core-hours (max): static 48 + 48, units 57 + 57, study 3 = 213 (package
   core/client direction); `check_layering.py` passes.
 
 ## Resume
-- Done: steps 3-6 (code 05a6f563c, prereg ba8276a07), the login-node part of step 7. Waiting: the approvals and jobs of
-  R3b-static-fork-2, R3b-static-head-4, R3b-units-fork-6, R3b-units-head-8 and, after the preregistration is
-  approved, R3b-engine-closure-10.
-- Next on resume: collect and scan (NUL, truncated log, font, drain within 2 h); write the full units requests
-  (c0001-c0027) sized from the pilots; compare FORK and HEAD module by module; run `engine_closure.py verdict` on the
-  merged study; append the verdict to VALIDATION HEPSTATS-R3B-CLOSURE and the capability row.
+- Done: steps 3-6 (code 05a6f563c, prereg ba8276a07), the login-node part of step 7, the static comparison, the units
+  pilots, the study (PASS, VALIDATION appended).
+- Waiting: R3b-units-fork-12 and R3b-units-head-14 (full c0001-c0027).
+- Next on resume: collect and scan; compare FORK and HEAD module by module (expected differences: the two new
+  modules, ImportError at FORK; known items: the constant_literals / g4sim_digi_packaging_scan race, the t04 deadline,
+  the g4sim_digi_fuzz seed 3386122464 failure); then done-ready-for-review.
