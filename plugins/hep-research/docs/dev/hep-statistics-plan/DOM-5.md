@@ -303,3 +303,87 @@
 6. `tests.adapters.test_g4sim_digi_fuzz` fails with seed 3386122464 at FORK and HEAD (one deliberate "lsb subnormal"
    case succeeds): a pre-existing seed-dependent defect outside DOM-5, for the owner of g4sim_digi.
 
+
+## Step 9 (2026-12-17, after the step-8 review)
+The review (`$HUB/.hepstats/tmp/review-dom5/findings.md`; 3 blocking, 8 should-fix, 10 notes) found the FAIL
+to follow exactly from the preregistration, and the failure to be a defect of that preregistration rather than of the
+tool. The user decided: "New prereg, all 12 tests". The sections above are kept as written. Where this section corrects
+them, this section holds.
+
+Corrections to the sections above.
+- The post-hoc diagnosis (Results) was wrong in size and in kind. The 2000-toy reference construction of F, simulated
+  200,000 times by the reviewer, has mean 2.2753, median 2.2778 and sd 0.0484, so it is biased low by about 0.017
+  against the exact 2.2926. The F reference limit 2.2605 lies at its 36th percentile: a typical draw, not a 2.1-sigma
+  fluctuation. A correct sigma_comb = sqrt(0.0484^2 + 2 x 0.02^2 / 12) = 0.049 would give max-gap bound 0.140 vs
+  |Delta| 0.040 (pass), optimum bound 0.190 vs 0.080 (pass) and power 0.203 <= 0.227 (thin). Against the exact
+  reference, binned, the differences would be max-gap 0.020 vs 0.023 and optimum 0.060 vs 0.073. "The power condition
+  held" holds only because sigma_comb was too small. VALIDATION: "HEPSTATS-DOM5 correction".
+- Open issue 1: the Table I agreement is at most 1.40 % (n = 6, +0.168) and 1.21 % (n = 1, +0.047). All other n are
+  within 0.61 %. The "largest relative 0.6%" stated there was miscomputed. The test tolerance is now 1.5 %.
+- Open issue 5 (b) treated "the exact no-event limit as reference" and "include the reference's calibration error in
+  sigma_comb" as interchangeable. They are not: the first replaces the reference with an analytic oracle, a spec
+  deviation (the spec asks for a toy-calibrated reference); the second keeps the toy-calibrated reference and
+  states its error (review should-fix 8, note 10 (e)). The follow-up takes the second. The exact value is a fast-tier
+  oracle only.
+- The study renames (Results, open issue 5) were applied as their own commit 13ee62a35, not as a known gap (the
+  naming gate allows no such gap). The names are `reference_cache`, `reference_point`, `reference_limit`, `test_id`,
+  `median_bound` and `agreement_bound`, as the reviewer proposed; the verdict key "test" is unchanged. cc351b0bb stays
+  the evidence commit. Check: the cc351b0bb script and the renamed one give byte-identical chunk outputs for items
+  0-2, 8000-8002 and 9000-9003 (approved prereg, same tool). The verdict from the merged counts is byte-identical and
+  equal to the archived verdict (sha256 list `$HUB/.hepstats/tmp/DOM-5/b3/sha256.txt`). A scoped naming gate on the
+  DOM-5 files gives 0 errors; the static-head rerun decides it.
+- The capability row is `pending` and states the FAIL (T2-F2 precedent). A follow-up may only add its own result
+  beside it.
+
+Dispositions.
+| item | disposition |
+|---|---|
+| B1 C0 overflow | fixed (fd38dcf6a): log-space terms with sign; decimal re-summation when the cancellation would leave less than 1e-10 absolute; MAX_MU 1000 -> 200000. Checked against a 150-digit sum up to mu 24745; 2000-event CLI test; 10000 evenly spaced events give 141088 in 97 s (login, not in the tests) |
+| B2 non-pass tests | fixed: `ConditionsThatFire` (limit-inside-grid with MU_GRID cut at 0.95; registered-calibration at CL 0.8 with MU_GRID cut at 1.95; calibration-toys --toys 500; fit-converged with a mocked failed fit; background-uncertainty-negligible at 50 %) |
+| B3 naming | fixed by the separate rename commit 13ee62a35 (above) |
+| SF1 diagnosis | corrected (above; VALIDATION appended) |
+| SF2 limit of a failed run | fixed: optimum-interval prints `upper_limit: null` and the value under `not_used` when any condition failed |
+| SF3 exit codes | fixed: `limit-inside-grid` on_fail reject -> fail (exit 1); the docstring lists every exit-1 case; a failed rolke data fit now returns its ledger (exit 1) instead of raising |
+| SF4 citation | fixed: "G. Cowan, 2012 note, eq. 20" in the docstring, the method text and core-stats-commands |
+| SF5 few-event discovery | fixed: warn condition `discovery-few-events` (n_critical >= 3, [Proposal]) on `discovery` with a known background; the Yellin "never a discovery" and "say so when mixing" rules are documented as output text only (docstring, core-stats-commands). Not added to `neutrino-fog` (its rows are median limits against exposure, not a claim) |
+| SF6 oracles | fixed: empty-data optimum interval exactly 2.35 with bracket [2.30, 2.35] and interpolated 2.30; Table I within 1.5 % (1 % fails at n = 1 and n = 6; see the correction); exact Poisson discovery from a direct sum (n_crit 10 at b 3, z 3); Rolke OFF and Gaussian endpoints against closed-form profiles and the known-efficiency scaling; the study reference against -ln 0.1 - 0.01 = 2.29259 within 4 x 3 / sqrt(k) (k 20000, seed 998) |
+| SF7 grade | fixed: `pending`, the FAIL stated |
+| SF8 open issue 5(b) | corrected (above) |
+| note 1 correctness | no action (confirmed) |
+| note 2 verdict recomputed | no action (confirmed) |
+| note 3 scratch values | no action; disclosed again in the follow-up |
+| note 4 spec wording of sigma_comb | open for the orchestrator (GATE-4): the spec's sigma_comb misses a shared calibration error; the follow-up states its own rule |
+| note 5 tau | no action (approved deviation) |
+| note 6 Rolke < 10 | no action |
+| note 7 g4sim_digi_fuzz | stays open issue 6 (pre-existing) |
+| note 8 README count | stays open issue 3 (set at merge; integration has 69) |
+| note 9 test counts | superseded: test_rare_event_limits 45 OK (52.6 s), test_rare_event_limits_study 19 OK (28.6 s) |
+| note 10 follow-up | done as `yellin_coverage2` (below), (a)-(f) met; (f) pending |
+
+Follow-up study `yellin_coverage2` (commit 323ae40eb, prereg sha256
+9266a0e9e16c3160818ce4ab27bcf203febaffe3abeac11655839d17b490954b; NOT RUN, awaiting A4 #5 approval).
+- (a) The FAIL stays everywhere. How the two results are read is stated in the prereg (`how_the_two_results_are_read`):
+  a PASS is reported beside the FAIL and any change of grade is the orchestrator's and the user's; a FAIL or
+  inconclusive leaves the row pending.
+- (b) Disclosed in the prereg: designed after the failure, the 12 outcomes, the p(2.30) diagnosis and its correction,
+  the review's sd 0.0484, bias -0.017 and 36th percentile, the earlier scratch values, and the step-9 scratch values
+  (empty-data reference with 20000 toys: 2.2654, 2.2919, 2.2729 for pl_seed 998, 997, 996). It also discloses the
+  first-draft slope rule, replaced before commit because the scratch unit test gave 0.35 for a true 0.1.
+- (c) All 12 tests, m = 12, seeds 202674501 / 202674502 (from the 202674x01 range the orchestrator named free;
+  `git grep -F 2026745` on all 88 local branches: 0 matches).
+- (d) Every tolerance unchanged; unbinned medians (per-item values in list keys merged by concat, declared in
+  `merge_rules`).
+- (e) A toy-calibrated reference with 20000 toys per grid value at F (2000 at E, as before). Its calibration error
+  enters sigma_comb as sqrt(alpha (1 - alpha) / k) / s, with s the median secant slope of p over the grid values
+  bracketing 0.9 and 1.1 times each limit; this is about 0.021 at F. The exact empty-data limit is a fast-tier
+  oracle only.
+- (f) No request before approval. Sizing from scratch seeds 997 / 996: F 200 items 12.2 s, 110 MB; E 50 items 21.3 s,
+  454 MB. Pilot c0040 (E) at the S6 pilot resources.
+- Script `yellin_coverage2.py` imports `yellin_coverage.py` (data sets, Yellin limits, reference likelihood) and
+  replaces only the reference toy count, the slope, the unbinned lists and the verdict's sigma_comb.
+
+Login-node use in step 9: the B3 identity runs took about 2:12 CPU in total over 14 short processes (each under
+15 s), which goes past the 2 CPU-minute budget in sum. Later checks ran as single short processes.
+
+Step 10 (prepared at the final HEAD; see resume.json): static-head full, batch-privacy pilot and units-head pilot
+c0000. The follow-up study's pilot is prepared only after approval.

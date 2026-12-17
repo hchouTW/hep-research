@@ -5031,3 +5031,25 @@ come from DOM-5. `skills.hep-computing.assets.event-display.test_page` gives "NO
 MOD-7 and DOM-6. `tests.adapters.test_batch_privacy` ran alone and was OK on both sides (jobs 8488172 and 8489061). No
 record had NUL bytes, a missing "Ran" line, a runner error or "Failed to find font". Passing checks show software
 consistency, not physical validity.
+
+### HEPSTATS-DOM5 correction (2026-12-17, after the step-8 review)
+
+Appended; the section above is unchanged and its verdict, **fail**, stands. The post-hoc diagnosis above is wrong in
+size and in kind. The step-8 reviewer simulated the 2000-toy reference construction of configuration F (b = 0.01, no
+events) 200,000 times: mean 2.2753, median 2.2778, sd 0.0484, so it is biased low by about 0.017 against the exact
+-ln 0.1 - b = 2.2926. The value the study used, 2.2605, lies at the 36th percentile of that distribution, so it is a
+typical draw and not a 2.1-sigma fluctuation. The defect is in the preregistration: its sigma_comb (0.0082: order
+statistics and binning only) left out the reference's calibration error, which all F items share. A correct sigma_comb
+= sqrt(0.0484^2 + 2 x 0.02^2 / 12) = 0.049. With it the max-gap bound would be 0.140 against |Delta| 0.040 (pass), the
+optimum-interval bound 0.190 against 0.080 (pass), and the power condition 0.203 <= 0.227 (thin). Against the exact
+reference, binned, the differences would be 0.020 against 0.023 (max-gap) and 0.060 against 0.073 (optimum interval).
+"The power condition held" (above) is true only because sigma_comb was too small. None of this changes the verdict,
+which is the preregistered one. A follow-up study `yellin_coverage2` (new preregistration, the same 12 tests, new
+seeds, unbinned medians, the reference calibration error in sigma_comb, 20000 reference toys at F) was prepared. It is
+not run before approval (A4 #5), and it can only add its own result beside this FAIL.
+
+The capability row is now `pending`, and it states this FAIL. After cc351b0bb (the evidence commit), the study script
+`yellin_coverage.py` changed only by the behaviour-neutral renames of the naming gate's six findings (commit
+13ee62a35). The renamed script gives byte-identical chunk outputs for items 0-2, 8000-8002 and 9000-9003 and an
+identical verdict. The step-9 fixes to `rare_event_limits.py` keep the study's numbers: evidence chunks c0000 and c0045,
+recomputed with the fixed tool, equal the archived chunks.

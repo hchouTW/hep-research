@@ -43,6 +43,21 @@ Software checks establish contract consistency only, not physical validity.
   sets) and failed its acceptance. All 8 coverage tests (max-gap and optimum interval at mu 3 and 10, background 0 and
   10) and both median tests against the known-background reference passed; the 2 agreement tests at negligible
   background failed. VALIDATION section HEPSTATS-DOM5; the capability-matrix row states this. No behaviour change.
+- hep-statistics DOM-5, review fixes (step 8): `rare_event_limits.py max-gap` no longer fails with an OverflowError
+  at about 1000 events or more. The C0 terms are formed in log space with their sign kept, and the sum is redone in
+  decimal arithmetic when cancellation needs it; limits are evaluated up to mu 200000, enough for 10000 events.
+  `optimum-interval`: a limit outside the calibrated grid now fails (exit 1, `limit-inside-grid` on_fail `fail`, was
+  reject, exit 2), and a failed run prints no `upper_limit` (its value is under `not_used`). `rolke`: a failed fit on
+  the data fails with its ledger and no interval. `discovery`: new warn condition `discovery-few-events` (a
+  known-background discovery reached with at most 2 events). The Asimov sigma_b form is now cited as the Cowan 2012
+  note, eq. 20. The docs say that the Yellin rules "never a discovery" and "say so when mixing" are output text only.
+  New tests: C0 against a 150-digit sum, a 2000-event CLI run, one non-pass run for each of `limit-inside-grid`,
+  `registered-calibration`, `calibration-toys`, `fit-converged` and `background-uncertainty-negligible`, Rolke
+  endpoints against closed forms, an exact Poisson discovery check, the empty-data optimum interval exactly 2.35, and
+  the study reference against its exact empty-data limit. The Table I tolerance is now 1.5 % (observed at most
+  1.40 %). Contract and applicability table regenerated. The study script `yellin_coverage.py` changed by naming
+  renames only (byte-identical outputs). The capability row is now `pending`: the preregistered study failed. A
+  follow-up study `yellin_coverage2` (new preregistration) awaits approval.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
