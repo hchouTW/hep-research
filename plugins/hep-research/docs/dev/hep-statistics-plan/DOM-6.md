@@ -4,7 +4,9 @@
   reference overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (the R1 approximation rule
   and its DOM-6 default control) and R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-6 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: step 10, WAITING_JOBS for DOM-6-units-head2-28 (the full units request after the review fixes; the static, batch-privacy and units pilots have passed, `## Batch runs`). Steps 8 (review) and
+- Status: step 10, DRAIN_WAIT. All step-10 requests ended (DOM-6-units-head2-28: 33 of 33 COMPLETED). units-head2 is
+  complete and equal to units-head apart from the intended test-count changes and one test_t04_evaluation_tasks failure
+  (Open issues). The 2-hour drain windows close at 06:53:28Z at the latest (`## Batch runs`). Steps 8 (review) and
   9 (fixes) are done; see `## Independent review`. All step-7 requests ended (71 of 71 tasks COMPLETED, exit 0).
   The units FORK and HEAD results are equal apart from the two new modules. The study `mo_gaussian` passed on the
   preregistration's own tau q basis (VALIDATION HEPSTATS-DOM6 and HEPSTATS-DOM6-CORRECTION). The preregistration
@@ -228,7 +230,7 @@ campaigns rerun; only the verdict was recomputed (finding 1).
 | DOM-6-static-head2-22 | full (check) | 14490ee66 | static-head2 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle bea8c98e1b68; cap 48 core-hours | submitted (by the orchestrator) | 8482005 | COMPLETED, exit 0 (hpa-wn19, 02:53:14-03:00:53Z, 7:42, MaxRSS 2.18 GiB) | about 1.0 | complete (1 of 1) | 31 pass, 2 skip, 0 fail; equal to static-fork and static-head check by check |
 | DOM-6-batch-privacy-head2-24 | pilot (single chunk, own pilot) | 14490ee66 | batch-privacy-head2 (step 10; tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e2297a96a088, bundle 56d1ab5d342d; cap 3 core-hours | submitted (by the orchestrator) | 8483609 | COMPLETED, exit 0 (hpa-wn19, 03:06:56-03:11:31Z, 4:38, MaxRSS 387 MiB) | 0.08 | complete (1 of 1) | 1 module ok; equal to FORK |
 | DOM-6-units-head2-26 | pilot (c0000 of 34) | 14490ee66 | units-head2 (step 10; the same 770-module list and chunking as units-head, no new module; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 6c9c131c2e65; cap 69 core-hours | submitted (by the orchestrator) | 8485220 | COMPLETED, exit 0 (hpa-wn05, 03:19:14-03:25:07Z, 5:56, MaxRSS 135 MiB) | 0.10 | pilot only | c0000: 23 of 23 ok; equal to units-head c0000 module by module (status, test count) |
-| DOM-6-units-head2-28 | full (c0001-c0033) | 14490ee66 | units-head2 (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 6c9c131c2e65; cap 104 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-units-head2-28 | full (c0001-c0033) | 14490ee66 | units-head2 (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 6c9c131c2e65; cap 104 core-hours | submitted (by the orchestrator) | 8487163 | COMPLETED, exit 0, 33 tasks (hpa-wn22 20, wn05 9, wn19 4; last ends wn19 04:41:27Z, wn22 04:47:44Z, wn05 04:53:28Z; longest chunk 774 s, c0017) | 3.14 (all 34 chunks with the pilot) | complete (34 of 34 with the pilot) | 770 modules: 768 OK, 1 no tests (event-display test_page), 1 FAILED (tests.adapters.test_t04_evaluation_tasks, failures=1, c0023 on hpa-wn22; passes on the login node, Open issues); otherwise equal to units-head apart from the intended test counts |
 
 - Superseded before submission: the plain block-5 requests DOM-6-static-fork-1, DOM-6-static-head-3, DOM-6-batch-privacy-fork-5, DOM-6-batch-privacy-head-7, DOM-6-units-fork-9, DOM-6-units-head-11, DOM-6-mo-gaussian-13 (replaced by the exclusion requests of add_exclude_wn11, same bundles). The run worktrees are `$HUB/run-DOM-6-<campaign>`.
 
@@ -291,6 +293,26 @@ campaigns rerun; only the verdict was recomputed (finding 1).
   - batch-privacy-head2 is OK, as at FORK.
   - The units-head2 pilot c0000 has 23 of 23 modules OK, equal to units-head c0000 in status and test count.
   - Record scan: no NUL bytes, no unparsable JSON, no "Failed to find font", and every module log has its "Ran" line.
+- Step 10 full result (DOM-6-units-head2-28, job 8487163, collected 2026-12-17 ~06:05Z):
+  - Complete: 34 of 34 chunks with the pilot, 770 modules, every task exit 0. Record scan: no NUL bytes, no
+    "Failed to find font", no module log without its "Ran" line, no unparsable JSON.
+  - Against units-fork (768 modules): the two HEAD-only modules (test_oscillation_stats 33 OK,
+    test_oscillation_stats_study 7 OK), and tests.adapters.test_t04_evaluation_tasks (42 OK at FORK, 42 run with
+    failures=1 at head2). Every other module has the same status and test count.
+  - Against units-head (770 modules): test_oscillation_stats 25 -> 33 and test_oscillation_stats_study 6 -> 7 (the
+    step-9 tests), and the same test_t04_evaluation_tasks failure. Nothing else differs.
+  - The failing test is TimedOutIsIncomplete.test_a_script_past_the_deadline_is_stopped_and_incomplete (c0023,
+    hpa-wn22, 04:37:17-04:41:59Z): `'started' not found in "TIMED OUT after 10 s (the task's deadline)"`. The child
+    was stopped at the 10 s minimum before it printed. DOM-6 changes no file this test imports or runs. On the login
+    node at 14490ee66 (run worktree, lrun) the class passed 3 of 3 times and the whole module passed (see Open
+    issues). FORK bf9f6f7c6 is after the FIX-T04-FLAKE merge, so the 2026-12-14 ruling makes this a real failure,
+    not a known flake; it is reported, not repaired.
+  - The test_constant_literals / test_g4sim_digi_packaging_scan race (GATE-4) and the test_check_layering race did
+    not show: both modules are OK.
+- Nodes and the 2-hour drain ruling for DOM-6-units-head2-28: `sinfo -R` at 06:08Z and 06:20Z shows only hp-rtx6kp01
+  (Kill task failed, 12-14). `sacctmgr show event` shows wn05, wn10 and wn17 events ending 03:10:59Z and nothing
+  later. The windows close at 06:41:27Z (wn19), 06:47:44Z (wn22) and 06:53:28Z (wn05); they were open at 06:20Z, so
+  the drain check is DRAIN_WAIT for the orchestrator's recheck.
 - Sizing of DOM-6-units-head2-28 (brief units sizing rule). Each module's time is the maximum of tmax.json and every
   measured "Ran ... in" time in units-fork, units-head and units-head2. The fuzz modules are covered:
   test_cli_input_fuzz_scripts_a and _b were measured at 128 s and 131 s, and the brief's 181 s and 132 s were used.
@@ -357,6 +379,13 @@ campaigns rerun; only the verdict was recomputed (finding 1).
   add a `core-stats-commands.md` section 42 and change the README helper counts. The final numbers are set at merge.
 - The capability-matrix row is graded tested (Slurm E6, 2026-12-17), with the scope stated in the row (step 9,
   finding 2). It does not claim robust or benchmarked (see T3).
+- Step 10 (for the orchestrator): tests.adapters.test_t04_evaluation_tasks
+  TimedOutIsIncomplete.test_a_script_past_the_deadline_is_stopped_and_incomplete failed once in units-head2 (c0023,
+  hpa-wn22, 2026-12-17 04:37-04:42Z): the child printed nothing within the 10 s minimum. It passed in units-fork and
+  units-head, and on the login node at 14490ee66 (3 of 3 class runs and one whole-module run). DOM-6 does not touch
+  the test or what it runs. The FORK postdates FIX-T04-FLAKE, so under the 2026-12-14 ruling it counts as a real
+  failure. It looks like the start-up delay that FIX-T04-FLAKE addressed, now longer than 10 s on a loaded node. It
+  is reported here for a ruling (a follow-up for the t04 owner), not repaired in this package.
 - Gate 4 (finding 6, design): mass-ordering cannot complete when the ordering is resolved. When T_obs is beyond the
   reach of the toys (fewer than 10 toys beyond it), the gaussian-limit check is undecided and the run is incomplete
   (exit 3). Reviewer probe: T_obs 102 and T0 101 with 60 toys.
