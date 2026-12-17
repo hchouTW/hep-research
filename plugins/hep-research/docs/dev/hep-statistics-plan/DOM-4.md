@@ -4,8 +4,8 @@
   it) and §4 R7 (R7c later generalizes the noise-aware verdicts); A5.2 coordination: preregistration only if
   QUAINT-Vc0 is retried (A4 #5), hep-theory `cosmic-ray-propagation.md` Tool coverage (Q4, pre-approved)
 - Branch / FORK: hepstats/dom-4 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: review findings handled (step 8 done; steps 9 and 10: the HEAD-side campaigns rerun at the review-fix commit,
-  waiting for jobs)
+- Status: done, ready for merge into integration (steps 8-10 complete: review findings handled, HEAD-side campaigns
+  rerun at the review-fix commit 2894edcb0 and compared)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named):
@@ -130,6 +130,28 @@ the default behaviour of an existing tool, so it is left as an open issue with a
   Readers on the login node (lrun), the same list plus `test_propagation_fit_dom4_coverage` (29 modules): 543 tests
   OK, 21 skipped (the extra skip is the slow-tier coverage test), 1651 s (`$HUB/.hepstats/DOM-4/final/
   readers-login.txt`). Campaigns at 2894edcb0: Batch runs, step 10.
+
+Step-10 comparison (`$HUB/.hepstats/tmp/DOM-4/cmp_units2.py`, a copy of cmp_units.py that takes the two sides as
+arguments):
+- units-final (874 modules, 28 chunks, all OK) against units-head-12 (873 modules). Two modules differ:
+  `test_propagation_fit_dom4` (13 to 15 tests, both OK; the review tests) and the new
+  `test_propagation_fit_dom4_coverage` (3 tests, OK, slow test skipped in the fast tier). Against units-fork-10, the
+  same two modules differ: dom4 has an ImportError at FORK because the module is absent there, and the coverage
+  module is new. Every other module has the same status and test count. In the jobs, dom4 took 8.9 s and the
+  coverage module 4.3 s.
+- The known race between tests.core.test_constant_literals and tests.tools.test_g4sim_digi_packaging_scan did not
+  occur: both modules are OK with 3 tests each at FORK, HEAD and final. They sit in different chunks (c0007 and c0027).
+- static-final against static-fork-2 and static-head-6: the same 33 checks, each with the same status (31 pass, 2 skip
+  for claude-plugin-validate and codex-plugin-load, 0 fail).
+- slow-final: the section 7.1 test passed at N = 2200 per arm, seed 20261216. The test asserts the bounds and does not
+  print the two coverage values, so the job record does not hold them. The disclosed login probe (0.678, k = 1492) used
+  toy seed 5, a different ensemble, so the job cannot reproduce it exactly; both satisfy the band. Appended to
+  VALIDATION.
+- Scan of every record file of the three final campaigns: no NUL byte and no "Failed to find font". All 874 module
+  logs have their `Ran` and result lines.
+- Nodes: every job ran on hpa-wn19. At 01:30Z, `sinfo -R` and `sacctmgr show event` since 2026-12-16T23:00 showed no
+  drain or event for wn19. The last chunk ended at 01:15:19Z, so the 2-h window of the 2026-12-09 ruling closes at
+  03:15:19Z. The orchestrator rechecks at that time.
 
 ## Independent review
 Fresh-context reviewer, 2026-12-16, at HEAD 374ca21c9 (findings saved verbatim by the orchestrator in
@@ -279,9 +301,9 @@ units-head full maximum 493 MB, under the S6 2000 MB, which is kept. At 00:33Z `
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | DOM-4-static-final-13 | full | 2894edcb0 | static-final | superseded by -14 (exclude list) | | | | | |
-| DOM-4-static-final-14 | full | 2894edcb0 | static-final | approved, submitted by the orchestrator | | | max 48 | | |
+| DOM-4-static-final-14 | full | 2894edcb0 | static-final | approved, submitted by the orchestrator | 8473077 | COMPLETED on hpa-wn19, 437 s, MaxRSS 1835 MB, ended 00:37:02Z | max 48 | c0000 | 33 checks: 31 pass, 2 skip, 0 fail, each check the same status as static-fork-2 and static-head-6; scan clean |
 | DOM-4-slow-final-15 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | superseded by -16 (exclude list) | | | | | |
-| DOM-4-slow-final-16 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | approved, submitted by the orchestrator | | | max 3 | | |
+| DOM-4-slow-final-16 | full (1 slow module, own pilot) | 2894edcb0 | slow-final | approved, submitted by the orchestrator | 8471733 | COMPLETED on hpa-wn19, 52 s, MaxRSS 109 MB, ended 00:09:28Z | max 3 | c0000 | 3 tests OK, none skipped (the section 7.1 coverage test ran and passed), 36 s; scan clean |
 | DOM-4-units-final-17 | pilot (c0000) | 2894edcb0 | units-final | superseded by -18 (exclude list, throttle 12) | | | | | |
 | DOM-4-units-final-18 | pilot (c0000) | 2894edcb0 | units-final | superseded by -22 (approved, but block 6 refuses it: the later requests -19 and -20 exist for the campaign) | | | max 57 (campaign) | | |
 | DOM-4-units-final-19 | full (c0001-c0027) | 2894edcb0 | units-final | superseded by -20 (exclude list) | | | | | |
@@ -289,9 +311,13 @@ units-head full maximum 493 MB, under the S6 2000 MB, which is kept. At 00:33Z `
 | DOM-4-units-final-21 | pilot (c0000) | 2894edcb0 | units-final | superseded by -22 (exclude list, throttle 12) | | | | | |
 | DOM-4-units-final-22 | pilot (c0000) | 2894edcb0 | units-final | submitted by the orchestrator (config hash 059b72694a9d and bundle 83dd2a99b2ba, the same as -18) | 8472892 | COMPLETED on hpa-wn19, 47 s, MaxRSS 62 MB, exit 0 | max 57 (campaign) | c0000 | 32/32 modules OK; every log has its Ran line; no NUL, no font error |
 | DOM-4-units-final-23 | full (c0001-c0027) | 2894edcb0 | units-final | superseded by -24 (exclude list, throttle 12) | | | | | |
-| DOM-4-units-final-24 | full (c0001-c0027), the last request of units-final | 2894edcb0 | units-final | waiting (same config hash 059b72694a9d and bundle 83dd2a99b2ba) | | | (in the 57 above) | | |
+| DOM-4-units-final-24 | full (c0001-c0027), the last request of units-final | 2894edcb0 | units-final | submitted by the orchestrator (same config hash 059b72694a9d and bundle 83dd2a99b2ba) | 8474995 | 27 COMPLETED on hpa-wn19, 12-628 s, MaxRSS up to 615 MB, last end 01:15:19Z | (in the 57 above) | 28/28 with the pilot | 874 OK; scan clean |
 
 ## Open issues
+- The slow-tier coverage test asserts its bounds but does not print the two coverage values, so the job record does not
+  hold them. Recommendation: have the test report them (for example in the assertion message), in a later package or
+  in R7c; no change is needed for the acceptance itself.
+- The 2-h drain window for hpa-wn19 closes at 03:15:19Z on 2026-12-17; the orchestrator rechecks it.
 - (Review 15) R3's phase-4 closure needs evidence that a client other than the simcal scripts uses the engine; DOM-4
   adds `CLIENTS["propagation_fit"]` and the use (tested: every listed name is reached through `_engine.`), but the
   R3 closure itself is the orchestrator's (R3b with DOM-4) and is not claimed here.

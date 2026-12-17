@@ -5059,3 +5059,10 @@ section above stays as written; these entries correct or qualify it.
 - Negatives (finding 8): an emulator component or fraction the engine cannot use is now refused with
   `emulator-error-invalid` for both sources (the accuracy-bound call was not wrapped), tested with the reason, and the
   fraction cases of `test_negative_inputs` assert the code `emulator-error-input`.
+- Slow-tier coverage result (appended 2026-12-17; Slurm job 8471733, hpa-wn19, at 2894edcb0, request
+  DOM-4-slow-final-16, `HEP_SLOW_TESTS=1`): `test_propagation_fit_dom4_coverage` ran its 3 tests, none skipped, in 36 s,
+  all OK. `test_section_7_1_coverage_with_and_without_the_error` passed at N = 2200 per arm, seed 20261216 (m = 2,
+  delta 0.03). With the error, the coverage of the delta profile interval lies in [0.6527, 0.7127]; with the emulator
+  treated as exact, it is below 0.6527. The test asserts these bounds but does not print the two coverage values, so
+  the job record does not hold them. The earlier login probe of the with-error arm (0.678, k = 1492 of 2200) used toy
+  seed 5, not 20261216, so the job is a different ensemble and cannot reproduce it exactly. Both lie within the band.
