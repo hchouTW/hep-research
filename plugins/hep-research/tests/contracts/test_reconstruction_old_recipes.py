@@ -64,6 +64,8 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"multi_era_fit.json"}  # hep-statistics DOM
 LATER_CONTRACTS = LATER_CONTRACTS | {"oscillation_stats.json"}  # hep-statistics DOM-6 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"combine_pvalues.json"}  # hep-statistics TST-4 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"state_space.json"}  # hep-statistics DOM-3 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"sky_anisotropy.json"}  # hep-statistics DOM-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"anisotropy.json"}  # hep-statistics DOM-1: hep-measurement anisotropy.py (1.2.0)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

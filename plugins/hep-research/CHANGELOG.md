@@ -121,6 +121,30 @@ Software checks establish contract consistency only, not physical validity.
   `p_value_not_a_result`. phi or tau of a component whose variance is 0 is reported null with `identified` false.
   The `hyperparameters-known` warning cites the measured undercoverage. VALIDATION.md HEPSTATS-DOM3 correction states
   the setting of the specification's AR(1) figures.
+- hep-statistics DOM-1: new skill script `skills/hep-statistics/scripts/sky_anisotropy.py` (NumPy, imported when used;
+  tool contract `sky_anisotropy.json`, applicability declared for `map`, `multipole` and `correlation`) for full-sky
+  anisotropy on a HEALPix exposure map in the new `sky-exposure-map/1` format (RING pixelization implemented in NumPy,
+  no new dependency): the joint multipole fit with the exposure up to a declared lmax (multipole coupling under
+  partial coverage), the dipole with its lmax sensitivity, Sommers' inverse-exposure dipole on a full sky only, the
+  isotropy p-value of the dipole amplitude from isotropic toys on the map (the chi2(3) law only on a uniform full
+  sky, otherwise incomplete without toys), and the angular correlation function with toy-calibrated scale trials. No
+  amplitude upper limit is computed. hep-measurement's cosmic-ray reference links it from its anisotropy section.
+- hep-measurement `anisotropy.py` (`exposure`, `harmonic`): the output gains `assumption_ledger` under the new tool
+  contract `anisotropy.json` (applicability: `cl-range`, `exposure-map-given`, `gaussian-limit` below 100 effective
+  events `[Proposal]`, `spurious-modulation`, the shared flip-flopping condition of the limit; `live-time-positive`,
+  `field-of-view-model`). Every other output byte, warning, status and exit code is unchanged (16 fixed cases against
+  outputs written before the change). The cosmic-ray reference no longer says the full-sky dipole is not implemented.
+- hep-statistics DOM-1, after the independent review:
+  - `sky_anisotropy.py multipole --toys N` stopped with a traceback for about 1030 <= N <= 2000. The Clopper-Pearson
+    interval now uses the incomplete beta function in log space for every N, and an arithmetic error is reported as
+    JSON (`failure` `arithmetic-error`, exit 1).
+  - With `--toys`, the lmax-shift chi2 is calibrated with the same isotropic toys (`p_toys`, the p that is checked).
+    Without toys its p is marked valid only in the Gaussian limit.
+  - The new `gaussian-limit` condition warns when sigma(a_00) / a_00 > 0.03 `[Proposal]`.
+  - The output key `sigma_amplitude_isotropic` is renamed `sigma_component_rms_isotropic`. It is sqrt(tr C / 3), not
+    the sd of the amplitude.
+  - hep-measurement `anisotropy.py`: a missing applicability declaration is now incomplete (exit 3, JSON reason)
+    instead of a traceback (user decision 2026-12-17). No other output changes.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

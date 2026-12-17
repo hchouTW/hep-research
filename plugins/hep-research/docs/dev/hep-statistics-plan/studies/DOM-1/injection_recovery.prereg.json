@@ -1,0 +1,57 @@
+{
+ "study": "injection_recovery",
+ "package": "DOM-1",
+ "items": 2000,
+ "chunk_size": 2000,
+ "chunks": 1,
+ "map": {
+  "nside": 16,
+  "ground_latitude_deg": -35.0,
+  "max_zenith_deg": 60.0,
+  "model": "sky_anisotropy.sommers_ground_exposure (Sommers 2001 eq. 4, full duty cycle)"
+ },
+ "n_events": 5000,
+ "lmax": 2,
+ "control_lmax": 1,
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "seed": 202667101,
+ "c_lm": {
+  "1,1": 0.03,
+  "1,-1": -0.02,
+  "1,0": 0.04,
+  "2,0": 0.1,
+  "2,1": 0.03,
+  "2,2": -0.04
+ },
+ "tau_rel": 0.1,
+ "control_component": "z",
+ "max_failed_fraction": 0.01,
+ "sigma_c": [
+  0.030477987049669863,
+  0.03174646724917196,
+  0.08360923282913124
+ ],
+ "control_bias_predicted": [
+  -0.03210123030333495,
+  -0.004447991846110118,
+  -0.2773493921354291
+ ],
+ "date": "2026-12-16",
+ "code_commit": "ccd440c6472566c96f50ee8d462382ceb82adb5a",
+ "script": "sky_studies.py",
+ "acceptance_part_b_6_8_dom1_verbatim": "- Acceptance: injection and recovery on synthetic skies; under the isotropic null, the tool's amplitude null distribution agrees with brute-force isotropic toys on the same exposure map, compared on tail probabilities at pre-registered quantiles by the R1 agreement rule (an analytic Rayleigh form, valid only in the Gaussian limit, would instead need the R1 approximation rule and a control).",
+ "correctness_conditions_part_b_6_8_dom1_verbatim": "- Correctness conditions: with non-uniform exposure the analytic Rayleigh distribution must not be used directly; amplitude upper limits must not use symmetric Wald intervals; under partial sky coverage the multipole coefficients are not independent: the a_ℓm are fitted jointly up to a declared ℓ_max together with the exposure, the dipole result is conditional on ℓ_max, which is stated, and its sensitivity to ℓ_max is reported (`fail` if the coupling is ignored).",
+ "denominator": "2026-12-14 denominator ruling (a): every preregistered run is in the denominator; a run that gives no estimate counts as not covering (coverage) or as a rejection (size).",
+ "disclosure": "Before this preregistration (all on the login node, none on a study seed stream): (1) development smoke runs of sky_anisotropy.py on a Sommers planning map (latitude -35 deg, max zenith 60 deg, nside 8): an injected dipole (0.1, 0, 0.05) with 20000 events, seed 7 for the events and 300 isotropy toys with --seed 11 (p = 0.027), an isotropic sky with seed 12, the correlation operation with 200 toys; (2) the unit tests of tests/skills/hep_statistics/test_sky_anisotropy.py (seeds 5-10, 20261216, 31, 41-46, 51-54; uniform full skies, the nside-8 and nside-16 ground maps; 20 to 600 toys); (3) `sky_studies.py derive` (deterministic: the thresholds, sigma_c and the control bias given in this file; no random numbers); (4) a timing and failure-count micro-benchmark of `sky_studies.py run` on copies of both preregistrations with seeds 991, 992 (null) and 993 (injection): 2000 null items in 2.9 s, 200 injection items in 0.7 s, exit 0; the output files were deleted unread; (5) an identity check that the tool stream of the null study equals toy_ensemble.run_model's for 5 toys at seed 991 (identical). No tail fraction, bias or verdict was computed or read.",
+ "seed_disjointness": "Bases 202667001 and 202667002 (null) and 202667101 (injection) are used by no other preregistration on hepstats/integration or any hepstats/* branch, nor in the DOM-2, DOM-4, DOM-11 and TST-4 worktrees (checked 2026-12-16; nearest bases 202666301 (DOM-2) and 202667401 (TST-4), neither with in-study offsets); each study uses its bases without offsets, toy i from toy_seed(base, i) (sha256 of base and index), so the streams are disjoint.",
+ "rule_verbatim_r1_approximation": "- When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the **R1 approximation rule** instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison (for TST-5, for example, 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p between them); otherwise a correct approximation fails as soon as the toy count is large.",
+ "rule_verbatim_negative_control": "- So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected.",
+ "generator": "sky_model(map, n_events, lmax).toy_generator('plug-in', theta) with theta the c_lm (a_lm / a_00) in the order of harmonic_index(lmax)[1:] (multinomial pixel counts with probabilities proportional to omega_p (1 + sum c_lm sqrt(4 pi) Y_lm)), rng numpy default_rng(toy_seed(seed, i))",
+ "truth": "d = sqrt(3) (c_1_1, c_1_-1, c_1_0) = (0.05196, -0.03464, 0.06928)",
+ "tests": "m = 3 (the dipole components x, y, z of the joint fit at lmax 2): prediction 0 (unbiased); pass if |bias| <= tau + z_{1-alpha/(2m)} SE per component (R1 approximation rule), tau = tau_rel x sigma_c, sigma_c the Gaussian-limit fitted-intensity standard deviation of the component on the Asimov sky (the ratio estimator d = sqrt(3) a_1 / a_00 has an O(1/N) bias, so the exact rule does not apply); SE the standard error of the mean over the ok runs; the failed share at most max_failed_fraction (failed runs are not in the bias, and a share above it fails the study)",
+ "negative_control": "the dipole-only fit (lmax 1, the multipole coupling to the injected quadrupole ignored) of the same skies, tested against the same prediction 0 on the component control_component; its true bias is the Asimov coupling term control_bias_predicted (z: -0.2773); requirement |predicted| >= tau + (z + 3.1) SE: with SE about sigma_c / sqrt(2000) = 0.00187 the bound is 0.0084 + 0.0103 = 0.0186, so it holds by a factor of about 15 (checked at the realized SE; an invalid control makes the study inconclusive); the control must be rejected, otherwise the study fails",
+ "toy_count": "2000 skies: the power condition (z + z_beta) SE <= tau needs N >= ((2.394 + 0.842) / tau_rel)^2 = 1048 with SE = sigma_c / sqrt(N) (pull width 1); checked at the realized SE",
+ "reported_not_tested": "per component and fit: the pull width sd(dev) / sigma_c",
+ "estimated_cost": "about 3.5 ms per sky: one chunk of 2000 skies, about 10 s"
+}
