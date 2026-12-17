@@ -159,6 +159,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/eft_scan.py": ["scan", "--input", M],
     "skills/hep-statistics/scripts/global_significance.py": ["run", "--input", M, "--seed", "1"],
     "skills/hep-statistics/scripts/sweighted_fit.py": ["fit", "--input", M],
+    "skills/hep-statistics/scripts/amplitude_and_angular.py": [["amplitude-fit", "--input", M], ["moments", "--input", M], ["tagging", "--input", M], ["time-fit", "--input", M]],
     "skills/hep-statistics/scripts/combine_asymmetric.py": ["measurements", "--input", M],
     "skills/hep-statistics/scripts/simcal_chain.py": ["p4", "--contract", M],
     "skills/hep-statistics/scripts/simcal_contract.py": ["check", "--contract", M],

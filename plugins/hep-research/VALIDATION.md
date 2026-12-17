@@ -5104,3 +5104,29 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - Final rerun at `3acfb97ac` after the review fixes (Slurm, hpa-wn19, jobs 8475974 and 8477446): 770 test modules
   (13,632 tests), each with the same status and test count as at `49f2c40a0` apart from the new
   `test_dom11_engines` (25 OK); static checks 31 pass, 2 skip, equal to `49f2c40a0`.
+
+## HEPSTATS-DOM9 (2026-12-17, login node E6): flavour and angular analyses (task hep-statistics DOM-9)
+
+- Tool: `skills/hep-statistics/scripts/amplitude_and_angular.py` (`amplitude-fit`, `moments`, `tagging`, `time-fit`),
+  contract `contracts/tool_contracts/amplitude_and_angular.json`. Environment: Linux EL9 x86_64 login node, Python
+  3.13.18, NumPy 2.4.6, SciPy 1.17.1. All inputs SYNTHETIC (`tests/skills/hep_statistics/dom9_synthetic.py`).
+- Four-part set (`tests/skills/hep_statistics/test_amplitude_and_angular.py`, 24 tests, tolerances fixed in its
+  docstring before running):
+  - oracles: the Gaussian-resolution kernel of e^(-z t) (Faddeeva form, both branches) and its integral equal
+    `scipy.integrate.quad` within 1e-10 at four rates (real and complex, |dm| up to 17.8) and two widths; the untagged
+    decay-time density with S = C = dgamma = 0 equals `core/stats/shapes.py`'s `decay` family with a measured-time
+    histogram acceptance within a relative 1e-10; closed-form normalizations equal an independent quadrature within
+    1e-10; weighted Asimov samples recover the amplitude coefficients (3 components, 6000 points) and S, C (histogram
+    acceptance, sigma_t 0.05, per-event mistag) within 1e-4, and moment coefficients on a 40 x 64 quadrature grid
+    within 1e-12; the MC-integration influence predicts the refit after scaling half of the MC weights by 1.05 within
+    5%; the calibration Jacobian equals refits at p0 +- 0.01 within 3%; the sWeights covariance of a weighted mean
+    equals `sweighted_fit.py`'s stacked estimating-equation error within a relative 1e-4; tagging closed forms
+    (constant mistag) within 1e-9;
+  - negative benchmarks: every reject condition of the four operations; an unidentified time fit (no tagged event)
+    is `failed`, exit 1, with no estimate;
+  - ledger and labels: undeclared assumptions warn and declared ones are recorded as declared; the
+    `mc-integration-share` threshold is overridable, a reject is not; the ledger reaches the `statistical-result`
+    artifact and the publication-gate summary; the contract equals the applicability table.
+- Recovery and pull widths with toys (spec acceptance): a preregistered Slurm study (DOM-9), recorded when merged.
+- Grade: tested-in-declared-environment. Passing checks show software consistency, not physical validity: no
+  published amplitude, angular or CP analysis is reproduced here.

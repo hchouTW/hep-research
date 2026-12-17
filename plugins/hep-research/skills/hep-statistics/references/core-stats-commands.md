@@ -45,6 +45,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 39. [Effective likelihood for weighted MC (`template_fit.py eff-fit`)](#effective-likelihood-for-weighted-mc-template_fitpy-eff-fit)
 40. [Cut variations (`cutflow_stats.py variation`)](#cut-variations-cutflow_statspy-variation)
 41. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
+42. [Flavour and angular analyses (`amplitude_and_angular.py`)](#flavour-and-angular-analyses-amplitude_and_angularpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1935,3 +1936,37 @@ and `target-inside-range` reject; `expected-yield-positive`, `fit-converged`, `t
 `pruning-poi-change` route to `fit`; `poi-shift-small` and `scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`;
 `symmetric-effect` warns; `closure-point-available` calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected
 input, 3 incomplete. Guidance: [nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).
+
+## Flavour and angular analyses (`amplitude_and_angular.py`)
+
+`<plugin root>/skills/hep-statistics/scripts/amplitude_and_angular.py` (hep-statistics DOM-9; NumPy and SciPy
+imported when used) runs four inferences of flavour physics on supplied events; each prints JSON labeled
+`[General method]` with an assumption ledger. Guidance: [flavour and angular analysis](flavour-and-angular-analysis.md).
+
+- `amplitude-fit --input F`: coherent amplitude fit of per-event component amplitudes (`data` and `mc`, `re` and `im`
+  arrays of events x components; the first component is the reference, `c = 1`). The normalization is the MC
+  integral matrix `M`; the covariance is statistical (inverse Hessian, or the weighted forms below) plus the
+  MC-integration term from the per-MC-event influence on the estimate, reported separately and in the total, also
+  for the fit fractions, magnitudes and phases. `multistart` and `start_box` start the fit from several points.
+- `moments --input F`: weighted means of Legendre (cosine variables) and Fourier (angles) product terms, the density
+  coefficients `<g> / int g^2` with their covariance, after declared foldings (`if_negative` with `negate` or
+  `shift`); a term odd under a folding is rejected.
+- `tagging --input F`: tagging efficiency, per-event dilution from the calibration `p0 + p1 (eta - eta_ref)`,
+  effective tagging power with statistical and calibration errors and, with `asymmetry`, the dilution-corrected
+  asymmetry of `(1 + q D A) / 2`.
+- `time-fit --input F`: tagged decay-time fit of `S`, `C` (any of `tau`, `dgamma`, `dm`, `A_dg` can be freed) with a
+  Gaussian resolution in closed form and an acceptance of the measured time (the `decay` acceptances of `shapes.py`);
+  the mistag calibration stays at its central values and is propagated by the Jacobian of the estimates
+  (`uncertainty.calibration`).
+
+Weights (`weights`, not for `tagging`): `none`, `known` (sandwich covariance) or `sweights` from declared
+discriminant densities (the stacked estimating-equation covariance of Langenbruch, the one of the unbinned adapter);
+the naive inverse weighted Hessian is never reported. Applicability (tool contract
+`contracts/tool_contracts/amplitude_and_angular.json`): `weights-declared`, `amplitudes-valid`, `mc-weights-positive`,
+`components-independent`, `variables-in-range`, `fold-preserves-term`, `tags-valid`, `mistag-in-unit-interval`,
+`calibration-covariance-valid`, `events-inside-range`, `parameters-in-domain` and `acceptance-measured-time` reject;
+`fit-converged` and `normalization-verified` (relative 1e-8) fail; `mc-integration-share` (above 0.25 of the
+statistical variance `[Proposal]`) and `effective-sample-size` (below 100 effective events `[Proposal]`) warn;
+`sweights-factorization`, `sweights-shapes-fixed` and `no-tagging-asymmetry` are declarations that warn when not
+declared. The model-spec/1 adapters `amplitude-mc` and `tagged-decay-time` are registered when the script is
+imported. Exit codes: 0 ok, 1 failed, 2 rejected input, 3 incomplete (declaration, NumPy or SciPy missing).

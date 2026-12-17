@@ -304,7 +304,7 @@ class Rejections(unittest.TestCase):
         doc.update(kw)
         return doc
 
-    def assertRejected(self, op, doc, cond, app=None):
+    def assert_rejected(self, op, doc, cond, app=None):
         code, out = run_cli(op, doc, app)
         self.assertEqual(code, 2, out)
         self.assertEqual(out["status"], "rejected")
@@ -312,31 +312,31 @@ class Rejections(unittest.TestCase):
 
     def test_amplitude_rejections(self):
         d = self.amp()
-        self.assertRejected("amplitude-fit", dict(d, components=["S", "S", "NR"]), "amplitudes-valid")
+        self.assert_rejected("amplitude-fit", dict(d, components=["S", "S", "NR"]), "amplitudes-valid")
         bad = json.loads(json.dumps(d))
         bad["data"]["im"] = [r[:2] for r in bad["data"]["im"]]
-        self.assertRejected("amplitude-fit", bad, "amplitudes-valid")
-        self.assertRejected("amplitude-fit", dict(d, mc=dict(d["mc"], weights=[1.0] * 599 + [0.0])),
+        self.assert_rejected("amplitude-fit", bad, "amplitudes-valid")
+        self.assert_rejected("amplitude-fit", dict(d, mc=dict(d["mc"], weights=[1.0] * 599 + [0.0])),
                             "mc-weights-positive")
         dep = json.loads(json.dumps(d))
         for blk in ("data", "mc"):
             for part in ("re", "im"):
                 for row in dep[blk][part]:
                     row[2] = 2.0 * row[0]
-        self.assertRejected("amplitude-fit", dep, "components-independent")
-        self.assertRejected("amplitude-fit", dict(d, weights={"kind": "signed"}), "weights-declared")
-        self.assertRejected("amplitude-fit", dict(d, weights={"kind": "known", "values": [1.0]}), "weights-declared")
+        self.assert_rejected("amplitude-fit", dep, "components-independent")
+        self.assert_rejected("amplitude-fit", dict(d, weights={"kind": "signed"}), "weights-declared")
+        self.assert_rejected("amplitude-fit", dict(d, weights={"kind": "known", "values": [1.0]}), "weights-declared")
 
     def test_moments_rejections(self):
         doc, _ = syn.moments_sample(np.random.default_rng(SEED + 4), 400)
         doc2 = json.loads(json.dumps(doc))
         doc2["variables"]["c"]["values"][0] = 1.5
-        self.assertRejected("moments", doc2, "variables-in-range")
-        self.assertRejected("moments", dict(doc, fold=[{"if_negative": "c", "negate": ["c"]}]), "fold-preserves-term")
-        self.assertRejected("moments", dict(doc, fold=[{"if_negative": "phi", "negate": ["phi"]}]),
+        self.assert_rejected("moments", doc2, "variables-in-range")
+        self.assert_rejected("moments", dict(doc, fold=[{"if_negative": "c", "negate": ["c"]}]), "fold-preserves-term")
+        self.assert_rejected("moments", dict(doc, fold=[{"if_negative": "phi", "negate": ["phi"]}]),
                             "fold-preserves-term")
         sw = {"kind": "sweights", "discriminant": [[1.0]] * 400, "component": 0}
-        self.assertRejected("moments", dict(doc, weights=sw), "weights-declared")
+        self.assert_rejected("moments", dict(doc, weights=sw), "weights-declared")
 
     def test_even_terms_survive_a_fold(self):
         doc, _ = syn.moments_sample(np.random.default_rng(SEED + 5), 3000)
@@ -349,18 +349,18 @@ class Rejections(unittest.TestCase):
 
     def test_tagging_and_time_rejections(self):
         tag = {"tag": [1, -1, 2], "calibration": {"p0": 0.3, "covariance": [[1e-4]]}}
-        self.assertRejected("tagging", tag, "tags-valid")
-        self.assertRejected("tagging", {"tag": [1, -1, 0], "calibration": {"p0": 1.3, "covariance": [[1e-4]]}},
+        self.assert_rejected("tagging", tag, "tags-valid")
+        self.assert_rejected("tagging", {"tag": [1, -1, 0], "calibration": {"p0": 1.3, "covariance": [[1e-4]]}},
                             "mistag-in-unit-interval")
-        self.assertRejected("tagging", {"tag": [1, -1, 0], "calibration": {"p0": 0.3, "covariance": [[-1e-4]]}},
+        self.assert_rejected("tagging", {"tag": [1, -1, 0], "calibration": {"p0": 0.3, "covariance": [[-1e-4]]}},
                             "calibration-covariance-valid")
         doc, _ = syn.decay_sample(np.random.default_rng(SEED + 6), 300)
         d = json.loads(json.dumps(doc))
         d["t"][0] = 20.0
-        self.assertRejected("time-fit", d, "events-inside-range")
-        self.assertRejected("time-fit", dict(doc, physics=dict(doc["physics"], tau=-1.0)), "parameters-in-domain")
-        self.assertRejected("time-fit", dict(doc, physics=dict(doc["physics"], dgamma=2.0)), "parameters-in-domain")
-        self.assertRejected("time-fit", dict(doc, acceptance=dict(doc["acceptance"], time="true")),
+        self.assert_rejected("time-fit", d, "events-inside-range")
+        self.assert_rejected("time-fit", dict(doc, physics=dict(doc["physics"], tau=-1.0)), "parameters-in-domain")
+        self.assert_rejected("time-fit", dict(doc, physics=dict(doc["physics"], dgamma=2.0)), "parameters-in-domain")
+        self.assert_rejected("time-fit", dict(doc, acceptance=dict(doc["acceptance"], time="true")),
                             "acceptance-measured-time")
 
     def test_unidentified_time_fit_fails(self):

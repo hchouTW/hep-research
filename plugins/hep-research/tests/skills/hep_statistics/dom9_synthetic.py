@@ -27,12 +27,12 @@ HIST_ACC = {"kind": "histogram", "edges": [0.2, 0.4, 0.7, 1.0, 2.0, 15.0], "valu
 MOM_TRUTH = {"a1": 0.30, "a2": -0.40, "b2": 0.25, "s2": -0.15, "q": 0.20}
 
 
-def bw(m, m0, g):
+def breit_wigner(m, m0, g):
     return 1.0 / (m0 * m0 - m * m - 1j * m0 * g)
 
 
 def amplitudes(m, x):
-    return np.column_stack([bw(m, 0.40, 0.10), bw(m, 0.65, 0.12) * x, np.ones_like(m) + 0j])
+    return np.column_stack([breit_wigner(m, 0.40, 0.10), breit_wigner(m, 0.65, 0.12) * x, np.ones_like(m) + 0j])
 
 
 def amplitude_sample(rng, n_data: int, n_mc: int, truth=AMP_TRUTH):

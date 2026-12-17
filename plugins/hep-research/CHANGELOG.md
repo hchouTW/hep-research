@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics DOM-9 (flavour and angular analyses, Part B section 6.8): new script
+  `skills/hep-statistics/scripts/amplitude_and_angular.py` (NumPy and SciPy imported when used) with the subcommands
+  `amplitude-fit` (coherent amplitude fit with the Monte Carlo normalization integral matrix; the MC-integration
+  covariance is reported separately and included in the total, also for fit fractions, magnitudes and phases),
+  `moments` (angular method of moments over Legendre and Fourier products with declared foldings and covariance),
+  `tagging` (tagging efficiency, per-event dilution from a calibrated mistag, effective tagging power and a
+  dilution-corrected asymmetry with statistical and calibration errors) and `time-fit` (tagged decay-time fit of S, C
+  with a closed-form Gaussian resolution, the measured-time acceptances of `core/stats/shapes.py`'s decay family and
+  the mistag calibration propagated). Event weights none, known (sandwich) or sWeights (stacked Langenbruch
+  covariance of `adapters/unbinned-fit/assets/unbinned_fit.py`). New tool contract
+  `contracts/tool_contracts/amplitude_and_angular.json` (applicability on the four operations; regenerated
+  `core/stats/applicability_table.json`), model-spec/1 adapters `amplitude-mc` and `tagged-decay-time`, reference
+  `skills/hep-statistics/references/flavour-and-angular-analysis.md`, section 42 of `core-stats-commands.md`, tests
+  `tests/skills/hep_statistics/test_amplitude_and_angular.py` and `tests/skills/hep_statistics/dom9_synthetic.py`.
+  Existing tools' outputs are unchanged.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

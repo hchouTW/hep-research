@@ -313,9 +313,9 @@ def _complex(block, what: str, k: int | None = None):
 class AmplitudeModel:
     """|sum_k c_k A_k|^2 / (c^H M c), c_0 = 1, theta = (re_1, im_1, ..., re_{K-1}, im_{K-1})."""
 
-    def __init__(self, data, mc, mc_w, w):
-        self.A, self.B, self.mw, self.w = data, mc, mc_w, w
-        self.K = data.shape[1]
+    def __init__(self, amp_data, mc, mc_w, w):
+        self.A, self.B, self.mw, self.w = amp_data, mc, mc_w, w
+        self.K = amp_data.shape[1]
         self.M = (self.B.conj().T * mc_w) @ self.B / mc_w.sum()
         self.W = float(w.sum())
 
@@ -781,9 +781,9 @@ def op_tagging(doc: dict, options=None) -> dict:
             a = float(r.x[0])
             den = 1 + qt * Dt * a
             info = float(np.sum((Dt / den) ** 2))
-            # implicit function: dA/dp = -(d2 l / dA dp) / (d2 l / dA2), l = sum ln(1 + q D A), dD/dp0 = -2
-            dD = [np.full(Dt.size, -2.0)] + ([-2.0 * (et - eref)] if et is not None else [])
-            cross = np.array([float(np.sum(qt * d / den ** 2)) for d in dD])
+            # implicit function: dA/dp = -(d2 l / dA dp) / (d2 l / dA2), l = sum ln(1 + q D A), d_dil/dp0 = -2
+            d_dil = [np.full(Dt.size, -2.0)] + ([-2.0 * (et - eref)] if et is not None else [])
+            cross = np.array([float(np.sum(qt * d / den ** 2)) for d in d_dil])
             g = cross / info
             out["asymmetry"] = {"value": a, "statistical": 1 / math.sqrt(info),
                                 "calibration": float(math.sqrt(max(g @ cov @ g, 0.0))),
