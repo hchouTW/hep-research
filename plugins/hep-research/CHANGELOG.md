@@ -34,6 +34,11 @@ Software checks establish contract consistency only, not physical validity.
   `docs/dev/hep-statistics-plan/DOM-5.md` and the preregistered study
   `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.prereg.json` with `yellin_coverage.py` (not yet run).
   No version bump.
+- hep-statistics DOM-5, paper check: Yellin, Phys. Rev. D 66, 032005 (2002), read in full as arXiv:physics/0203002v2
+  (claim ledger `docs/dev/hep-statistics-plan/citations/DOM-5/`). Five tests (`YellinPaper` in
+  `test_rare_event_limits.py`) check Eq. 2 as printed, the 2.3026 floor at 90%, Eq. B1 and the Table I thresholds
+  (n = 1-37, each within one grid step of the registered table); the capability row says what was reproduced. The
+  paper gives no worked-example limit. No tool change.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

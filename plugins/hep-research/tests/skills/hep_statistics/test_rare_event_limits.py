@@ -166,6 +166,72 @@ class OptimumInterval(unittest.TestCase):
                 R.OptimumCalibration()
 
 
+class YellinPaper(unittest.TestCase):
+    """Checks against Yellin, Phys. Rev. D 66, 032005 (2002), read as arXiv:physics/0203002v2 (LaTeX source, 2026-12-17;
+    claim ledger docs/dev/hep-statistics-plan/citations/DOM-5/). The paper gives no limit for a worked data set; what it
+    states exactly is its Eq. 2 for C0, mu = 2.3026 as the smallest mu that can be excluded at 90%, Eq. B1
+    (C_max-bar(0.9, mu) = 0.9 below the first threshold) and Table I (the thresholds where C_n(mu, mu) = P(mu, n + 1)
+    reaches C_max-bar(0.9, mu))."""
+
+    TABLE_I = [2.303, 3.890, 5.800, 7.491, 9.059, 10.548, 12.009, 13.433, 14.824, 16.196, 17.540, 18.891, 20.208,
+               21.520, 22.821, 24.119, 25.400, 26.669, 27.926, 29.197, 30.457, 31.690, 32.972, 34.203, 35.422,
+               36.632, 37.849, 39.108, 40.333, 41.546, 42.768, 43.978, 45.164, 46.351, 47.544, 48.734, 49.944,
+               51.139]   # mu(n), n = 0 ... 37 (52.314 and 53.488 lie above the registered grid)
+
+    @staticmethod
+    def paper_c0(x, mu):
+        """Eq. 2 as printed: sum_k (kx - mu)^k e^(-kx) / k! (1 + k / (mu - kx)), m = floor(mu / x)."""
+        return sum((k * x - mu) ** k * math.exp(-k * x) / math.factorial(k) * (1.0 + k / (mu - k * x))
+                   for k in range(int(math.floor(mu / x)) + 1))
+
+    def test_eq2_as_printed(self):
+        for x, mu in ((1.7, 5.0), (2.3, 3.1), (0.9, 7.3), (4.4, 12.0), (3.3, 20.2)):
+            self.assertAlmostEqual(R.c0(x, mu), self.paper_c0(x, mu), places=10)
+
+    def test_smallest_excludable_mu(self):
+        self.assertAlmostEqual(R.max_gap_limit([], 0.9)["upper_limit"], 2.3026, places=4)
+
+    @staticmethod
+    def poisson_above(mu, n):
+        """P(mu, n + 1) of Eq. 4: the probability of more than n events."""
+        term, cdf = math.exp(-mu), 0.0
+        for k in range(n + 1):
+            cdf += term
+            term *= mu / (k + 1)
+        return 1.0 - cdf
+
+    def test_eq_b1_cmax_bar_is_cl_below_the_first_threshold(self):
+        """For 2.3026 < mu < 3.890 only empty intervals matter, so C_max-bar(0.9, mu) = 0.9 (Eq. B1): the registered
+        Monte Carlo values agree within their noise (set A's C_0 and set B's quantile, a few times 0.002)."""
+        table = R.registered_table(0.9)
+        vals = [table[f"{mu:.6g}"] for mu in R.MU_GRID if 2.35 <= mu <= 3.85]
+        self.assertGreater(len(vals), 20)
+        for v in vals:
+            self.assertLess(abs(v - 0.9), 0.01)
+
+    def test_table_i_thresholds(self):
+        """The thresholds solved on the registered table (linear interpolation between grid values of
+        P(mu, n + 1) - C_max-bar) agree with Table I within one grid step for n = 1 ... 37."""
+        table = R.registered_table(0.9)
+        grid = R.MU_GRID
+        for n in range(1, 38):
+            f = [self.poisson_above(mu, n) - table[f"{mu:.6g}"] for mu in grid]
+            cross = next(grid[i - 1] + (grid[i] - grid[i - 1]) * -f[i - 1] / (f[i] - f[i - 1])
+                         for i in range(1, len(grid)) if grid[i - 1] > 2.3 and f[i - 1] < 0 <= f[i])
+            step = next(b - a for a, b in zip(grid, grid[1:]) if b >= self.TABLE_I[n])
+            self.assertLessEqual(abs(cross - self.TABLE_I[n]), step, (n, cross, self.TABLE_I[n]))
+
+    @unittest.skipUnless(HAVE_NUMPY, "NumPy")
+    def test_nothing_excluded_below_2_3026(self):
+        """No mu below 2.3026 can be excluded at 90% (Appendix B): small random data sets give optimum-interval
+        limits of at least 2.3026."""
+        cal = R.OptimumCalibration()
+        rng = random.Random(17)
+        for _ in range(8):
+            u = sorted(rng.random() for _ in range(rng.randrange(0, 3)))
+            self.assertGreaterEqual(R.optimum_interval_limit(u, 0.9, cal)["upper_limit"], 2.3026)
+
+
 class Rolke(unittest.TestCase):
     def test_known_background_endpoints(self):
         """Known b and efficiency: the ends solve 2 [(s + b) - n ln(s + b) - (n - n ln n)] = z^2 (z = 1.6449 at 90%)."""

@@ -4,8 +4,10 @@
   overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (agreement and approximation rules) and
   R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-5 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: WAITING_JOBS (pilots and check runs prepared, not submitted; see `## Batch runs`). The preregistration
-  `yellin_coverage` is returned for approval (A4 #5); no run has used its seeds.
+- Status: WAITING_JOBS. Static, batch-privacy and units pilots submitted by the orchestrator (2026-12-17); the study
+  pilot DOM-5-yellin-coverage-14 was rejected (short-pilot rule) and re-issued as DOM-5-yellin-coverage-16 after the
+  login-node peak-RSS measurements below. The preregistration `yellin_coverage` was approved by the orchestrator on
+  2026-12-17 (progress e57228e5a, sha256 a4fc0414...d484); no run has used its seeds.
 
 ## Current state check
 - Search commands (worktree at FORK): `grep -rl -i -E 'yellin|maximum gap|optimum interval|rolke|neutrino fog|discovery
@@ -30,7 +32,7 @@
   heading (no existing sentence changed); it matches the sentence already in that reference's introduction. No
   in-place change to another skill's file, no code change there, no script moved (no A4 #2 or R5b question).
 - Not covered: a spectral (energy-shape) likelihood for the neutrino fog (counting only, stated in the output and the
-  reference), Yellin's p_max extension for a known background, and the paper's numerical examples (open issue 1).
+  reference), the p_max variant of Yellin's Appendix C, and values shown only in the paper's figures (open issue 1).
 
 ## Design
 - Files: `skills/hep-statistics/scripts/rare_event_limits.py` (standard library; `optimum-interval` and `calibrate`
@@ -76,7 +78,8 @@
   checked at run time, so a NumPy or generator change that alters the toys is detected as a failure.
 
 ## Verification
-- Tests (`tests/skills/hep_statistics/test_rare_event_limits.py`, 28 tests, 35 s with lrun on the login node, NumPy
+- Tests (`tests/skills/hep_statistics/test_rare_event_limits.py`, 33 tests (28 at cc351b0bb plus the 5 `YellinPaper`
+  tests added after reading the paper, open issue 1), 35 s at cc351b0bb with lrun on the login node, NumPy
   present):
   - Oracles: C0 with no events (1 - e^-mu), its limits and monotonicity; C0 against a NumPy Monte Carlo of the largest
     gap (3 x 20000 data sets, within 4 sigma); the zero-event maximum-gap limit -ln(1 - CL) to 1e-9; the spectrum CDF
@@ -128,7 +131,7 @@
 
 ## Preregistrations
 - `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.prereg.json` (commit 707513b86, code 33dc21362).
-  Approval: pending (A4 #5). Twelve tests: coverage of max-gap and optimum interval at mu_true 3 and 10 with known
+  Approved by the orchestrator 2026-12-17 (progress e57228e5a). Twelve tests: coverage of max-gap and optimum interval at mu_true 3 and 10 with known
   background 0 and 10 (N = 2000 each; bounds 0.8823 and 0.8814 at z_(1-0.05/12) = 2.638, sigma_cal 0.0021 for the
   optimum interval); median_Yellin >= median_PL - z sigma_comb at b = 10 (N = 1000) against a Neyman-calibrated
   unbinned likelihood ratio with the known background (2000 toys per grid value); the R1 agreement at b = 0.01
@@ -139,19 +142,43 @@
   listed in the preregistration's `disclosure`. They were 14 scratch items and set no tolerance.
 
 ## Batch runs
+- Study peak memory (orchestrator ruling progress cfd1c5ea8, extending the short-pilot memory ruling): on the login
+  node with lrun, one full chunk of 200 items of every configuration, from the run worktree at cc351b0bb, with a
+  temporary copy of the approved preregistration that differs only in `seed` 997 and `pl_seed` 996 (outside every
+  stream), measured with getrusage(RUSAGE_CHILDREN) around
+  `python3 yellin_coverage.py run --prereg $HUB/.hepstats/tmp/DOM-5/mem/mem.prereg.json --start S --stop S+200 --out F`;
+  each output was deleted unread (`rm -f`), only the wrapper's line was printed:
+
+  | chunk type | items | wall | CPU | peak RSS |
+  |---|---|---|---|---|
+  | A (mu 3, b 0) | 0-199 | 18.3 s | 14.0 s | 397 MB |
+  | B (mu 10, b 0) | 2000-2199 | 23.1 s | 22.9 s | 572 MB |
+  | C (mu 3, b 10) | 4000-4199 | 22.0 s | 21.8 s | 582 MB |
+  | D (mu 10, b 10) | 6000-6199 | 27.4 s | 27.2 s | 681 MB |
+  | E (b 10, reference) | 8000-8199 | 34.9 s | 34.2 s | 500 MB |
+  | F (b 0.01, reference) | 9000-9199 | 10.7 s | 10.5 s | 142 MB |
+
+  The largest peak is 681 MB (D), below the 808 MB of the full-grid calibration, which is the floor; the full
+  request's memory will be sized from max(681, 808) MB with margin, written only after the pilot completes. Every
+  chunk is far inside 1 h. Commands and numbers: `$HUB/.hepstats/tmp/DOM-5/mem/peaks.txt`.
+- Units full requests: 1:30:00, not 1:00:00 (approver's note: 35 modules are absent from `tmax.json`, and
+  `test_cli_input_fuzz_scripts_a`/`_b` take up to 181 s and 132 s, so the worst chunk is about 1584 s, 3326 s at the
+  2.1 node factor).
+
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-5-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 678ff1b1c17a; cap 48 core-hours | waiting | | | | | |
-| DOM-5-static-head-4 | full | cc351b0bb | static-head (same); 8-node exclusion; config 31c115dee062, bundle 67c7a91c388c; cap 48 core-hours | waiting | | | | | |
-| DOM-5-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f1f2c5635f9b; cap 3 core-hours | waiting | | | | | |
-| DOM-5-batch-privacy-head-8 | pilot (single chunk, own pilot) | cc351b0bb | batch-privacy-head (same); 8-node exclusion; config 0fd02e0c1f6a, bundle eb161f7f9bc0; cap 3 core-hours | waiting | | | | | |
-| DOM-5-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (769 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config a2412503bb5e, bundle c5243874377c; cap 69 core-hours | waiting | | | | | |
-| DOM-5-units-head-12 | pilot (c0000 of 34) | cc351b0bb | units-head (771 modules, 34 chunks of 23, throttle 12); 8-node exclusion; config 0af9bcd71d95, bundle d30f9393f95c; cap 69 core-hours | waiting | | | | | |
-| DOM-5-yellin-coverage-14 | pilot (c0000 of 50, items 0-199, configuration A) | cc351b0bb | yellin-coverage (study, 10000 items, 50 chunks of 200, seed 202669501; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 7a4117b9d132, bundle 2e02e8ecf14a; cap 101 core-hours | waiting: submit only after the preregistration is approved | | | | | |
+| DOM-5-static-fork-2 | full | bf9f6f7c6 | static-fork (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config a26641e4f700, bundle 678ff1b1c17a; cap 48 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-static-head-4 | full | cc351b0bb | static-head (same); 8-node exclusion; config 31c115dee062, bundle 67c7a91c388c; cap 48 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-batch-privacy-fork-6 | pilot (single chunk, own pilot) | bf9f6f7c6 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 83bc183865e2, bundle f1f2c5635f9b; cap 3 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-batch-privacy-head-8 | pilot (single chunk, own pilot) | cc351b0bb | batch-privacy-head (same); 8-node exclusion; config 0fd02e0c1f6a, bundle eb161f7f9bc0; cap 3 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-units-fork-10 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (769 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config a2412503bb5e, bundle c5243874377c; cap 69 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-units-head-12 | pilot (c0000 of 34) | cc351b0bb | units-head (771 modules, 34 chunks of 23, throttle 12); 8-node exclusion; config 0af9bcd71d95, bundle d30f9393f95c; cap 69 core-hours | approved, submitted (by the orchestrator) | | | | | |
+| DOM-5-yellin-coverage-14 | pilot (c0000 of 50, items 0-199, configuration A) | cc351b0bb | yellin-coverage (study, 10000 items, 50 chunks of 200, seed 202669501; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 7a4117b9d132, bundle 2e02e8ecf14a; cap 101 core-hours | rejected 2026-12-17 (item 5: c0000 runs about 14 s, under the 15 s MaxRSS rule, and does not represent the B/D and E/F chunks) | | | | | |
+| DOM-5-yellin-coverage-16 | pilot (c0000 of 50, re-issued after the peak-RSS measurements) | cc351b0bb | yellin-coverage (same config 7a4117b9d132 and bundle 2e02e8ecf14a as -14; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; cap 101 core-hours | waiting | | | | | |
 
 - Superseded before submission: the plain block-5 requests DOM-5-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11 and -yellin-coverage-13 (replaced by the add_exclude_wn11
-  requests, same bundles). Run worktrees: `$HUB/run-DOM-5-<campaign>`. Resume file:
+  requests, same bundles), and DOM-5-yellin-coverage-15 (plain block-5 request of the re-issue, replaced by -16). Run worktrees: `$HUB/run-DOM-5-<campaign>`. Resume file:
   `$HUB/.hepstats/jobs/DOM-5/resume.json`.
 - Nodes: `sinfo -R` at 2026-12-17 01:29Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem) and
   hp-rtx6kp01 (kill task failed); wn10 is in the exclusion list, wn05 and wn17 are unschedulable.
@@ -162,13 +189,23 @@
   from the pilot with a margin for those chunks.
 
 ## Open issues
-1. A4 #10/#6: the acceptance item "Yellin limits agree with the paper's numerical examples" cannot be checked: network
-   access is forbidden and the paper (Phys. Rev. D 66, 032005 (2002); arXiv physics/0203002) is not in the repository.
-   What is checked instead: the closed form C0 against Monte Carlo, the exact zero-event limit, and (in the study) the
-   coverage. Options: (a) the user supplies the paper's example numbers (for example its Table I limits), and a test
-   is added; (b) the user allows reading the paper once (arXiv) to take the examples; (c) accept the substitute checks
-   and state in the capability row that the paper's examples are not reproduced. Recommendation: (a) or (b); (c)
-   until then (the row already says so).
-2. A4 #5: approval of the preregistration `yellin_coverage` before the study pilot is submitted.
+1. A4 #10/#6, resolved 2026-12-17: the user allowed reading Yellin, Phys. Rev. D 66, 032005 (2002), through the open
+   copy arXiv:physics/0203002 only (progress eb97bcbbc). Done by the hep-citations route: arXiv API metadata (latest
+   v2, DOI 10.1103/PhysRevD.66.032005) and the v2 source tarball (sha256 9e1a2071...), downloaded into a new folder
+   `$HUB/.hepstats/tmp/DOM-5/sources/arxiv-physics-0203002/` with a generic client name; `upperlimit.tex` read in
+   full as text, the EPS figures not opened. Ledger: `docs/dev/hep-statistics-plan/citations/DOM-5/sources.json`
+   (S01, full-text) and `claims.json` (C01-C06). Finding: the paper gives no upper limit for a worked data set. What
+   it states numerically was checked (test class `YellinPaper`, 5 tests): Eq. 2 as printed equals the tool's C0
+   (1e-10); no mu below 2.3026 is excluded at 90% (zero-event max-gap limit 2.302585; random small data sets give
+   optimum-interval limits >= 2.3026); Eq. B1 (C_max-bar(0.9, mu) = 0.9 for 2.3026 < mu < 3.890): registered values
+   0.8967-0.9077 at the 31 grid values 2.35-3.85; Table I: the thresholds solved on the registered table differ from
+   the paper's by -0.28 to +0.17 for n = 1-37 (largest relative 0.6%), each within one grid step, no systematic
+   sign (n = 38, 39 lie above the grid). The tool agreed; no tool change. Not compared: values shown only in the
+   figures, and Table II (p_max, not implemented).
+2. A4 #5, resolved: the preregistration `yellin_coverage` was approved 2026-12-17 (progress e57228e5a).
+4. HEAD after cc351b0bb: the `YellinPaper` tests, the claim ledger, the capability row, the CHANGELOG line and this
+   record were committed after the HEAD-side campaigns' commit. The tool, its asset and the study are unchanged, so
+   the study runs at cc351b0bb stay valid; the static and units runs at cc351b0bb become old-HEAD evidence, and a
+   step-10 rerun at the new HEAD covers the changed test module and docs.
 3. Merge collision: section 42 of `core-stats-commands.md` and the README helper count (sixty-seven) are also set by
    DOM-2, DOM-6, TST-4, DOM-1, MOD-8 and DOM-3; the final section number and count are set at merge.
