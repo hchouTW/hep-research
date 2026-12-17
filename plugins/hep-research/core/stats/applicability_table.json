@@ -9717,6 +9717,20 @@
       "reason": "the fitted intensity is negative in an exposed pixel: the covariance at the fitted intensity is not computed (only the isotropic one), and the truncation at lmax may not describe the sky"
      },
      {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "monopole_relative_sd",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.03,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the dipole d = sqrt(3) a_1m / a_00 is a ratio, so its Gaussian-limit covariances (covariance_isotropic, covariance_fitted, sigma_component_rms_isotropic) and the chi2 p of the lmax shift without toys need sigma(a_00) / a_00 small; the joint fit's sigma(a_00) / a_00 above 0.03 [Proposal] is warned: at 0.096 (1000 events, lmax 2, the Sommers map at latitude -35 deg, zenith 60 deg, nside 8) the Gaussian-limit tail at the 0.01 quantile of |d| is 0.010 against a true 0.018 and the smaller of the two shift p-values is below 0.01 in 7.2% of isotropic skies against about 2.0% nominal, while at about 0.021 (20000 events) it is 2.1% (DOM-1 review); the toy-calibrated p-values are not affected"
+     },
+     {
       "id": "lmax-sensitivity",
       "check": {
        "computed": "smallest_lmax_shift_p",
@@ -9728,7 +9742,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than the Gaussian-limit covariance difference of the nested fits allows (chi2 p below the threshold), so higher multipoles couple into it; report the dependence"
+      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than isotropy allows, so higher multipoles couple into it; report the dependence. With --toys the shift chi2 (the covariance difference of the nested fits) is calibrated with the same isotropic toys as the amplitude (p_toys, the p checked); without toys its chi2 p is valid only in the Gaussian limit (gaussian-limit), and is miscalibrated at a few thousand events on a partial sky"
      },
      {
       "id": "analytic-null",

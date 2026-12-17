@@ -72,6 +72,11 @@
      "exit_code": 2,
      "status": "invalid-input",
      "meaning": "a missing config key, a value outside its range, a period given twice, no live time; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (core/stats/applicability_table.json); stdout carries {\"status\": \"incomplete\", \"incomplete_reasons\": [\"applicability-declaration-missing\"], ...}"
     }
    ],
    "required_capabilities": [],
@@ -267,6 +272,11 @@
      "exit_code": 2,
      "status": "invalid-input",
      "meaning": "a missing file or column, a value outside its range, an event where the exposure is zero, --cl outside [0.5, 1), --spurious-alpha outside (0, 1); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (core/stats/applicability_table.json); stdout carries {\"status\": \"incomplete\", \"incomplete_reasons\": [\"applicability-declaration-missing\"], ...}"
     }
    ],
    "required_capabilities": [],

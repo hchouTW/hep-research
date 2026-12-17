@@ -5008,3 +5008,54 @@ the release branch after this section, and verified on that export.
   (`sacctmgr show event`; the last window closed at 07:22:49Z).
 - These checks show software consistency and the preregistered statistical agreement on synthetic skies. They do not
   show physical validity.
+
+## HEPSTATS-DOM1-REVIEW (2026-12-17, login node E6): fixes after the independent review of task hep-statistics DOM-1
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy 2.4.6. The findings and dispositions are in
+  `docs/dev/hep-statistics-plan/DOM-1.md`, Independent review.
+- B1, fixed: `sky_anisotropy.py multipole --toys N` raised OverflowError for about 1030 <= N <= 2000.
+  - The binomial interval summed math.comb(n, i) p^i in float. It now uses the regularized incomplete beta function
+    with a log-space prefactor for every N.
+  - Against scipy.stats.beta.ppf it agrees within 1e-10 at (k, n) = (1000, 2000), (0, 2000), (1, 2000),
+    (2000, 2000), (1100, 2200), (3, 10), (0, 1) and (7, 100000).
+  - The review's case runs with exit 0: Sommers map at latitude −35°, zenith ≤ 60°, nside 8; 1000 isotropic events;
+    `--lmax 2 --toys 2000 --seed 1`.
+  - An arithmetic error inside the computation is now JSON (`status` failed, `failure` arithmetic-error, exit 1).
+- SF1 and SF2, fixed. These change the output of `sky_anisotropy.py multipole` only.
+  - With `--toys`, each `lmax_sensitivity` row gains `p_toys`: the shift chi2 calibrated with the same isotropic toys
+    as the amplitude, p = (k + F + 1) / (N + 1). The toy statistic equals the reported `chi2_shift` within 1e-8
+    relative at lmax 1, 2 and 3. `lmax-sensitivity` checks `p_toys` when toys are given, otherwise
+    `p_gaussian_limit`, which is now marked valid only in the Gaussian limit.
+  - New warn condition `gaussian-limit`: sigma(a_00) / a_00 of the joint fit above 0.03 `[Proposal]`. On the
+    review's map at 1000 events it is 0.097 (warned); on a uniform full sky with 20000 events it is 0.0071 (passes).
+  - `sigma_amplitude_isotropic` is renamed `sigma_component_rms_isotropic` and documented as sqrt(tr C / 3), not the
+    sd of the amplitude.
+  - The study code path is unchanged. sky_studies.py uses `sommers_ground_exposure`, `read_exposure_map`,
+    `harmonic_index`, `sky_model`, `real_ylm`, `multipole_fit`, `DipoleEstimator`, `ang2pix_ring`, `chi2_3_sf` and
+    `SkyError`. These and everything they reach have the same AST as at 34711a8c4, so the verdicts of HEPSTATS-DOM1
+    stand.
+- SF3, tests added:
+  - `coupling-conditioning` warns on a polar cap (z > 0.5, nside 8) at lmax 3, condition number 1.6e6 and still
+    regular;
+  - `intensity-positive` warns for 500 events at z ≥ 0.9 fitted at lmax 1, with amplitude above 1 and no
+    fitted-intensity covariance.
+  - In `anisotropy.py`, four of six conditions fire in tests; `cl-range` and `live-time-positive` are pre-validated
+    by the existing input checks.
+- SF4, tests added: with one scale the correlation global p equals the local p. Over 150 isotropic skies (40 events,
+  uniform nside-4 sky, 30°, 49 toys each, seeds 61 and 1000-1149), the share of p ≤ α is within the size bound at
+  α 0.05, 0.1, 0.2 and 0.5. The covariance pulls are reported only; no test covers them.
+- SF6, fixed (user decision 2026-12-17): `anisotropy.py` reports a missing applicability declaration as incomplete
+  (exit 3, `incomplete_reasons` applicability-declaration-missing) instead of a traceback. The 16 golden cases stay
+  byte-identical without the ledger.
+- Correction to HEPSTATS-DOM1, the null_agreement bullet "Reported only, not tested", and to the matching column
+  description of `null_agreement.prereg.json` (the prereg file is not edited):
+  - The Gaussian-limit tails 0.5, 0.1 and 0.01 are tautological. The thresholds are those quantiles of the
+    Gaussian-limit |d|.
+  - The columns 0.61, 0.069 and 0.00096 are the chi2(3) law at the moment-matched isotropic sigma. They are not the
+    tool's |d|^2 N / 3 law, which the tool does not use on this sky; that law gives 0.0143, 7.4e-9 and 3.1e-20. The
+    prereg's description of the column as "the isotropic law the tool must not use" is therefore wrong.
+  - "Neither describes the actual tails" is too broad. The Gaussian-limit tail is right at the median by
+    construction. It is 3.6% low at 0.1 (0.1 against 0.1036) and 45% low at 0.01 (0.01 against 0.0182).
+- Tests: test_sky_anisotropy 34 OK (before: 25), test_anisotropy_ledger 6 OK (before: 5). ruff and mypy (222 files)
+  clean. build_applicability_table --check, capability_map --check, check_instruction_text, check_naming,
+  check_layering, insert_interpreter_guard --check, check_wiring --since FORK and check_routing_static all pass.

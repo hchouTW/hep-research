@@ -44,7 +44,8 @@ Output JSON: status (ok, failed, rejected), status_label, inputs, defaults_used,
 covariance_ab (the null V), rayleigh_probability (exp(-chi^2 / 2)), chi2_ab (when V is not isotropic),
 sigma_per_component (the root-mean-square null standard deviation of a and b, sqrt(trace(V) / 2); the per-component
 values are in covariance_ab) and n_effective (W^2 / sum w^2, informational).
-Exit codes: 0 ok; 1 a spurious-modulation check failed; 2 bad input.
+Exit codes: 0 ok; 1 a spurious-modulation check failed; 2 bad input; 3 incomplete (the applicability declaration of
+the operation is missing).
 Run: python3 <plugin root>/skills/hep-measurement/scripts/anisotropy.py exposure --config exp.json periods.csv
      python3 <plugin root>/skills/hep-measurement/scripts/anisotropy.py harmonic --events events.csv --exposure-map map.json
 Standard library only.
@@ -568,6 +569,7 @@ def main(argv=None) -> int:
                 and f"--{k.replace('_', '-')}" not in given]
     inputs = {k: (str(v) if isinstance(v, Path) else [str(x) for x in v] if isinstance(v, list) else v)
               for k, v in vars(args).items() if k != "status"}
+    from core.stats.applicability import DeclarationMissing
     try:
         if args.command == "exposure":
             cfg = json.loads(args.config.read_text(encoding="utf-8"))
@@ -589,6 +591,8 @@ def main(argv=None) -> int:
             status, out = harmonic_run(args)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         status, out = "rejected", {"error": str(exc)}
+    except DeclarationMissing as exc:  # no applicability declaration for the operation: incomplete, never a traceback
+        status, out = "incomplete", {"incomplete_reasons": ["applicability-declaration-missing"], "error": str(exc)}
     print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults,
                       **out}, indent=1))
     if status == "rejected":

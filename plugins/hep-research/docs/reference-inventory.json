@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 134478,
+   "bytes": 134523,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 502830,
+   "bytes": 503981,
    "uncited": 0
   },
   "hep-theory": {
@@ -4049,8 +4049,8 @@
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 24148,
-   "lines": 230,
+   "bytes": 24193,
+   "lines": 231,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-measurement/README.md",
@@ -4065,7 +4065,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "ccd440c64 2026-12-16"
+   "last_commit": "4307bfff0 2026-12-16"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -5530,8 +5530,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 187761,
-   "lines": 1950,
+   "bytes": 188871,
+   "lines": 1959,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5875,7 +5875,7 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 11321,
+   "bytes": 11362,
    "lines": 48,
    "linked_from_skill_md": false,
    "cited_by": [

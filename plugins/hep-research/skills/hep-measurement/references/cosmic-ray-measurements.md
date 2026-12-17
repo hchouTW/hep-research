@@ -216,7 +216,8 @@ The full-sky dipole, the joint multipole fit under partial coverage and the angu
 hep-statistics' `sky_anisotropy.py`
 ([command reference](../../hep-statistics/references/core-stats-commands.md#full-sky-anisotropy-sky_anisotropypy)),
 on an exposure map in its `sky-exposure-map/1` HEALPix format, which this design supplies. Its isotropy p-value is
-calibrated with toys on the map unless the exposure is uniform, and the dipole is reported with its lmax sensitivity.
+calibrated with toys on the map unless the exposure is a uniform full sky and there are at least 100 events, and the
+dipole is reported with its lmax sensitivity.
 
 ## Astroparticle and cosmic-ray invariants
 

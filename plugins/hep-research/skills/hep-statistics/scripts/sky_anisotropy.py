@@ -33,7 +33,10 @@ Subcommands (each is an operation of contracts/tool_contracts/sky_anisotropy.jso
                --lmax are fitted together). --lmax has no default (fix it before looking); the dipole is conditional
                on it, and the fit is repeated at lmax - 1 (if >= 1) and lmax + 1: the shifts of the dipole vector and
                their chi2 (Gaussian limit, covariance difference of the nested fits) are reported
-               (lmax-sensitivity). --method inverse-exposure: Sommers' estimator d = 3 sum (u/omega) / sum (1/omega),
+               (lmax-sensitivity); with --toys that chi2 is calibrated with the same isotropic toys (p_toys, the
+               p checked), otherwise its p is valid only in the Gaussian limit. gaussian-limit warns when
+               sigma(a_00) / a_00 of the joint fit is above 0.03 [Proposal] (the contract threshold; the dipole is a
+               ratio to a_00). --method inverse-exposure: Sommers' estimator d = 3 sum (u/omega) / sum (1/omega),
                which ignores multipole coupling and is valid only with exposure in every pixel (multipole-coupling:
                failed otherwise). Dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 (Cartesian x, y, z of the frame),
                its amplitude and direction; Gaussian-limit covariances of a (at isotropy: (a_00 / sqrt(4 pi)) K^-1;
@@ -58,8 +61,10 @@ cannot occur under the model). Caps (rejected above, not overridable): nside <= 
 MAX_TOYS (partition beyond), correlation events <= MAX_PAIR_EVENTS, scales <= MAX_SCALES.
 Output JSON: status, label, operation, frame, settings, and per operation the result; multipole: n_events,
 coefficients [{l, m, value}], dipole {vector, amplitude, ra_deg / dec_deg (longitude, latitude of the direction),
-covariance_isotropic, covariance_fitted, sigma_amplitude_isotropic}, coupling {condition_number, sky_fraction},
-lmax_sensitivity, null {p_value, method, n_toys, k_exceed, interval}, upper_limit (not computed: see the command
+covariance_isotropic, covariance_fitted, sigma_component_rms_isotropic (sqrt(tr C / 3), the rms of the component sds,
+not the sd of the amplitude)}, coupling {condition_number, sky_fraction}, lmax_sensitivity (per refit: shift,
+chi2_shift, p_gaussian_limit valid only in the Gaussian limit, and with --toys p_toys from the same toys),
+null {p_value, method, n_toys, k_exceed, interval}, upper_limit (not computed: see the command
 reference); assumption_ledger, warnings. Applicability conditions are declared in the tool contract (through
 core/stats/applicability_table.json); --applicability FILE gives overrides and declarations
 (skills/hep-statistics/references/applicability.md).
@@ -660,32 +665,15 @@ def _toy_settings(args, required: bool):
 
 
 def _clopper_pearson(k: int, n: int, cl: float = 0.95) -> list:
-    """Exact binomial interval of k / n (bisection on the binomial tails; standard library)."""
-    def tail_ge(p):  # P(X >= k)
-        return 1.0 - sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k)) if k > 0 else 1.0
-
-    def tail_le(p):  # P(X <= k)
-        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k + 1))
-    a = (1.0 - cl) / 2.0
-    if n > 2000:  # the binomial sums are slow and lose precision: use the beta-quantile identity numerically
-        return _cp_large(k, n, cl)
-
-    def solve(f, target, increasing):
-        lo, hi = 0.0, 1.0
-        for _ in range(80):
-            mid = 0.5 * (lo + hi)
-            if (f(mid) < target) == increasing:
-                lo = mid
-            else:
-                hi = mid
-        return 0.5 * (lo + hi)
-    low = 0.0 if k == 0 else solve(tail_ge, a, True)
-    high = 1.0 if k == n else solve(tail_le, a, False)
-    return [low, high]
+    """Exact binomial (Clopper-Pearson) interval of k / n through the beta-quantile identity, for every n: the
+    regularized incomplete beta function in log space (_cp_large). The binomial sums in float overflowed for n above
+    about 1030 (review of DOM-1, B1)."""
+    return _cp_large(k, n, cl)
 
 
 def _cp_large(k: int, n: int, cl: float) -> list:
-    """Clopper-Pearson for large n through the regularized incomplete beta function (continued fraction)."""
+    """Clopper-Pearson through the regularized incomplete beta function: the prefactor x^a (1 - x)^b / B(a, b) in log
+    space (lgamma) and the continued fraction (Lentz), so no factor overflows for any n <= MAX_TOYS."""
     def betacf(a, b, x):
         qab, qap, qam = a + b, a + 1.0, a - 1.0
         c, d = 1.0, 1.0 - qab * x / qap
@@ -780,8 +768,11 @@ def run_multipole(args) -> dict:
                                  "note": "no amplitude upper limit here: see the command reference (Full-sky "
                                          "anisotropy); never a symmetric Wald interval on the amplitude"}}
     full_sky = desc["sky_fraction"] >= 1.0
+    shift_stat = None  # the joint fit's lmax-shift statistic (ShiftStatistic), evaluated on every toy
     if args.method == "inverse-exposure":
         item = ctx.check("multipole-coupling", full_sky, evidence={"sky_fraction": desc["sky_fraction"]})
+        ctx.check("gaussian-limit", True, evidence={"method": "inverse-exposure",
+                                                     "note": "no Gaussian-limit covariance or chi2 is reported"})
         if item["result"] == "fail":
             out["dipole"] = None
             return ctx.finish(out)
@@ -801,21 +792,26 @@ def run_multipole(args) -> dict:
         ctx.check("intensity-positive", fit["intensity_positive"],
                   message="the fitted intensity is negative in an exposed pixel: the fitted-intensity covariance is "
                           "not computed (only the isotropic one); the truncation at lmax may not describe the sky")
+        rel_sd = math.sqrt(float(fit["cov_isotropic"][0, 0])) / float(fit["a"][0]) if fit["a"][0] > 0 else math.inf
+        ctx.check("gaussian-limit", rel_sd, evidence={"monopole_relative_sd": rel_sd, "n_events": n},
+                  message=f"sigma(a_00) / a_00 = {rel_sd:.3g}: the dipole is a ratio to a_00, so its Gaussian-limit "
+                          "covariances (and the chi2 p of lmax_sensitivity without toys) are not reliable here; use "
+                          "the toy-calibrated p-values")
         out["coefficients"] = [{"l": ell, "m": m, "value": float(v)}
                                for (ell, m), v in zip(harmonic_index(args.lmax), fit["a"])]
         dip = fit["dipole"]
-        sig_iso = math.sqrt(float(np.trace(np.asarray(dip["covariance"]))) / 3.0)
+        sig_rms = math.sqrt(float(np.trace(np.asarray(dip["covariance"]))) / 3.0)  # not the sd of the amplitude
         out["dipole"] = {"vector": dip["vector"], "amplitude": dip["amplitude"], "ra_deg": dip["ra_deg"],
                          "dec_deg": dip["dec_deg"], "covariance_isotropic": dip["covariance"],
-                         "covariance_fitted": fit["dipole_cov_fitted"], "sigma_amplitude_isotropic": sig_iso,
+                         "covariance_fitted": fit["dipole_cov_fitted"], "sigma_component_rms_isotropic": sig_rms,
                          "conditional_on_lmax": args.lmax,
                          "note": f"joint fit of all a_lm with l <= {args.lmax} with the exposure; the dipole is "
-                                 f"conditional on lmax = {args.lmax} (lmax_sensitivity); covariances are Gaussian-limit"}
+                                 f"conditional on lmax = {args.lmax} (lmax_sensitivity); covariances are Gaussian-limit "
+                                 "(gaussian-limit); sigma_component_rms_isotropic = sqrt(tr C / 3) is the rms of the "
+                                 "three component sds at isotropy, not the sd of the amplitude"}
         out["coupling"] = {"condition_number": fit["condition_number"], "sky_fraction": desc["sky_fraction"]}
         out["lmax_sensitivity"] = _lmax_sensitivity(emap, counts, args.lmax, fit)
-        worst = min((r["p_gaussian_limit"] for r in out["lmax_sensitivity"] if r.get("p_gaussian_limit") is not None),
-                    default=None)
-        ctx.check("lmax-sensitivity", worst, evidence={"smallest_p": worst})
+        shift_stat = ShiftStatistic(emap, args.lmax)
     # isotropy test of the dipole amplitude
     amp_obs = out["dipole"]["amplitude"]
     analytic_ok = desc["uniform_full_sky"] and n >= ASYMPTOTIC_EVENTS
@@ -827,9 +823,16 @@ def run_multipole(args) -> dict:
         est = DipoleEstimator(emap, args.lmax, "joint" if args.method == "joint" else "inverse-exposure")
         model = sky_model(emap, n, 1)
         spec = te.EnsembleSpec(kind="plug-in", seed=args.seed, n_toys=toys)
-        res = te.run_model(spec, model, [0.0, 0.0, 0.0], lambda toy, i: est.amplitude(toy.main))
-        vals = [v for _, o, v in res["rows"] if o == "ok" and v is not None and math.isfinite(v)]
+        joint = args.method == "joint"
+
+        def evaluate(toy, i):  # the amplitude, and for the joint fit the lmax-shift chi2 of the same toy
+            return est.amplitude(toy.main), (shift_stat.chi2(toy.main) if joint else None)
+        res = te.run_model(spec, model, [0.0, 0.0, 0.0], evaluate)
+        ok_rows = [v for _, o, v in res["rows"] if o == "ok" and v is not None]
+        vals = [v[0] for v in ok_rows if v[0] is not None and math.isfinite(v[0])]
         failed = toys - len(vals)
+        if joint:
+            _calibrate_shifts(out["lmax_sensitivity"], shift_stat, counts, ok_rows, toys)
         k = sum(1 for v in vals if v >= amp_obs)
         null.update(method="isotropic toys on the exposure map (multinomial pixel counts, observed N; plug-in "
                            "ensemble)", n_toys=toys, n_failed=failed, k_exceed=k,
@@ -856,6 +859,10 @@ def run_multipole(args) -> dict:
                         note="non-uniform or partial exposure (or few events): the analytic Rayleigh law is not used; "
                              "give --toys N --seed S")
     out["null"] = null
+    if "lmax_sensitivity" in out:
+        key = "p_toys" if toys else "p_gaussian_limit"
+        worst = min((r[key] for r in out["lmax_sensitivity"] if r.get(key) is not None), default=None)
+        ctx.check("lmax-sensitivity", worst, evidence={"smallest_p": worst, "p": key})
     return ctx.finish(out)
 
 
@@ -888,8 +895,75 @@ def _lmax_sensitivity(emap, counts, lmax, fit) -> list:
         p = _chi2_sf(chi2, dof) if dof else None
         rows.append({"lmax": other, "dipole_vector": [float(x) for x in d2], "amplitude": f2["dipole"]["amplitude"],
                      "shift": [float(x) for x in shift], "chi2_shift": chi2, "dof": dof, "p_gaussian_limit": p,
+                     "p_gaussian_limit_note": "valid only in the Gaussian limit (gaussian-limit); with --toys the "
+                                              "toy-calibrated p_toys is the one checked",
                      "condition_number": f2["condition_number"]})
     return rows
+
+
+class ShiftStatistic:
+    """The chi2 of the dipole shift between the declared fit and its refits at lmax - 1 and lmax + 1, as a function of
+    the pixel counts (precomputed projections), so that the observed value and every isotropic toy use exactly the
+    same statistic. Same normalization as _lmax_sensitivity (the declared fit's a_00)."""
+
+    def __init__(self, emap: ExposureMap, lmax: int) -> None:
+        np = _np()
+        y, k = coupling_matrix(emap, lmax)
+        self.proj = np.linalg.inv(k) @ y.T
+        idx = [3, 1, 2]
+        self.others = []
+        kinv1 = np.linalg.inv(k)[np.ix_(idx, idx)]
+        for other in (lmax - 1, lmax + 1):
+            if other < 1:
+                continue
+            y2, k2 = coupling_matrix(emap, other)
+            eig = np.linalg.eigvalsh(k2)
+            if not eig[0] > 1e-12 * eig[-1]:
+                continue
+            kinv2 = np.linalg.inv(k2)
+            big, small = (kinv2[np.ix_(idx, idx)], kinv1) if other > lmax else (kinv1, kinv2[np.ix_(idx, idx)])
+            cdiff = big - small  # times 3 / (sqrt(4 pi) a_00) is the covariance of the shift at isotropy
+            w, v = np.linalg.eigh(0.5 * (cdiff + cdiff.T))
+            keep = w > 1e-10 * max(float(w.max()), 1e-300)
+            self.others.append((other, kinv2 @ y2.T, w[keep], v[:, keep]))
+
+    @property
+    def lmaxes(self) -> list:
+        return [o for o, _, _, _ in self.others]
+
+    def chi2(self, counts) -> list:
+        np = _np()
+        c = np.asarray(counts, float)
+        a = self.proj @ c
+        if not a[0] > 0:
+            return [math.nan] * len(self.others)
+        d1 = math.sqrt(3.0) * a[[3, 1, 2]] / a[0]
+        scale = 3.0 / (math.sqrt(4.0 * math.pi) * float(a[0]))
+        out = []
+        for _, proj2, w, v in self.others:
+            a2 = proj2 @ c
+            if not a2[0] > 0:
+                out.append(math.nan)
+                continue
+            shift = math.sqrt(3.0) * a2[[3, 1, 2]] / a2[0] - d1
+            out.append(float(((v.T @ shift) ** 2 / (scale * w)).sum()))
+        return out
+
+
+def _calibrate_shifts(rows: list, stat: ShiftStatistic, counts, toy_rows: list, toys: int) -> None:
+    """Adds p_toys to each lmax_sensitivity row: (k + F + 1) / (N + 1) with k the toys whose shift chi2 is at least the
+    observed one (the same ShiftStatistic for both) and F the toys without a value (failed counts as exceeding)."""
+    observed = dict(zip(stat.lmaxes, stat.chi2(counts)))
+    for row in rows:
+        other = row["lmax"]
+        if other not in observed or row.get("singular"):
+            continue
+        j = stat.lmaxes.index(other)
+        vals = [v[1][j] for v in toy_rows if v[1] is not None and math.isfinite(v[1][j])]
+        failed = toys - len(vals)
+        k = sum(1 for x in vals if x >= observed[other])
+        row.update(p_toys=(k + failed + 1) / (toys + 1), toys_k_exceed=k, toys_failed=failed,
+                   p_toys_note="the shift chi2 calibrated with the same isotropic toys as the amplitude")
 
 
 def _chi2_sf(x: float, k: int) -> float:
@@ -1012,6 +1086,10 @@ def main(argv=None) -> int:
     except (SkyError, applicability.ApplicabilityError) as exc:
         print(json.dumps({"status": "rejected", "label": LABEL, "error": str(exc)}, indent=1))
         return 2
+    except ArithmeticError as exc:  # an overflow or division by zero inside the computation: never a traceback
+        print(json.dumps({"status": "failed", "label": LABEL, "failure": "arithmetic-error",
+                          "error": f"{type(exc).__name__}: {exc}"}, indent=1))
+        return 1
     print(json.dumps(_jsonable(out), indent=1))
     return {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}.get(out["status"], 1)
 

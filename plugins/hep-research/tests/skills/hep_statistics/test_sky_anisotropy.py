@@ -11,11 +11,17 @@ Four-part set (spec Part B section 7.1):
   pair counts against a brute-force double loop; the isotropic pair-count mean of a uniform full sky against N(N-1)/2
   (1 - cos psi)/2;
 - coverage (null calibration): on a uniform full sky the toy p-value of the dipole amplitude agrees with the
-  analytic chi2(3) law; the agreement on non-uniform maps and the injection-recovery bias are studies
+  analytic chi2(3) law; the Clopper-Pearson interval of the toys against scipy (n up to 1e5) and 2000 toys through the
+  CLI; the lmax-shift chi2 is calibrated with the same toys (the toy statistic equals the reported chi2); the
+  correlation p at one scale has global = local and its size is at most nominal (150 isotropic skies); the covariance
+  pulls are not tested here; the agreement on non-uniform maps and the injection-recovery bias are studies
   (docs/dev/hep-statistics-plan/studies/DOM-1/, development record; source repository only), not claimed here;
 - negative benchmarks: a partial-sky isotropy p-value without toys is incomplete (exit 3) and never analytic; the
   inverse-exposure estimator on a partial sky fails (exit 1, multipole-coupling); a singular coupling matrix fails;
-  a dipole-only fit of a sky with a quadrupole warns (lmax-sensitivity); malformed maps and events, an event without
+  a dipole-only fit of a sky with a quadrupole warns (lmax-sensitivity); gaussian-limit warns at 1000 events on the
+  partial sky and passes at 20000 on a uniform one; coupling-conditioning warns on a polar cap at lmax 3;
+  intensity-positive warns on events at the north pole; an arithmetic error is JSON (exit 1); a missing declaration is
+  incomplete (exit 3); malformed maps and events, an event without
   exposure, lmax missing or above the cap, toys without a seed are rejected (exit 2); NumPy missing is incomplete;
 - label and ledger: the ledger reaches result_artifact.py and the publication gate summary; the contract equals the
   generated table and passes tool_contract.check.
@@ -221,6 +227,20 @@ class MultipoleOracles(unittest.TestCase):
         cov = np.asarray(self.tool.multipole_fit(emap, counts, 1)["dipole"]["covariance"])
         np.testing.assert_allclose(cov, np.eye(3) * 3 / counts.sum(), rtol=3e-3, atol=1e-9)
 
+    def test_clopper_pearson_against_scipy(self):
+        """Review B1: the interval at n 2000, k 1000 (it overflowed) and at small and large n, against
+        scipy.stats.beta.ppf."""
+        try:
+            from scipy.stats import beta
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        for k, n in ((1000, 2000), (0, 2000), (1, 2000), (2000, 2000), (1100, 1100 * 2), (3, 10), (0, 1), (7, 100000)):
+            lo, hi = self.tool._clopper_pearson(k, n)
+            want_lo = beta.ppf(0.025, k, n - k + 1) if k > 0 else 0.0
+            want_hi = beta.ppf(0.975, k + 1, n - k) if k < n else 1.0
+            self.assertAlmostEqual(lo, want_lo, delta=1e-10, msg=(k, n))
+            self.assertAlmostEqual(hi, want_hi, delta=1e-10, msg=(k, n))
+
     def test_chi2_3_tail(self):
         for x, p in ((0.0, 1.0), (7.814727903251178, 0.05), (11.344866730144373, 0.01)):
             self.assertAlmostEqual(self.tool.chi2_3_sf(x), p, places=12)
@@ -295,9 +315,11 @@ class MultipoleCli(unittest.TestCase):
         keep = rng.uniform(0, 1, len(z)) < (1 + 0.5 * (3 * z * z - 1)) / 2.0  # a strong quadrupole
         ev = self.sky.events_file(th[keep][:20000], ph[keep][:20000])
         code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "1",
-                                 "--toys", "20", "--seed", "7")
+                                 "--toys", "200", "--seed", "7")
         self.assertEqual(code, 0, out)
+        self.assertLess(out["lmax_sensitivity"][0]["p_toys"], 0.01)  # calibrated with the same toys
         item = names(out)["lmax-sensitivity"]
+        self.assertEqual(item["evidence"]["value"]["p"], "p_toys")
         self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
         self.assertTrue(any(w.startswith("lmax-sensitivity") for w in out["warnings"]))
         self.assertEqual(out["dipole"]["conditional_on_lmax"], 1)
@@ -314,6 +336,112 @@ class MultipoleCli(unittest.TestCase):
                                  self.sky.events_file(th, ph), "--lmax", "2")
         self.assertEqual(code, 1)
         self.assertEqual(names(out)["coupling-matrix-regular"]["result"], "fail")
+
+    def test_two_thousand_toys_and_the_toy_calibrated_shift(self):
+        """Review B1: --toys 2000 overflowed in the binomial interval; SF1: the lmax shift is calibrated with the toys;
+        SF2: gaussian-limit warns at 1000 events on the partial sky (sigma(a_00) / a_00 about 0.097)."""
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
+        ev = self.iso_events(doc, 1000, 17)
+        code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "2",
+                                 "--toys", "2000", "--seed", "1")
+        self.assertEqual(code, 0, out)
+        null = out["null"]
+        self.assertEqual(null["n_toys"], 2000)
+        lo, hi = null["interval_fraction_exceed"]
+        self.assertTrue(0 <= lo <= null["fraction_exceed"] <= hi <= 1)
+        rows = out["lmax_sensitivity"]
+        self.assertEqual([r["lmax"] for r in rows], [1, 3])
+        for r in rows:
+            self.assertEqual(r["p_toys"], (r["toys_k_exceed"] + r["toys_failed"] + 1) / 2001)
+        item = names(out)["lmax-sensitivity"]
+        self.assertEqual(item["evidence"]["value"]["smallest_p"], min(r["p_toys"] for r in rows))
+        g = names(out)["gaussian-limit"]
+        self.assertEqual((g["result"], g["action"]), ("fail", "warned"))
+        self.assertAlmostEqual(g["evidence"]["value"]["monopole_relative_sd"], 0.097, delta=0.005)
+        self.assertNotIn("sigma_amplitude_isotropic", out["dipole"])
+        cov = np.asarray(out["dipole"]["covariance_isotropic"])
+        self.assertAlmostEqual(out["dipole"]["sigma_component_rms_isotropic"], math.sqrt(np.trace(cov) / 3), places=12)
+        # without toys the Gaussian-limit p is the one checked
+        code, out2 = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "2")
+        self.assertEqual(code, 3)
+        self.assertEqual(names(out2)["lmax-sensitivity"]["evidence"]["value"]["p"], "p_gaussian_limit")
+        self.assertTrue(all("p_toys" not in r for r in out2["lmax_sensitivity"]))
+
+    def test_shift_statistic_equals_the_reported_chi2(self):
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, 3000, np.random.default_rng(18))
+        counts = self.tool.bin_events(emap, np.degrees(ph), 90 - np.degrees(th))
+        for lmax in (1, 2, 3):
+            fit = self.tool.multipole_fit(emap, counts, lmax)
+            rows = self.tool._lmax_sensitivity(emap, counts, lmax, fit)
+            stat = self.tool.ShiftStatistic(emap, lmax)
+            self.assertEqual(stat.lmaxes, [r["lmax"] for r in rows])
+            for r, c in zip(rows, stat.chi2(counts)):
+                self.assertAlmostEqual(c, r["chi2_shift"], delta=1e-8 * max(1.0, r["chi2_shift"]))
+
+    def test_gaussian_limit_passes_with_many_events(self):
+        doc = uniform_map(8)
+        ev = self.iso_events(doc, 20000, 19)
+        code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "1")
+        self.assertEqual(code, 0, out)
+        g = names(out)["gaussian-limit"]
+        self.assertEqual(g["result"], "pass")
+        self.assertAlmostEqual(g["evidence"]["value"]["monopole_relative_sd"], 1 / math.sqrt(20000), delta=1e-4)
+
+    def test_coupling_conditioning_warns(self):
+        """SF3: a polar cap (z > 0.5, nside 8) at lmax 3 has condition number about 1.6e6, still regular."""
+        doc = uniform_map(8)
+        v, _, _ = self.tool.pixel_vectors(8)
+        doc["exposure"] = [1.0 if z > 0.5 else 0.0 for z in v[:, 2]]
+        ev = self.iso_events(doc, 3000, 20)
+        code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "3")
+        self.assertEqual(code, 3, out)  # no toys on a partial sky: incomplete; the conditioning warn is recorded
+        item = names(out)["coupling-conditioning"]
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertGreater(out["coupling"]["condition_number"], 1e6)
+        self.assertEqual(names(out)["coupling-matrix-regular"]["result"], "pass")
+
+    def test_intensity_positive_warns(self):
+        """SF3: every event near the north pole fitted at lmax 1 gives a dipole above 1, a negative intensity in the
+        south: the fitted-intensity covariance is not computed."""
+        doc = uniform_map(8)
+        rng = np.random.default_rng(21)
+        z = rng.uniform(0.9, 1.0, 500)
+        ev = self.sky.events_file(np.arccos(z), rng.uniform(0, 2 * math.pi, 500))
+        code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "1")
+        self.assertEqual(code, 0, out)
+        item = names(out)["intensity-positive"]
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertIsNone(out["dipole"]["covariance_fitted"])
+        self.assertGreater(out["dipole"]["amplitude"], 1.0)
+
+    def test_arithmetic_error_is_reported_as_json(self):
+        doc = uniform_map(4)
+        ev = self.iso_events(doc, 200, 22)
+        real = self.tool._clopper_pearson
+
+        def overflow(*a, **k):
+            raise OverflowError("int too large to convert to float")
+        self.tool._clopper_pearson = overflow
+        self.addCleanup(setattr, self.tool, "_clopper_pearson", real)
+        code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "1",
+                                 "--toys", "10", "--seed", "1")
+        self.assertEqual((code, out["status"], out["failure"]), (1, "failed", "arithmetic-error"))
+        self.assertIn("OverflowError", out["error"])
+
+    def test_missing_declaration_is_incomplete(self):
+        doc = uniform_map(4)
+        ev = self.iso_events(doc, 200, 23)
+        real = ap.load
+
+        def missing(entry, op):
+            raise ap.DeclarationMissing(f"no declaration for {entry} {op}")
+        ap.load = missing
+        self.addCleanup(setattr, ap, "load", real)
+        code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "1")
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertEqual(out["incomplete_reasons"], ["applicability-declaration-missing"])
 
     def test_rejections(self):
         doc = uniform_map(4)
@@ -387,6 +515,27 @@ class Correlation(unittest.TestCase):
             self.assertLess(abs(row["pairs_isotropic_mean"] - expect), 5 * math.sqrt(3 * expect / 300), row)
             self.assertTrue(0 < row["p_local"] <= 1)
         self.assertGreaterEqual(out["global"]["p_value"], min(r["p_local"] for r in out["scales"]))
+
+    def test_one_scale_global_equals_local_and_size(self):
+        """SF4: with one scale the global p is the local p; under isotropy P(p <= alpha) <= alpha (size), 150 skies of
+        40 events on a uniform nside-4 sky, scale 30 deg, 49 toys each (integer pair counts: ties make p conservative)."""
+        doc = uniform_map(4)
+        emap = self.tool.read_exposure_map(doc)
+        mf = self.sky.map_file(doc)
+        rng = np.random.default_rng(61)
+        ps = []
+        for i in range(150):
+            th, ph = self.tool.isotropic_directions(emap, 40, rng)
+            code, out = self.sky.run("correlation", "--exposure-map", mf, "--events", self.sky.events_file(th, ph),
+                                     "--scales-deg", "30", "--toys", "49", "--seed", str(1000 + i))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out["global"]["p_value"], out["scales"][0]["p_local"])
+            ps.append(out["global"]["p_value"])
+        ps = np.asarray(ps)
+        for alpha in (0.05, 0.1, 0.2, 0.5):
+            frac = float((ps <= alpha).mean())
+            self.assertLessEqual(frac, alpha + 3 * math.sqrt(alpha * (1 - alpha) / 150), alpha)
+        self.assertGreater(float((ps <= 0.5).mean()), 0.3)  # not degenerate (p not stuck at 1)
 
     def test_small_scale_warns_and_rejections(self):
         doc = uniform_map(4)

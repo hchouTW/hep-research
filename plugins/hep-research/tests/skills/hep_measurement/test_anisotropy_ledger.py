@@ -8,7 +8,10 @@ script writes their assumption_ledger; its other outputs, warnings, statuses and
 - conditions: each fires on an input outside it (gaussian-limit with few events, exposure-map-given without a map,
   spurious-modulation on an anti-sidereal modulation, field-of-view-model always) and the shared flip-flopping
   condition is recorded for the limit;
-- ledger: it reaches result_artifact.py and passes validate_artifact.
+- ledger: it reaches result_artifact.py and passes validate_artifact;
+- a missing applicability declaration is incomplete (exit 3, JSON), as in sky_anisotropy.py (review SF6).
+Not every condition can fire: cl-range and live-time-positive are pre-validated by the existing input checks (an
+input outside them is rejected before the ledger is written), so four of the six conditions fire here.
 All inputs SYNTHETIC.
 """
 import importlib.util
@@ -119,6 +122,33 @@ class Conditions(unittest.TestCase):
                          json.dumps(out["assumption_ledger"], sort_keys=True))
         from contracts.validate import validate_artifact
         self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
+
+
+class MissingDeclaration(unittest.TestCase):
+    """Review SF6 (user decision 2026-12-17, "Fix (1)"): a missing applicability declaration is incomplete (exit 3)
+    with a JSON reason, as in sky_anisotropy.py, never a traceback."""
+
+    def test_missing_declaration_is_incomplete(self):
+        import contextlib
+        import io
+        spec = importlib.util.spec_from_file_location("dom1_anisotropy_m9", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        real = ap.load
+
+        def missing(entry, op):
+            raise ap.DeclarationMissing(f"no declaration for {entry} {op}")
+        ap.load = missing
+        self.addCleanup(setattr, ap, "load", real)
+        with tempfile.TemporaryDirectory() as work_dir:
+            ev = anisotropy_cases._events(Path(work_dir) / "ev.csv", 200, 3, 0.0, cols=("ra_deg",))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                code = mod.main(["harmonic", "--events", ev])
+        out = json.loads(buf.getvalue())
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertEqual(out["incomplete_reasons"], ["applicability-declaration-missing"])
+        self.assertNotIn("assumption_ledger", out)
 
 
 class Declarations(unittest.TestCase):

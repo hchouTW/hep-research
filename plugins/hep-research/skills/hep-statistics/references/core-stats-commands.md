@@ -1928,16 +1928,24 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   with the exposure (Billoir and Deligny 2008: a = K^-1 b, b_lm = sum_p n_p Y_lm(u_p), K = sum_p omega_p Omega Y_lm
   Y_l'm'). L has no default: declare it before looking. The dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 is
   conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole shifts more
-  than the Gaussian-limit covariance difference of the nested fits allows (chi2 p < 0.01 `[Proposal]`).
+  than isotropy allows (p < 0.01 `[Proposal]`). The shift chi2 uses the covariance difference of the nested fits. With
+  `--toys` it is calibrated with the same isotropic toys as the amplitude (`p_toys`, the p that is checked; at least
+  99 toys are needed to reach 0.01). Without toys its `p_gaussian_limit` is valid only in the Gaussian limit: at
+  1000 events on a partial sky (Sommers map at latitude -35 deg, zenith 60 deg, nside 8, L = 2), the smaller of the
+  two shift p-values is below 0.01 in 7.2% of isotropic skies against about 2% nominal (DOM-1 review). `gaussian-limit` warns when sigma(a_00) / a_00 of the joint fit is above 0.03 `[Proposal]`. The dipole
+  is a ratio to a_00, so its Gaussian-limit covariances and the chi2 p without toys are then unreliable.
   `inverse-exposure` is Sommers' estimator 3 sum(u / omega) / sum(1 / omega), valid only with exposure in every
   pixel: on a partial sky it ignores the multipole coupling and fails (`multipole-coupling`, exit 1). A singular
   coupling matrix fails (`coupling-matrix-regular`); `coupling-conditioning` warns above a condition number of 1e6
-  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity). The isotropy p-value of the
+  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
+  `sigma_component_rms_isotropic` = sqrt(tr C / 3) is the rms of the three component standard deviations at isotropy.
+  It is not the standard deviation of the amplitude, which is Rice-like and biased upward. The isotropy p-value of the
   dipole amplitude uses the analytic law |d|^2 N / 3 ~ chi2(3) only for a uniform full-sky exposure with at least 100
   events (`analytic-null`); otherwise it needs `--toys` (isotropic skies on the same map with the observed number of
   events, multinomial pixel counts, generated through `core/stats/toy_ensemble.py run_model` as a plug-in ensemble),
   and without toys the run is incomplete (exit 3) with no p-value: the Rayleigh form is never used on a non-uniform
-  exposure. p = (k + F + 1) / (N + 1), with k toys at least as large and F failed toys.
+  exposure. p = (k + F + 1) / (N + 1), with k toys at least as large and F failed toys; the exact (Clopper-Pearson)
+  interval of k / N is computed for any N up to the cap.
 - `correlation --exposure-map FILE --events CSV --scales-deg PSI... --toys N --seed S`: pair counts within each
   declared scale (cumulative) against isotropic skies drawn as continuous directions on the map; per scale the toy
   mean and the local p of an excess, and the global p of the smallest local p over the scales from the same toys (the
@@ -1945,5 +1953,6 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
 
 No amplitude upper limit is computed: a limit on |d| needs a Neyman construction with the dipole direction as a
 nuisance (as the right-ascension limit of hep-measurement's `anisotropy.py`), which is not in the general engine yet;
-never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed; 2 rejected input; 3 incomplete
-(the p-value needs toys, NumPy missing). Tool contract: `contracts/tool_contracts/sky_anisotropy.json`.
+never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed (also an arithmetic error inside
+the computation, reported as JSON with `failure` `arithmetic-error`); 2 rejected input; 3 incomplete (the p-value
+needs toys, NumPy missing, or the applicability declaration missing). Tool contract: `contracts/tool_contracts/sky_anisotropy.json`.
