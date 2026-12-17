@@ -225,6 +225,9 @@ campaigns rerun; only the verdict was recomputed (finding 1).
 | DOM-6-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle a27841fc2685; cap 104 core-hours | submitted (by the orchestrator) | 8468281 | COMPLETED, exit 0, 33 tasks (hpa-wn18 5, wn19 28 with the pilot on wn19; last end 23:22:59Z; longest chunk 495 s) | 2.19 (all 34 chunks) | complete (34 of 34 with the pilot) | 768 modules: 767 OK, 1 no tests (event-display test_page) |
 | DOM-6-units-head-18 | full (c0001-c0033) | 90f7c3864 | units-head (same list and bundle as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config 471323fe0c7e, bundle 13ae3b143a63; cap 104 core-hours | submitted (by the orchestrator) | 8469516 | COMPLETED, exit 0, 33 tasks (hpa-wn19; last end 23:45:56Z; longest chunk 437 s) | 1.98 (all 34 chunks) | complete (34 of 34 with the pilot) | 770 modules: 769 OK, 1 no tests (event-display test_page); equal to FORK apart from the two new modules |
 | DOM-6-mo-gaussian-20 | full (c0001-c0005) | 90f7c3864 | mo-gaussian (same bundle as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 6); 8-node exclusion (add_exclude_wn11); config 71b9208d6e77, bundle 0699ff8cd842; cap 7 core-hours | submitted (by the orchestrator) | 8470564 | COMPLETED, exit 0, 5 tasks (hpa-wn19; last end 23:50:31Z; longest chunk 19 s) | 0.02 (all 6 chunks) | complete (6 of 6 with the pilot) | pass (12 of 12 agree, control rejected, 0 failed) |
+| DOM-6-static-head2-22 | full (check) | 14490ee66 | static-head2 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle bea8c98e1b68; cap 48 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-batch-privacy-head2-24 | pilot (single chunk, own pilot) | 14490ee66 | batch-privacy-head2 (step 10; tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e2297a96a088, bundle 56d1ab5d342d; cap 3 core-hours | not submitted | - | - | - | - | - |
+| DOM-6-units-head2-26 | pilot (c0000 of 34) | 14490ee66 | units-head2 (step 10; the same 770-module list and chunking as units-head, no new module; throttle 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 6c9c131c2e65; cap 69 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-6-static-fork-1, DOM-6-static-head-3, DOM-6-batch-privacy-fork-5, DOM-6-batch-privacy-head-7, DOM-6-units-fork-9, DOM-6-units-head-11, DOM-6-mo-gaussian-13 (replaced by the exclusion requests of add_exclude_wn11, same bundles). The run worktrees are `$HUB/run-DOM-6-<campaign>`.
 
@@ -270,7 +273,19 @@ campaigns rerun; only the verdict was recomputed (finding 1).
     against 0.025 (A inverted).
   - Control: Wilks chi2_1 gives 0.0523 against the toy tail 0.908, so it is rejected.
   - Failed toys: 0 in each of the 4 streams of 6000.
-- HEAD for every HEAD-side campaign is 90f7c3864 (code, study, preregistration, docs, inventory, CHANGELOG). The
+- Step 10 (after the review fixes, HEAD 14490ee66): the HEAD-side static, batch-privacy and units pilots above.
+  - The module list is the same 770 modules in the same order and chunks. The fixes add no test module: the new
+    tests are in the two existing modules. The VALIDATION readers (test_acts_tracking, test_calo_records,
+    test_photon_likelihood_records, test_validation_volumes, docs.dev.cr-propagation.test_workflow_check,
+    test_handoffs, test_scifix_ledger) are already in it.
+  - The FORK-side campaigns and the study do not rerun. The study's code path is unchanged; only the verdict was
+    recomputed (`## Independent review`).
+  - Superseded plain block-5 requests: DOM-6-static-head2-21, DOM-6-batch-privacy-head2-23 and
+    DOM-6-units-head2-25.
+  - `sinfo -R` at 2026-12-17 01:42Z shows the same drains (wn05, wn10, wn17).
+  - Login-node tests before freezing (lrun): 20 reader modules, 380 tests, OK (36 skipped). Static checks pass, and
+    check_naming passes after renaming one test helper.
+- HEAD for every step-7 HEAD-side campaign is 90f7c3864 (code, study, preregistration, docs, inventory, CHANGELOG). The
   later record commit changes only this file.
 - Nodes: `sinfo -R` at 2026-12-16 ~18:50Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem). wn10 is in
   the exclusion list; wn05 and wn17 are unschedulable.
