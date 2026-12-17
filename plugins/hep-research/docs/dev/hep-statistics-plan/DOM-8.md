@@ -176,20 +176,24 @@ Pilots (all COMPLETED, exit 0): static-fork 7 min 39 s and static-head2 6 min 59
 both on hpa-wn05.
 
 Full requests, sized from the pilots (phase-4 sizing rule):
-- Units (fork and head2, c0001-c0027, same list, config and bundle as the pilots apart from the time limit): per
-  module time = max(`$HUB/.hepstats/DOM-3/s10b/tmax.json`, every measured "Ran ... in" time in the records of
-  `$HUB/.hepstats/jobs/*/*/records`, collected with grep into `$HUB/.hepstats/DOM-8/ranlines.all.txt`, 888 modules),
-  test_cli_input_fuzz_scripts_a and _b at least 181 s and 132 s, 30 s for a module with neither (only the new
-  test_resonance_search, 23 s on the login node); summed over the frozen 32-module slices (script
-  `$HUB/.hepstats/DOM-8/size_units.py`, result `units-full.sizing.json`). Worst chunk c0003, 3458 s (it holds
-  test_cli_input_fuzz, measured up to 1218 s in SEL-3's units-head3, and test_t12_runtime, up to 1118 s in the same
-  campaign); x 2.1 = 7261 s, above 1:30:00, so the time limit is 02:30:00 (1.24 x the requirement; short partition,
-  limit 04:00:00). The next chunks: 3179, 3173, 3074 s. Memory stays 2000 MB (pilots well under it); throttle 12.
-  Reserved max 143 core-hours per side.
+- Units (fork and head2, c0001-c0027, same list, config and bundle as the pilots apart from the time limit), by the
+  phase-4 sizing rule as clarified in brief-common on 2026-12-17 ("measured" = this package's own units runs): per
+  module time = max(`$HUB/.hepstats/DOM-3/s10b/tmax.json`, the "Ran ... in" times of this package's units-fork and
+  units-head2 c0000 pilots, `$HUB/.hepstats/DOM-8/ranlines.own.txt`, 32 modules); test_cli_input_fuzz_scripts_a and _b
+  at least 181 s and 132 s; 30 s for the 36 modules with neither (none of them has an own measurement; the largest
+  login-node time among them that is known, test_propagation_fit_dom4 at 58 s in DOM-4's record, is in chunk c0019,
+  whose sum stays far from the worst); summed over the frozen 32-module slices (script
+  `$HUB/.hepstats/DOM-8/size_units.py`, result `units-full.sizing2.json`). Worst chunk c0012, 2776 s
+  (test_momentum_scale_fit 610 s, test_calibration_solver 600 s, test_design_search 331 s, test_nuisance_interpolation
+  301 s, all from tmax.json); x 2.1 = 5830 s, above 5400 s, so the time limit is 02:00:00 (1.23 x the requirement).
+  The next chunks: 2483, 2387, 2294 s; total 50,556 s. Memory stays 2000 MB; throttle 12; reserved max 114
+  core-hours per side. The first full requests (units-fork-28, units-head2-30 at 02:30:00) were sized with the
+  task-wide maxima of all `.hepstats/jobs` records (worst c0003 3458 s, driven by SEL-3's slow-node times for
+  test_cli_input_fuzz and test_t12_runtime); they are superseded unsubmitted.
 - Studies (c0001-c0009 each, the preregistered N: 10 chunks of 25000 and 10 of 30000 items with c0000): per chunk
   166 x 2.1 = 349 s and 56 x 2.1 = 118 s, so 01:00:00 is kept; 2000 MB (login-node peak RSS 36 MB and 167 MB);
   throttle 10; 21 core-hours each.
-- Reserved core-hours now (max): static 48 + 48, units 143 + 143, batch-privacy 3 + 3, studies 21 + 21 = 430 (share
+- Reserved core-hours now (max): static 48 + 48, units 114 + 114, batch-privacy 3 + 3, studies 21 + 21 = 372 (share
   2000).
 
 | campaign | kind | commit | request | state |
@@ -202,13 +206,14 @@ Full requests, sized from the pilots (phase-4 sizing rule):
 | batch-privacy-head2 | single chunk (own pilot) | 0e0259d6d | DOM-8-batch-privacy-head2-22 | COMPLETED, OK, closed |
 | null-interference | pilot (c0000) | ba3d5e19e | DOM-8-null-interference-14 | COMPLETED (counts not read) |
 | bump-global | pilot (c0000) | ba3d5e19e | DOM-8-bump-global-16 | COMPLETED (counts not read) |
-| units-fork | full (c0001-c0027), 02:30:00 | 1a2e365e2 | DOM-8-units-fork-28 | prepared |
-| units-head2 | full (c0001-c0027), 02:30:00 | 0e0259d6d | DOM-8-units-head2-30 | prepared |
+| units-fork | full (c0001-c0027), 02:00:00 | 1a2e365e2 | DOM-8-units-fork-32 | prepared (supersedes -28, unsubmitted) |
+| units-head2 | full (c0001-c0027), 02:00:00 | 0e0259d6d | DOM-8-units-head2-34 | prepared (supersedes -30, unsubmitted) |
 | null-interference | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-null-interference-24 | prepared |
 | bump-global | full (c0001-c0009), 01:00:00 | ba3d5e19e | DOM-8-bump-global-26 | prepared |
 
 Config hashes and bundles: `$HUB/.hepstats/jobs/DOM-8/requests.jsonl` and `resume.json`. Superseded: the plain block-5
-requests (odd numbers 1-29, replaced by the add_exclude_wn11.sh freeze), and static-head-4, units-head-8,
+requests (odd numbers 1-33, replaced by the add_exclude_wn11.sh freeze), units-fork-28 and units-head2-30 (resized,
+unsubmitted), and static-head-4, units-head-8,
 batch-privacy-head-12 (frozen at ba3d5e19e before the check_naming rename; their campaigns are closed unused). The
 study campaigns stay at ba3d5e19e: the study script, preregistrations and tool are identical at 0e0259d6d.
 
