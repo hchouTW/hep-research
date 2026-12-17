@@ -253,6 +253,9 @@ None (T1 is integrated; the module has its own metamorphic tests).
 | TST-4-units-fork-16 | full (c0001-c0033) | bf9f6f7c6 | units-fork, 1 CPU, 2000 MB, 1:30:00 (worst estimated chunk 1435 s, about 3000 s with the 2.1x node factor; DOM-2 and DOM-6 used 1:30:00), throttle 12; config 2e8850d4f268, bundle 4324e42c7b26; cap 104 | submitted | 8470751 | 33 done, exit 0 (hpa-wn19, c0015 hpa-wn18; longest chunk 472 s, 1105 MB) | 2.04 (with the pilot) | complete 34/34 | 767/768 OK; event-display test_page no tests (both sides) |
 | TST-4-units-head-18 | full (c0001-c0033) | 96efe8ed3 | units-head (same resources); config 471323fe0c7e, bundle 69f38c365ee1; cap 104 | submitted | 8472454 | 33 done, exit 0 (hpa-wn19, c0028 and c0029 hpa-wn18; longest 482 s, 638 MB) | 2.09 (with the pilot) | complete 34/34 | 767/769 OK: test_page as FORK, test_cli_input_fuzz_scripts_a failed (fixed, rerun OK) |
 | TST-4-hmp-size-20 | full (c0001-c0006) | 96efe8ed3 | hmp-size, 1 CPU, 1000 MB, 0:10:00 (pilot 22 s; 2.1x node factor gives 46 s, the limit leaves 13x headroom; memory: the chunk holds three arrays of 300,000 floats (7 MB) plus Python, NumPy and SciPy, about 150 MB, the 18 MB sacct sample misses short peaks, so 1000 MB), throttle 7; config 9fda5f30ed0f, bundle d487539acba5; cap 3 | submitted | 8473843 | 6 done, exit 0 (hpa-wn19, at most 23 s, 21 MB) | 0.03 (with the pilot) | complete 7/7 | pass (VALIDATION HEPSTATS-TST-4-STUDY) |
+| TST-4-static-head-final-22 | full (step 10) | c89b2fafd | static-head-final (check, static layout; 8 CPU, 16000 MB, 2 h); config 04f9cee03018, bundle 58a45383bfb2; cap 48 | not submitted | - | - | - | - | - |
+| TST-4-batch-privacy-head-final-24 | pilot (single chunk, own pilot; step 10) | c89b2fafd | batch-privacy-head-final (1 CPU, 2000 MB, 1 h); config 2d35dfd8e994, bundle 09103a528381; cap 3 | not submitted | - | - | - | - | - |
+| TST-4-units-head-final-26 | pilot (c0000 of 34; step 10) | c89b2fafd | units-head-final (the same 769-module list and order as units-head, 34 chunks of 23, throttle 12; 1 CPU, 2000 MB, 1 h); config c645fb06092f, bundle 95a98d08eea3; cap 69 | not submitted | - | - | - | - | - |
 
 - Every request carries the 8-node exclusion of `add_exclude_wn11.sh` (wn06-09, wn23, wn24, wn10, wn11). Superseded
   before submission: the plain block-5 requests TST-4-static-fork-1, -batch-privacy-fork-3, -units-fork-5,
@@ -260,6 +263,16 @@ None (T1 is integrated; the module has its own metamorphic tests).
 - Full requests (2026-12-16 23:2xZ, after the pilots and the coordinator's note) carry the same 8-node exclusion;
   superseded before submission: the plain block-5 requests TST-4-units-fork-15, -units-head-17, -hmp-size-19.
   Campaign evidence compared and ready to close: static-fork, static-head, batch-privacy-fork, batch-privacy-head.
+- Step 10 (2026-12-17 04:0xZ, `sinfo -R`: no hpa node drained; wn05 and wn17 back in service and not excluded,
+  ruling cfd1c5ea8): HEAD-side campaigns at the final HEAD c89b2fafd, because 9021d51c9 and c89b2fafd changed
+  `combine_pvalues.py`, its contract and the regenerated `core/stats/applicability_table.json` (read by every
+  `applicability.py` importer) after 96efe8ed3. Pilots and the full-from-start check campaign only; no full units
+  request before its pilot ends. No new test module (the new tests are in `test_combine_pvalues`), so the list and
+  chunking are units-head's. The FORK side and the study do not rerun (the study's code path is unchanged, Independent
+  review). Superseded plain block-5 requests: TST-4-static-head-final-21, -batch-privacy-head-final-23,
+  -units-head-final-25. Later full units request (c0001-c0033): 1:00:00 suffices, because the longest units-head
+  chunk took 482 s, about 1000 s at the 2.1x node factor (the fuzz modules' 181 s and 132 s included); 1:30:00 only if
+  the pilot shows otherwise.
 - HEAD for every HEAD-side campaign is 96efe8ed3 (code, tests, docs, inventory, CHANGELOG, VALIDATION); later commits
   change only this record. The study's run worktree holds the preregistration byte-identical to commit 896265966.
 - Nodes: `sinfo -R` 2026-12-16 shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is excluded, wn05
