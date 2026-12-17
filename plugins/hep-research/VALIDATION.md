@@ -5104,3 +5104,80 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - Final rerun at `3acfb97ac` after the review fixes (Slurm, hpa-wn19, jobs 8475974 and 8477446): 770 test modules
   (13,632 tests), each with the same status and test count as at `49f2c40a0` apart from the new
   `test_dom11_engines` (25 OK); static checks 31 pass, 2 skip, equal to `49f2c40a0`.
+## HEPSTATS-DOM2 (2026-12-16, Slurm E6): multi-era joint fit, the bias and coverage study (task hep-statistics DOM-2)
+
+`skills/hep-statistics/scripts/multi_era_fit.py fit` (hep-statistics DOM-2, Part B section 6.8): the joint fit of one
+spectrum or normalization over eras from the `mix_period_responses.py stack` output, with era normalization nuisances
+from the spec's `era_correlation`, split consistency run first (warn, never a merge), and profile-likelihood intervals.
+Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/skills/hep_statistics/test_multi_era_fit.py` (25 tests) and `test_multi_era_fit_study.py` (4 tests), OK at
+  48c9afd48; in the Slurm units campaign at 48c9afd48 both OK (25 and 4 tests).
+  - Oracles: shrinkage bias w2 delta on Asimov data (bias / (w2 delta) = 1.0002 to 1.0080); closed-form MLE and
+    profile interval for diagonal responses; a correlated nuisance adding in quadrature; the partial scheme against
+    generalized least squares; one free era nuisance removing that era's information; era-order invariance; the
+    `examples/multi-era-fit` responses through `mix_period_responses.py stack`; `intervals.py` reproducing the
+    interval on the written card.
+  - Negative benchmarks: exposure never applied, undeclared or non-positive-definite era correlations rejected; every
+    era free refused; inconsistent eras warned with the fit unchanged; a fit on a bound refused; low counts warned;
+    split consistency without NumPy incomplete.
+- Static and units campaigns (FORK 49f2c40a0, HEAD 48c9afd48): static equal check by check (31 pass, 2 skip);
+  770 targeted modules at FORK and 772 at HEAD (the two new modules HEAD only): equal module by module apart from
+  `tests.core.test_constant_literals`, which errored at FORK only (a file created and removed by
+  `tests.tools.test_g4sim_digi_packaging_scan` in a chunk running concurrently from the same run worktree) and passed
+  at HEAD; `skills.hep-computing.assets.event-display.test_page` runs no tests on both sides.
+- Study `era_coverage2` (section 7.1 coverage, CMB-2 pattern; R1 approximation rule with negative controls):
+  preregistration `docs/dev/hep-statistics-plan/studies/DOM-2/era_coverage2.prereg.json`, committed in c02e62678
+  before any request and approved 2026-12-16 (A4 #5, the orchestrator under the user's standing rule); code commit
+  e806e6a9f; script `era_coverage.py`; run commit 48c9afd48. It supersedes `era_coverage.prereg.json` (dc00fdccc,
+  seed 202666201), never run (two local names renamed after check_naming). Campaign `era-coverage2`: pilot
+  DOM-2-era-coverage2-24 (job 8456585, c0000, hpa-wn19; 1 CPU, 2000 MB, 01:00:00) and full DOM-2-era-coverage2-30
+  (job 8469100, c0001-c0021, hpa-wn18 and hpa-wn19; 1 CPU, 1000 MB, 00:30:00), partition `edr1-al9_short_serial`;
+  config hash `2b621002dc16…`, bundle `c5177c23cbd1…`; merged file sha256 `012ea4a4e6c0…`; merge complete, 22 of 22
+  chunks, no problems. Content scan clean (no NUL, truncation or "Failed to find font"); no drain event on hpa-wn18,
+  wn19 or wn22.
+  - Design: 2200 toys, seed 202666301 (`random.Random(toy_seed(202666301, i))`), the builtin generator of the
+    model-spec/1 card. A: era 1 the reference, an era-2 normalization nuisance of width 0.02; B: every era its own
+    nuisance of width 0.01; C: bins mode (three truth bins, POI phi_1), a partially correlated calibration (widths 0.01
+    and 0.02, correlation 0.5); all unconditional-prior. S: the era-2 nuisance of width 0.007 shifted by 1 sigma_era at
+    fixed aux (plug-in), w2 = 0.406. A-naive: A's data fitted without era nuisances.
+  - Every count: 2200 runs per row, 0 failed.
+
+| Coverage test | C (delta) | Covered | Coverage | Binomial error | Threshold | Result |
+|---|---|---|---|---|---|---|
+| A, normalization | 0.6827 (0.03) | 1493 | 0.6786 | 0.0100 | 0.6527 | pass |
+| A, normalization | 0.95 (0.015) | 2080 | 0.9455 | 0.0048 | 0.935 | pass |
+| B, normalization | 0.6827 (0.03) | 1488 | 0.6764 | 0.0100 | 0.6527 | pass |
+| B, normalization | 0.95 (0.015) | 2090 | 0.9500 | 0.0046 | 0.935 | pass |
+| C, phi_1 | 0.6827 (0.03) | 1502 | 0.6827 | 0.0099 | 0.6527 | pass |
+| C, phi_1 | 0.95 (0.015) | 2099 | 0.9541 | 0.0045 | 0.935 | pass |
+| control: A-naive (no era nuisances) | 0.6827 (0.03) | 970 | 0.4409 | 0.0106 | must be < 0.6527 | undercovers (as required) |
+
+Coverage family m = 6, z_(1 - 0.05/6) = 2.394.
+
+| Bias row (family, m) | Mean error | Prediction | sd | sigma_comb | tau | Bound tau + z sigma_comb | Result |
+|---|---|---|---|---|---|---|---|
+| A (unbiased, 3) | -0.000224 | 0 | 0.00943 | 0.000201 | 0.000929 | 0.00141 | pass (power ok) |
+| B (unbiased) | -0.000186 | 0 | 0.0100 | 0.000214 | 0.00101 | 0.00152 | pass (power ok) |
+| C (unbiased; phi_1, truth 300) | -0.0452 | 0 | 3.61 | 0.0770 | 0.361 | 0.546 | pass (power ok) |
+| control: zero prediction on S | 0.002787 | 0 | 0.00723 | 0.000154 | 0.000787 | 0.00116 | rejected; error 0.00279 >= requirement 0.00163 |
+| S (shrinkage, 1) | 0.002787 | w2 delta = 0.002844 | 0.00723 | 0.000154 | 0.000569 | 0.000871 | pass (power ok); difference 0.0000563 |
+| control: unshrunk weight 1 on S | 0.002787 | delta = 0.007 | 0.00723 | 0.000154 | 0.000569 | 0.000871 | rejected; error 0.00421 >= requirement 0.00135 |
+
+Unbiased family z_(1 - 0.05/6) = 2.394 (tau 0.1 sigma_ref); shrinkage family z_(1 - 0.05/2) = 1.960 (tau 20% of
+w2 delta). Errors are in POI units (normalization 1; phi_1 in events).
+
+Verdict (preregistered rule, thresholds unchanged): **pass**, no inconclusive reason. The joint fit covers at both
+levels in the three configurations, its POI is unbiased within the bound, the bias of a 1 sigma_era shift equals the
+shrinkage prediction w2 delta (both controls rejected), and the fit without era nuisances undercovers. The grade
+covers these synthetic configurations (normalization nuisances, fixed backgrounds, high counts: N_e about 1e4 to 1e5
+per era); low counts and shape or migration era systematics are not covered.
+
+Correction to HEPSTATS-DOM2 (2026-12-17, step-8 review of DOM-2): every study configuration had no background (the
+study script sets b = 0 in every era), so "fixed backgrounds" in that section's last paragraph should read "no
+background (fixed backgrounds are supported by the tool but not covered by the study)". The A-95 coverage 2080/2200
+is 0.9455 (as in the table). After the review the tool requires `era_nuisances` (an explicit `[]` warns
+`no-era-nuisance`) and makes a split-consistency run that gives no p-value, a timeout included, incomplete; these
+changes touch none of the code paths of the study (`load_stack`, `nuisance_scheme`, `build_card`, `joint_fit`), so
+the study evidence stands.

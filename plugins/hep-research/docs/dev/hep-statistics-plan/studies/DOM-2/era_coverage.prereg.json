@@ -1,0 +1,542 @@
+{
+ "study": "era_coverage",
+ "package": "DOM-2",
+ "date": "2026-12-16",
+ "code_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
+ "script": "era_coverage.py",
+ "criterion_part_b_6_8_dom2_verbatim": "on synthetic multi-era data, an injected era shift (its size declared in units of the constraint width σ_era of the era nuisance, for example 1σ_era) gives a POI bias equal, by the R1 approximation rule, to the shrinkage prediction (parametrization declared: era 1 as the reference and an era-2 nuisance of width σ_era; in the linear-Gaussian limit the bias is w₂·δ, with w₂ = (σ₂²+σ_era²)⁻¹/[σ₁⁻² + (σ₂²+σ_era²)⁻¹]; if every era carries its own nuisance, each weight uses σ_i² + σ_era²); in an ensemble where the era shifts are drawn from their constraint (`unconditional-prior`), the POI is unbiased and its interval covers at the nominal rate; the era nuisances must not all be unconstrained: with a free nuisance on every era the common normalization (the POI) is not identifiable, and a single free era nuisance removes that era's information; when eras disagree, the result carries a `warn` and the era nuisance partly absorbs the shift.",
+ "correctness_conditions_part_b_6_8_dom2_verbatim": "split consistency must be run first (including the unbinned mode of TST-1); the default is the joint fit with era nuisance parameters (deciding whether to merge from the result of the consistency test would make a pretest estimator); the split-consistency result is written to the ledger, with a `warn` on inconsistency.",
+ "rule_verbatim_section_7_1": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "rule_verbatim_r1_approximation": "When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the **R1 approximation rule** instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison (for TST-5, for example, 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p between them); otherwise a correct approximation fails as soon as the toy count is large. The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx, which gives power 1 − β against an error |Δ| ≥ 2τ_approx. So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected.",
+ "rule_verbatim_r1_dom2_control": "DOM-2: an unshrunk weight of 1 on era 2, in a synthetic setting with w₂ ≤ 0.5 (the relative error is (1 − w₂)/w₂); valid for τ_approx ≤ 0.38 (m ≥ 10; 0.35 at m = 1).",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "cl": [
+  0.682689492137086,
+  0.95
+ ],
+ "coverage_delta": "per test: min(0.03, 0.3 (1 - C)): 0.03 at 68.27%, 0.015 at 95%",
+ "binomial_error_max": 0.01,
+ "max_failed_fraction": 0.01,
+ "bias_tau_ref": 0.1,
+ "bias_tau_basis": "[Proposal] 0.1 sigma_ref (a tenth of the configuration's Asimov 68.27% half-width), the tau_approx of the MOD-7 joint-fit bias tests; the ML bias at these counts (>= 9.6e3 events per era) is O(1/N) and far below it",
+ "shrinkage_tau_rel": 0.2,
+ "shrinkage_tau_basis": "[Proposal] 20% relative to the predicted bias w2 delta (the R1 example tolerance); the login-node Asimov check of the unit test gives bias / (w2 delta) - 1 within 0.005 at sigma_era = 0.01 (linear-Gaussian limit holds to O(delta))",
+ "configurations": [
+  {
+   "name": "A",
+   "truth": [
+    600.0,
+    300.0,
+    100.0
+   ],
+   "responses": {
+    "e1": [
+     [
+      0.8,
+      0.1,
+      0.0
+     ],
+     [
+      0.15,
+      0.8,
+      0.1
+     ],
+     [
+      0.0,
+      0.08,
+      0.85
+     ]
+    ],
+    "e2": [
+     [
+      0.88,
+      0.05,
+      0.0
+     ],
+     [
+      0.08,
+      0.88,
+      0.05
+     ],
+     [
+      0.0,
+      0.05,
+      0.92
+     ]
+    ]
+   },
+   "exposure": {
+    "e1": [
+     10.0,
+     10.0,
+     10.0
+    ],
+    "e2": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "poi": {
+    "kind": "normalization",
+    "shape": [
+     600.0,
+     300.0,
+     100.0
+    ],
+    "name": "norm"
+   },
+   "target": "norm",
+   "nuisances": [
+    {
+     "name": "era",
+     "era_correlation": "uncorrelated",
+     "width": 0.02,
+     "eras": [
+      "e2"
+     ]
+    }
+   ],
+   "generation": {
+    "kind": "unconditional-prior"
+   }
+  },
+  {
+   "name": "A-naive",
+   "truth": [
+    600.0,
+    300.0,
+    100.0
+   ],
+   "responses": {
+    "e1": [
+     [
+      0.8,
+      0.1,
+      0.0
+     ],
+     [
+      0.15,
+      0.8,
+      0.1
+     ],
+     [
+      0.0,
+      0.08,
+      0.85
+     ]
+    ],
+    "e2": [
+     [
+      0.88,
+      0.05,
+      0.0
+     ],
+     [
+      0.08,
+      0.88,
+      0.05
+     ],
+     [
+      0.0,
+      0.05,
+      0.92
+     ]
+    ]
+   },
+   "exposure": {
+    "e1": [
+     10.0,
+     10.0,
+     10.0
+    ],
+    "e2": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "poi": {
+    "kind": "normalization",
+    "shape": [
+     600.0,
+     300.0,
+     100.0
+    ],
+    "name": "norm"
+   },
+   "target": "norm",
+   "nuisances": [
+    {
+     "name": "era",
+     "era_correlation": "uncorrelated",
+     "width": 0.02,
+     "eras": [
+      "e2"
+     ]
+    }
+   ],
+   "data_of": "A",
+   "fit_nuisances": false
+  },
+  {
+   "name": "B",
+   "truth": [
+    600.0,
+    300.0,
+    100.0
+   ],
+   "responses": {
+    "e1": [
+     [
+      0.8,
+      0.1,
+      0.0
+     ],
+     [
+      0.15,
+      0.8,
+      0.1
+     ],
+     [
+      0.0,
+      0.08,
+      0.85
+     ]
+    ],
+    "e2": [
+     [
+      0.88,
+      0.05,
+      0.0
+     ],
+     [
+      0.08,
+      0.88,
+      0.05
+     ],
+     [
+      0.0,
+      0.05,
+      0.92
+     ]
+    ]
+   },
+   "exposure": {
+    "e1": [
+     10.0,
+     10.0,
+     10.0
+    ],
+    "e2": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "poi": {
+    "kind": "normalization",
+    "shape": [
+     600.0,
+     300.0,
+     100.0
+    ],
+    "name": "norm"
+   },
+   "target": "norm",
+   "nuisances": [
+    {
+     "name": "era",
+     "era_correlation": "uncorrelated",
+     "width": 0.01
+    }
+   ],
+   "generation": {
+    "kind": "unconditional-prior"
+   }
+  },
+  {
+   "name": "C",
+   "truth": [
+    600.0,
+    300.0,
+    100.0
+   ],
+   "responses": {
+    "e1": [
+     [
+      0.8,
+      0.1,
+      0.0
+     ],
+     [
+      0.15,
+      0.8,
+      0.1
+     ],
+     [
+      0.0,
+      0.08,
+      0.85
+     ]
+    ],
+    "e2": [
+     [
+      0.88,
+      0.05,
+      0.0
+     ],
+     [
+      0.08,
+      0.88,
+      0.05
+     ],
+     [
+      0.0,
+      0.05,
+      0.92
+     ]
+    ]
+   },
+   "exposure": {
+    "e1": [
+     100.0,
+     100.0,
+     100.0
+    ],
+    "e2": [
+     40.0,
+     40.0,
+     40.0
+    ]
+   },
+   "poi": {
+    "kind": "bins"
+   },
+   "target": "phi_1",
+   "nuisances": [
+    {
+     "name": "cal",
+     "era_correlation": "partial",
+     "width": {
+      "e1": 0.01,
+      "e2": 0.02
+     },
+     "correlation": 0.5
+    }
+   ],
+   "generation": {
+    "kind": "unconditional-prior"
+   }
+  },
+  {
+   "name": "S",
+   "truth": [
+    600.0,
+    300.0,
+    100.0
+   ],
+   "responses": {
+    "e1": [
+     [
+      0.8,
+      0.1,
+      0.0
+     ],
+     [
+      0.15,
+      0.8,
+      0.1
+     ],
+     [
+      0.0,
+      0.08,
+      0.85
+     ]
+    ],
+    "e2": [
+     [
+      0.88,
+      0.05,
+      0.0
+     ],
+     [
+      0.08,
+      0.88,
+      0.05
+     ],
+     [
+      0.0,
+      0.05,
+      0.92
+     ]
+    ]
+   },
+   "exposure": {
+    "e1": [
+     10.0,
+     10.0,
+     10.0
+    ],
+    "e2": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "poi": {
+    "kind": "normalization",
+    "shape": [
+     600.0,
+     300.0,
+     100.0
+    ],
+    "name": "norm"
+   },
+   "target": "norm",
+   "nuisances": [
+    {
+     "name": "era",
+     "era_correlation": "uncorrelated",
+     "width": 0.007,
+     "eras": [
+      "e2"
+     ]
+    }
+   ],
+   "generation": {
+    "kind": "plug-in",
+    "shift": {
+     "era@e2": 1.0
+    }
+   }
+  }
+ ],
+ "generated": [
+  "A",
+  "B",
+  "C",
+  "S"
+ ],
+ "configuration_notes": {
+  "A": "reference era e1, an era-2 normalization nuisance of width 0.02, unconditional-prior; normalization POI norm (fixed shape = truth); N_e about 9.6e3 per era",
+  "A-naive": "the data of A fitted without era nuisances (coverage negative control: the era-2 shift spread 0.02 w2_naive is not in the interval)",
+  "B": "every era its own normalization nuisance of width 0.01 (uncorrelated), unconditional-prior",
+  "C": "bins mode (three truth bins, the POI phi_1, phi_0 and phi_2 free), a partially correlated calibration (widths 0.01 / 0.02, correlation 0.5, Cholesky components), exposures 100 / 40, unconditional-prior",
+  "S": "reference era e1, the era-2 nuisance of width 0.007 shifted by 1 sigma_era (delta = 0.007) at fixed aux (plug-in), shrinkage test; w2 about 0.40"
+ },
+ "coverage_tests": [
+  {
+   "name": "cov-A-68",
+   "configuration": "A",
+   "cl": 0.682689492137086,
+   "delta": 0.03
+  },
+  {
+   "name": "cov-A-95",
+   "configuration": "A",
+   "cl": 0.95,
+   "delta": 0.015000000000000013
+  },
+  {
+   "name": "cov-B-68",
+   "configuration": "B",
+   "cl": 0.682689492137086,
+   "delta": 0.03
+  },
+  {
+   "name": "cov-B-95",
+   "configuration": "B",
+   "cl": 0.95,
+   "delta": 0.015000000000000013
+  },
+  {
+   "name": "cov-C-68",
+   "configuration": "C",
+   "cl": 0.682689492137086,
+   "delta": 0.03
+  },
+  {
+   "name": "cov-C-95",
+   "configuration": "C",
+   "cl": 0.95,
+   "delta": 0.015000000000000013
+  }
+ ],
+ "coverage_control": {
+  "name": "control-A-naive-68",
+  "configuration": "A-naive",
+  "cl": 0.682689492137086,
+  "delta": 0.03
+ },
+ "bias_families": {
+  "unbiased": {
+   "tests": [
+    {
+     "name": "bias-A",
+     "configuration": "A"
+    },
+    {
+     "name": "bias-B",
+     "configuration": "B"
+    },
+    {
+     "name": "bias-C",
+     "configuration": "C"
+    }
+   ],
+   "control": {
+    "name": "control-unbiased-S",
+    "configuration": "S"
+   }
+  },
+  "shrinkage": {
+   "tests": [
+    {
+     "name": "shrink-S",
+     "configuration": "S"
+    }
+   ],
+   "control": {
+    "name": "control-unshrunk-S",
+    "configuration": "S"
+   }
+  }
+ },
+ "m_coverage": 6,
+ "m_bias": {
+  "unbiased": 3,
+  "shrinkage": 1
+ },
+ "m_derivation": "coverage: 3 unconditional-prior configurations x 2 levels (68.27%, 95%) = 6 tests, one Bonferroni family; the coverage control is not a test. bias: family unbiased m = 3 (A, B, C), family shrinkage m = 1 (S); controls are not tests",
+ "items": 2200,
+ "chunk_size": 100,
+ "chunks": 22,
+ "seed": 202666201,
+ "seed_rule": "item i: random.Random(toy_seed(202666201, i)) draws the data of A, B, C, S in that order (generate() of the script, the builtin binned-poisson generator of model_spec.py); A-naive reuses A's data; no other seed, no in-study offset",
+ "toy_count_derivation": "coverage: N >= z^2 C (1 - C) / delta^2 with z = z_(1 - 0.05/6) = 2.3940: 1379 (95%: 0.95*0.05/0.015^2 z^2), and the binomial error at the nominal 68.27% <= 0.01 needs N >= 2166; N = 2200. bias, unbiased family (z_(1 - 0.05/6) = 2.3940): sigma_comb about sd(e) / sqrt(N) <= sigma_ref / sqrt(2200) = 0.0213 sigma_ref, power (z + z_(1 - beta)) sigma_comb = 0.0690 sigma_ref <= 0.1 sigma_ref; control (the zero prediction for S, true bias w2 delta = 0.00284 = 0.361 sigma_ref(S)) requirement 0.1 + (z + 3.1) sigma_comb <= 0.217 sigma_ref(S). shrinkage family (z_(1 - 0.05/2) = 1.9600): N_1 = 9590, N_2 = 9670, sigma_era = 0.007, delta = 1 sigma_era, w2 = 0.4062 (<= 0.5), prediction w2 delta = 0.002844, tau = 0.2 w2 delta = 0.000569; sd(e) under plug-in about sqrt((1-w2)^2/N_1 + w2^2/N_2) = 0.00734, sigma_comb about 0.000156, power 0.000438 <= tau; unshrunk control error (1 - w2) delta = 0.00416 (relative (1 - w2)/w2 = 1.462) >= requirement tau + (z + 3.1) sigma_comb = 0.00136. coverage control: A-naive's 68.27% half-width about 1/sqrt(N_1 + N_2) = 0.00721 against the spread 0.01236: expected coverage about 0.440 < 0.6527",
+ "seed_disjointness": "DOM-2 base 202666201 only (no in-study offsets; toy_seed hashes (base, i), so only an equal base could collide). Scanned 2026-12-16 on every hepstats/* branch of this repository (git grep over docs/dev/hep-statistics-plan/studies, .json and .py): no number 2026662xx occurs; the highest preregistered base found is 202665101. The unit and smoke tests use seeds 999 and 7, outside every stream.",
+ "ensemble": "unconditional-prior for A, B, C (every constrained era nuisance drawn from N(aux, 1), aux = 0 fixed, then Poisson counts; the CMB-2 ensemble of the section 7.1 coverage rule); plug-in at the shift for S (fixed aux = 0, Poisson counts at era@e2 = 1)",
+ "fit": "multi_era_fit.build_card + multi_era_fit.joint_fit (the tool's own fit: one Problem, Newton minimizer, Hessian, unified profile intervals at 68.27% and 95%) on the generated counts, no background, the stack built from the configuration's responses times exposure (weights_applied true); the split-consistency step is not run (it never changes the fit: no merge option)",
+ "coverage_test": "covered when lower <= truth <= upper of the profile interval at the test's level (truth: norm = 1, phi_1 = 300)",
+ "failure_policy": "a run that raises a tool error, does not converge, stops on a parameter bound, has a Hessian that is not positive definite or an unbracketed interval end counts as failed: not covering (coverage, 2026-12-14 denominator ruling (a)) and left out of the bias moments (counted as failed); more than max_failed_fraction failed in any row makes the verdict inconclusive",
+ "verdict_rule": "pass when every coverage test has coverage >= C - delta (0.6527 at 68.27%, 0.935 at 95%), every bias test meets |mean e - prediction| <= tau + z sigma_comb with its power condition, every bias control is rejected (and meets its requirement) and the coverage control undercovers (< 0.6527); inconclusive when a power, control-requirement, run-count, binomial-error or failure condition fails (inconclusive takes precedence); fail otherwise. A fail is a result: no more toys unless preregistered (none are).",
+ "more_toys": "none",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-99) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the full request (the remaining 21 chunks, throttle <= 10) follows only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6), 2026-12-16 17:20:08Z, code 4754aac9b (era_coverage.py unchanged since), with lrun: run on a copy of this preregistration with seed 999 (outside every stream), items 0-7; of its output only the failed counts were printed (all 0) and nothing was kept: wall 16.0 s, CPU 15.9 s, about 2.0 CPU-s per item. 2200 items: about 1.2 CPU-hours; a chunk of 100 about 3.5 minutes (plus the Asimov sigma_ref fits, a few seconds). Tier: study.",
+ "disclosure": "Complete, in order (2026-12-16). Before this file was committed the script ran only with seed 999 (outside every stream): items 0-3 on a draft with other configurations (an earlier timing check; failed counts only, all 0) and items 0-7 for the timing above; the fast-tier test tests/skills/hep_statistics/test_multi_era_fit_study.py runs items 0-1 with seed 999 and computes no study outcome. The study's own seed 202666201 has not been run. The tool's unit tests (seed 7 for the unbinned consistency step, Asimov data elsewhere) do not use this stream. This is the first DOM-2 preregistration; nothing is superseded.",
+ "approval": "pending: this preregistration is returned to the orchestrator for the user's approval (A4 #5) before any request is submitted",
+ "script_note": "era_coverage.py at the code commit above; the tool under test skills/hep-statistics/scripts/multi_era_fit.py at the same commit",
+ "_derived": {
+  "N_e1_lo": 9590.0,
+  "N_e2_lo": 9670.0,
+  "w2_S": 0.4062337394915954,
+  "delta_S": 0.007,
+  "sigma_ref_S_linear": 0.007868617863460416,
+  "z_coverage": 2.3939797998185104,
+  "items_needed_7_1": 1379.4505165088863,
+  "items_needed_binomial": 2166.245494626936,
+  "expected_naive_coverage": 0.440113620627437
+ }
+}

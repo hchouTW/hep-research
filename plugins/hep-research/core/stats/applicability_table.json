@@ -7828,6 +7828,168 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/multi_era_fit.py": {
+   "fit": {
+    "method": "multi-era-joint-fit",
+    "conditions": [
+     {
+      "id": "exposure-applied-once",
+      "check": {
+       "computed": "exposure_applied_exactly_once",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the per-era acceptance x collection time A_e T_e enters exactly once: from the stack (mix_period_responses.py stack --weights) or from the input's exposure, never both and never neither"
+     },
+     {
+      "id": "era-correlation-declared",
+      "check": {
+       "computed": "every_era_nuisance_has_era_correlation",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every era nuisance declares how it is correlated across eras (measurement spec systematics[].era_correlation, hep-measurement M3, or the nuisance's own field); partial needs its correlation"
+     },
+     {
+      "id": "era-correlation-positive-definite",
+      "check": {
+       "computed": "partial_correlation_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a partial scheme's correlation over its eras is a symmetric positive-definite correlation matrix (a correlation of 1 between eras is the correlated scheme); no silent repair"
+     },
+     {
+      "id": "truth-bins-identified",
+      "check": {
+       "computed": "every_poi_has_expected_yield",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every POI (truth bin or normalization) has a non-zero expected yield in at least one era; otherwise it is not identified by any data"
+     },
+     {
+      "id": "era-normalization-identifiable",
+      "check": {
+       "computed": "not_every_era_free",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "with a free (unconstrained) normalization nuisance on every era the common normalization, the POI, is not identifiable; at least one era must be constrained (a reference era)"
+     },
+     {
+      "id": "no-era-nuisance",
+      "check": {
+       "computed": "era_nuisances_declared_nonempty",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "era_nuisances is an explicit empty list: the joint fit has no era nuisance parameters, so it is the merged fit and nothing absorbs a difference between the eras (the key itself is required)"
+     },
+     {
+      "id": "free-era-nuisance",
+      "check": {
+       "computed": "no_free_era_nuisance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a free normalization nuisance on an era removes that era's normalization information: only its shape enters the POIs"
+     },
+     {
+      "id": "split-consistency",
+      "check": {
+       "computed": "split_consistency_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the eras must agree where no physical change is expected (split_consistency.py on the per-era estimates with the declared era-nuisance covariance, or its unbinned mode on the per-era events), run before the joint fit; an inconsistency is a finding about the eras (a correction or response that differs), reported with the joint fit, whose era nuisances partly absorb it; the fit is never chosen by the test (a pretest estimator)"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound (a POI or a free era nuisance at 0) must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the joint fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a POI or a free era nuisance sits on a valid boundary minimum: profile intervals are not valid there (spec Part B section 3.7); run the Feldman-Cousins neyman construction of core/stats/intervals.py on the written model (--model-out)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood intervals assume enough expected counts in every bin with a non-zero expectation; below the threshold their coverage is not assured: calibrate them with the Feldman-Cousins neyman construction of core/stats/intervals.py on the written model (--model-out)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the finite-difference Hessian of the free parameters at the joint minimum must be positive definite for the covariance and the post-fit nuisance errors"
+     },
+     {
+      "id": "profile-bracketed",
+      "check": {
+       "computed": "endpoints_bracketed",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "each profile-interval end must be bracketed inside the POI's range; an unbracketed end is not reported as a number"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "intervals on POIs at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the fit and the profile intervals use the data only (toys on the written model are intervals.py's, which declares the check)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided profile intervals only (unified); no one-sided choice is offered"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multi_era_fit.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/multiple_testing.py": {
    "bonferroni": {
     "method": "bonferroni",
