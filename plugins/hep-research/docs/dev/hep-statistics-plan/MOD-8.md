@@ -3,9 +3,9 @@
 - Spec: Part B §6.4 MOD-8 (A5.2 row 4.1; P3; dependencies R1b, R3a); rules: §4 R1 approximation rule, §3.5-§3.8
   (applicability, ledger), §7.1-§7.4, the 2026-12-14 denominator ruling
 - Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
-- Status: WAITING_JOBS MOD-8-units-fork-20, MOD-8-units-head-22, MOD-8-mem-closure-24 (full requests after the
-  pilots). Preregistration `mem_closure` approved 2026-12-16 (A4 #5, orchestrator under the standing instruction,
-  progress d096d559b, sha256 201cbf15...). Static and batch-privacy FORK/HEAD equal; pilots collected
+- Status: DONE_READY (steps 2-7 complete; step 8 review ahead). Study `mem_closure` verdict **pass** (VALIDATION
+  HEPSTATS-MOD8); FORK/HEAD equal in static, batch-privacy and all 34 units chunks apart from the two new modules;
+  capability-matrix row raised to `tested`. Last 2-h drain window closes 2026-12-17T06:42:30Z (hpa-wn05)
 
 ## Current state check
 - Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
@@ -114,7 +114,15 @@
   campaigns' profile-tests check) and 109 "no edge"; every "no edge" module grepped for sys.path.insert,
   import_module, run_path, spec_from_file_location and the changed names (`excluded_dyn.txt`, 78 hits): generic
   plugin-root insertions, `test_calo_scenarios`' own `t08_scenarios`, and the word "applicability" in the docstring
-  of `test_robust`; none reaches a changed file. Results: pending (Batch runs).
+  of `test_robust`; none reaches a changed file.
+- Results (full runs, 2026-12-17; `$HUB/.hepstats/MOD-8/compare_units.py`, `compare_units.txt`): units-fork 768
+  modules, 767 OK; units-head 770, 769 OK; the same failure on both sides,
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", pre-existing as in DOM-2 and MOD-7). Module
+  by module, status and test count are equal except the HEAD-only `tests.core.test_matrix_element` (13 OK) and
+  `tests.skills.hep_statistics.test_matrix_element_likelihood` (8 OK). `tests.core.test_intervals_studies` 11 OK
+  (1 skipped) at FORK (c0015) and HEAD (c0013). Race check: `test_constant_literals` (c0022) and
+  `test_g4sim_digi_packaging_scan` (c0026) ran in overlapping chunks on both sides (FORK 03:53-03:56Z on wn05 vs
+  03:55-04:05Z on wn22; HEAD 04:23-04:28Z vs 04:27-04:39Z, both wn05), both OK, so the race did not occur.
 
 ## Independent review
 
@@ -126,7 +134,7 @@
 ## Deferred metamorphic tests
 - None (P3 item).
 
-## Study (preregistered, not run)
+## Study (preregistered, approved 2026-12-16, run 2026-12-17: verdict pass)
 - `docs/dev/hep-statistics-plan/studies/MOD-8/mem_closure.prereg.json` and `mem_closure.py` (commit 7664f04c6, code
   41924f2d8): acceptance "unbiased recovery on MC with known parameters (within toy precision)" as the R1
   approximation rule with tau = 0.1 toy sd `[Proposal]`, m = 2 (T: a Breit-Wigner mass with an exponential
@@ -148,9 +156,9 @@
 | MOD-8-units-fork-15 | pilot (c0000 of 34) | bf9f6f7c6 | units-fork (768 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1435 s); 8-node exclusion; config a2412503bb5e, bundle 3afd0eae6a13; cap 69 core-hours | submitted (approved) | 8471179 | COMPLETED 0:0, 5:11, CPU 3:44, MaxRSS 155 MB, hpa-wn19 | 0.09 | - | c0000 23/23 OK |
 | MOD-8-units-head-16 | pilot (c0000 of 34) | 7664f04c6 | units-head (770 modules, same layout); 8-node exclusion; config 0af9bcd71d95, bundle 16b248706b90; cap 69 core-hours | submitted (approved) | 8472278 | COMPLETED 0:0, 5:34, CPU 3:40, MaxRSS 131 MB, hpa-wn19 | 0.09 | - | c0000 23/23 OK |
 | MOD-8-mem-closure-18 | pilot (c0000 of 48) | 7664f04c6 | mem-closure (study mem_closure, 1200 items, 48 chunks of 25, seed 202668801, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 061904e83e16, bundle 775e34be408d; cap 97 core-hours | submitted (approved) | 8473442 | COMPLETED 0:0, 1:29, CPU 1:18, MaxRSS 93 MB, hpa-wn19 | 0.02 | - | 25 runs per test and control, 0 failed (outcome not read before the full run) |
-| MOD-8-units-fork-20 | full (c0001-c0033) | bf9f6f7c6 | units-fork (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 2e8850d4f268, bundle 3afd0eae6a13 (= pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-units-head-22 | full (c0001-c0033) | 7664f04c6 | units-head (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e, bundle 16b248706b90 (= pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
-| MOD-8-mem-closure-24 | full (c0001-c0047) | 7664f04c6 | mem-closure (as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 10); 8-node exclusion; config 98d65529f308, bundle 775e34be408d (= pilot); cap 49 core-hours | not submitted | - | - | - | - | - |
+| MOD-8-units-fork-20 | full (c0001-c0033) | bf9f6f7c6 | units-fork (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 2e8850d4f268, bundle 3afd0eae6a13 (= pilot); cap 104 core-hours | submitted (approved) | 8485962 | 33 COMPLETED 0:0 (hpa-wn05, wn19, wn22) | about 3 | complete 34/34 | 767/768 OK (test_page NO TESTS RAN, also at HEAD) |
+| MOD-8-units-head-22 | full (c0001-c0033) | 7664f04c6 | units-head (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e, bundle 16b248706b90 (= pilot); cap 104 core-hours | submitted (approved) | 8486800 | 33 COMPLETED 0:0 (hpa-wn05, wn19) | about 3 | complete 34/34 | 769/770 OK; equal to FORK apart from the 2 new modules |
+| MOD-8-mem-closure-24 | full (c0001-c0047) | 7664f04c6 | mem-closure (as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 10); 8-node exclusion; config 98d65529f308, bundle 775e34be408d (= pilot); cap 49 core-hours | submitted (approved) | 8485326 | 47 COMPLETED 0:0 (hpa-wn05), 89-100 s, max 96 MB | about 1.3 | 48/48, sha256 efa9cb413e77 | pass |
 
 - Superseded (never submitted): the plain block-5 requests MOD-8-static-fork-1, -static-head-3,
   -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mem-closure-17 (replaced by the
@@ -180,10 +188,29 @@
   is in LATER_CONTRACTS); `tests.core.test_constant_literals` and `tests.tools.test_g4sim_digi_packaging_scan` are
   both in the list (a failure of the former next to the latter is checked as a race with a login-node rerun).
 - Reserved after the full requests: 594 core-hours (pilots and checks 337, full 257), within the 2000 share.
+- Collection of the full runs (2026-12-17 ~06:06Z): 113 of 113 array tasks COMPLETED, exit 0, 0 quarantined, no
+  duplicates; meta `runner_error` null everywhere; no NUL bytes, bad JSON or "Failed to find font"; every units module
+  log has exactly one "Ran N tests" line ending OK, except test_page above. Merge of mem-closure:
+  `batch_campaign.py merge` complete, 48 of 48 chunks, no problems, equal to a direct sum of the chunk outputs;
+  verdict `mem_closure.py verdict` in the run worktree (prereg sha256 201cbf15457a..., as approved) →
+  `$HUB/.hepstats/jobs/MOD-8/mem-closure.verdict.json`: pass, no inconclusive reason.
+- 2-h drain rule, last chunk end per node + 2 h: hpa-wn18 01:09:25Z, hpa-wn19 06:02:24Z, hpa-wn22 06:05:16Z, hpa-wn05
+  06:42:30Z (2026-12-17). At 06:09Z neither `sinfo -R` nor `sacctmgr show event` shows a drain of these nodes after
+  their chunks. The wn05 drain (ceph_write_problem) ended at 03:10:59Z (back in service, cfd1c5ea8), before its first
+  MOD-8 chunk. The wn05 window is still open: recheck after 06:42:30Z.
 
 ## Open issues
-- The preregistration was approved (A4 #5, 2026-12-16). The capability-matrix row stays
-  `demonstrated-on-synthetic-data` until the verdict; a pass would justify `tested` for the closure claim.
-- After the full runs: collection with the NUL/truncation/font scan and the 2-h drain rule; FORK/HEAD comparison
-  (test_intervals_studies on both sides); study verdict; VALIDATION section.
+- Study verdict pass (table in VALIDATION HEPSTATS-MOD8): T mass mean error -0.0189 (toy sd 0.307, bound 0.0506),
+  A A_FB 0.0025 (sd 0.058, bound 0.0096); controls rejected with errors 0.943 and 0.282 (requirements 0.062 and
+  0.013); 0 failed of 1200 in every test and control. The capability-matrix row is raised to `tested` and VALIDATION
+  gets the appended section HEPSTATS-MOD8. Readers of that docs commit: the login-node readers listed under
+  Verification; `tests.adapters.test_batch_privacy` (about 506 s) is for the step-10 readers campaign.
+- Readers of the VALIDATION/capability-matrix edit, login node (lrun, 2026-12-17 06:2xZ): test_capability_map,
+  test_applicability_contracts, test_documented_output_claims, test_shipped_links, test_doc_consistency,
+  test_reference_links, test_acts_tracking, test_calo_records, test_photon_likelihood_records, test_handoffs,
+  test_check_packaging_size, test_reference_inventory, test_reference_soft_budget: 295 tests OK (35 skipped);
+  docs.dev.cr-propagation.test_workflow_check OK; `capability_map --check` ok.
+- Reported, not judged: T Wald pull width 0.52 (Wald coverage 0.944), because the nominal constraint centers leave
+  the shift uncertainty out of the toy spread; A pulls 1.01 (0.680).
+- wn05's 2-h window closes 2026-12-17T06:42:30Z; recheck before the evidence is used.
 - Not done, by scope: SKILL.md, routing cases, appends in hep-theory/hep-detector/hep-ml references.

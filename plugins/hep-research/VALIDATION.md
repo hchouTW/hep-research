@@ -4964,3 +4964,60 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-MOD8 (2026-12-17, Slurm E6): matrix element method, the acceptance-closure study (task hep-statistics MOD-8)
+
+`skills/hep-statistics/scripts/matrix_element_likelihood.py` over `core/stats/matrix_element.py` (hep-statistics
+MOD-8, Part B section 6.4): per-event likelihood from closed-form squared matrix elements and a Gaussian transfer
+function, normalized over the reconstruction window (acceptance correction), transfer-function scale and shift as
+constrained nuisances, per-event randomized quasi Monte Carlo integrals with a precision check and an independent-seed
+refit, closure toys. Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_matrix_element.py` 13 OK, `tests/skills/hep_statistics/test_matrix_element_likelihood.py` 8 OK.
+  - Oracles: a flat matrix element in closed form; quadrature of the per-event probability and of the normalization
+    (a Breit-Wigner plus background and an A_FB model); unit integral over the window; the integration-bias estimate
+    against the oracle; a shift nuisance adding its width in quadrature; generator against the model (KS).
+  - Negative benchmarks, one sample each: the acceptance correction ignored biases A_FB 0.2 (window [-0.6, 0.9],
+    efficiency slope 0.3, 3000 events) by more than 8 standard errors and a mass 172.5 (width 1.4, transfer
+    function width 3 exact, window [168, 190], 2000 events) by more than 5; corrected |pull| < 3.
+- Study `mem_closure` (R1 approximation rule, approximation "the estimate is unbiased", tau = 0.1 toy sd
+  `[Proposal]`, m = 2, with the acceptance-ignored fit as negative control): preregistration
+  `docs/dev/hep-statistics-plan/studies/MOD-8/mem_closure.prereg.json` (sha256 `201cbf15457a…`), committed in
+  7664f04c6 before any request and approved 2026-12-16; code commit 41924f2d8; run commit 7664f04c6. Campaign
+  `mem-closure`: pilot MOD-8-mem-closure-18 (job 8473442, c0000, hpa-wn19) and full MOD-8-mem-closure-24 (job
+  8485326, c0001-c0047, hpa-wn05), 1 CPU, 2000 MB / 1:00:00 (pilot) and 1000 MB / 0:30:00 (full), partition
+  `edr1-al9_short_serial`, chunks 89-100 s and at most 96 MB. Bundle `775e34be…`; merged file sha256
+  `efa9cb413e77…`; merge complete, 48 of 48 chunks, no problems. Content scan clean (no NUL bytes, no font errors,
+  runner_error null, exit 0 everywhere).
+  - Design: T, a relativistic Breit-Wigner (mass 172.5, width 1.4 fixed) plus an exponential background (slope 0.03
+    fixed), signal fraction 0.7 profiled, transfer function width 3 with scale (0.05) and shift (0.5) nuisances,
+    window [168, 190], 400 events; A, 1 + y^2 + (8/3) A_FB y with A_FB 0.2, efficiency slope 0.3, transfer function
+    width sqrt(0.05^2 + (0.1 y)^2) with scale (0.1) and shift (0.02) nuisances, window [-0.6, 0.9], 500 events.
+    1200 toys each, seed bases 202668801 (T) and 202668802 (A); 32 integration points x 8 replicas. Controls: the
+    same toys and integration points, transfer-function nuisances and fractions fixed at the truth, acceptance
+    correction ignored.
+  - Every count: 1200 runs per test and control, 0 failed fits (denominator ruling (a)).
+
+| Configuration (m 2, z 2.241) | mean error | toy sd | sigma_comb | tau | bound | Result |
+|---|---|---|---|---|---|---|
+| T mass | -0.0189 | 0.307 | 0.0089 | 0.0307 | 0.0506 | pass (power condition met) |
+| A A_FB | 0.0025 | 0.058 | 0.0017 | 0.0058 | 0.0096 | pass (power condition met) |
+| T control (acceptance ignored) | 0.943 | 0.202 | 0.0058 | 0.0307 | 0.0438 | rejected, as required (requirement 0.062 met) |
+| A control (acceptance ignored) | 0.282 | 0.050 | 0.0014 | 0.0058 | 0.0090 | rejected, as required (requirement 0.013 met) |
+
+- Verdict: **pass**. The estimates recover the truth within 0.1 toy sd in both configurations, and ignoring the
+  acceptance correction gives a bias of 3.1 toy sd (T) and 4.9 toy sd (A). Reported, not judged: Wald pull mean
+  -0.03 and width 0.52 in T (coverage of the 68.27% Wald interval 0.944), 0.03 and 1.01 in A (0.680). The narrow T
+  pulls are expected, because the toys keep the transfer-function constraint centers at nominal, so the toy spread
+  leaves out the shift uncertainty 0.5 that the Wald error includes. The mean T error, -0.0189, is 2.1 sigma_comb from
+  0: it is inside the rule's bound, and at 0.06 toy sd it is below the tolerance.
+- Targeted modules FORK bf9f6f7c6 / HEAD 7664f04c6 (units-fork 768 and units-head 770 modules, 34 chunks each;
+  pilots 8471179/8472278, full runs 8485962/8486800): equal module by module in status and test count, apart from the
+  two new modules at HEAD (13 and 8 tests OK). The one failed module on both sides,
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN"), is pre-existing.
+  `test_constant_literals` and `test_g4sim_digi_packaging_scan` ran in overlapping chunks and were OK on both sides.
+  Static checks (33: 31 pass and 2 skip at both FORK and HEAD) and `test_batch_privacy` were equal.
+- 2-hour drain windows close at: hpa-wn18 2026-12-17T01:09:25Z, hpa-wn19 06:02:24Z, hpa-wn22 06:05:16Z and hpa-wn05
+  06:42:30Z. `sinfo -R` and `sacctmgr show event` at 06:09Z show no drain of these nodes after their chunks ran (the
+  wn05 drain ended at 03:10:59Z, before its first chunk).
