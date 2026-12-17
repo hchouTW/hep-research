@@ -1,0 +1,222 @@
+[
+ {
+  "id": "C01",
+  "claim": "Fisher's X = -2 sum ln p_i, chi2 with 2L degrees of freedom (Fisher 1932, 4th ed., section 21.1)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S06"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md table `fisher`; Sources",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "unresolved (bibliographic data verified; section 21.1 not read)",
+  "action": "Sources entry corrected (edition wording, Edinburgh) and marked [Unverified]"
+ },
+ {
+  "id": "C02",
+  "claim": "Brown's scaled chi-square c chi2_f for Fisher's statistic under dependence (Brown 1975)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md table `brown`; Sources",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "partially supported at metadata level: the title restricts Brown to one-sided tests; text not read",
+  "action": "table narrowed: 'for one-sided tests; the two-sided covariance is this tool's extension'; Sources gives title and DOI, text [Unverified]"
+ },
+ {
+  "id": "C03",
+  "claim": "Kost-McDermott polynomial 3.263 rho + 0.710 rho^2 + 0.027 rho^3 for Cov(-2 ln p_i, -2 ln p_j)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S02"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md Sources; tests/skills/hep_statistics/test_combine_pvalues.py",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "unresolved: coefficients not checked against the paper (they agree with the tool's independent Hermite series within 3e-4, a consistency check only)",
+  "action": "Sources gives title and DOI, coefficients [Unverified]"
+ },
+ {
+  "id": "C04",
+  "claim": "Stouffer's Z combination (Stouffer et al. 1949)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S07"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md table `stouffer`; Sources",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "unresolved (catalog verified, text not read)",
+  "action": "Sources lists the five authors from the catalog record, text [Unverified]"
+ },
+ {
+  "id": "C05",
+  "claim": "Tippett's minimum p-value 1 - (1 - p_min)^L (Tippett 1931)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S08"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md table `tippett`; Sources",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "unresolved (catalog verified, text not read)",
+  "action": "Sources adds London, text [Unverified]"
+ },
+ {
+  "id": "C06",
+  "claim": "Wilson's corrected HMP: p = P(Y >= 1/HMP), Y Landau with location ln L + 0.874 and scale pi/2, exact as L grows",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S03"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md table `hmp`; HMP bullet; Sources",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-17",
+  "verdict": "supported: Eq. 4 (location log L + 0.874, scale pi/2), 'A combined p-value, which becomes exact as the number of p-values L increases'",
+  "action": "kept; Sources gives title, DOI, PMC id and the correction"
+ },
+ {
+  "id": "C07",
+  "claim": "The Landau law is derived for independent p-values",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S03"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md HMP bullet; contracts/tool_contracts/combine_pvalues.json hmp-independence reason",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "partially supported: Eq. 2 is stated for equal weights and independent, identically distributed R_i; Wilson adds that simulations show these assumptions 'can be relaxed'",
+  "action": "sentence rewritten to state both; the contract reason cites Wilson Eq. 2-4 and no longer attributes the caveat to Goeman et al."
+ },
+ {
+  "id": "C08",
+  "claim": "Under dependence the Landau law is not guaranteed (Goeman et al. 2019)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S05"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md HMP bullet",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "unresolved: only the title ('... and the assumption of independence') was read",
+  "action": "rewritten as 'Goeman et al. (2019) question the assumption of independence (title; the letter's text [Unverified])'"
+ },
+ {
+  "id": "C09",
+  "claim": "The uncorrected harmonic mean read as a p-value is anti-conservative",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S03"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md HMP bullet",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "supported (and measured here): Wilson: direct interpretation 'is in fact anticonservative, but only very slightly for small alpha and small |R|'",
+  "action": "kept (the reference cites the toy measurement)"
+ },
+ {
+  "id": "C10",
+  "claim": "A correction to Wilson 2019 exists",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S04"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md Sources",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "metadata-only",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "supported at metadata level (Crossref updated-by, type correction, 2019-10-07); content unread, effect on claims C06, C07, C09 unassessed",
+  "action": "added to Sources with its DOI, text [Unverified]"
+ },
+ {
+  "id": "C11",
+  "claim": "The tool's location constant 1 - gamma + ln(pi/2) = 0.874367",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S03"
+  ],
+  "location": "skills/hep-statistics/references/multiple-testing.md HMP bullet; skills/hep-statistics/scripts/combine_pvalues.py",
+  "scope": {
+   "text": "the citing sentence in TST-4's reference text"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "not supported as a quotation: Wilson's main text gives 0.874 only; the precise value is the tool's own (generalized central limit law), checked numerically against scipy.stats.levy_stable",
+  "action": "the reference now says so (agrees with 0.874 to three decimals, not taken from Wilson)"
+ }
+]

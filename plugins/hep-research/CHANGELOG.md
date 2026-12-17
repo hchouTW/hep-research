@@ -31,6 +31,11 @@ Software checks establish contract consistency only, not physical validity.
   corrected size within 10% of alpha at L = 10, 100, 1000 and alpha = 0.05, 0.01, 0.001; the uncorrected harmonic
   mean 0.076 and 0.091 at alpha 0.05 for L = 100 and 1000); the default threshold of `hmp-number-of-tests` stays 10
   (VALIDATION HEPSTATS-TST-4-STUDY).
+- hep-statistics `multiple-testing.md` (combining p-values): the cited sources were checked against Crossref, PubMed
+  Central and Open Library; titles and DOIs added, Goeman et al. 2019 given its correct DOI, Wilson's 2019 correction
+  listed, Brown 1975 stated for one-sided tests, statements whose source text could not be read marked
+  `[Unverified]`. The `hmp-independence` reason of `combine_pvalues.json` now cites Wilson's derivation instead of
+  Goeman et al.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

@@ -267,5 +267,47 @@ None (T1 is integrated; the module has its own metamorphic tests).
   (b) the user supplies the sources (PDF or catalog records) into the repository or a local path; (c) keep the
   citations and mark them unverified in the reference (`[Unverified]`), which does not meet the approval condition.
   Recommendation: (a). Not fetched.
+- A4 #10 answered (user, option (a), progress e57228e5a): fetched only the listed items on 2026-12-17 through the
+  hep-citations route (Crossref works and `updates` filter, PMC id converter and E-utilities full text, Open Library,
+  archive.org metadata), generic client name, downloads under `$HUB/.hepstats/tmp/TST-4/sources/` (one folder each,
+  read as text with `python3 -I`). Claim ledger: `docs/dev/hep-statistics-plan/citations/TST-4/sources.json` and
+  `claims.json` (8 sources, 11 claims; `core/evidence/ledger.py`: pass). Not used: the PNAS PDFs (HTTP 403 bot
+  challenge), the PMC PDFs (proof-of-work challenge), the Europe PMC render (403), the archive.org Fisher text
+  (lending-only, 403); Europe PMC search answered 503. Per citation:
+  - Wilson 2019 (doi:10.1073/pnas.1814092116, full text PMC6347718, CC BY): supported: Eq. 4, location log L + 0.874,
+    scale pi/2, "becomes exact as the number of p-values L increases"; the uncorrected HMP "is in fact
+    anticonservative". Partially supported: "derived for independent p-values" (Eq. 2: equal weights, i.i.d.; Wilson
+    says simulations show the assumptions can be relaxed): sentence rewritten to say both. A correction exists
+    (doi:10.1073/pnas.1914128116, PNAS 116 (2019) 21948), text unreachable: added to Sources, `[Unverified]`, effect
+    on the claims unassessed. The constant 0.874367 is not in Wilson's main text (0.874 only; SI not reached): the
+    reference now says the tool's value agrees to three decimals and is checked against `levy_stable`.
+  - Goeman et al. 2019: the planned DOI 10.1073/pnas.1902157116 was wrong (it is Wilson's "Reply to Held"); correct
+    doi:10.1073/pnas.1909339116, PNAS 116 (2019) 23382-23383, title "... Strong versus weak control, and the
+    assumption of independence". Text unreachable: the caveat is now attributed at title level with `[Unverified]`;
+    the `hmp-independence` reason in the contract (and the regenerated applicability table) cites Wilson Eq. 2-4
+    instead of Goeman et al.
+  - Brown 1975 (doi:10.2307/2529826, Biometrics 31(4) 987): metadata verified; title "A method for combining
+    non-independent, one-sided tests of significance": the table now says Brown is for one-sided tests and the
+    two-sided covariance is the tool's extension; c and f not checked against the text (JSTOR, not open):
+    `[Unverified]`.
+  - Kost and McDermott 2002 (doi:10.1016/S0167-7152(02)00310-3, Stat. Probab. Lett. 60(2) 183-190): metadata
+    verified; the coefficients 3.263, 0.710, 0.027 not checked against the paper (Elsevier, not open):
+    `[Unverified]`; they agree with the tool's own series within 3e-4 (consistency only).
+  - Fisher 1932: catalog verified (Open Library OL17638309M, "Fourth ed. revised and enlarged", Oliver and Boyd,
+    Edinburgh); section 21.1 not read (archive.org lending-only): `[Unverified]`.
+  - Stouffer et al. 1949: catalog verified (Open Library, The American Soldier Volume I, Princeton University Press,
+    five authors, now listed); text `[Unverified]`.
+  - Tippett 1931: catalog verified (Williams and Norgate, London, 1931); text `[Unverified]`.
+  No Crossref notice for Brown, Kost-McDermott, Goeman. Remaining for step 8/9: the `[Unverified]` items (texts not
+  openly reachable); the reviewer decides whether they meet the approval condition or need user-supplied copies.
+- Test-only change after the campaign HEAD 96efe8ed3: the one-entry `FILL_BY_SCRIPT` addition in the shared
+  `tests/skills/hep_statistics/test_cli_input_fuzz.py` (d44bd4977) is checked by the login-node rerun only (8 tests
+  OK); the step-8 reviewer judges whether a batch rerun is needed.
+- Checks after the citation edits (login node, lrun): reference inventory regenerated; `build_applicability_table.py
+  --check` (table regenerated for the changed reason), `contracts/tool_contract.py combine_pvalues.json`,
+  `reference_inventory.py --check`, `check_naming.py --base bf9f6f7c6` (0 new findings): pass;
+  `test_reference_inventory`, `test_reference_soft_budget`, `test_doc_consistency`, `test_core_stats_guide`,
+  `test_capability_map`, `test_reference_links`, `test_combine_pvalues`, `test_applicability_contracts`: 106 tests
+  OK; claim ledger `core/evidence/ledger.py`: pass.
 - The location constant: the tool uses 1 - Euler gamma + ln(pi/2) = 0.874367 (the generalized-CLT location); Wilson's
   harmonicmeanp uses the rounded 0.874 (difference in p below 1e-4 relative at the levels used).

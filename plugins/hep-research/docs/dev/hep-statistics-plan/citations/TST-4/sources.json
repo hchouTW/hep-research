@@ -1,0 +1,286 @@
+[
+ {
+  "id": "S01",
+  "title": "A Method for Combining Non-Independent, One-Sided Tests of Significance",
+  "authors": [
+   "Brown, M. B."
+  ],
+  "year": 1975,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "1975-12",
+  "identifiers": {
+   "doi": "10.2307/2529826"
+  },
+  "lookups": [
+   {
+    "url": "https://api.crossref.org/works/10.2307/2529826",
+    "result": "Biometrics 31(4) 987, 1975-12; no abstract, no licence"
+   },
+   {
+    "url": "https://api.crossref.org/works?filter=updates:10.2307/2529826",
+    "result": "0 notices"
+   }
+  ],
+  "read_note": "JSTOR copy only (not open); text not read",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S02",
+  "title": "Combining dependent P-values",
+  "authors": [
+   "Kost, J. T.",
+   "McDermott, M. P."
+  ],
+  "year": 2002,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "2002-11",
+  "identifiers": {
+   "doi": "10.1016/S0167-7152(02)00310-3"
+  },
+  "lookups": [
+   {
+    "url": "https://api.crossref.org/works/10.1016/S0167-7152(02)00310-3",
+    "result": "Stat. Probab. Lett. 60(2) 183-190, 2002-11; Elsevier TDM licence, no open copy"
+   },
+   {
+    "url": "https://api.crossref.org/works?filter=updates:10.1016/S0167-7152(02)00310-3",
+    "result": "0 notices"
+   }
+  ],
+  "read_note": "paywalled (Elsevier); text not read",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S03",
+  "title": "The harmonic mean p-value for combining dependent tests",
+  "authors": [
+   "Wilson, D. J."
+  ],
+  "year": 2019,
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "2019-01-04",
+  "identifiers": {
+   "doi": "10.1073/pnas.1814092116",
+   "pmcid": "PMC6347718",
+   "pmid": "30610179"
+  },
+  "lookups": [
+   {
+    "url": "https://api.crossref.org/works/10.1073/pnas.1814092116",
+    "result": "PNAS 116(4) 1195-1200, 2019-01-04; CC BY 4.0; updated-by correction 10.1073/pnas.1914128116"
+   },
+   {
+    "url": "https://api.crossref.org/works?filter=updates:10.1073/pnas.1814092116",
+    "result": "1 notice: correction 10.1073/pnas.1914128116 (2019-10-07)"
+   },
+   {
+    "url": "https://pnas.org/doi/pdf/10.1073/pnas.1814092116",
+    "result": "HTTP 403 (bot challenge), not used"
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?ids=10.1073/pnas.1814092116",
+    "result": "PMC6347718"
+   },
+   {
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6347718",
+    "result": "full-text JAT XML, open access CC BY 4.0, read"
+   }
+  ],
+  "read_note": "main text read in full (PMC XML); SI Appendix (pnas.1814092116.sapp.pdf) not reached",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S04",
+  "title": "Correction for Wilson, The harmonic mean p-value for combining dependent tests",
+  "authors": [
+   "Wilson, D. J."
+  ],
+  "year": 2019,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "2019-10",
+  "identifiers": {
+   "doi": "10.1073/pnas.1914128116",
+   "pmcid": "PMC6815184"
+  },
+  "lookups": [
+   {
+    "url": "https://api.crossref.org/works/10.1073/pnas.1914128116",
+    "result": "PNAS 116(43) 21948, correction to 10.1073/pnas.1814092116"
+   },
+   {
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6815184",
+    "result": "front matter only (PDF-only article, PNAS licence)"
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6815184/pdf/",
+    "result": "proof-of-work challenge, not used"
+   },
+   {
+    "url": "https://europepmc.org/backend/ptpmcrender.fcgi?accid=PMC6815184&blobtype=pdf",
+    "result": "HTTP 403, not used"
+   }
+  ],
+  "read_note": "text not read: its effect on the cited claims is unassessed",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S05",
+  "title": "The harmonic mean p-value: Strong versus weak control, and the assumption of independence",
+  "authors": [
+   "Goeman, J. J.",
+   "Rosenblatt, J. D.",
+   "Nichols, T. E."
+  ],
+  "year": 2019,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "2019-10-29",
+  "identifiers": {
+   "doi": "10.1073/pnas.1909339116",
+   "pmcid": "PMC6876242"
+  },
+  "lookups": [
+   {
+    "url": "https://api.crossref.org/works/10.1073/pnas.1902157116",
+    "result": "WRONG DOI in the plan: it is Wilson's 'Reply to Held' (PNAS 116(13) 5857)"
+   },
+   {
+    "url": "https://api.crossref.org/works?query.bibliographic=Goeman+Rosenblatt+Nichols+harmonic+mean+p-value+PNAS+2019",
+    "result": "10.1073/pnas.1909339116"
+   },
+   {
+    "url": "https://api.crossref.org/works/10.1073/pnas.1909339116",
+    "result": "PNAS 116(47) 23382-23383, 2019-10-29, letter"
+   },
+   {
+    "url": "https://api.crossref.org/works?filter=updates:10.1073/pnas.1909339116",
+    "result": "0 notices"
+   },
+   {
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6876242",
+    "result": "front matter only"
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6876242/pdf/",
+    "result": "proof-of-work challenge, not used"
+   }
+  ],
+  "read_note": "title and authors only; text not read",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S06",
+  "title": "Statistical methods for research workers, 4th ed., revised and enlarged",
+  "authors": [
+   "Fisher, R. A."
+  ],
+  "year": 1932,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "1932",
+  "identifiers": {
+   "openlibrary": "OL17638309M",
+   "archive_org": "statisticalmetho00fish"
+  },
+  "lookups": [
+   {
+    "url": "https://openlibrary.org/works/OL1153861W/editions.json",
+    "result": "OL17638309M: 1932, 'Fourth ed. - revised and enlarged', Oliver & Boyd"
+   },
+   {
+    "url": "https://archive.org/metadata/statisticalmetho00fish",
+    "result": "1932, Edinburgh, Oliver and Boyd; access-restricted-item true (lending library)"
+   },
+   {
+    "url": "https://archive.org/download/statisticalmetho00fish/statisticalmetho00fish_djvu.txt",
+    "result": "HTTP 403 (restricted), not used"
+   }
+  ],
+  "read_note": "catalog only; section 21.1 not read",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S07",
+  "title": "The American Soldier, Volume I",
+  "authors": [
+   "Stouffer, S. A.",
+   "Suchman, E. A.",
+   "DeVinney, L. C.",
+   "Star, S. A.",
+   "Williams, R. M., Jr."
+  ],
+  "year": 1949,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "1949",
+  "identifiers": {
+   "openlibrary": "OL31239447W"
+  },
+  "lookups": [
+   {
+    "url": "https://openlibrary.org/search.json?title=the+american+soldier&author=stouffer",
+    "result": "OL31239447W 'The American Soldier Volume I', Princeton University Press, 1949, five authors"
+   },
+   {
+    "url": "https://openlibrary.org/works/OL31239447W/editions.json",
+    "result": "OL42897201M, 1949, Princeton University Press"
+   }
+  ],
+  "read_note": "catalog only; text not read",
+  "supersedes": [],
+  "superseded_by": []
+ },
+ {
+  "id": "S08",
+  "title": "The methods of statistics",
+  "authors": [
+   "Tippett, L. H. C."
+  ],
+  "year": 1931,
+  "tier": 1,
+  "verification_level": "metadata-only",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "1931",
+  "identifiers": {
+   "openlibrary": "OL1615409W"
+  },
+  "lookups": [
+   {
+    "url": "https://openlibrary.org/search.json?title=the+methods+of+statistics&author=tippett",
+    "result": "OL1615409W, first published 1931, Williams and Norgate"
+   },
+   {
+    "url": "https://openlibrary.org/works/OL1615409W/editions.json",
+    "result": "OL6279584M: 1931, London, Williams & Norgate, 222 p. (edition field reads '2d ed., rev. and enl.', inconsistent with the 1937 2nd edition record OL6365717M; the citation names no edition)"
+   }
+  ],
+  "read_note": "catalog only; text not read",
+  "supersedes": [],
+  "superseded_by": []
+ }
+]

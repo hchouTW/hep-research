@@ -111,7 +111,7 @@ directly it overstates the significance. `combine_pvalues.py` computes the valid
 | Subcommand | Statistic and null distribution | Valid when | Sensitive to |
 |---|---|---|---|
 | `fisher` | X = -2 sum ln p_i, chi2 with 2L degrees of freedom (Fisher 1932) | independent p-values | a few strong or many moderate effects |
-| `brown` | Fisher's X as c chi2_f with its mean and variance under Gaussian dependence (Brown 1975) | independent, or jointly Gaussian statistics with a declared correlation; an approximation | as Fisher |
+| `brown` | Fisher's X as c chi2_f with its mean and variance under Gaussian dependence (Brown 1975, for one-sided tests; the two-sided covariance is this tool's extension) | independent, or jointly Gaussian statistics with a declared correlation; an approximation | as Fisher |
 | `stouffer` | Z = sum w_i z_i / sqrt(w^T R w), z_i = Phi^-1(1 - p_i) (Stouffer et al. 1949; weighted form) | one-sided p-values; independent (R = I) or jointly Gaussian with correlation R (then exact) | many effects in the same direction |
 | `tippett` | 1 - (1 - p_min)^L (Tippett 1931; the Sidak correction of the smallest p) | independent; Gaussian two-sided (any correlation) or one-sided with correlations >= 0 (conservative) | one strong effect |
 | `bonferroni` | min(1, L p_min) | any dependence | one strong effect |
@@ -126,9 +126,9 @@ directly it overstates the significance. `combine_pvalues.py` computes the valid
   statistics, equicorrelated 0.5, Fisher's chi-square rejected the global null in 17.9% and Stouffer's unit-variance Z
   in 24.0% of the toys at alpha = 0.05 (20,000 toys, `VALIDATION.md` HEPSTATS-TST-4). With the declared
   correlation, Stouffer's Z is exact (4.95% there) and Brown's approximation gave 4.95% (one-sided) and 5.5%
-  (two-sided p-values). The tool asks the input for the dependence (as `multiple_testing.py`): `fisher` routes to `brown` unless the p-values are declared
-  independent; `brown`, `stouffer`, `hmp` and `toys` route to `bonferroni` without a dependence model; `tippett`
-  follows the Sidak rule of [dependence between the tests](#dependence-between-the-tests). `prds` gives no
+  (two-sided p-values). The tool asks the input for the dependence (as `multiple_testing.py`): `fisher` routes to
+  `brown` unless the p-values are declared independent; `brown`, `stouffer`, `hmp` and `toys` route to
+  `bonferroni` without a dependence model; `tippett` follows the Sidak rule of [dependence between the tests](#dependence-between-the-tests). `prds` gives no
   combination rule and is treated as undeclared. A route is recorded in the `assumption_ledger` (`method-switched`)
   and in `route` (the operations visited).
 - Sidedness. Stouffer combines signed evidence: it needs one-sided p-values (each statistic oriented so that large
@@ -138,9 +138,13 @@ directly it overstates the significance. `combine_pvalues.py` computes the valid
   P(HMP <= 0.05) = 0.076 in 20,000 toys (a factor 1.5); Wilson's Landau correction gave 0.049. The preregistered size
   study of the correction (L = 10, 100, 1000; alpha = 0.05, 0.01, 0.001; 2,100,000 toys per L) found its size
   within 10% of alpha at every tested L and level (0.97 to 1.01 alpha), and the uncorrected harmonic mean at 0.076 and
-  0.091 for L = 100 and 1000 at alpha 0.05 (`VALIDATION.md`, HEPSTATS-TST-4-STUDY). The Landau law is derived for independent p-values; under dependence it is not guaranteed
-  (Goeman et al. 2019), so `hmp` routes to `bonferroni` unless independence is declared. Below 10 tests it routes to
-  `tippett` (exact).
+  0.091 for L = 100 and 1000 at alpha 0.05 (`VALIDATION.md`, HEPSTATS-TST-4-STUDY). Wilson derives the Landau law
+  for independent, identically distributed p-values with equal weights (his Eq. 2 to 4, exact as L grows; he
+  reports from simulations that these assumptions can be relaxed); Goeman et al. (2019) question the assumption of
+  independence (title; the letter's text `[Unverified]`). `hmp` therefore routes to `bonferroni` unless independence
+  is declared, and below 10 tests it routes to `tippett` (exact). The tool's location constant 1 - Euler gamma +
+  ln(pi/2) = 0.874367 agrees with Wilson's 0.874 to its three decimals; the more precise value is not in his main
+  text (his SI was not read) and is checked against `scipy.stats.levy_stable`, not taken from him.
 - Every p-value must lie in (0, 1]. A p-value of 0 from toys (k = 0 of B) is rejected: give (1 + k)/(B + 1).
 - Weights (Stouffer, for example sqrt of the sample sizes) are fixed before the results are seen, like the family.
 
@@ -159,23 +163,38 @@ reference](core-stats-commands.md#combination-of-p-values-combine_pvaluespy).
 
 ## Sources
 
+The sources cited in [combining p-values](#combining-p-values) (Brown, Fisher, Goeman et al., Kost and
+McDermott, Stouffer et al., Tippett, Wilson) were checked on 2026-12-17 against Crossref, PubMed Central and Open
+Library (TST-4 claim ledger); `[Unverified]` marks a statement whose source text could not be read there (paywalled
+or lending-only copies were not used).
+
 - Benjamini, Y. and Hochberg, Y., J. R. Stat. Soc. B 57 (1995) 289 (the BH step-up procedure; FDR = q m0/m under
   independence).
 - Benjamini, Y. and Yekutieli, D., Ann. Stat. 29 (2001) 1165 (BH under PRDS; Gaussian statistics with non-negative
   correlations and one-sided tests; the BY procedure for any dependence).
 - Berger, R. L., Technometrics 24 (1982) 295 (intersection-union tests keep the level of each component test).
-- Brown, M. B., Biometrics 31 (1975) 987 (a scaled chi-square for Fisher's statistic of dependent p-values).
+- Brown, M. B., A method for combining non-independent, one-sided tests of significance, Biometrics 31 (1975)
+  987, doi:10.2307/2529826 (a scaled chi-square for Fisher's statistic of dependent one-sided p-values; text
+  `[Unverified]`).
 - Dunn, O. J., J. Am. Stat. Assoc. 56 (1961) 52 (the Bonferroni inequality for multiple comparisons).
-- Fisher, R. A., Statistical Methods for Research Workers, 4th ed. (Oliver and Boyd, 1932), section 21.1 (combining
-  independent tests).
-- Goeman, J. J., Rosenblatt, J. D. and Nichols, T. E., Proc. Natl. Acad. Sci. USA 116 (2019) 23382 (the harmonic
-  mean p-value under dependence).
+- Fisher, R. A., Statistical Methods for Research Workers, 4th ed., revised and enlarged (Oliver and Boyd,
+  Edinburgh, 1932), section 21.1 (combining independent tests; section `[Unverified]`).
+- Goeman, J. J., Rosenblatt, J. D. and Nichols, T. E., The harmonic mean p-value: strong versus weak control, and
+  the assumption of independence, Proc. Natl. Acad. Sci. USA 116 (2019) 23382, doi:10.1073/pnas.1909339116 (a
+  letter on Wilson 2019; text `[Unverified]`).
 - Gross, E. and Vitells, O., Eur. Phys. J. C 70 (2010) 525 (look-elsewhere effect for a scan).
 - Holm, S., Scand. J. Stat. 6 (1979) 65 (sequentially rejective step-down procedure).
-- Kost, J. T. and McDermott, M. P., Stat. Probab. Lett. 60 (2002) 183 (polynomial approximation of the covariance
-  in Brown's method; the cross-check of the tool's series).
+- Kost, J. T. and McDermott, M. P., Combining dependent P-values, Stat. Probab. Lett. 60 (2002) 183,
+  doi:10.1016/S0167-7152(02)00310-3 (polynomial approximation of the covariance in Brown's method, used as the
+  cross-check of the tool's series; the coefficients 3.263, 0.710, 0.027 `[Unverified]` against the paper, they
+  agree with the tool's own series within 3e-4).
 - Sidak, Z., J. Am. Stat. Assoc. 62 (1967) 626 (product inequality for two-sided tests of multivariate normal means).
 - Slepian, D., Bell Syst. Tech. J. 41 (1962) 463 (orthant inequality for non-negatively correlated Gaussians).
-- Stouffer, S. A. et al., The American Soldier, vol. 1 (Princeton University Press, 1949) (the Z combination).
-- Tippett, L. H. C., The Methods of Statistics (Williams and Norgate, 1931) (the minimum p-value).
-- Wilson, D. J., Proc. Natl. Acad. Sci. USA 116 (2019) 1195 (the harmonic mean p-value and its Landau correction).
+- Stouffer, S. A., Suchman, E. A., DeVinney, L. C., Star, S. A. and Williams, R. M., Jr., The American Soldier,
+  vol. 1 (Princeton University Press, 1949) (the Z combination; text `[Unverified]`).
+- Tippett, L. H. C., The Methods of Statistics (Williams and Norgate, London, 1931) (the minimum p-value; text
+  `[Unverified]`).
+- Wilson, D. J., The harmonic mean p-value for combining dependent tests, Proc. Natl. Acad. Sci. USA 116 (2019)
+  1195, doi:10.1073/pnas.1814092116 (open access, PMC6347718; Eq. 4: the Landau law with location ln L + 0.874 and
+  scale pi/2, exact as L grows). Correction: Proc. Natl. Acad. Sci. USA 116 (2019) 21948,
+  doi:10.1073/pnas.1914128116 (registered at Crossref; its text `[Unverified]`).
