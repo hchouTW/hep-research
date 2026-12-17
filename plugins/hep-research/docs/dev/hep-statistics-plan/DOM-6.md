@@ -4,9 +4,10 @@
   reference overlap). Rules: §2, §3 (applicability, ledger, guards, vocabularies), §4 R1 (the R1 approximation rule
   and its DOM-6 default control) and R2, §5, §7.1-§7.4, §8.
 - Branch / FORK: hepstats/dom-6 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after PR #483).
-- Status: step 10, DRAIN_WAIT. All step-10 requests ended (DOM-6-units-head2-28: 33 of 33 COMPLETED). units-head2 is
-  complete and equal to units-head apart from the intended test-count changes and one test_t04_evaluation_tasks failure
-  (Open issues). The 2-hour drain windows close at 06:53:28Z at the latest (`## Batch runs`). Steps 8 (review) and
+- Status: done (ready for merge). All step-10 requests ended (DOM-6-units-head2-28: 33 of 33 COMPLETED). units-head2
+  is complete and equal to units-head apart from the intended test-count changes and one test_t04_evaluation_tasks
+  failure, ruled not attributable to DOM-6 (progress 6b540b2de; Open issues). The drain recheck at 07:00Z is clean
+  (`## Batch runs`). Steps 8 (review) and
   9 (fixes) are done; see `## Independent review`. All step-7 requests ended (71 of 71 tasks COMPLETED, exit 0).
   The units FORK and HEAD results are equal apart from the two new modules. The study `mo_gaussian` passed on the
   preregistration's own tau q basis (VALIDATION HEPSTATS-DOM6 and HEPSTATS-DOM6-CORRECTION). The preregistration
@@ -307,12 +308,17 @@ campaigns rerun; only the verdict was recomputed (finding 1).
     node at 14490ee66 (run worktree, lrun) the class passed 3 of 3 times and the whole module passed (see Open
     issues). FORK bf9f6f7c6 is after the FIX-T04-FLAKE merge, so the 2026-12-14 ruling makes this a real failure,
     not a known flake; it is reported, not repaired.
+  - Ruling (orchestrator, progress commit 6b540b2de): the failure is NOT attributable to DOM-6 (no edge; it passed in
+    units-fork and units-head and 3 of 3 on the login node; it is the known start-up mode). It is still not a known
+    flake and is recorded as a GATE-4 open issue for the test's owner.
   - The test_constant_literals / test_g4sim_digi_packaging_scan race (GATE-4) and the test_check_layering race did
     not show: both modules are OK.
 - Nodes and the 2-hour drain ruling for DOM-6-units-head2-28: `sinfo -R` at 06:08Z and 06:20Z shows only hp-rtx6kp01
   (Kill task failed, 12-14). `sacctmgr show event` shows wn05, wn10 and wn17 events ending 03:10:59Z and nothing
   later. The windows close at 06:41:27Z (wn19), 06:47:44Z (wn22) and 06:53:28Z (wn05); they were open at 06:20Z, so
   the drain check is DRAIN_WAIT for the orchestrator's recheck.
+  - Drain recheck (orchestrator, 2026-12-17 07:00Z): CLEAN. `sinfo -R` shows no drain on wn05, wn19 or wn22, and
+    sacctmgr shows no event since 03:11Z. This covers all three windows (last close 06:53:28Z).
 - Sizing of DOM-6-units-head2-28 (brief units sizing rule). Each module's time is the maximum of tmax.json and every
   measured "Ran ... in" time in units-fork, units-head and units-head2. The fuzz modules are covered:
   test_cli_input_fuzz_scripts_a and _b were measured at 128 s and 131 s, and the brief's 181 s and 132 s were used.
@@ -386,6 +392,9 @@ campaigns rerun; only the verdict was recomputed (finding 1).
   the test or what it runs. The FORK postdates FIX-T04-FLAKE, so under the 2026-12-14 ruling it counts as a real
   failure. It looks like the start-up delay that FIX-T04-FLAKE addressed, now longer than 10 s on a loaded node. It
   is reported here for a ruling (a follow-up for the t04 owner), not repaired in this package.
+  - Ruling (orchestrator, progress commit 6b540b2de): GATE-4 OPEN ISSUE for the test's owner. Not attributable to
+    DOM-6 (no edge; passed in units-fork, units-head and 3 of 3 on the login node; the known start-up mode), and still
+    not a known flake.
 - Gate 4 (finding 6, design): mass-ordering cannot complete when the ordering is resolved. When T_obs is beyond the
   reach of the toys (fewer than 10 toys beyond it), the gaussian-limit check is undecided and the run is incomplete
   (exit 3). Reviewer probe: T_obs 102 and T0 101 with 60 toys.
