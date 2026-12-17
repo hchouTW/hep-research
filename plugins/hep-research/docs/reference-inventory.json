@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1421042,
+   "bytes": 1421047,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 501427,
+   "bytes": 501848,
    "uncited": 0
   },
   "hep-theory": {
@@ -3320,7 +3320,7 @@
   {
    "path": "skills/hep-detector/references/response-and-forward-folding.md",
    "owner": "hep-detector",
-   "bytes": 16059,
+   "bytes": 16064,
    "lines": 183,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -3348,7 +3348,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "3c6d8bbd3 2026-12-16"
+   "last_commit": "aa281a285 2026-12-17"
   },
   {
    "path": "skills/hep-detector/references/sensor-and-gas-transport-tools.md",
@@ -5524,8 +5524,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 186520,
-   "lines": 1937,
+   "bytes": 186924,
+   "lines": 1940,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5561,7 +5561,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "3c6d8bbd3 2026-12-16"
+   "last_commit": "aa281a285 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5927,7 +5927,7 @@
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
    "owner": "hep-statistics",
-   "bytes": 24559,
+   "bytes": 24576,
    "lines": 293,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5947,14 +5947,13 @@
     "skills/hep-statistics/scripts/multi_era_fit.py",
     "tests/skills/hep_statistics/test_multi_era_joint_fit_s6.py",
     "tests/skills/hep_statistics/test_time_series_covariance.py",
-    "tests/skills/test_one_owner_per_topic_x2.py",
-    "tools/skill_scripts.json"
+    "tests/skills/test_one_owner_per_topic_x2.py"
    ],
    "cited_by_other_skills": [
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "3c6d8bbd3 2026-12-16"
+   "last_commit": "aa281a285 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/two-sample.md",
