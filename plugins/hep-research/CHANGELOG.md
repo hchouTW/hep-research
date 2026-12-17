@@ -14,6 +14,8 @@ Software checks establish contract consistency only, not physical validity.
   `claim-evidence-mapping.md` (which links back) and hep-authoring's argument and diagram pages instead of repeating
   them. Wired from the "Choosing a tool" table of `core-stats-guide.md`; routing cases `dom10-*` added. Its literature
   references are marked [Unverified]. No tool or output changes.
+  hep-authoring's `logical-consistency-and-argument-uniformity.md` gains an appended bullet with the same wording rule
+  and a link to the new page (user decision 2026-12-17).
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

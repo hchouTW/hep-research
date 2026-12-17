@@ -37,8 +37,8 @@
 ## Scope
 (a) as specified, reference only: the new reference, its wiring and routing cases; no script, no tool or output
 change. The optional automated wording rule in hep-authoring is not done (spec: optional, needs coordination). The
-rule is stated in the new reference; a text pointer in hep-authoring is a question to the user (Open issues, Q-DOM10-1)
-because hep-authoring is not in the Q4 pre-approval list.
+rule is stated in the new reference; a text bullet in hep-authoring was asked as Q-DOM10-1 (hep-authoring is not in
+the Q4 pre-approval list) and appended after the user's answer of 2026-12-17 (Open issues).
 
 ## Design
 - New `skills/hep-statistics/references/attribution-in-correlations.md` (12.3 KB): scope and the three neighbours
@@ -141,3 +141,12 @@ full requests (c0001-c0021) are written only after the pilots complete (lesson 2
   Causality, 2nd ed. 2009. Options: (A) keep [Unverified] (the page makes no claim that depends on a bibliographic
   detail); (B) allow the fetch of these six records and replace the markers with read dates; (C) drop the Sources
   list. Recommendation: (A) for this package, (B) as a later hep-citations pass.
+- 2026-12-17, user answers (progress commit 0f4e62fee):
+  - Q-DOM10-1: "Append one bullet (Recommended)", option (B). Done: one bullet "Causal wording of a correlation"
+    appended at the end of the "What to check for" list of
+    `skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md` (6 added lines, no existing
+    line changed), with the rule "a correlation must not be written as a cause" and a link to
+    `../../hep-statistics/references/attribution-in-correlations.md` (Wording). The orchestrator re-froze the HEAD
+    campaigns at the new commit (Batch runs).
+  - Q-DOM10-2: "Keep [Unverified] now (Recommended)", option (A): the 5 Sources entries stay [Unverified]; no
+    network used. Open: checked later in a hep-citations pass.
