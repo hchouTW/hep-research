@@ -3,10 +3,10 @@
 - Spec: Part B §6.8 DOM-9 (depends on R1, MOD-4); builds on §3.3 (model-spec), §3.5-§3.6 (applicability, ledger),
   §6.4 MOD-4 (shape library, decay family), §7.1 (four-part set)
 - Branch / FORK: hepstats/dom-9 / 65e40205a (integration with DOM-4 and DOM-11)
-- Status: done, ready for review (step 8 next). Steps 2-7 done; all campaigns merged and compared. The units
-  comparison is clean. The preregistered acceptance study's verdict is FAIL on one rule (Verification, Open issues),
-  so the grade stays experimental. Code at 9692c4d94; later commits change only the record, VALIDATION and the
-  capability-matrix grade.
+- Status: WAITING_JOBS (step 10). Step 8 review done, step 9 fixes at 6d9b9cbef (Independent review). Step-10
+  requests DOM-9-static-head2-21 (full) and DOM-9-units-head2-23 (pilot c0000) are prepared, not submitted. The
+  acceptance study verdict is FAIL (preregistered rule) and the grade is experimental; the follow-up study waits for
+  the user's A4 #5 decision. The commit after 6d9b9cbef is record-only.
 
 ## Current state check
 - Search commands: `rg -n -i 'dalitz|amplitude|flavour|flavor|mistag|tagging|dilution|angular|moments|folding'
@@ -168,7 +168,10 @@ full requests are prepared, not submitted.
 | DOM-9-units-head-17 | full (c0001-c0027) | 9692c4d94 | units-head (same list and bundle; same RES; config ca1dfda71671) | submitted | 8512440 | 27 COMPLETED (282-393 s, max RSS 1100 MB; c0025, c0026 one scheduler restart each) | 2.47 | yes | as FORK plus test_amplitude_and_angular OK |
 | DOM-9-study-recovery-19 | full (c0001-c0021) | 9692c4d94 | study-recovery (same; 1 CPU, 2000 MB, 1 h, throttle 10; config 2f51380c9dea) | submitted | 8512007 | 21 COMPLETED (70-108 s, max RSS 138 MB) | 0.52 | yes | FAIL (one binomial-error rule; see Verification) |
 
-Superseded before submission: DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
+| DOM-9-static-head2-21 | full (step 10) | 6d9b9cbef | static-head2 (check, static layout, 8 CPU, 16000 MB, 2 h; config 71fad10e9d29, bundle c77e9f3194b5) | pending | | | max 48 | | |
+| DOM-9-units-head2-23 | pilot (c0000 of 28; step 10) | 6d9b9cbef | units-head2 (774 modules: modlist2 over FORK..6d9b9cbef equals the units-head list, incl. test_pyproject, test_coupled_backgrounds_m4, test_reconstruction_old_recipes, test_intervals_studies, the brief's scanners and event-display test_page; units-head order, 1 CPU, 2000 MB, 1 h, throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | pending | | | max 57 | | |
+
+Superseded before submission: DOM-9-static-head2-20, DOM-9-units-head2-22 (before add_exclude_wn11.sh); DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
 (before the exclusion), -units-fork-6, -units-head-8, -study-recovery-10 (throttle 28 / 22 before THROTTLE 12 / 10;
 same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 requests before add_exclude_wn11.sh).
 
@@ -186,7 +189,8 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
       at or below 0.01 at any observed coverage (p(1-p) <= 1/4); this is recommended, about 0.6 core-hours;
   (c) read the binomial-error rule as a design requirement at nominal C, which would change the verdict to pass.
       This is a post-hoc reinterpretation of a preregistered rule and is not recommended.
-- Drain windows of the full runs closed at 20:29:16Z on 2026-12-17 (recheck reported in step 10).
+- Drain windows of the full runs close at 20:29:16Z on 2026-12-17. At 19:31Z `sacctmgr show event` had no event
+  on hpa-wn05/18/19/22 since 07:00Z: recheck after the close.
 - Follow-up study (option (b)): waits for the user's A4 #5 decision; no new preregistration is written or frozen.
   If approved, the reviewer's conditions apply:
   - disclose the first study's full results and that the follow-up is outcome-motivated;
