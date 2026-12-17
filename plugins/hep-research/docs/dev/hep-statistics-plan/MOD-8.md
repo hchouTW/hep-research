@@ -3,11 +3,11 @@
 - Spec: Part B §6.4 MOD-8 (A5.2 row 4.1; P3; dependencies R1b, R3a); rules: §4 R1 approximation rule, §3.5-§3.8
   (applicability, ledger), §7.1-§7.4, the 2026-12-14 denominator ruling
 - Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
-- Status: DONE_READY (steps 2-7 complete; step 8 review ahead). Study `mem_closure` verdict **pass** (VALIDATION
-  HEPSTATS-MOD8); FORK/HEAD equal in static, batch-privacy and all 34 units chunks apart from the two new modules;
-  capability-matrix row raised to `tested`. all 2-h drain windows closed without a drain (last, hpa-wn05, at 2026-12-17T06:42:30Z)
-
-## Current state check
+- Status: WAITING_JOBS (step 10, 2026-12-17). Step 8 review: 1 blocking, 4 should-fix, 10 notes, all dispositioned
+  (Independent review); step-9 fixes in 423ef15ca (the final code commit). Step-10 HEAD campaigns at 423ef15ca are
+  requested (Batch runs); the study (verdict **pass**, VALIDATION HEPSTATS-MOD8) and the FORK side do not rerun
+  (study code path unchanged). Earlier: FORK/HEAD equal in static, batch-privacy and all 34 units chunks apart from
+  the two new modules; capability-matrix row `tested`; all 2-h drain windows closed without a drain.
 - Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
   (docs/dev/hep-statistics-plan excluded); `core/OWNERS.json`; `core/simcal/engine.py` (R3a) for a reusable
   integration design.
@@ -234,6 +234,9 @@
 | MOD-8-units-head-22 | full (c0001-c0033) | 7664f04c6 | units-head (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e, bundle 16b248706b90 (= pilot); cap 104 core-hours | submitted (approved) | 8486800 | 33 COMPLETED 0:0 (hpa-wn05, wn19) | about 3 | complete 34/34 | 769/770 OK; equal to FORK apart from the 2 new modules |
 | MOD-8-mem-closure-24 | full (c0001-c0047) | 7664f04c6 | mem-closure (as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 10); 8-node exclusion; config 98d65529f308, bundle 775e34be408d (= pilot); cap 49 core-hours | submitted (approved) | 8485326 | 47 COMPLETED 0:0 (hpa-wn05), 89-100 s, max 96 MB | about 1.3 | 48/48, sha256 efa9cb413e77 | pass |
 
+| MOD-8-static-head2-26 | full | 423ef15ca | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h; S6 check values); 8-node exclusion; config 71fad10e9d29, bundle cecf427055a4; cap 48 core-hours | requested (step 10) | - | - | - | - | - |
+| MOD-8-batch-privacy-head2-31 | pilot (single chunk, own pilot) | 423ef15ca | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle b498329c77fc; cap 3 core-hours | requested (step 10) | - | - | - | - | - |
+| MOD-8-units-head2-32 | pilot (c0000 of 34) | 423ef15ca | units-head2 (770 modules, 34 chunks of 23, throttle 12; same list as units-head, recomputed FORK..423ef15ca: every reader of the changed files incl. tests.skills.hep_measurement.test_coupled_backgrounds_m4, the applicability and contract readers); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832; cap 69 core-hours | requested (step 10) | - | - | - | - | - |
 - Superseded (never submitted): the plain block-5 requests MOD-8-static-fork-1, -static-head-3,
   -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mem-closure-17 (replaced by the
   exclusion requests); MOD-8-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12 (the
@@ -241,6 +244,13 @@
   hashes). `sinfo -R` at freezing (2026-12-16 ~20:10Z): hpa-wn05, hpa-wn17, hpa-wn10 drained (ceph_write_problem;
   wn10 is in the exclusion list).
 - Reserved: 337 core-hours (static 96, batch-privacy 6, units 138, study 97), within the 2000 per-package share.
+- Step 10 (2026-12-17): new campaign names (static-head2, batch-privacy-head2, units-head2) because the run
+  worktrees of the earlier HEAD campaigns are at 7664f04c6. Superseded, never submitted: MOD-8-static-head2-25,
+  -batch-privacy-head2-27, -units-head2-29 (plain block 5), -batch-privacy-head2-28 and -units-head2-30 (the
+  exclusion helper wrote kind full; re-requested as pilots -31 and -32 with KIND=pilot, same config hashes). The
+  units full request follows the pilot. `sinfo -R` at freezing: only hp-rtx6kp01 (not this partition). Reserved
+  after step 10: 337 + 48 + 3 + 69 (pilot cap) core-hours = 457, within the 2000 share. The FORK side and the study
+  do not rerun: the study's code path (`closure()` success branch, `mem_closure.py`) is unchanged.
 - HEAD campaigns run 7664f04c6; this record's commit changes only this file.
 - Collection of the seven pilots/checks (2026-12-17 ~01:50Z, A9.6): all COMPLETED, exit 0, 0 quarantined
   (`batch_campaign.py status`; sacct). Records and outputs scanned: no NUL bytes, no bad JSON, no "Failed to find
