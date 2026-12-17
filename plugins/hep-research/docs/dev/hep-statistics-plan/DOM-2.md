@@ -4,8 +4,8 @@
   (applicability, ledger, guards, vocabularies), §4 R1 (R1 approximation rule and its DOM-2 default control), §5,
   §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-2 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: in progress (step 7: static, batch-privacy and the three pilots done 2026-12-16; WAITING_JOBS for the full
-  units and study requests below; the preregistration era_coverage2 was approved 2026-12-16)
+- Status: ready for review (step 8): step 7 complete 2026-12-17; all campaigns collected; study era_coverage2 passes
+  (VALIDATION HEPSTATS-DOM2)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'multi[-_ ]era|era_correlation|mix_period_responses|multi_era'` over
@@ -131,9 +131,9 @@
 | DOM-2-units-fork-13 | pilot (c0000 of 34) | 49f2c40a0 | units-fork (770 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1434 s); 8-node exclusion (add_exclude_wn11); config a2412503bb5e, bundle b20cf974888b; cap 69 core-hours | submitted (by the orchestrator) | 8455114 | COMPLETED, exit 0 (290 s, 252 MB; hpa-wn19) | 0.08 | 1/34 | 23 of 23 modules ok |
 | DOM-2-units-head2-22 | pilot (c0000 of 34) | 48c9afd48 | units-head2 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1436 s); 8-node exclusion (add_exclude_wn11); config ad25d38ff9ae, bundle 44fc2080b7f4; cap 69 core-hours | submitted (by the orchestrator) | 8455877 | COMPLETED, exit 0 (270 s, 133 MB; hpa-wn19) | 0.08 | 1/34 | 23 of 23 modules ok |
 | DOM-2-era-coverage2-24 | pilot (c0000 of 22; preregistration approved 2026-12-16 by the orchestrator under the user's standing rule, progress Notes 798c1da1b) | 48c9afd48 | era-coverage2 (study era_coverage2, script era_coverage.py, 2200 items, 22 chunks of 100 (about 3.5 min each), seed 202666301, 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion (add_exclude_wn11); config fac88aaaa788, bundle c5177c23cbd1; cap 45 core-hours | submitted (by the orchestrator) | 8456585 | COMPLETED, exit 0 (120 s, 39 MB; hpa-wn19, 19:57-19:59Z) | 0.03 | 1/22 | 100 runs per coverage test, 0 failed in every row (outcome counts not read) |
-| DOM-2-units-fork-26 | full | 49f2c40a0 | units-fork full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle b20cf974888b (as the pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-units-head2-28 | full | 48c9afd48 | units-head2 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 44fc2080b7f4 (as the pilot); cap 104 core-hours | not submitted | - | - | - | - | - |
-| DOM-2-era-coverage2-30 | full | 48c9afd48 | era-coverage2 full (c0001-c0021, throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion (add_exclude_wn11); config 2b621002dc16, bundle c5177c23cbd1 (as the pilot); cap 23 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-units-fork-26 | full | 49f2c40a0 | units-fork full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle b20cf974888b (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8466862 | COMPLETED, exit 0, 33 tasks (hpa-wn18, wn19, wn22; last end 23:32Z) | 2.17 | complete (34/34 with the pilot) | 770 modules: 768 OK, 1 FAILED (test_constant_literals, a race, below), 1 no tests (event-display test_page) |
+| DOM-2-units-head2-28 | full | 48c9afd48 | units-head2 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 44fc2080b7f4 (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8468066 | COMPLETED, exit 0, 33 tasks | 2.11 | complete (34/34 with the pilot) | 772 modules: 771 OK, 1 no tests (event-display test_page); equal to FORK apart from the two new modules and test_constant_literals |
+| DOM-2-era-coverage2-30 | full | 48c9afd48 | era-coverage2 full (c0001-c0021, throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion (add_exclude_wn11); config 2b621002dc16, bundle c5177c23cbd1 (as the pilot); cap 23 core-hours | submitted (by the orchestrator) | 8469100 | COMPLETED, exit 0, 21 tasks (hpa-wn18 10, wn19 11) | 0.70 | complete (22/22 with the pilot); merged sha256 012ea4a4e6c0… | verdict pass (below) |
 
 - Superseded before submission: the plain block-5 requests DOM-2-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11, -era-coverage-15, -static-head2-17, -batch-privacy-head2-19,
@@ -155,6 +155,33 @@
   252 MB. Study 1 CPU, 1000 MB, 0:30:00: the pilot chunk took 120 s and 39 MB (2.1x is 252 s; 7x time headroom).
   Plain block-5 requests DOM-2-units-fork-25, -units-head2-27 and -era-coverage2-29 are superseded by the exclusion
   requests -26, -28 and -30 (same bundles as the pilots).
+- Collection of the full runs (2026-12-16 23:52Z): 87 of 87 array tasks COMPLETED, exit 0, 0 quarantined. Every
+  chunk record scanned (`$HUB/.hepstats/DOM-2/compare_units.py`, `compare_units.txt`): no NUL bytes, no "Failed to
+  find font"; each units module log ends with "Ran N tests" and OK or FAILED, except
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", on both sides, as in MOD-7); the study
+  outputs non-empty and NUL-free. Nodes hpa-wn18, wn19, wn22: not in `sinfo -R` at 23:52Z and no `sacctmgr show
+  event` since 18:00Z. The 2-hour drain windows were still open at the collection: wn22 until 2026-12-17 01:18:32Z,
+  wn18 until 01:28:48Z, wn19 until 01:32:43Z.
+- Units FORK/HEAD, module by module (status and test count, all 34 chunks): FORK 770 modules (768 OK), HEAD 772 (771
+  OK); only at HEAD `tests.skills.hep_statistics.test_multi_era_fit` (OK, 25) and `test_multi_era_fit_study` (OK, 4);
+  one difference: `tests.core.test_constant_literals` FAILED (3 tests, 1 error) at FORK, OK at HEAD. Cause: its rglob
+  scan opened `core/simulation/_probe_scan_g4sim_digi.py`, a file that `tests.tools.test_g4sim_digi_packaging_scan`
+  creates and removes; that module ran in units-fork c0026 (task 26, 22:49:42-22:52:50Z) while c0029 (task 29,
+  started 22:51:12Z) ran test_constant_literals in the same run worktree. A race between concurrent chunks, at the
+  FORK commit, unrelated to DOM-2. `tests.contracts.test_reconstruction_old_recipes` (class 1, the new contract in
+  LATER_CONTRACTS): OK (4) at FORK and HEAD; `tests.core.test_intervals_studies`: OK (11) on both sides.
+- Study verdict (login node, `era_coverage.py verdict` of the run worktree at 48c9afd48 on the merged file, exactly as
+  the preregistration says; `$HUB/.hepstats/jobs/DOM-2/era-coverage2.verdict.json`): **pass**, no inconclusive
+  reason, 2200 runs and 0 failed in every row. Coverage (m = 6, z 2.394; line 0.6527 at 68.27%, 0.935 at 95%):
+  A 0.6786 +- 0.0100 and 0.9455 +- 0.0048; B 0.6764 +- 0.0100 and 0.9500 +- 0.0046; C 0.6827 +- 0.0099 and
+  0.9541 +- 0.0045; control A-naive 0.4409 +- 0.0106 (undercovers, as required). Bias "unbiased" (m = 3, z 2.394):
+  A -0.000224 (bound 0.00141), B -0.000186 (0.00152), C -0.045 events (0.546), power conditions met; control (zero
+  prediction on S) error 0.00279 > bound 0.00116 and >= requirement 0.00163: rejected. Bias "shrinkage" (m = 1,
+  z 1.96): S mean 0.002787 against w2 delta 0.002844, difference 0.0000563 <= bound 0.000871, power met; control
+  (unshrunk, prediction 0.007) error 0.00421 >= requirement 0.00135: rejected. VALIDATION section HEPSTATS-DOM2
+  appended; capability-matrix row raised to the study's result for these configurations.
+- After these edits, the 29 modules that read `capability-matrix.md` or `VALIDATION.md` (746 tests, lrun, login
+  node): OK (58 skipped); `capability_map --check` and `check_wiring --since FORK` pass.
 - HEAD for every HEAD-side campaign is 48c9afd48 (code, study, docs, inventory, CHANGELOG); the later record commit
   changes only this file. The module list at 48c9afd48 equals the one at f3201880a (modlist2 rerun,
   `modlist2.h2.tsv`).
@@ -166,6 +193,11 @@
 ## Open issues
 - A4 #5 resolved: the preregistration `studies/DOM-2/era_coverage2.prereg.json` (c02e62678, code e806e6a9f;
   supersedes the unrun `era_coverage.prereg.json`) was approved on 2026-12-16 by the orchestrator under the user's
-  standing rule (progress Notes 798c1da1b); unchanged since. Study results are not read before the campaign is
-  complete.
-- The capability-matrix row says tested (fast tier) with no coverage claim until the study has run.
+  standing rule (progress Notes 798c1da1b); unchanged since. Study results were read only after the campaign was
+  complete (verdict pass).
+- The capability-matrix grade covers the study's configurations only (normalization era nuisances, fixed backgrounds,
+  high counts); low counts and shape or migration era systematics remain outside it.
+- `tests.core.test_constant_literals` and `tests.tools.test_g4sim_digi_packaging_scan` can race when they run at the
+  same time in one worktree (seen at FORK in units-fork c0029); not a DOM-2 change, noted for the orchestrator.
+- The record commit, the VALIDATION section and the capability-matrix row change after the last campaign commit
+  48c9afd48 (documentation only).
