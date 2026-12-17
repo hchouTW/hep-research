@@ -1,0 +1,216 @@
+{
+ "study": "DOM-9-recovery2",
+ "package": "DOM-9",
+ "date": "2026-12-17",
+ "follows": "DOM-9-recovery (recovery.prereg.json, sha256 a22f95b96e830f1e..., verdict FAIL 2026-12-17)",
+ "motivation": "Outcome-motivated. DOM-9-recovery ended FAIL only because recovery.py (line 235) also required the binomial error at the OBSERVED coverage to be <= 0.01. That rule is not in its preregistration text, where 0.01 appears only in the toy-count derivation at the nominal 0.6827. At N = 2200 it binds for observed coverage below 0.6732, with a per-test false-fail probability of 0.17 (step-8 review SF1). amplitude-small-mc re_NR had coverage 0.6723 (1479 / 2200, binomial error 0.010007). The user decided A4 #5 on 2026-12-17: run this follow-up (DOM-9 option b).",
+ "code_commit": "the commit that adds this file; amplitude_and_angular.py, dom9_synthetic.py and recovery.py unchanged from 6d9b9cbef (recovery2.py is new and only loads recovery.py)",
+ "script": "docs/dev/hep-statistics-plan/studies/DOM-9/recovery2.py",
+ "toy_code": "recovery.py run() and one_toy() unchanged (loaded by recovery2.py); the generators, fits and counted fields are those of DOM-9-recovery",
+ "criterion_part_b_6_8_dom9_verbatim": "Acceptance: unbiased recovery on synthetic samples with known parameters; the MC error of the normalization integral actually appears in the total uncertainty.",
+ "rule_verbatim_section_7_1": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is >= nominal - delta (delta = min(0.03, 0.3 (1 - C)) [Proposal], so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N >= z^2_(1-alpha/m) C(1-C)/delta^2 (alpha = 0.05) and the binomial error <= 0.01",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "coverage_level": 0.6827,
+ "coverage_delta": 0.03,
+ "binomial_error_max": 0.01,
+ "bias_tolerance": 0.1,
+ "width_tolerance": 0.1,
+ "max_failed_fraction": 0.02,
+ "m": 21,
+ "m_derivation": "(configuration, parameter) pairs: 4 + 4 (amplitude) + 2 (time fit: S, C) + 5 + 5 (moments) + 1 (tagging asymmetry) = 21 coverage tests; the bias and width tests are a second family of m_bw = 42 (z_b = z_(1 - 0.05 / 84) = 3.241).",
+ "toy_count_derivation": "N = 2500 toys per configuration. Coverage: N >= z^2_(1-0.05/21) x 0.6827 x 0.3173 / 0.03^2 = 1918. Binomial error at the nominal C: sqrt(0.6827 x 0.3173 / 2500) = 0.00931 <= 0.01. For every p in [0, 1], p(1-p)/N <= 0.25/2500 = 0.01^2, so a binomial-error rule cannot bind at any coverage. Power at the design values: bias (3.241 + 0.842) / sqrt(2500) = 0.082 <= 0.1; width (3.241 + 0.842) / sqrt(2 x 2499) = 0.058 <= 0.1. recovery2.py sizing computes these at the nominal C.",
+ "items": 2500,
+ "chunk_size": 100,
+ "chunks": 25,
+ "seed": 202675101,
+ "item_mapping": "As in DOM-9-recovery: item j is toy index j of EVERY configuration (one item runs all six), so 25 chunks of 100 items cover 2500 toys per configuration; there are no per-configuration chunks.",
+ "seed_rule": "toy j of configuration c (preregistration order, c = 0..5): numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)); bases 202675101-202675106 in the order of DOM-9-recovery's 202673901-202673906",
+ "seed_disjointness": "Scan on 2026-12-17 for every number 2026751xx found none. Searched: all 88 local branches (git grep over the whole tree); every worktree's docs/dev/hep-statistics-plan/studies (all preregistrations, including uncommitted ones); the progress file with its Notes ($HUB/progress .../progress.md); the Slurm ledger $HUB/.hepstats/jobs/ledger.jsonl (1760 lines); every requests.jsonl and resume.json under $HUB/.hepstats/jobs. The only bases in 202674000-202676999 anywhere are 202674501 and 202674502 (DOM-5 yellin_coverage2, also named in the progress Notes). DOM-9-recovery used 202673901-202673906. toy_seed hashes (base, j), so only an equal base could collide.",
+ "mc_effect": {
+  "configurations": [
+   "amplitude-small-mc"
+  ],
+  "control": "amplitude-large-mc",
+  "min_ratio": 0.3,
+  "min_statonly_width_excess": 0.05,
+  "control_max_ratio": 0.25,
+  "basis": "'the MC error of the normalization integral actually appears in the total uncertainty': with N_MC = 2 N the MC term is expected at about sqrt(N / N_MC) = 0.7 of the statistical error, so the mean sigma_mc / sigma_stat must be >= 0.3 and the stat-only pulls must be visibly too wide (width >= 1.05) while the total-error pulls pass the width and coverage tests; with N_MC = 50 N (control) the expected ratio is about 0.14, required <= 0.25."
+ },
+ "configurations": [
+  {
+   "name": "amplitude-small-mc",
+   "kind": "amplitude",
+   "data_events": 2000,
+   "mc_events": 4000,
+   "parameters": [
+    "re_P",
+    "im_P",
+    "re_NR",
+    "im_NR"
+   ],
+   "declarations": [],
+   "seen_before_prereg": true
+  },
+  {
+   "name": "amplitude-large-mc",
+   "kind": "amplitude",
+   "data_events": 2000,
+   "mc_events": 100000,
+   "parameters": [
+    "re_P",
+    "im_P",
+    "re_NR",
+    "im_NR"
+   ],
+   "declarations": [],
+   "seen_before_prereg": true
+  },
+  {
+   "name": "time-fit-calibration",
+   "kind": "decay",
+   "events": 5000,
+   "sigma_t": 0.05,
+   "calibration_covariance": [
+    [
+     0.0001,
+     0.0
+    ],
+    [
+     0.0,
+     0.0004
+    ]
+   ],
+   "parameters": [
+    "S",
+    "C"
+   ],
+   "declarations": [
+    "no-tagging-asymmetry"
+   ],
+   "seen_before_prereg": true
+  },
+  {
+   "name": "moments-acceptance-fold",
+   "kind": "moments",
+   "events": 5000,
+   "fold": [
+    {
+     "if_negative": "phi",
+     "shift": "phi"
+    }
+   ],
+   "parameters": [
+    "c(legendre:1)",
+    "c(legendre:2)",
+    "phi(cos:2)",
+    "phi(sin:2)",
+    "c(legendre:1) * phi(cos:2)"
+   ],
+   "declarations": [],
+   "seen_before_prereg": true
+  },
+  {
+   "name": "moments-sweights",
+   "kind": "moments-sweights",
+   "signal_events": 3000,
+   "background_events": 3000,
+   "parameters": [
+    "c(legendre:1)",
+    "c(legendre:2)",
+    "phi(cos:2)",
+    "phi(sin:2)",
+    "c(legendre:1) * phi(cos:2)"
+   ],
+   "declarations": [
+    "sweights-factorization",
+    "sweights-shapes-fixed"
+   ],
+   "seen_before_prereg": true
+  },
+  {
+   "name": "tagging-asymmetry-calibration",
+   "kind": "tagging",
+   "events": 5000,
+   "asymmetry": 0.2,
+   "calibration_covariance": [
+    [
+     0.0001,
+     0.0
+    ],
+    [
+     0.0,
+     0.0004
+    ]
+   ],
+   "parameters": [
+    "A"
+   ],
+   "declarations": [],
+   "seen_before_prereg": true
+  }
+ ],
+ "truth": "dom9_synthetic.py AMP_TRUTH, DECAY_TRUTH (S 0.70, C 0; tau, dm fixed at truth), CAL_TRUTH (events generated with the true calibration; the fit receives (p0, p1) ~ N(truth, calibration_covariance) drawn per toy), MOM_TRUTH / (4 pi) for the five moment coefficients (sWeights configuration: signal without acceptance, N(0.5, 0.05) in m on [0, 1] against a uniform background, fixed shapes), asymmetry 0.2",
+ "reported_error": "the tool's total error: amplitude statistical + MC integration; time fit statistical + calibration (Jacobian); moments the coefficient errors (sandwich or stacked sWeights); tagging asymmetry statistical + calibration",
+ "coverage_test": "per pair, the point test covered / runs >= 0.6827 - 0.03 = 0.6527 (covered: |estimate - truth| <= total error; failed runs in the denominator, not covering). No binomial-error condition at the observed coverage; the binomial error is judged at the nominal C as part of the sizing.",
+ "recovery_test": "per pair: bias |mean pull| <= z_b SE and pull width |sd - 1| <= z_b SE_w (z_b = 3.241), each with its power condition; 'unbiased recovery' is judged in pull units",
+ "failure_policy": "2026-12-14 denominator ruling (a): a failed run (exception, status other than ok, missing or non-finite estimate or error) counts as not covering and stays in the coverage denominator; the failed fraction per pair must be <= 0.02; no failure is declared a rate-controlled refusal.",
+ "verdict_rule": "recovery2.py verdict on the merged counts. fail when any pair fails the failed-fraction, bias, width or coverage point test, or any mc_effect row is not ok. Otherwise inconclusive when a precision or power condition is short: the sizing at the nominal C, or the bias or width power. Otherwise pass.",
+ "decision_rule": "Stated before any run. The DOM-9-recovery FAIL stays in the record, VALIDATION and the capability row. This study alone decides the grade of amplitude_and_angular.py: pass allows tested-in-declared-environment; fail or inconclusive keeps experimental. No pooling of the two studies' counts and no best-of-two.",
+ "more_toys": "none: the toy count is fixed; a fail or inconclusive verdict is reported as it is.",
+ "pilot": "chunk c0000 (items 0-99) as the pilot request, part of the study. Only sacct timing and memory are read before the full request has merged and the verdict is computed.",
+ "cost": "about 0.62 core-hours: 25 chunks x about 85 s (DOM-9-recovery full chunks 70-108 s on hpa-wn05/18/19, 1868 s for 21 chunks) is 0.59 h, plus the pilot and node variation.",
+ "timing": "DOM-9-recovery on Slurm: c0000 69 s (max RSS 143 MB); c0001-c0021 70-108 s (max RSS 138 MB) per 100 items.",
+ "first_study_results": {
+  "verdict": "fail",
+  "m": 21,
+  "z_b": 3.2412,
+  "tests": [
+   "amplitude-small-mc re_P: runs 2200, failed 0, mean pull -0.0510, width 0.9910, coverage 0.6800 (binomial error at the observed coverage 0.009945), pass",
+   "amplitude-small-mc im_P: runs 2200, failed 0, mean pull -0.0100, width 0.9766, coverage 0.7100 (binomial error at the observed coverage 0.009674), pass",
+   "amplitude-small-mc re_NR: runs 2200, failed 0, mean pull +0.0408, width 1.0107, coverage 0.6723 (binomial error at the observed coverage 0.010007), fail",
+   "amplitude-small-mc im_NR: runs 2200, failed 0, mean pull -0.0166, width 0.9784, coverage 0.6832 (binomial error at the observed coverage 0.009919), pass",
+   "amplitude-large-mc re_P: runs 2200, failed 0, mean pull -0.0634, width 0.9944, coverage 0.6877 (binomial error at the observed coverage 0.009880), pass",
+   "amplitude-large-mc im_P: runs 2200, failed 0, mean pull +0.0307, width 1.0277, coverage 0.6764 (binomial error at the observed coverage 0.009975), pass",
+   "amplitude-large-mc re_NR: runs 2200, failed 0, mean pull -0.0235, width 1.0067, coverage 0.6864 (binomial error at the observed coverage 0.009892), pass",
+   "amplitude-large-mc im_NR: runs 2200, failed 0, mean pull -0.0216, width 0.9849, coverage 0.6873 (binomial error at the observed coverage 0.009884), pass",
+   "time-fit-calibration S: runs 2200, failed 0, mean pull +0.0119, width 1.0112, coverage 0.6745 (binomial error at the observed coverage 0.009989), pass",
+   "time-fit-calibration C: runs 2200, failed 0, mean pull +0.0350, width 1.0062, coverage 0.6855 (binomial error at the observed coverage 0.009900), pass",
+   "moments-acceptance-fold c(legendre:1): runs 2200, failed 0, mean pull -0.0005, width 0.9919, coverage 0.6845 (binomial error at the observed coverage 0.009907), pass",
+   "moments-acceptance-fold c(legendre:2): runs 2200, failed 0, mean pull -0.0181, width 0.9743, coverage 0.6932 (binomial error at the observed coverage 0.009832), pass",
+   "moments-acceptance-fold phi(cos:2): runs 2200, failed 0, mean pull -0.0378, width 1.0075, coverage 0.6900 (binomial error at the observed coverage 0.009860), pass",
+   "moments-acceptance-fold phi(sin:2): runs 2200, failed 0, mean pull +0.0178, width 0.9990, coverage 0.6791 (binomial error at the observed coverage 0.009953), pass",
+   "moments-acceptance-fold c(legendre:1) * phi(cos:2): runs 2200, failed 0, mean pull -0.0044, width 1.0006, coverage 0.6845 (binomial error at the observed coverage 0.009907), pass",
+   "moments-sweights c(legendre:1): runs 2200, failed 0, mean pull +0.0032, width 1.0124, coverage 0.6777 (binomial error at the observed coverage 0.009964), pass",
+   "moments-sweights c(legendre:2): runs 2200, failed 0, mean pull +0.0007, width 0.9743, coverage 0.6809 (binomial error at the observed coverage 0.009938), pass",
+   "moments-sweights phi(cos:2): runs 2200, failed 0, mean pull -0.0315, width 1.0042, coverage 0.6782 (binomial error at the observed coverage 0.009960), pass",
+   "moments-sweights phi(sin:2): runs 2200, failed 0, mean pull +0.0047, width 0.9988, coverage 0.6791 (binomial error at the observed coverage 0.009953), pass",
+   "moments-sweights c(legendre:1) * phi(cos:2): runs 2200, failed 0, mean pull -0.0015, width 0.9818, coverage 0.7032 (binomial error at the observed coverage 0.009740), pass",
+   "tagging-asymmetry-calibration A: runs 2200, failed 0, mean pull -0.0255, width 1.0079, coverage 0.6864 (binomial error at the observed coverage 0.009892), pass"
+  ],
+  "mc_effect": [
+   "amplitude-small-mc re_P: mean sigma_mc/sigma_stat 0.909, stat-only width 1.338, stat-only coverage 0.5373, ok",
+   "amplitude-small-mc im_P: mean sigma_mc/sigma_stat 0.819, stat-only width 1.263, stat-only coverage 0.5800, ok",
+   "amplitude-small-mc re_NR: mean sigma_mc/sigma_stat 0.641, stat-only width 1.202, stat-only coverage 0.5886, ok",
+   "amplitude-small-mc im_NR: mean sigma_mc/sigma_stat 0.786, stat-only width 1.246, stat-only coverage 0.5632, ok",
+   "amplitude-large-mc re_P: mean sigma_mc/sigma_stat 0.181, stat-only width 1.011, stat-only coverage 0.6764, ok",
+   "amplitude-large-mc im_P: mean sigma_mc/sigma_stat 0.163, stat-only width 1.041, stat-only coverage 0.6677, ok",
+   "amplitude-large-mc re_NR: mean sigma_mc/sigma_stat 0.128, stat-only width 1.015, stat-only coverage 0.6827, ok",
+   "amplitude-large-mc im_NR: mean sigma_mc/sigma_stat 0.157, stat-only width 0.997, stat-only coverage 0.6809, ok"
+  ],
+  "merged": "items 0-2200 contiguous, 22 chunks, jobs 8491351 and 8512007"
+ },
+ "disclosure": [
+  "All runs below on the login node during development (2026-12-16/17); 'read' means the output was displayed to the agent. None used toy_seed streams of the study bases.",
+  "Unit tests of tests/skills/hep_statistics/test_amplitude_and_angular.py (SEED 20261217, Asimov or weighted oracle samples, not toys), run repeatedly while developing; read: pass/fail only, plus the oracle comparisons stated in the test docstring.",
+  "Smoke runs with numpy seed 12345 on the amplitude, time-fit and moments generators at study-like sizes while debugging; estimates were read (no record kept of the values).",
+  "One large-sample recovery check, numpy seed 777: moments n = 200000, amplitude data 20000 / MC 200000, time fit 40000 events with the true calibration. Read: moment coefficients within about 2.5 sigma of truth; amplitude im_NR 4.19 +- 0.14 (truth 4.0); time fit S 0.729 +- 0.018 (truth 0.70), C 0.046 +- 0.018 (truth 0). These sizes differ from the study configurations; the C deviation (2.5 sigma) is one sample and was not followed up.",
+  "A login-node pull run (100 toys per study-like configuration, development script dev_pulls.py) was attempted and denied by the permission classifier before it ran: no output exists.",
+  "Timing run (seeds 5-7, the six configurations exactly): only seconds were printed (key timing). Exception smoke (seed 5, the six configurations): only 'ran' or the exception was printed; all six ran.",
+  "No configuration parameter was changed after any output was read except the sizes chosen here; the moments-sweights and tagging configurations were never run with output read.",
+  "DOM-9-recovery ran in full (2200 toys per configuration, seeds 202673901-906). Its merged counts and verdict were read on 2026-12-17; first_study_results gives them in full. Every configuration of this study has therefore been seen (seen_before_prereg true).",
+  "Step-8 review (2026-12-17): a reviewer check at seeds 31001-31023 (23 time-fit samples of 40000 events) gave mean zC -0.19 +- 0.23, read.",
+  "Step 9 (2026-12-17): recovery.py run on 20 items at the non-study seed 999, compared byte for byte before and after the step-9 code changes (identical); counts not inspected.",
+  "Smoke test of recovery2.py at a non-study seed after this file: only the exit status and that the output keys exist are read."
+ ]
+}
