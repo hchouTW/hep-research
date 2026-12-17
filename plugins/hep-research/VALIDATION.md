@@ -5034,3 +5034,11 @@ levels in the three configurations, its POI is unbiased within the bound, the bi
 shrinkage prediction w2 delta (both controls rejected), and the fit without era nuisances undercovers. The grade
 covers these synthetic configurations (normalization nuisances, fixed backgrounds, high counts: N_e about 1e4 to 1e5
 per era); low counts and shape or migration era systematics are not covered.
+
+Correction to HEPSTATS-DOM2 (2026-12-17, step-8 review of DOM-2): every study configuration had no background (the
+study script sets b = 0 in every era), so "fixed backgrounds" in that section's last paragraph should read "no
+background (fixed backgrounds are supported by the tool but not covered by the study)". The A-95 coverage 2080/2200
+is 0.9455 (as in the table). After the review the tool requires `era_nuisances` (an explicit `[]` warns
+`no-era-nuisance`) and makes a split-consistency run that gives no p-value, a timeout included, incomplete; these
+changes touch none of the code paths of the study (`load_stack`, `nuisance_scheme`, `build_card`, `joint_fit`), so
+the study evidence stands.

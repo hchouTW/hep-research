@@ -2330,12 +2330,6 @@
   },
   {
    "skill": "hep-statistics",
-   "name": "mix_period_responses.py",
-   "source": "skills/hep-statistics/references/time-series-inference.md:252",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
    "name": "modifiers/staterror.py",
    "source": "skills/hep-statistics/references/nuisance-modeling.md:207",
    "matches": []
@@ -2517,7 +2511,7 @@
  ],
  "counts": {
   "scripts": 263,
-  "unresolved": 92,
+  "unresolved": 91,
   "named_without_main": 49
  }
 }

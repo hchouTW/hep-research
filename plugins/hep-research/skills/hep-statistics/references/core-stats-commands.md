@@ -1911,7 +1911,8 @@ needs NumPy and SciPy) fits one truth spectrum (`poi.kind: bins`, the Phi_j) or 
 `skills/hep-detector/scripts/mix_period_responses.py stack` (`kind: stacked-response`; it never rebuilds per-era
 responses): with `weights_applied` true the per-era acceptance and collection time are already in the blocks,
 otherwise `exposure` (the same weights JSON as the stacking step) supplies them; both, or neither, is rejected
-(`exposure-applied-once`). Inputs: `counts` and optional `background` per era (reco bins), `era_nuisances` (a list:
+(`exposure-applied-once`). Inputs: `counts` and optional `background` per era (reco bins), `era_nuisances`
+(required; an explicit `[]` fits without era nuisances, the merged fit, and warns `no-era-nuisance`; a list:
 `name`, `era_correlation` correlated | uncorrelated | partial, or `systematic` naming a `measurement_spec` entry whose
 `era_correlation` and `effect: normalization` it takes; `constraint` gaussian | free; `width` (one number or one per
 era); `eras`; `correlation` for partial), `consistency` (`mode` gaussian (default, the per-era fits) or unbinned
@@ -1927,10 +1928,12 @@ there is no merge option, since merging on the test's outcome would be a pretest
 `assumption_ledger`. Conditions (tool contract `multi_era_fit.json`): `exposure-applied-once`,
 `era-correlation-declared`, `era-correlation-positive-definite` and `truth-bins-identified` reject;
 `era-normalization-identifiable` refuses (a free nuisance on every era leaves the common normalization undetermined);
-`free-era-nuisance` warns (that era's normalization information is lost); `split-consistency` and
-`asymptotic-counts` (below 10 expected events in a bin `[Proposal]`) warn; `boundary-minimum`, `fit-converged`,
+`no-era-nuisance` warns (an empty `era_nuisances`); `free-era-nuisance` warns (that era's normalization
+information is lost); `split-consistency` and `asymptotic-counts` (below 10 expected events in a bin `[Proposal]`) warn; `boundary-minimum`, `fit-converged`,
 `hessian-pd` and `profile-bracketed` fail; `regular-mle` refuses (an estimate on a bound: use a boundary-aware
 construction). In the linear-Gaussian limit an era-2 shift delta moves the POI by w2 delta, w2 =
 (sigma_2^2 + sigma_era^2)^-1 / [sigma_1^-2 + (sigma_2^2 + sigma_era^2)^-1]. Exit codes: 0 ok, 1 failed or refused,
-2 rejected input, 3 incomplete (split consistency could not run). Guidance:
+2 rejected input, 3 incomplete (split consistency could not run: `split-consistency-not-run` without NumPy or SciPy,
+`split-consistency-failed` when it ran and gave no p-value, e.g. rejected input or a timeout; the joint fit is still
+reported). With fewer than two testable eras the test is not attempted (a warning). Guidance:
 [time-series inference](time-series-inference.md#multi-era-joint-fits).

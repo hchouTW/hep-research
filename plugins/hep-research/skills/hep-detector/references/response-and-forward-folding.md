@@ -65,8 +65,8 @@ then either
 - **stack** them for a joint fit over eras: `S = [R_1 diag(w_1); R_2 diag(w_2); ...]`, an (n_era x n_reco) x n_truth
   matrix whose blocks give each era's expected reco counts (hep-statistics fits it: the "Multi-era joint fits"
   section of its [time-series inference](../../hep-statistics/references/time-series-inference.md) reference, and
-  `split_consistency.py` for the agreement between eras; the tool is
-  `<plugin root>/skills/hep-statistics/scripts/multi_era_fit.py fit`, which reads this stack).
+  `split_consistency.py` for the agreement between eras).
+  The hep-statistics tool `<plugin root>/skills/hep-statistics/scripts/multi_era_fit.py fit` reads this stack.
 
 Mix only responses that agree on the truth and reco axes, orientation, normalization (a probability, not
 `joint_counts`), inefficiency and acceptance placement, flow handling and intended use; refuse a truth bin with zero

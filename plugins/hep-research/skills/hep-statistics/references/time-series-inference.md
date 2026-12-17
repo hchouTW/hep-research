@@ -249,10 +249,10 @@ responses, acceptances and collection times, and one spectrum is fitted to all o
   (`systematics[].era_correlation`, M3 in hep-measurement's analysis design): one shared nuisance when correlated,
   one per era when uncorrelated, and a stated scheme when partial. Per-era corrections (`eras[].corrections`) give
   per-era nuisances.
-- **Tool.** `scripts/multi_era_fit.py fit` takes the `mix_period_responses.py stack` output and the era nuisances,
-  runs `split_consistency.py` first (a `warn` on disagreement; never a merge), then the joint fit
-  ([command reference](core-stats-commands.md#multi-era-joint-fit-multi_era_fitpy)). A failed test is a finding about
-  the eras, not a reason to inflate uncertainties.
+- **Check consistency first.** `<plugin root>/skills/hep-statistics/scripts/multi_era_fit.py fit` runs
+  `split_consistency.py` before fitting (`warn`, never a merge;
+  [reference](core-stats-commands.md#multi-era-joint-fit-multi_era_fitpy)); by hand, run it on the per-era results
+  with the shared blocks declared. A failed test is a finding about the eras, not a reason to inflate uncertainties.
 - **Size.** The core tools stop at their caps (template fits: 60 bins, 6 templates; see the core/stats guide). Above
   them, use parametrized forward folding: fold `Phi(theta)` through each era's response
   (hep-detector, response and forward folding) and fit `theta` with `covariance_fit.py fit --allow-plugin` and a
