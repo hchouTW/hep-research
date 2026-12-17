@@ -387,3 +387,18 @@ Login-node use in step 9: the B3 identity runs took about 2:12 CPU in total over
 
 Step 10 (prepared at the final HEAD; see resume.json): static-head full, batch-privacy pilot and units-head pilot
 c0000. The follow-up study's pilot is prepared only after approval.
+
+## Follow-up approval and requests (2026-12-17)
+- A4 #5: the preregistration `yellin_coverage2.prereg.json` (sha256
+  9266a0e9e16c3160818ce4ab27bcf203febaffe3abeac11655839d17b490954b, commit 323ae40eb) was approved by the orchestrator,
+  as recorded in the progress Notes. The seeds 202674501 and 202674502 are confirmed and taken. At 1e6c73f90 the
+  prereg's pinned script_sha256 values (yellin_coverage2.py, yellin_coverage.py, rare_event_limits.py and the
+  registered table) match.
+- Merge rules checked on a scratch copy (`$HUB/.hepstats/tmp/DOM-5/merge_check.py`): real yellin_coverage2 chunks
+  (scratch seeds 999 / 998, 8 items in 4 chunks) merged through `core/partition/engine.py` with the 8 prereg rules given
+  as `--rule` strings (`parse_rules`). Result: status complete, equal to the counts of one run over all items, and the
+  lists concatenated in item order. Without the rules the merge is incomplete, so the declared rules are required.
+- Study pilot prepared at 1e6c73f90 with block 5 + add_exclude_wn11: `DOM-5-yellin-coverage2-30` (c0040, items
+  8000-8199, configuration E; 1 CPU, 2000 MB, 1 h; manifest seed 202674501, 50 chunks of 200; bundle 1a5b3fbb...).
+  The plain block-5 request -29 is superseded. Step-10 requests at the same commit: static-head2-24, batch-privacy-head2-26
+  and units-head2-28. This section is a docs-only append after that commit, so the requests stay at 1e6c73f90.
