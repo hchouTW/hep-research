@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
-- Status: in progress (step 9 done at b5f00c25d; step 10 WAITING_JOBS: static-head2 and batch-privacy-head2
-  submitted, the units-head3 pilot below)
+- Status: in progress (step 9 done at b5f00c25d; step 10 WAITING_JOBS: static-head2, batch-privacy-head2 and the
+  units-head3 pilot collected; the units-head3 full request c0001-c0033 below)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -270,13 +270,30 @@
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-3-static-head2-24 | full | b5f00c25d | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 7676849992ed; cap 48 core-hours | submitted (approved) | - | - | - | - | - |
-| DOM-3-batch-privacy-head2-26 | pilot (single chunk, own pilot) | b5f00c25d | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle 840cffe2d0f9; cap 3 core-hours | submitted (approved) | - | - | - | - | - |
+| DOM-3-static-head2-24 | full | b5f00c25d | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 7676849992ed; cap 48 core-hours | submitted (approved) | 8496715 | COMPLETED 0:0, 8:02, MaxRSS 1.88 GB, hpa-wn05 | about 1.1 | 31 pass, 2 skip, 0 fail | identical to static-fork check by check (33 checks) |
+| DOM-3-batch-privacy-head2-26 | pilot (single chunk, own pilot) | b5f00c25d | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle 840cffe2d0f9; cap 3 core-hours | submitted (approved) | 8496871 | COMPLETED 0:0, 5:00, MaxRSS 403 MB, hpa-wn19 | about 0.08 | 1 module OK (Ran 4 tests in 266 s) | same as batch-privacy-fork (4 tests OK, 253 s) |
 | DOM-3-units-head2-28 | pilot (c0000 of 34) | b5f00c25d | units-head2 (761 modules); config ad25d38ff9ae, bundle a4721aec6022 | rejected 2026-12-17 (approval item 7: the list was built over 09078f004..b5f00c25d with UNC-4's valreaders.list as the old list instead of FORK..HEAD with this package's units-head list; 11 modules missing); superseded by -30 | - | - | - | - | - |
-| DOM-3-units-head3-30 | pilot (c0000 of 34) | b5f00c25d | units-head3 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1443 s); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle 7c85cb1f3c00; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-units-head3-30 | pilot (c0000 of 34) | b5f00c25d | units-head3 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1443 s); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle 7c85cb1f3c00; cap 69 core-hours | submitted (approved) | 8497064 | COMPLETED 0:0, 5:53, MaxRSS 139 MB, hpa-wn05 | about 0.1 | c0000: 23 modules OK, 0 failed, 0 timed out | 22 modules in units-fork: same status and test count; test_state_space_study (new, not in units-fork) 4 tests OK, as in units-head |
+| DOM-3-units-head3-32 | full (c0001-c0033 of 34; c0000 not resubmitted) | b5f00c25d | units-head3 (1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion (add_exclude_wn11); config d980b7fba1d3, bundle 7c85cb1f3c00 (same as the pilot); cap 104 core-hours | requested 2026-12-17T15:21Z | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-3-static-head2-23, -batch-privacy-head2-25,
-  -units-head2-27 and -units-head3-29.
+  -units-head2-27, -units-head3-29 and -units-head3-31.
+- Step-10 collection (2026-12-17, sacct after the jobs ended): no NUL bytes, no "Failed to find font", a "Ran" line
+  and OK in every module log, runner_error null and exit code 0 in all three meta files. Drain windows (end + 2 h:
+  wn05 14:51:20Z, wn19 14:38:23Z): `sinfo -R` and `sacctmgr show event` from 12:00Z list no event for wn05 or wn19
+  at 15:18Z, so all three are clean.
+- units-head3 full-request sizing (`$HUB/.hepstats/DOM-3/s10b/sizing-full.txt`):
+  - Rule: per module, the max of `s10b/tmax.json` and every measured "Ran ... in" time in the units-fork, units-head
+    and units-head3 pilot records; test_cli_input_fuzz_scripts_a fixed at 181 s (c0032), _b at 132 s (c0014). Chunks
+    are the frozen ones (772 modules in `s10b/units-head.order.23.txt`, 23 per chunk in order; c0000 matches the
+    pilot's 23 modules).
+  - 35 modules have no tmax entry; their measured times are used (largest: test_host_profile_selection 33.7 s,
+    test_latex_reader 21.6 s, test_shape_limit_innerfit 20.0 s, test_four_part_t2f2 19.9 s; the rest under 14 s).
+    No module lacks both a tmax entry and a measured time.
+  - Chunk sums c0001-c0033: 1298-1674 s; worst c0015 1674.4 s, times 2.1 = 3516 s (0.98 h), within the 1:30:00
+    (5400 s) limit. The next largest are c0031 1611.7 s, c0029 1581.5 s and c0025 1580.4 s. c0000 was estimated at
+    1387 s and ran in 353 s.
+  - Cap: 33 chunks x 1.5 h x 1 CPU, with retries, gives the 104 core-hours that block 5 set.
 - units-head2-28 rejected (approval item 7) and rebuilt (2026-12-17):
   - Cause: the step-10 list was built over the review delta 09078f004..b5f00c25d with UNC-4's `valreaders.list` as the
     old list. Brief rule (4) needs the earlier list of this package, and the delta must be FORK..HEAD: the regenerated
