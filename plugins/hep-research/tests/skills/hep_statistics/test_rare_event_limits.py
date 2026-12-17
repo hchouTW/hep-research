@@ -4,7 +4,10 @@ Fast tier: oracles, negative benchmarks, label and ledger propagation, property 
 sections 6.8 DOM-5 and 7.1-7.3). The acceptance criteria (Yellin coverage with a known background, the median against
 a toy-calibrated unbinned profile likelihood) are the preregistered study docs/dev/hep-statistics-plan/studies/DOM-5/
 (Slurm), whose script is tested in test_rare_event_limits_study.py; nothing here claims them."""
+import contextlib
+import decimal
 import importlib.util
+import io
 import json
 import math
 import random
@@ -64,6 +67,28 @@ def ledger(out):
     return {i["name"]: i for i in out["assumption_ledger"]}
 
 
+def main_in_process(*argv):
+    """R.main in this process (so module constants can be patched): (exit code, the printed JSON)."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = R.main(list(argv))
+    return code, json.loads(buf.getvalue())
+
+
+def c0_decimal(x, mu, digits=150):
+    """Eq. 2 summed in decimal arithmetic (the float inputs are exact): an oracle free of cancellation."""
+    with decimal.localcontext() as ctx:
+        ctx.prec = digits
+        X, MU = decimal.Decimal(x), decimal.Decimal(mu)
+        total, fact = decimal.Decimal(0), decimal.Decimal(1)
+        for k in range(int(MU // X) + 1):
+            if k:
+                fact *= k
+            d = k * X - MU
+            total += (-k * X).exp() * (d ** k - (k * d ** (k - 1) if k else 0)) / fact
+        return float(total)
+
+
 class MaximumGapOracles(unittest.TestCase):
     def test_no_events_is_the_poisson_limit(self):
         for cl in (0.9, 0.95):
@@ -109,6 +134,22 @@ class MaximumGapOracles(unittest.TestCase):
         self.assertEqual(note["parameter"], "sigma_n_cm2")
         self.assertAlmostEqual(per_unit, spec.total * 1000.0 / 1e-46, delta=1e-6 * per_unit)
 
+    def test_c0_large_mu_against_decimal(self):
+        """Large mu: the terms reach far beyond 1e308 and cancel; the log-space terms with the decimal re-summation
+        agree with a 150-digit sum (no OverflowError)."""
+        for x, mu in ((3.8, 1000.0), (6.0, 600.0), (10.0, 1000.0), (12.366, 24745.0), (2.30259, 729.672)):
+            ref = c0_decimal(x, mu)
+            self.assertLess(abs(R.c0(x, mu) - ref), 1e-9, (x, mu, R.c0(x, mu), ref))
+
+    def test_cli_two_thousand_events(self):
+        """About 2000 events (the limit far above mu = 1000): JSON with a limit, not a traceback."""
+        rng = random.Random(2002)
+        events = sorted(round(rng.uniform(0.0, 10.0), 9) for _ in range(2000))
+        code, out = cli("max-gap", doc=events_doc(events))
+        self.assertEqual(code, 0, out)
+        self.assertGreater(out["upper_limit"], 1000.0)
+        self.assertLess(abs(c0_decimal(out["x_at_limit"], out["upper_limit"]) - 0.9), 1e-8)
+
     def test_cli_with_signal_per_unit(self):
         code, out = cli("max-gap", doc=events_doc([1.0, 2.5, 7.0], {"energies": [0, 5, 10], "rates": [2, 1, 0.5]},
                                                   signal_per_unit=4.0))
@@ -132,10 +173,11 @@ class OptimumInterval(unittest.TestCase):
     def test_no_events_and_ordering_against_max_gap(self):
         cal = R.OptimumCalibration()
         empty = R.optimum_interval_limit([], 0.9, cal)
-        # with no events C_max = 1 - exp(-mu): the limit is the first grid value above -ln 0.1 = 2.3026 or at most
-        # a few grid steps above it (C_max-bar >= 0.9 makes the optimum interval at least as conservative here)
-        self.assertGreaterEqual(empty["upper_limit"], 2.30)
-        self.assertLessEqual(empty["upper_limit"], 2.6)
+        # with no events C_max = 1 - exp(-mu): at the registered calibration the first excluded grid value is 2.35,
+        # the first one above -ln 0.1 = 2.3026; the interpolated crossing lies at 2.30 (grid step 0.05)
+        self.assertEqual(empty["upper_limit"], 2.35)
+        self.assertEqual(empty["bracket"], [2.3, 2.35])
+        self.assertAlmostEqual(empty["upper_limit_interpolated"], 2.30, delta=0.005)
         rng = random.Random(5)
         u = sorted(rng.random() for _ in range(8))
         oi = R.optimum_interval_limit(u, 0.9, cal)["upper_limit"]
@@ -211,15 +253,16 @@ class YellinPaper(unittest.TestCase):
 
     def test_table_i_thresholds(self):
         """The thresholds solved on the registered table (linear interpolation between grid values of
-        P(mu, n + 1) - C_max-bar) agree with Table I within one grid step for n = 1 ... 37."""
+        P(mu, n + 1) - C_max-bar) agree with Table I within 1.5 % for n = 1 ... 37. Observed: at most 1.40 % (n = 6) and
+        1.21 % (n = 1), all others within 0.61 %; the spread is the Monte Carlo noise of the table (about 0.002 in
+        C_max-bar) divided by the slope of P(mu, n + 1)."""
         table = R.registered_table(0.9)
         grid = R.MU_GRID
         for n in range(1, 38):
             f = [self.poisson_above(mu, n) - table[f"{mu:.6g}"] for mu in grid]
             cross = next(grid[i - 1] + (grid[i] - grid[i - 1]) * -f[i - 1] / (f[i] - f[i - 1])
                          for i in range(1, len(grid)) if grid[i - 1] > 2.3 and f[i - 1] < 0 <= f[i])
-            step = next(b - a for a, b in zip(grid, grid[1:]) if b >= self.TABLE_I[n])
-            self.assertLessEqual(abs(cross - self.TABLE_I[n]), step, (n, cross, self.TABLE_I[n]))
+            self.assertLessEqual(abs(cross - self.TABLE_I[n]), 0.015 * self.TABLE_I[n], (n, cross, self.TABLE_I[n]))
 
     @unittest.skipUnless(HAVE_NUMPY, "NumPy")
     def test_nothing_excluded_below_2_3026(self):
@@ -251,6 +294,50 @@ class Rolke(unittest.TestCase):
         self.assertLess(unc["interval"]["lower"], known["interval"]["lower"])
         self.assertGreater(unc["interval"]["upper"], known["interval"]["upper"])
 
+    @staticmethod
+    def profile_t(n, s, b_hat_of_s, nll, s_hat, b_hat):
+        return 2.0 * (nll(s, b_hat_of_s(s)) - nll(s_hat, b_hat))
+
+    def test_off_measurement_endpoints_closed_form(self):
+        """n ~ Pois(s + b), M ~ Pois(tau b): the profiled b solves (1 + tau) b^2 + ((1 + tau) s - n - M) b - M s = 0,
+        the global fit is s = n - M / tau, b = M / tau; both ends give 2 Delta NLL = z^2."""
+        n, m, tau = 50, 40, 2.0
+        out, _ = R.rolke(R.RolkeSetup(n, off=m, tau=tau), 0.9, None)
+
+        def b_of(s):
+            a = (1 + tau) * s - n - m
+            return (-a + math.sqrt(a * a + 4 * (1 + tau) * m * s)) / (2 * (1 + tau))
+
+        def nll(s, b):
+            return (s + b) - n * math.log(s + b) + tau * b - m * math.log(tau * b)
+        z2 = 1.6448536269514722 ** 2
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(self.profile_t(n, out["interval"][end], b_of, nll, n - m / tau, m / tau), z2,
+                                   delta=1e-4)
+
+    def test_gaussian_background_endpoints_closed_form(self):
+        """b measured as b0 +- sigma (Gaussian): the profiled b solves b^2 - (b0 - s - sigma^2) b
+        - (n sigma^2 - s sigma^2 + b0 s) = 0, the global fit is s = n - b0, b = b0."""
+        n, b0, sg = 50, 10.0, 3.0
+        out, _ = R.rolke(R.RolkeSetup(n, b=b0, sigma_b=sg), 0.9, None)
+
+        def b_of(s):
+            bb, cc = b0 - s - sg * sg, n * sg * sg - s * sg * sg + b0 * s
+            return 0.5 * (bb + math.sqrt(bb * bb + 4 * cc))
+
+        def nll(s, b):
+            return (s + b) - n * math.log(s + b) + 0.5 * ((b - b0) / sg) ** 2
+        z2 = 1.6448536269514722 ** 2
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(self.profile_t(n, out["interval"][end], b_of, nll, n - b0, b0), z2, delta=1e-4)
+
+    def test_known_efficiency_scales_the_interval(self):
+        """A known efficiency e enters as e s: the interval in s is the e = 1 interval divided by e."""
+        one, _ = R.rolke(R.RolkeSetup(50, b=10.0), 0.9, None)
+        half, _ = R.rolke(R.RolkeSetup(50, b=10.0, eff=0.5), 0.9, None)
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(half["interval"][end], one["interval"][end] / 0.5, delta=1e-5)
+
     def test_low_counts_need_calibration(self):
         code, out = cli("rolke", "--n", "3", "--off", "4", "--tau", "2", "--eff-trials", "50", "--eff-passed", "40")
         self.assertEqual(code, 3, out)
@@ -278,6 +365,38 @@ class Rolke(unittest.TestCase):
 
 
 class DiscoveryAndFog(unittest.TestCase):
+    @staticmethod
+    def poisson_sf(n, mu):
+        """P(N >= n | mu), summed directly."""
+        term, cdf = math.exp(-mu), 0.0
+        for k in range(n):
+            cdf += term
+            term *= mu / (k + 1)
+        return 1.0 - cdf
+
+    def test_known_background_exact_poisson(self):
+        """b = 3, z = 3, power 0.9: n_crit is the smallest n with P(N >= n | 3) <= 1 - Phi(3) (= 10), and the
+        discovery limit the s with P(N >= 10 | s + 3) = 0.9, both from a direct Poisson sum."""
+        alpha = 0.5 * math.erfc(3.0 / math.sqrt(2.0))
+        nc = next(n for n in range(100) if self.poisson_sf(n, 3.0) <= alpha)
+        self.assertEqual(nc, 10)
+        lo, hi = 0.0, 50.0
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (mid, hi) if self.poisson_sf(nc, mid + 3.0) < 0.9 else (lo, mid)
+        out, _ = R.discovery(3.0, 0.0, 3.0, 0.9, None, None)
+        self.assertEqual(out["detail"]["n_critical"], nc)
+        self.assertAlmostEqual(out["discovery_limit"], hi, delta=1e-7)
+
+    def test_few_event_discovery_warns(self):
+        code, out = cli("discovery", "--b", "1e-4")
+        self.assertEqual(code, 0, out)
+        item = ledger(out)["discovery-few-events"]
+        self.assertEqual((item["action"], item["evidence"]["value"]["n_critical"]), ("warned", 1))
+        self.assertTrue(any(w.startswith("discovery-few-events") for w in out["warnings"]))
+        code, out = cli("discovery", "--b", "3")
+        self.assertEqual(ledger(out)["discovery-few-events"]["result"], "pass")
+
     def test_known_background_is_unc4s_discovery_potential(self):
         eb = load_script("expected_bands")
         out, _ = R.discovery(3.0, 0.0, 3.0, 0.9, None, None)
@@ -320,6 +439,61 @@ class DiscoveryAndFog(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertTrue(out["method_changes_at"])
         self.assertTrue(any(w.startswith("method-change") for w in out["warnings"]))
+
+
+class ConditionsThatFire(unittest.TestCase):
+    """Every condition whose on_fail is not 'warn always' has a run where it fires."""
+
+    @unittest.skipUnless(HAVE_NUMPY, "NumPy")
+    def test_limit_inside_grid_fails_without_a_limit(self):
+        """A grid cut at mu = 0.95 (calibration at the registered seed): no events give a limit above it."""
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = Path(scratch_dir) / "in.json"
+            p.write_text(json.dumps(events_doc([])))
+            with mock.patch.object(R, "MU_GRID", R.MU_GRID[:10]):
+                code, out = main_in_process("optimum-interval", "--input", str(p))
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        item = ledger(out)["limit-inside-grid"]
+        self.assertEqual((item["result"], item["evidence"]["above"]), ("fail", True))
+        self.assertIsNone(out["upper_limit"])
+        self.assertIsNone(out["not_used"]["upper_limit"])
+
+    @unittest.skipUnless(HAVE_NUMPY, "NumPy")
+    def test_unregistered_cl_fails_and_moves_the_limit_to_not_used(self):
+        """CL 0.8 has no registered table: registered-calibration fails, and the computed value is not a limit."""
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = Path(scratch_dir) / "in.json"
+            p.write_text(json.dumps(events_doc([])))
+            with mock.patch.object(R, "MU_GRID", R.MU_GRID[:30]):
+                code, out = main_in_process("optimum-interval", "--cl", "0.8", "--input", str(p))
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertEqual(ledger(out)["registered-calibration"]["result"], "fail")
+        self.assertIsNone(out["upper_limit"])
+        self.assertNotIn("upper_limit_parameter", out)
+        self.assertGreater(out["not_used"]["upper_limit"], 1.6)   # -ln 0.2 = 1.609
+
+    def test_calibration_toys_rejects(self):
+        code, out = cli("calibrate", "--toys", "500", "--mu-max", "0.6")
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertIn("calibration-toys", out["error"])
+
+    def test_rolke_fit_failure_fails_with_the_ledger(self):
+        failed = SimpleNamespace(ok=False, reasons=["mocked non-convergence"], x=[0.0, 10.0, 1.0], nll=0.0)
+        with mock.patch.object(R.iv.Problem, "fit", return_value=failed):
+            code, out = main_in_process("rolke", "--n", "50", "--b", "10")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertEqual(ledger(out)["fit-converged"]["result"], "fail")
+        self.assertIsNone(out["interval"])
+
+    def test_background_uncertainty_negligible_warns(self):
+        """A 50 % background uncertainty where the exact known-background tail is used (b <= 4 < 10): 0.5 sqrt(4) = 1
+        exceeds 0.3."""
+        code, out = cli("neutrino-fog", doc={"signal_per_unit_exposure": 1.0, "background_per_exposure": 1.0,
+                                             "background_uncertainty": 0.5, "exposures": [1.0, 2.0, 4.0]})
+        self.assertEqual(code, 0, out)
+        item = ledger(out)["background-uncertainty-negligible"]
+        self.assertEqual(item["action"], "warned")
+        self.assertAlmostEqual(item["evidence"]["value"]["max_relative_sigma_b_over_sqrt_b"], 1.0, places=12)
 
 
 class Negatives(unittest.TestCase):

@@ -44,7 +44,9 @@ Subcommands:
   discovery         --b B [--sigma-b SB] [--z Z] [--power P] [--signal-per-unit S]
                     The counting discovery limit: the smallest signal with P(Z >= z) >= power (UNC-4's discovery
                     potential, exact Poisson tail for a known background); with --sigma-b the median (power 0.5)
-                    Asimov signal with Z_A(s, b, sigma_b) = z (Cowan et al. 2011, sensitivity_and_gof.py asimov-z).
+                    Asimov signal with Z_A(s, b, sigma_b) = z (G. Cowan, 2012 note, eq. 20; sensitivity_and_gof.py
+                    asimov-z). A known-background discovery reached with at most 2 events warns
+                    (discovery-few-events).
   neutrino-fog      --input FILE
                     The median discovery limit against exposure for a signal and an irreducible background of known
                     rate per exposure with a fractional normalization uncertainty, and the index
@@ -65,12 +67,15 @@ optional z (default 3).
 Yellin's methods are conservative: no background is subtracted (the ledger records "no background subtraction"), they
 need a known signal spectral shape, they give upper limits only and never a discovery claim, and their coverage is a
 property of the ensemble, not of each data set. Results that mix them with known-background methods must say so.
+These two rules are stated in the output ("statement"); the tool does not enforce them (it cannot see how its
+results are used).
 Applicability (hep-statistics R6b): every subcommand checks the conditions declared in
 contracts/tool_contracts/rare_event_limits.json (through core/stats/applicability_table.json) and prints them as
 "assumption_ledger"; rolke with toys adds the conditions of the engine's neyman operation. --applicability FILE gives
 overrides and declarations (references/applicability.md).
-Exit codes: 0 ok; 1 failed (a fit on the data failed, a limit not bracketed, or the calibration differs from the
-registered table); 2 rejected input; 3 incomplete (a calibration that needs toys was not run, toy fits failed, NumPy
+Exit codes: 0 ok; 1 failed (a fit on the data failed, a limit not bracketed or outside the evaluated range or the
+calibrated grid, no registered table, or the calibration differs from it; a failed run prints no upper limit, its
+value is under not_used); 2 rejected input; 3 incomplete (a calibration that needs toys was not run, toy fits failed, NumPy
 missing, or the applicability declaration is missing). Standard library only except optimum-interval and calibrate.
 Importable: Spectrum, parse_events_input, unit_positions, max_gap, c0, max_gap_limit, interval_lengths,
 OptimumCalibration, optimum_interval_limit, rolke, discovery, neutrino_fog.
@@ -91,6 +96,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import decimal
 import hashlib
 import importlib.util
 import json
@@ -120,7 +126,8 @@ CAL_LEVELS = (0.9, 0.95)        # confidence levels of the registered table
 MU_GRID = tuple([round(0.5 + 0.05 * k, 6) for k in range(90)] + [round(5.0 * 1.03 ** k, 6) for k in range(0, 80)])
 MAX_EVENTS = 10000              # events of one data set (input check)
 MAX_NODES = 10000               # spectrum nodes
-MAX_MU = 1000.0                 # the maximum-gap sum is evaluated up to this signal mean
+MAX_MU = 2.0e5                  # the maximum-gap sum is evaluated up to this mean (covers MAX_EVENTS evenly spaced)
+C0_ABS_TOL = 1e-10              # absolute rounding allowed in the double-precision C0 sum (else decimal arithmetic)
 MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rolke (the contract's default)
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
@@ -289,20 +296,56 @@ def max_gap(u: list) -> tuple[float, int]:
     return gaps[i], i
 
 
+def _c0_terms(x: float, mu: float, m: int) -> list:
+    """(sign, log magnitude) of each term of the C0 series: term k = e^{-kx} / k! * d^(k-1) (d - k), d = kx - mu."""
+    out = []
+    for k in range(m + 1):
+        d = k * x - mu
+        if k == 0:
+            out.append((1.0, 0.0))
+        elif d == 0.0:
+            if k == 1:
+                out.append((-1.0, -x))         # d^0 (0 - 1) = -1
+        else:                                  # d < 0 and d - k < 0: the sign is (-1)^k
+            out.append((1.0 if k % 2 == 0 else -1.0,
+                        (k - 1) * math.log(-d) + math.log(k - d) - k * x - math.lgamma(k + 1)))
+    return out
+
+
+def _c0_exact(x: float, mu: float, m: int, digits: int) -> float:
+    """The C0 series summed in decimal arithmetic with enough digits for its cancellation (the float inputs are exact)."""
+    with decimal.localcontext() as ctx:
+        ctx.prec = digits
+        X, MU = decimal.Decimal(x), decimal.Decimal(mu)
+        total, fact = decimal.Decimal(0), decimal.Decimal(1)
+        for k in range(m + 1):
+            if k:
+                fact *= k
+            d = k * X - MU
+            lead = d ** k - (k * d ** (k - 1) if k else 0)
+            total += (-k * X).exp() * lead / fact
+        return float(total)
+
+
 def c0(x: float, mu: float) -> float:
     """Yellin's C0(x, mu): probability that the maximum gap is smaller than x (expected signal events) for a signal
-    mean mu (Eq. 2, with (kx - mu)^k (1 + k / (mu - kx)) written as (kx - mu)^k - k (kx - mu)^(k-1))."""
+    mean mu (Eq. 2, with (kx - mu)^k (1 + k / (mu - kx)) written as (kx - mu)^k - k (kx - mu)^(k-1)).
+
+    The terms are formed in log space with their sign kept, so no power overflows. The series alternates; when its
+    largest term would leave less than C0_ABS_TOL absolute precision in double precision, it is summed again in
+    decimal arithmetic with enough digits."""
     if not x > 0 or not mu > 0:
         return 0.0
     if x >= mu:
         return 1.0 - math.exp(-mu) if x == mu else 1.0
     m = int(mu // x)
-    terms = []
-    for k in range(m + 1):
-        d = k * x - mu
-        lead = d ** k - (k * d ** (k - 1) if k else 0.0)
-        terms.append(math.exp(-k * x - math.lgamma(k + 1)) * lead)
-    return min(1.0, max(0.0, math.fsum(terms)))
+    terms = _c0_terms(x, mu, m)
+    top = max(lg for _, lg in terms)
+    if top + math.log((m + 1) * sys.float_info.epsilon) > math.log(C0_ABS_TOL):
+        value = _c0_exact(x, mu, m, int(top / math.log(10)) + 30)
+    else:
+        value = math.fsum(sg * math.exp(lg) for sg, lg in terms)
+    return min(1.0, max(0.0, value))
 
 
 def max_gap_limit(u: list, cl: float) -> dict:
@@ -651,7 +694,9 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
                  "background": {"kind": setup.bkg[0], "value": setup.bkg[1], "width_or_tau": setup.bkg[2]},
                  "efficiency": {"kind": setup.eff[0], "value": setup.eff[1], "width_or_trials": setup.eff[2]}}
     if not glob.ok:
-        raise RareFailed(f"the fit on the data failed: {glob.reasons}")
+        # fit-converged fired (fail): the run fails with its ledger and carries no interval
+        out.update(interval=None, error=f"the fit on the data failed: {glob.reasons}")
+        return out, [own]
     z = _ND.inv_cdf(0.5 * (1.0 + cl))
     level = z * z
     s_hat = glob.x[0]
@@ -718,7 +763,7 @@ def _discovery_signal(b: float, sigma_b: float, z: float, power: float) -> dict:
         if hi - lo <= 1e-10 * hi:
             break
     return {"signal": hi, "method": ("median Asimov signal with Z_A(s, b, sigma_b) = z (sensitivity_and_gof.py "
-                                     "asimov-z, Cowan et al. 2011 Eq. 20)")}
+                                     "asimov-z, Cowan 2012 note eq. 20)")}
 
 
 def discovery(b: float, sigma_b: float, z: float, power: float, per_unit, options) -> tuple[dict, list]:
@@ -733,6 +778,10 @@ def discovery(b: float, sigma_b: float, z: float, power: float, per_unit, option
         ctx.check("median-only-with-uncertainty", abs(power - 0.5) < 1e-12, evidence={"power": power})
         ctx.check("asimov-discovery-counts", b)
     r = _discovery_signal(b, sigma_b, z, power)
+    if "detail" in r:
+        # a discovery with one or two events rests on the tail of the background model alone
+        ctx.check("discovery-few-events", r["detail"].get("n_critical"),
+                  evidence={"n_critical": r["detail"].get("n_critical"), "b": b, "z": z})
     out = {"label": LABEL, "operation": "discovery", "b": b, "sigma_b": sigma_b, "z": z, "power": power,
            "discovery_limit": r["signal"], "method": r["method"],
            "definition": (f"the smallest expected signal with P(Z >= {z:g}) >= {power:g} (median {z:g} sigma discovery "
@@ -904,9 +953,16 @@ def run(args) -> tuple[dict, list]:
         ctx.check("limit-inside-grid", r["upper_limit"] is not None,
                   evidence={"grid": [MU_GRID[0], MU_GRID[-1]], "below": r.get("below_grid", False),
                             "above": r.get("above_grid", False)})
-        out.update(upper_limit=r["upper_limit"], upper_limit_interpolated=r.get("upper_limit_interpolated"),
-                   bracket=r.get("bracket"),
-                   calibration={"seed": cal.seed, "toys_per_set": cal.toys, "grid": "MU_GRID",
+        limit = {"upper_limit": r["upper_limit"], "upper_limit_interpolated": r.get("upper_limit_interpolated"),
+                 "bracket": r.get("bracket")}
+        if ctx.status("ok") in ("failed", "refused"):
+            # a failed run carries no limit: the value is kept for diagnosis only
+            out["upper_limit"] = None
+            out["not_used"] = {**limit, "reason": "the run failed an applicability condition (see assumption_ledger); "
+                                                  "this value is not an upper limit"}
+        else:
+            out.update(limit)
+        out.update(calibration={"seed": cal.seed, "toys_per_set": cal.toys, "grid": "MU_GRID",
                                 "coverage_standard_error": cal.coverage_error(cl), "table_sha256": table_sha256()},
                    scan=r["rows"], method="Yellin optimum interval (C_n and C_max-bar by Monte Carlo on the grid)")
         _with_parameter(out, per_unit)
