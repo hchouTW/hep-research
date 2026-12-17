@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
-- Status: in progress (step 9 done at b5f00c25d; step 10 WAITING_JOBS: static-head2, batch-privacy-head2 and the
-  units-head2 pilot below)
+- Status: in progress (step 9 done at b5f00c25d; step 10 WAITING_JOBS: static-head2 and batch-privacy-head2
+  submitted, the units-head3 pilot below)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -270,12 +270,34 @@
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| DOM-3-static-head2-24 | full | b5f00c25d | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 7676849992ed; cap 48 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-batch-privacy-head2-26 | pilot (single chunk, own pilot) | b5f00c25d | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle 840cffe2d0f9; cap 3 core-hours | not submitted | - | - | - | - | - |
-| DOM-3-units-head2-28 | pilot (c0000 of 34) | b5f00c25d | units-head2 (761 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1450 s); 8-node exclusion; config ad25d38ff9ae, bundle a4721aec6022; cap 69 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-static-head2-24 | full | b5f00c25d | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 7676849992ed; cap 48 core-hours | submitted (approved) | - | - | - | - | - |
+| DOM-3-batch-privacy-head2-26 | pilot (single chunk, own pilot) | b5f00c25d | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle 840cffe2d0f9; cap 3 core-hours | submitted (approved) | - | - | - | - | - |
+| DOM-3-units-head2-28 | pilot (c0000 of 34) | b5f00c25d | units-head2 (761 modules); config ad25d38ff9ae, bundle a4721aec6022 | rejected 2026-12-17 (approval item 7: the list was built over 09078f004..b5f00c25d with UNC-4's valreaders.list as the old list instead of FORK..HEAD with this package's units-head list; 11 modules missing); superseded by -30 | - | - | - | - | - |
+| DOM-3-units-head3-30 | pilot (c0000 of 34) | b5f00c25d | units-head3 (772 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1443 s); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle 7c85cb1f3c00; cap 69 core-hours | not submitted | - | - | - | - | - |
 
-- Superseded before submission: the plain block-5 requests DOM-3-static-head2-23, -batch-privacy-head2-25 and
-  -units-head2-27.
+- Superseded before submission: the plain block-5 requests DOM-3-static-head2-23, -batch-privacy-head2-25,
+  -units-head2-27 and -units-head3-29.
+- units-head2-28 rejected (approval item 7) and rebuilt (2026-12-17):
+  - Cause: the step-10 list was built over the review delta 09078f004..b5f00c25d with UNC-4's `valreaders.list` as the
+    old list. Brief rule (4) needs the earlier list of this package, and the delta must be FORK..HEAD: the regenerated
+    applicability table and the new contract (ruling 2026-12-08 (a)) and the earlier docs changes are still in the
+    package's diff.
+  - Rebuild (`$HUB/.hepstats/DOM-3/s10b/`): modlist2 over FORK bf9f6f7c6..b5f00c25d, old list
+    `$HUB/.hepstats/DOM-3/units-head.list` (the frozen units-head list), fixed list: 773 modules, byte-identical to
+    the approver's `$HUB/.hepstats/tmp/approver-dom3c/ml-fb.tsv`. It adds to the rejected list exactly the 11 modules
+    the approver named: test_poisson_bootstrap, test_end_to_end_sample, test_table_escaping, test_yield_table,
+    test_hessian_profiling, test_li_ma_significance, test_look_elsewhere, test_pdf_reweighting (applicability closure),
+    test_time_series_covariance (reads time-series-inference.md), test_build_covariance (imports it),
+    test_guidance_routing_t9 (iterates the skills' READMEs). Without test_batch_privacy (its own campaign) the units
+    list is 772 modules, equal to the frozen units-head list; it includes test_coupled_backgrounds_m4,
+    test_reconstruction_old_recipes, test_intervals_studies and test_cli_input_fuzz_scripts_a/_b.
+  - The 11 added modules ran on the login node before the freeze (lrun): 128 tests OK (6 skipped), 90 s
+    (`s10b/login-added11.txt`).
+  - Chunks: `order_max.py` with the MAX table plus test_cli_input_fuzz_scripts_a 181 s and _b 132 s (absent from the
+    table; `s10b/tmax.json`): 34 chunks of 23, worst estimated chunk 1443 s. The pilot runs at the S6 pilot resources;
+    the later full request uses 1:30:00 (coordinator: worst chunk about 1591 s, 3341 s with the 2.1x factor).
+  - The approver's modlist2 run rewrote and restored `s10/modlist2.excluded.tsv` and `s10/modlist2.readers.tsv`; the
+    s10 files belong to the rejected list only and are not used; the current sidecar files are in `s10b/`.
 
 ## Open issues
 - A4 #5 (closed): the preregistration `studies/DOM-3/state_space_calibration.prereg.json` was approved by the
