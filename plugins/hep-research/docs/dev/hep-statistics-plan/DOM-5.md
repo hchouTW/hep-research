@@ -553,3 +553,31 @@ request DOM-5-units-delta2-45).
 - `sinfo -R` lists only hp-rtx6kp01 ("Kill task failed", 2026-12-14).
 - `sacctmgr show event` since 18:00 shows only old entries for unrelated nodes.
 - No chunk is suspect.
+
+## units-delta2 results (2026-12-17, job 8514746, request DOM-5-units-delta2-46)
+
+**Run:** 30 chunks COMPLETED with exit 0. Largest Elapsed 6:17; largest MaxRSS 1023 MB.
+
+**Status and merge:** complete, no duplicates, none quarantined. The merge with the c0000 pilot is complete: 31 of 31
+chunks, 366 modules, 366 OK, 0 failed, 0 timed out.
+
+**Record scan:** no NUL bytes, no "Failed to find font", no runner_error, no unparsable output, and all 366 module logs
+have their "Ran" line.
+
+**Against FORK (units-fork), module by module:**
+- All 364 common modules have the same status and test count.
+- The two new modules are OK: test_rare_event_limits (45 tests) and test_rare_event_limits_study (19 tests).
+- Totals: 7394 tests, against 7330 at FORK; the difference of 64 is exactly the two new modules.
+- No failure, so none of the known items applies.
+
+**Drain windows:** last chunk end + 2 h.
+
+| node | last chunk end (UTC) | window closes (UTC) |
+|---|---|---|
+| hpa-wn05 | 2026-12-17 23:07:52 | 2026-12-18 01:07:52 |
+| hpa-wn12 | 2026-12-17 23:07:52 | 2026-12-18 01:07:52 |
+
+- At 23:47Z, `sinfo -R` listed only hp-rtx6kp01 ("Kill task failed", 2026-12-14).
+- `sacctmgr show event` since 22:00 showed only old entries for unrelated nodes.
+
+**Step 10 is complete.** The package is ready for the step-8 review.
