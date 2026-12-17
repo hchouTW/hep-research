@@ -4,8 +4,8 @@
   (applicability, ledger, guards, vocabularies), §4 R1 (R1 approximation rule and its DOM-2 default control), §5,
   §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-2 / 49f2c40a0d01636cfde552c9b0c545a2eccc91de (main after the 0.81.0 release)
-- Status: ready for review (step 8): step 7 complete 2026-12-17; all campaigns collected; study era_coverage2 passes
-  (VALIDATION HEPSTATS-DOM2)
+- Status: step 10 (after the step-8 review fixes): WAITING_JOBS for the HEAD-side static, batch-privacy and units
+  pilots at b7dd64801; study era_coverage2 passes (VALIDATION HEPSTATS-DOM2; unchanged code paths)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'multi[-_ ]era|era_correlation|mix_period_responses|multi_era'` over
@@ -113,10 +113,50 @@
   hep-measurement, hep-ml, hep-theory, hep-statistics `periodicity_scan`, the pbar example); none reaches a changed
   file (`test_summary_uproot_c4` reads the hep-computing and hep-theory READMEs, unchanged).
 
+- Step 9 (review fixes, db9cc8b8f, aa281a285, b7dd64801): `test_multi_era_fit` 30 tests OK (102 s, lrun); login-node
+  run of every class-1 reader of the step-9 changes (modlist2 48c9afd48..b7dd64801, `$HUB/.hepstats/DOM-2/
+  step9.class1.list`, 46 modules, `step9.login.summ`): 46 of 46 OK, 969 tests, 2152 s; the class-2 readers (the
+  applicability-table closure) run in the units-head3 campaign. ruff, mypy (222 files), check_naming (pass),
+  check_wiring `--since FORK`, check_layering, check_instruction_text, check_routing_static, capability_map
+  `--check`, build_applicability_table `--check`, insert_interpreter_guard `--check`, reference_inventory `--check`
+  (after regeneration), tool_contract on the contract: all pass; no removed lines against FORK in CHANGELOG.md,
+  VALIDATION.md or docs/dev. The module list at b7dd64801 equals the earlier one (773 modules, `modlist2.h3.tsv`): no
+  new test module, so units-head3 uses the same order and chunking (34 chunks of 23).
+
 ## Independent review
+- Step 8, 2026-12-17, fresh-context reviewer (findings saved by the orchestrator at
+  `$HUB/.hepstats/tmp/review-dom2/findings.md`): 0 blocking, 4 should-fix, 9 notes. The study verdict "pass" was
+  reproduced number by number from the merged file (sha256 012ea4a4e6c0…, 22/22 chunks), a login rerun of c0021 was
+  bit-identical (45/45 keys), the 29 DOM-2 tests passed, the thresholds equal the preregistration and the design
+  deviations were judged justified.
+- Dispositions (step 9):
+  - S1 omitted `era_nuisances` silently gave a merged fit: fixed in db9cc8b8f (the key is required; an explicit `[]`
+    warns the new condition `no-era-nuisance`; the inconsistency message says nothing absorbs the difference when there
+    are no era nuisances); contract and table updated; tests added.
+  - S2 a failed split-consistency run gave status ok, TimeoutExpired uncaught: fixed in db9cc8b8f (a run that was
+    attempted and gave no p-value is incomplete, `split-consistency-failed`; the timeout is caught); tests added.
+    Fewer than two testable eras is not an attempt and stays a warning.
+  - S3 CHANGELOG said the study was not run: fixed in aa281a285.
+  - S4 "fixed backgrounds" while the study had none: capability matrix says "no background (fixed backgrounds
+    supported but not covered by the study)" (aa281a285); VALIDATION is append-only, so a correction note is appended
+    after HEPSTATS-DOM2.
+  - N5 race times: corrected in this record (Batch runs).
+  - N6 0.946 -> 0.945 in the capability matrix (aa281a285; the VALIDATION table already had 0.9455).
+  - N7 prereg 1379 label and stale "approval": recorded under Open issues only (the preregistration is frozen).
+  - N8 time-series bullet: the `<plugin root>/...` path and the by-hand `split_consistency.py` guidance restored
+    (aa281a285; the file is 24576 B, at the soft budget, no warning).
+  - N9 unequal-width partial GLS oracle: added (`test_partial_correlation_with_unequal_widths_matches_gls`).
+  - N10 asymptotic-counts message formatted before the None check: fixed (db9cc8b8f).
+  - N11 hep-detector sentence rewritten: restored byte for byte; the pointer is a separate appended line (Q4 append).
+  - N12 `validated_range` []: OK as is (limits in the capability row and VALIDATION).
+  - N13 this section filled.
+- Study evidence: the fixes touch only `run_split`, `consistency`, `run_fit` and the docstring of multi_era_fit.py;
+  the study uses `load_stack`, `nuisance_scheme`, `build_card`, `joint_fit`, `poi_names` and `_cl_key`, all unchanged
+  (diff 48c9afd48..b7dd64801), so the era_coverage2 result stands without a rerun.
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_multi_era_fit` about 43 s and `tests.skills.hep_statistics.test_multi_era_fit_study`
+- `tests.skills.hep_statistics.test_multi_era_fit` about 43 s (30 tests and about 102 s after the step-9 tests) and
+  `tests.skills.hep_statistics.test_multi_era_fit_study`
   about 27 s (login node, lrun). Neither needs pyhf or ROOT; the consistency tests need NumPy and SciPy (the
   missing-NumPy test simulates the absence). Not added to `tools/module_timings.json` or
   `tools/optional_modules.json` (brief).
@@ -134,6 +174,9 @@
 | DOM-2-units-fork-26 | full | 49f2c40a0 | units-fork full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 2e8850d4f268, bundle b20cf974888b (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8466862 | COMPLETED, exit 0, 33 tasks (hpa-wn18, wn19, wn22; last end 23:32Z) | 2.17 | complete (34/34 with the pilot) | 770 modules: 768 OK, 1 FAILED (test_constant_literals, a race, below), 1 no tests (event-display test_page) |
 | DOM-2-units-head2-28 | full | 48c9afd48 | units-head2 full (c0001-c0033, throttle 12); 1 CPU, 2000 MB, 01:30:00; 8-node exclusion (add_exclude_wn11); config 7244163fd2e7, bundle 44fc2080b7f4 (as the pilot); cap 104 core-hours | submitted (by the orchestrator) | 8468066 | COMPLETED, exit 0, 33 tasks | 2.11 | complete (34/34 with the pilot) | 772 modules: 771 OK, 1 no tests (event-display test_page); equal to FORK apart from the two new modules and test_constant_literals |
 | DOM-2-era-coverage2-30 | full | 48c9afd48 | era-coverage2 full (c0001-c0021, throttle 10); 1 CPU, 1000 MB, 00:30:00; 8-node exclusion (add_exclude_wn11); config 2b621002dc16, bundle c5177c23cbd1 (as the pilot); cap 23 core-hours | submitted (by the orchestrator) | 8469100 | COMPLETED, exit 0, 21 tasks (hpa-wn18 10, wn19 11) | 0.70 | complete (22/22 with the pilot); merged sha256 012ea4a4e6c0… | verdict pass (below) |
+| DOM-2-static-head3-32 | full | b7dd64801 | static-head3 (step 10, after the review fixes; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 1c6d28110bc8, bundle 5624a99e9cba; cap 48 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-batch-privacy-head3-34 | pilot (single chunk, own pilot) | b7dd64801 | batch-privacy-head3 (1 CPU, 2000 MB, 1 h); 8-node exclusion (add_exclude_wn11); config e6d8047e559b, bundle 2ffecc80f81f; cap 3 core-hours | not submitted | - | - | - | - | - |
+| DOM-2-units-head3-36 | pilot (c0000 of 34) | b7dd64801 | units-head3 (772 modules, the same order and chunking as units-head2; 1 CPU, 2000 MB, 1 h; throttle 12); 8-node exclusion (add_exclude_wn11); config 0092343ddab5, bundle eb638bdc6494; cap 69 core-hours | not submitted | - | - | - | - | - |
 
 - Superseded before submission: the plain block-5 requests DOM-2-static-fork-1, -static-head-3, -batch-privacy-fork-5,
   -batch-privacy-head-7, -units-fork-9, -units-head-11, -era-coverage-15, -static-head2-17, -batch-privacy-head2-19,
@@ -166,8 +209,10 @@
   OK); only at HEAD `tests.skills.hep_statistics.test_multi_era_fit` (OK, 25) and `test_multi_era_fit_study` (OK, 4);
   one difference: `tests.core.test_constant_literals` FAILED (3 tests, 1 error) at FORK, OK at HEAD. Cause: its rglob
   scan opened `core/simulation/_probe_scan_g4sim_digi.py`, a file that `tests.tools.test_g4sim_digi_packaging_scan`
-  creates and removes; that module ran in units-fork c0026 (task 26, 22:49:42-22:52:50Z) while c0029 (task 29,
-  started 22:51:12Z) ran test_constant_literals in the same run worktree. A race between concurrent chunks, at the
+  creates and removes; that module ran in units-fork c0026 (array task 8466862_25, 22:49:23-22:54:38Z; array task
+  _k runs chunk c(k+1)) while c0029 (8466862_28, 22:51:09-22:54:24Z) ran test_constant_literals in the same run
+  worktree; the real overlap is test_constant_literals about 22:53:41-22:53:53Z against the packaging scan's probe
+  file about 22:53:50.9-22:53:52.6Z (times corrected after review note 5). A race between concurrent chunks, at the
   FORK commit, unrelated to DOM-2. `tests.contracts.test_reconstruction_old_recipes` (class 1, the new contract in
   LATER_CONTRACTS): OK (4) at FORK and HEAD; `tests.core.test_intervals_studies`: OK (11) on both sides.
 - Study verdict (login node, `era_coverage.py verdict` of the run worktree at 48c9afd48 on the merged file, exactly as
@@ -182,7 +227,9 @@
   appended; capability-matrix row raised to the study's result for these configurations.
 - After these edits, the 29 modules that read `capability-matrix.md` or `VALIDATION.md` (746 tests, lrun, login
   node): OK (58 skipped); `capability_map --check` and `check_wiring --since FORK` pass.
-- HEAD for every HEAD-side campaign is 48c9afd48 (code, study, docs, inventory, CHANGELOG); the later record commit
+- Step 10: the plain block-5 requests DOM-2-static-head3-31, -batch-privacy-head3-33 and -units-head3-35 are
+  superseded by the exclusion requests -32, -34 and -36 (b7dd64801). The FORK-side runs and the study are not rerun.
+- HEAD for every step-7 HEAD-side campaign is 48c9afd48 (code, study, docs, inventory, CHANGELOG); the later record commit
   changes only this file. The module list at 48c9afd48 equals the one at f3201880a (modlist2 rerun,
   `modlist2.h2.tsv`).
 - Nodes: `sinfo -R` 2026-12-16 ~17:40Z shows hpa-wn05, -wn10 and -wn17 drained (ceph_write_problem); wn10 is in the
@@ -195,8 +242,14 @@
   supersedes the unrun `era_coverage.prereg.json`) was approved on 2026-12-16 by the orchestrator under the user's
   standing rule (progress Notes 798c1da1b); unchanged since. Study results were read only after the campaign was
   complete (verdict pass).
-- The capability-matrix grade covers the study's configurations only (normalization era nuisances, fixed backgrounds,
-  high counts); low counts and shape or migration era systematics remain outside it.
+- The capability-matrix grade covers the study's configurations only (normalization era nuisances, no background:
+  fixed backgrounds are supported but not covered by the study; high counts); low counts and shape or migration era
+  systematics remain outside it.
+- Preregistration text (frozen, not edited; review note 7): `toy_count_derivation` labels the section 7.1 minimum
+  1379 with the 95% formula, but 1379 is the 68.27% value (the 95% minimum is 1210; the toy count 2200 meets both);
+  its `approval` field still reads "pending", while the approval is recorded in the progress Notes (798c1da1b) and here.
+- Contract `validated_range` is `[]` (review note 12): left as is; the validated limits are stated in the
+  capability-matrix row and in VALIDATION HEPSTATS-DOM2 and its correction note.
 - `tests.core.test_constant_literals` and `tests.tools.test_g4sim_digi_packaging_scan` can race when they run at the
   same time in one worktree (seen at FORK in units-fork c0029); not a DOM-2 change, noted for the orchestrator.
 - The record commit, the VALIDATION section and the capability-matrix row change after the last campaign commit
