@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: in progress (step 10: waiting for units-head2-20; study verdict PASS)
+- Status: in progress (step 10: waiting for units-head2-22; study verdict PASS)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -295,7 +295,9 @@ of 8 nodes; `sinfo -R` at freezing: only hp-rtx6kp01):
 | R3b-units-head2-17 | pilot (c0000) | 894194619 | units-head2 | superseded by -18 (exclude list) | | | | | |
 | R3b-units-head2-18 | pilot (c0000) | 894194619 | units-head2 | submitted by the orchestrator | 8514790 | COMPLETED on hpa-wn12, 29 s, MaxRSS 40 MB, 23:03:03Z | max 57 (campaign) | c0000 | 32/32 OK, each module's status and test count equal to units-head c0000; scan clean |
 | R3b-units-head2-19 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -20 (exclude list) | | | | | |
-| R3b-units-head2-20 | full (c0001-c0027) | 894194619 | units-head2 | waiting for approval | | | max 114 (campaign) | | |
+| R3b-units-head2-20 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -22 (sizing ruling 2026-12-18) | | | | | |
+| R3b-units-head2-21 | full (c0001-c0027) | 894194619 | units-head2 | superseded by -22 (exclude list) | | | | | |
+| R3b-units-head2-22 | full (c0001-c0027) | 894194619 | units-head2 | waiting for approval | | | max 57 (campaign) | | |
 
 Step-10 collection (2026-12-17 23:11Z): both COMPLETED exit 0; records scanned (no NUL byte, no "Failed to find
 font", every module log has its "Ran" line, valid JSON, runner_error null). static-head2 equals static-head check by
@@ -312,6 +314,12 @@ campaign yet) at its login time 18.4 s. Worst chunk c0026 2825 s (test_simcal_ph
 test_acts_track_outputs at their 600 s tmax entries, test_geant4_a1 486 s), times 2.1 = 5933 s: above 1:30:00, so
 02:00:00 (1.2x over). From the own times alone the worst chunk is c0013, 540 s (x 2.1 = 1133 s). Memory 2000 MB
 (units-head maximum 1117 MB); throttle 12; exclude list of 8 nodes; bundle 872a62e7d364... unchanged.
+Resized under the Phase 4 ruling (2026-12-18, R3b units-head2 full; brief-common): a module's own units-campaign time
+REPLACES its tmax.json value (tmax only without an own time; none here), fuzz floors 181 s and 132 s as minimums,
+test_engine_closure_study at 18.4 s. Worst chunk c0013 540 s (test_momentum_scale_fit 339 s), times 2.1 = 1133 s:
+01:00:00 (3.2x over). Request units-head2-22 (1 CPU, 2000 MB, 01:00:00, throttle 12, exclude list of 8 nodes, max 57
+core-hours; config hash ec082a2b1b7b..., the pilot's; bundle unchanged) supersedes -20; -21 was the plain block-5
+request. Sizing file updated (`used: own_only`).
 
 ## Open issues
 - (A4 #5, approved and run: verdict PASS, 2026-12-17) Preregistration
@@ -347,6 +355,6 @@ test_acts_track_outputs at their 600 s tmax entries, test_geant4_a1 486 s), time
 
 ## Resume
 - Done: steps 3-9; step 10 static-head2 and the units-head2 pilot (both equal to their HEAD counterparts).
-- Waiting: R3b-units-head2-20 (full c0001-c0027).
+- Waiting: R3b-units-head2-22 (full c0001-c0027, 01:00:00).
 - Next on resume: collect and scan; compare units-head2 with units-head module by module (expected: the 7 added
   modules only; known items as before); then done-ready-for-review.
