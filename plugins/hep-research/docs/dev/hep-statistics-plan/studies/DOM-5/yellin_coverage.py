@@ -79,7 +79,7 @@ class Setup:
         self.cum = self.np.concatenate([[0.0], self.np.cumsum(mass)])
         self.cal = self.R.OptimumCalibration(np=self.np)
         self.table = self.R.registered_table(self.cl)
-        self.pl_cache: dict = {}
+        self.reference_cache: dict = {}
         self.prereg = prereg
 
     def sample_signal(self, rng, n: int):
@@ -124,9 +124,9 @@ class Setup:
         q = 2.0 * (nll(np.full(w.shape[0], mu)) - nll(mu_hat))
         return np.where(mu_hat <= mu, np.maximum(q, 0.0), 0.0)
 
-    def pl_point(self, c: int, j: int, b: float):
+    def reference_point(self, c: int, j: int, b: float):
         key = (c, j)
-        if key not in self.pl_cache:
+        if key not in self.reference_cache:
             np = self.np
             mu = self.R.MU_GRID[j]
             rng = np.random.default_rng(te.toy_seed(self.prereg["pl_seed"], 1000 * c + j))
@@ -139,10 +139,10 @@ class Setup:
             w = np.zeros((k, top))
             w[sig_mask] = self.weights(self.sample_signal(rng, int(ns.sum())), b)
             w[bkg_mask] = self.weights(self.lo + (self.hi - self.lo) * rng.random(int(nb.sum())), b)
-            self.pl_cache[key] = np.sort(self._q_many(w, mu))
-        return self.pl_cache[key]
+            self.reference_cache[key] = np.sort(self._q_many(w, mu))
+        return self.reference_cache[key]
 
-    def pl_limit(self, energies, c: int, b: float):
+    def reference_limit(self, energies, c: int, b: float):
         np = self.np
         w = self.weights(energies, b)[None, :] if len(energies) else np.zeros((1, 1))
         alpha = 1.0 - self.cl
@@ -150,7 +150,7 @@ class Setup:
         k = self.prereg["pl_toys"]
         for j, mu in enumerate(self.R.MU_GRID):
             q_obs = float(self._q_many(w, mu)[0])
-            toys = self.pl_point(c, j, b)
+            toys = self.reference_point(c, j, b)
             p = (k - int(np.searchsorted(toys, q_obs - 1e-12 * max(1.0, q_obs), side="left"))) / k
             if p < alpha:
                 if prev is None:
@@ -214,7 +214,7 @@ def run(prereg: dict, start: int, stop: int, setup: Setup | None = None) -> dict
             limits["oi"] = None
         if cfg.get("reference"):
             try:
-                limits["pl"] = st.pl_limit(energies, c, b)
+                limits["pl"] = st.reference_limit(energies, c, b)
             except Exception:  # noqa: BLE001
                 limits["pl"] = None
         for meth, v in limits.items():
@@ -287,15 +287,15 @@ def verdict(prereg: dict, merged: dict) -> dict:
         for meth in METHODS if cfg.get("reference") else METHODS[:2]:
             if merged[f"{cid}/{meth}/noest"] / n > prereg["max_failed_fraction"]:
                 over_failure.append(f"{cid}/{meth}")
-        for test in cfg["tests"]:
-            kind, meth = test.split(":")
+        for test_id in cfg["tests"]:
+            kind, meth = test_id.split(":")
             if kind == "coverage":
                 k = merged[f"{cid}/{meth}/covered"]
                 point = k / n   # the 2026-12-14 denominator ruling (a): no estimate counts as not covering
                 sb = math.sqrt(cl * (1.0 - cl) / n)
                 sc = sig_cal_oi if meth == "oi" else 0.0
                 bound = cl - z1 * math.sqrt(sb * sb + sc * sc)
-                rows.append({"configuration": cid, "test": test, "covered": k, "n": n,
+                rows.append({"configuration": cid, "test": test_id, "covered": k, "n": n,
                              "noest": merged[f"{cid}/{meth}/noest"], "coverage": point, "sigma_binom": sb,
                              "sigma_cal": sc, "bound": bound, "outcome": "pass" if point >= bound else "fail"})
                 continue
@@ -305,19 +305,19 @@ def verdict(prereg: dict, merged: dict) -> dict:
             rs = {h: _order_stat(_quantile_bins(prereg, merged, cid, "pl", n, h), n) for h in (False, True)}
             combos = [(ys[a], rs[c]) for a in (False, True) for c in (False, True)]
             if kind == "median-not-below":
-                def one(yel, ref):
+                def median_bound(yel, ref):
                     sigma = math.sqrt(yel["sigma"] ** 2 + ref["sigma"] ** 2 + 2.0 * w * w / 12.0)
                     return yel["value"] >= ref["value"] - z1 * sigma, sigma
-                res = [one(y, r) for y, r in combos]
+                res = [median_bound(y, r) for y, r in combos]
                 outcome = "pass" if all(ok for ok, _ in res) else ("fail" if not any(ok for ok, _ in res)
                                                                     else "undecided")
-                rows.append({"configuration": cid, "test": test, "yellin": ys[False], "yellin_noest_high": ys[True],
+                rows.append({"configuration": cid, "test": test_id, "yellin": ys[False], "yellin_noest_high": ys[True],
                              "reference": rs[False], "reference_noest_high": rs[True],
                              "sigma_comb": [sg for _, sg in res], "z": z1, "outcome": outcome})
             else:   # agreement (R1 agreement rule)
                 # the optimum interval reports the first excluded grid value (conservative by at most one grid step):
                 # that step is the preregistered allowance; its calibration noise enters through the medians' spread
-                def one(yel, ref):
+                def agreement_bound(yel, ref):
                     step_y = _grid_step(R, yel["value"]) if meth == "oi" and math.isfinite(yel["value"]) else 0.0
                     sigma = math.sqrt(yel["sigma"] ** 2 + ref["sigma"] ** 2 + 2.0 * w * w / 12.0)
                     delta = yel["value"] - ref["value"]
@@ -325,14 +325,14 @@ def verdict(prereg: dict, merged: dict) -> dict:
                     power = math.isfinite(ref["value"]) and \
                         (z2 + crit["z_beta"]) * sigma <= crit["power_tolerance_rel"] * abs(ref["value"])
                     return ok, power, {"delta": delta, "sigma_comb": sigma, "allowance": step_y}
-                res = [one(y, r) for y, r in combos]
+                res = [agreement_bound(y, r) for y, r in combos]
                 if not any(ok for ok, _, _ in res):
                     outcome = "fail"
                 elif all(ok for ok, _, _ in res):
                     outcome = "pass" if all(pw for _, pw, _ in res) else "underpowered"
                 else:
                     outcome = "undecided"
-                rows.append({"configuration": cid, "test": test, "yellin": ys[False], "yellin_noest_high": ys[True],
+                rows.append({"configuration": cid, "test": test_id, "yellin": ys[False], "yellin_noest_high": ys[True],
                              "reference": rs[False], "reference_noest_high": rs[True], "z": z2,
                              "bounds": [d for _, _, d in res], "power_condition_met": all(pw for _, pw, _ in res),
                              "outcome": outcome})
