@@ -15,8 +15,8 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 134 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
-| hep-statistics | 24 | 498 | 0 |
-| hep-theory | 31 | 250 | 0 |
+| hep-statistics | 24 | 501 | 0 |
+| hep-theory | 31 | 251 | 0 |
 
 ## Overlapping pairs
 
@@ -368,7 +368,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 15.9 | no | 84 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 12 | hep-review | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 183.3 | yes | 26 | hep-detector, hep-measurement, hep-theory | e87ad6991 2026-12-12 |
+| `core-stats-commands.md` | hep-statistics | 185.9 | yes | 26 | hep-detector, hep-measurement, hep-theory | 1b949c350 2026-12-16 |
 | `core-stats-guide.md` | hep-statistics | 7.2 | yes | 25 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
@@ -393,7 +393,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | d03e18b4d 2026-11-29 |
 | `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 10 | - | 47ada7c88 2026-11-29 |
-| `cosmic-ray-propagation.md` | hep-theory | 25.1 | yes | 25 | hep-detector | bb78b0052 2026-12-05 |
+| `cosmic-ray-propagation.md` | hep-theory | 25.8 | yes | 26 | hep-detector | 1b949c350 2026-12-16 |
 | `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
 | `dis-structure-functions.md` | hep-theory | 13.1 | no | 11 | - | 9648218d4 2026-10-23 |

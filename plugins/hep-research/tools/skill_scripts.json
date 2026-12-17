@@ -2250,13 +2250,13 @@
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1362",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1386",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "check_definitions.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:794",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:818",
    "matches": []
   },
   {
@@ -2286,7 +2286,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1413",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1437",
    "matches": []
   },
   {
@@ -2304,7 +2304,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1414",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1438",
    "matches": []
   },
   {
@@ -2334,7 +2334,7 @@
   {
    "skill": "hep-statistics",
    "name": "particle_ratio_with_uncertainty.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:692",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:716",
    "matches": []
   },
   {
@@ -2358,7 +2358,7 @@
   {
    "skill": "hep-statistics",
    "name": "stability_monitor.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:648",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:672",
    "matches": []
   },
   {
@@ -2382,7 +2382,7 @@
   {
    "skill": "hep-statistics",
    "name": "test_core_stats_guide.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:654",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:678",
    "matches": []
   },
   {
@@ -2471,6 +2471,12 @@
   },
   {
    "skill": "hep-theory",
+   "name": "propagation_fit.py",
+   "source": "skills/hep-theory/references/cosmic-ray-propagation.md:248",
+   "matches": []
+  },
+  {
+   "skill": "hep-theory",
    "name": "scripts/derive.py",
    "source": "skills/hep-theory/references/higher-order-predictions.md:8",
    "matches": []
@@ -2502,7 +2508,7 @@
  ],
  "counts": {
   "scripts": 262,
-  "unresolved": 91,
+  "unresolved": 92,
   "named_without_main": 49
  }
 }

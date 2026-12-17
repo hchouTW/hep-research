@@ -4964,3 +4964,105 @@ No Slurm release-check jobs were run for this release. Passing checks show softw
 
 Release manifest: `release-manifests/0.81.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-DOM4-D9 (2026-12-16, login node E6): propagation global fits and the per-family D9 verdict (task hep-statistics DOM-4)
+
+Part B section 6.8 DOM-4, phase 4. Changed: `core/simcal/engine.py` (emulator-error helpers and catalogues),
+`skills/hep-statistics/scripts/propagation_fit.py` (`emulator_error`); new tests
+`tests/skills/hep_statistics/test_propagation_fit_dom4.py`. Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+No USINE run, no Slurm job for the verdict, and no QUAINT-Vc0 retry: the verdict is read from the existing records.
+
+**D9 per family.** The rule is CRPROP-F1's, unchanged: a family passes when the fit converged (`fit_diagnostics`
+verdict; at the F1C default the F1C-R16 whitened campaign verdict, EDM <= max(1e-5, 0.5 sigma_noise)) and both delta
+and K10 lie in their windows; a family that does not converge fails; D9 holds when all three pass. The evidence is
+CRFLUX-F1C, F1C-R16 to F1C-R18 (provider usine 0.6.0, F1C-R13 numerics, the declared default of decision D10).
+
+| Family | Converged (evidence) | delta (window) | K10 kpc^2/Myr (window) | D9 |
+|---|---|---|---|---|
+| BIG | yes: iteration 3, EDM 1.86e-7 <= 1e-5 (`r16-BIG-6`) | 0.5041 ([0.45, 0.52], in) | 0.2814 ([0.266, 0.338], in) | met |
+| SLIM | yes: iteration 3, EDM 6.53e-6 <= 2.27e-5 (`r17-SLIM-final`) | 0.5152 ([0.49, 0.53], in) | 0.2893 ([0.258, 0.304], in) | met |
+| QUAINT-Vc0 | no: 3 stencils (EDM 3.49e-4 > 1e-5), the F1C-R17 step-4 round fails (Mahalanobis 0.136 > 0.055, EDM 9.25e-3 > 1e-5) | 0.4589 (in [0.43, 0.50], not judged) | 0.3232 (in [0.297, 0.367], not judged) | not met |
+
+D9 for all three families: **NOT MET** as written. No threshold, window or frozen criterion was changed. The
+capability-map row `propagation-global-fits` stays `v1: false`, with a note that gives this verdict. A QUAINT-Vc0
+retry would need a rule registered before any USINE result and the user's confirmation (A4 #5); none was asked for.
+
+**Emulator error in the likelihood** (`emulator_error`; `core/simcal/engine.py` `prediction_error_covariance`,
+`accuracy_bound_covariance`, `EMULATOR_PROVIDERS`, `CLIENTS`). `tests.skills.hep_statistics.test_propagation_fit_dom4`:
+13 tests OK, 58 s (lrun).
+- Oracle: the helpers equal the hand-built sums exactly (outer products of the fully correlated components, squares
+  of the uncorrelated ones, other kinds skipped). A fit with the committed Gaussian-process `emulator` provider (Asimov
+  B/C at the E2 hold-out truth, bins 5 to 14 of the training bins, 2% statistical errors, D0 and delta free, V_A,
+  V_c and eta fixed at the truth) adds per bin the sigma of the provider's 14 components (13 principal components and
+  the dropped part) at the start point, as read independently, within 1e-12 relative. The delta sigma is larger than
+  in the fit without them, and chi2 is 0 within 1e-6.
+- `accuracy-bound` 0.1 on the closed-form provider (diagonal data covariance, 5% errors) adds 0.1 sigma_data per bin
+  within 1e-12, and the delta sigma grows by sqrt(1.01) within 1e-4.
+- Coverage. Setup: a linear-Gaussian model with 10 bins, unit data errors and an emulator error (one fully
+  correlated component 0.6 to 1.2 and an uncorrelated 0.5), 4000 toys, seed 20261216, binomial error 0.0074. The chi2
+  at the truth is compared with its 68.27% quantile; the tolerance is delta = 0.03 (section 7.1). With the error in
+  the covariance the point estimate lies within C +- delta; without it, below C - delta (the run asserts both).
+- Negatives: malformed components and fractions outside (0, 1] raise `emulator-error-input`. An unknown source, a
+  misplaced or missing fraction, or an unknown key exits 2. `provider` with a provider that returns no numerical
+  component is refused, exit 1, reason `emulator-error-missing`.
+- Labels and ledger: the result's `emulator_error` (source, provider, entered, the added sigma per bin) and the
+  dataset covariance record. Without the key, an emulator provider is fitted as before, with a warning and
+  `entered: false`. A provider that is not an emulator gets no new field. A non-converged family is `failed` (status
+  failed, exit 1, no profile interval), so it is never a result.
+
+**Noise-aware convergence rule validated on a synthetic noise model before USINE** (DOM-4 correctness condition): the
+existing F1C-3 test `tests.skills.hep_statistics.test_propagation_fit` `F1CCampaignVerdict.
+test_f1c3_axis_verdict_fails_whitened_verdict_passes` (quadratic plus cubic with deterministic white noise
+sigma_f 0.00172: the axis verdict fails, the whitened one passes) and the `NoiseAwareConvergence` tests stay as they
+were; DOM-4 changes neither verdict. R7c generalizes them into `fit_diagnostics.py`.
+
+Passing checks show software consistency, not physical validity: the emulator-error tests use SYNTHETIC Asimov data.
+
+## HEPSTATS-DOM4-D9 corrections (2026-12-16, independent review of DOM-4)
+
+Appended after the independent review of DOM-4 (`docs/dev/hep-statistics-plan/DOM-4.md`, Independent review). The
+section above stays as written; these entries correct or qualify it.
+- D9 table, BIG (review finding 7, the F1C-R18a item-3 qualifier): `r16-BIG-6` converged in 8 judged coordinates
+  (indices 0, 1 and 3 to 8) with V_A held at 69.14 km/s (index 2). The verdict "met" is that of the held-V_A fit and
+  is unchanged; D9 stays NOT MET.
+- Labels and ledger (finding 4): `emulator_error` was in `result.json` only; `statistical-result.json` did not carry
+  it, nor `entered: false` or the warning. It now carries `extension.emulator_error` with the record's own
+  `warnings` (tested, and the artifact validates). `entered` is now always a boolean (true only when the fit added the
+  error), with `state` `added`, `not-declared`, `stated-by-caller` or `pending`; `from: datasets` now gives
+  `entered: false, state: stated-by-caller` (it was a string).
+- Covariance alternatives (finding 1): `covariance_alternatives` replaced each dataset covariance by the built
+  alternative and so dropped the emulator error. The error is now added to every alternative
+  (`test_propagation_fit_dom4_coverage` `test_every_covariance_alternative_keeps_the_emulator_error`, which fails
+  before the fix: alternative sigma / nominal sigma 0.894 = 1/sqrt(1.25) instead of 1).
+- Start point (finding 3): `from: provider` read the error at the start point only. In the oracle fit above it moves by
+  66% (largest bin) between the start point (D0 2.8e28, delta 0.48) and the best fit. The error is now read again at
+  the best fit of the first converged family; above a 10% change (largest bin, relative) the covariance is rebuilt
+  there and every family is fitted once more, never a loop (after the refit the change is 3e-7). The oracle is then
+  the provider's components at the truth (within 1e-4 relative; the best fit is the truth to about 1e-9) and, for the
+  start-point reading kept in the record, those at the start point (1e-12).
+- "The delta sigma is larger" (note 11) is replaced by bounds: with E the added covariance and C the data covariance,
+  the sigma ratio lies between sqrt(1 + l_min) and sqrt(1 + l_max), l the eigenvalues of C^-1/2 E C^-1/2; here
+  l_max = 3.5e-4 (the emulator's error at the truth is about 1% of the 2% data sigma), ratio 1.00008, checked to 1e-5.
+- Coverage (finding 5): the linear-Gaussian test above checks only that the helper's covariance whitens the error it
+  describes (the same matrix generates and judges), so it is not a coverage result. New:
+  `tests/skills/hep_statistics/test_propagation_fit_dom4_coverage.py` runs propagation_fit.py's own toys (response
+  model, toy fits, profile delta chi2 of delta, coverage count) on the closed-form provider with `accuracy-bound`
+  fraction 1.0, toys drawn with the data noise and a fresh emulator deviation each (data covariance x 2). Fast tier,
+  N = 200 per arm, seed 20261216: with the error 0.700, without 0.525 (expected about 0.683 and 0.52). The section 7.1
+  acceptance (m = 2, delta 0.03: N >= 925, binomial error <= 0.01 so N >= 2167; N = 2200 per arm) is the slow-tier
+  test, run as a Slurm job; its result is appended when the job is collected.
+- `accuracy-bound` and `emulator-pbar` (finding 6): the 0.1 sigma_data of `emulator-pbar`'s ACCURACY_RULE bounds only
+  the background part (a maximum over the data bins at every held-out point); its dark-matter part is bounded by 5%
+  relative, and an observable with sigma_data null (the pbar flux) is reported, not judged. `accuracy-bound` fraction
+  0.1 uses that maximum bound as an uncorrelated 1-sigma error: an approximation that covers neither the dark-matter
+  part nor an unjudged observable.
+- Negatives (finding 8): an emulator component or fraction the engine cannot use is now refused with
+  `emulator-error-invalid` for both sources (the accuracy-bound call was not wrapped), tested with the reason, and the
+  fraction cases of `test_negative_inputs` assert the code `emulator-error-input`.
+- Slow-tier coverage result (appended 2026-12-17; Slurm job 8471733, hpa-wn19, at 2894edcb0, request
+  DOM-4-slow-final-16, `HEP_SLOW_TESTS=1`): `test_propagation_fit_dom4_coverage` ran its 3 tests, none skipped, in 36 s,
+  all OK. `test_section_7_1_coverage_with_and_without_the_error` passed at N = 2200 per arm, seed 20261216 (m = 2,
+  delta 0.03). With the error, the coverage of the delta profile interval lies in [0.6527, 0.7127]; with the emulator
+  treated as exact, it is below 0.6527. The test asserts these bounds but does not print the two coverage values, so
+  the job record does not hold them. The earlier login probe of the with-error arm (0.678, k = 1492 of 2200) used toy
+  seed 5, not 20261216, so the job is a different ensemble and cannot reproduce it exactly. Both lie within the band.

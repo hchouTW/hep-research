@@ -120,7 +120,26 @@ every bin. Its per-bin error enters the toy and posterior covariance as an uncor
 leaves the box is a failed toy, a chain step outside it is rejected and counted. The reported fits never use it.
 Kind "provider" uses no response model: toys and families evaluate the provider itself (meant for a provider that is
 already a validated emulator, whose error the caller adds to the data covariance, P10); a point it refuses as out of
-its domain fails that toy. For the family calibration, layout "union" (default) builds one model on the box spanning every family's best fit
+its domain fails that toy.
+Emulator error (hep-statistics DOM-4, P10): an emulator served as a provider is never treated as exact when
+emulator_error is declared. "provider" adds the numerical uncertainty components of the provider's prediction at the
+start point (the emulator provider's principal components, fully correlated, and its dropped part, uncorrelated) to
+each dataset covariance, then reads them again at the best fit of the first converged family: when the added sigma
+moved by more than 10% in any bin (EMULATOR_RECHECK_TOLERANCE) the covariance is rebuilt there and every family is
+fitted once more (never a loop); emulator_error.best_fit_check records both readings, the change and the change after
+the refit, with a warning if it is still above the tolerance. "accuracy-bound" adds fraction x the data sigma per bin,
+uncorrelated (an approximation: a maximum bound used as an uncorrelated 1-sigma error; emulator-pbar's 0.1 bounds
+only its background part, its dark-matter part is bounded by 5% relative and the pbar flux, with sigma_data null, is
+not judged). "datasets" records that the caller's dataset covariance already holds it. The covariance then serves
+every fit, interval, toy and posterior, and is added again to every covariance alternative; the result and
+statistical-result.json (extension.emulator_error) record emulator_error with the added sigma per bin and its
+warnings. entered is a boolean (the fit added the error) and state says why: added, not-declared, stated-by-caller,
+pending (record mode). Without the key, a provider listed in core/simcal/engine.py EMULATOR_PROVIDERS (emulator,
+emulator-pbar) is fitted as before, with a warning and entered false (its supported_sources are advisory). "provider"
+with a prediction that carries no numerical component is refused (exit 1, reason emulator-error-missing); a component
+or fraction the engine cannot use is refused with emulator-error-invalid. The helpers are the engine's
+prediction_error_covariance and accuracy_bound_covariance (core/simcal/engine.py, R3).
+For the family calibration, layout "union" (default) builds one model on the box spanning every family's best fit
 +- k sigma; layout "joint" the same box with k times the largest sigma of any family around every best fit (so a
 family's fit to another's null, which sits near that family's best fit, has its margin without a rebuild); layout
 "per-center" builds one model per best fit (+- k times the largest sigma), each validated on its own, and fits each
@@ -190,7 +209,9 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
   "transport": {transport block} | "transport.json", "run_record_keys": [parameter_point keys],
   "computational_runs": "folder holding the provider's computational-run artifacts" (optional),
   "toys": {"family", "n", "seed", "truth": {name: value}, "test": [names | "flattest"]},
-  "family_toys": {"n", "seed", "alpha": 0.05}, "posterior": {"family", "chains": 4, "steps", "seed"}}
+  "family_toys": {"n", "seed", "alpha": 0.05}, "posterior": {"family", "chains": 4, "steps", "seed"},
+  "emulator_error": {"from": "provider" | "accuracy-bound" | "datasets", "fraction": f (accuracy-bound)} (optional,
+                    DOM-4: how an emulator provider's error enters the likelihood, below)}
 Output: one JSON object on stdout (status, fits, families, degeneracies, toys and family toys with their per-toy rows,
 posterior, provider_evaluations with the provider's evaluation record of every result used and, with
 computational_runs, each computational-run reference resolved with the tool versions it names, ...);
@@ -244,7 +265,8 @@ runs; --modulation-cache keeps the fit-side force-field tables between runs (esc
 Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain start, restart cap, toy-failure threshold,
 response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
 modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed,
-charge-sign-missing, charge-sign-unsupported, modulation-parameter-unconstrained); 2 bad input or NumPy/SciPy
+charge-sign-missing, charge-sign-unsupported, modulation-parameter-unconstrained, emulator-error-missing,
+emulator-error-invalid); 2 bad input or NumPy/SciPy
 missing; 3 incomplete (a dataset covariance is missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
@@ -324,7 +346,7 @@ REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs 
 CONFIG_KEYS = {"provider", "datasets", "gate_plan", "parameters", "fixed", "nuisances", "families", "optimizer",
                "degeneracy_scan", "theory_spec", "covariance_alternatives", "response_model", "toys", "family_toys",
                "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests",
-               "modulation"}
+               "modulation", "emulator_error"}
 TOTAL_COMPONENT = "total"   # the one pseudo-component of a provider that is not decomposable
 # fit-side isotopic modulation (cr-flux-fits G1): a modulation tool contract, called per isotope as a subprocess; since
 # M1 the model library's contract (its force-field model calls the force-field script, so force-field results are
@@ -1174,6 +1196,172 @@ def _refuse_double_modulation(datasets, first_predictions: dict, provider_modula
             raise FitRefused("double-modulation", f"provider {provider_id} returned a top-of-atmosphere prediction for "
                              f"dataset {ds.name}, which the fit did not ask it to modulate; the fit never applies a "
                              "second force field to modulated values")
+
+
+def _emulator_error_cfg(cfg) -> dict | None:
+    """emulator_error (DOM-4): {"from": "provider" | "accuracy-bound" | "datasets", "fraction": f (accuracy-bound
+    only, 0 < f <= 1)}; None when absent. FitInputError on anything else."""
+    raw = cfg.get("emulator_error")
+    if raw is None:
+        return None
+    ee = _keys(raw, {"from", "fraction"}, "emulator_error")
+    source = ee.get("from")
+    if source not in _engine.EMULATOR_ERROR_SOURCES:
+        raise FitInputError(f"emulator_error.from must be one of {sorted(_engine.EMULATOR_ERROR_SOURCES)}")
+    if source != "accuracy-bound":
+        if "fraction" in ee:
+            raise FitInputError("emulator_error.fraction is given only with from accuracy-bound")
+        return {"from": source}
+    fraction = _num(ee.get("fraction"), "emulator_error.fraction")
+    if not 0.0 < fraction <= 1.0:
+        raise FitInputError("emulator_error.fraction must be in (0, 1]")
+    return {"from": source, "fraction": fraction}
+
+
+EMULATOR_RECHECK_TOLERANCE = 0.10   # largest relative change of the added sigma per bin, start to best fit (DOM-4)
+
+
+def _emulator_cov_of(ds: Dataset, ee: dict, pred: dict | None, provider_id: str, at: str) -> tuple:
+    """(covariance, record entry) of the emulator error for one dataset; FitRefused emulator-error-invalid when it
+    cannot be read, emulator-error-missing when "provider" finds no numerical component."""
+    try:
+        if ee["from"] == "provider":
+            cov, names = _engine.prediction_error_covariance((pred or {}).get("uncertainties"), len(ds.y))
+            if not names:
+                raise FitRefused("emulator-error-missing", f"provider {provider_id} returned no numerical uncertainty "
+                                 f"component for dataset {ds.name}, so emulator_error.from provider has no error to "
+                                 "add; use accuracy-bound with the emulator's declared accuracy, or datasets")
+            entry = {"components": names, "at": at}
+        else:
+            cov = _engine.accuracy_bound_covariance(ds.sigma, ee["fraction"])
+            entry = {"components": [f"accuracy bound {ee['fraction']:g} x sigma_data"], "correlation": "uncorrelated",
+                     "approximation": "a maximum bound used as an uncorrelated 1-sigma error"}
+    except _engine.EngineError as exc:
+        raise FitRefused("emulator-error-invalid", f"dataset {ds.name}: {exc}") from None
+    entry["added_sigma"] = [float(x) for x in np.sqrt(np.diag(cov))]
+    return cov, entry
+
+
+def _set_emulator_cov(ds: Dataset, cov) -> None:
+    """The dataset covariance without the emulator error plus cov; the parts are kept (emulator_cov) so that a later
+    covariance (a covariance alternative, the best-fit recheck) adds the same error again."""
+    base = getattr(ds, "cov_without_emulator", None)
+    if base is None:
+        base = ds.cov
+    ds.set_covariance(base + cov)
+    ds.cov_without_emulator, ds.emulator_cov = base, cov
+
+
+def apply_emulator_error(datasets, first_predictions: dict, ee: dict | None, provider_id: str,
+                         start_missing: bool = False) -> tuple:
+    """The emulator error enters the likelihood (Part B DOM-4, P10): with emulator_error.from "provider" the numerical
+    uncertainty components of the provider's prediction at the start point, with "accuracy-bound" fraction x the data
+    sigma per bin (uncorrelated; a maximum bound used as a 1-sigma error), are added to each dataset covariance before
+    any fit; the same error is added again to every covariance alternative, and "provider" is rechecked at the best fit
+    (recheck_emulator_error). "datasets" records the caller's statement that the dataset covariance already holds it.
+    Without emulator_error a provider of core.simcal.engine.EMULATOR_PROVIDERS is fitted as if exact, with a warning.
+    The record's entered is a boolean (the fit added the error); state says why: added, not-declared, stated-by-caller
+    or pending. Returns (record or None, warnings); FitRefused emulator-error-missing when the provider returned no
+    numerical component for a dataset, emulator-error-invalid when a component or the fraction cannot be used."""
+    known = _engine.EMULATOR_PROVIDERS.get(provider_id)
+    if ee is None:
+        if known is None:
+            return None, []
+        rec = {"from": "not-declared", "provider": provider_id, "entered": False, "state": "not-declared",
+               "supported_sources": list(known["sources"]),
+               "supported_sources_note": "advisory, from core/simcal/engine.py EMULATOR_PROVIDERS; another source is "
+                                         "not refused"}
+        return rec, [f"provider {provider_id} is an emulator and emulator_error is not declared: its error is not "
+                     f"added to the likelihood (supported: emulator_error.from {' or '.join(known['sources'])}); "
+                     "unless the dataset covariance already holds it, the emulator is treated as exact"]
+    rec = {"from": ee["from"], "provider": provider_id, "entered": True, "state": "added", "datasets": {},
+           "rule": _engine.EMULATOR_ERROR_SOURCES[ee["from"]]}
+    if "fraction" in ee:
+        rec["fraction"] = ee["fraction"]
+    if ee["from"] == "datasets":
+        rec.update(entered=False, state="stated-by-caller",
+                   note="the caller states that the dataset covariance holds the emulator error; not checked")
+        return rec, []
+    if ee["from"] == "provider" and start_missing:   # record mode: added on the pass that has the start point
+        rec.update(entered=False, state="pending", note="the start point is not evaluated yet (record mode)")
+        return rec, []
+    for ds in datasets:
+        pred = (first_predictions.get(ds.name) or ({},))[0] if ee["from"] == "provider" else None
+        cov, entry = _emulator_cov_of(ds, ee, pred, provider_id, "start point")
+        _set_emulator_cov(ds, cov)
+        ds.cov_info = dict(ds.cov_info, emulator_error=entry)
+        rec["datasets"][ds.name] = entry
+    return rec, []
+
+
+def _max_relative_change(a, b) -> float:
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    scale = np.where(a > 0, a, 1.0)
+    return float(np.max(np.abs(b - a) / scale)) if a.size else 0.0
+
+
+def recheck_emulator_error(model, ev, rec, fits, fit_again, tolerance: float | None = None) -> tuple:
+    """emulator_error.from "provider" is read at the start point; this reads it again at the best fit of the first
+    converged family. When the added sigma moved by more than tolerance (relative, largest bin) the covariance is
+    rebuilt at the best fit and every family is fitted once more (fit_again(); never a loop). Both readings, the change
+    and the change after the refit are recorded. Returns (fits, warnings)."""
+    if not rec or rec.get("from") != "provider" or rec.get("state") != "added":
+        return fits, []
+    tolerance = EMULATOR_RECHECK_TOLERANCE if tolerance is None else float(tolerance)
+    best = next((f for f in fits if f.get("status") == "converged"), None)
+    check = {"tolerance": tolerance, "statistic": "max over bins of |sigma_best - sigma_start| / sigma_start"}
+    rec["best_fit_check"] = check
+    if best is None:
+        check["status"] = "not-checked: no family converged"
+        return fits, []
+    if ev.fit_side is not None or ev.record:
+        check["status"] = "not-checked: fit-side modulation or record mode"
+        return fits, [f"emulator_error.from provider: the error was read at the start point only ({check['status']})"]
+
+    def read_at(fit):
+        fi = fit["_internal"]
+        pt = ev.point(model.values(fi["names"], fi["scales"], fi["t_hat"], fi["fixed"]))
+        out = {}
+        for group in ev.groups:
+            _, preds = ev._evaluate(group, ev.group_point(pt, group), pt)
+            for ds, pred in zip(group, preds):
+                out[ds.name] = _emulator_cov_of(ds, rec, pred, rec["provider"], f"best fit of family {fit['family']}")
+        return out
+    try:
+        at_best = read_at(best)
+    except FitRefused as exc:
+        if exc.reason != "evaluation-budget":
+            raise
+        check["status"] = "not-checked: the evaluation budget is used up"
+        return fits, [f"emulator_error.from provider: the error was read at the start point only ({check['status']})"]
+    change = max(_max_relative_change(rec["datasets"][n]["added_sigma"], e["added_sigma"]) for n, (_, e) in at_best.items())
+    check.update(family=best["family"], max_relative_change=change,
+                 added_sigma_best_fit={n: e["added_sigma"] for n, (_, e) in at_best.items()})
+    if change <= tolerance:
+        check["status"] = "within tolerance: the start-point error is kept"
+        return fits, []
+    for ds in model.datasets:
+        cov, entry = at_best[ds.name]
+        _set_emulator_cov(ds, cov)
+        start_entry = rec["datasets"][ds.name]
+        entry["start_point"] = {"added_sigma": start_entry["added_sigma"]}
+        ds.cov_info = dict(ds.cov_info, emulator_error=entry)
+        rec["datasets"][ds.name] = entry
+    fits = fit_again()
+    check["status"] = "refitted once at the best-fit error"
+    refit = next((f for f in fits if f.get("family") == best["family"] and f.get("status") == "converged"), None)
+    warnings = []
+    if refit is not None:
+        after = read_at(refit)
+        check["max_relative_change_after_refit"] = max(
+            _max_relative_change(rec["datasets"][n]["added_sigma"], e["added_sigma"]) for n, (_, e) in after.items())
+        if check["max_relative_change_after_refit"] > tolerance:
+            warnings.append(f"emulator_error.from provider: after the one refit the error still moves by "
+                            f"{check['max_relative_change_after_refit']:.3g} (> {tolerance:g}) between the error's "
+                            "point and the new best fit; the result depends on where the error is read")
+    else:
+        check["max_relative_change_after_refit"] = None
+    return fits, warnings
 
 
 def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_keys, run_record_keys=(),
@@ -3787,7 +3975,8 @@ def statistical_result_artifact(result: dict, labels) -> dict:
                           "nuisances": [n["name"] for f in fits[:1] for n in f["nuisances"]],
                           "fit_status": fit_status, "test_statistic": "profile delta chi2",
                           "construction": "profile-likelihood-wilks", "coverage": cov, "results": results,
-                          **({"seeds": seeds} if seeds else {})}}
+                          **({"seeds": seeds} if seeds else {}),
+                          **({"emulator_error": result["emulator_error"]} if result.get("emulator_error") else {})}}
 
 
 # --------------------------------------------------------------------------- driver
@@ -4211,6 +4400,7 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
     labels = set()
     for ds in datasets:
         labels.update(ds.labels)
+    emulator_cfg = _emulator_error_cfg(cfg)
     with ProviderRunner(registry, cache_dir=cache_dir, allow_outside=allow_outside, session="serve") as runner:
         decomposable = bool(entry.declaration.get("decomposable")) and fit_side is None
         ev = Evaluator(runner, entry.provider_id, entry.version, datasets, fixed_global, max_evaluations,
@@ -4307,14 +4497,21 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
             _gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids,
                   uses_new_fields(entry.declaration))
             for ds in datasets]
+        emulator_error, emulator_warnings = apply_emulator_error(datasets, ev.first_predictions, emulator_cfg,
+                                                                 entry.provider_id, start_missing)
+        warnings.extend(emulator_warnings)
         if break_toys_cfg is not None:   # N2-2: the break-presence toys at a stated null point, no fit
             fam = _family(families, break_toys_cfg.get("family", families[0]["name"]), "break-toys")
             bt = break_toys(model, fam, fixed_global, break_toys_cfg)
             return {"label": LABEL, "status": "ok", "provider": {"id": entry.provider_id, "version": entry.version},
-                    "gate": gates, "break_toys": bt, "warnings": warnings}
-        fits = []
-        for fam in families:
-            fits.append(fit_family(model, fam, opt, fixed_global))
+                    "gate": gates, "break_toys": bt, "warnings": warnings,
+                    **({"emulator_error": emulator_error} if emulator_error is not None else {})}
+        fits = [fit_family(model, fam, opt, fixed_global) for fam in families]
+        fits, recheck_warnings = recheck_emulator_error(
+            model, ev, emulator_error, fits, lambda: [fit_family(model, fam, opt, fixed_global) for fam in families])
+        warnings.extend(recheck_warnings)
+        if emulator_error is not None:   # the record carries its own warnings into statistical-result.json
+            emulator_error["warnings"] = list(emulator_warnings) + list(recheck_warnings)
         wanted = cfg.get("intervals") or []
         if not isinstance(wanted, list) or not all(isinstance(w, str) for w in wanted):
             raise FitInputError("intervals must be a list of parameter names")
@@ -4333,6 +4530,7 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
                                for ds in datasets],
                   "gate": gates, "channels": ev.channels, "families_not_expressible": not_expressible,
                   "modulation": modulation,
+                  **({"emulator_error": emulator_error} if emulator_error is not None else {}),
                   "fits": fits, "warnings": warnings,
                   "loop_limits": {"max_restarts": MAX_RESTARTS, "toy_failure_limit": TOY_FAILURE_LIMIT,
                                   "max_chain_steps": MAX_CHAIN_STEPS, "rhat_max": RHAT_MAX, "ess_min": ESS_MIN}}
@@ -4489,7 +4687,9 @@ def covariance_alternatives(model, families, alt, opt, fixed_global):
             built = build_covariance.build(doc, {"name": alt.get("source"), "value": _num(length, "lengths")})
             if not (all(c["psd"] for c in built["checks"].values()) and built["total_check"]["psd"]):
                 raise FitRefused("covariance-not-positive-definite", f"length {length}: the built covariance is not PSD")
-            ds.set_covariance(built["total"])
+            # the emulator error (DOM-4) is not part of the data's correlation model: it is added to every alternative
+            extra = getattr(ds, "emulator_cov", None)
+            ds.set_covariance(built["total"] if extra is None else built["total"] + extra)
             f = fit_family(model, fam, opt, fixed_global)
             rows.append({"length": float(length), "status": f["status"], "chi2": f["chi2"], "dof": f["dof"],
                          "parameters": {p["name"]: {"best_fit": p["best_fit"], "sigma_coordinate": p["sigma_coordinate"]}
@@ -4499,6 +4699,7 @@ def covariance_alternatives(model, families, alt, opt, fixed_global):
     finally:
         ds.set_covariance(nominal)
     return {"family": fam["name"], "dataset": ds.name, "source": alt.get("source"), "alternatives": rows,
+            **({"emulator_error_added": True} if getattr(ds, "emulator_cov", None) is not None else {}),
             "note": "model alternatives of the correlation model (P9): fitted one by one, never combined; the spread "
                     "of the best fits is the sensitivity to the assumption"}
 

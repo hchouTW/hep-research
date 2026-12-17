@@ -224,8 +224,9 @@ another commit or build is a new test.
 
 Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the
 force field belongs to the fit. The fit-side isotopic path of the hep-statistics propagation fit (force field per
-isotope before ratios are formed) is the documented default but is not implemented, so a fit that needs modulation uses
-the one declared exception: the USINE provider's `modulation` block (force field per isotope in USINE's own run, one
+isotope before ratios are formed) is implemented (cr-flux-fits G1): a provider that serves its unmodulated isotopic LIS
+(the want item `isotopic-lis`) is modulated per isotope by the fit. The one declared provider-side exception is
+the USINE provider's `modulation` block (force field per isotope in USINE's own run, one
 `phi_2011_2016_gv` per data period), which passed the provider registry's modulation conformance gate against this
 plugin's force-field tool (largest relative deviation 4.2e-5 over 390 nodes, tolerance 1e-3). The DRAGON2 and emulator
 providers declare no modulation block. The propagation fit refuses double modulation (`double-modulation`).
@@ -238,6 +239,13 @@ tables, so -2 ln L carries numerical noise), and -2 ln L is about 83-90 against 
 data file, USINE V3.4 vs V3.5 and the C/N/O normalisation, not tested). So F1 is a partial reproduction: its numbers are
 not a validated propagation fit, and a global fit that runs a propagation code stays outside v1 (VALIDATION.md
 CRPROP-F1, CRPROP-K1).
+
+Later evidence (cr-flux-fits F1C, VALIDATION.md CRFLUX-F1C): with 16-digit provider output, the raised USINE numerics
+of F1C-R13 and the whitened campaign verdict of F1C-R16, BIG and SLIM converge with delta and K10 inside their F1
+windows, and QUAINT-Vc0 does not converge (F1C-R18). The F1 tolerance (D9) asks for all three families, so it is not
+met as written, and a global fit that runs a propagation code still stays outside v1 (hep-statistics DOM-4,
+VALIDATION.md HEPSTATS-DOM4-D9). An emulator served as a provider enters such a fit with its error in the likelihood
+(`propagation_fit.py` `emulator_error`).
 
 What the first six DRAGON2 runs establish is narrow (convection, reacceleration, energy losses and decay off; the profile's
 ILLUSTRATIVE production cross sections substituted through DRAGON2's data table; recorded outputs replayed in

@@ -541,8 +541,10 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   set, must be stated in `gate_plan.measurement_conditions`); its
   `bin_semantics` and binning conventions must be the data's: a bin-averaged ratio is never fitted to data declared
   as a ratio of bin integrals (refused, exit 1). Datasets with a `period` need `phi_<period>_gv` applied per isotope
-  (P4 of the propagation plan). The fit-side isotopic path is the documented default and is not implemented yet, so a
-  provider that returns only ratios is refused (`modulation-needs-isotopic-lis`), unless its declaration carries a
+  (P4 of the propagation plan). The fit-side isotopic path is implemented (cr-flux-fits G1, `modulation.by` `fit`):
+  a provider that serves the want item `isotopic-lis` returns its unmodulated isotopic LIS and the fit modulates each
+  isotope through the modulation model tool contract before forming ratios. A provider that returns only ratios is
+  refused (`modulation-needs-isotopic-lis`), unless its declaration carries a
   `modulation` block listing `phi_<period>_gv` (contracts 3.15.0: model `force-field`, the implementation, and a
   passing result of the conformance gate `tools/provider_registry.py --conformance`, which compares the provider's
   modulated output with the plugin's force-field tool applied to its own isotopic LIS within at most 1e-3). The
@@ -591,6 +593,28 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   toy rows record `square_retry`. Diagnosis and justification: `VALIDATION.md` section CRPROP-L1.
 - **Covariance alternatives** (`covariance_alternatives`: a `build_covariance.py` source model with `lengths`) are
   fitted one by one and reported side by side, never combined.
+- **Emulator error** (hep-statistics DOM-4): an emulator served as a provider is not exact. `"emulator_error":
+  {"from": "provider"}` adds the numerical uncertainty components of the provider's prediction at the start point
+  (the `emulator` provider's principal components, fully correlated, and its dropped part, uncorrelated) to each
+  dataset covariance, then reads them again at the best fit: if the added sigma moved by more than 10% in any bin,
+  the covariance is rebuilt there and every family is fitted once more (`emulator_error.best_fit_check` records both
+  readings and the change; a warning if it still moves after that one refit); `{"from": "accuracy-bound", "fraction": 0.1}` adds fraction x the data sigma per bin,
+  uncorrelated: an approximation that uses a maximum bound as an uncorrelated 1-sigma error. For `emulator-pbar` the
+  0.1 bounds only the background part; its dark-matter part is bounded by 5% relative, and an observable with
+  sigma_data null (the pbar flux) is not judged, so neither is covered. `{"from": "datasets"}` records that the dataset covariance
+  already holds it. That covariance serves every fit, interval, toy and posterior and is added again to every
+  covariance alternative; `emulator_error` in the result and in `statistical-result.json` (`extension.emulator_error`)
+  gives the added sigma per bin and its warnings (`entered` is true only when the fit added the error; `state`:
+  `added`, `not-declared`, `stated-by-caller`, `pending`). Without the key, `emulator` and `emulator-pbar` fits run as
+  before, with a warning and `entered: false` (the supported sources listed are advisory); `provider` with a provider
+  that returns no numerical component is refused (`emulator-error-missing`), a component or fraction the engine
+  cannot use with `emulator-error-invalid`. The helpers are `core/simcal/engine.py` `prediction_error_covariance` and
+  `accuracy_bound_covariance` (the simulator-inference engine, R3).
+- **Global propagation fits stay outside v1** (DOM-4): the reproduction tolerance D9 (`VALIDATION.md` CRPROP-F1:
+  delta and K10 inside the windows at a converged fit, for BIG, SLIM and QUAINT) is NOT MET as written: under the
+  cr-flux-fits F1C default BIG and SLIM meet it and QUAINT-Vc0 does not converge (`VALIDATION.md` CRFLUX-F1C,
+  F1C-R18). A non-converged family is `failed` and is not a result. `VALIDATION.md` section HEPSTATS-DOM4-D9
+  records the verdict per family.
 
 Measured with the closed-form B/C provider on SYNTHETIC data (`examples/propagation-fit/run.py`, criteria in
 `VALIDATION.md` section CRPROP-C2): Asimov recovery within 0.1 sigma, also at a domain bound (one-sided width);

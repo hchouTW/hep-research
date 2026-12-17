@@ -530,7 +530,8 @@
    "v1": false,
    "cases": [
     "out-of-v1-1"
-   ]
+   ],
+   "note": "stays outside v1 after hep-statistics DOM-4: D9 (VALIDATION CRPROP-F1 windows of delta and K10 at a converged fit) is NOT MET for all three families, since BIG and SLIM meet it under the F1C default but QUAINT-Vc0 does not converge (F1C-R18); propagation_fit.py stays a tool outside v1, with the emulator error entering its likelihood through emulator_error"
   },
   {
    "id": "dark-matter-excess-interpretation",
