@@ -3,8 +3,8 @@
 - Spec: Part B §6.8 DOM-3 (A5.2 row 4.1, P3; dependency R1, merged); rules: §2, §3.1-§3.8 (applicability, ledger,
   guards, vocabularies; §3.5 Davies), §4 R1 (agreement and approximation rules), §5, §7.1-§7.4, §8
 - Branch / FORK: hepstats/dom-3 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main 0.81.0 plus PR #483)
-- Status: done-ready-for-review (step 8 ahead): every campaign collected 2026-12-17; the study state_space_calibration
-  passes; FORK and HEAD agree module by module
+- Status: in progress (step 9 done at b5f00c25d; step 10 WAITING_JOBS: static-head2, batch-privacy-head2 and the
+  units-head2 pilot below)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -l -i 'kalman|state[-_ ]space|local[-_ ]level|ljung'` over the plugin
@@ -109,6 +109,58 @@
   3016 s with the 2.1x node factor, below the 1-h limit.
 
 ## Independent review
+- Step 8 (fresh-context reviewer, 2026-12-17; findings `$HUB/.hepstats/tmp/review-dom3/findings.md`, scripts
+  `review-dom3/scripts/`): 1 blocking, 4 should-fix, 12 notes; the study verdict PASS confirmed independently (40
+  chunks re-sum to the merged file, the verdict rerun byte-identical). Step 9 dispositions (orchestrator instructions
+  2026-12-17):
+- Blocking 1 (no test makes fit-converged, boundary-minimum or toy-fits-converged fail): fixed. `FailurePaths` in
+  `test_state_space.py`: a non-converged fit (smooth and test), a boundary check that fails, and every third toy fit
+  failing; each asserts exit 1, status failed and the ledger item (result fail, action none: the applicability
+  vocabulary gives action none for on_fail fail).
+- Should-fix 2 (two fit starts; item 1416 failed on a bimodal likelihood): fixed. `fit` starts at 1e-3, 0.1 and 1 times
+  the data scale (`FIRST_STARTS`) and, when the chosen zero variance fails its boundary check, refits every candidate
+  from four more starts (`RESTART_STARTS`) and repeats the choice once (`restarted` in the fit record). Regression test
+  with item 1416's series (rounded to 1e-12): the global minimum q = 6.965e-4, NLL 161.4851, LR 0.1558; the restart
+  alone (with the old two starts) also finds it.
+  - Effect on evidence (login node, lrun; `$HUB/.hepstats/DOM-3/outer/`): the study's outer fits (no inner toys) of 400
+    items (item 1416, all of chunk c0014 (items 1400-1499) and every 13th item elsewhere, 300 items) in all
+    configurations (A and B diffuse fits, the H0 likelihood ratio, the fixed-initial fit, the AR(1) likelihood ratio:
+    2000 fits) with the code before (f3d7f782e's tool) and after: every fit that converged before gives the same
+    convergence, estimate, NLL, statistic and at-zero flag within 1e-6 relative (0 changed, 0 newly failed); the one
+    failure (item 1416, H0) now converges (LR 0.1558, not at zero). In the study this item counted as a rejection in
+    S1 and as not at zero in P1; P1 is unchanged, and S1 can only lose a rejection (204 -> 203 or 204; no inner toys
+    were run, no verdict recomputed). No previously converged outcome changed, so the study stands at its code.
+  - Inner failures (out of stream, seed 777, 15000 white-noise series, T = 100): the code before fails 1 likelihood
+    ratio (series 13063, 6.7e-5); the code after converges on it and fails none of the 15000 (671 s against 455 s: the extra start costs about 1.5x). The fix therefore removes the
+    observed failure mode; the study's 111 inner failures were not rerun.
+- Should-fix 1 (the study does not apply the CLI rule toy-fits-converged): accepted as argued by the reviewer and
+  ruled by the orchestrator (expected about 1.6 affected items against a margin of 23 rejections), no rerun. Recorded
+  as a deviation: the study's size rows use the toy p-value with failed inner fits counted as exceeding, not the
+  command line's toy-fits-converged rule. The study script's docstring (lines 9-10, "exactly as the command line") is
+  corrected (docstring only, no code; a change after the preregistration, recorded here).
+- Should-fix 3 (a failed run still prints p_value): fixed. When the run is failed after toy-fits-converged, `p_value`
+  is null and the computed value is kept as `p_value_not_a_result`; tested in `FailurePaths`; command reference updated.
+- Should-fix 4 (the docs said the spec's AR(1) setting cannot be identified): fixed. VALIDATION.md "HEPSTATS-DOM3
+  correction" (appended) and `state-space-models.md` state the setting the reviewer identified (constant mean by ML,
+  `initial: fixed`, known errors: 0.5955 / 0.0321; noise variance free: 0.590 / 0.0337) beside the study's zero-mean
+  figures.
+- Notes:
+  - 1, 2, 10, 11, 12 (correctness confirmations, reuse by equality tests, scope and append-only checks): no action.
+  - 3 (cite the undercoverage in the hyperparameters-known warning): fixed; the message cites 0.927 at nominal 0.95
+    and 0.657 at 0.683 (q = 0.1, T = 100, unit errors).
+  - 4 (phi or tau of a zero-variance component reported as its start value): fixed; estimate null with `identified`
+    false (tested).
+  - 5 (capability-map time-series row changed from documentation to tool in place): kept. The capability map is a
+    plugin-level registry, not another skill's file, and the `time-series` row is owned by hep-statistics; DOM-3 adds a
+    tool to that capability (item DOM-3), so the state follows the owner's evidence (orchestrator ruling 2026-12-17).
+  - 6 (the preregistration's code_commit edited after its commit, c24c33d5f -> f3d7f782e): recorded as a deviation
+    from A9.6 ("a preregistration is never edited"); the edit preceded every run on the study seeds, was disclosed in
+    the file and was approved with the file (Notes 03bfe9212).
+  - 7 (time-series-inference.md 106 B over the soft budget): accepted; warning only, the spec foresaw it.
+  - 8 (gaussian-measurement-errors refuses instead of routing): accepted; recorded design deviation (1).
+  - 9 (speed: about 2.5 s per likelihood ratio at n = 60 in the reviewer's setting; the 20000-point range not
+    exercised): recorded as an open issue; the cap stays as the validated-range bound, and the fit now uses up to
+    three starts (more on a restart), so the test operation is slower than before.
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_state_space` about 9 s and `test_state_space_study` about 7 s (login node, lrun);
@@ -203,6 +255,28 @@
   batch-privacy about 0.05 each, study about 8 (17 with the node factor): about 37-46 core-hours in all, within the
   2000 per package (the caps sum to 321).
 
+- Step 10 (2026-12-17, final code commit b5f00c25d; the later record commit changes only this file):
+  - Changed files since the reviewed HEAD 09078f004: state_space.py, test_state_space.py, the study script (docstring),
+    state-space-models.md, core-stats-commands.md, CHANGELOG.md, VALIDATION.md, reference-inventory.json/.md.
+  - Module list (`$HUB/.hepstats/DOM-3/s10/`, modlist2 rule over 09078f004..b5f00c25d, old list UNC-4's
+    `valreaders.list`, fixed list): 762 modules (class1 30, class2 676, class3 glob 43, fixed 4, help-runner 9),
+    including `tests.skills.test_coupled_backgrounds_m4` (whole-tree JSON scanner; reference-inventory.json changed),
+    `tests.contracts.test_reconstruction_old_recipes` and `tests.core.test_intervals_studies`; test_batch_privacy runs
+    alone: units-head2 761 modules, 34 chunks of 23, worst estimated chunk 1450 s (3045 s with the 2.1x factor).
+  - Login-node readers before the freeze (lrun): the 30 class-1 modules, 777 tests OK (60 skipped), 1429 s
+    (`s10/login-readers.txt`); ruff, mypy (222 files) and check_naming pass; tool_contract, skill_scripts,
+    insert_interpreter_guard ok; CHANGELOG and VALIDATION diffs add lines only.
+  - `sinfo -R` at the freeze: only hp-rtx6kp01 (not in the partition); wn05 and wn17 in service.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| DOM-3-static-head2-24 | full | b5f00c25d | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 7676849992ed; cap 48 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-batch-privacy-head2-26 | pilot (single chunk, own pilot) | b5f00c25d | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle 840cffe2d0f9; cap 3 core-hours | not submitted | - | - | - | - | - |
+| DOM-3-units-head2-28 | pilot (c0000 of 34) | b5f00c25d | units-head2 (761 modules, 34 chunks of 23, throttle 12; worst estimated chunk 1450 s); 8-node exclusion; config ad25d38ff9ae, bundle a4721aec6022; cap 69 core-hours | not submitted | - | - | - | - | - |
+
+- Superseded before submission: the plain block-5 requests DOM-3-static-head2-23, -batch-privacy-head2-25 and
+  -units-head2-27.
+
 ## Open issues
 - A4 #5 (closed): the preregistration `studies/DOM-3/state_space_calibration.prereg.json` was approved by the
   orchestrator on 2026-12-16 (progress Notes 03bfe9212); its pilot request is DOM-3-state-space-calibration-16.
@@ -220,6 +294,10 @@
 - The AR(1) pile-up and chi-bar-square tail measured here (0.539, 0.047; zero-mean AR(1), no level, unit errors)
   differ from the figures the specification quotes (0.59, 0.033, setting not stated); both are reported, and the tool
   never uses the chi-bar-square reference.
-- Step 10: after the docs commit, `tests.adapters.test_batch_privacy` (whole-tree scanner) was not rerun on the login
-  node (about 255 s; the brief puts it in a single-chunk campaign); the other step-10 readers ran with lrun (below).
+- Speed (review note 9): the fit now uses three starts (more after a failed boundary check), about 1.5x slower; the
+  20000-point validated range is not exercised by any test.
+- Deviations recorded at step 9: the study's size rows do not apply the command line's toy-fits-converged rule
+  (should-fix 1, accepted); the study script's docstring was corrected after the preregistration (docstring only);
+  the preregistration's code_commit was edited before any run (note 6); the study ran the tool before the step-9 fit
+  change, whose effect on the outer fits is nil for every previously converged fit (Independent review above).
 - Final section number (42) in core-stats-commands.md and the README counts are set at merge.
