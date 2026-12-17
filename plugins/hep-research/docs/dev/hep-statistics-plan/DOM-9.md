@@ -3,10 +3,13 @@
 - Spec: Part B §6.8 DOM-9 (depends on R1, MOD-4); builds on §3.3 (model-spec), §3.5-§3.6 (applicability, ledger),
   §6.4 MOD-4 (shape library, decay family), §7.1 (four-part set)
 - Branch / FORK: hepstats/dom-9 / 65e40205a (integration with DOM-4 and DOM-11)
-- Status: WAITING_JOBS (step 10). Step 8 review done, step 9 fixes at 6d9b9cbef (Independent review). Step-10
-  requests DOM-9-static-head2-21 (full) and DOM-9-units-head2-23 (pilot c0000) are prepared, not submitted. The
-  acceptance study verdict is FAIL (preregistered rule) and the grade is experimental; the follow-up study waits for
-  the user's A4 #5 decision. The commit after 6d9b9cbef is record-only.
+- Status: WAITING_APPROVAL (follow-up study) and WAITING_JOBS (step 10). Step 8 review done; step-9 fixes at
+  6d9b9cbef (Independent review). Step-10 requests DOM-9-static-head2-21 and DOM-9-units-head2-23 are approved
+  and submitted by the orchestrator. The acceptance study DOM-9-recovery is FAIL and the grade is experimental.
+  On 2026-12-17 the user decided A4 #5 (b): the follow-up DOM-9-recovery2 is preregistered at aa9fda655
+  (recovery2.prereg.json sha256 1bfed98ab51349a7157eea5c23e1cf001888046e5fd55960dc09db6b340801ab), and its pilot
+  request DOM-9-study-recovery2-25 is prepared, not submitted. Tool code is unchanged from 6d9b9cbef; the later
+  commits are the prereg and record-only.
 
 ## Current state check
 - Search commands: `rg -n -i 'dalitz|amplitude|flavour|flavor|mistag|tagging|dilution|angular|moments|folding'
@@ -170,8 +173,9 @@ full requests are prepared, not submitted.
 
 | DOM-9-static-head2-21 | full (step 10) | 6d9b9cbef | static-head2 (check, static layout, 8 CPU, 16000 MB, 2 h; config 71fad10e9d29, bundle c77e9f3194b5) | pending | | | max 48 | | |
 | DOM-9-units-head2-23 | pilot (c0000 of 28; step 10) | 6d9b9cbef | units-head2 (774 modules: modlist2 over FORK..6d9b9cbef equals the units-head list, incl. test_pyproject, test_coupled_backgrounds_m4, test_reconstruction_old_recipes, test_intervals_studies, the brief's scanners and event-display test_page; units-head order, 1 CPU, 2000 MB, 1 h, throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | pending | | | max 57 | | |
+| DOM-9-study-recovery2-25 | pilot (c0000 of 25; follow-up study) | aa9fda655 | study-recovery2 (recovery2.py, seed 202675101, 2500 items, chunk 100; 1 CPU, 2000 MB, 1 h, throttle 10, 8-node exclusion; config 94dca9099a07, bundle aa44bfd49334) | pending | | | max 51 | | |
 
-Superseded before submission: DOM-9-static-head2-20, DOM-9-units-head2-22 (before add_exclude_wn11.sh); DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
+Superseded before submission: DOM-9-study-recovery2-24 (block 5, before add_exclude_wn11.sh); DOM-9-static-head2-20, DOM-9-units-head2-22 (before add_exclude_wn11.sh); DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
 (before the exclusion), -units-fork-6, -units-head-8, -study-recovery-10 (throttle 28 / 22 before THROTTLE 12 / 10;
 same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 requests before add_exclude_wn11.sh).
 
@@ -191,14 +195,15 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
       This is a post-hoc reinterpretation of a preregistered rule and is not recommended.
 - Drain windows of the full runs close at 20:29:16Z on 2026-12-17. At 19:31Z `sacctmgr show event` had no event
   on hpa-wn05/18/19/22 since 07:00Z: recheck after the close.
-- Follow-up study (option (b)): waits for the user's A4 #5 decision; no new preregistration is written or frozen.
-  If approved, the reviewer's conditions apply:
-  - disclose the first study's full results and that the follow-up is outcome-motivated;
-  - keep the configurations, m = 21, the tolerances and the failure policy;
-  - use new seeds with checked disjointness;
-  - state that p(1-p)/N <= 0.01^2 for every p at N = 2500;
-  - state in advance that the first FAIL stays, that the new study alone decides the grade, and that there is no
-    pooling and no best-of-two.
+- Follow-up study DOM-9-recovery2 (user A4 #5 (b), 2026-12-17): preregistered at aa9fda655 (sha256 1bfed98ab513...).
+  It meets the reviewer's conditions:
+  - first-study results in full and the outcome motivation;
+  - the same design, N = 2500 with p(1-p)/N <= 0.01^2, coverage as the point test >= 0.6527, sizing at the nominal C;
+  - seeds 202675101-106 (disjointness scan in the prereg);
+  - decision rule stated in advance (the first FAIL stays, the new study alone decides, no pooling, no best-of-two);
+  - about 0.62 core-hours.
+  Pilot DOM-9-study-recovery2-25 (c0000) waits for approval. Before the verdict only sacct timing and memory are read.
+  Smoke run at non-study seed 999 (3 items): exit 0, keys only.
 
 ## Independent review
 Step 8, 2026-12-17, fresh-context reviewer; findings in `$HUB/.hepstats/tmp/review-dom9/findings.md`: 0 blocking,
