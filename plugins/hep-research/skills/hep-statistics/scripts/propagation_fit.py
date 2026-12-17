@@ -147,9 +147,14 @@ point lies 0.5 sigma_design inside the lower domain bound of parameter "boundary
 response model (response_model, the error in the covariance, P10) around it, N_c = core.simcal.closure.n_c pseudo-data
 sets (this script's toy generator at the point, seeds toy_seed(seed, i) and toy_seed(seed, 10^6 + i)), each fitted
 from the point; per parameter the profile delta chi2 at the true value against the chi2_1 quantiles at 0.68 and 0.95
-covers. A pseudo-data set whose fit fails is replaced (the ratio test of section 7.3 counts it). The record
-engine_closure holds the G8 decision; G8 failed or incomplete makes the run failed (reason closure-failed). Nuisance
-multipliers are profiled at their aux values; parameter priors are refused.
+covers. A pseudo-data set whose fit fails is replaced (the ratio test of section 7.3 counts it; its reason, fit:<why>
+or profile:<parameter>:<why>, is counted in ensembles.<point>.not_converged_reasons). The record engine_closure holds
+the G8 decision; G8 failed or incomplete makes the run failed (reason closure-failed); statistical-result.json carries
+its seed (seeds.engine_closure) and outcome (extension.engine_closure). Nuisance multipliers are profiled at their aux
+values; parameter priors are refused. Scope: the response model is centred on each injection point and every fit
+starts there, so this tests the engine's closure path (the estimator and its intervals on the response model), not
+the start values, restarts or best-fit-centred box of a production fit; a fine response model (error ~1e-5 sigma)
+leaves the emulator-error component negligible.
 For the family calibration, layout "union" (default) builds one model on the box spanning every family's best fit
 +- k sigma; layout "joint" the same box with k times the largest sigma of any family around every best fit (so a
 family's fit to another's null, which sits near that family's best fit, has its margin without a rebuild); layout
@@ -3897,14 +3902,14 @@ def run_engine_closure(model, family, ccfg, rm_cfg, opt, fixed_global):
         ys, aux = pseudo
         z_true = np.concatenate([np.asarray(pt, dtype=float), nu_true])
         fopt = dict(topt, seed=int(seed % 2 ** 32))
-        c0, z0, ok, _ = sf.fit(ys, aux, z_true, fopt)
+        c0, z0, ok, why = sf.fit(ys, aux, z_true, fopt)
         if not ok:
-            return False, None, None, None, {"n": 0, "X": 0}, True
+            return False, None, None, None, {"n": 0, "X": 0}, True, f"fit:{why}"
         q = []
         for i in range(k):
-            cc, _, okc, _ = sf.fit(ys, aux, z0, fopt, constraint=("index", i, float(pt[i])))
+            cc, _, okc, why = sf.fit(ys, aux, z0, fopt, constraint=("index", i, float(pt[i])))
             if not okc:
-                return False, None, None, None, {"n": 0, "X": 0}, True
+                return False, None, None, None, {"n": 0, "X": 0}, True, f"profile:{names[i]}:{why}"
             q.append(max(cc - c0, 0.0))
         q = np.asarray(q)
         return True, np.asarray(z0[:k], dtype=float) - np.asarray(pt, dtype=float), q <= q68, q <= q95, \
@@ -4049,6 +4054,9 @@ def statistical_result_artifact(result: dict, labels) -> dict:
         seeds["family_toys"] = result["family_calibration"]["seed"]
     if (result.get("posterior") or {}).get("sampler"):
         seeds["posterior"] = result["posterior"]["sampler"]["seed"]
+    ec = result.get("engine_closure") or {}
+    if ec.get("seed") is not None:
+        seeds["engine_closure"] = ec["seed"]
     if toys.get("status") == "ok":
         first = next(iter(toys["tests"].values()))
         cov = {"check": "toys", "method": "plug-in toys at a true point; profile delta chi2 <= 1 at the true value",
@@ -4077,7 +4085,11 @@ def statistical_result_artifact(result: dict, labels) -> dict:
                           "fit_status": fit_status, "test_statistic": "profile delta chi2",
                           "construction": "profile-likelihood-wilks", "coverage": cov, "results": results,
                           **({"seeds": seeds} if seeds else {}),
-                          **({"emulator_error": result["emulator_error"]} if result.get("emulator_error") else {})}}
+                          **({"emulator_error": result["emulator_error"]} if result.get("emulator_error") else {}),
+                          **({"engine_closure": {"gate": "G8", "family": ec.get("family"), "level": ec.get("level"),
+                                                 "seed": ec.get("seed"), "status": ec.get("status"),
+                                                 "decision": (ec.get("decision") or {}).get("status"),
+                                                 "N_c": (ec.get("N_c") or {}).get("N_c")}} if ec else {})}}
 
 
 # --------------------------------------------------------------------------- driver

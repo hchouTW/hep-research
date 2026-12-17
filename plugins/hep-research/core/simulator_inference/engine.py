@@ -257,14 +257,16 @@ def closure_seeds(seed: int, offset: int):
         i += 1
 
 
-def _ensemble_counts(run: dict, names: list) -> dict:
-    """The counts of one injection point's ensemble: completed, converged and not converged pseudo-data sets, the
-    seeds drawn, the interval toys, and per parameter the covered counts at 68% and 95% and the sums of the error and
-    of its square over the converged sets (additive, so the bias and its standard error follow from them)."""
+def _ensemble_counts(run: dict, names: list, reasons: dict | None = None) -> dict:
+    """The counts of one injection point's ensemble: completed, converged and not converged pseudo-data sets (with
+    the count per reason the client gave, "unrecorded" when it gave none), the seeds drawn, the interval toys, and per
+    parameter the covered counts at 68% and 95% and the sums of the error and of its square over the converged sets
+    (additive, so the bias and its standard error follow from them)."""
     err = np.asarray(run["errors"], dtype=float).reshape(-1, len(names))
     c68 = np.asarray(run["cover68"], dtype=bool).reshape(-1, len(names))
     c95 = np.asarray(run["cover95"], dtype=bool).reshape(-1, len(names))
     return {"completed": int(run["n_completed"]), "converged": int(len(err)), "not_converged": int(run["X"]),
+            "not_converged_reasons": dict(sorted((reasons or {}).items())),
             "seeds_used": len(run["seeds_used"]), "interval_toys": run["interval_toys"],
             "cover68": {n: int(c68[:, i].sum()) for i, n in enumerate(names)},
             "cover95": {n: int(c95[:, i].sum()) for i, n in enumerate(names)},
@@ -278,7 +280,8 @@ def closure_study(make_pseudo, fit_and_cover, names, sigma_design, bounds, cente
 
     make_pseudo(point, seed) -> pseudo-data at the injected point (truth); fit_and_cover(point, pseudo, seed) ->
     (converged, error = estimate - truth per parameter, cover68 and cover95 per parameter, interval toys {n, X},
-    basin_ok). The injection points come from closure.injection_points (an interior point >= 2 sigma_design from every
+    basin_ok[, reason]); the optional seventh entry, the reason a fit did not converge, is counted per ensemble
+    (not_converged_reasons; "unrecorded" without it). The injection points come from closure.injection_points (an interior point >= 2 sigma_design from every
     bound, a boundary point 0.5 sigma_design inside the lower bound of parameter `which`); each point is an estimation
     ensemble of N_c = closure.n_c(d, level) converged pseudo-data sets with replacement (closure.run_point, the ratio
     test on the non-converged ones), on the seed streams toy_seed(seed, i) (interior) and toy_seed(seed, 10^6 + i)
@@ -306,10 +309,18 @@ def closure_study(make_pseudo, fit_and_cover, names, sigma_design, bounds, cente
         raise EngineError("closure-input", "no interior injection point 2 sigma_design inside every bound: a bounded "
                           "parameter spans less than 4 sigma_design")
     nc = C.n_c(d, level)
-    runs = {}
+    runs: dict = {}
+    reasons: dict = {"interior": {}, "boundary": {}}
+
+    def fit_counted(pr, s, why: dict):
+        out = tuple(fit_and_cover(pr[0], pr[1], s))
+        if not out[0]:
+            r = str(out[6]) if len(out) > 6 and out[6] else "unrecorded"
+            why[r] = why.get(r, 0) + 1
+        return out[:6]
     for label, pt, offset in (("interior", interior, 0), ("boundary", boundary, BOUNDARY_INDEX_OFFSET)):
         runs[label] = C.run_point(lambda s, pt=pt: (pt, make_pseudo(pt, s)),
-                                  lambda pr, s: fit_and_cover(pr[0], pr[1], s),
+                                  lambda pr, s, why=reasons[label]: fit_counted(pr, s, why),
                                   nc["N_c"], closure_seeds(seed, offset))
     short = [k for k, v in runs.items() if len(v["errors"]) < nc["N_c"]]
     if short:   # an ensemble stopped by its ratio test before N_c converged pseudo-data sets (section 7.3)
@@ -321,7 +332,7 @@ def closure_study(make_pseudo, fit_and_cover, names, sigma_design, bounds, cente
             "sigma_design": sig.tolist(), "injection_points": {"interior": interior.tolist(),
                                                                "boundary": boundary.tolist()},
             "boundary_parameter": names[int(which)], "N_c": nc,
-            "ensembles": {k: _ensemble_counts(v, names) for k, v in runs.items()},
+            "ensembles": {k: _ensemble_counts(v, names, reasons[k]) for k, v in runs.items()},
             "seed_streams": {"interior": "toy_seed(seed, i), i >= 0",
                              "boundary": f"toy_seed(seed, {BOUNDARY_INDEX_OFFSET} + i), i >= 0"}}
 

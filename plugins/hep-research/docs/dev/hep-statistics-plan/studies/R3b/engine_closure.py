@@ -71,6 +71,8 @@ def counts(ec: dict) -> dict:
         for k in ("completed", "converged", "not_converged"):
             out[f"{pt}.{k}"] = int(e[k])
         out[f"{pt}.draws"] = int(e["seeds_used"])
+        for why, c in (e.get("not_converged_reasons") or {}).items():   # added at step 9; absent in the 2026-12-17 run
+            out[f"{pt}.not_converged_count.{why}"] = int(c)   # "count": additive whatever the reason says
         for n in ec["names"]:
             for k in LEVELS:
                 out[f"{pt}.{k}.{n}"] = int(e[k][n])
@@ -105,6 +107,8 @@ def all_run_check(m: dict, names: list) -> dict:
     from core.stats import multiplicity
     p, bbar = {}, {}
     n_i = m["interior.converged"]
+    if n_i < 2:   # no variance from fewer than 2 converged sets: the check fails (not reached in the 2026-12-17 run)
+        return {"p": {}, "fails": ["interior.converged<2"], "passed": False, "b_bar": {}}
     for n in names:
         s, ss = m[f"interior.error_sum.{n}"], m[f"interior.error_sum_sq.{n}"]
         bbar[n] = s / n_i

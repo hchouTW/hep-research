@@ -608,21 +608,28 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   `added`, `not-declared`, `stated-by-caller`, `pending`). Without the key, `emulator` and `emulator-pbar` fits run as
   before, with a warning and `entered: false` (the supported sources listed are advisory); `provider` with a provider
   that returns no numerical component is refused (`emulator-error-missing`), a component or fraction the engine
-  cannot use with `emulator-error-invalid`. The helpers are `core/simcal/engine.py` `prediction_error_covariance` and
+  cannot use with `emulator-error-invalid`. The helpers are `core/simulator_inference/engine.py` `prediction_error_covariance` and
   `accuracy_bound_covariance` (the simulator-inference engine, R3).
 - **Global propagation fits stay outside v1** (DOM-4): the reproduction tolerance D9 (`VALIDATION.md` CRPROP-F1:
   delta and K10 inside the windows at a converged fit, for BIG, SLIM and QUAINT) is NOT MET as written: under the
   cr-flux-fits F1C default BIG and SLIM meet it and QUAINT-Vc0 does not converge (`VALIDATION.md` CRFLUX-F1C,
   F1C-R18). A non-converged family is `failed` and is not a result. `VALIDATION.md` section HEPSTATS-DOM4-D9
   records the verdict per family.
-- **Engine closure** (hep-statistics R3b): `"engine_closure": {"family", "truth", "boundary", "level", "seed"}` runs
+- **Engine closure** (hep-statistics R3b): `"engine_closure": {"family", "truth", "boundary", "level", "seed",
+  "max_iterations"}` runs
   the closure test G8 of one family through the simulator-inference engine
   (`core/simulator_inference/engine.py` `closure_study`; `core/simcal/engine.py` is its alias): an interior point at the
   truth (moved 2 sigma inside the domain if needed) and a boundary point 0.5 sigma inside the lower domain bound of
   `boundary`, sigma the Fisher sigma at the truth; per point a response model, N_c pseudo-data sets (N_c from
   `core/simcal/closure.py`: 93 at level `standard`, 483 at `full` for two parameters) fitted from the point, profile
   intervals at 68% and 95%; Holm over the bias and the undercoverage, alpha 0.05. G8 failed or incomplete makes the run
-  `failed` (`closure-failed`); `engine_closure` in the result holds the decision.
+  `failed` (`closure-failed`); `engine_closure` in the result holds the decision, the count of replaced (non-converged)
+  pseudo-data sets per reason (`not_converged_reasons`), and `statistical-result.json` its seed and outcome
+  (`extension.seeds.engine_closure`, `extension.engine_closure`). Scope: the response model is centred on each
+  injection point and every fit starts there, so G8 tests the engine's closure path (estimator and profile intervals
+  on the response model), not the start values, restarts or best-fit-centred response box of a production fit; with a
+  fine response model (5 nodes, error about 1e-5 data sigma in the R3b study) the emulator-error component is
+  negligible, and a coarse one enters the covariance and lowers the chi2 (tested).
 
 Measured with the closed-form B/C provider on SYNTHETIC data (`examples/propagation-fit/run.py`, criteria in
 `VALIDATION.md` section CRPROP-C2): Asimov recovery within 0.1 sigma, also at a domain bound (one-sided width);

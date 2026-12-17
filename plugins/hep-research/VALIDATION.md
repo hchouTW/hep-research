@@ -5149,3 +5149,23 @@ Part B section 4 R3, phase 4 ("at least one non-simcal client (DOM-4) completes 
 - Scope of the claim: one synthetic two-parameter family of one closed-form provider with a tensor response model;
   asymptotic profile intervals; this tests the engine's closure path for a second client, not the physics of any
   propagation model.
+
+## HEPSTATS-R3B-CLOSURE scope and correction (2026-12-17, step-9 review)
+
+- Scope of HEPSTATS-R3B-CLOSURE (appended correction; the verdict PASS stands, recomputed exactly by the step-8
+  reviewer): `propagation_fit.py` `engine_closure` builds the response model of each injection point centred on that
+  point and starts every pseudo-data fit there. The study therefore tests the engine's closure path (the estimator and
+  its profile intervals on the response model) and does not test the start values, restarts or best-fit-centred box of
+  a production fit. Its response models (5 nodes, +-5 sigma) had a largest error of 8.1e-6 and 1.9e-5 data sigma
+  (an added sigma of about 1e-8 to 5e-8 per bin), so the emulator-error component was negligible in this run. That this
+  component enters the fit is tested separately (`test_propagation_fit_closure.py`
+  `test_emulator_error_enters_the_fit`: 3 nodes over +-40 sigma, error 1.9 data sigma, the chi2 of a pseudo-data set
+  below its exact-covariance value; SYNTHETIC, closed-form B/C provider, seed 5).
+- The one non-converged pseudo-data set (boundary point, replaced as preregistered) has no recorded reason: the run's
+  client returned none and the counts did not carry it. From step 9 the reason is counted
+  (`not_converged_reasons`; study key `<point>.not_converged_count.<reason>`). The change does not alter the counts:
+  the study script at seed 31, level standard (outside the study's stream), gives identical counts at ba8276a07 and
+  with the change.
+- The boundary point lies about 1.27 local sigma inside the bound (delta's per-set sd 0.0063 against sigma_design
+  0.0162), a weaker probe of the bound than 0.5 sigma_design suggests; it follows the G8 rule. With N 483 the coverage
+  standard errors are 0.021 (68%) and 0.0099 (95%): read the result as no gross undercoverage.

@@ -4,7 +4,7 @@
   least one non-simcal client (DOM-4) completes closure"); Appendix C (`core/simulator_inference/`, L4); A3.1
   Ownership (the R3b steward entry); A5.2 row R3b (coordination: none)
 - Branch / FORK: hepstats/r3b / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: done-ready-for-review (study verdict PASS; step 8 next)
+- Status: in progress (step 10: waiting for the final campaigns; study verdict PASS)
 
 ## Current state check
 - Search commands (plugin root): `grep -rn 'simcal\.engine\|simcal/engine\|simcal_engine' --include=*.py --include=*.json
@@ -34,10 +34,13 @@
     and `closure` use `likelihood`, `fit` and `core.stats.multiplicity`. 6-35 test or script modules import each one
     by its `core.simcal` path.
 - Differences from the spec: the spec calls the six components domain independent and asks for their extraction into
-  `core/simulator_inference/`. In the repository they import simcal workflow modules (chain, linear, identify,
-  validate, use, toys_linear), so moving them would either drag those simcal modules into the new package or make the
-  new package import back into `core/simcal`. R3a's accepted design already settled this ("the engine is extracted
-  inside `core/simcal/` behind its final interface"; the move of that interface happens in R3b).
+  `core/simulator_inference/`. In the repository three of them import simcal workflow modules: design (chain,
+  linear), emulator (design, linear) and pooling (identify, validate, use, toys_linear, closure); moving those would
+  drag simcal modules into the new package or make it import back into `core/simcal`. closure, fit and likelihood do
+  not: `closure_study` loads only `core.simcal.{closure, fit, likelihood}` and `core.stats.multiplicity`, so those
+  three could move (corrected at step 9 after review SF4; the first text said all six import workflow modules). fit
+  carries simcal's sigma_mc / V_MC handling and gates G1-G7, a reason to keep it with simcal. R3a's accepted design
+  extracted the engine inside `core/simcal/` behind its final interface; R3b moves that interface only (Open issues).
 
 ## Scope
 Decision (made before any code, from the spec and the code above): DOM-4 does NOT already satisfy R3's phase-4 items,
@@ -150,6 +153,48 @@ verdicts stay in propagation_fit.py), DOM-4's open items (mandatory emulator_err
 - Study smoke (non-study seed 909001, level standard): exit 0, counts only (prereg disclosure).
 
 ## Independent review
+Step 8 (fresh-context reviewer, 2026-12-17; findings `$HUB/.hepstats/tmp/review-r3b/findings.md`): 0 blocking,
+6 should-fix, 10 notes; the engine_closure PASS recomputed exactly (N_c 483, ratio test k* 22 with X 1, G8 min p 0.636,
+all-run min p 0.5774). Step 9 dispositions:
+- SF1 (scope: truth-centred response model, fits started at the injected point, error ~1e-5 sigma): stated in
+  VALIDATION (appended section "HEPSTATS-R3B-CLOSURE scope and correction"), the capability row,
+  `core-stats-commands.md` and the propagation_fit docstring; new test `test_emulator_error_enters_the_fit`
+  (3 nodes over +-40 sigma, error 1.9 sigma: covariance widened, chi2 lowered; the design's model below 1e-4 sigma,
+  chi2 ratio 1 within 1e-6).
+- SF2 (four-part set): `test_refusal_reasons` asserts the reasons out-of-domain (delta 5.0), closure-input (a 2000%
+  error record: sigma_design above a quarter of the span), flat-direction-in-closure (disc_halfwidth_pc free: the
+  closed form does not depend on it), response-model-above-tolerance (3 nodes over +-40 sigma);
+  `test_negative_control_through_the_command_line` (`main fit`: exit 1, reason closure-failed in stdout, result.json
+  and statistical-result.json); ledger: statistical-result.json carries `extension.seeds.engine_closure` and
+  `extension.engine_closure` (gate, family, level, seed, status, decision, N_c), `test_labels_and_ledger` (validates).
+  The engine test docstring's "record's labels" replaced by what it tests (reason counts).
+- SF3: CHANGELOG bullet appended (names R3b.md, the prereg and the study script); the first bullet unchanged.
+- SF4: deviation text corrected (Current state check, Open issues); option (b') recorded as a gate-4 choice; nothing
+  moved.
+- SF5: `core/OWNERS.json` `simulator_inference` purpose reworded (admission on R3a's Q2 pre-approval, the user
+  confirms at gate 4; the entry is R3b's own); Open issues item added.
+- SF6: the reason of a non-converged fit passes through (`closure_study` takes an optional seventh entry; counts
+  `not_converged_reasons`; propagation_fit gives `fit:<why>` / `profile:<parameter>:<why>`; the study script counts
+  `<point>.not_converged_count.<reason>`, additive by its "count" token); tests `test_failure_reasons_are_counted`
+  and the forced failure in the propagation_fit base run; VALIDATION states this run did not record it.
+- Study rerun check: the changes touch the code path the study used (closure_study, fit_and_cover, counts) but only
+  add a field; the study script at seed 31, level standard (not a study seed) gives identical counts at ba8276a07 and
+  at the step-9 code (`$HUB/.hepstats/tmp/R3b/inv9/`), so the study is not rerun.
+- N6: `all_run_check` fails (not a crash) below 2 converged interior sets; tested. N7: not changed: exit 3 means a
+  missing input (nothing sent to the provider) in propagation_fit's contract, and G8 "incomplete" (the interval-toys
+  ratio test) is unreachable for this client (it reports no interval toys), so closure-failed exit 1 stays.
+- N8: `core-stats-commands.md` helper path and the `max_iterations` key corrected; the R3a capability row (hep-statistics'
+  own) names `core/simulator_inference/engine.py` with the alias. The tool id `simcal-engine` stays (renaming it would
+  change the contract id). N9: `tests/skills/hep_statistics/test_engine_closure_study.py` (small N, seed 31).
+  N1-N5 and N10: no action (N4 and N5 stated in the VALIDATION scope section).
+- Step-9 checks on the login node (lrun): 15 reader modules OK (`$HUB/.hepstats/tmp/R3b/dev/login-readers9.txt`;
+  test_simcal_engine 13, test_simulator_inference 12, test_propagation_fit_closure 7, test_engine_closure_study 3,
+  test_propagation_fit_dom4 15, test_check_ownership, test_skill_scripts, test_capability_map,
+  test_reference_inventory, test_documented_output_claims, test_doc_consistency, test_reference_links, test_pyproject,
+  test_shipped_links, test_python_compat; 173 s). check_layering, check_naming --base FORK, check_wiring --since
+  FORK, capability_map --check, check_instruction_text, build_applicability_table --check (not stale: no contract
+  change), insert_interpreter_guard --check all exit 0; skill_scripts.json and the reference inventory regenerated
+  (docstring and reference text), then --check ok; ruff (core contracts) clean, mypy no issues in 225 files.
 
 ## Step 0 default tools
 
@@ -219,6 +264,13 @@ FORK, d5429a271731... HEAD). `sinfo -R` at freezing: only hp-rtx6kp01.
 Reserved core-hours (max): static 48 + 48, units 114 + 114, study 3 = 327 (package share 2000). Resume file:
 `$HUB/.hepstats/jobs/R3b/resume.json`.
 
+Full units collection (2026-12-17 18:00Z): both arrays 54/54 COMPLETED exit 0, one attempt each. Scan of all 933
+files per campaign: no NUL byte, no "Failed to find font", no missing "Ran" line, valid JSON, runner_error null.
+Worst chunk 541 s against the 02:00:00 limit (the estimate 5991 s was very conservative). Drain windows (2 h after the
+last full chunk per node): hpa-wn05 19:46:11Z, hpa-wn18 19:48:18Z, hpa-wn19 19:37:56Z, hpa-wn22 19:47:38Z; at 18:00Z
+`sinfo -R` shows only hp-rtx6kp01 and `sacctmgr show event` since 16:00Z no event on these nodes. The windows were
+still open at collection; a drain before 19:48:18Z would need a recheck.
+
 ## Open issues
 - (A4 #5, approved and run: verdict PASS, 2026-12-17) Preregistration
   `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` (commit ba8276a07): one G8 at level full of
@@ -228,13 +280,21 @@ Reserved core-hours (max): static 48 + 48, units 114 + 114, study 3 = 327 (packa
   approve as committed; (b) ask for changes (a new study file, as A9.6 requires). Recommendation: (a). The rule adds no
   new decision rule (G8 of core/simcal/closure.py), so the standing "auto continue" may let the orchestrator approve
   it, recorded, as for DOM-4's preregistration clause.
-- (Spec deviation, A2 point 1; stands as a gate-4 item, orchestrator 2026-12-17) §4 R3 asks to extract the six components (design, emulator,
-  likelihood, fit, closure, pooling) into `core/simulator_inference/`. They import simcal workflow modules (chain,
-  linear, identify, validate, use, toys_linear), so R3b moves the engine interface only and the components stay in
-  `core/simcal/`, reached through the engine (as R3a). Options: (a) keep this (done); (b) a later package moves the
-  components with alias modules in `core/simcal/` and splits their simcal-specific parts out (a large rename, A4 #8,
-  and the simcal task's code); (c) undo the move. Recommendation: (a); (b) only if a third client needs a component
-  without the simcal workflow.
+- (Spec deviation, A2 point 1; gate-4 choice for the user, orchestrator 2026-12-17; corrected at step 9) §4 R3 asks
+  to extract the six components (design, emulator, likelihood, fit, closure, pooling) into `core/simulator_inference/`.
+  design, emulator and pooling import simcal workflow modules (chain, linear, identify, validate, use, toys_linear);
+  closure, fit and likelihood do not (fit holds simcal's sigma_mc / V_MC and G1-G7). R3b moved the engine interface
+  only; the components stay in `core/simcal/`, reached through the engine (as R3a). Nothing else is moved before the
+  user decides. Options: (a) keep this (done); (b') move closure and likelihood (the generic G8 and the likelihood it
+  needs) into `core/simulator_inference/`, with alias modules at their `core/simcal` paths (as for engine.py), fit and
+  the workflow-bound components staying; a small package, the aliases keep every importer working; (b) move all six
+  with aliases and split their simcal-specific parts out (a large rename, A4 #8, and the simcal task's code); (c) undo
+  the move. Recommendation: (a), or (b') if the user wants the generic closure in the new package now.
+- (Gate 4, needs the user) Admission of `core/simulator_inference/` (review SF5): every direct consumer is in
+  `skills/hep-statistics/scripts` (one top-level component; `core/simcal/engine.py` is an alias inside core), so the
+  admission rule is not met by its consumers. The admission rests on R3a's pre-approval of the engine as a core
+  module (Q2, user 2026-12-07); `core/OWNERS.json` `purpose` says so. Options: (a) confirm the package; (b) keep the
+  engine in `core/simcal/` and drop the package (undo the move, option (c) above). Recommendation: (a).
 - (Recorded) R3a review N7 (`inside-box` of `check` compares exactly, `inside()` keeps 1e-9): not aligned here; the
   closure path does not use either.
 - (Recorded) The new capability row is `demonstrated-on-synthetic-data` until the study's verdict; propagation_fit.py
@@ -242,13 +302,6 @@ Reserved core-hours (max): static 48 + 48, units 114 + 114, study 3 = 327 (packa
   states the verdict; R3's phase-4 acceptance (with DOM-4) is then met.
 - (Recorded) The engine's interface package depends on `core/simcal` for its components (the reverse of the usual
   core/client direction); `check_layering.py` passes.
-
-Full units collection (2026-12-17 18:00Z): both arrays 54/54 COMPLETED exit 0, one attempt each. Scan of all 933
-files per campaign: no NUL byte, no "Failed to find font", no missing "Ran" line, valid JSON, runner_error null.
-Worst chunk 541 s against the 02:00:00 limit (the estimate 5991 s was very conservative). Drain windows (2 h after the
-last full chunk per node): hpa-wn05 19:46:11Z, hpa-wn18 19:48:18Z, hpa-wn19 19:37:56Z, hpa-wn22 19:47:38Z; at 18:00Z
-`sinfo -R` shows only hp-rtx6kp01 and `sacctmgr show event` since 16:00Z no event on these nodes. The windows were
-still open at collection; a drain before 19:48:18Z would need a recheck.
 
 ## Resume
 - Done: steps 3-7 (code 05a6f563c, prereg ba8276a07, study PASS, static and units FORK/HEAD comparisons).

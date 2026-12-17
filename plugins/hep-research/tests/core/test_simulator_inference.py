@@ -3,7 +3,8 @@ the command line at both paths, the contract entry and the steward), and closure
 client of the engine, on a linear-Gaussian toy client whose estimate is exact: oracle (the record against G8's own
 N_c, injection points and seed streams), coverage (an exact estimator passes G8), negative benchmarks (a biased
 estimator and an undercovering interval fail G8, failing fits stop the ensemble by its ratio test, bad inputs raise
-EngineError closure-input) and the record's labels. Synthetic clients only; seeds are not study seeds."""
+EngineError closure-input) and the count of non-converged fits per reason. Synthetic clients only; seeds are not
+study seeds."""
 import json
 import subprocess
 import sys
@@ -70,9 +71,10 @@ class Moved(unittest.TestCase):
         self.assertEqual(outs[0].stdout, outs[1].stdout)
 
 
-def _client(bias=0.0, width=1.0, fail_every=0):
+def _client(bias=0.0, width=1.0, fail_every=0, reason=None):
     """A linear-Gaussian client: pseudo-data y ~ N(point, sigma^2) per parameter, the estimate y + bias sigma, the
-    interval estimate +- z_c width sigma (width 1: exact coverage); every fail_every-th fit does not converge."""
+    interval estimate +- z_c width sigma (width 1: exact coverage); every fail_every-th fit does not converge (with
+    `reason` as the seventh entry when given)."""
     from scipy.stats import norm
     sigma = np.array([0.1, 0.2])
     z68, z95 = norm.ppf(0.84), norm.ppf(0.975)
@@ -84,7 +86,7 @@ def _client(bias=0.0, width=1.0, fail_every=0):
     def fit_and_cover(pt, y, seed):
         calls["n"] += 1
         if fail_every and calls["n"] % fail_every == 0:
-            return False, None, None, None, {"n": 0, "X": 0}, True
+            return (False, None, None, None, {"n": 0, "X": 0}, True) + ((reason,) if reason else ())
         est = y + bias * sigma
         err = est - np.asarray(pt)
         return True, err, np.abs(err) <= z68 * width * sigma, np.abs(err) <= z95 * width * sigma, \
@@ -115,6 +117,7 @@ class ClosureStudy(unittest.TestCase):
         for k in ("interior", "boundary"):
             self.assertEqual(rec["ensembles"][k]["converged"], 93)
             self.assertEqual(rec["ensembles"][k]["not_converged"], 0)
+            self.assertEqual(rec["ensembles"][k]["not_converged_reasons"], {})
         seeds = list(engine.closure_seeds(SEED, engine.BOUNDARY_INDEX_OFFSET))[:3]
         self.assertEqual(seeds, [toy_seed(SEED, engine.BOUNDARY_INDEX_OFFSET + i) for i in range(3)])
         self.assertEqual(rec["boundary_parameter"], "a")
@@ -157,6 +160,22 @@ class ClosureStudy(unittest.TestCase):
         self.assertGreater(rec["ensembles"]["interior"]["not_converged"] + rec["ensembles"]["boundary"]
                            ["not_converged"], 0)
         self.assertNotEqual(rec["decision"].get("finding"), "g8.ratio_test")
+        for k in ("interior", "boundary"):        # a client without a reason: counted as unrecorded
+            e = rec["ensembles"][k]
+            self.assertEqual(sum(e["not_converged_reasons"].values()), e["not_converged"])
+            self.assertEqual(set(e["not_converged_reasons"]) - {"unrecorded"}, set())
+
+    def test_failure_reasons_are_counted(self):
+        rec = self.run_study(fail_every=150, reason="fit:restart-cap")
+        n = {k: rec["ensembles"][k]["not_converged"] for k in ("interior", "boundary")}
+        self.assertGreater(sum(n.values()), 0)
+        for k, v in n.items():
+            self.assertEqual(rec["ensembles"][k]["not_converged_reasons"], {"fit:restart-cap": v} if v else {})
+        plain = self.run_study(fail_every=150)    # the reason is recorded, nothing else changes
+        for k in ("interior", "boundary"):
+            plain["ensembles"][k].pop("not_converged_reasons")
+            rec["ensembles"][k].pop("not_converged_reasons")
+        self.assertEqual(rec, plain)
 
     def test_bad_inputs(self):
         mk, fc, sigma = _client()
