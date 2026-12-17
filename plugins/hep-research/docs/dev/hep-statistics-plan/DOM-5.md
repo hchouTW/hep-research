@@ -501,3 +501,55 @@ c0000. The follow-up study's pilot is prepared only after approval.
   - `DOM-5-units-delta2-44` (pilot c0000).
   The plain requests -41 and -43 are superseded. Already submitted and running: yellin-coverage2-36, static-head3-38
   and units-head2-32.
+
+## Step 10 and study results (2026-12-17, after jobs 8512502, 8512653, 8512804, 8512730, 8512836)
+
+All five campaigns COMPLETED with exit 0.
+
+**Record scan (all five):** no NUL bytes, no "Failed to find font", no runner_error, no unparsable output, and every
+module log has its "Ran" line. The full output is in `.hepstats/DOM-5/records-scan2.txt`.
+
+**Study yellin_coverage2:**
+- Merge: the prereg's 8 concat rules, status complete, 50 of 50, items 0-9999 contiguous, every chunk record matching
+  the manifest. Largest chunk 31 s; largest MaxRSS 659 MB.
+- Verdict: run from the run worktree at 1e6c73f90, with prereg sha256 9266a0e9…954b checked first.
+- Result: **PASS, 12 of 12** (z1 2.638, z2 2.865; no method over the failure limit).
+- c0000 counts as the pilot (ruling of 2026-12-17). The configuration-A counts I saw early are disclosed again in
+  VALIDATION HEPSTATS-DOM5-FOLLOWUP.
+- The capability row keeps the yellin_coverage FAIL and names the PASS beside it. Any change of grade is for the
+  orchestrator and the user.
+- Counts: `.hepstats/DOM-5/yellin-coverage2.counts.json`. Verdict: `.hepstats/DOM-5/yellin-coverage2.verdict.json`.
+
+**static-head3** (069688794): 31 pass and 2 skip. Every check is equal to static-fork; `naming` now passes
+(static-head and static-head2 failed only on naming).
+
+**units-head2** (1e6c73f90, 34 chunks):
+- Against units-fork, module by module: every common module has the same status and test count (769 modules), plus
+  test_rare_event_limits (45, OK) and test_rare_event_limits_study (19, OK).
+- `event-display.test_page` gives "NO TESTS RAN" on both sides.
+- test_g4sim_digi_fuzz passed. No failure, so nothing to attribute.
+
+**batch-privacy-head3:** OK.
+
+**units-delta2 pilot c0000** (job 8512730, 269 s, 133 MB): 12 modules, all equal to FORK.
+
+**units-delta2 full: DOM-5-units-delta2-46** (c0001-c0030, block 5 + add_exclude_wn11; it supersedes the plain
+request DOM-5-units-delta2-45).
+- Sizing: per module, the max of tmax, my own "Ran" times (units-fork, -head, -head2, delta2 c0000) and the fuzz
+  floors (`.hepstats/DOM-5/tmax12.json`).
+- The worst chunk is c0018 at 981 s (test_tool_contract 366 s, fuzz scripts_b 163 s); × 2.1 = 2060 s.
+- Request: 1 CPU, 2000 MB, 01:00:00, throttle 12, 63 core-h.
+
+**Drain windows:** last chunk end + 2 h, all full and pilot chunks of this round.
+
+| node | last chunk end (UTC) | window closes (UTC) |
+|---|---|---|
+| hpa-wn05 | 18:55:34 | 20:55:34 |
+| hpa-wn18 | 18:55:14 | 20:55:14 |
+| hpa-wn19 | 18:59:05 | 20:59:05 |
+| hpa-wn22 | 18:59:49 | 20:59:49 |
+
+- All four windows were closed at 22:39Z.
+- `sinfo -R` lists only hp-rtx6kp01 ("Kill task failed", 2026-12-14).
+- `sacctmgr show event` since 18:00 shows only old entries for unrelated nodes.
+- No chunk is suspect.
