@@ -189,9 +189,9 @@ class FollowUpPrereg(unittest.TestCase):
         old = {PREREG["seed"], PREREG["pl_seed"], Y.tool().CAL_SEED, 999, 998, 997, 996}
         self.assertFalse({PREREG2["seed"], PREREG2["pl_seed"]} & old)
         self.assertEqual([c["id"] for c in PREREG2["configurations"]], [c["id"] for c in PREREG["configurations"]])
-        for new, ref in zip(PREREG2["configurations"], PREREG["configurations"]):   # the same 12 tests
-            self.assertEqual({k: new[k] for k in ("mu", "b", "items", "tests")},
-                             {k: ref[k] for k in ("mu", "b", "items", "tests")})
+        for follow_up, original in zip(PREREG2["configurations"], PREREG["configurations"]):   # the same 12 tests
+            self.assertEqual({k: follow_up[k] for k in ("mu", "b", "items", "tests")},
+                             {k: original[k] for k in ("mu", "b", "items", "tests")})
 
     def test_merge_rules_must_cover_the_lists(self):
         p = scratch2()
