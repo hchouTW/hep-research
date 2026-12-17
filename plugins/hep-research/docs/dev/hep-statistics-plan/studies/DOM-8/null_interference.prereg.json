@@ -1,0 +1,129 @@
+{
+ "study": "null_interference",
+ "package": "DOM-8",
+ "date": "2026-12-17",
+ "script": "resonance_studies.py",
+ "code_commit": "65575ed12",
+ "items": 250000,
+ "chunk_size": 25000,
+ "chunks": 10,
+ "seed": 202670801,
+ "settings": [
+  {
+   "name": "weak",
+   "bins": 10,
+   "background": 1000,
+   "signal_peak": 50,
+   "signal_width_bins": 1.5,
+   "d": 0.3,
+   "sign": -1,
+   "g_range": [
+    -8,
+    8
+   ],
+   "levels": [
+    1.0,
+    4.0,
+    9.0
+   ],
+   "derived": {
+    "r": -0.6822431611957657,
+    "d": 0.3,
+    "sigma_h": 0.38787977583199296,
+    "h_min": 0.11636393274959787,
+    "closed_form_p": [
+     0.19328933826986433,
+     0.022750131952838076,
+     0.0013498980316300957
+    ],
+    "chi2_1_p": [
+     0.31731050786291415,
+     0.04550026389635842,
+     0.002699796063260207
+    ]
+   },
+   "tau": [
+    0.15,
+    0.18215080400260003,
+    0.2
+   ]
+  },
+  {
+   "name": "intermediate",
+   "bins": 10,
+   "background": 1000,
+   "signal_peak": 50,
+   "signal_width_bins": 1.5,
+   "d": 1.5,
+   "sign": -1,
+   "g_range": [
+    -8,
+    8
+   ],
+   "levels": [
+    1.0,
+    4.0,
+    9.0
+   ],
+   "derived": {
+    "r": -1.5255420856180788,
+    "d": 1.5,
+    "sigma_h": 0.38787977583199296,
+    "h_min": 0.5818196637479894,
+    "closed_form_p": [
+     0.31731050786291415,
+     0.041360557138065565,
+     0.0014383153168308997
+    ],
+    "chi2_1_p": [
+     0.31731050786291415,
+     0.04550026389635842,
+     0.002699796063260207
+    ]
+   },
+   "tau": [
+    0.15,
+    0.16917068099043747,
+    0.2
+   ]
+  }
+ ],
+ "setting_rule": "10 bins, background 1000 per bin, S_k = signal_peak exp(-(k - 4.5)^2 / (2 signal_width_bins^2)), I_k = r S_k with r = sign x 2 sqrt(d sigma_h) (so h_min = r^2 / 4 = d sigma_h; min b_k / S_k is about 1800, far larger), sigma_h = (sum S_k^2 / b_k)^(-1/2); no nuisance; g_range [-8, 8] (the h = g^2 + r g of any toy fit lies well inside); recomputed by `derive` (resonance_search.regime on the tool's card), and run/verdict stop unless equal",
+ "statistic": "resonance_search.q_at_zero on resonance_search._bind(load_interference(setting), point, None): q = 2 (NLL(g = 0) - NLL_min) on the tool's model-spec card, the global fit started at g = 0, +-sigma_g, +-3 sigma_g and -r/2 (the tool's own starts), keeping the lowest -ln L",
+ "toys": "brute force, generated here: item i draws numpy default_rng(toy_seed(202670801, i)).poisson(b) for the weak setting, then a second draw from the same generator for the intermediate setting; background only (g = 0, no nuisance: the ensemble kinds coincide)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 6,
+ "z": 2.638257273476751,
+ "m_derivation": "2 settings x 3 levels tested; the negative control uses the same z",
+ "tests": "R1 approximation rule per comparison: |p_cf / p_toy - 1| <= tau + z sigma_rel, sigma_rel = sqrt((1 - p_toy) / (N p_toy)) (relative to the toy value; the closed form has no MC error), p_toy = exceedances / N with exceedances = #(q >= u) + failed toys",
+ "tau_basis": "tau(p) = euler_characteristic.approximation_tolerance(p_cf): 0.20 at p <= 1e-2, 0.15 at p >= 0.1, log-linear in between (the spec's TST-5 example of the approximation rule), fixed per comparison from the closed-form p",
+ "toy_count_derivation": "N = 250000 per setting: at the smallest compared p (weak u = 9, p_cf = 0.00135) sigma_rel = sqrt((1 - p) / (N p)) = 0.0544 and (z + z_beta) sigma_rel = (2.638 + 0.842) x 0.0544 = 0.189 <= tau = 0.20; intermediate u = 9 (p_cf = 0.00144): 0.183 <= 0.20; every other comparison has a larger p and needs fewer toys",
+ "negative_control": {
+  "setting": "weak",
+  "u": 4.0,
+  "chi2_1_p": 0.04550026389635842,
+  "rule": "chi2_1 (2 Phi(-sqrt u)) in the weak-interference setting (d = 0.3 <= 0.5, u = 4 >= 4), the spec's default DOM-8 null-distribution control; expected relative error +1.000 (0.04550 against the closed form 0.02275); it must be rejected (|Delta| > tau + z sigma_rel), and |Delta| >= tau + (z + 3.1) sigma_rel (0.182 + 5.738 x 0.0131 = 0.257 at the expected p) is checked at the realized sigma"
+ },
+ "max_failed_fraction": 0.01,
+ "verdict_rule": "PASS if every tested comparison holds, the control is rejected and meets its requirement, every setting has N = items toys, and failed toys are at most 1% of the items per setting; else FAIL",
+ "ensemble": "background-only Poisson with no nuisance parameter: conditional, plug-in and prior ensembles coincide",
+ "failure_policy": "count-as-exceeding (denominator ruling (a))",
+ "denominator": "2026-12-14 denominator ruling (a): every preregistered toy is in the denominator; a toy whose fit fails (q not finite) counts as exceeding every level (a rejection of the null), which can only raise the toy p",
+ "acceptance_part_b_6_8_dom8_verbatim": "- Acceptance: on synthetic examples with negative interference, the limits agree with toys (by the R1 agreement rule when both are toy-based; asymptotic limits are allowed, by the R1 approximation rule, only in the regimes where the closed forms of the Correctness conditions hold, d → ∞ or constant I_k/S_k = r, and elsewhere they are a negative test); the global p of the bump scan agrees with brute-force toys (by the R1 approximation rule).",
+ "correctness_conditions_part_b_6_8_dom8_verbatim": [
+  "- The local null distribution at g = 0 is χ²₁ only when the interference term dominates (S·g² negligible for |g| up to a few σ_g, σ_g = (Σ_k I_k²/b_k)^(−1/2)); it tends to ½χ²₀ + ½χ²₁ when the interference is weak (I ≡ 0 reduces to η = g² ≥ 0).",
+  "- When I_k/S_k = r in every bin it lies between the two: P(q > u) = 2Φ(−√u) for u ≤ d² and Φ(−√u) + Φ(−(u + d²)/(2d)) above, with d = h_min/σ_h, where h = g² + rg, h_min = min(r²/4, min_k b_k/S_k) and σ_h = (Σ_k S_k²/b_k)^(−1/2) (d = |r|/(4σ_g) when h_min = r²/4); with nuisances, σ_g and σ_h use the profiled Fisher information.",
+  "- With different interference and signal shapes it can exceed χ²₁ (χ²₁ is not a conservative bound), so local p-values and intervals are always calibrated with toys."
+ ],
+ "control_verbatim_part_b_r2": "- DOM-8 (null distribution): χ²₁ in the weak-interference regime, compared on P(q ≥ u | g = 0), only where it is wrong enough and toys are feasible: d ≤ 0.5 and u ≥ 4, or u ≥ (d + 2)² with d ≤ 1 (with constant r, χ²₁ is exact for u ≤ d²; at larger d the tail is too small for toys). DOM-8 (bump-scan global p): the local p without the look-elsewhere correction, with TF ≥ 3 at the compared p.",
+ "rule_verbatim_part_b_r2": [
+  "- When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the **R1 approximation rule** instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison (for TST-5, for example, 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p between them); otherwise a correct approximation fails as soon as the toy count is large.",
+  "- The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx, which gives power 1 − β against an error |Δ| ≥ 2τ_approx.",
+  "- So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected."
+ ],
+ "interpretation": "This study is the asymptotic part of the acceptance's first sentence: the tool's closed-form local null (constant I/S = r, the regime where the spec allows asymptotic results) against brute-force toys, by the R1 approximation rule, with the spec's chi2_1 control. The tool's interval and CLs limits are themselves toy-calibrated (intervals.neyman_grid / cls_scan); their agreement with toys is by construction and is not restudied here (see the DOM-8 record, Open issues)",
+ "disclosure": "Login-node runs before this preregistration (2026-12-17), none on the study seeds 202670801/202670802: (1) tool smoke runs on hand-made inputs while writing resonance_search.py (seeds 1 to 11 of the CLI, not the study settings); (2) the fast-tier tests (seeds 1 to 11, other settings); (3) timing-only micro-benchmarks of resonance_studies.py run on copies of the preregistration with the seed replaced: null_interference 200 items at seed 991 (3.0 s) and 100 items at seed 991 (1.7 s, peak RSS of the child 36 MB); bump_global 2000 items at seed 992 (10.1 s, peak RSS of the child 167 MB); the count files were deleted unread and only exit status, wall time and getrusage(RUSAGE_CHILDREN) peak RSS were printed. (4) `derive` on the settings (deterministic: r, d, sigma_h and the closed-form and chi2_1 p values listed under derived); no toy of these settings was analysed. The settings (d = 0.3 and 1.5, levels 1, 4, 9) were chosen before any toy: d = 0.3 is in the spec's weak-interference control region, d = 1.5 between the two limits.",
+ "seed_disjointness": "Bases 202670801 (null_interference) and 202670802 (bump_global) are used by no preregistration on hepstats/integration or any hepstats/* branch (git show of every studies/**/*.prereg.json on every local and origin hepstats/* ref, 2026-12-17: no 2026708xx value; the nearest used bases are 202669501/202669502/202669599 (DOM-5) and the numbers 202670000, 202670138 and 202670830 that appear only inside DOM-5's disclosure text), nor in the uncommitted files of the DOM-1 to DOM-6, DOM-11 and MOD-8 worktrees (grep of their studies folders). Each study uses its base without in-study offsets: item i uses toy_seed(base, i) (SHA-256 of base and index), so the streams are disjoint",
+ "estimated_cost": "about 10 ms per item (both settings) on the login node (200 items in 3.0 s with start-up): 10 chunks of 25000 items, about 4 to 5 minutes each, about 0.7 core-hours in all"
+}
