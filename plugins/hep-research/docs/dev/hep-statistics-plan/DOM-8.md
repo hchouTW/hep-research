@@ -527,6 +527,30 @@ Step-8 review of FORK..4f1167ae7 (orchestrator's fresh-context reviewer, `$HUB/.
     test_reference_links, test_shipped_links, test_skill_scripts, test_coupled_backgrounds_m4, the three naming
     modules, test_python_compat, test_applicability_tools, test_core_stats_guide, test_reference_soft_budget,
     test_check_layering, test_routing_static.
+- HEAD campaigns at the step-9 code commit 7208f3d24, each frozen by block 5 and then `add_exclude_wn11.sh` with
+  THROTTLE=12. That helper also runs check-config and re-freezes. The plain block-5 requests -50 and -52 are
+  superseded. units-fork stays the FORK side.
+
+  | Campaign | Kind | Request | Config | Bundle | Resources | Notes |
+  |---|---|---|---|---|---|---|
+  | static-head5 | full | DOM-8-static-head5-51 | 22847ee7b060 | 4f596fdc1e74 | 8 CPU, 16000 MB, 02:00:00 | as static-head4; throttle 1 (one chunk) |
+  | units-head4 | pilot (c0000) | DOM-8-units-head4-53 | 7543f0e3de0d | c098822a81e6 | 1 CPU, 2000 MB, 01:00:00 | see the list notes below |
+
+  Both run on edr1-al9_short_serial and exclude hpa-wn06-09, wn23, wn24, wn10 and wn11.
+
+  units-head4 list notes:
+  - It holds all 874 test modules, the same set as units-all.txt and units-fork. test_batch_privacy runs on its own.
+    No test module is new: the new tests are in test_resonance_search.
+  - The race trio (test_g4sim_digi_packaging_scan, test_check_layering, test_constant_literals) is items 0-2, so it
+    runs in c0000, the pilot chunk.
+  - The list is `$HUB/.hepstats/DOM-8/units-all4.txt`, chunks of 32, throttle 12.
+  - Sizing (`size_units4.py`, `units-head4.sizing.json`):
+    - Own times from units-fork, units-head2 and units-head3 (2619 "Ran" lines, 873 modules) replace tmax.json, and
+      tmax.json covers the rest.
+    - The fuzz floors 181 s and 132 s apply.
+    - test_resonance_search counts 90 s: 36 tests took 82 s on the login node.
+    - c0000 sums to 69 s, x 2.1 = 145 s. The full run's worst chunk is c0004 at 753 s, x 2.1 = 1581 s, under
+      01:00:00.
 - N2-N6, N10-N12: no action (N2: no seed sharing found, recorded; N3: C_near_bound probes the bound weakly, stated
   in Open issues).
 
