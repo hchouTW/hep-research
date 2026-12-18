@@ -5,7 +5,8 @@
 - Branch / FORK: hepstats/r7c / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
 - Status: steps 2-9 done (A4 #8 decided by the user 2026-12-17 and implemented in 3c335767f; step-7 campaigns
   complete and compared; step-8 review 2026-12-18: 1 blocking, 6 should-fix, 8 notes, all dispositioned in step 9,
-  see Open issues); step 10: new HEAD campaigns at the step-9 code commit frozen, WAITING_JOBS
+  see Open issues); step 10 done: the HEAD campaigns at the step-9 code commit 4f7fa13d8 are complete and match FORK
+  (Verification). Status: done-ready-for-merge
 
 ## Current state check
 - Search commands (plugin root): `grep -n 'noise\|_campaign_verdict\|_verdict(\|NOISE_\|EDM_TOL_BASE\|_edm(\|_stencil'
@@ -215,6 +216,19 @@ prints its two coverage values (stderr and assertion messages).
   - sizing check: test_dom11_engines took 14.6 s and 16.8 s in the jobs, not the 256 s assumed, so c0029's 01:30:00 was
     conservative.
 
+- Step 10 full checks (HEAD 4f7fa13d8 against FORK 65e40205a; `cmp_full.py units-head4`, output
+  `$HUB/.hepstats/R7c/cmp-full-units-head4.txt` and `cmp-full-units-head4.json`):
+  - static-head4: the same 33 checks with the same status as static-fork and static-head3 (31 pass, 2 skip);
+  - all modules: units-head4 has 40 of 40 chunks (c0000 from pilot -33, c0001-c0039 from full -36), 876 modules,
+    every chunk done in 1 attempt on hpa-wn05; the longest took 408 s (c0029: 282 s) and the largest RSS was
+    500 MB. 876 OK. Against FORK (units-fork c0000 + -24 + units-fork-c29), module by module (status, test count,
+    skips), the only difference is the expected one: `tests.core.test_noise_aware_verdicts` is an ImportError at
+    FORK and 20 OK at HEAD. `test_propagation_fit_dom4` has 15 tests OK at both;
+  - record scan: no NUL byte, no truncated log, no font message, one record run per chunk;
+  - slow-head4: the same coverage values as slow-head3 (0.6714 with the error, in band; 0.5059 without);
+  - drain windows (end + 2 h): static-head4 16:26:31Z, units-head4 pilot 16:36:42Z, slow-head4 16:45:24Z,
+    units-head4 full 17:32:58Z (the orchestrator rechecks after 17:33Z).
+
 ## Independent review
 
 ## Step 0 default tools
@@ -324,11 +338,14 @@ nor freeze was rewritten.
 | R7c-units-head3-c29-28 | full | 3c335767f | units-head3-c29 | superseded by -29 (exclude list) | | | | | |
 | R7c-units-head3-c29-29 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 3c335767f | units-head3-c29 | submitted, job 8517406; complete (03:27:25Z) | 8517406 | | max 122 (cap), 1.5 for one chunk | | |
 
-All campaigns are complete and compared (Verification, Full checks). Campaigns to close in the ledger (orchestrator):
-static-fork, units-fork, units-fork-c29, static-head3, units-head3, units-head3-c29, slow-head3; reason: complete,
-collected and compared FORK against HEAD (40 of 40 chunks per side; subset campaigns, so never merged as whole
-campaigns). The never-submitted campaigns (static-head, units-head, slow-head, static-head2, units-head2, slow-head2)
-have no ledger rows; their run worktrees can be removed.
+All campaigns are complete and compared (Verification, Full checks). Campaigns for the ledger close rows (the
+orchestrator writes them):
+- evidence (submitted, complete, collected and compared): static-fork, units-fork (including the withdrawn,
+  never-submitted request -23), units-fork-c29, static-head3, units-head3, units-head3-c29, slow-head3 (step 7, at
+  3c335767f), and static-head4, units-head4, slow-head4 (step 10, at 4f7fa13d8). The units campaigns are subsets of
+  the chunks, so they are compared across campaigns and never merged as whole campaigns;
+- never submitted (no ledger submission rows; superseded by refreezes): static-head, units-head, slow-head (at
+  3209b752a) and static-head2, units-head2, slow-head2 (at e724cad57). Their run worktrees can be removed.
 
 Step 10 (2026-12-18, at the step-9 code commit 4f7fa13d8; `sinfo -R` at 13:55Z: only hp-rtx6kp01). The code changed
 in `core/stats/fit_diagnostics.py`, `propagation_fit.py` and two test modules, and no test module was added, so the
@@ -343,7 +360,7 @@ block 5 plus `add_exclude_wn11.sh` (units throttle 12), then check-config. No su
 | R7c-units-head4-32 | pilot | 4f7fa13d8 | units-head4 | superseded by -33 (exclude list, throttle 12) | | | | | |
 | R7c-units-head4-33 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 4f7fa13d8 | units-head4 | submitted; complete (c0000, 3:45, end 14:36:42Z) | 8531127 | | max 81 (campaign) | | |
 | R7c-slow-head4-34 | full | 4f7fa13d8 | slow-head4 | superseded by -35 (exclude list) | | | | | |
-| R7c-units-head4-36 | full (c0001-c0039, 39 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12; from the existing freeze) | 4f7fa13d8 | units-head4 | pending approval | | | max 81 (campaign) | | |
+| R7c-units-head4-36 | full (c0001-c0039, 39 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12; from the existing freeze) | 4f7fa13d8 | units-head4 | submitted; complete (39 chunks, last end 15:32:58Z) | 8531883 | | max 81 (campaign) | | |
 | R7c-slow-head4-35 | full (`test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1; 1 CPU / 2000 MB / 01:00:00) | 4f7fa13d8 | slow-head4 | submitted; complete (0:41, end 14:45:24Z) | 8531295 | | max 3 | | |
 
 Step-10 results so far (`$HUB/.hepstats/R7c/scan-head4.txt`). All three are collected on hpa-wn05 and exited 0. The
