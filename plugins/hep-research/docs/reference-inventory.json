@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 28,
-   "bytes": 588925,
+   "bytes": 596694,
    "uncited": 0
   },
   "hep-theory": {
@@ -5290,6 +5290,7 @@
     "skills/hep-statistics/scripts/hessian_profiling.py",
     "skills/hep-statistics/scripts/li_ma_significance.py",
     "skills/hep-statistics/scripts/pdf_reweighting.py",
+    "skills/hep-statistics/scripts/point_source.py",
     "skills/hep-theory/references/global-fits-theory-inputs.md",
     "skills/hep-theory/references/hadron-structure-essentials.md",
     "tests/skills/hep_review/test_domain_cards.py",
@@ -5433,6 +5434,7 @@
     "contracts/tool_contracts/oscillation_stats.json",
     "contracts/tool_contracts/partial_pooling.json",
     "contracts/tool_contracts/pdf_reweighting.json",
+    "contracts/tool_contracts/point_source.json",
     "contracts/tool_contracts/poisson_bootstrap.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
     "contracts/tool_contracts/project_uncertainty.json",
@@ -5489,6 +5491,7 @@
     "skills/hep-statistics/scripts/nonparametric_background.py",
     "skills/hep-statistics/scripts/oscillation_stats.py",
     "skills/hep-statistics/scripts/partial_pooling.py",
+    "skills/hep-statistics/scripts/point_source.py",
     "skills/hep-statistics/scripts/rare_event_limits.py",
     "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5505,8 +5508,8 @@
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
    "owner": "hep-statistics",
-   "bytes": 12414,
-   "lines": 167,
+   "bytes": 14490,
+   "lines": 188,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5519,9 +5522,11 @@
     "skills/hep-measurement/scripts/cosmic_ray_flux.py",
     "skills/hep-measurement/scripts/particle_ratio_with_uncertainty.py",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/time-series-inference.md",
     "skills/hep-statistics/scripts/li_ma_significance.py",
+    "skills/hep-statistics/scripts/point_source.py",
     "tests/skills/hep_statistics/test_li_ma_significance.py"
    ],
    "cited_by_other_skills": [
@@ -5577,8 +5582,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 222185,
-   "lines": 2290,
+   "bytes": 227637,
+   "lines": 2346,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5595,6 +5600,7 @@
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
+    "skills/hep-statistics/references/astroparticle-statistics.md",
     "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/cutflow-statistics.md",
     "skills/hep-statistics/references/flavour-and-angular-analysis.md",
@@ -5794,7 +5800,8 @@
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/ml-assisted-inference.md",
-    "skills/hep-statistics/references/skill-scripts.md"
+    "skills/hep-statistics/references/skill-scripts.md",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
    "last_commit": "423ef15ca 2026-12-17"
@@ -5968,8 +5975,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 14148,
-   "lines": 55,
+   "bytes": 14389,
+   "lines": 56,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
