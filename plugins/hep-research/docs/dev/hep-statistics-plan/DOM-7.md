@@ -4,15 +4,13 @@
   (applicability, ledger and guards), §4 R1 (the R1 approximation rule), §5 and §7.1. A6.2 allows the import of DOM-1's
   `sky-exposure-map/1` format and sky utilities.
 - Branch / FORK: hepstats/dom-7 / 30259f66274d1d9fac6c60d7e68b56c733abbae0.
-- Status: WAITING_JOBS. Two things wait:
-  - Step 7 pilots at HEAD b15babc0f: the requests under Batch runs.
-  - The user's approval of both preregistrations (A4 #5).
-- Decisions needed:
-  1. Approve the preregistrations `studies/DOM-7/fixed_ts.prereg.json` (sha256 5f6ed9f5…) and
-     `studies/DOM-7/scan_null.prereg.json` (sha256 ac14f197…). Their pilots are prepared. No full request is
-     written, and no outcome has been computed or read.
-  2. Confirm the two-token append to `core/naming/data/hep-abbreviations.json` (`ra`, `psf`). It follows the
-     precedent of `ir` in 14f7ea151 and is listed under Open issues.
+- Status: WAITING_JOBS for the full requests DOM-7-units-fork-17, DOM-7-units-head-18, DOM-7-fixed-ts-19 and
+  DOM-7-scan-null-20 (Batch runs). All eight pilot and check requests completed.
+- Decisions:
+  1. Both preregistrations are approved as written (approver; recorded by the orchestrator under A4 #5 in the
+     progress Notes, 2026-12-18): fixed_ts sha256 5f6ed9f5…8329 and scan_null ac14f197…ff66. Unchanged at HEAD.
+  2. Still open: confirm the two-token append to `core/naming/data/hep-abbreviations.json` (`ra`, `psf`). It follows
+     the precedent of `ir` in 14f7ea151 and is listed under Open issues.
 
 ## Current state check
 - Search at FORK: `git grep -l -i -E 'point[ -_]source|bayesian[ _-]blocks|right.ascension scrambl|ra.scrambl'` over
@@ -133,11 +131,20 @@
   - tool_contract check of point_source.json: pass.
 
 ### Full checks
-- Pending: the static and units campaigns below.
+- Static checks (Slurm check campaigns, `--layout static`):
+  - static-fork (job 8533083, 30259f662): 30 pass, 1 fail, 2 skip.
+  - static-head (job 8533390, b15babc0f): 31 pass, 0 fail, 2 skip.
+  - The only difference is `reference_inventory`. It fails at FORK ("the committed inventory is stale") and passes at
+    HEAD, where this package regenerated the inventory. The two skips (claude-plugin-validate, codex-plugin-load)
+    are the same on both sides.
+- Batch privacy: tests.adapters.test_batch_privacy OK at FORK (job 8533576) and at HEAD (job 8533712).
+- Units pilots (c0000, 20 modules each): 20/20 OK at FORK (job 8533837, 6:57) and at HEAD (job 8534051, 6:37).
+  No module failed, timed out or lacked a "Ran" line, and there was no font error and no runner_error.
+- Full units comparison: pending (units-fork-17, units-head-18).
 
 ## Independent review
 
-## Studies (preregistered; waiting for approval)
+## Studies (preregistered, approved as written)
 - Both studies are run by `studies/DOM-7/ps_studies.py` (sha256 b68ec025…), which has the subcommands `derive`,
   `place`, `run` and `verdict`. `run` and `verdict` stop unless every derived quantity equals the preregistered one.
 - Both use the same tests:
@@ -209,8 +216,58 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
 - Lists and logs: `$HUB/.hepstats/DOM-7/` (units-fork.list, units-head.list, the *.joined lists, chunker.py, b5-*.log,
   ex-*.log) and `$HUB/.hepstats/jobs/DOM-7/resume.json`.
 
+### Collection of the pilots and check runs (2026-12-18)
+| Request | Job | Node | Elapsed | MaxRSS | End (Z) |
+|---|---|---|---|---|---|
+| DOM-7-static-fork-2 | 8533083 | hpa-wn05 | 8:07 | n/a | 16:41:41 |
+| DOM-7-static-head-4 | 8533390 | hpa-wn05 | 7:42 | n/a | 16:57:54 |
+| DOM-7-batch-privacy-fork-6 | 8533576 | hpa-wn05 | 3:55 | n/a | 17:06:43 |
+| DOM-7-batch-privacy-head-8 | 8533712 | hpa-wn05 | 3:58 | n/a | 17:16:20 |
+| DOM-7-units-fork-10 (c0000) | 8533837 | hpa-wn05 | 6:57 | 333 MB | 17:28:53 |
+| DOM-7-units-head-12 (c0000) | 8534051 | hpa-wn05 | 6:37 | 332 MB | 17:42:09 |
+| DOM-7-fixed-ts-14 (c0000) | 8533129 | hpa-wn05 | 4:21 | 47 MB | 16:40:57 |
+| DOM-7-scan-null-16 (c0000) | 8533324 | hpa-wn05 | 5:45 | 109 MB | 16:52:25 |
+
+- All eight completed with exit 0. A scan of every file under records/, outputs/ and submissions/ of the eight
+  campaigns found no NUL byte. The only empty files are Slurm stdout and stderr logs, and one empty stderr.log in
+  static-head.
+- For the study pilots only sacct timing and memory were read, never their result files.
+- Drain windows (2-h rule of the 2026-12-09 ruling) close at 18:40:57Z to 19:42:09Z; the last is units-head c0000.
+  hpa-wn05 is to be rechecked by the orchestrator.
+
+### Full requests (2026-12-18)
+- Written with `b5_request_part.sh` (KIND=full) from the existing freezes. Block 5 was not re-run and nothing was
+  re-frozen; the config hashes equal the pilots'.
+
+| Request | Campaign | Chunks | Commit | Config hash |
+|---|---|---|---|---|
+| DOM-7-units-fork-17 | units-fork | c0001-c0039 | 30259f662 | e4923f7fb69d |
+| DOM-7-units-head-18 | units-head | c0001-c0039 | b15babc0f | 7302e11ed598 |
+| DOM-7-fixed-ts-19 | fixed-ts | c0001-c0017 | b15babc0f | 2fa09eea83ea |
+| DOM-7-scan-null-20 | scan-null | c0001-c0039 | b15babc0f | 6db7e153bb27 |
+
+- Sizing (2026-12-18 ruling): for the 20 c0000 modules, this package's own pilot times replace tmax.json; the rest
+  use R5b/v2/tmax.json (30 s for untimed modules, fuzz floors 181 s and 132 s). The worst chunk of c0001+ is 1224 s on
+  both sides; × 2.1 = 2571 s, under 1:00:00 and outside the 1.2x margin, so the frozen 01:00:00 stays. The race trio
+  is in c0001 on both sides.
+- Study chunks: the pilots took 4:21 (fixed_ts, about 13 ms per item) and 5:45 (scan_null, about 0.17 s per item),
+  so × 2.1 is 9 min and 12 min, well inside 01:00:00. MaxRSS is 47 MB and 109 MB, against 2000 MB requested.
+- Throttle: 12 for units and 10 for studies, as frozen.
+
+### Approver's non-blocking notes on the preregistrations (recorded here; the preregistrations are not edited)
+1. `code_commit` says "the commit that adds this file (point_source.py, ps_studies.py and this preregistration
+   together)". point_source.py actually came in 41de17c0d, and the declination-profile change in e83cc1f05. The
+   preregistrations and ps_studies.py came in b15babc0f, and the code they run is the tool at b15babc0f.
+2. The preregistrations do not name the sha256 of ps_studies.py. It is b68ec025…d660 at b15babc0f (Studies,
+   above).
+3. b_eff of about 105 is just above the tool's asymptotic-counts threshold of 100 `[Proposal]`. The study tests the
+   reference at the edge of the regime where the tool uses it, which is the intent, but it does not establish
+   behaviour well inside or below the threshold.
+4. The per-item cost was stated as 20–33 ms, while the login-node RSS run measured about 56 ms. The Slurm pilot
+   measured about 13 ms (4:21 for 20000 items on hpa-wn05).
+
 ## Open issues
-1. Preregistration approval (A4 #5): fixed_ts and scan_null, as above. Pilots only until then.
+1. Preregistration approval (A4 #5): granted (approver, recorded by the orchestrator, 2026-12-18).
 2. `core/naming/data/hep-abbreviations.json` gains `ra` and `psf`, appended next to `ir`. They are experiment-neutral
    abbreviations, used in the CLI flags `--source-ra-deg`, `--ra-column` and `--psf-sigma-deg`. If an append to core
    vocabulary data is not covered by Q4, the alternatives are:
