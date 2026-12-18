@@ -3,7 +3,7 @@
 - Spec: Part B §6.8 DOM-9 (depends on R1, MOD-4); builds on §3.3 (model-spec), §3.5-§3.6 (applicability, ledger),
   §6.4 MOD-4 (shape library, decay family), §7.1 (four-part set)
 - Branch / FORK: hepstats/dom-9 / 65e40205a (integration with DOM-4 and DOM-11)
-- Status: WAITING_DECISION. Step 10 is done. static-head2, units-head2 (full) and the follow-up study
+- Status: DONE-READY-FOR-MERGE (experimental). Step 10 is done; second review notes 1-6 fixed. static-head2, units-head2 (full) and the follow-up study
   DOM-9-recovery2 have run and been merged. static-head2 and units-head2 are equal to static-head and units-head
   (units: + 11 tests in test_amplitude_and_angular). DOM-9-recovery2 verdict FAIL on two amplitude bias tests
   (VALIDATION HEPSTATS-DOM9-STUDY2). By the preregistered decision rule the grade stays experimental. Tool code is
@@ -148,7 +148,8 @@
   smoke runs that printed no estimate).
 
 ## Test timings and optional modules
-- tests.skills.hep_statistics.test_amplitude_and_angular: 52 s (24 tests), login node, lrun. No pyhf or ROOT.
+- tests.skills.hep_statistics.test_amplitude_and_angular: about 50 s (35 tests since step 9; 52 s at 24 tests), login node,
+  lrun. No pyhf or ROOT.
 
 ## Deferred metamorphic tests
 None required by the spec for DOM-9.
@@ -171,8 +172,8 @@ full requests are prepared, not submitted.
 
 | DOM-9-static-head2-21 | full (step 10) | 6d9b9cbef | static-head2 (check, static layout, 8 CPU, 16000 MB, 2 h; config 71fad10e9d29, bundle c77e9f3194b5) | s001 | 8514704 | COMPLETED (hpa-wn12, 7:32, max RSS 1.91 GB) | 0.13 (8 CPU) | complete: 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail | equal to static-head check by check (33) |
 | DOM-9-units-head2-23 | pilot (c0000 of 28; step 10) | 6d9b9cbef | units-head2 (774 modules: modlist2 over FORK..6d9b9cbef equals the units-head list, incl. test_pyproject, test_coupled_backgrounds_m4, test_reconstruction_old_recipes, test_intervals_studies, the brief's scanners and event-display test_page; units-head order, 1 CPU, 2000 MB, 1 h, throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | s001 | 8514829 | COMPLETED (hpa-wn05, 4:42, max RSS 138 MB) | 0.08 | c0000: 28 modules, 27 OK, 1 'failed' = event-display test_page (0 tests, as in units-fork and units-head) | equal to units-head c0000 module by module (status and test counts) |
-| DOM-9-study-recovery2-25 | pilot (c0000 of 25; follow-up study) | aa9fda655 | study-recovery2 (recovery2.py, seed 202675101, 2500 items, chunk 100; 1 CPU, 2000 MB, 1 h, throttle 10, 8-node exclusion; config 94dca9099a07, bundle aa44bfd49334) | s001 | 8514866 | COMPLETED (hpa-wn05, 1:12, max RSS 125 MB) | 0.02 | merged with -27: 25/25 chunks, items 0-2500 contiguous | FAIL (see -27) |
-| DOM-9-study-recovery2-27 | full (c0001-c0024) | aa9fda655 | study-recovery2 (1 CPU, 2000 MB, 1:00:00: pilot 72 s x 2.1 = 151 s; DOM-9-recovery's worst chunk was 108 s; throttle 10; config 94dca9099a07, bundle aa44bfd49334) | s001 | 8515147 | 24 COMPLETED (hpa-wn05, hpa-wn12; 70-83 s, max RSS 124 MB) | 0.5 | complete (25/25 chunks, no failed run) | FAIL: bias re_NR small-MC +0.0710 > 0.0640, re_P large-MC -0.0765 > 0.0652; all else pass |
+| DOM-9-study-recovery2-25 | pilot (c0000 of 25; follow-up study) | aa9fda655 | study-recovery2 (recovery2.py, seed 202675101, 2500 items, chunk 100; 1 CPU, 2000 MB, 1 h, throttle 10, 8-node exclusion; config 94dca9099a07, bundle aa44bfd49334) | s001 | 8514866 | COMPLETED (hpa-wn05, 1:12, max RSS 125 MB) | 0.02 | merged with -27: 25/25 chunks, items 0-2499 ([0, 2500)) contiguous | FAIL (see -27) |
+| DOM-9-study-recovery2-27 | full (c0001-c0024) | aa9fda655 | study-recovery2 (1 CPU, 2000 MB, 1:00:00: pilot 72 s x 2.1 = 151 s; DOM-9-recovery's worst chunk was 108 s; throttle 10; config 94dca9099a07, bundle aa44bfd49334) | s001 | 8515147 | 24 COMPLETED (hpa-wn05, hpa-wn12; 70-83 s, max RSS 124 MB) | 0.5 | complete (25/25 chunks, items 0-2499, no failed run) | FAIL: bias re_NR small-MC +0.0710 > 0.0640, re_P large-MC -0.0765 > 0.0652; all else pass |
 | DOM-9-units-head2-29 | full (c0001-c0027) | 6d9b9cbef | units-head2 (1 CPU, 2000 MB, 1:00:00 by the 2026-12-18 ruling: own times (max over units-fork, units-head, units-head2 pilot) for 772 modules, fuzz floors 181/132 s for scripts_a/b, tmax for none; worst c0008 396 s x 2.1 = 832 s; throttle 12; config ec082a2b1b7b, bundle 91a9062f4b26) | s001 | 8515247 | 27 COMPLETED (hpa-wn05, hpa-wn12; max 6:21) | 1.5 | complete (28/28 chunks): 774 modules, 773 OK, 1 = test_page (0 tests, known); 13,699 tests | equal to units-head module by module apart from test_amplitude_and_angular (24 -> 35 OK, step 9); no retries |
 
 Superseded before submission: DOM-9-study-recovery2-26, DOM-9-units-head2-28 (block 5, before add_exclude_wn11.sh); DOM-9-study-recovery2-24 (block 5, before add_exclude_wn11.sh); DOM-9-static-head2-20, DOM-9-units-head2-22 (before add_exclude_wn11.sh); DOM-9-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -study-recovery-9
@@ -196,6 +197,18 @@ same bundles); -units-fork-14, -units-head-16, -study-recovery-18 (the block-5 r
 - Drain windows: the step-10 and recovery2 runs ended 2026-12-18T00:11:15Z on hpa-wn05 and 2026-12-17T23:49:02Z
   on hpa-wn12. The windows close at 02:11:15Z (wn05) and 01:49:02Z (wn12) on 2026-12-18. At 00:58Z `sinfo -R` listed
   only hp-rtx6kp01, and `sacctmgr show event` had no event on hpa-wn05/12 since 22:00Z: recheck after the close.
+- Second focused review (review-dom9b, 2026-12-18): 0 blocking, 0 should-fix, 8 notes.
+  - Notes 1-6 are fixed as documentation (VALIDATION HEPSTATS-DOM9-REVIEW2, the capability row, CHANGELOG, the test
+    docstring, this record).
+  - Recorded login tests: 6 modules, 93 tests in 87 s, OK. capability_map and reference_inventory checks pass.
+  - Open, optional and with no code change in DOM-9:
+    - note 7: dilution-nonzero rejects only an exact D = 0. A near-zero D passes with a huge A, and only the
+      physical-boundary warn fires. A small-|D| warn is a candidate.
+    - note 8: ModelSpecError (model_spec.py:88) is a ValueError, so it would be reported as "failed: numerical
+      failure", exit 1. It is cosmetic; catching it first would give exit 2.
+  - The reviewer's bias probe at non-study seeds shows an O(1/N) ML bias in re_P (pull about -2.5/sqrt(N)). re_NR is
+    unbiased, and its pull offset comes from the estimate-dependent Hessian error.
+  - The reviewer agrees with merging as experimental.
 - DOM-9-recovery2 FAIL, grade experimental. Open for the user or orchestrator:
   (a) accept, keep experimental and merge (recommended);
   (b) investigate the re_P / re_NR finite-sample bias of the amplitude fit, for example its scaling with the data

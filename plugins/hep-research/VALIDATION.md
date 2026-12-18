@@ -5218,3 +5218,26 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
 - In both studies re_P of the amplitude configurations has a negative mean pull (first study -0.051 / -0.063,
   this one -0.042 / -0.077). It is consistent with a finite-sample bias of the amplitude maximum-likelihood fit at
   2000 data events. This is an observation for later work, not a pooled result.
+
+## HEPSTATS-DOM9-REVIEW2 (2026-12-18, focused independent review of the step-9 fixes and DOM-9-recovery2)
+
+- The review found 0 blocking, 0 should-fix and 8 notes. It recomputed the DOM-9-recovery2 verdict from the 25
+  chunk files and got FAIL, the same as the verdict file (re_NR +0.0710 is 3.59 SE, re_P -0.0765 is 3.80 SE). It
+  agrees with merging as experimental.
+- Correction to HEPSTATS-DOM9-STUDY2: the merged items are 0-2499, that is [0, 2500), contiguous. They are not
+  "0-2500".
+- Clarification to HEPSTATS-DOM9-STUDY2: "within the 0.1 bias tolerance" means that the 0.1 sets the power only. The
+  preregistered test is agreement with zero.
+- Bias interpretation. This is a reviewer probe at non-study seeds (31001+, 41001+, 51001+, 61001+; MC = 50 N). It is
+  an observation, not pooled with either study and not part of a verdict.
+  - re_P: mean pull -0.186 at N = 250, -0.108 at N = 500 and -0.000 at N = 1000 data events. The study gives
+    -0.058 +- 0.010 at N = 2000. A fit c / sqrt(N) gives c = -2.50 +- 0.34 (chi2 3.9 / 3). This is an O(1/N)
+    maximum-likelihood finite-sample bias of the estimator.
+  - re_NR: the estimator is unbiased (bias / sigma about 0). Its pull offset comes from the Hessian error, which is
+    anticorrelated with the estimate (correlation -0.32 to -0.37).
+  - With SE about 0.020 per pair, a true pull bias of -0.058 fails the zero-agreement test about 36 % of the time.
+- Correction to HEPSTATS-DOM9: the tagging test docstring now says what the test does: absolute 1e-12 for the
+  efficiency, power and dilution, and relative 1e-6 for the fitted A and its calibration error.
+- Login node, lrun, 2026-12-18. test_amplitude_and_angular (35 tests), test_pyproject, test_doc_consistency,
+  test_capability_map, test_validation_volumes and test_documented_output_claims ran 93 tests in 87 s, OK.
+  capability_map --check and reference_inventory --check pass.

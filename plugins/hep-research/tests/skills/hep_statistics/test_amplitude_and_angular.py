@@ -19,7 +19,8 @@ Four-part test set (spec section 7.1); tolerances fixed before running:
     estimating-equation (asymptotic) error of its lifetime, sum w t / sum w: relative 1e-4; the sWeighted time-fit of
     tau alone (no tag, resolution or acceptance) gives the same lifetime (1e-6) and error (relative 1e-3);
   * tagging with a constant mistag: eps_eff = eps_tag (1 - 2 omega)^2 and A = (N+ - N-) / (N_tagged D), calibration
-    error 2 |A| sigma_p0 / D: relative 1e-9 (1e-6 for the fitted A).
+    error 2 |A| sigma_p0 / D: absolute 1e-12 for the efficiency, power and dilution; relative 1e-6 for the fitted A
+    and its calibration error.
 - coverage: judged by the preregistered DOM-9 recovery study (docs/dev/hep-statistics-plan/studies/DOM-9; development
   record), not by a committed test;
 - negative benchmarks: every reject condition of every operation (the shared tag, calibration and weight conditions

@@ -29,7 +29,8 @@ Software checks establish contract consistency only, not physical validity.
   - the boundaries and the quadrature check are documented in `flavour-and-angular-analysis.md` and section 42 of
     `core-stats-commands.md`.
 - hep-statistics DOM-9 follow-up study DOM-9-recovery2 (preregistered, 2500 toys per configuration): verdict fail
-  on two amplitude-fit bias tests (re_NR +0.071, re_P -0.077 in mean pull, both within the 0.1 tolerance);
+  on two amplitude-fit bias tests (re_NR +0.071, re_P -0.077 in mean pull, both within the 0.1 tolerance; the 0.1
+  sets the power only, the preregistered test is agreement with zero);
   `amplitude_and_angular.py` stays experimental (VALIDATION HEPSTATS-DOM9-STUDY2, capability matrix).
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
