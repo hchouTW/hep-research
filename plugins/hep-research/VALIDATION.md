@@ -5993,3 +5993,56 @@ refit, closure toys. Synthetic inputs only.
   - the non-pass paths: fit-converged, normalization-precision, integration-seed-stability, asymptotic-events,
     poi-interior, closure-toy-failures, an undecided closure, and a forced closure bias inside and outside the
     tolerance.
+
+## HEPSTATS-DOM7 (2026-12-18, login node and Slurm E6): point sources and variability (task hep-statistics DOM-7)
+
+Tool: `skills/hep-statistics/scripts/point_source.py`, with the operations `fit`, `stack`, `scan` and
+`bayesian-blocks`, under tool contract `contracts/tool_contracts/point_source.json` (1.2.0). It uses DOM-1's
+`sky-exposure-map/1` format and HEALPix utilities. SYNTHETIC inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6): `tests/skills/hep_statistics/
+  test_point_source.py`, 25 tests OK in 15–19 s at b15babc0f.
+  - Oracles:
+    - the vMF PSF is normalized and is Gaussian at small angles;
+    - int S^2 / B = kappa coth kappa on a uniform sky;
+    - the closed-form MLE;
+    - the INF-1 fit equals the vectorized TS map;
+    - Bayesian blocks equal an exhaustive search, and Scargle's eq. 21 holds;
+    - the declination profile is normalized and keeps every scrambled event at a positive density.
+  - Negative benchmarks:
+    - free gamma and low b_eff without scrambles are incomplete, with no p-value;
+    - scrambling without the right-ascension symmetry is refused;
+    - malformed inputs are rejected;
+    - NumPy missing and a missing declaration give incomplete;
+    - an arithmetic error is reported as JSON.
+  - The ledger passes through `result_artifact.py` to the publication gate, and the contract equals the
+    applicability table.
+- Static checks (Slurm, hpa-wn05): FORK 30259f662 gives 30 pass, 1 fail, 2 skip; HEAD b15babc0f gives 31 pass and
+  2 skip. The only difference is `reference_inventory`, which is stale at FORK and regenerated at HEAD.
+  `test_batch_privacy` is OK on both sides.
+- Preregistered study fixed_ts (sha256 5f6ed9f5…8329, approved as written), acceptance 1 of Part B section 6.8 DOM-7.
+  - Setting:
+    - TS at a fixed position and spectral index: Sommers exposure at nside 16, used as a declination profile;
+    - 20000 background events, PSF 4 deg, 6-bin energy PDF at gamma 2.5, b_eff about 105;
+    - 360000 toys on seed 202682001 (Slurm job 8534650 and the pilot 8533129, 18 chunks, hpa-wn05), 0 failed.
+  - Rule: compared with 1/2 chi2_0 + 1/2 chi2_1 by the R1 approximation rule (m = 3, alpha = 0.05, z = 2.394).
+  - P(TS >= u): 0.094425 against 0.1 (tau 0.15, bound 0.0153); 0.0092056 against 0.01 (tau 0.2, bound 0.00222);
+    0.00086944 against 0.001 (tau 0.2, bound 0.000291). All agree.
+  - The Wilks chi2_1 negative control (0.2, 0.02, 0.002) is rejected at every threshold. The power condition holds.
+    **Verdict: pass.**
+  - Reported, not tested: P(TS > 0) = 0.4863.
+- Preregistered study scan_null (sha256 ac14f197…ff66, approved as written), acceptance 2.
+  - Setting:
+    - the largest TS over a 651-position grid (PSF 3 deg, 10000 events);
+    - 80000 right-ascension scrambles of one sky against 80000 toy skies (seeds 202682101, 202682102, 202682103);
+    - Slurm job 8534898 and the pilot 8533324, 40 chunks on hpa-wn05 and hpa-wn19, 0 failed.
+  - P(max TS >= u), scrambles against toys: 0.081 against 0.077875 at u 10.799 (tau 0.15, bound 0.0149); 0.024325
+    against 0.0222625 at 13.378 (tau 0.176, bound 0.00573); 0.0091125 against 0.0092 at 15.322 (tau 0.196, bound
+    0.00294). All agree.
+  - The fixed-position mixture used as the global p is rejected at every threshold. The trial factors are 153, 175
+    and 203. The power condition holds. **Verdict: pass.**
+- The targeted units comparison FORK against HEAD is pending (campaigns units-fork2 and units-head2). The c0000 pilots
+  of the first campaigns are 20/20 OK on both sides.
+- Grade: `point_source.py` tested (fast tier and both acceptance studies). Passing checks show software consistency
+  and the stated null calibrations on synthetic skies, not physical validity. No published point-source analysis is
+  reproduced.

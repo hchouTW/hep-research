@@ -297,6 +297,35 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
 4. The per-item cost was stated as 20–33 ms, while the login-node RSS run measured about 56 ms. The Slurm pilot
    measured about 13 ms (4:21 for 20000 items on hpa-wn05).
 
+## Study results (2026-12-18)
+- Collection:
+  - fixed-ts: job 8534650 (17 chunks on hpa-wn05, last end 18:21:45Z) plus the pilot c0000 (job 8533129).
+  - scan-null: job 8534898 (34 chunks on hpa-wn05; c0027-c0031 on hpa-wn19, ended 18:57Z; last end 19:04:01Z) plus
+    the pilot c0000 (job 8533324).
+  - All chunks are COMPLETED with exit 0, one attempt each, and contiguous over [0, 360000) and [0, 80000). There are
+    no NUL bytes in the records, outputs or submissions.
+  - The orchestrator's merged files are complete (18/18 and 40/40 chunks, no problems). My own sums of the chunk
+    outputs equal them.
+  - MaxRSS is at most 54 MB and 113 MB. The slowest chunks took 4:19 and 11:44.
+- Verdicts, run with `ps_studies.py verdict` from the run worktrees at b15babc0f. The prereg and script sha256 equal
+  the committed ones (5f6ed9f5…, ac14f197…, b68ec025…). Outputs are in `$HUB/.hepstats/DOM-7/fixed_ts.verdict.json`
+  and `scan_null.verdict.json`.
+  - fixed_ts: **pass**. 0 failed of 360000.
+    - P(TS >= u) against the mixture: 0.094425 / 0.1 (|Δ| 0.00558 <= bound 0.01533), 0.0092056 / 0.01 (0.00079 <=
+      0.00222) and 0.00086944 / 0.001 (0.00013 <= 0.00029).
+    - The Wilks control (0.2 / 0.02 / 0.002) is rejected at all three thresholds. The power condition is met.
+    - Reported: P(TS > 0) = 0.4863.
+  - scan_null: **pass**. 0 failed toys and scrambles.
+    - Scrambles against toys: 0.081 / 0.077875 (|Δ| 0.0031 <= 0.0149), 0.024325 / 0.0222625 (0.0021 <= 0.0057) and
+      0.0091125 / 0.0092 (0.00009 <= 0.0029).
+    - The mixture control is rejected at all three thresholds. The power condition is met.
+    - Reported: trial factors 153, 175 and 203.
+  - The decision rules were applied as preregistered. Nothing was changed after the fact.
+- Drain windows (2-h rule): fixed-ts until 20:21:45Z; scan-null until 21:04:01Z (hpa-wn19 until 20:57:18Z). At
+  19:13Z, `sinfo -R` showed no drain on hpa-wn05 or hpa-wn19. The orchestrator rechecks after the windows close.
+- Appended VALIDATION HEPSTATS-DOM7, and updated the capability-matrix Point sources row to say that both studies
+  passed.
+
 ## Open issues
 1. Preregistration approval (A4 #5): granted (approver, recorded by the orchestrator, 2026-12-18).
 2. `core/naming/data/hep-abbreviations.json` gains `ra` and `psf`, appended next to `ir`. They are experiment-neutral
