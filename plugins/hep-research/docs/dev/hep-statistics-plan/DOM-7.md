@@ -4,8 +4,9 @@
   (applicability, ledger and guards), §4 R1 (the R1 approximation rule), §5 and §7.1. A6.2 allows the import of DOM-1's
   `sky-exposure-map/1` format and sky utilities.
 - Branch / FORK: hepstats/dom-7 / 30259f66274d1d9fac6c60d7e68b56c733abbae0.
-- Status: WAITING_JOBS for the full requests DOM-7-units-fork-17, DOM-7-units-head-18, DOM-7-fixed-ts-19 and
-  DOM-7-scan-null-20 (Batch runs). All eight pilot and check requests completed.
+- Status: WAITING_JOBS for DOM-7-units-fork2-22 and DOM-7-units-head2-24 (new units pilots at 01:30:00). The study
+  fulls DOM-7-fixed-ts-19 and DOM-7-scan-null-20 are approved and were submitted by the orchestrator. The units
+  fulls -17 and -18 were rejected and withdrawn (Full requests).
 - Decisions:
   1. Both preregistrations are approved as written (approver; recorded by the orchestrator under A4 #5 in the
      progress Notes, 2026-12-18): fixed_ts sha256 5f6ed9f5…8329 and scan_null ac14f197…ff66. Unchanged at HEAD.
@@ -140,7 +141,7 @@
 - Batch privacy: tests.adapters.test_batch_privacy OK at FORK (job 8533576) and at HEAD (job 8533712).
 - Units pilots (c0000, 20 modules each): 20/20 OK at FORK (job 8533837, 6:57) and at HEAD (job 8534051, 6:37).
   No module failed, timed out or lacked a "Ran" line, and there was no font error and no runner_error.
-- Full units comparison: pending (units-fork-17, units-head-18).
+- Full units comparison: pending (new campaigns units-fork2 and units-head2).
 
 ## Independent review
 
@@ -250,6 +251,36 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
   use R5b/v2/tmax.json (30 s for untimed modules, fuzz floors 181 s and 132 s). The worst chunk of c0001+ is 1224 s on
   both sides; × 2.1 = 2571 s, under 1:00:00 and outside the 1.2x margin, so the frozen 01:00:00 stays. The race trio
   is in c0001 on both sides.
+- **Rejection of units-fork-17 and units-head-18 (approver, item 5; first rejection of each).** The sizing above was
+  wrong. R5b/v2/tmax.json carries R5b's own measured times, and only DOM-7's own times may replace tmax.json. With the
+  task tmax (R5b/tmax.json, from T2-F5), test_cli_input_fuzz is 717 s (in c0011) and test_propagation_fit_m1 is 924 s
+  (in c0038). Those chunks then come to 1901 s and 1900 s, and × 2.1 = 3992 s, over 3600 s.
+  - Both requests are withdrawn and were never submitted.
+  - The frozen 01:00:00 cannot change (orchestrator ruling), so new campaigns were frozen. Block 5 was not re-run on
+    units-fork or units-head.
+- **New campaigns units-fork2 and units-head2** (block 5 with RES "1 2000 01:30:00", then add_exclude_wn11.sh with
+  throttle 12, check-config and freeze):
+  - The module lists are identical: the same joined `--list` as units-fork and units-head (checked with cmp), at the
+    same commits 30259f662 and b15babc0f, in 40 chunks of 20.
+  - Sizing (`$HUB/.hepstats/DOM-7/size_units.py`): own c0000 pilot times (32 modules over fork and head) first, then
+    R5b/tmax.json, then 30 s for untimed modules, with the fuzz floors 181 s and 132 s as minimums.
+    - Worst chunk: c0011, 1901 s (fork) and 1904 s (head); × 2.1 = 3992 s and 3998 s, in 3600–5400 s, so 01:30:00.
+    - c0000 is 394 s.
+    - The race trio is in c0001.
+  - The old units-fork and units-head c0000 pilots stay as evidence: 20/20 OK, the same modules and commit as the new
+    c0000.
+
+| Request | Campaign | Kind | Commit | Config hash | Resources |
+|---|---|---|---|---|---|
+| DOM-7-units-fork-17 | units-fork | full, REJECTED, withdrawn, never submitted | 30259f662 | e4923f7fb69d | 01:00:00 |
+| DOM-7-units-head-18 | units-head | full, REJECTED, withdrawn, never submitted | b15babc0f | 7302e11ed598 | 01:00:00 |
+| DOM-7-units-fork2-22 | units-fork2 | pilot (c0000 of 40) | 30259f662 | b266d63dc781 | 1 CPU, 2000 MB, 01:30:00 |
+| DOM-7-units-head2-24 | units-head2 | pilot (c0000 of 40) | b15babc0f | e3c4915edfdc | 1 CPU, 2000 MB, 01:30:00 |
+
+- DOM-7-units-fork2-21 and DOM-7-units-head2-23 are block 5's own requests, superseded by the re-freeze in
+  add_exclude_wn11.sh.
+- Status of the study fulls: DOM-7-fixed-ts-19 and DOM-7-scan-null-20 were approved and submitted by the orchestrator
+  (2026-12-18).
 - Study chunks: the pilots took 4:21 (fixed_ts, about 13 ms per item) and 5:45 (scan_null, about 0.17 s per item),
   so × 2.1 is 9 min and 12 min, well inside 01:00:00. MaxRSS is 47 MB and 109 MB, against 2000 MB requested.
 - Throttle: 12 for units and 10 for studies, as frozen.
