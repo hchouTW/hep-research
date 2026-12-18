@@ -10,10 +10,11 @@ Software checks establish contract consistency only, not physical validity.
   that `propagation_fit.py` (posterior), `core/simcal/interval.py` (`metropolis_posterior`) and `bayes_diagnostics.py`
   (`demo-sampler`) each had a copy of; `core/stats/_poisson.py` `asimov_q0_counting`, the Asimov counting
   significance (with and without a background uncertainty) behind `sensitivity_and_gof.py asimov-z`,
-  `expected_bands.py`, `project_uncertainty.py` and hep-ml's `train_bdt.py`; public names `ll_bb`, `nelder_mead`,
-  `fit_yields_full` and `hessian_cov` in `core/stats/template_fit.py` (the same functions), now used by hep-detector's
-  `charge_confusion_rate.py` instead of the private ones. Copies whose merge would change printed digits are kept
-  (user decision 2026-12-18). New tests: `tests/core/test_mcmc_shared_kernel.py`, `tests/core/test_asimov_shared.py`,
+  `expected_bands.py`, `project_uncertainty.py` and hep-ml's `train_bdt.py`; public names
+  `log_likelihood_barlow_beeston`, `nelder_mead`, `fit_yields_full` and `hessian_cov` in
+  `core/stats/template_fit.py` (the same functions), now used by hep-detector's `charge_confusion_rate.py` instead of
+  the private ones. Copies whose merge would change printed digits are kept (user decision 2026-12-18). New tests:
+  `tests/core/test_mcmc_shared_kernel.py`, `tests/core/test_asimov_shared.py`,
   `tests/core/test_r5b_other_skill_merges.py` (golden references copied from the code before the merge).
 
 - hep-statistics DOM-6 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/oscillation_stats.py`**,

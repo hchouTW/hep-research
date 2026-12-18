@@ -284,7 +284,7 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
 
 # Public names for callers outside core/stats (hep-statistics R5b; hep-detector charge_confusion_rate.py used the
 # private ones): the same functions, no wrapper, so results are unchanged.
-ll_bb = _ll_bb
+log_likelihood_barlow_beeston = _ll_bb
 nelder_mead = _nelder_mead
 fit_yields_full = _fit_yields_full
 hessian_cov = _hessian_cov

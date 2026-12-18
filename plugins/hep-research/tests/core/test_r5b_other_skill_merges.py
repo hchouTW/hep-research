@@ -3,11 +3,11 @@
 D2: hep-ml train_bdt.py asimov_z calls core/stats/_poisson.py asimov_q0_counting. Golden test: the function as it was
 before the merge (FORK b73d9d431, copied verbatim) gives the same float bit for bit (repr equality) on a grid that
 includes zero, negative, tiny and huge s and b.
-D3: hep-detector charge_confusion_rate.py calls the public names ll_bb, nelder_mead, fit_yields_full and hessian_cov of
-core/stats/template_fit.py instead of those four private ones. The public names are the same function objects (no
-wrapper), so its results cannot change (its other private calls, _diagnostics and _load, were not part of D3);
-tests/skills/hep_detector/test_charge_confusion_rate.py runs the script itself. Loading train_bdt.py needs whatever it
-imports at module level.
+D3: hep-detector charge_confusion_rate.py calls the public names log_likelihood_barlow_beeston, nelder_mead,
+fit_yields_full and hessian_cov of core/stats/template_fit.py instead of the private _ll_bb, _nelder_mead,
+_fit_yields_full and _hessian_cov. The public names are the same function objects (no wrapper), so its results cannot
+change (its other private calls, _diagnostics and _load, were not part of D3); tests/skills/hep_detector/
+test_charge_confusion_rate.py runs the script itself. Loading train_bdt.py needs whatever it imports at module level.
 """
 import importlib.util
 import math
@@ -19,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 TRAIN_BDT = ROOT / "skills" / "hep-ml" / "scripts" / "train_bdt.py"
+PUBLIC = {"log_likelihood_barlow_beeston": "_ll_bb", "nelder_mead": "_nelder_mead",
+          "fit_yields_full": "_fit_yields_full", "hessian_cov": "_hessian_cov"}
 CHARGE_CONFUSION = ROOT / "skills" / "hep-detector" / "scripts" / "charge_confusion_rate.py"
 
 
@@ -48,8 +50,8 @@ class TrainBdtAsimov(unittest.TestCase):
 class ChargeConfusionPublicNames(unittest.TestCase):
     def test_public_names_are_the_private_functions(self):
         from core.stats import template_fit as tf
-        for public in ("ll_bb", "nelder_mead", "fit_yields_full", "hessian_cov"):
-            self.assertIs(getattr(tf, public), getattr(tf, "_" + public), public)
+        for public, private in PUBLIC.items():
+            self.assertIs(getattr(tf, public), getattr(tf, private), public)
 
     def test_script_uses_only_the_public_names(self):
         text = CHARGE_CONFUSION.read_text(encoding="utf-8")
@@ -57,7 +59,7 @@ class ChargeConfusionPublicNames(unittest.TestCase):
         # the four merged names only; _diagnostics and _load stay private calls (outside the approved D3, R5b record)
         self.assertEqual(sorted(set(re.findall(r"template_fit\._[a-z]\w*", code))),
                          ["template_fit._diagnostics", "template_fit._load"])
-        for public in ("ll_bb", "nelder_mead", "fit_yields_full", "hessian_cov"):
+        for public in PUBLIC:
             self.assertIn(f"template_fit.{public}(", code)
 
 

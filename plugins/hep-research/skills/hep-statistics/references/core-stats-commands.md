@@ -2265,6 +2265,6 @@ checks and its output, unchanged bit for bit (golden tests against the code befo
 - `_poisson.py` `asimov_q0_counting(s, b, variance=None)`: the Asimov discovery q0 of a counting experiment (Cowan et
   al. 2011 eq. 97; with a background variance, Cowan 2012 eq. 20), unclipped; used by `sensitivity_and_gof.py
   asimov-z`, `expected_bands.py`, `project_uncertainty.py` and hep-ml's `train_bdt.py`.
-- `template_fit.py` `ll_bb`, `nelder_mead`, `fit_yields_full`, `hessian_cov`: public names of the Barlow-Beeston
-  likelihood, the minimizer, the full fit and the Hessian covariance, for callers outside `core/stats` (hep-detector's
-  `charge_confusion_rate.py`).
+- `template_fit.py` `log_likelihood_barlow_beeston`, `nelder_mead`, `fit_yields_full`, `hessian_cov`: public names
+  of the Barlow-Beeston likelihood, the minimizer, the full fit and the Hessian covariance, for callers outside
+  `core/stats` (hep-detector's `charge_confusion_rate.py`).
