@@ -187,6 +187,13 @@ prints its two coverage values (stderr and assertion messages).
     tests, CHANGELOG and VALIDATION); `MISSING_FILE_ARGS` and `test_reconstruction_old_recipes` need no change (no
     new script, no new contract); hep-theory's `cosmic-ray-propagation.md` sentence ("enters such a fit with its
     error") stays true and is not edited. sci-fixes.json unchanged (a policy change, not a fix of wrong output).
+- Step 9 (at 4f7fa13d8): the replay set rerun (`$HUB/.hepstats/R7c/replay/head4.jsonl.gz`, `compare-step9.txt`:
+  486 OK, 24 skipped, 5176 records). Against FORK, test by test, with `generated_at` and the run date in
+  `provenance.created` masked (the comparison now masks the date because the replays ran on different days), 147 of
+  150 tests are identical. The differences are the same three expected ones as at 3c335767f.
+  test_noise_aware_verdicts 20 OK and dom4 15 OK (35); doc readers 51 OK; step-7 login checks all exit 0
+  (`step7-login-step9.txt`, no new naming finding); ruff core contracts and mypy (223 files) clean; ruff on the changed
+  files: only the 4 pre-existing propagation_fit.py findings; CHANGELOG and VALIDATION remove no line against FORK.
 - Full checks (Slurm, FORK 65e40205a against HEAD 3c335767f; comparison `$HUB/.hepstats/R7c/cmp_full.py`, output
   `cmp-full.txt` and `cmp-full.json`):
   - static: static-fork-2 and static-head3-18 complete. The same 33 checks run at both, with the same status for
@@ -322,6 +329,25 @@ static-fork, units-fork, units-fork-c29, static-head3, units-head3, units-head3-
 collected and compared FORK against HEAD (40 of 40 chunks per side; subset campaigns, so never merged as whole
 campaigns). The never-submitted campaigns (static-head, units-head, slow-head, static-head2, units-head2, slow-head2)
 have no ledger rows; their run worktrees can be removed.
+
+Step 10 (2026-12-18, at the step-9 code commit 4f7fa13d8; `sinfo -R` at 13:55Z: only hp-rtx6kp01). The code changed
+in `core/stats/fit_diagnostics.py`, `propagation_fit.py` and two test modules, and no test module was added, so the
+module-list rules give the same all-modules list (`units-all.txt`, 876 modules, the same 40 slices). The slow test
+reaches `propagation_fit.py` (`_campaign_verdict`, the refusal), so it is rerun. New campaign names, built with
+block 5 plus `add_exclude_wn11.sh` (units throttle 12), then check-config. No submitted campaign was touched.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| R7c-static-head4-30 | full | 4f7fa13d8 | static-head4 | superseded by -31 (exclude list) | | | | | |
+| R7c-static-head4-31 | full (check, 8 CPU / 16000 MB / 02:00:00) | 4f7fa13d8 | static-head4 | pending approval | | | max 48 | | |
+| R7c-units-head4-32 | pilot | 4f7fa13d8 | units-head4 | superseded by -33 (exclude list, throttle 12) | | | | | |
+| R7c-units-head4-33 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 4f7fa13d8 | units-head4 | pending approval | | | max 81 (campaign) | | |
+| R7c-slow-head4-34 | full | 4f7fa13d8 | slow-head4 | superseded by -35 (exclude list) | | | | | |
+| R7c-slow-head4-35 | full (`test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1; 1 CPU / 2000 MB / 01:00:00) | 4f7fa13d8 | slow-head4 | pending approval | | | max 3 | | |
+
+The units-head4 full request (c0001-c0039) is written only after its pilot completes. It is sized by the 2026-12-18
+ruling from this package's own times (the units-head3 and units-fork campaigns), so every chunk is expected to fit
+01:00:00. It is compared against FORK's units-fork + units-fork-c29.
 
 The full units requests (c0001-c0039) are written only after the two pilots complete, sized from them (phase-4
 lesson of 2026-12-17). Resume file: `$HUB/.hepstats/jobs/R7c/resume.json`.
