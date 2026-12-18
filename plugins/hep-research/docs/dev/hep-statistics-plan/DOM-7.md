@@ -4,8 +4,9 @@
   (applicability, ledger and guards), §4 R1 (the R1 approximation rule), §5 and §7.1. A6.2 allows the import of DOM-1's
   `sky-exposure-map/1` format and sky utilities.
 - Branch / FORK: hepstats/dom-7 / 30259f66274d1d9fac6c60d7e68b56c733abbae0.
-- Status: WAITING_JOBS for the units fulls DOM-7-units-fork2-25 and DOM-7-units-head2-26. Both studies passed
-  (Study results). The units2 pilots completed.
+- Status: done-ready-for-review (step 8 next, from the orchestrator). All campaigns are collected. Both studies
+  passed. Units HEAD equals units FORK apart from the HEAD-only test_point_source and the FORK-only stale reference
+  inventory. The drain windows close by 22:36:20Z; the orchestrator rechecks.
 - Decisions:
   1. Both preregistrations are approved as written (approver; recorded by the orchestrator under A4 #5 in the
      progress Notes, 2026-12-18): fixed_ts sha256 5f6ed9f5…8329 and scan_null ac14f197…ff66. Unchanged at HEAD.
@@ -140,7 +141,17 @@
 - Batch privacy: tests.adapters.test_batch_privacy OK at FORK (job 8533576) and at HEAD (job 8533712).
 - Units pilots (c0000, 20 modules each): 20/20 OK at FORK (job 8533837, 6:57) and at HEAD (job 8534051, 6:37).
   No module failed, timed out or lacked a "Ran" line, and there was no font error and no runner_error.
-- Full units comparison: pending (new campaigns units-fork2 and units-head2).
+- Full units comparison (units-fork2 jobs 8536875 and 8538723; units-head2 jobs 8537197 and 8539376; 40/40 chunks
+  each, one attempt, no NUL byte, no font error, no runner_error, no missing "Ran" line):
+  - FORK: 799 modules, 14,118 tests, 796 OK and 3 not OK. HEAD: 800 modules, 14,143 tests, 799 OK and 1 not OK.
+  - Module by module, the only differences are:
+    - tests.skills.hep_statistics.test_point_source, which exists only at HEAD (c0029, 25 OK);
+    - tests.tools.test_reference_inventory (test_committed_inventory_is_current) and
+      tests.tools.test_reference_soft_budget (test_cli_reports_warnings_without_failing). Both FAIL at FORK with "the
+      committed inventory is stale", the same cause as the static reference_inventory check, and are OK at HEAD.
+  - skills.hep-computing.assets.event-display.test_page runs 0 tests on both sides (known).
+  - The race trio is in c0001 and OK on both sides.
+- Grade: tested-in-declared-environment (capability matrix; VALIDATION HEPSTATS-DOM7).
 
 ## Independent review
 
@@ -347,6 +358,16 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
   19:13Z, `sinfo -R` showed no drain on hpa-wn05 or hpa-wn19. The orchestrator rechecks after the windows close.
 - Appended VALIDATION HEPSTATS-DOM7, and updated the capability-matrix Point sources row to say that both studies
   passed.
+
+### Campaigns to close
+- Rejected and withdrawn, never submitted: DOM-7-units-fork-17 and DOM-7-units-head-18. Their campaigns units-fork and
+  units-head are closed with only their c0000 pilots, which are kept as evidence.
+- Complete and ready to close: static-fork, static-head, batch-privacy-fork, batch-privacy-head, fixed-ts,
+  scan-null, units-fork2 and units-head2.
+- Run worktrees to remove at the orchestrator's choice: $HUB/run-DOM-7-{static-fork, static-head, batch-privacy-fork,
+  batch-privacy-head, units-fork, units-head, fixed-ts, scan-null, units-fork2, units-head2}.
+- Drain windows (2-h rule): close by 22:36:20Z (units-head2, last end 20:36:20Z). units-fork2 closes at 22:11:46Z.
+  The orchestrator reported 21:28Z and 22:34Z clean.
 
 ## Open issues
 1. Preregistration approval (A4 #5): granted (approver, recorded by the orchestrator, 2026-12-18).

@@ -6046,3 +6046,15 @@ Tool: `skills/hep-statistics/scripts/point_source.py`, with the operations `fit`
 - Grade: `point_source.py` tested (fast tier and both acceptance studies). Passing checks show software consistency
   and the stated null calibrations on synthetic skies, not physical validity. No published point-source analysis is
   reproduced.
+- Targeted units (Slurm E6; campaigns units-fork2 at 30259f662 and units-head2 at b15babc0f; jobs 8536875, 8538723,
+  8537197 and 8539376; 1 CPU, 2000 MB, 01:30:00; hpa-wn05, wn14, wn15, wn20, wn21 and wn22):
+  - 799 modules at FORK (14,118 tests) and 800 at HEAD (14,143 tests), 40 chunks each, with no NUL bytes and no
+    missing "Ran" line. Every module has the same status and test count on both sides, with these exceptions:
+    - the new test_point_source runs only at HEAD (25 OK);
+    - test_reference_inventory and test_reference_soft_budget fail at FORK only, because the committed reference
+      inventory is stale at FORK (the same cause as the static check). They pass at HEAD, where it is regenerated.
+  - `skills.hep-computing.assets.event-display.test_page` runs no tests on both sides.
+  - The race trio (test_constant_literals, test_check_layering, test_g4sim_digi_packaging_scan) ran together in
+    c0001 and passed on both sides.
+- Final grade: `point_source.py` (fit, stack, scan, bayesian-blocks) is tested-in-declared-environment. The four-part
+  test set, the applicability declaration and the ledger are in place, and both acceptance studies passed.
