@@ -327,10 +327,10 @@ block 5 and then `add_exclude_wn11.sh`:
 
 | campaign | kind | request | notes |
 |---|---|---|---|
-| static-head3 | full (check), S6 check resources (8 CPU, 16000 MB, 02:00:00) | DOM-8-static-head3-36 | -35 superseded |
-| units-head3 | pilot c0000 (1 CPU, 2000 MB, 01:00:00) | DOM-8-units-head3-39 | same 874-module list and order as units-head2. -37 is superseded (plain). -38 is superseded too: written as kind full by mistake, never to be approved |
-| batch-privacy-head3 | single chunk (own pilot) | DOM-8-batch-privacy-head3-43 | the whole-tree scanner outside the units list; -42 superseded |
-| interference-intervals | study pilot c0000 (items 0-79, 1 CPU, 2000 MB, 01:00:00) | DOM-8-interference-intervals-41 | waits for the prereg approval; -40 superseded |
+| static-head3 | full (check), S6 check resources (8 CPU, 16000 MB, 02:00:00) | DOM-8-static-head3-36 (approved) | -35 superseded |
+| units-head3 | pilot c0000 (1 CPU, 2000 MB, 01:00:00, throttle 12) | DOM-8-units-head3-44 (-39 rejected, 1st, item 6: throttle 28; superseded) | same 874-module list and order as units-head2. -37 is superseded (plain). -38 is superseded too: written as kind full by mistake, never to be approved |
+| batch-privacy-head3 | single chunk (own pilot) | DOM-8-batch-privacy-head3-43 (approved) | the whole-tree scanner outside the units list; -42 superseded |
+| interference-intervals | study pilot c0000 (items 0-79, 1 CPU, 2000 MB, 01:00:00, throttle 10) | DOM-8-interference-intervals-45 (-41 rejected, 1st, item 6: throttle 50; superseded) | waits for the prereg approval; -40 superseded |
 
 The units list:
 - modlist2 (DOM-1's script) over FORK..HEAD at 78dfd8ed0 gives 768 modules (`$HUB/.hepstats/DOM-8/modlist2.head3.tsv`).
@@ -338,6 +338,11 @@ The units list:
   event-display test_page and test_batch_privacy (own campaign).
 - The list includes test_pyproject and test_coupled_backgrounds_m4 (JSON changed), the applicability.py importers, the
   whole-tree scanners and `docs.dev.cr-propagation.test_workflow_check`.
+- Approver ruling 2026-12-18: -39 and -41 were rejected (the first rejection of each campaign) on item 6, because
+  the throttle was left at the block-5 default. The configs were set to throttle 12 (units) and 10 (study) through
+  add_exclude_wn11.sh with THROTTLE, checked by check-config and re-frozen with the bundles unchanged, as -44 and -45.
+  The study pilot keeps 01:00:00 (c0000 is A_gm1_tm2: 80 x 18.5 s x 2.1 = 3108 s). If it times out, the route is a
+  KIND=resubmit at 01:30:00. Every later full config of these campaigns needs the same throttle edit after block 5.
 - The full units request is sized after the pilot by the 2026-12-18 ruling (own times replace tmax). The study full
   request is sized from the pilot's c0000 time.
 
