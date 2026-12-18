@@ -168,12 +168,18 @@ class 3 (whole-tree scanners and globs: 47; `--help` runners: 9) and the fixed l
 test_coupled_backgrounds_m4, test_cli_robustness, test_core_stats_guide, test_python_compat, test_intervals_studies):
 788 modules at HEAD, 786 at FORK (the two new test modules). Excluded: 178 modules (`modlist2.excluded.tsv`):
 registered hyphenated-profile tests (covered by the static campaigns' profile-tests checks, ruling 2026-12-07) and
-"no edge" modules. No JSON file changed, so no JSON reader is class 1 by that rule (test_coupled_backgrounds_m4 and
-test_reconstruction_old_recipes are on the list anyway). Chunking (`order.py`): 16 modules per chunk, 50 chunks, at
+"no edge" modules. At 7d10666fd no JSON file had changed; the later commit 589129106 changes tools/skill_scripts.json
+and docs/reference-inventory.json, and their readers (test_skill_scripts, test_python_compat, the reference-inventory
+and registry tests) are class 1 on the head2 list; test_coupled_backgrounds_m4 and test_reconstruction_old_recipes
+are on both lists through the fixed list. Chunking (`order.py`): 16 modules per chunk, 50 chunks, at
 most one module over 300 s per chunk, greedy balance by the max over all packages' tmax files (fuzz floors 181 s and
 132 s; absent modules 60 s, all fast per their records); test_constant_literals (tools and core),
-test_check_layering and test_g4sim_digi_packaging_scan pinned in the last chunk (c0049) so the known shared-worktree
-race cannot occur between them; c0000 (the pilot) about 1,065 s estimated (x 2.1 = 2,237 s < 1 h). Throttle 12
+test_check_layering and test_g4sim_digi_packaging_scan pinned at the end of the order so the known shared-worktree
+race cannot occur between them. At FORK this did not hold: the last chunk of the 786-module list has room for 2
+modules and order.py cut the order every 16 without checking that, so test_constant_literals is in c0048 and
+test_check_layering and test_g4sim_digi_packaging_scan are in c0049 (an approver found this). If a race shows in
+c0048 or c0049 of units-fork, the remedy is to rerun the affected modules on the login node at FORK. The head2 list
+(789 modules, last chunk 5) has all three in c0049; c0000 (the pilot) about 1,065 s estimated (x 2.1 = 2,237 s < 1 h). Throttle 12
 (2026-12-18 lesson), 8-node exclusion by `add_exclude_wn11.sh`; `sinfo -R` at freeze (2026-12-18): only hp-rtx6kp01
 (Kill task failed), no hpa node drained.
 
@@ -183,8 +189,10 @@ race cannot occur between them; c0000 (the pilot) about 1,065 s estimated (x 2.1
 | R5b-static-head-4 | full (check) | 7d10666fd | static-head (config 31c115dee062, bundle 176bbf7aa5d8) | withdrawn (code changed, orchestrator 2026-12-18) | | | cap 48 | | |
 | R5b-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | b73d9d431 | units-fork, 786 modules / 50 chunks (config f2176f68af1f, bundle 691512350ebc) | submitted | 8529538 (hpa-wn05) | COMPLETED, 5:38 elapsed, ended 13:30:13Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; scan clean |
 | R5b-units-head-8 | pilot (c0000) | 7d10666fd | units-head, 788 modules / 50 chunks (config d2c5080de1c4, bundle 45b506c55192) | withdrawn (code changed) | | | cap 101 | | |
-| R5b-static-head2-10 | full (check) | 589129106 | static-head2 (config 71fad10e9d29, bundle b1e26a7c1534) | pending | | | cap 48 | | |
-| R5b-units-head2-12 | pilot (c0000) | 589129106 | units-head2, 789 modules / 50 chunks (config 02e7ac4bcb33, bundle f811ca7fe01b) | pending | | | cap 101 | | |
+| R5b-static-head2-10 | full (check) | 589129106 | static-head2 (config 71fad10e9d29, bundle b1e26a7c1534) | submitted | 8531732 (hpa-wn05) | COMPLETED, ended 15:20:04Z | cap 48 | complete, 1/1 chunk | 31 checks pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load, as at FORK); same status as static-fork for all 33 checks; scan clean |
+| R5b-units-head2-12 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | 589129106 | units-head2, 789 modules / 50 chunks (config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8531948 (hpa-wn05) | COMPLETED, 7:27 elapsed, ended 15:32:24Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; scan clean |
+| R5b-units-fork-13 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | b73d9d431 | units-fork (existing freeze: config f2176f68af1f, bundle 691512350ebc) | written, not submitted | | | cap 101 | | |
+| R5b-units-head2-14 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 589129106 | units-head2 (existing freeze: config 02e7ac4bcb33, bundle f811ca7fe01b) | written, not submitted | | | cap 101 | | |
 
 Second HEAD pair (after D2/D3, 2026-12-18): the module-list rule rerun at 589129106 gives 789 modules: the 788 of
 the first list, all selected again by the rules (no "earlier-list" entries), plus tests.core.test_r5b_other_skill_merges.
@@ -194,9 +202,26 @@ test_charge_confusion_rate, the five test_f_s12_chargeconf_*, test_stats_templat
 exists at FORK) still covers the FORK side: no units-fork2 is needed. Chunking as before, with the c0000 times of
 units-fork-6 replacing tmax for its 16 modules; the race modules again share the last chunk; c0000 about 1,006 s
 estimated. Superseded plain block-5 requests: R5b-static-head2-9, R5b-units-head2-11. Neither the static-fork nor the
-units-fork campaign was touched after submission. The units full requests (FORK c0001-c0049, HEAD c0001-c0049) are
-written after the head2 pilot, sized under the 2026-12-18 ruling (units-fork-6 c0000 already gives own times for 16
-modules).
+units-fork campaign was touched after submission.
+
+Pilot comparison (2026-12-18). The two c0000 chunks share one module, because the head2 order used the updated times:
+tests.tools.test_scifix_schemas, 3 tests OK in both. All 32 modules of the two pilots are OK, and none is a module
+R5b changed, so nothing differs. FORK against HEAD behaviour for the changed code is shown by the byte-identical
+end-to-end outputs and the login-node runs (Verification).
+
+Full requests (2026-12-18), written by `b5_request_part.sh` alone (KIND=full) on the existing freezes; config and
+freeze were not rerun on either submitted campaign. Sizing under the 2026-12-18 ruling: own times are the max over
+both pilots' c0000 logs for 31 modules and replace tmax; the rest use the max over all packages' tmax files; fuzz
+floors 181 s and 132 s; 16 modules with no tmax entry were counted at 60 s (the 13 older ones ran in 0.7-37.8 s in
+other packages' records, and the 3 new R5b modules are small). Worst chunk: units-fork c0012 1,053 s (x 2.1 = 2,212 s,
+mostly test_calibration_solver 600 s); units-head2 c0012 1,009 s (x 2.1 = 2,118 s, mostly test_simcal_emulator 572 s).
+Both are under 3,000 s (1 h / 1.2), so the configs' 01:00:00 time limit is kept. Sizing file:
+`$HUB/.hepstats/R5b/v2/sizing-full.json`.
+
+Drain windows (2-h rule; every job ran on hpa-wn05): static-fork-2 ended 13:18:57Z, so its window closed at 15:18:57Z;
+units-fork-6 c0000 ended 13:30:13Z and closed at 15:30:13Z; static-head2-10 ended 15:20:04Z and closes at 17:20:04Z;
+units-head2-12 c0000 ended 15:32:24Z and closes at 17:32:24Z. `sinfo -R` at 15:51:36Z: only hp-rtx6kp01 (Kill task
+failed, since 12-14); hpa-wn05 has not been drained.
 
 Superseded (plain block-5 requests written before `add_exclude_wn11.sh` and the throttle): R5b-static-fork-1,
 R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7. The units full requests are written only after the pilots
