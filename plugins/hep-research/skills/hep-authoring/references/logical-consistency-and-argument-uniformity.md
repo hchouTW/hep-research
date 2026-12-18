@@ -61,6 +61,16 @@ method, result, and interpretation.
 - **Chain completeness**: whether motivation → question → method → result
   → interpretation has a genuinely missing link — not weakly evidenced,
   but logically absent (a jump with no stated bridging premise at all).
+- **Causal wording of a correlation** (a drafting and revising rule, not a
+  logic finding): when writing or revising a sentence, a correlation must
+  not be written as a cause. A sentence that states one as a cause (drives,
+  causes, is due to) without an intervention or stated causal assumptions is
+  rewritten to the wording the test supports
+  (`../../hep-statistics/references/attribution-in-correlations.md`, Wording).
+  In a logic check this does not widen the fallacy bullet above: a
+  phrasing-only instance is a wording suggestion to the author, not a
+  classified finding; it is a named-fallacy finding only when a later step
+  uses the causation as a premise.
 
 ## Distinguishing real defects from style
 
