@@ -185,10 +185,11 @@ None (no executable behaviour).
 | DOM-10-units-fork2-18 | full (c0001-c0021, same config and bundle) | dd06eaab2 | units-fork2 | approved, submitted | 8512316 (hpa-wn05, wn18, wn19, wn22; last end 18:13:12Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests |
 | DOM-10-units-head3-16 | pilot (c0000; same list and order) | 9409a2e5d | units-head3 | approved, submitted | 8493138_0 (hpa-wn05, 08:32-08:38Z) | COMPLETED | 0.10 | c0000 collected | 16/16 modules ok; identical to FORK |
 | DOM-10-units-head3-20 | full (c0001-c0021, same config and bundle) | 9409a2e5d | units-head3 | approved, submitted | 8512589 (hpa-wn05, wn18, wn19, wn22; last end 18:32:17Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests; identical to FORK |
-| DOM-10-static-head3-22 | full (step 10; check, 8 CPU, 16000 MB, 02:00:00) | 3381602b1 | static-head3 | pending | | | | | |
-| DOM-10-units-head4-24 | pilot (step 10; c0000; 1 CPU, 2000 MB, 01:00:00; 354 modules, 5 chunks of 72, throttle 5) | 3381602b1 | units-head4 | pending | | | | | |
+| DOM-10-static-head3-22 | full (step 10; check, 8 CPU, 16000 MB, 02:00:00) | 3381602b1 | static-head3 | approved, submitted | 8515738 (hpa-wn12, 00:59-01:07Z) | COMPLETED | <= 1.1 | complete, 1/1 | 31 pass, 0 fail, 2 skip; identical to static-head2 and static-fork |
+| DOM-10-units-head4-24 | pilot (step 10; c0000; 1 CPU, 2000 MB, 01:00:00; 354 modules, 5 chunks of 72, throttle 5) | 3381602b1 | units-head4 | approved, submitted | 8515847 (hpa-wn05, 01:13-01:28Z) | COMPLETED | 0.25 | c0000 collected | 72/72 modules ok, each identical to units-fork2 and units-head3 |
+| DOM-10-units-head4-26 | full (c0001-c0004, same config and bundle as the pilot) | 3381602b1 | units-head4 | pending | | | | | |
 
-Requests 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 and 23 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
+Requests 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23 and 25 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
 `$HUB/.hepstats/jobs/DOM-10/`. The HEAD campaign commit is 9409a2e5d (after the hep-authoring append); a record-only commit follows. Re-running
 modlist2.py at 9409a2e5d (with the earlier list as class 4) gives the same 351 modules: no module names the
@@ -276,4 +277,12 @@ cases.json and reference inventory only):
   so 01:00:00 (`s10/sizing.json`).
 - Campaigns: static-head3-22 full at the S6 check values; units-head4-24 pilot c0000 (new campaign). Compared with
   static-fork and units-fork2 (FORK) by module name.
+- Collection (2026-12-18): static-head3 and units-head4 c0000 content scans clean (no NUL, no font error, every log has
+  a "Ran" line, `runner_error` null, exit 0). static-head3 equals static-head2 and static-fork check by check. The 72
+  modules of units-head4 c0000 have the same status line and test count as in units-fork2 and units-head3 (the two
+  out-of-tree modules are in later chunks). Full request units-head4-26 for c0001-c0004: own times (now including
+  units-head4 c0000) replace tmax.json, fuzz floors kept; chunk sums 1,319 s each, x 2.1 = 2,769 s < 3,000 s, so
+  01:00:00; throttle 5 set by add_exclude_wn11.sh after block 5, check-config ok; config hash equals the pilot's.
+  Drain windows: hpa-wn12 closes 03:07:10Z, hpa-wn05 03:28:11Z (2026-12-18); at 01:50Z `sinfo -R` and
+  `sacctmgr show event` show no ceph_write_problem drain.
 
