@@ -5129,3 +5129,33 @@ Step-10 runs at the final code commits (Slurm E6, 2026-12-17):
 - Record scan of all five campaigns: no NUL bytes, no "Failed to find font", no runner_error, every output parses,
   and every module log has its "Ran" line.
 - Passing checks show software consistency, not physical validity.
+
+Addendum (2026-12-18, after the second step-8 review; appended, nothing above is changed):
+- **Power tolerance override (SF1):**
+  - The power condition of the two F agreement tests uses a tolerance of 10 % of the reference limit
+    (yellin_coverage2.prereg.json, carried unchanged from yellin_coverage.prereg.json).
+  - This is the package's override of the spec's default power tolerance of 0.02 relative, which is `[Proposal]` and
+    therefore overridable (task spec, agreement-rule defaults). The override was not disclosed as such before.
+  - Under 0.02 both F tests would be underpowered: (2.865 + 1.2816) x 0.0214 = 0.089 > 0.02 x 2.288 = 0.046. The
+    follow-up would then be INCONCLUSIVE, not PASS, and the capability row would stay pending.
+  - Meeting 0.02 would need about 75000 reference toys per grid value. (The original study's F tests were powered
+    under 0.02.)
+  - Whether the 10 % tolerance stands is a gate-4 decision for the user (record, Open issues 7).
+- **Pilot disclosure (note 4):** the configuration-A counts seen early in c0000 (max-gap 175 of 200, optimum
+  interval 176 of 200, coverage 0.875 and 0.880) were BELOW the bounds of 0.8823 and 0.8814. The full run went ahead
+  unchanged. The reviewer recomputed the verdict and it also passes with c0000 excluded: A max-gap 1622 of 1800
+  (0.9011, bound 0.8813), optimum interval 1644 of 1800 (0.9133, bound 0.8805).
+- **Scope of the F tests (note 5):** they are weak evidence. 985 of the 1000 F data sets are empty, so both methods
+  return their fixed empty-data limits, and the expected pass probability is about 99 %. The substantive evidence is
+  the coverage tests A-D and the median tests at E.
+- **Evidence (SF4):**
+  - Batch: partition edr1-al9_short_serial with the 8-node exclude list (wn06-wn11, wn23, wn24).
+  - Commit 1e6c73f90. The pilot c0000 ran as job 8500602 (config 6a3b4da1ac00), the full c0001-c0049 as job 8512502
+    (config 6a3b4da1ac00). Bundle 1a5b3fbbf946, manifest 58bcdff5d00e…, 1 CPU and 2000 MB per chunk.
+  - Nodes: pilot on hpa-wn18; full on hpa-wn05 (27 chunks), wn18 (12), wn19 (7) and wn22 (3).
+  - Python 3.13.18, NumPy 2.4.6 (worker interpreter of the campaign).
+  - Run time: 1124 s summed over 50 chunks (0.31 core-hours); largest chunk 31 s; largest MaxRSS 659 MB. All 50
+    COMPLETED with exit 0.
+- **Readers (login node, unittest, 2026-12-18), modules run on this text:** test_validation_volumes,
+  test_doc_consistency, test_capability_map, test_applicability_contracts, test_documented_output_claims and
+  test_claim_statements. Results are in the DOM-5 record.

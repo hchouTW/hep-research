@@ -58,6 +58,12 @@ Software checks establish contract consistency only, not physical validity.
   1.40 %). Contract and applicability table regenerated. The study script `yellin_coverage.py` changed by naming
   renames only (byte-identical outputs). The capability row is now `pending`: the preregistered study failed. A
   follow-up study `yellin_coverage2` (new preregistration) awaits approval.
+- hep-statistics DOM-5, follow-up study result: the preregistered follow-up `yellin_coverage2` (10000 synthetic data
+  sets, new seeds, the reference's calibration error in sigma_comb) passed all 12 tests. It is reported beside the
+  `yellin_coverage` FAIL, which stands (VALIDATION section HEPSTATS-DOM5-FOLLOWUP). The capability grade stays
+  `pending` until gate 4: the user decides whether the follow-up and its 10 % power tolerance (the spec's default is
+  0.02, under which the follow-up is inconclusive) are accepted. A `naming` known-gap entry for the pinned study script
+  `yellin_coverage2.py` (`te`) was added and awaits the user's and the maintainer's approval. No behaviour change.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

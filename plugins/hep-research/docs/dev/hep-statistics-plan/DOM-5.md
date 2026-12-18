@@ -581,3 +581,76 @@ have their "Ran" line.
 - `sacctmgr show event` since 22:00 showed only old entries for unrelated nodes.
 
 **Step 10 is complete.** The package is ready for the step-8 review.
+
+## Second step-8 review fixes (2026-12-18)
+
+**Review:** 0 blocking, 4 should-fix, 8 notes. The findings are in `.hepstats/tmp/review-dom5b/findings.md`. The
+reviewer recomputed the verdict as PASS 12 of 12, and it also passes with c0000 excluded. All fixes are
+documentation appends; no code changed, so no new campaign is needed.
+
+- **SF1:** VALIDATION HEPSTATS-DOM5-FOLLOWUP (addendum) and the capability row now state that the 10 % power
+  tolerance at F is the package's override of the spec's default of 0.02 relative. That default is `[Proposal]`
+  (task spec lines 1521 and 1573). Under 0.02 the F tests are underpowered and the follow-up is INCONCLUSIVE. Gate-4
+  item: Open issues 7 below.
+- **SF2:** the `te` waiver is a gate-4 item, Open issues 8 below.
+- **SF3:** CHANGELOG bullet appended: the follow-up PASS beside the standing FAIL, the grade pending for gate 4, and
+  the waiver pending.
+- **SF4:** Batch runs rows -24 to -46 below, and an evidence paragraph in the VALIDATION addendum.
+- **Note 4:** the c0000 A counts that were seen (0.875 and 0.880) were below the bounds, and the full run went ahead
+  unchanged. Added to the VALIDATION addendum.
+- **Note 5:** a scope sentence on the F tests was added to the VALIDATION addendum.
+- **Notes 1-3 and 6-8:** no action. Note 8 says the step-9 section's "NOT RUN, awaiting A4 #5" is superseded by the
+  later sections.
+- **Correction** to "units-delta2 results" above: the largest MaxRSS is 999 MB (sacct 1023396K), not 1023 MB.
+
+### Batch runs (continued; the A7.1 template, as in the table above)
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| DOM-5-static-head2-24 | full | 1e6c73f90 | static-head2 (check; 8 CPU, 16000 MB, 2 h); 8-node exclusion; config 71fad10e9d29, bundle 965c3abf1e3b; cap 48 core-hours | submitted (by the orchestrator) | 8503327 | COMPLETED, exit 0 (hpa-wn19, end 16:40:44Z, 447 s, 2234 MB) | 0.99 | complete (1 of 1) | 30 pass, 2 skip, 1 fail (naming: `te`, `new`); fixed in 069688794 |
+| DOM-5-batch-privacy-head2-26 | pilot (single chunk) | 1e6c73f90 | batch-privacy-head2 (1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle bf3e542d3388; cap 3 core-hours | submitted (by the orchestrator) | 8511050 | COMPLETED, exit 0 (hpa-wn18, end 17:22:29Z, 245 s, 382 MB) | 0.07 | complete (1 of 1) | 1 module ok |
+| DOM-5-units-head2-28 | pilot (c0000 of 34) | 1e6c73f90 | units-head2 (771 modules, 34 chunks of 23; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config ad25d38ff9ae, bundle c0f14c7cbd98; cap 69 core-hours | submitted (by the orchestrator) | 8500463 | COMPLETED, exit 0 (hpa-wn05, end 16:20:42Z, 389 s, 134 MB) | 0.11 | pilot | c0000: 23 of 23 equal to FORK |
+| DOM-5-yellin-coverage2-30 | pilot (named c0040; ran c0000, ruled the pilot) | 1e6c73f90 | yellin-coverage2 (study, 10000 items, 50 chunks of 200, seeds 202674501/202674502; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 6a3b4da1ac00, bundle 1a5b3fbbf946; cap 101 core-hours | submitted (by the orchestrator) | 8500602 | COMPLETED, exit 0 (hpa-wn18, end 16:26:39Z, 16 s) | 0.004 | pilot | see the ruling of 2026-12-17 |
+| DOM-5-units-head2-32 | full (c0001-c0033) | 1e6c73f90 | units-head2 (same list and bundle; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 7244163fd2e7; cap 104 core-hours | submitted (by the orchestrator) | 8512804 | COMPLETED, exit 0, 33 tasks (hpa-wn05 12, wn22 10, wn19 6, wn18 5; last end 18:59:49Z; longest 596 s, 1114 MB) | 2.65 (+0.11 pilot) | complete (34 of 34 with the pilot) | 771 modules: 770 OK, 1 no tests (test_page); equal to FORK |
+| DOM-5-yellin-coverage2-34 | full (c0040) | 1e6c73f90 | yellin-coverage2 | superseded by the ruling (c0000 is the pilot); not submitted | | | | | |
+| DOM-5-yellin-coverage2-36 | full (c0001-c0049) | 1e6c73f90 | yellin-coverage2 (same bundle 1a5b3fbbf946; 1 CPU, 2000 MB, 1 h, throttle 10); 8-node exclusion; config 6a3b4da1ac00; cap 101 core-hours | submitted (by the orchestrator) | 8512502 | COMPLETED, exit 0, 49 tasks (hpa-wn05 27, wn18 12, wn19 7, wn22 3; last end 18:21:15Z; longest 31 s, 659 MB) | 0.31 (all 50) | complete (50 of 50, items 0-9999 contiguous) | pass (12 of 12) |
+| DOM-5-static-head3-38 | full | 069688794 | static-head3 (check; 8 CPU, 16000 MB, 2 h); 8-node exclusion; config 1c6d28110bc8, bundle 471665e0a259; cap 48 core-hours | submitted (by the orchestrator) | 8512653 | COMPLETED, exit 0 (hpa-wn05, end 18:35:26Z, 476 s, 2235 MB) | 1.06 | complete (1 of 1) | 31 pass, 2 skip; equal to FORK |
+| DOM-5-units-delta-40 | pilot | 069688794 | units-delta (config c98d84c9048a, bundle ec23c0c8bd59) | rejected (item 7: whole-tree scanners missing); rebuilt as units-delta2 | | | | | |
+| DOM-5-batch-privacy-head3-42 | pilot (single chunk) | 069688794 | batch-privacy-head3 (1 CPU, 2000 MB, 1 h); 8-node exclusion; config e6d8047e559b, bundle 6b73ad755f15; cap 3 core-hours | submitted (by the orchestrator) | 8512836 | COMPLETED, exit 0 (hpa-wn22, end 18:52:13Z, 282 s, 383 MB) | 0.08 | complete (1 of 1) | 1 module ok |
+| DOM-5-units-delta2-44 | pilot (c0000 of 31) | 069688794 | units-delta2 (366 modules, 31 chunks of 12; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config 507406a01b75, bundle 14f77c770e1e; cap 63 core-hours | submitted (by the orchestrator) | 8512730 | COMPLETED, exit 0 (hpa-wn19, end 18:42:58Z, 269 s, 133 MB) | 0.07 | pilot | c0000: 12 of 12 equal to FORK |
+| DOM-5-units-delta2-46 | full (c0001-c0030) | 069688794 | units-delta2 (same list and bundle; 1 CPU, 2000 MB, 1 h, throttle 12); 8-node exclusion; config 507406a01b75; cap 63 core-hours | submitted (by the orchestrator) | 8514746 | COMPLETED, exit 0, 30 tasks (hpa-wn12 21, wn05 9; last end 23:07:52Z; longest 377 s, 999 MB) | 1.44 (+0.07 pilot) | complete (31 of 31 with the pilot) | 366 modules OK; equal to FORK (+2 new) |
+
+- The plain block-5 requests -23, -25, -27, -29, -31, -33, -35, -37, -39, -41, -43 and -45 were each replaced by
+  the add_exclude_wn11 request with the next number. They have the same bundles and were not submitted.
+- Partition edr1-al9_short_serial; worker Python 3.13.18 with NumPy 2.4.6.
+
+### Open issues (continued)
+
+7. **GATE-4, user:** the power tolerance of the yellin_coverage2 F agreement tests.
+   - It is 10 % of the reference limit, carried from the yellin_coverage preregistration. This overrides the spec's
+     default of 0.02 relative, which is `[Proposal]` (spec lines 1521 and 1573).
+   - Under 0.02 both F tests are underpowered (0.089 > 0.046), and the follow-up is INCONCLUSIVE.
+   - Meeting 0.02 would need about 75000 reference toys per grid value.
+   - Reviewer's recommendation, conditional on the user accepting the A9.6 follow-up and this tolerance: change the
+     grade from pending to tested-in-declared-environment, scoped to the six synthetic configurations at CL 0.9 and
+     naming both studies. Otherwise the grade stays pending.
+8. **GATE-4, user and maintainer:** the `te` entry appended to `tools/naming_known_gaps.json`, for the pinned study
+   script `yellin_coverage2.py`.
+   - It conflicts with spec line 461 ("only shrinks ... never adds one"). `check_naming.py` itself accepts waivers.
+   - Reason: renaming would change the approved script and its sha256 pin.
+   - The cr-flux-fits `workflow_check.py gaps --base` would flag the entry until it is ratified.
+
+### Readers on the login node (2026-12-18, unittest, at the commit of this section)
+
+All six pass:
+
+| module | tests | result |
+|---|---|---|
+| tests.tools.test_validation_volumes | 12 | OK |
+| tests.skills.test_doc_consistency | 10 | OK |
+| tests.tools.test_capability_map | 18 | OK |
+| tests.contracts.test_applicability_contracts | 21 | OK |
+| tests.skills.test_documented_output_claims | 5 | OK |
+| tests.skills.hep_review.test_claim_statements | 5 | OK |
+
+Each module took at most 3 s of wall time.
