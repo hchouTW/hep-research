@@ -113,6 +113,13 @@ def _max_abs(m: list[list[float]]) -> float:
     return max((abs(x) for r in m for x in r), default=0.0)
 
 
+def _sd_product(a: float, b: float) -> float:
+    """sqrt(a b) for two positive variances; when a b underflows to 0 (variances near 1e-160 or below, hep-statistics T3
+    property test: a ZeroDivisionError before), sqrt(a) sqrt(b), which does not. Unchanged otherwise, bit for bit."""
+    p = a * b
+    return math.sqrt(p) if p > 0 else math.sqrt(a) * math.sqrt(b)
+
+
 def _check_matrix(name: str, m: list[list[float]], tol: dict, report: Report, prefix: str) -> dict:
     """Symmetry, diagonal, zero-variance, correlation, PSD and conditioning checks for one matrix."""
     n = len(m)
@@ -139,7 +146,7 @@ def _check_matrix(name: str, m: list[list[float]], tol: dict, report: Report, pr
     for i in range(n):
         for j in range(i):
             if diag[i] > 0 and diag[j] > 0:
-                rho = s[i][j] / math.sqrt(diag[i] * diag[j])
+                rho = s[i][j] / _sd_product(diag[i], diag[j])
                 max_rho = max(max_rho, abs(rho))
                 if abs(rho) > 1.0 + tol["correlation"]:
                     bad_rho.append((j, i, rho))
@@ -162,7 +169,7 @@ def _check_matrix(name: str, m: list[list[float]], tol: dict, report: Report, pr
     # Zero-variance rows are handled above and count as rank deficiency.
     pos = [i for i in range(n) if i not in zero_rows and diag[i] > 0]
     if pos:
-        r = [[s[i][j] / math.sqrt(diag[i] * diag[j]) for j in pos] for i in pos]
+        r = [[s[i][j] / _sd_product(diag[i], diag[j]) for j in pos] for i in pos]
         rsolver: dict = {}
         rvalues, _ = _linalg.eigh(r, info=rsolver)
         if not rsolver["converged"]:
