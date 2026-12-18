@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.8 DOM-10 (Appendix B row `references/attribution-in-correlations.md`; §6.1 row: L5, C, P3)
 - Branch / FORK: hepstats/dom-10 / dd06eaab2 (integration with DOM-4, DOM-11 and DOM-2)
-- Status: in progress (WAITING_JOBS; see Batch runs)
+- Status: in progress (steps 2-7 done; step 8 next)
 
 ## Current state check
 - Search commands (worktree at FORK): `grep -rniE 'attribution|granger|confound|causal' --include=*.md --include=*.py
@@ -88,7 +88,19 @@ the Q4 pre-approval list) and appended after the user's answer of 2026-12-17 (Op
   the one error is a mistyped name in the command (`tests.skills.test_shipped_links` does not exist; the real module
   `tests.tools.test_shipped_links` ran and passed). check_wiring --since FORK pass, check_instruction_text 0
   findings, check_layering ok.
-- Full checks: static FORK/HEAD and targeted-module FORK/HEAD campaigns (Batch runs), pending.
+- Full checks (campaigns, Batch runs): static FORK vs HEAD identical (33 checks: 31 pass, 2 skip, 0 fail). Targeted
+  modules units-fork2 vs units-head3 (352 modules, 22 chunks each, merged with the c0000 pilots): every module has
+  the same final status line (including skip counts) and the same test count at both sides; 352 ok, 0 failed, 0
+  timed out, 7,054 tests at each side. No module is HEAD-only (no test module added), so no difference was expected
+  and none was found. None of the known items appeared (constant_literals/packaging_scan race, t04 deadline,
+  g4sim_digi_fuzz seed failure, test_g4sim_digi_assess timing; test_g4sim_digi_fuzz and test_g4sim_digi_assess are
+  not in the list). Content scan of all records and outputs: no NUL bytes, no "Failed to find font", every module log
+  has a "Ran" line, every meta file has `runner_error` null and exit 0. Per-module comparison file:
+  `$HUB/.hepstats/tmp/DOM-10/units-compare.json`.
+- Drain windows (2 h after the last chunk end per node, over all DOM-10 campaigns): hpa-wn05 20:26:56Z, hpa-wn18
+  20:32:17Z, hpa-wn19 20:29:05Z, hpa-wn22 20:30:03Z (2026-12-17). Checked at 2026-12-18 00:09Z: `sinfo -R` lists
+  only hp-rtx6kp01 (Kill task failed, 12-14); `sacctmgr show event` since 2026-12-17 06:00Z has no event for these
+  nodes and no ceph_write_problem. All windows closed without a drain: no chunk is suspect.
 - Module list rule (brief "Module lists", class rules of 2026-12-07/08/10/16): `modlist2.py` (copy of DOM-11's,
   `$HUB/.hepstats/tmp/DOM-10/`) over `git diff --name-only FORK 121c12397`: class 1 names of a changed file (path,
   name, joined-path forms; CHANGELOG.md, core-stats-guide.md, claim-evidence-mapping.md, cases.json,
@@ -130,9 +142,9 @@ None (no executable behaviour).
 | DOM-10-static-head2-10 | full (check, 8 CPU, 16000 MB, 02:00:00) | 9409a2e5d | static-head2 | approved, submitted | 8492742_0 (hpa-wn19, 08:09-08:17Z) | COMPLETED | <= 1.1 | complete, 1/1 | 31 pass, 0 fail, 2 skip; identical to FORK |
 | DOM-10-units-head2-12 | pilot | 9409a2e5d | units-head2 | rejected by the approver (first rejection; same reason), superseded, never submitted | | | | | |
 | DOM-10-units-fork2-14 | pilot (c0000; 1 CPU, 2000 MB, 01:00:00; throttle 12; 352 modules) | dd06eaab2 | units-fork2 | approved, submitted | 8492905_0 (hpa-wn05, 08:16-08:22Z) | COMPLETED | 0.11 | c0000 collected | 16/16 modules ok |
-| DOM-10-units-fork2-18 | full (c0001-c0021, same config and bundle) | dd06eaab2 | units-fork2 | pending | | | | | |
+| DOM-10-units-fork2-18 | full (c0001-c0021, same config and bundle) | dd06eaab2 | units-fork2 | approved, submitted | 8512316 (hpa-wn05, wn18, wn19, wn22; last end 18:13:12Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests |
 | DOM-10-units-head3-16 | pilot (c0000; same list and order) | 9409a2e5d | units-head3 | approved, submitted | 8493138_0 (hpa-wn05, 08:32-08:38Z) | COMPLETED | 0.10 | c0000 collected | 16/16 modules ok; identical to FORK |
-| DOM-10-units-head3-20 | full (c0001-c0021, same config and bundle) | 9409a2e5d | units-head3 | pending | | | | | |
+| DOM-10-units-head3-20 | full (c0001-c0021, same config and bundle) | 9409a2e5d | units-head3 | approved, submitted | 8512589 (hpa-wn05, wn18, wn19, wn22; last end 18:32:17Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests; identical to FORK |
 
 Requests 1, 3, 5, 7, 9, 11, 13, 15, 17 and 19 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
