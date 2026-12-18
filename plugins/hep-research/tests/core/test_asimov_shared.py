@@ -1,7 +1,8 @@
 """hep-statistics R5b: the Asimov discovery statistic of a counting experiment, one implementation
 (core/stats/_poisson.py asimov_q0_counting) for the three tools that had their own copy: sensitivity_and_gof.py
 asimov-z (z_asimov, also used by cutflow_optimize.py and rare_event_limits.py), expected_bands.py (z_asimov and
-z_asimov_poisson_auxiliary of the significance bands) and project_uncertainty.py (asimov_z).
+z_asimov_poisson_auxiliary of the significance bands, and the Asimov signal of the discovery potential) and
+project_uncertainty.py (asimov_z).
 
 Golden tests: each reference below is that tool's function as it was before the merge (FORK b73d9d431, copied
 verbatim). The merged functions must return the same float bit for bit (repr equality), or raise the same exception
@@ -39,6 +40,22 @@ def old_bands_poisson_aux(s, b, sigma_b):
     t1 = (s + b) * math.log((s + b) * (b + v) / (b * b + (s + b) * v))
     t2 = (b * b / v) * math.log1p(v * s / (b * (b + v)))
     return math.sqrt(max(2.0 * (t1 - t2), 0.0))
+
+
+def old_discovery_potential(eb, b, z, power):
+    """expected_bands.py _discovery_potential at FORK (its helpers taken from the module, which R5b left unchanged)."""
+    nc = eb._n_critical(b, z)
+    log_target = math.log(power)
+    f = lambda s: eb._poisson.log_sf(nc, s + b) - log_target  # noqa: E731  increasing in s
+    top = nc + 40.0 * math.sqrt(nc + 1.0) + 60.0
+    s_exact = 0.0 if f(0.0) >= 0 else eb.bisect(f, 0.0, top, 200, increasing=True, error=eb.BandsFailed,
+                                                 what="the discovery potential")
+    za = lambda s: math.sqrt(2.0 * ((s + b) * math.log1p(s / b) - s)) - z  # noqa: E731
+    s_asimov = eb.bisect(za, 0.0, 10.0 * (z * math.sqrt(b) + z * z) + 10.0, 200, increasing=True,
+                         error=eb.BandsFailed, what="the Asimov discovery signal")
+    return {"z": z, "power": power, "n_critical": nc, "signal_exact": s_exact, "signal_asimov_median": s_asimov,
+            "definition": ("smallest s with P(N >= n_crit | s + b) >= power, n_crit the exact Poisson threshold at z "
+                           "(signal_exact); the Asimov signal_asimov_median solves Z_A(s, b) = z (power about 0.5)")}
 
 
 def old_project_asimov_z(s, b, sigma_b=0.0):
@@ -82,6 +99,25 @@ class Golden(unittest.TestCase):
                 for sb in SIGMA_VALUES:
                     self.assertEqual(outcome(eb._z_asimov_poisson_aux, s, b, sb),
                                      outcome(old_bands_poisson_aux, s, b, sb), (s, b, sb))
+
+    def test_significance_bands_z_asimov(self):
+        """The known-background z_asimov as significance_bands prints it (step-8 review SF3)."""
+        import expected_bands as eb
+        for s in [1e-7, 0.3, 1, 3.0, 10.0, 47.5]:
+            for b in [1e-9, 0.01, 0.5, 2.0, 30.0]:
+                with self.subTest(s=s, b=b):
+                    got = eb.significance_bands(s, b, 0.0, 100, 7)["z_asimov"]
+                    self.assertEqual(repr(got), repr(old_bands_known(s, b)))
+
+    def test_discovery_potential(self):
+        """The Asimov discovery signal of expected_bands.py sensitivity (step-8 review SF4 (a))."""
+        import expected_bands as eb
+        for b in [1e-3, 0.05, 0.5, 3, 20.0, 1e3, 1e5]:
+            for z in [1.0, 3.0, 5.0, 7.5]:
+                for power in [0.5, 0.9, 0.1]:
+                    with self.subTest(b=b, z=z, power=power):
+                        self.assertEqual(outcome(eb._discovery_potential, b, z, power),
+                                         outcome(old_discovery_potential, eb, b, z, power))
 
     def test_project_uncertainty(self):
         import project_uncertainty as pu

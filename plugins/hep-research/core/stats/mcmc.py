@@ -19,8 +19,10 @@ propagation_fit.py and metropolis_posterior of core/simcal/interval.py):
       draws y = propose(x, rng); when inside is given and inside(y) is false, y is rejected without evaluating logp
       or drawing u; otherwise y is accepted when log(u) < logp(y) - lp, u = rng.random(). The state after every step
       from keep_from on is kept (arrays copied). Neither the kernel nor the caller's density is checked or wrapped,
-      and the random numbers are drawn in the callers' former order, so their outputs are unchanged bit for bit
-      (golden tests in tests/core/test_mcmc_shared_kernel.py).
+      and the random numbers are drawn in the callers' former order, so their outputs are unchanged bit for bit for
+      burn_fraction in [0, 1) (propagation_fit.py; demo_sampler's burn >= 0) (golden tests in
+      tests/core/test_mcmc_shared_kernel.py). A negative burn-in is not checked by the callers: before R5b it gave a
+      silently padded posterior (propagation_fit.py) or uninitialized draws (demo_sampler); now it raises ValueError.
   core_metropolis(logp, x0, n, seed, params)  the R8 sampler interface of the built-in component core-metropolis
       (extension_points.py point sampler-optimizer); params: burn, scales, cov.
   sample_chains(logp, x0, n, chains=, seed=, sample=, scales=)  several chains from dispersed starts (x0 + scales z,

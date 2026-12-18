@@ -2259,12 +2259,14 @@ Code that several tools had copied lives once in a helper (hep-statistics R5b); 
 checks and its output, unchanged bit for bit (golden tests against the code before the merge):
 
 - `mcmc.py` `random_walk_metropolis(logp, x, lp, steps, rng, propose, keep_from=, inside=)`: the fixed-kernel
-  random-walk Metropolis loop of `propagation_fit.py` (posterior), `core/simcal/interval.py` `metropolis_posterior`
-  and `bayes_diagnostics.py demo-sampler`. A proposal outside `inside` is rejected without a density call or a
-  uniform draw. The general sampler stays `metropolis_chain` (adaptive burn-in).
+  random-walk Metropolis loop of `propagation_fit.py` (posterior), `metropolis_posterior` of the module
+  `core.simcal.interval` and `bayes_diagnostics.py demo-sampler`. A proposal outside `inside` is rejected without a
+  density call or a uniform draw. Bit for bit for the posterior's `burn_fraction` in [0, 1) (the `demo-sampler`
+  command always burns 1000 steps); a negative `burn_fraction` is not checked and now raises `ValueError` (before R5b
+  it gave a padded posterior). The general sampler stays `metropolis_chain` (adaptive burn-in).
 - `_poisson.py` `asimov_q0_counting(s, b, variance=None)`: the Asimov discovery q0 of a counting experiment (Cowan et
   al. 2011 eq. 97; with a background variance, Cowan 2012 eq. 20), unclipped; used by `sensitivity_and_gof.py
-  asimov-z`, `expected_bands.py`, `project_uncertainty.py` and hep-ml's `train_bdt.py`.
+  asimov-z`, `expected_bands.py`, `project_uncertainty.py` and hep-ml's `skills/hep-ml/scripts/train_bdt.py`.
 - `template_fit.py` `log_likelihood_barlow_beeston`, `nelder_mead`, `fit_yields_full`, `hessian_cov`: public names
   of the Barlow-Beeston likelihood, the minimizer, the full fit and the Hessian covariance, for callers outside
-  `core/stats` (hep-detector's `charge_confusion_rate.py`).
+  `core/stats` (hep-detector's `skills/hep-detector/scripts/charge_confusion_rate.py`).

@@ -544,7 +544,7 @@ def _discovery_potential(b: float, z: float, power: float) -> dict:
     top = nc + 40.0 * math.sqrt(nc + 1.0) + 60.0
     s_exact = 0.0 if f(0.0) >= 0 else bisect(f, 0.0, top, 200, increasing=True, error=BandsFailed,
                                               what="the discovery potential")
-    za = lambda s: math.sqrt(2.0 * ((s + b) * math.log1p(s / b) - s)) - z  # noqa: E731
+    za = lambda s: math.sqrt(_poisson.asimov_q0_counting(s, b)) - z  # noqa: E731  shared implementation (R5b)
     s_asimov = bisect(za, 0.0, 10.0 * (z * math.sqrt(b) + z * z) + 10.0, 200, increasing=True, error=BandsFailed,
                       what="the Asimov discovery signal")
     return {"z": z, "power": power, "n_critical": nc, "signal_exact": s_exact, "signal_asimov_median": s_asimov,

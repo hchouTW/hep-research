@@ -6,7 +6,8 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - hep-statistics R5b (task spec Part B section 4 R5, phase 4: overlapping tools merged into the engines, outputs
-  unchanged bit for bit): `core/stats/mcmc.py` `random_walk_metropolis`, the fixed-kernel random-walk Metropolis loop
+  unchanged bit for bit; for the samplers, bit for bit for burn_fraction in [0, 1), while a negative
+  burn_fraction, unchecked before and after, now raises ValueError where it gave a padded posterior): `core/stats/mcmc.py` `random_walk_metropolis`, the fixed-kernel random-walk Metropolis loop
   that `propagation_fit.py` (posterior), `core/simcal/interval.py` (`metropolis_posterior`) and `bayes_diagnostics.py`
   (`demo-sampler`) each had a copy of; `core/stats/_poisson.py` `asimov_q0_counting`, the Asimov counting
   significance (with and without a background uncertainty) behind `sensitivity_and_gof.py asimov-z`,

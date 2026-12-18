@@ -37,14 +37,14 @@ Already one implementation at FORK (earlier packages; nothing to do):
 | Hartlap factor | `core/simcal/likelihood.py` `bootstrap_report_factor` | `core/stats/sample_covariance.py` `hartlap_factor` (mean estimated) calls it (UNC-1) |
 | Clopper-Pearson (pure Python) | `core/stats/tail_estimation.py` `clopper_pearson` | `global_significance.py`, hep-detector `tag_and_probe_efficiency.py` |
 | Binomial intervals (Wilson, Jeffreys, CP, Wald; ESS forms) | `skills/hep-statistics/scripts/efficiency.py` (SEL-1; CP from `pcl_efficiency_ratio.py`) | `cutflow_stats.py`, `cutflow_factorization.py` |
-| Asimov Z with a background uncertainty (canonical CLI) | `sensitivity_and_gof.py` `z_asimov` | `cutflow_optimize.py`, `rare_event_limits.py` |
+| Asimov Z with a background uncertainty (canonical CLI) | `sensitivity_and_gof.py` `z_asimov` | `cutflow_optimize.py` (its scalar `_asimov` path through `_sibling`), `rare_event_limits.py` |
 
 Merged in R5b (hep-statistics-owned; outputs unchanged bit for bit, Design):
 
 | Family | Copies at FORK | Engine after R5b |
 |---|---|---|
 | Fixed-kernel random-walk Metropolis loop | `propagation_fit.py` `run_posterior`, `core/simcal/interval.py` `metropolis_posterior`, `bayes_diagnostics.py` `demo_sampler` | `core/stats/mcmc.py` `random_walk_metropolis` |
-| Asimov counting q0 (Cowan et al. 2011 eq. 97; Cowan 2012 eq. 20) | `sensitivity_and_gof.py` `z_asimov`, `expected_bands.py` (`z_asimov`, `_z_asimov_poisson_aux`), `project_uncertainty.py` `asimov_z` | `core/stats/_poisson.py` `asimov_q0_counting` |
+| Asimov counting q0 (Cowan et al. 2011 eq. 97; Cowan 2012 eq. 20) | `sensitivity_and_gof.py` `z_asimov`, `expected_bands.py` (`z_asimov`, `_z_asimov_poisson_aux`, and the Asimov signal of `_discovery_potential`, added after the step-8 review SF4 (a)), `project_uncertainty.py` `asimov_z` | `core/stats/_poisson.py` `asimov_q0_counting` |
 
 Not merged although hep-statistics-owned: a merge would change printed digits (default output change, A4 #8, not
 covered by Q6), so each stays and is listed for the user (Open issues, Q-R5b-2):
@@ -56,6 +56,8 @@ covered by Q6), so each stays and is listed for the user (Open issues, Q-R5b-2):
 | Adaptive vs fixed Metropolis | `mcmc.metropolis_chain` (adaptive burn-in) vs the three fixed kernels | moving the three to the adaptive sampler changes every draw; R5b merged the fixed kernel instead |
 | Wilson score | `expected_bands._wilson` (stdlib, z = 1) vs `efficiency.wilson_score` (SciPy z) | different z source and dependency tier (expected_bands must run without SciPy) |
 | Two-sided Bonferroni z | `core/simcal/emulator.bonferroni_z` (SciPy `norm.ppf`), `core/stats/fisher.z_bonferroni` (`NormalDist.inv_cdf`) | two quantile implementations |
+| Vectorised Asimov Z (step-8 review SF4 (b)) | `cutflow_optimize.py` `_fom_vector` lines 483-489: NumPy copies of eq. 97 and of the auxiliary form over whole arrays (`np.log1p`, `np.log`, `(sigma_b_rel * b) ** 2`) | NumPy's array log need not round as `math.log`, and a per-element call of the scalar engine would be slow on cut grids; not bit for bit, so kept (Q-R5b-2) |
+| In-process force field (spec §4 R5; step-8 review SF4 (d)) | `modulation_series_fit.py` `toa_flux` (line 481; `phi_eff` broadcast over nodes and periods) and `propagation_fit.py` `SplineLIS.toa_flux_r` (spline-lis); both read the same `propagation_fit.SplineLIS` LIS, which is already shared. `propagation_fit.py` `FitSideModulation` calls hep-measurement's `solar_modulation_models.py` tool contract as a subprocess | the two in-process forms differ in rounding (`m * m` vs `mass ** 2`, the `phi = 0` shortcut of `toa_flux_r`, the broadcast); a merge is not bit for bit, and `modulation_series_fit.py` is in v1 with the CRFLUX-R4 reproductions (spec 1.2 R7a row: a change is A4 #8); the subprocess path is hep-measurement's tool (A4 #2). Kept |
 | INF-1 general engine vs older counting CLIs | `core/stats/intervals.py` + `model_spec` vs `likelihood_limits.py`, `rare_event_limits.py` etc. | different algorithms (INF-1 kept the old CLIs as its oracles, INF-1.md Scope) |
 
 Other skills (A4 #2; drafted, not edited; Open issues, Q-R5b-1):
@@ -104,9 +106,8 @@ applicability condition or ledger item added or changed (the merged code paths k
   and the FORK-vs-HEAD end-to-end runs; coverage, negative benchmarks and label/ledger propagation are those of the
   callers' existing tests, which run unchanged (units campaigns); the kernel's rejection paths (outside the box,
   `-inf`) have their own tests.
-- Not changed: tool contracts, applicability_table.json, capability rows, SKILL.md, references (A3.1 step 9 items are
-  for the orchestrator's step 9: CHANGELOG Unreleased entry naming the two new test files; `core-stats-commands.md`
-  mention of `random_walk_metropolis` and `asimov_q0_counting` in the mcmc.py and _poisson.py helper lines).
+- Not changed: tool contracts, applicability_table.json, capability rows, SKILL.md. References changed at step 9
+  only: the section "Shared implementations (R5b)" of `core-stats-commands.md`.
 
 ## Verification
 
@@ -144,10 +145,38 @@ applicability condition or ledger item added or changed (the merged code paths k
   modules (test_core_stats_guide, test_reference_soft_budget, test_reference_links, test_documented_output_claims,
   test_doc_consistency, test_shipped_links, test_reference_inventory, test_check_ownership, test_routing_tables,
   test_skill_resources, test_stats_template_fit, test_r5b_other_skill_merges, test_check_wiring): 107 tests OK.
-- Full checks: FORK static 31 pass / 0 fail / 2 skip (static-fork-2); HEAD static and units campaigns pending
-  (Batch runs).
+- Full checks: FORK static 31 pass / 0 fail / 2 skip (static-fork-2); HEAD static and units campaigns: Batch runs.
+- After the step-8 review (step 9, login node; dispositions under Independent review): `test_mcmc_shared_kernel` 7
+  tests OK, `test_asimov_shared` 6 OK. 57 modules (every non-profile test module that names expected_bands,
+  train_bdt, template_fit, core.stats.mcmc or asimov, plus test_constant_literals (tests and core),
+  test_check_layering, test_g4sim_digi_packaging_scan, test_skill_scripts, test_python_compat, test_check_naming and
+  test_reference_links): 1,091 tests OK, 45 skipped, 2,416 s (`$HUB/.hepstats/R5b/after/units-login5.txt`). Step-7
+  tools (`after/step7c.txt`): check_layering, skill_scripts --check, check_wiring --since FORK,
+  check_instruction_text, insert_interpreter_guard --check, check_routing_static, capability_map --check,
+  reference_inventory --check, measure_entrypoints --no-cli, check_naming --base BASE_COMMIT (pass) and scifix_ledger
+  report: exit 0. `ruff check core contracts` clean (and on the four changed scripts and tests); mypy no issues in 225
+  source files.
 
 ## Independent review
+
+Step 8 (fresh-context reviewer, 2026-12-18, FORK b73d9d431..92b638234; findings in
+`$HUB/.hepstats/tmp/review-r5b/findings.md`): 0 blocking, 5 should-fix, 10 notes. Step 9 dispositions (orchestrator
+rulings for SF2 and SF4 (a), (c)):
+
+| Finding | Disposition |
+|---|---|
+| SF1 the run_posterior call site was pinned only through a transcribed loop (mutants C, D, K survived) | fixed: `RunPosterior` in `tests/core/test_mcmc_shared_kernel.py` calls `propagation_fit.run_posterior` itself with stubs for the surrogate, `_covers`, `_refuse_priors`, `_exactly_flat` and `diagnose` (after the reviewer's probe `post.py`), and compares the draws handed to `diagnose`, the outside-box count, the acceptance and the burn-in with the FORK loop: 2 and 3 dimensions x 3 chi2 shapes (with NaN and inf regions) x 2 boxes x 5 (chains, steps, burn_fraction, seed) = 60 cases. Mutants C, D and K now fail (30, 30 and 46 subtests). The same test passes against the FORK `propagation_fit.py` |
+| SF2 a negative `burn_fraction` raises at HEAD; FORK returned a silently padded posterior (demo_sampler with `burn < 0`: uninitialized draws) | recorded, no new check (orchestrator: a rejection is A4 #8). The "bit for bit" claims in the CHANGELOG entry, the `mcmc.py` docstring and `core-stats-commands.md` now say "for `burn_fraction` in [0, 1)" and name the divergence; the reviewer's probe found `burn_fraction` 1.0 and 1.5 identical too. Open item for gate 4 below |
+| SF3 `significance_bands` `z_asimov` not pinned (mutant F survived) | fixed: `test_significance_bands_z_asimov` calls `expected_bands.significance_bands` (6 x 5 grid) and compares the repr with the FORK formula; a `log1p` -> `log` mutant fails 10 subtests |
+| SF4 (a) `expected_bands._discovery_potential` had a fourth scalar copy of eq. 97 | merged: the Asimov signal's root function now calls `asimov_q0_counting` (the same expression, so the bisection sees the same values); golden test `test_discovery_potential` (FORK function copied, 7 x 4 x 3 grid, repr of the whole result); a `log1p` -> `log` mutant fails 33 subtests. `expected_bands.py sensitivity` byte-identical FORK vs HEAD (stdout, stderr, exit code) on 4 informative calls, a fifth refused with exit 2 on both sides, a sixth timed out at 300 s on both (b 100, sigma_b 5: the FC average limit), plus 3 `significance-bands` calls (`$HUB/.hepstats/tmp/R5b/e2e4`) |
+| SF4 (b) `cutflow_optimize.py` vectorised copies | inventory row added (kept, not bit for bit); the "already one implementation" row now names the scalar path only |
+| SF4 (c) hep-measurement `isotope_fraction.py` calls `template_fit._fit_yields_full`, `_fit_bb`, `_ll_bb` (2) and `_nelder_mead` (2) | not edited (other skill, A4 #2); open item below with a D3-style draft |
+| SF4 (d) spec §4 R5 force-field overlap | inventory row added (kept, with the reason) |
+| SF5 skill_scripts counts | fixed: plugin-relative paths `skills/hep-ml/scripts/train_bdt.py` and `skills/hep-detector/scripts/charge_confusion_rate.py`, and `core.simcal.interval` named as a module, not a path (it was the 51st `named_without_main`); counts back to FORK's 99 unresolved and 50 named_without_main. What remains different from FORK: line shifts, and hep-statistics added to the skills that name `train_bdt.py` and `charge_confusion_rate.py`. Record corrected (Q-R5b answers) |
+| N4 aliases bound at import | comment added next to the aliases in `template_fit.py` |
+| N6 `train_bdt.asimov_z` import inside the function | moved to module level, after the plugin-root path insert that `core.status` already needs (no new failure mode outside the plugin); the function body is unchanged, so `test_r5b_other_skill_merges`'s golden test still covers it |
+| N7 stale wording | `_poisson.py` docstring names `train_bdt.py` and the discovery potential; Design no longer says "Not changed: references" |
+| N1-N3, N5, N8-N10 | no action (confirmations and housekeeping) |
 
 ## Step 0 default tools
 
@@ -308,7 +337,10 @@ correctness defect, and (b) would change results users have already recorded.
   equality rests on the function-level golden test.
 - Step 9 (done here at the orchestrator's request): CHANGELOG Unreleased entry naming the three new test modules;
   `core-stats-commands.md` section "Shared implementations (R5b)" (Contents 49; numbering set at merge);
-  `docs/reference-inventory.*` and `tools/skill_scripts.json` regenerated (line shifts only).
+  `docs/reference-inventory.*` and `tools/skill_scripts.json` regenerated. Correction (step-8 review SF5): the
+  skill_scripts change was not line shifts only. The section named train_bdt.py and charge_confusion_rate.py bare
+  and `core/simcal/interval.py` as a path, which raised `unresolved` from 99 to 101 and `named_without_main` from 50
+  to 51. Fixed at step 9 after the review (below).
 - Q-R5b-2: keep the digit-changing duplicates. **Acceptance adjusted (A6.1 #1, with the user's agreement):** Part B
   §4 R5 "merge into engines" is met as "merged where the output stays identical"; the families listed under "Not
   merged" stay as they are.
@@ -326,5 +358,16 @@ correctness defect, and (b) would change results users have already recorded.
   in its messages: no block 5 on a submitted campaign, the race modules in one chunk, throttle 12 after block 5.
 - order.py pins modules at the end of the order but does not check that they fit in the last chunk (the FORK split
   above); a later package that reuses it should pin them into a chunk with room.
+- Gate 4, input validation (step-8 review SF2): `propagation_fit.py` posterior `burn_fraction` and
+  `bayes_diagnostics.demo_sampler` `burn` are not checked. Proposal: refuse `burn_fraction` outside [0, 1) and
+  `burn < 0` with the tools' input-error exit, instead of the ValueError traceback now (and the padded posterior
+  before R5b). A default-behaviour change (A4 #8): for the user at gate 4.
+- Gate 4, other-skill coordination (step-8 review SF4 (c); spec lines 573 and 2210): hep-measurement's
+  `isotope_fraction.py` calls `template_fit._fit_yields_full` (line 209), `_fit_bb` (213), `_ll_bb` (325, 507) and
+  `_nelder_mead` (340, 341). Draft, not applied, as D3: `$HUB/.hepstats/R5b/drafts/sf4c/isotope_fraction.patch`
+  (the four calls to the public names `fit_yields_full`, `fit_barlow_beeston`, `log_likelihood_barlow_beeston` and
+  `nelder_mead`, and a new alias `fit_barlow_beeston = _fit_bb` at the end of `template_fit.py`, after `_fit_bb`'s
+  definition; the same function objects, so results are unchanged). Needs hep-measurement's agreement (A4 #2). It
+  does not address the single-start bypass of SFA-2026-063, which is R7a's.
 - modlist2 selects `skills/hep-computing/assets/event-display/test_page.py`, a browser script with no unittest tests,
   which every units campaign then reports as a failed module; the rule could exclude files without a TestCase.

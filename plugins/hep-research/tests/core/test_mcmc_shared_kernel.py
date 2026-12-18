@@ -161,6 +161,72 @@ class BoxSampler(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE, "needs NumPy and SciPy")
+class RunPosterior(unittest.TestCase):
+    """propagation_fit.py run_posterior itself (not a transcription), with its surrogate, response-model reuse test
+    and diagnostics replaced by stubs, against the FORK loop old_box_sampler: the draws handed to diagnose, the
+    outside-box count, the acceptance and the burn-in (step-8 review SF1)."""
+
+    def test_posterior_draws_and_counts_unchanged(self):
+        import types
+        from unittest import mock
+        sys.path.insert(0, str(SCRIPTS))
+        import propagation_fit as pf
+        nan = float("nan")
+        shapes = [lambda z: float(z @ z), lambda z: nan if z[0] > 0.5 else float(z @ z),
+                  lambda z: math.inf if z[0] < -0.3 else float(z @ z)]
+        for d in (2, 3):
+            a = np.random.default_rng(d).normal(size=(d, d))
+            cov = a @ a.T + np.eye(d)
+            for shape_i, fn in enumerate(shapes):
+                for half in ((0.8, 1.2), (50.0, 50.0)):
+                    lo, hi = -np.ones(d) * half[0], np.ones(d) * half[1]
+                    for chains_n, steps, bf, seed in ((2, 100, 0.5, 3), (3, 101, 0.5, 4), (2, 100, 0.0, 5),
+                                                      (2, 100, 0.999, 6), (3, 80, 0.25, 7)):
+                        captured = {}
+
+                        def diagnose(draws, _q, _rh, _ess, _c=captured):
+                            _c["draws"] = draws
+                            return {"status": "converged",
+                                    "parameters": {k: {"rhat": 1.0, "ess_bulk": 1e9, "ess_tail": 1e9} for k in draws}}
+
+                        class Surrogate:
+                            def __init__(self, *_a, _lo=lo, _hi=hi):
+                                self.lo, self.hi = _lo, _hi
+
+                            def chi2(self, z, _n, _aux, _f=fn):
+                                return _f(z)
+
+                        class Response:
+                            def record(self):
+                                return {}
+                        model = types.SimpleNamespace(nuisances=[{"aux": 1.0, "name": "nu", "prior_sigma": 0.1}])
+                        fit = {"family": "f", "_internal": {
+                            "names": [f"p{i}" for i in range(d - 1)], "scales": ["lin"] * (d - 1),
+                            "bounds": [(-9, 9)] * (d - 1), "Ffull": None, "cov_full": cov, "t_hat": np.zeros(d - 1),
+                            "nu": np.ones(1), "fixed": {}}}
+                        pcfg = {"chains": chains_n, "steps": steps, "seed": seed, "burn_fraction": bf}
+                        with mock.patch.object(pf, "_refuse_priors", lambda *_a: None), \
+                                mock.patch.object(pf, "_exactly_flat", lambda _f: False), \
+                                mock.patch.object(pf, "_covers", lambda *_a: True), \
+                                mock.patch.object(pf, "SurrogateFit", Surrogate), \
+                                mock.patch.dict(sys.modules,
+                                                {"bayes_diagnostics": types.SimpleNamespace(diagnose=diagnose)}):
+                            out = pf.run_posterior(model, fit, pcfg, {"half_width_sigma": 3}, {}, Response())
+                        z_hat = np.concatenate([np.zeros(d - 1), np.ones(1)])
+                        L = np.linalg.cholesky((2.38 ** 2 / d) * cov + 1e-12 * np.eye(d))
+                        burn = int(steps * bf)
+                        ref, outside, accepted = old_box_sampler(fn, z_hat, L, lo, hi, chains_n, steps, burn, seed)
+                        got = np.array([captured["draws"][k] for k in captured["draws"]], dtype=float)
+                        with self.subTest(d=d, shape=shape_i, box=half, steps=steps, bf=bf, chains=chains_n):
+                            self.assertEqual(np.transpose(got, (1, 2, 0)).tobytes(), ref.tobytes())
+                            self.assertEqual(out["proposals_outside_box"], outside)
+                            self.assertEqual(out["acceptance"], accepted / (chains_n * steps))
+                            self.assertEqual(out["sampler"]["burn_in"], burn)
+                            if half == (0.8, 1.2):
+                                self.assertGreater(outside, 0)        # the box branch is exercised
+
+
+@unittest.skipUnless(HAVE, "needs NumPy and SciPy")
 class Kernel(unittest.TestCase):
     def test_outside_proposals_use_no_density_and_no_uniform(self):
         from core.stats.mcmc import random_walk_metropolis

@@ -93,6 +93,7 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asimov implementation (hep-statistics R5b)
 
 POLICIES = ("reject", "abs-train-signed-eval", "drop")
 TRAINING_DENSITY = {"drop": "the positive-weight density (negative-weight events left out of training)",
@@ -264,7 +265,6 @@ def weighted_auc(np, s, y, w):
 def asimov_z(s, b):
     if s <= 0 or b <= 0:
         return 0.0
-    from core.stats._poisson import asimov_q0_counting  # the shared Asimov implementation (hep-statistics R5b)
     return math.sqrt(max(asimov_q0_counting(s, b), 0.0))
 
 

@@ -680,7 +680,8 @@
    "path": "skills/hep-detector/scripts/charge_confusion_rate.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-statistics"
    ]
   },
   {
@@ -1198,7 +1199,8 @@
    "path": "skills/hep-ml/scripts/train_bdt.py",
    "depth": 3,
    "skills": [
-    "hep-ml"
+    "hep-ml",
+    "hep-statistics"
    ]
   },
   {
@@ -2332,12 +2334,6 @@
   },
   {
    "skill": "hep-statistics",
-   "name": "charge_confusion_rate.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2270",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
    "name": "check_definitions.py",
    "source": "skills/hep-statistics/references/core-stats-commands.md:852",
    "matches": []
@@ -2547,12 +2543,6 @@
    "matches": []
   },
   {
-   "skill": "hep-statistics",
-   "name": "train_bdt.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2267",
-   "matches": []
-  },
-  {
    "skill": "hep-theory",
    "name": "covariance_fit.py",
    "source": "skills/hep-theory/references/cosmic-ray-phenomenology.md:207",
@@ -2621,7 +2611,7 @@
  ],
  "counts": {
   "scripts": 270,
-  "unresolved": 101,
-  "named_without_main": 51
+  "unresolved": 99,
+  "named_without_main": 50
  }
 }

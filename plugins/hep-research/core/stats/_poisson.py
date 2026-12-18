@@ -6,7 +6,8 @@ exp(-mu), which underflows above mu of about 745, and an upper tail is never for
 cancels to 0 below about 1e-16.
 
 asimov_q0_counting is the one implementation of the Asimov discovery statistic of a counting experiment (hep-statistics
-R5b), used by sensitivity_and_gof.py asimov-z, expected_bands.py and project_uncertainty.py.
+R5b), used by sensitivity_and_gof.py asimov-z, expected_bands.py (significance bands and the discovery potential),
+project_uncertainty.py and hep-ml's train_bdt.py.
 """
 from __future__ import annotations
 

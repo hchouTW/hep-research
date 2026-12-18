@@ -283,7 +283,8 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
 
 
 # Public names for callers outside core/stats (hep-statistics R5b; hep-detector charge_confusion_rate.py used the
-# private ones): the same functions, no wrapper, so results are unchanged.
+# private ones): the same functions, no wrapper, so results are unchanged. They are bound once, at import: patching
+# a private name later (a test's mock.patch of template_fit._ll_bb, say) does not reach the public one, and the reverse.
 log_likelihood_barlow_beeston = _ll_bb
 nelder_mead = _nelder_mead
 fit_yields_full = _fit_yields_full
