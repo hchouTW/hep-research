@@ -260,6 +260,42 @@ if one time limit is used); the noise-aware module (c0017) adds about 4 s.
 | R7c-slow-head3-21 | full | 3c335767f | slow-head3 | superseded by -22 (exclude list) | | | | | |
 | R7c-slow-head3-22 | full (1 slow module, `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, printing its two coverage values; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | slow-head3 | pending approval | | | max 3 | | |
 
+Full units requests (2026-12-18). Pilots: R7c-units-fork-6 (c0000, hpa-wn22, 279 s, 134 MB, exit 0) and
+R7c-units-head3-20 (c0000, hpa-wn05, 273 s, 155 MB, exit 0), both collected, 22 modules OK each, no NUL byte, every
+log with its `Ran` and result lines (`$HUB/.hepstats/R7c/pilotscan.out`); `sinfo -R` shows only hp-rtx6kp01 and
+`sacctmgr show event` has no event for hpa-wn22 or hpa-wn05 since 2026-12-17 07:00Z. Sizing by the 2026-12-18 ruling
+(`size_full.py`, `size-full.json` in `$HUB/.hepstats/R7c/`): the pilots' own times replace tmax.json for their 22
+modules (test_propagation_fit_m1 229 s instead of 924 s); tmax.json for 819 modules; tools/module_timings.json for
+21 without a tmax entry; the login measurements for test_dom11_engines (256 s, its user time) and
+test_noise_aware_verdicts (14 s); 10 s for 10 modules with no entry (each at most 8.9 s in DOM-4's jobs); fuzz floors
+181/132 s. Fixed slices of 22: worst chunk outside c0029 is c0001, 1,284 s x 2.1 = 2,696 s (x 1.2 = 3,235 s, under
+3,600 s): 01:00:00. c0029: 1,509 s x 2.1 = 3,169 s: 01:30:00. One campaign config holds one time limit and block 6
+refuses a request that has a later one for the same campaign, so c0029 runs in its own campaigns units-fork-c29 and
+units-head3-c29 (same commit, list, plan and seed; new run worktrees), and the 38 other chunks run in the existing
+units-fork and units-head3 campaigns at their frozen configs.
+
+Incident (2026-12-18, 01:45-01:49Z): my first attempt reran block 5 on the open campaign units-fork. Block 5 rewrote
+`units-fork.batch.json` (throttle 40, no exclude list), froze it (reusing bundle file `6a21b028...json`) and wrote
+R7c-units-fork-23 (config_hash 55329c53). `add_exclude_wn11.sh` then rewrote the config back to the exclude list
+and throttle 12, and started a freeze, which I killed after the coordinator's warning; that left
+`units-fork.freeze.json` at 0 bytes. Restored: the config now gives check-config `e4923f7f...` again, the -6 value
+in the ledger and approval. I rebuilt `units-fork.freeze.json` from the bundle document of the -6 freeze
+(`bundles/6a21b028...-cb2f4510d8c8.json`: bundle 6a21b028, config_hash e4923f7f, 6320 files, the same limits and
+scope). verify-bundle 6a21b028 reports identical, with no difference. The bundles directory was not modified; state.json keeps its
+collected c0000. R7c-units-fork-23 is withdrawn and is never submitted. units-head3 was not touched. The main full
+requests below were written from the existing freezes with the request code of block 5 only, so neither config
+nor freeze was rewritten.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| R7c-units-fork-23 | full | 65e40205a | units-fork | withdrawn (block 5 rerun on the open campaign; see incident); never submitted | | | | | |
+| R7c-units-fork-24 | full (38 chunks c0001-c0039 except c0029; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 65e40205a | units-fork | pending approval | | | max 81 (campaign) | | |
+| R7c-units-head3-25 | full (the same 38 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 3c335767f | units-head3 | pending approval | | | max 81 (campaign) | | |
+| R7c-units-fork-c29-26 | full | 65e40205a | units-fork-c29 | superseded by -27 (exclude list) | | | | | |
+| R7c-units-fork-c29-27 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 65e40205a | units-fork-c29 | pending approval | | | max 122 (cap), 1.5 for one chunk | | |
+| R7c-units-head3-c29-28 | full | 3c335767f | units-head3-c29 | superseded by -29 (exclude list) | | | | | |
+| R7c-units-head3-c29-29 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 3c335767f | units-head3-c29 | pending approval | | | max 122 (cap), 1.5 for one chunk | | |
+
 The full units requests (c0001-c0039) are written only after the two pilots complete, sized from them (phase-4
 lesson of 2026-12-17). Resume file: `$HUB/.hepstats/jobs/R7c/resume.json`.
 
