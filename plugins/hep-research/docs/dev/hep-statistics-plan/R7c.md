@@ -339,11 +339,28 @@ block 5 plus `add_exclude_wn11.sh` (units throttle 12), then check-config. No su
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-static-head4-30 | full | 4f7fa13d8 | static-head4 | superseded by -31 (exclude list) | | | | | |
-| R7c-static-head4-31 | full (check, 8 CPU / 16000 MB / 02:00:00) | 4f7fa13d8 | static-head4 | pending approval | | | max 48 | | |
+| R7c-static-head4-31 | full (check, 8 CPU / 16000 MB / 02:00:00) | 4f7fa13d8 | static-head4 | submitted; complete (7:29, end 14:26:31Z) | 8530896 | | max 48 | | |
 | R7c-units-head4-32 | pilot | 4f7fa13d8 | units-head4 | superseded by -33 (exclude list, throttle 12) | | | | | |
-| R7c-units-head4-33 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 4f7fa13d8 | units-head4 | pending approval | | | max 81 (campaign) | | |
+| R7c-units-head4-33 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 4f7fa13d8 | units-head4 | submitted; complete (c0000, 3:45, end 14:36:42Z) | 8531127 | | max 81 (campaign) | | |
 | R7c-slow-head4-34 | full | 4f7fa13d8 | slow-head4 | superseded by -35 (exclude list) | | | | | |
-| R7c-slow-head4-35 | full (`test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1; 1 CPU / 2000 MB / 01:00:00) | 4f7fa13d8 | slow-head4 | pending approval | | | max 3 | | |
+| R7c-units-head4-36 | full (c0001-c0039, 39 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12; from the existing freeze) | 4f7fa13d8 | units-head4 | pending approval | | | max 81 (campaign) | | |
+| R7c-slow-head4-35 | full (`test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1; 1 CPU / 2000 MB / 01:00:00) | 4f7fa13d8 | slow-head4 | submitted; complete (0:41, end 14:45:24Z) | 8531295 | | max 3 | | |
+
+Step-10 results so far (`$HUB/.hepstats/R7c/scan-head4.txt`). All three are collected on hpa-wn05 and exited 0. The
+scan found no NUL byte, no truncated log and no font message.
+- static-head4: the same 33 checks as static-fork and static-head3, with the same status for each (31 pass, 2 skip).
+- units-head4 c0000: the same 22 modules as units-fork c0000, all OK, with the same test counts.
+- slow-head4: 3 tests OK. The coverage values equal slow-head3's: 0.6714 with the error (in band [0.6527, 0.7127]) and
+  0.5059 without. Same seed, same verdict.
+Drain-window close times (end + 2 h, ruling of 2026-12-09): static-head4 16:26:31Z, units-head4 c0000 16:36:42Z,
+slow-head4 16:45:24Z. At 15:10Z `sinfo -R` showed only hp-rtx6kp01 and there was no hpa-wn05 event since 12-18 00:00.
+
+units-head4 full (R7c-units-head4-36), sized by the 2026-12-18 ruling (`size_head4.py`, `size-head4.json`). All 876
+modules now have an own time (the maximum over units-fork, units-fork-c29, units-head3, units-head3-c29 and the
+units-head4 pilot), with the fuzz floors as minimums. The worst chunk is c0002: 613.5 s x 2.1 = 1,288 s, far below
+3,000 s, so 01:00:00 for all 39 chunks in one request. c0029 is 360 s x 2.1 = 755 s. The request was written by
+`b5_request_part.sh` from the existing units-head4 freeze; the config and freeze files are unchanged (mtimes
+13:57:10Z and 13:57:14Z, config_hash 9bc5661a).
 
 The units-head4 full request (c0001-c0039) is written only after its pilot completes. It is sized by the 2026-12-18
 ruling from this package's own times (the units-head3 and units-fork campaigns), so every chunk is expected to fit
