@@ -1,0 +1,177 @@
+# R5b Merge overlapping tools into the engines (keep thin CLIs)
+
+- Spec: Part B §4 R5 (phase 4 part, "merge into engines"; Acceptance: "for tools merged into the engines, the old and
+  new CLIs give the same output on the existing tests"); A5 order 4.1, depends on R1b; Coordination "Owners of merged
+  scripts in other skills"; R9's Q-R9-1 follow-up (user 2026-12-10: the move to `core/formats/` goes with R5b).
+- Branch / FORK: hepstats/r5b / b73d9d431 (INTEGRATION with DOM-4, DOM-11, DOM-2, DOM-6, TST-4, DOM-3, DOM-1, R3b,
+  DOM-5, DOM-9)
+- Status: in progress (in-skill merges committed; other-skill merges drafted, waiting for the user, A4 #2; check and
+  units campaigns prepared, WAITING_JOBS)
+
+## Current state check
+
+Checked on 2026-12-18 in the worktree at FORK b73d9d431.
+
+- Search commands (git-tracked `*.py` outside `tests/` and `docs/dev/`, `git grep -nIE`):
+  `'def .*(bonferroni|sidak|holm|benjamini|hochberg)'`, `'def .*metropolis'`, `'def .*bootstrap'`,
+  `'def .*(ks_|kolmogorov|anderson|cramer|two_sample)'`, `'def .*(hartlap|ledoit|shrink)'`,
+  `'def .*(clopper|wilson|jeffreys)'`, `'def [a-z_]*(asimov|li_ma|punzi|significance)[a-z_]*\('`; then each hit read,
+  with its callers (`git grep -n '<name>'`), the importing lines of every skills/hep-statistics script
+  (`grep -E '^(from|import) core'`, `_plugin_import`, `_sibling`, `import_module`), and `core/OWNERS.json`.
+  Also read: R9.md Q-R9-1, INF-1.md Scope (no CLI rewired to the INF-1 engine), the docstrings of
+  `core/stats/mcmc.py`, `multiplicity.py`, `distribution_tests.py`, `sample_covariance.py`.
+- Spec premises: §4 R5 says only "merge into engines" for phase 4; no list of tools. Part B §1.1/§1.2 and Appendix A
+  name the candidate overlaps; the repository has consolidated most of them since (below). No premise fails (no A4 #6).
+
+### Inventory of overlapping tools (owner from core/OWNERS.json and the skill folder)
+
+Already one implementation at FORK (earlier packages; nothing to do):
+
+| Family | Engine | Callers that already use it |
+|---|---|---|
+| Multiple testing (Bonferroni, Sidak, Holm, BH, BY) | `core/stats/multiplicity.py` (TST-2) | `multiple_testing.py`, `combine_pvalues.py` (`tippett`, `bonferroni`, `sidak_rule`), `core/simcal/closure.py` `holm`, hep-computing `check_definitions.py` `per_bin_alpha` |
+| k-sample and GoF statistics (energy, MMD, kNN, AD, KS) | `core/stats/distribution_tests.py` (TST-1) | `two_sample.py`, `split_consistency.py` unbinned mode (through `two_sample.py`) |
+| MCMC diagnostics (rank-normalized R-hat, bulk/tail ESS, MCSE) | `core/stats/mcmc.py` (INF-3) | `bayes_diagnostics.py` (re-exports), `partial_pooling.py`, `propagation_fit.py` (through `bayes_diagnostics.diagnose`) |
+| Hartlap factor | `core/simcal/likelihood.py` `bootstrap_report_factor` | `core/stats/sample_covariance.py` `hartlap_factor` (mean estimated) calls it (UNC-1) |
+| Clopper-Pearson (pure Python) | `core/stats/tail_estimation.py` `clopper_pearson` | `global_significance.py`, hep-detector `tag_and_probe_efficiency.py` |
+| Binomial intervals (Wilson, Jeffreys, CP, Wald; ESS forms) | `skills/hep-statistics/scripts/efficiency.py` (SEL-1; CP from `pcl_efficiency_ratio.py`) | `cutflow_stats.py`, `cutflow_factorization.py` |
+| Asimov Z with a background uncertainty (canonical CLI) | `sensitivity_and_gof.py` `z_asimov` | `cutflow_optimize.py`, `rare_event_limits.py` |
+
+Merged in R5b (hep-statistics-owned; outputs unchanged bit for bit, Design):
+
+| Family | Copies at FORK | Engine after R5b |
+|---|---|---|
+| Fixed-kernel random-walk Metropolis loop | `propagation_fit.py` `run_posterior`, `core/simcal/interval.py` `metropolis_posterior`, `bayes_diagnostics.py` `demo_sampler` | `core/stats/mcmc.py` `random_walk_metropolis` |
+| Asimov counting q0 (Cowan et al. 2011 eq. 97; Cowan 2012 eq. 20) | `sensitivity_and_gof.py` `z_asimov`, `expected_bands.py` (`z_asimov`, `_z_asimov_poisson_aux`), `project_uncertainty.py` `asimov_z` | `core/stats/_poisson.py` `asimov_q0_counting` |
+
+Not merged although hep-statistics-owned: a merge would change printed digits (default output change, A4 #8, not
+covered by Q6), so each stays and is listed for the user (Open issues, Q-R5b-2):
+
+| Family | Copies | Why the numbers differ |
+|---|---|---|
+| Clopper-Pearson | `tail_estimation.clopper_pearson` (pure-Python bisection), `pcl_efficiency_ratio.clopper_pearson` (SciPy `beta.ppf`), `sky_anisotropy._cp_large` (own Lentz continued fraction, DOM-1 B1), `core/simcal/validate.clopper_pearson_lower` (SciPy, one-sided) | three different algorithms; last digits differ |
+| Split R-hat and bulk ESS | `core/simcal/interval.py` `split_rhat`, `bulk_ess` (classic, not rank-normalized) | `mcmc.py`'s are rank-normalized (Vehtari et al. 2021): different values, not only digits |
+| Adaptive vs fixed Metropolis | `mcmc.metropolis_chain` (adaptive burn-in) vs the three fixed kernels | moving the three to the adaptive sampler changes every draw; R5b merged the fixed kernel instead |
+| Wilson score | `expected_bands._wilson` (stdlib, z = 1) vs `efficiency.wilson_score` (SciPy z) | different z source and dependency tier (expected_bands must run without SciPy) |
+| Two-sided Bonferroni z | `core/simcal/emulator.bonferroni_z` (SciPy `norm.ppf`), `core/stats/fisher.z_bonferroni` (`NormalDist.inv_cdf`) | two quantile implementations |
+| INF-1 general engine vs older counting CLIs | `core/stats/intervals.py` + `model_spec` vs `likelihood_limits.py`, `rare_event_limits.py` etc. | different algorithms (INF-1 kept the old CLIs as its oracles, INF-1.md Scope) |
+
+Other skills (A4 #2; drafted, not edited; Open issues, Q-R5b-1):
+
+| Item | Owner | Engine | Byte-equal? |
+|---|---|---|---|
+| D1 `compare_model_runs.py` `bootstrap_interval` (percentile bootstrap of the mean) | hep-ml | `core/stats/resample.py` `bootstrap_replicates` | yes (same `random.Random` draws; checked on 40 x 2 inputs); stderr may gain the `_caps.timed_range` runtime notice for long runs; the script then needs the plugin root on `sys.path` (it is written to also run when copied outside the plugin) |
+| D2 `train_bdt.py` `asimov_z` | hep-ml | `core/stats/_poisson.py` `asimov_q0_counting` | yes (same expression; checked on 9 x 9 inputs incl. 0 and negatives) |
+| D3 `charge_confusion_rate.py` calls the private `template_fit._ll_bb`, `_nelder_mead`, `_fit_yields_full`, `_hessian_cov` (Part B §1.3, SFA-2026-044) | hep-detector (`template_fit.py` is hep-statistics) | public names in `core/stats/template_fit.py` (aliases of the same functions) | yes (same function objects) |
+| D4 R9 follow-up: canonical TH1-TH3 reader and HEPData table parser in a new `core/formats/` | hep-computing (`check_histogram_errors.py`, `compare_root_histograms.py`, `summarize_histogram_statistics.py`, `assets/event-display/export_histogram.py`), hep-measurement (`check_systematic_variations.py`), hep-theory (`import_published_table.py`), HEPData adapter (`hepdata_record.py`) | new `core/formats/` (steward hep-computing) plus a `check_layering.py` lazy-import exception for uproot/ROOT/yaml | not provable here: the S3 Python has no PyROOT, uproot, PyYAML or astropy (Q-R9-3), so the ROOT/YAML reading paths cannot be run on real files |
+| (kept) hep-ml `domain_shift_report.py` `ks_test`/`kolmogorov_sf`, `train_bdt.py` `ks_distance`, `hep_metrics.py` `asimov_significance`; hep-detector `transition_radiation.py` `wilson` | hep-ml, hep-detector | `distribution_tests.py`, `_poisson.py`, `efficiency.py` | no (asymptotic KS with the Stephens correction vs TST-1's p-values; the series branch of `_asimov_g`; `NormalDist` vs SciPy z): a merge would change their outputs; not proposed |
+
+- Differences from the spec: none that change the scope. Appendix A's "two domain-bound Metropolis samplers"
+  are three (bayes_diagnostics.py's demo sampler is a third copy of the same fixed kernel).
+
+## Scope
+
+(b) narrowed: most overlaps were already merged by TST-1, TST-2, UNC-1, SEL-1 and INF-3. R5b does the two remaining
+hep-statistics-owned merges whose outputs can stay byte-identical (one Metropolis kernel, one Asimov formula), with
+golden tests against the FORK code. Merges that would change printed digits are listed, not done (A4 #8). Every
+other-skill merge is drafted (patch outside the repository) and asked (A4 #2); D4 (`core/formats/`) is drafted as a
+design outline only. No contract, schema, vocabulary or version change; no new tool, CLI or tool contract; no
+applicability condition or ledger item added or changed (the merged code paths keep their callers' declarations).
+
+## Design
+
+- `core/stats/mcmc.py`: new `random_walk_metropolis(logp, x, lp, steps, rng, propose, *, keep_from=0, inside=None)`
+  returning `{kept, x, lp, accepted, outside}`. One step: `y = propose(x, rng)`; if `inside` is given and false, count
+  it as outside (no density call, no uniform draw); otherwise accept when `log(rng.random()) < logp(y) - lp`. States
+  from step `keep_from` on are kept (arrays copied). No wrapper around the density (unlike `metropolis_chain`'s
+  `_eval`), so errors and `-inf` behave as in each caller before. `rng.uniform()` (two callers) and `rng.random()`
+  give the same doubles from a NumPy Generator (checked; the golden tests cover it). Module docstring and `__all__`
+  updated.
+- Callers: `propagation_fit.py run_posterior` (box test as `inside`, counts summed per chain), `core/simcal/interval.py
+  metropolis_posterior` (`keep_from = n // 2`), `bayes_diagnostics.py demo_sampler` (`keep_from = burn`); the start
+  points, the proposal expressions and the order of random draws are those of FORK.
+- `core/stats/_poisson.py`: new `asimov_q0_counting(s, b, variance=None)`, unclipped q0. The callers keep their input
+  checks, their variance expression (`sigma_b ** 2` in sensitivity_and_gof/expected_bands, `sigma_b * sigma_b` in
+  project_uncertainty: `x ** 2` and `x * x` need not round the same, so the variance is passed in) and their clipping
+  (sensitivity_and_gof and expected_bands do not clip the no-uncertainty form, so a negative rounding residue still
+  raises there as before). `sensitivity_and_gof.py` imports `_poisson` lazily (`_core_poisson`, as `_applicability`).
+- Tests: `tests/core/test_mcmc_shared_kernel.py` (6 tests: golden references of the three FORK loops, the kernel
+  contract) and `tests/core/test_asimov_shared.py` (4 tests: golden references of the three FORK functions on a
+  13 x 8 x 9 grid, repr equality or the same exception type). Neither uses a tolerance.
+- Four-part test set (§7.1) for a refactoring with unchanged outputs: the oracle is the FORK code (golden references)
+  and the FORK-vs-HEAD end-to-end runs; coverage, negative benchmarks and label/ledger propagation are those of the
+  callers' existing tests, which run unchanged (units campaigns); the kernel's rejection paths (outside the box,
+  `-inf`) have their own tests.
+- Not changed: tool contracts, applicability_table.json, capability rows, SKILL.md, references (A3.1 step 9 items are
+  for the orchestrator's step 9: CHANGELOG Unreleased entry naming the two new test files; `core-stats-commands.md`
+  mention of `random_walk_metropolis` and `asimov_q0_counting` in the mcmc.py and _poisson.py helper lines).
+
+## Verification
+
+- Baseline: FORK static check campaign and FORK units campaign (Batch runs; results pending).
+- Tests (login node, lrun): `tests.core.test_mcmc_shared_kernel` 6 OK (0.98 s); `tests.core.test_asimov_shared` 4 OK
+  (0.22 s). Discrimination: two kernel mutations (an extra uniform draw on the outside branch; `s > keep_from`) give 5
+  and 18 subtest failures; a reassociation in `asimov_q0_counting` (`b * (b + v)` -> `b * b + b * v`) fails 3.
+- FORK vs HEAD end to end (FORK tree checked out to `$HUB/.hepstats/tmp/R5b/fork` through a temporary index; outputs
+  in `$HUB/.hepstats/tmp/R5b/e2e*`): byte-identical
+  - propagation_fit posterior on the test_propagation_fit fixture (chains 4; steps 200 seed 2 and steps 2000 seed 5)
+    plus simcal `metropolis_posterior` (n 4000, seed 3): one JSON, sha256 d0a07efe...6f8fd on both sides;
+  - `bayes_diagnostics.py demo-sampler --n 3 --b 1.2 --chains 4 --draws 5000 --seed 11`: sha256 16c4c08c...25c8b2;
+  - `sensitivity_and_gof.py asimov-z` (3 calls), `expected_bands.py significance-bands` (3 calls, with and without
+    sigma_b), `project_uncertainty.py` (4 calls with asimov_z rows): all 10 stdout files identical.
+- ruff: `ruff check core contracts` clean (the 4 ruff findings in `propagation_fit.py` lines 3040, 4395, 4978 are at
+  FORK too and outside the CI scope).
+- Full checks: static and units campaigns at HEAD (Batch runs; results pending).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+
+- `tests.core.test_mcmc_shared_kernel`: 0.98 s (login node). `tests.core.test_asimov_shared`: 0.22 s. Neither needs
+  pyhf or ROOT.
+
+## Deferred metamorphic tests
+
+None (refactoring with byte-identical outputs; T1 is integrated).
+
+## Batch runs
+
+(filled below when the campaigns are prepared)
+
+## Open issues
+
+### Q-R5b-1 (A4 #2, R5b coordination): merge the drafted other-skill items?
+
+Drafts: `$HUB/.hepstats/R5b/drafts/R5b-other-skill-drafts.patch` (D1-D3, against FORK b73d9d431; the copies before and
+after are in `drafts/a` and `drafts/b`; nothing in the worktree was edited for them).
+- D1 hep-ml `compare_model_runs.py`: `bootstrap_interval` calls `resample.bootstrap_replicates` (byte-identical
+  stdout; the script then needs the plugin root, so it no longer runs when copied outside the plugin).
+- D2 hep-ml `train_bdt.py`: `asimov_z` calls `_poisson.asimov_q0_counting` (byte-identical).
+- D3 hep-detector `charge_confusion_rate.py`: calls public `template_fit.ll_bb`, `nelder_mead`, `fit_yields_full`,
+  `hessian_cov` (aliases added to `core/stats/template_fit.py`), instead of the private names (identical functions).
+- D4 `core/formats/` (R9 follow-up): design outline only. The canonical TH1-TH3 reader from
+  `check_histogram_errors.py`, called by `compare_root_histograms.py`, `summarize_histogram_statistics.py`,
+  `export_histogram.py`, `check_systematic_variations.py`; the HEPData table parser from `hepdata_record.py`, called by
+  `import_published_table.py`; the TGraphAsymmErrors and TMatrixDSym readers of R9's registry; a `check_layering.py`
+  rule allowing lazy uproot/ROOT/yaml imports inside `core/formats/` functions only; a new OWNERS steward
+  (hep-computing). Seven files of four owners plus a layering rule; the reading paths cannot be run on real ROOT or
+  YAML files here (Q-R9-3), so byte-identity could be shown only on stand-in objects.
+Options:
+- (a) approve D1-D3 as drafted (R5b applies them with golden tests and FORK-vs-HEAD runs, CHANGELOG entry), and D4
+  as its own package (FIX-FORMATS, steward hep-computing) after phase 4, or not at all;
+- (b) approve D2 and D3 only (no standalone-copy cost), D1 dropped, D4 as in (a);
+- (c) none: R5b ends with the in-skill merges; the drafts stay in this record.
+Recommendation: (b). D2 and D3 are small and remove a private-API dependency named in Part B §1.3; D1's gain (one
+loop) does not outweigh breaking the script's documented copy-outside use; D4 is a multi-owner move that this
+environment cannot verify on real files, so it should be its own package with the owners, not part of R5b.
+
+### Q-R5b-2 (A4 #8): merges that would change printed digits
+
+The not-merged families of the inventory (Clopper-Pearson copies, classic vs rank-normalized R-hat/ESS in
+`core/simcal/interval.py`, adaptive vs fixed Metropolis, Wilson z source, Bonferroni z quantile, INF-1 engine vs the
+older counting CLIs) would each change some outputs in their last digits or more. Options: (a) keep them (record as a
+narrowed R5 acceptance, A6.1 #1: "merged where the output stays identical"); (b) merge some with a CHANGELOG notice
+and numeric-difference tests (`tests/_outputs.py numeric_differences`). Recommendation: (a); none of them is a
+correctness defect, and (b) would change results users have already recorded.
