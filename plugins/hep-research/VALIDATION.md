@@ -5508,3 +5508,68 @@ setting and both sets of figures. The study verdict (pass) is unchanged: these r
 - Tests: test_sky_anisotropy 34 OK (before: 25), test_anisotropy_ledger 6 OK (before: 5). ruff and mypy (222 files)
   clean. build_applicability_table --check, capability_map --check, check_instruction_text, check_naming,
   check_layering, insert_interpreter_guard --check, check_wiring --since FORK and check_routing_static all pass.
+
+## HEPSTATS-R3B-CLOSURE (2026-12-17, login node E6): the engine's second client and its closure (task hep-statistics R3b)
+
+Part B section 4 R3, phase 4 ("at least one non-simcal client (DOM-4) completes closure"). New
+`core/simulator_inference/engine.py` (moved from `core/simcal/engine.py`, now an alias), `closure_study`,
+`propagation_fit.py` `engine_closure`. Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+- Move: `core.simcal.engine` is `core.simulator_inference.engine` (same object); `check` gives the same output at
+  both paths; the simcal scripts and `propagation_fit.py` import the new path; tool contract entry and
+  applicability table re-pointed (`tests.core.test_simulator_inference`, `tests.core.test_simcal_engine`).
+- `closure_study` on a linear-Gaussian client with an exact estimator (seed 7101, sigma 0.1 and 0.2, bounds
+  [0, 5] and [-3, 3]; not a study seed): G8 passes at level standard (N_c 93 per point) and full (N_c 483); with the
+  estimate biased by 1 sigma G8 fails on bias; with intervals half as wide it fails on 68% coverage (no bias
+  failure); with one fit in three failing the ensemble stops by its ratio test (`g8.ratio_test`); one in 150 is
+  replaced. Inputs that cannot be run raise `closure-input`.
+- `propagation_fit.py` `engine_closure` on the closed-form B/C provider (8 bins, 5% uncorrelated errors, D0 in log
+  and delta free, tensor response model with 5 nodes per point; level standard, seeds 1 and 2): the record follows
+  the engine (N_c 93, interior point at the truth, boundary point 0.5 Fisher sigma inside delta's lower domain bound,
+  93 converged pseudo-data sets per point); pseudo-data drawn 1.5 data sigma above the injected prediction make G8
+  fail on bias and the run `failed` (`closure-failed`). These are mechanics, not the acceptance.
+- Acceptance: the preregistered study `docs/dev/hep-statistics-plan/studies/R3b/` (development record; source
+  repository only); its verdict is appended here when the study has run.
+
+## HEPSTATS-R3B-CLOSURE result (2026-12-17, Slurm): the preregistered engine closure of propagation_fit.py
+
+- Study: `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` (development record; source repository
+  only; commit ba8276a07, file SHA-256 e29836e2766abbda...), script `engine_closure.py` in the same folder; run commit
+  ba8276a07. Campaign `engine-closure`: configuration hash 12b1780c6801..., bundle digest 7242f3508fd1...; one chunk
+  (its own pilot), Slurm job 8491076 on hpa-wn05, partition edr1-al9_short_serial, 34 s, MaxRSS 128 MB, exit 0.
+  Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock). Record scan: no NUL byte, no "Failed to find font", valid
+  JSON, no runner error; no drain of hpa-wn05 within 2 h of the chunk's end (06:24:21Z).
+- Design (SYNTHETIC): one G8 at level full of `propagation_fit.py` `engine_closure` on the closed-form B/C provider,
+  8 bins with 5% uncorrelated errors, D0 (log) and delta free, truth 3e28 and 0.5, boundary point on delta, seed
+  202671801, N_c = 483 converged pseudo-data sets per point.
+- Merged counts: interior 483 completed, 483 converged; boundary 484 completed, 483 converged, 1 not converged
+  (replaced). Covered at 68%: interior D0 337, delta 330 of 483; boundary D0 338, delta 339 of 484 (all-run
+  denominator). At 95%: interior 462 and 462 of 483; boundary 464 and 465 of 484. Mean error at the interior point:
+  D0 6.9e-4 in ln D0 (0.009 sigma_design, sigma_design 0.0739), delta -1.2e-5 (0.0007 sigma_design, sigma_design
+  0.0162).
+- Verdict (preregistered rule, `engine_closure.py verdict`): PASS. G8 passed; the all-run check (ruling 2026-12-14
+  (a): a non-converged set counted as not covering, against the nominal c) passed, smallest p 0.577 (68% at the
+  interior point, delta), no Holm-significant test. propagation_fit.py, a non-simcal client, completes closure
+  through the simulator-inference engine: the phase-4 acceptance of Part B section 4 R3 is met (with DOM-4).
+- Scope of the claim: one synthetic two-parameter family of one closed-form provider with a tensor response model;
+  asymptotic profile intervals; this tests the engine's closure path for a second client, not the physics of any
+  propagation model.
+
+## HEPSTATS-R3B-CLOSURE scope and correction (2026-12-17, step-9 review)
+
+- Scope of HEPSTATS-R3B-CLOSURE (appended correction; the verdict PASS stands, recomputed exactly by the step-8
+  reviewer): `propagation_fit.py` `engine_closure` builds the response model of each injection point centred on that
+  point and starts every pseudo-data fit there. The study therefore tests the engine's closure path (the estimator and
+  its profile intervals on the response model) and does not test the start values, restarts or best-fit-centred box of
+  a production fit. Its response models (5 nodes, +-5 sigma) had a largest error of 8.1e-6 and 1.9e-5 data sigma
+  (an added sigma of about 1e-8 to 5e-8 per bin), so the emulator-error component was negligible in this run. That this
+  component enters the fit is tested separately (`test_propagation_fit_closure.py`
+  `test_emulator_error_enters_the_fit`: 3 nodes over +-40 sigma, error 1.9 data sigma, the chi2 of a pseudo-data set
+  below its exact-covariance value; SYNTHETIC, closed-form B/C provider, seed 5).
+- The one non-converged pseudo-data set (boundary point, replaced as preregistered) has no recorded reason: the run's
+  client returned none and the counts did not carry it. From step 9 the reason is counted
+  (`not_converged_reasons`; study key `<point>.not_converged_count.<reason>`). The change does not alter the counts:
+  the study script at seed 31, level standard (outside the study's stream), gives identical counts at ba8276a07 and
+  with the change.
+- The boundary point lies about 1.27 local sigma inside the bound (delta's per-set sd 0.0063 against sigma_design
+  0.0162), a weaker probe of the bound than 0.5 sigma_design suggests; it follows the G8 rule. With N 483 the coverage
+  standard errors are 0.021 (68%) and 0.0099 (95%): read the result as no gross undercoverage.

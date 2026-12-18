@@ -45,7 +45,7 @@ try:
     MISSING = None
     import numpy as np
     from core.simcal import io, data_release, validate as V, problems, data_checks as DC
-    from core.simcal.engine import fit as F
+    from core.simulator_inference.engine import fit as F
     from core.simcal import toy_problem as TP
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
@@ -96,7 +96,7 @@ def computed_decision(args) -> dict:
             missing = [n for n in p.val_names if n not in vals]
             if missing or not p.val_names:
                 raise io.InputError(f"--validation-values: values for the validation observables {p.val_names}")
-            from core.simcal.engine import likelihood as L
+            from core.simulator_inference.engine import likelihood as L
             yv = np.array([L.link(np.array([float(vals[n])]), p.val_links[n])[0] for n in p.val_names])
             fit = F.find_extremum(p, args.seed, p.initial_beta())
             if not fit.converged:

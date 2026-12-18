@@ -1,0 +1,83 @@
+{
+ "package": "R3b",
+ "date": "2026-12-17",
+ "study": "R3b engine_closure",
+ "purpose": "Acceptance of Part B section 4 R3, phase 4, for propagation_fit.py as the engine's non-simcal client: the closure test G8 of one family through core/simulator_inference/engine.py closure_study, run by propagation_fit.py fit with engine_closure. Coverage part of the section 7.1 test set for engine_closure. It adds no new decision rule: the G8 rule is the one of core/simcal/closure.py (the simcal task's section 8.4, unchanged).",
+ "criterion_verbatim": "Acceptance: phase 3: all existing tests pass after simcal is switched to the engine. Phase 4: at least one non-simcal client (DOM-4) completes closure. (Part B section 4 R3); Correctness condition: the emulator error must enter the likelihood; the emulator must not be treated as an exact model.",
+ "client": "skills/hep-statistics/scripts/propagation_fit.py fit, configuration key engine_closure (run_engine_closure): sigma_design the Fisher sigma at the truth; per injection point a tensor Chebyshev response model (5 nodes per axis, 4 validation points, tolerance and half width at the script's defaults), whose largest validation error enters each dataset covariance (P10, chol_with_error); pseudo-data from the script's _toy_data at the point (the dataset covariance's Cholesky factor times standard normals, no nuisances); each pseudo-data set fitted on the response model from the injected point; per parameter the constrained fit at the true value; covered when the profile delta chi2 <= chi2_1 quantile at 0.68 (0.98895) and at 0.95 (3.8415); error = estimate - truth in the fit coordinate (ln D0, delta)",
+ "design": {
+  "provider": {
+   "id": "cr-secondary-ratio-closed-form",
+   "version": "0.2.0"
+  },
+  "observable": "B/C",
+  "edges_log10": [
+   0.5,
+   2.5
+  ],
+  "n_edges": 9,
+  "relative_sigma": 0.05,
+  "truth": {
+   "D0_cm2_s": 3e+28,
+   "delta": 0.5
+  },
+  "fixed": {
+   "L_kpc": 4.0,
+   "R0_gv": 1.0,
+   "disc_halfwidth_pc": 100.0
+  },
+  "parameters": {
+   "D0_cm2_s": {
+    "start": 2.5e+28,
+    "scale": "log"
+   },
+   "delta": {
+    "start": 0.45
+   }
+  },
+  "gate_plan": {
+   "measurement_conditions": {
+    "cross_section_set": "models/xs-illustrative-A.json"
+   }
+  },
+  "response_model": {
+   "nodes": 5,
+   "validation_points": 4
+  },
+  "names": [
+   "D0_cm2_s",
+   "delta"
+  ],
+  "boundary": "delta",
+  "level": "full",
+  "data": "the provider's prediction at the truth with 5% uncorrelated errors per bin, 8 bins of E_k/n from 10^0.5 to 10^2.5 GeV/n (one dataset, SYNTHETIC), built by the study script as tests/skills/hep_statistics/test_propagation_fit_dom4.py _record"
+ },
+ "g8_rule": {
+  "source": "core/simcal/closure.py (n_c, injection_points, run_point, g8, decide) and core/simcal/fit.py (run_estimation_ensemble, k_star), unchanged",
+  "injection_points": "interior: the truth moved >= 2 sigma_design inside every domain bound; boundary: the interior point with delta at its lower domain bound + 0.5 sigma_design",
+  "ensemble": "per point an estimation ensemble with replacement: a pseudo-data set whose fit (or one of its constrained fits) fails is replaced by the next seed; the run stops as failed (g8.ratio_test) when the non-converged count X reaches k* of NegBin(n_req, 0.99) at P < 1e-3; then the ratio test on X summed over both points with k*(2 N_c)",
+  "n": "N_c = max(N_bias, N_cov_68, N_cov_95) from closure.n_c(d = 2, full): N_bias 54, N_cov_68 339, N_cov_95 483, N_c = 483 converged pseudo-data sets per point (power >= 0.8 at p1' = p1 / 0.99, p1 0.58 at 68% and 0.90 at 95%; the bias size 0.5 sigma at power 0.8)",
+  "decision": "family of m = 5 d = 10 tests: bias at the interior point per parameter (two-sided t-test of the mean error), undercoverage at 68% and 95% at both points per parameter (one-tailed exact binomial against c0' = (c - 0.01) / 0.99); Holm at alpha_G8 = 0.05; bias fails when Holm-significant and |b-bar| > 0.2 sigma_design; coverage fails when Holm-significant; G8 passes when nothing fails",
+  "interval_toys": "none: the intervals are asymptotic profile intervals (n = 0, X = 0)",
+  "basin": "not judged (basin_ok true); it only sets the remedy of a failure"
+ },
+ "denominator": "Ruling 2026-12-14 (a): every completed pseudo-data set is in the denominator. G8 itself replaces non-converged sets under its ratio test and tests coverage against c0' (its declared, rate-bounded policy). The verdict therefore also requires the all-run check: the same Holm family with each coverage test over every completed set (converged plus not converged, a non-converged one counted as not covering) against the nominal c (not c'), and the bias tests as in G8; it fails on the same conditions.",
+ "items": 1,
+ "chunk_size": 1,
+ "pilot": "the one item is one Slurm chunk c0000 at the S6 pilot resources: a single-chunk study counts as its own pilot (user ruling 2026-12-07); no outcome is read before it completes and this preregistration is approved",
+ "seed": 202671801,
+ "seed_rule": "interior pseudo-data set j: numpy.random.default_rng(toy_seed(202671801, j)), boundary: toy_seed(202671801, 1000000 + j) (core/simulator_inference/engine.py closure_seeds), j = 0, 1, ... as drawn; the fits' optimizer seed is that toy seed mod 2^32; the tensor response models' validation seeds are 202671801 + 7 (interior) and + 8 (boundary) (in-study offsets +7 and +8; the tensor model has no design seed)",
+ "seed_disjointness": "Scanned 2026-12-17 on main and all 86 hepstats/* branches (every studies/**/*.prereg.json, every 2026xxxxx number in the text): the largest is 202670830; nothing in 202671000-202679999. This study uses base 202671801 and the offsets +7 and +8 only (202671801, 202671808, 202671809).",
+ "verdict_rule": "pass when G8 (the decision of engine_closure) passed and the all-run check passed: then propagation_fit.py completes closure through the engine and R3's phase-4 acceptance is met; fail otherwise (a result, recorded; R3's phase-4 acceptance is then not met); not judged when the run gives no G8 decision (a refusal such as response-model-above-tolerance, or a crash), escalated (A4), never rerun with another configuration without a new preregistration",
+ "more_toys": "none: a failed or not-judged verdict is a result; no extension is preregistered",
+ "outputs": "run writes flat additive counts (passed, failed, incomplete, ratio_test, refused, fails.<test>, sigma_design.<name>, <point>.completed / converged / not_converged / draws, <point>.cover68.<name>, <point>.cover95.<name>, <point>.error_sum.<name>, <point>.error_sum_sq.<name>); verdict recomputes the all-run check from them",
+ "disclosure": [
+  "Known outcomes on this design before this preregistration (all on the login node, under lrun, 2026-12-17, at the R3b development code):",
+  "Timing probe, level standard, seed 7 (not this study's seed or level; otherwise this design): 7.7 s; read: the record's keys, the ensembles' counts (interior 93 converged, 0 not converged; boundary 93 converged, 1 not converged), N_c (93) and the injection points (interior D0 3e28, delta 0.5; boundary delta 0.20808). The G8 decision was not printed or read.",
+  "Fast-tier tests tests/skills/hep_statistics/test_propagation_fit_closure.py on this design at level standard: seed 1 (assertions on the record's structure, N_c, injection points and 93 converged sets per point, and that the run status agrees with the decision; the decision itself is not asserted or printed) and seed 2 with pseudo-data shifted by 1.5 data sigma (negative control: G8 fails on bias, asserted). The configuration refusals ran no pseudo-data.",
+  "tests/core/test_simulator_inference.py: closure_study on a linear-Gaussian client (not propagation_fit, seed 7101): passes at standard and full levels; biased, undercovering and failing clients fail.",
+  "Study script smoke (A9.6 micro-benchmark): engine_closure.py run on a copy of this preregistration with seed 909001 and level standard (not this study's seed or level), under lrun: exit 0, 134 s wall time including the lrun queue wait; read only the counts items 1, refused 0, incomplete 0, interior 93 converged / 0 not converged, boundary 93 converged / 0 not converged; no coverage, bias or decision value was looked at.",
+  "Nothing of this study's own seed 202671801 or of level full on this design was run before this commit."
+ ],
+ "tier": "study (evidence, not a committed test): one G8 at level full is 2 x 483 converged pseudo-data sets, each with 1 + 2 fits; the level-standard probe took 7.7 s for 2 x 93, so about 40 s here, under the 60 s fast tier only by a small margin and an acceptance criterion: run as a single-chunk Slurm study (A9.6)"
+}

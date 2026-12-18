@@ -146,6 +146,33 @@ Software checks establish contract consistency only, not physical validity.
   - hep-measurement `anisotropy.py`: a missing applicability declaration is now incomplete (exit 3, JSON reason)
     instead of a traceback (user decision 2026-12-17). No other output changes.
 
+- hep-statistics R3b (second client of the simulator-inference engine, Part B section 4 R3): the engine interface
+  moves to its own package, new `core/simulator_inference/__init__.py` and `core/simulator_inference/engine.py`
+  (moved from `core/simcal/engine.py`, which stays as an alias: `core.simcal.engine` is the same module object and
+  `python3 core/simcal/engine.py check` runs the same command). The components design, emulator, likelihood, fit,
+  closure and pooling stay in `core/simcal/` and are reached through the engine. New `closure_study`: the closure test
+  G8 of `core/simcal/closure.py` for any client of the engine. `propagation_fit.py fit` takes an optional
+  `engine_closure` (`{"family", "truth", "boundary", "level", "seed", "max_iterations"}`) that runs it for one family
+  and records it in the new result field `engine_closure`; G8 failed or incomplete makes the run `failed` (new reasons
+  `closure-failed`, `closure-input`, `flat-direction-in-closure`). Without the key the output is unchanged. Tool
+  contract `simcal_engine.json`: `entry` now `core/simulator_inference/engine.py` (operations unchanged);
+  `core/stats/applicability_table.json` regenerated; `core/OWNERS.json` gains the `simulator_inference` module
+  (steward hep-statistics). The simcal scripts and `propagation_fit.py` import the engine from its new path. Tests:
+  `tests/core/test_simulator_inference.py`, `tests/skills/hep_statistics/test_propagation_fit_closure.py`.
+- hep-statistics R3b, step 9 (review fixes; follows the entry above): `engine_closure` counts the replaced
+  (non-converged) pseudo-data sets per reason (`ensembles.<point>.not_converged_reasons`, `fit:<why>` or
+  `profile:<parameter>:<why>`; `closure_study` takes the reason as an optional seventh entry of the client's result),
+  and `statistical-result.json` carries the closure's seed (`extension.seeds.engine_closure`) and outcome
+  (`extension.engine_closure`: gate, family, level, seed, status, G8 decision, N_c). Counts and decisions unchanged.
+  Scope stated in the docstring, `core-stats-commands.md` and the capability row: the response model is centred on
+  each injection point and every fit starts there (the engine's closure path, not a production fit's start values or
+  restarts). `core/OWNERS.json` `simulator_inference` states its admission basis (R3a's pre-approval; the user
+  confirms at gate 4). The acceptance study and its record: `docs/dev/hep-statistics-plan/R3b.md`,
+  `docs/dev/hep-statistics-plan/studies/R3b/engine_closure.prereg.json` and `engine_closure.py` (development record;
+  source repository only; the study script now fails its all-run check instead of dividing by zero below 2 converged
+  sets, and records the reason counts). Tests: `tests/skills/hep_statistics/test_engine_closure_study.py` (new), and
+  in `test_propagation_fit_closure.py` the refusal reasons, the command-line negative control (exit 1,
+  `closure-failed`), the ledger and the emulator-error component of a coarse response model.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts
