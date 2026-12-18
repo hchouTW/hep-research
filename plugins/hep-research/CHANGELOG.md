@@ -16,6 +16,13 @@ Software checks establish contract consistency only, not physical validity.
   references are marked [Unverified]. No tool or output changes.
   hep-authoring's `logical-consistency-and-argument-uniformity.md` gains an appended bullet with the same wording rule
   and a link to the new page (user decision 2026-12-17).
+- hep-statistics DOM-10, review fixes: hep-citations' `claim-evidence-mapping.md` gains three lines inside the
+  causal-claim bullet of "Checking evidence against claim type" linking `attribution-in-correlations.md`; the
+  hep-authoring bullet is reworded as a drafting and revising rule that does not widen the fallacy check (a
+  phrasing-only instance is a wording suggestion, a finding only when a later step uses the causation as a premise).
+  The reference now states the same-weights condition of the two-stage regression, the constant term in Z, when
+  acquisition variables may enter Z (normalize a rate by its exposure instead), the F statistic, and corrects the
+  measurement-noise case of the Granger-type limits (noise on Y or Z, not X).
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

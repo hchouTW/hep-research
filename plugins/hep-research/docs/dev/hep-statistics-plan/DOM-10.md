@@ -123,6 +123,46 @@ the Q4 pre-approval list) and appended after the user's answer of 2026-12-17 (Op
   test_g4sim_digi_packaging_scan and test_check_layering share chunk c0000 (known races in a shared run worktree).
 
 ## Independent review
+Fresh-context reviewer, 2026-12-18 (findings saved by the orchestrator in
+`$HUB/.hepstats/tmp/review-dom10/findings.md`): 1 blocking, 4 should-fix, 12 notes. Dispositions (step 9):
+- B1 fixed: the measurement-noise limit of Granger-type tests now reads noise on Y or on Z (weakening Y's own-past or
+  Z terms; with feedback the apparent direction can reverse), marked [Unverified] (the reviewer's simulation, seed 7,
+  300 reps, T 500, q 2: rejection 1.00 with noise on Y, 0.03 with noise on X, 0.043 clean; no source checked).
+- SF1 fixed: step 3 requires the same weights or covariance in both stages (or whitening by the Cholesky factor
+  first); the lag bullet says `lag`'s r is unweighted (pass whitened residuals or state it). Note 2 fixed with it:
+  Z contains a constant.
+- SF2 fixed: live time, dead time, trigger rate, prescale and pile-up go into Z only when neither X nor Y drives
+  them; when Y is a rate, Y is normalized by the exposure instead (step 1 and the checklist row).
+- SF3 fixed: mediator = a variable X changes and that changes Y; a variable Y changes is a consequence of the
+  outcome; "creates" -> "can create (or change)".
+- SF4 fixed: the hep-authoring bullet replaced by the reviewer's wording (a drafting and revising rule, not a logic
+  finding; does not widen the fallacy bullet; a phrasing-only instance is a wording suggestion, a named-fallacy
+  finding only when a later step uses the causation as a premise). "explains" dropped (note 8). The FORK..HEAD diff
+  of that file stays a pure addition (10 added lines, 0 removed). Reachability from the drafting guidance would need
+  a new link and approval: not done.
+- Note 1: unsourced body claims marked [Unverified: no source checked] (drifting series correlate; the Granger limits).
+  Count wording: the Sources list has 5 bullets covering 6 works (Frisch-Waugh and Lovell share one bullet); the
+  earlier "six records" (Q-DOM10-2) means the 6 works.
+- Note 3: Clopper-Pearson interval on k of N. Note 4: F = [(RSS_r - RSS_u)/q] / [RSS_u/(n - k)] written out.
+  Note 5: the delay is chosen from Z-X and Z-Y, never X-Y, declared first. Note 6: report without the flag, with it
+  only as a sensitivity check. Note 7: core-stats-guide row reads "Does a correlation between two series survive
+  known common drivers (housekeeping, detector state), and what may be claimed about it?".
+- Note 9: the 3 lines in hep-citations' claim-evidence-mapping.md (continuation lines inside the causal-claim bullet,
+  no existing line changed) are covered by Q4 (appends and links pre-approved), not by the Q-DOM10-1 decision.
+- Note 10: a new CHANGELOG bullet names the claim-evidence-mapping.md lines and the bullet revision; the earlier
+  CHANGELOG lines are unchanged (pure addition against FORK).
+- Note 11: dom10-attr-2's neighbour is now hep-computing (its "Not for" names hep-statistics); dom10-attr-5 carries
+  `not: hep-statistics`; cases.json regenerated. The hep-statistics description has no attribution or correlation
+  term (open issue, needs approval to edit a SKILL.md description).
+- Notes 8 (done with SF4), 12 and the passing checks: no action.
+- Checks after the fixes (login node, 2026-12-18): check_routing_static ok (565 cases); check_wiring --since FORK
+  pass; reference_inventory --check pass (regenerated); check_packaging ok (6,325 files, no findings);
+  check_instruction_text 0 findings; check_layering ok; unittest tests.routing.test_routing_static,
+  test_theory_routing, test_ml_inference_routing, test_routing_tables, test_reference_links, test_doc_consistency,
+  hep_measurement.test_coupled_backgrounds_m4, test_reference_inventory, tools.test_shipped_links,
+  test_documented_output_claims, test_core_stats_guide, test_check_wiring, hep_authoring.test_guidance_routing_t9:
+  101 tests OK (`$HUB/.hepstats/DOM-10/after/units-login-3.txt`).
+
 
 ## Step 0 default tools
 
@@ -215,4 +255,8 @@ Collection of the static runs and the units pilots (2026-12-17):
   2,814 s, 0.78 of 3,600 s (not within 1.2x of 1 h), so 01:00:00 is kept: requests units-fork2-18 and units-head3-20
   for c0001-c0021 in the existing campaigns, unchanged config (hash equals the approved pilot's) and bundle. The
   pilot c0000 took 381 s (FORK) and 348 s (HEAD) against an estimate of 1,310 s, so the estimates are conservative.
+- Open (note 11 of the review, 2026-12-18): the hep-statistics SKILL.md description names no attribution, correlation
+  or causality term, so attribution questions reach hep-statistics only through "significance" and "look-elsewhere".
+  Adding a term means editing the description (1,024-character cap, the routing contract): needs the user's approval;
+  not done.
 

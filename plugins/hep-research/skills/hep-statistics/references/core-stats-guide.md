@@ -50,7 +50,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | Ratio or fraction with correlated systematics | `statistical_toys.py ratio-measured` (measured covariance) | `ratio-cov` (declared structures), `ratio-cov-analytic` (the same at counts >= 1e4, full covariance), `ratio-toys` (counts with systematic nuisances) |
 | Is this covariance or response matrix well formed? | `validate_covariance.py`, `validate_response.py` | — |
 | Any Step 0 tool from Python (output identical to the CLI); reading HEPData, published matrices, TGraphAsymmErrors or TMatrixDSym | [Python API](python-api.md) (`hep_statistics` package) | the CLI for a one-off answer |
-| Is a correlation between two series causal, or due to a common driver (housekeeping, detector state)? | [attribution in correlations](attribution-in-correlations.md): regress out the drivers, then `time_structure.py lag` | Granger-type test with surrogates, written in your own code |
+| Does a correlation between two series survive known common drivers (housekeeping, detector state), and what may be claimed about it? | [attribution in correlations](attribution-in-correlations.md): regress out the drivers, then `time_structure.py lag` | Granger-type test with surrogates, written in your own code |
 
 ## Skill scripts
 

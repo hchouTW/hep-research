@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 414666,
+   "bytes": 414910,
    "uncited": 0
   },
   "hep-citations": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 25,
-   "bytes": 518767,
+   "bytes": 520097,
    "uncited": 0
   },
   "hep-theory": {
@@ -514,8 +514,8 @@
   {
    "path": "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
    "owner": "hep-authoring",
-   "bytes": 5543,
-   "lines": 94,
+   "bytes": 5787,
+   "lines": 98,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/manuscript-consistency-auditing.md",
@@ -533,7 +533,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "f3a1eab81 2026-12-08"
+   "last_commit": "9409a2e5d 2026-12-17"
   },
   {
    "path": "skills/hep-authoring/references/manuscript-consistency-auditing.md",
@@ -5509,8 +5509,8 @@
   {
    "path": "skills/hep-statistics/references/attribution-in-correlations.md",
    "owner": "hep-statistics",
-   "bytes": 12294,
-   "lines": 155,
+   "bytes": 13593,
+   "lines": 165,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
@@ -5594,7 +5594,7 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 7474,
+   "bytes": 7505,
    "lines": 62,
    "linked_from_skill_md": true,
    "cited_by": [

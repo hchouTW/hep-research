@@ -708,10 +708,10 @@ C = [
  # hep-statistics DOM-10: attribution questions (own data: hep-statistics; a paper's causal claim: hep-citations;
  # the causal wording of a sentence: hep-authoring)
  ("dom10-attr-1", "en", "direct", "Our trigger rate tracks the hall temperature. After regressing out the high voltage and live time, is the remaining correlation real? Give its significance with the look-elsewhere effect over the lags I scan.", "hep-statistics", ["significance and look-elsewhere effects"], None, None, {"set": "DOM-10"}),
- ("dom10-attr-2", "en", "neighboring", "Does the pressure lead our count rate, or do both just follow the season? I want a Granger-type test with a surrogate p-value and its significance.", "hep-statistics", ["significance"], "hep-citations", None, {"set": "DOM-10"}),
+ ("dom10-attr-2", "en", "neighboring", "Does the pressure lead our count rate, or do both just follow the season? I want a Granger-type test with a surrogate p-value and its significance.", "hep-statistics", ["significance"], "hep-computing", None, {"set": "DOM-10"}),
  ("dom10-attr-3", "zh-Hant", "direct", "偵測器計數率和實驗廳溫度一起變化；扣掉高壓與死時間的影響之後，這個相關還算數嗎？可以說溫度是原因嗎？", "hep-statistics", [], None, None, {"set": "DOM-10", "natural": True}),
  ("dom10-attr-4", "en", "neighboring", "This paper says the solar wind causes the drop in the flux it reports; does its evidence support that claim or interpretation, or only an association?", "hep-citations", ["whether a result supports a claim or interpretation"], "hep-authoring", None, {"set": "DOM-10"}),
- ("dom10-attr-5", "en", "direct", "Revise this paragraph of my Discussion so that it no longer states the correlation between rate and temperature as a cause.", "hep-authoring", ["drafting or revising paper sections", "discussion"], None, None, {"set": "DOM-10"}),
+ ("dom10-attr-5", "en", "direct", "Revise this paragraph of my Discussion so that it no longer states the correlation between rate and temperature as a cause.", "hep-authoring", ["drafting or revising paper sections", "discussion"], "hep-statistics", None, {"set": "DOM-10"}),
 ]
 
 cases = []

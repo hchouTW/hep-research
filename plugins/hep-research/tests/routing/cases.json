@@ -6635,7 +6635,7 @@
    "trigger_terms": [
     "significance"
    ],
-   "not": "hep-citations",
+   "not": "hep-computing",
    "set": "DOM-10"
   },
   {
@@ -6670,6 +6670,7 @@
     "drafting or revising paper sections",
     "discussion"
    ],
+   "not": "hep-statistics",
    "set": "DOM-10"
   }
  ]

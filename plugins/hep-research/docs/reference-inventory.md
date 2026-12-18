@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 134 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
-| hep-statistics | 25 | 519 | 0 |
+| hep-statistics | 25 | 520 | 0 |
 | hep-theory | 31 | 251 | 0 |
 
 ## Overlapping pairs
@@ -138,7 +138,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
 | `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.5 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | f3a1eab81 2026-12-08 |
+| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.8 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | 9409a2e5d 2026-12-17 |
 | `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |
 | `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | ebb581365 2026-10-19 |
 | `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
@@ -367,7 +367,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 0d25b5538 2026-12-08 |
 | `applicability.md` | hep-statistics | 15.9 | no | 88 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
-| `attribution-in-correlations.md` | hep-statistics | 12.3 | no | 3 | hep-authoring, hep-citations | e165721d3 2026-12-17 |
+| `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | e165721d3 2026-12-17 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 12 | hep-review | b63e5dcbd 2026-12-10 |
 | `core-stats-commands.md` | hep-statistics | 190.8 | yes | 28 | hep-detector, hep-measurement, hep-theory | b95da9948 2026-12-17 |
 | `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | e165721d3 2026-12-17 |
