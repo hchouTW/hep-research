@@ -52,6 +52,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 46. [Full-sky anisotropy (`sky_anisotropy.py`)](#full-sky-anisotropy-sky_anisotropypy)
 47. [Low-background and rare-event searches (`rare_event_limits.py`)](#low-background-and-rare-event-searches-rare_event_limitspy)
 48. [Flavour and angular analyses (`amplitude_and_angular.py`)](#flavour-and-angular-analyses-amplitude_and_angularpy)
+49. [Shared implementations (R5b)](#shared-implementations-r5b)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -2251,3 +2252,19 @@ statistical variance `[Proposal]`), `effective-sample-size` (below 100 effective
 declared. The model-spec/1 adapters `amplitude-mc` and `tagged-decay-time` are registered when the script is
 imported. Exit codes: 0 ok, 1 failed (a fail condition, or a numerical failure with its reason), 2 rejected
 input, 3 incomplete (declaration, NumPy or SciPy missing).
+
+## Shared implementations (R5b)
+
+Code that several tools had copied lives once in a helper (hep-statistics R5b); each tool keeps its CLI, its input
+checks and its output, unchanged bit for bit (golden tests against the code before the merge):
+
+- `mcmc.py` `random_walk_metropolis(logp, x, lp, steps, rng, propose, keep_from=, inside=)`: the fixed-kernel
+  random-walk Metropolis loop of `propagation_fit.py` (posterior), `core/simcal/interval.py` `metropolis_posterior`
+  and `bayes_diagnostics.py demo-sampler`. A proposal outside `inside` is rejected without a density call or a
+  uniform draw. The general sampler stays `metropolis_chain` (adaptive burn-in).
+- `_poisson.py` `asimov_q0_counting(s, b, variance=None)`: the Asimov discovery q0 of a counting experiment (Cowan et
+  al. 2011 eq. 97; with a background variance, Cowan 2012 eq. 20), unclipped; used by `sensitivity_and_gof.py
+  asimov-z`, `expected_bands.py`, `project_uncertainty.py` and hep-ml's `train_bdt.py`.
+- `template_fit.py` `ll_bb`, `nelder_mead`, `fit_yields_full`, `hessian_cov`: public names of the Barlow-Beeston
+  likelihood, the minimizer, the full fit and the Hessian covariance, for callers outside `core/stats` (hep-detector's
+  `charge_confusion_rate.py`).

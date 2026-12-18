@@ -122,9 +122,9 @@ def _profile_at(observed, m, mc, i: int, j: int, r: float, start) -> tuple[float
     def f(x):
         if x[0] <= 0 or any(v < 0 for v in x[1:]):
             return 1e300
-        return -template_fit._ll_bb(observed, m, mc, yields(x))
-    x, val = template_fit._nelder_mead(f, list(start), [max(0.05 * v, 1.0) for v in start])
-    x, val = template_fit._nelder_mead(f, x, [max(0.01 * v, 1.0) for v in x])
+        return -template_fit.ll_bb(observed, m, mc, yields(x))
+    x, val = template_fit.nelder_mead(f, list(start), [max(0.05 * v, 1.0) for v in start])
+    x, val = template_fit.nelder_mead(f, x, [max(0.01 * v, 1.0) for v in x])
     return val, yields(x)
 
 
@@ -141,8 +141,8 @@ def _bb_maximum(observed, m, mc, i: int, j: int):
     """
     k = len(m)
     total = max(sum(observed), 1.0)
-    y0 = template_fit._fit_yields_full(observed, m, mc, "naive", [max(total / k, 1.0)] * k)[0]
-    y_old, _, ll_old, _ = template_fit._fit_yields_full(observed, m, mc, "bb", [max(v, 1.0) for v in y0])
+    y0 = template_fit.fit_yields_full(observed, m, mc, "naive", [max(total / k, 1.0)] * k)[0]
+    y_old, _, ll_old, _ = template_fit.fit_yields_full(observed, m, mc, "bb", [max(v, 1.0) for v in y0])
     start = [max(y_old[i] + y_old[j], 1.0)] + [max(y_old[t], 1.0) for t in range(k) if t not in (i, j)]
     grid = [_profile_at(observed, m, mc, i, j, r, start) for r in SCAN_R]
     b = min(range(len(SCAN_R)), key=lambda t: grid[t][0])
@@ -162,13 +162,13 @@ def _bb_maximum(observed, m, mc, i: int, j: int):
             d = lo + g * (hi - lo)
             fd = _profile_at(observed, m, mc, i, j, d, start)
     nll_scan, y_scan = min([grid[b], fc, fd], key=lambda t: t[0])
-    y_pol, _, ll_pol, d_pol = template_fit._fit_yields_full(observed, m, mc, "bb", [max(v, 1e-6) for v in y_scan])
+    y_pol, _, ll_pol, d_pol = template_fit.fit_yields_full(observed, m, mc, "bb", [max(v, 1e-6) for v in y_scan])
     # a fit that ends with the right- or wrong-sign yield at the boundary has the ln L of dropped terms: not compared
     cands = [(nll_scan, y_scan)] + [(v, z) for v, z in ((-ll_pol, y_pol), (-ll_old, y_old))
                                     if z[i] + z[j] > 0 and R_FLOOR <= z[j] / (z[i] + z[j]) <= 1.0 - R_FLOOR]
     nll, y = min(cands, key=lambda t: t[0])
     found = nll_scan - nll <= START_AGREE
-    cov = template_fit._hessian_cov(lambda z: template_fit._ll_bb(observed, m, mc, [max(v, 1e-9) for v in z]), y)
+    cov = template_fit.hessian_cov(lambda z: template_fit.ll_bb(observed, m, mc, [max(v, 1e-9) for v in z]), y)
     info = {"converged": bool(d_pol["converged"]) and found,
             "termination": "rate-scan" if found else "rate-scan-missed-maximum"}
     return y, cov, template_fit._diagnostics([info], -nll, cov, y, [])
@@ -237,7 +237,7 @@ def profile_interval(data, m, mc, y, i: int, j: int) -> tuple[float, float]:
     n0 = y[i] + y[j]
     start = [n0] + [y[k] for k in others]
     r_hat = y[j] / n0
-    best = min(-template_fit._ll_bb(data, m, mc, y), nll_at(r_hat, start)[0])  # the deeper of the two minima
+    best = min(-template_fit.ll_bb(data, m, mc, y), nll_at(r_hat, start)[0])  # the deeper of the two minima
 
     def excess(r):
         return 2.0 * (nll_at(r, start)[0] - best) - 1.0

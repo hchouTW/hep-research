@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 26,
-   "bytes": 562616,
+   "bytes": 563922,
    "uncited": 0
   },
   "hep-theory": {
@@ -5547,8 +5547,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 218777,
-   "lines": 2254,
+   "bytes": 220083,
+   "lines": 2271,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",

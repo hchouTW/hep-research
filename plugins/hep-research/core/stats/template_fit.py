@@ -282,6 +282,14 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
     return y, cov, -val, _diagnostics([i1, i2], -val, cov, y, _unsupported_bins(data, m) if kind == "naive" else [])
 
 
+# Public names for callers outside core/stats (hep-statistics R5b; hep-detector charge_confusion_rate.py used the
+# private ones): the same functions, no wrapper, so results are unchanged.
+ll_bb = _ll_bb
+nelder_mead = _nelder_mead
+fit_yields_full = _fit_yields_full
+hessian_cov = _hessian_cov
+
+
 def fit_yields(data, m, mc, kind: str, start=None):
     """(yields, covariance or None, ll_max) for kind 'naive' or 'bb'; _fit_yields_full adds the diagnostics."""
     return _fit_yields_full(data, m, mc, kind, start)[:3]

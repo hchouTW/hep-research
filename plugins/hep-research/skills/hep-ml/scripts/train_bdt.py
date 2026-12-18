@@ -264,7 +264,8 @@ def weighted_auc(np, s, y, w):
 def asimov_z(s, b):
     if s <= 0 or b <= 0:
         return 0.0
-    return math.sqrt(max(2.0 * ((s + b) * math.log1p(s / b) - s), 0.0))
+    from core.stats._poisson import asimov_q0_counting  # the shared Asimov implementation (hep-statistics R5b)
+    return math.sqrt(max(asimov_q0_counting(s, b), 0.0))
 
 
 def best_asimov(np, s, y, w, scale):
