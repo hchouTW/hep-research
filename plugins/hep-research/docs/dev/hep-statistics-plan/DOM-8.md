@@ -4,10 +4,10 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: step 10 in progress (second review): B1 decided by the user (option (a)); static-head5 and the units-head4
-  pilot collected and equal to FORK; units-head4 full requested (DOM-8-units-head4-54). The interference_intervals
-  verdict is insufficient-power, accepted as "no disagreement detected at the preregistered bound; power short at
-  A_p130" (see "Step 10 of the second review")
+- Status: DONE_READY_FOR_MERGE (2026-12-18, 23:46Z). Steps 8 and 9 of both reviews are done, and B1 was decided by
+  the user (option (a)). The step-10 HEAD campaigns at code commit 7208f3d24 match FORK: static-head5 equals
+  static-fork, and units-head4 equals units-fork except for test_resonance_search, which is new. See "Step 10 of the
+  second review"
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -587,6 +587,31 @@ Step-8 review of FORK..4f1167ae7 (orchestrator's fresh-context reviewer, `$HUB/.
     - Own times (now including c0000's) replace tmax.json, and the fuzz floors apply.
     - The worst chunk is c0004 at 753 s; x 2.1 gives 1581 s. The frozen 01:00:00 holds.
     - c0000 itself would now sum to 260 s.
+
+- units-head4 full: DOM-8-units-head4-54 was approved and COMPLETED (orchestrator).
+  - Job 8546071: 27/27 COMPLETED 0:0 on hpa-wn05 (16 chunks), wn16 (3), wn18 (4), wn20 (2) and wn22 (2). The last
+    end was 23:42:59Z and the longest chunk took 1012 s (sized at 1581 s).
+  - Scan of all 28 chunks (with c0000): no retries, no NUL byte, no font warning, every JSON parses, and every one of
+    the 874 module logs has its "Ran" line.
+  - units-head4 against units-fork, module by module (Ran N and last status line, all 874 modules): the only
+    difference is `tests.skills.hep_statistics.test_resonance_search`. At FORK it has 1 test, FAILED (errors=1), the
+    import error of a module that does not exist there; at HEAD it has 36 tests, OK.
+  - No module shows NO TESTS RAN on either side. The race trio passed in c0000.
+  - Totals: HEAD 874 OK; FORK 873 OK and 1 failed.
+  - Output: `$HUB/.hepstats/DOM-8/units-compare4.txt` and `units-head4.modules.txt`.
+- Drain windows: hpa-wn20 closes 01:02:33Z (static-head5) and hpa-wn05 01:08:48Z (c0000) on 2026-12-19. The full
+  run's windows close at 01:42:59Z (wn05, wn16, wn18, wn20, wn22).
+  - At 23:45Z, `sinfo -R` listed no hpa node, and `sacctmgr show event` since 2026-12-18 12:00Z for wn05, wn16, wn18,
+    wn19, wn20 and wn22 showed no event. That covers the approver's condition on wn05 for c0000 so far.
+  - The windows were still open at that time; the orchestrator rechecks at merge time.
+- Campaigns to close:
+  - static-fork, units-fork, batch-privacy-fork;
+  - static-head2, units-head2, batch-privacy-head2;
+  - static-head3, batch-privacy-head3, units-head3, static-head4, static-head5, units-head4;
+  - interference-intervals (null-interference and bump-global are closed).
+  - Run worktrees: run-DOM-8-* of those campaigns.
+  - Requests superseded, rejected or never submitted: -35, -37, -38, -39 (rejected), -40, -41 (rejected), -42, -48,
+    -50, -52.
 
 ## Independent review
 1. First step-8 review (2026-12-18, of FORK..34a74a5d6; orchestrator's fresh-context reviewer): 5 blocking, 8
