@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 134523,
+   "bytes": 134869,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 25,
-   "bytes": 545663,
+   "bytes": 552297,
    "uncited": 0
   },
   "hep-theory": {
@@ -4147,19 +4147,21 @@
   {
    "path": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 6972,
-   "lines": 96,
+   "bytes": 7318,
+   "lines": 100,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/non-collider-muon-detection.md",
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "tests/skills/hep_measurement/test_rare_event_m10.py"
    ],
    "cited_by_other_skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-statistics"
    ],
-   "last_commit": "c4d801c42 2026-10-17"
+   "last_commit": "cc351b0bb 2026-12-17"
   },
   {
    "path": "skills/hep-measurement/references/review-and-artifacts.md",
@@ -5420,6 +5422,7 @@
     "contracts/tool_contracts/poisson_bootstrap.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
     "contracts/tool_contracts/project_uncertainty.json",
+    "contracts/tool_contracts/rare_event_limits.json",
     "contracts/tool_contracts/resample.json",
     "contracts/tool_contracts/result_artifact.json",
     "contracts/tool_contracts/robust_fit.json",
@@ -5471,6 +5474,7 @@
     "skills/hep-statistics/scripts/nonparametric_background.py",
     "skills/hep-statistics/scripts/oscillation_stats.py",
     "skills/hep-statistics/scripts/partial_pooling.py",
+    "skills/hep-statistics/scripts/rare_event_limits.py",
     "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
     "skills/hep-statistics/scripts/sky_anisotropy.py",
@@ -5541,8 +5545,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 209191,
-   "lines": 2157,
+   "bytes": 215365,
+   "lines": 2217,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5555,6 +5559,7 @@
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
+    "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
@@ -5582,7 +5587,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "0f6eb69ea 2026-12-18"
+   "last_commit": "73f0aeeca 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5895,8 +5900,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 13025,
-   "lines": 52,
+   "bytes": 13485,
+   "lines": 53,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5907,7 +5912,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6aeb57c70 2026-12-17"
+   "last_commit": "73f0aeeca 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/state-space-models.md",
