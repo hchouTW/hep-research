@@ -5,8 +5,8 @@
   scripts in other skills"; R9's Q-R9-1 follow-up (user 2026-12-10: the move to `core/formats/` goes with R5b).
 - Branch / FORK: hepstats/r5b / b73d9d431 (INTEGRATION with DOM-4, DOM-11, DOM-2, DOM-6, TST-4, DOM-3, DOM-1, R3b,
   DOM-5, DOM-9)
-- Status: in progress, WAITING_JOBS (step 8 done, step 9 done at 29258fb82; step 10: HEAD3 campaigns prepared,
-  R5b-static-head3-16 and R5b-units-head3-18). In-skill merges and the approved D2, D3 are committed at
+- Status: in progress, WAITING_JOBS (step 8 done, step 9 done at 29258fb82; step 10: static-head3 and the
+  units-head3 pilot completed and equal FORK; the units-head3 full request R5b-units-head3-19 written). In-skill merges and the approved D2, D3 are committed at
   589129106; the step-9 fixes at 29258fb82. Every submitted request has ended (all COMPLETED on hpa-wn05). Static checks at HEAD equal FORK (31 pass,
   0 fail, 2 skip). Units: 786 FORK and 789 HEAD modules; every common module has the same test count and status; the
   only differences are R5b's 3 new test modules (13 tests, all OK).
@@ -225,8 +225,9 @@ c0048 or c0049 of units-fork, the remedy is to rerun the affected modules on the
 | R5b-units-head2-12 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | 589129106 | units-head2, 789 modules / 50 chunks (config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8531948 (hpa-wn05) | COMPLETED, 7:27 elapsed, ended 15:32:24Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; scan clean |
 | R5b-units-fork-13 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | b73d9d431 | units-fork (existing freeze: config f2176f68af1f, bundle 691512350ebc) | submitted | 8532800 (hpa-wn05) | COMPLETED, 49/49, last end 16:31:18Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 785 modules ok, 1 failed (event-display test_page, see below), 0 timed out; scan clean apart from that log |
 | R5b-units-head2-14 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 589129106 | units-head2 (existing freeze: config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8533192 (hpa-wn05) | COMPLETED, 49/49, last end 16:53:00Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 788 modules ok, 1 failed (the same event-display test_page), 0 timed out; scan clean apart from that log |
-| R5b-static-head3-16 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | 29258fb82 | static-head3 (config 1c6d28110bc8, bundle add9e6403d4a) | written, not submitted | | | cap 48 | | |
-| R5b-units-head3-18 | pilot (c0000; 1 CPU, 2000 MB, 1 h; throttle 12) | 29258fb82 | units-head3, 789 modules / 50 chunks (config c7ccc55eda42, bundle daf6f707ed31) | written, not submitted | | | cap 101 | | |
+| R5b-static-head3-16 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | 29258fb82 | static-head3 (config 1c6d28110bc8, bundle add9e6403d4a) | submitted | 8535347 (hpa-wn05) | COMPLETED, ended 18:52:23Z | cap 48 | complete, 1/1 chunk | 31 checks pass, 0 fail, 2 skip; same status as static-fork for all 33 checks; scan clean |
+| R5b-units-head3-18 | pilot (c0000; 1 CPU, 2000 MB, 1 h; throttle 12) | 29258fb82 | units-head3, 789 modules / 50 chunks (config c7ccc55eda42, bundle daf6f707ed31) | submitted | 8535597 (hpa-wn05) | COMPLETED, 4:30 elapsed, ended 19:01:50Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; same test counts and status as units-fork for all 16; scan clean |
+| R5b-units-head3-19 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 29258fb82 | units-head3 (existing freeze: config c7ccc55eda42, bundle daf6f707ed31) | written, not submitted | | | cap 101 | | |
 
 Second HEAD pair (after D2/D3, 2026-12-18): the module-list rule rerun at 589129106 gives 789 modules: the 788 of
 the first list, all selected again by the rules (no "earlier-list" entries), plus tests.core.test_r5b_other_skill_merges.
@@ -250,6 +251,15 @@ one chunk: test_constant_literals, test_check_layering and test_g4sim_digi_packa
 (8-node exclusion, check-config, freeze), throttle 12 for the units campaign. Superseded plain block-5 requests:
 R5b-static-head3-15, R5b-units-head3-17. units-fork (786 modules, every one that exists at FORK) stays the FORK side;
 no FORK campaign is rerun. `sinfo -R` at 18:23:50Z: only hp-rtx6kp01 (Kill task failed); hpa-wn05 not drained.
+
+Third pair collected (2026-12-18). static-head3 equals static-fork (31 pass, 0 fail, 2 skip, the same status for all
+33 checks). The units-head3 pilot c0000 (16 modules, 256 s in all) has the same test count and status as units-fork
+for every module (`units-compare.txt`); both scans are clean. Full request R5b-units-head3-19 (approver's condition:
+`b5_request_part.sh` KIND=full on the existing freeze only, units-fork stays the FORK side), written by
+`b5_request_part.sh` alone; config and freeze were not rerun. Sizing (2026-12-18 ruling): `v3/tmax.json` with the
+pilot's times added (`v3/tmax-full.json`); worst chunk c0001 242 s (x 2.1 = 509 s), so 01:00:00 is kept. Drain
+windows: static-head3-16 closes at 20:52:23Z and units-head3-18 c0000 at 21:01:50Z; `sinfo -R` at 19:04:13Z: only
+hp-rtx6kp01, hpa-wn05 not drained.
 
 Pilot comparison (2026-12-18). The two c0000 chunks share one module, because the head2 order used the updated times:
 tests.tools.test_scifix_schemas, 3 tests OK in both. All 32 modules of the two pilots are OK, and none is a module
