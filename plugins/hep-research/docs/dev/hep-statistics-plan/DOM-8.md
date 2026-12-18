@@ -346,6 +346,38 @@ The units list:
 - The full units request is sized after the pilot by the 2026-12-18 ruling (own times replace tmax). The study full
   request is sized from the pilot's c0000 time.
 
+Collection (2026-12-18 02:43Z). sacct: all COMPLETED, exit 0. NUL scans of records and outputs are clean.
+
+| Request | Job | Node | Elapsed | MaxRSS | Result |
+|---|---|---|---|---|---|
+| static-head3-36 | 8516053 | hpa-wn12 | 7:47 | 1.9 GB | 30 pass, 2 skip, 1 fail. static-head2 had 31 pass, 2 skip. |
+| batch-privacy-head3-43 | 8516642 | hpa-wn05 | 4:54 | 0.4 GB | test_batch_privacy 4 OK, equal to head2 |
+| units-head3-44 (c0000) | 8517177 | hpa-wn05 | 0:41 | 76 MB | 32/32 OK; test counts equal to units-head2 c0000 module by module |
+| interference-intervals-45 (c0000) | 8517270 | hpa-wn05 | 16:26 (986 s for 80 items) | 48 MB | outcomes not read |
+
+The failing static check is `naming`, with two new findings in `studies/DOM-8/interval_studies.py`:
+- `ND` at line 47 is not in the vocabulary.
+- `new` at line 204 is a forbidden name.
+
+The script was written after the step-9 check_naming run, so that run did not see it. This is an open question to the
+orchestrator (Open issues 8).
+
+Drain windows close at 03:47:25Z for hpa-wn12 (static-head3 ended 01:47:25Z) and at 04:22:39Z for hpa-wn05 (last end
+02:22:39Z). At 02:43Z `sinfo -R` showed no CPU-node drain and `sacctmgr show event` showed no event for either node.
+
+Full requests were written by the request helper from the existing freezes. No config or freeze step was re-run, and
+the throttle stays 12 and 10.
+- DOM-8-units-head3-46: c0001-c0027, 01:00:00. Sized by the 2026-12-18 ruling (`$HUB/.hepstats/DOM-8/size_units2.py`,
+  `units-full3.sizing.json`):
+  - Own times from units-fork, units-head2 and units-head3 (1780 "Ran" lines, all 874 modules) replace tmax.
+  - The fuzz floors 181 s and 132 s apply.
+  - test_resonance_search counts 60 s: the new 29-test file takes 59.4 s on the login node.
+  - The worst chunk is c0004 at 733 s; x 2.1 gives 1540 s, under 3600 s.
+- DOM-8-interference-intervals-47: c0001-c0269, 01:00:00, 541 max core-hours. c0000 (80 FC items of A_gm1_tm2) took
+  986 s; x 2.1 gives 2071 s, under 3600 s.
+  - FC chunks have the same per-item cost as c0000.
+  - CLs chunks are estimated at about 750 s: 80 tool blocks at the batch/login ratio 0.67 times 14 s.
+
 ## Independent review
 
 ## Open issues
@@ -357,6 +389,17 @@ The units list:
    `interference-interval` is graded demonstrated-on-synthetic-data.
 4. The morphing closure L1 <= 0.05 and R_TOL are `[Proposal]` thresholds. kappa <= 0.05 is now a reported flag only
    (no p-value is read from it).
+8. static-head3 `naming` fails on two names in the study script `interval_studies.py`, which is committed, has its
+   sha256 in the approved prereg, and has run as pilot c0000. The fix is to rename `ND` to `NORMAL` and `new` to
+   `updated` in the script; behaviour is unchanged. The prereg's script_sha256 then changes, and the prereg is
+   committed and approved.
+   - (a) Keep the study runs at 78dfd8ed0. Fix the names in a later commit. Append a disclosed `script_revision`
+     field to the prereg, giving the new sha and the evidence that the outputs are byte-identical on a non-study seed
+     copy. Rerun static, plus test_coupled_backgrounds_m4 for the prereg JSON.
+   - (b) Same fix, then re-approve the prereg and re-freeze the study campaign (pilot and full) at the new commit.
+     The 986 s pilot is discarded.
+   - Recommendation: (a). The study evidence is from the frozen, approved script, and the rename is behaviour-neutral
+     and checkable.
 7. Not studied (stated in the prereg reading): CLs exclusion coverage, plug-in ensemble coverage, and a nuisance
    shift that moves the positivity bound (declared at nominal nuisances) across g_true.
 5. No SKILL.md task-to-tool row was added (SKILL.md size budget); the tool is reachable from the README script list,
