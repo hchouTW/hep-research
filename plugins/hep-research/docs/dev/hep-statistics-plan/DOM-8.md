@@ -4,9 +4,10 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: step 9 in progress; B1 awaiting user decision (2026-12-18, second step-8 review; see "Second step-8 review
-  and step 9"). The interference_intervals verdict is insufficient-power (see "Step 10 results"). Earlier: first
-  step 9 done (code commit 24f1c5c44); both first studies PASS, VALIDATION HEPSTATS-DOM8-RESONANCE appended
+- Status: step 10 in progress (second review): B1 decided by the user (option (a)); static-head5 and the units-head4
+  pilot collected and equal to FORK; units-head4 full requested (DOM-8-units-head4-54). The interference_intervals
+  verdict is insufficient-power, accepted as "no disagreement detected at the preregistered bound; power short at
+  A_p130" (see "Step 10 of the second review")
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -554,6 +555,39 @@ Step-8 review of FORK..4f1167ae7 (orchestrator's fresh-context reviewer, `$HUB/.
 - N2-N6, N10-N12: no action (N2: no seed sharing found, recorded; N3: C_near_bound probes the bound weakly, stated
   in Open issues).
 
+## Step 10 of the second review (2026-12-18/19)
+
+- B1, user decision (2026-12-18, about 20:50Z, progress Notes): option (a). The adjusted criterion is accepted: "no
+  disagreement detected at the preregistered bound; power short at A_p130". `interference-interval` stays
+  demonstrated-on-synthetic-data, and no new study is run.
+  - VALIDATION: one line was appended.
+  - The draft `$HUB/.hepstats/DOM-8/interval_studies2.prereg.draft.json` is marked NOT PURSUED. It stays uncommitted
+    and off the repository.
+- Requests -51 and -53 were approved and COMPLETED (orchestrator):
+
+  | Campaign | Job | Node | Elapsed | Max RSS | Result |
+  |---|---|---|---|---|---|
+  | static-head5-51 | 8545176 | hpa-wn20 | 10:47, end 23:02:33Z | 2.2 GB | 31 pass, 2 skip, 0 fail |
+  | units-head4-53 (c0000) | 8545469 | hpa-wn05 | 4:25, end 23:08:48Z | 0.25 GB | 32/32 OK |
+
+  - Scan: one chunk each, no retries, no NUL byte, no font warning, every JSON parses, sacct COMPLETED 0:0.
+- static-head5 against static-fork: 33 checks each, every status equal.
+- units-head4 c0000 against units-fork, module by module (Ran N and status): 32 modules, no difference
+  (`$HUB/.hepstats/DOM-8/units-compare4-c0000.txt`, `units-head4-c0000.modules.txt`).
+  - The race trio ran together in c0000, all OK: test_check_layering 28 tests, test_g4sim_digi_packaging_scan 3,
+    test_constant_literals 3.
+  - test_check_layering took 196 s here, against 6-7 s in the earlier own campaigns. It is now that module's own
+    time.
+- Drain windows: hpa-wn20 closes 01:02:33Z and hpa-wn05 closes 01:08:48Z on 2026-12-19. Both were still open at
+  this entry (23:15Z), so they are not checked yet.
+- Full request: DOM-8-units-head4-54, c0001-c0027. Written by `b5_request_part.sh` with KIND=full from the existing
+  freeze: config 7543f0e3de0d, bundle c098822a81e6, 1 CPU, 2000 MB, 01:00:00, throttle 12, max 57 core-hours.
+  Block 5's config and freeze steps were not re-run.
+  - Sizing: `size_units4.py`, `units-head4.full.sizing.json`, 2651 "Ran" lines including c0000.
+    - Own times (now including c0000's) replace tmax.json, and the fuzz floors apply.
+    - The worst chunk is c0004 at 753 s; x 2.1 gives 1581 s. The frozen 01:00:00 holds.
+    - c0000 itself would now sum to 260 s.
+
 ## Independent review
 1. First step-8 review (2026-12-18, of FORK..34a74a5d6; orchestrator's fresh-context reviewer): 5 blocking, 8
    should-fix, 8 notes; both first study verdicts recomputed PASS. Dispositions are in "Step 9 and step 10".
@@ -569,8 +603,9 @@ Step-8 review of FORK..4f1167ae7 (orchestrator's fresh-context reviewer, `$HUB/.
    (preregistered at 78dfd8ed0) ran in full and its preregistered verdict is insufficient-power: coverage passes in all
    13 configurations and no CLs disagreement is detected in 8 comparisons, but the A_p130 power bound (0.00754)
    exceeds 10 % of its mean CLs (0.00716). `interference-interval` stays demonstrated-on-synthetic-data. Second
-   review B1: USER DECISION pending, options (a) accept the adjusted criterion with this grade, (b) the drafted A_p130
-   preregistration (see "Second step-8 review and step 9").
+   review B1, decided by the user on 2026-12-18 at about 20:50Z (progress Notes): option (a). The adjusted criterion
+   "no disagreement detected at the preregistered bound; power short at A_p130" is accepted with this grade, and no
+   new study is run. The option-(b) draft is marked not pursued; it was never committed.
 4. The morphing closure L1 <= 0.05 and R_TOL are `[Proposal]` thresholds. kappa <= 0.05 is now a reported flag only
    (no p-value is read from it).
 5. Not studied (stated in the prereg reading): CLs exclusion coverage, plug-in ensemble coverage, and a nuisance

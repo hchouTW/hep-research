@@ -5222,3 +5222,4 @@ The sections above stay as written; these entries correct or complete them.
   - CLs limits are no longer reported on a side where CLs is accepted again beyond its first crossing
     (`cls-single-crossing`).
   - A CLs row whose toy MC range contains alpha is now flagged (`cls-mc-resolved`).
+- User decision on the step-8 review finding B1 (2026-12-18, about 20:50Z): the adjusted criterion "no disagreement detected at the preregistered bound; power short at A_p130" is accepted for HEPSTATS-DOM8-INTERVALS. `interference-interval` stays demonstrated-on-synthetic-data, and no new study is run.
