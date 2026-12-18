@@ -434,7 +434,7 @@ def significance_bands(s: float, b: float, sigma_b: float, toys: int, seed: int)
     out = {"s": s, "b": b, "sigma_b": sigma_b, "toys": toys, "seed": seed, "bands": qb["bands"],
            "mc_sigma": qb["mc_sigma"]}
     if sigma_b == 0.0:
-        out["z_asimov"] = math.sqrt(2.0 * ((s + b) * math.log1p(s / b) - s))
+        out["z_asimov"] = math.sqrt(_poisson.asimov_q0_counting(s, b))
         out["z_asimov_formula"] = "Cowan et al. 2011 eq. 97 (sensitivity_and_gof.py asimov-z)"
         out["exact_bands"] = _enumerated_quantiles(lambda m: _z_known(m, b), lambda m: math.exp(_poisson.log_pmf(m, s + b)))
         out["band_definition"] = {"construction": "toys (exact enumeration in exact_bands)",
@@ -462,10 +462,7 @@ def _z_profile_asimov(s: float, b: float, sigma_b: float) -> float:
 
 
 def _z_asimov_poisson_aux(s: float, b: float, sigma_b: float) -> float:
-    v = sigma_b ** 2
-    t1 = (s + b) * math.log((s + b) * (b + v) / (b * b + (s + b) * v))
-    t2 = (b * b / v) * math.log1p(v * s / (b * (b + v)))
-    return math.sqrt(max(2.0 * (t1 - t2), 0.0))
+    return math.sqrt(max(_poisson.asimov_q0_counting(s, b, sigma_b ** 2), 0.0))   # shared implementation (R5b)
 
 
 def _wilson(k: int, n: int, z: float = 1.0) -> tuple[float, float]:
@@ -547,7 +544,7 @@ def _discovery_potential(b: float, z: float, power: float) -> dict:
     top = nc + 40.0 * math.sqrt(nc + 1.0) + 60.0
     s_exact = 0.0 if f(0.0) >= 0 else bisect(f, 0.0, top, 200, increasing=True, error=BandsFailed,
                                               what="the discovery potential")
-    za = lambda s: math.sqrt(2.0 * ((s + b) * math.log1p(s / b) - s)) - z  # noqa: E731
+    za = lambda s: math.sqrt(_poisson.asimov_q0_counting(s, b)) - z  # noqa: E731  shared implementation (R5b)
     s_asimov = bisect(za, 0.0, 10.0 * (z * math.sqrt(b) + z * z) + 10.0, 200, increasing=True, error=BandsFailed,
                       what="the Asimov discovery signal")
     return {"z": z, "power": power, "n_critical": nc, "signal_exact": s_exact, "signal_asimov_median": s_asimov,

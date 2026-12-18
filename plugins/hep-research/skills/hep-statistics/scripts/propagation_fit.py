@@ -3411,23 +3411,18 @@ def run_posterior(model, fit, pcfg, rm_cfg, opt, rm=None):
     L = np.linalg.cholesky(prop)
     chains_n, steps = pcfg["chains"], pcfg["steps"]
     burn = int(steps * pcfg.get("burn_fraction", 0.5))
+    from core.stats.mcmc import random_walk_metropolis  # the shared fixed-kernel loop (R5b)
     rng = np.random.default_rng(pcfg["seed"])
     draws = np.zeros((chains_n, steps - burn, len(z_hat)))
     outside, accepted = 0, 0
     for c in range(chains_n):
         z = np.clip(z_hat + 2.0 * L @ rng.normal(size=len(z_hat)) / 2.38, sf.lo, sf.hi)
-        lp = -0.5 * sf.chi2(z, None, aux)
-        for s in range(steps):
-            prop_z = z + L @ rng.normal(size=len(z))
-            if np.any(prop_z < sf.lo) or np.any(prop_z > sf.hi):
-                outside += 1
-            else:
-                lp_new = -0.5 * sf.chi2(prop_z, None, aux)
-                if math.log(rng.uniform()) < lp_new - lp:
-                    z, lp = prop_z, lp_new
-                    accepted += 1
-            if s >= burn:
-                draws[c, s - burn] = z
+        run = random_walk_metropolis(lambda v: -0.5 * sf.chi2(v, None, aux), z, -0.5 * sf.chi2(z, None, aux), steps,
+                                     rng, lambda v, g: v + L @ g.normal(size=len(v)), keep_from=burn,
+                                     inside=lambda v: not (np.any(v < sf.lo) or np.any(v > sf.hi)))
+        outside, accepted = outside + run["outside"], accepted + run["accepted"]
+        if run["kept"]:
+            draws[c] = run["kept"]
     coords = [f"ln({n})" if s == "log" else n for n, s in zip(names, scales)] + [n["name"] for n in model.nuisances]
     diag = diagnose({c: draws[:, :, j].tolist() for j, c in enumerate(coords)}, (0.16, 0.5, 0.84), RHAT_MAX,
                     math.ceil(ESS_MIN / chains_n))

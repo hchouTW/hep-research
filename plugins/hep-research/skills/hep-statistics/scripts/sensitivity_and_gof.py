@@ -111,12 +111,22 @@ def _applicability():
 def z_asimov(s, b, sigma_b=None):
     if not (s >= 0 and b > 0) or (sigma_b is not None and not sigma_b > 0):
         raise ValueError("need s >= 0, b > 0 and sigma_b > 0")
+    q0 = _core_poisson().asimov_q0_counting        # the shared implementation (core/stats/_poisson.py, R5b)
     if sigma_b is None:
-        return math.sqrt(2 * ((s + b) * math.log1p(s / b) - s))
-    v = sigma_b ** 2
-    t1 = (s + b) * math.log((s + b) * (b + v) / (b * b + (s + b) * v))
-    t2 = (b * b / v) * math.log1p(v * s / (b * (b + v)))
-    return math.sqrt(max(2 * (t1 - t2), 0.0))
+        return math.sqrt(q0(s, b))
+    return math.sqrt(max(q0(s, b, sigma_b ** 2), 0.0))
+
+
+def _core_poisson():
+    """core.stats._poisson, imported when first used (as _applicability)."""
+    try:
+        from core.stats import _poisson
+    except ImportError:
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from core.stats import _poisson
+    return _poisson
 
 
 _ACTIVE_REL = 1e-12  # a yield at or below this fraction of (1 + total) whose gradient pushes it down is held there
