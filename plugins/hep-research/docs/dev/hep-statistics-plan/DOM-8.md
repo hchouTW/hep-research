@@ -4,8 +4,9 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: done, ready for review (step 8 next): all campaigns collected and compared, both preregistered studies PASS,
-  capability row tested-in-declared-environment, VALIDATION HEPSTATS-DOM8-RESONANCE appended
+- Status: step 9 done (review fixes, code commit 24f1c5c44); B1 study preregistered (78dfd8ed0, waiting for approval);
+  step-10 campaigns and the study pilot frozen at 78dfd8ed0 (see "Step 9 and step 10"). Earlier: both first studies
+  PASS, VALIDATION HEPSTATS-DOM8-RESONANCE appended (corrections appended 2026-12-18)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -249,18 +250,110 @@ unsubmitted), and static-head-4, units-head-8,
 batch-privacy-head-12 (frozen at ba3d5e19e before the check_naming rename; their campaigns are closed unused). The
 study campaigns stay at ba3d5e19e: the study script, preregistrations and tool are identical at 0e0259d6d.
 
+## Step 9 and step 10 (2026-12-18)
+Step-8 review (orchestrator's fresh-context reviewer, findings in `$HUB/.hepstats/tmp/review-dom8/findings.md`: 5
+blocking, 8 should-fix, 8 notes; both verdicts recomputed PASS). Code commit 24f1c5c44; dispositions:
+- B1 (limits agree with toys): user decision A4 #5 of 2026-12-18 (relayed by the orchestrator): a new preregistered
+  study, `studies/DOM-8/interval_studies.prereg.json` (below), committed at 78dfd8ed0, before any run on its seeds.
+- B2 (grade): the Capabilities row is split. `bumphunter`, `scan`, `interference-test` stay
+  tested-in-declared-environment; `interference-interval` is demonstrated-on-synthetic-data until the B1 study passes.
+- B3 (branch hull): `_branches` splits at every excluded g interval between neighbouring accepted grid values (and at
+  unresolved values); unit test plus the reviewer's probe (hull2 input, FC). The probe now gives
+  [[-0.5, 0.5], [4.0, 4.5]] around the excluded (0.586, 3.414).
+- B4 (morph closure): `closure-point-available` (calibrate, exit 3) as in `syst_templates.py morph`; contract, table,
+  matrix applicability row; test with two references (the reviewer's morph2 probe now exits 3).
+- B5 (tests): 10 new tests, 29 in all, about 60 s on the login node.
+  - FC oracle: nu linear in g at large counts. The inner end is at most 1.96 sigma_g + 0.3, the outer end at least
+    1.96 sigma_g - 0.3, and the half step is exact.
+  - CLs oracle: 2.24 sigma_g on both signs.
+  - Unresolved CLs: incomplete.
+  - Non-pass ledger items: grid-edge; fit-converged on the positivity bound (observed [0, 100, 100], exit 1, also
+    interference-test); asymptotic-counts (interference-test and scan); grid-resolution; lee-domain; lee-toy-check
+    (euler_characteristic.toy_check mocked to "fails"); toys-reach-observed (evidence checked).
+  - kappa across 0.05: 0.040 and 0.064, against the hand formula.
+- SF1: unresolved CLs rows have accepted None, are listed in `unresolved_g` and give incomplete (`cls-unresolved`). Both
+  half-scans include g = 0, so the crossing is interpolated from g = 0.
+- SF2: `--theta-gen` (plug-in only, required there, rejected otherwise). The generation point is reported (`generation`
+  in interference-interval, `toys.generation` in interference-test). Conditional kinds generate at the conditional fit
+  (model_spec generator).
+- SF3: the CHANGELOG line was corrected in place (own unmerged line). It now gives the study results and the pending
+  interval study.
+- SF4: documented (docstring, command reference, guidance, contract exit 1 text) and tested. A minimum on the positivity
+  bound is not handled as a boundary minimum.
+- SF5: the asymptotic route is restricted to constant I/S. kappa and `interference_dominated` are reported only;
+  non-constant shapes need toys (exit 3 without).
+- SF6: `toys-given` is recorded not-checked with its reason on the constant-ratio asymptotic path.
+- SF7, SF8: VALIDATION corrections appended (campaign commit wording; the sigma_rel formula of the null study, script
+  versus prereg: 0.362/0.350, 0.249/0.216, 0.329/0.257; verdict unchanged; the open interval study).
+- Notes: R_TOL marked [Proposal] (1); half-step outer bounds `allowed_branches_outer` (2); per-operation failure_states,
+  exit 3 lists "applicability declaration missing" (3); resonance-searches.md headline conditions (k < 10,
+  grid-resolution), closure statement replaced (4). Notes 5-8 need no action.
+- mypy: three pre-existing annotation errors in the script fixed (dict annotations, r in h_min). The script is now
+  mypy-clean.
+- Studies (step 9 item 7): the code paths used by the first two studies (`q_at_zero`, `closed_form_p`, `scan_fields`,
+  `_bind`, `regime` keys the starts use) are unchanged. Study script counts on prereg copies at non-study seeds (995:
+  400 items null_interference; 996: 3000 items bump_global) before (34a74a5d6) and after the fixes are
+  byte-identical.
+
+Checks at 24f1c5c44 (login node, lrun where heavy):
+- test_resonance_search 29 OK.
+- Readers OK: test_applicability_contracts, test_capability_map, test_cli_robustness,
+  test_reconstruction_old_recipes, test_reference_inventory, test_intervals_studies, test_validation_volumes,
+  test_documented_output_claims, test_doc_consistency.
+- Lint: ruff clean on core, contracts and the new files; mypy clean on the script.
+- Generators and checkers: build_applicability_table --check, capability_map --check, tool_contract, skill_scripts
+  --check, insert_interpreter_guard --check, check_layering, check_instruction_text, check_routing_static,
+  check_wiring --since FORK, check_naming --base BASE: all pass. Reference inventory regenerated (then --check pass).
+
+B1 study `interference_intervals` (prereg sha256 8db3b412997d8f6afa137cb2215e013c38e0647169a755b3fcd93c2c2cb510b3,
+script sha256 96991dbd514e382d..., tool sha256 743d2c9053192038... = 24f1c5c44):
+- FC coverage at g_true (CMB-2 pattern), 13 configurations, 95% CL, C_hat >= 0.935, N = 1500 each (z_{1-0.05/13} =
+  2.665; binomial error <= 0.01 needs 476). Configurations: A (constant r = -0.6) and B (non-constant negative I), each
+  with g_true = +-1 and theta_true in {-2, 0, +2} sigma (nuisance width 0.1, auxiliary value drawn); C (I = -5 S, no
+  nuisance) at g_true = 1.35, 2.7 sigma_g below the positivity bound 1.518 (smallest expected count 6.8). Inner toys:
+  1000, conditional-fluctuated-aux.
+- Toy CLs of the tool against an independent brute-force CLs (own profile, own toys) at 8 points (A -0.6, 1.1, 1.3;
+  B -0.7, 1.1, 1.3; C +-0.12), R1 agreement rule, z_{1-0.05/16} = 2.734, power to 10% of CLs: 64000 toys per ensemble
+  and implementation (128 blocks of 500).
+- Denominator ruling (a): failed fits, failed inner toys, positivity exclusion of g_true do not cover; a comparison
+  with any failed toy does not agree. Seeds 202675201-202680156, disjoint (scan in the prereg). Disclosure: the
+  reviewer's probes, step-9 smoke runs, timing at seeds 991100-991400 (timing and failure counters only), and the
+  sizing pilot of the tool's CLs at seeds 997/998 on the study's observed data.
+- Items 21548 in 270 chunks of 80. Estimate about 100 core-hours (login timing: FC 18.5 s per item for A and B, 5.5 s
+  for C; CLs about 6 core-hours), under the 300 core-hour stop.
+
+Step-10 requests and the study pilot, frozen at 78dfd8ed0 (code identical to 24f1c5c44; study files added), each by
+block 5 and then `add_exclude_wn11.sh`:
+
+| campaign | kind | request | notes |
+|---|---|---|---|
+| static-head3 | full (check), S6 check resources (8 CPU, 16000 MB, 02:00:00) | DOM-8-static-head3-36 | -35 superseded |
+| units-head3 | pilot c0000 (1 CPU, 2000 MB, 01:00:00) | DOM-8-units-head3-39 | same 874-module list and order as units-head2. -37 is superseded (plain). -38 is superseded too: written as kind full by mistake, never to be approved |
+| batch-privacy-head3 | single chunk (own pilot) | DOM-8-batch-privacy-head3-43 | the whole-tree scanner outside the units list; -42 superseded |
+| interference-intervals | study pilot c0000 (items 0-79, 1 CPU, 2000 MB, 01:00:00) | DOM-8-interference-intervals-41 | waits for the prereg approval; -40 superseded |
+
+The units list:
+- modlist2 (DOM-1's script) over FORK..HEAD at 78dfd8ed0 gives 768 modules (`$HUB/.hepstats/DOM-8/modlist2.head3.tsv`).
+  All of them are in the 874-module list except the same exclusions as before: the five EIC profile tests, the
+  event-display test_page and test_batch_privacy (own campaign).
+- The list includes test_pyproject and test_coupled_backgrounds_m4 (JSON changed), the applicability.py importers, the
+  whole-tree scanners and `docs.dev.cr-propagation.test_workflow_check`.
+- The full units request is sized after the pilot by the 2026-12-18 ruling (own times replace tmax). The study full
+  request is sized from the pilot's c0000 time.
+
 ## Independent review
 
 ## Open issues
 1. Merge collisions: command-reference section number 42 and the README counts (twenty-five references,
    sixty-seven helpers) are set at merge.
-2. Both preregistered studies ran and PASS. The CHANGELOG Unreleased entry still says the studies are "not yet run"
-   (append-only file; the VALIDATION section and the capability row give the results).
-3. "Limits agree with toys" (gate-4 item): interpreted as above (the limits are toy-based; the asymptotic nulls are
-   studied and PASS). A
-   coverage study of `interference-interval` (FC and CLs, both signs, constant and non-constant r) could be added as a
-   later preregistration if wanted.
-4. kappa <= 0.05 for interference dominance and the morphing closure L1 <= 0.05 are `[Proposal]` thresholds.
+2. Both preregistered studies ran and PASS. The CHANGELOG line was corrected in place at step 9 (SF3).
+3. "Limits agree with toys" (gate-4 item): user decision A4 #5 of 2026-12-18. It is closed by the
+   interference_intervals study (preregistered at 78dfd8ed0, waiting for approval, then its pilot). Until it passes,
+   `interference-interval` is graded demonstrated-on-synthetic-data.
+4. The morphing closure L1 <= 0.05 and R_TOL are `[Proposal]` thresholds. kappa <= 0.05 is now a reported flag only
+   (no p-value is read from it).
+7. Not studied (stated in the prereg reading): CLs exclusion coverage, plug-in ensemble coverage, and a nuisance
+   shift that moves the positivity bound (declared at nominal nuisances) across g_true.
 5. No SKILL.md task-to-tool row was added (SKILL.md size budget); the tool is reachable from the README script list,
    `skill-scripts.md` and the command-reference hub.
 6. Record updates after the HEAD campaigns' commit touch only this file under docs/dev.
