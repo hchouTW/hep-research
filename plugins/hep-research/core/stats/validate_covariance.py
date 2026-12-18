@@ -114,10 +114,11 @@ def _max_abs(m: list[list[float]]) -> float:
 
 
 def _sd_product(a: float, b: float) -> float:
-    """sqrt(a b) for two positive variances; when a b underflows to 0 (variances near 1e-160 or below, hep-statistics T3
-    property test: a ZeroDivisionError before), sqrt(a) sqrt(b), which does not. Unchanged otherwise, bit for bit."""
+    """sqrt(a b) for two positive variances; when a b underflows below the smallest normal float (0 or subnormal:
+    variances near 1e-154 or below; hep-statistics T3: a ZeroDivisionError at 0, an inexact rho > 1 when subnormal),
+    sqrt(a) sqrt(b), which does not. Unchanged otherwise, bit for bit."""
     p = a * b
-    return math.sqrt(p) if p > 0 else math.sqrt(a) * math.sqrt(b)
+    return math.sqrt(p) if p >= sys.float_info.min else math.sqrt(a) * math.sqrt(b)
 
 
 def _check_matrix(name: str, m: list[list[float]], tol: dict, report: Report, prefix: str) -> dict:
@@ -212,7 +213,7 @@ def clip_demo(m: list[list[float]], weights: list[float] | None) -> dict:
     c = [[sum(vec[i][k] * clipped[k] * vec[j][k] for k in range(n)) for j in range(n)] for i in range(n)]
 
     def corr(mat):
-        return [[mat[i][j] / math.sqrt(mat[i][i] * mat[j][j]) if mat[i][i] > 0 and mat[j][j] > 0 else 0.0
+        return [[mat[i][j] / _sd_product(mat[i][i], mat[j][j]) if mat[i][i] > 0 and mat[j][j] > 0 else 0.0
                  for j in range(n)] for i in range(n)]
 
     def variance(mat):

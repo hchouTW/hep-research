@@ -35,6 +35,21 @@ class Underflow(unittest.TestCase):
         self.assertNotIn("correlation_bound", [e["code"] for e in rep["errors"]])
         self.assertAlmostEqual(rep["metrics"]["total"]["max_abs_correlation"], 1.0, places=12)
 
+    def test_subnormal_products_are_judged_exactly(self):
+        """Follow-up (step-8 review SF1): a product that is subnormal, not 0 (variances 1e-160, 3e-161), lost digits in
+        sqrt and gave rho > 1 for a fully correlated pair (a false correlation_bound error)."""
+        for v in (1e-160, 3e-161):
+            rep = report([[v, v], [v, v]])
+            self.assertNotIn("correlation_bound", [e["code"] for e in rep["errors"]], v)
+            self.assertAlmostEqual(rep["metrics"]["total"]["max_abs_correlation"], 1.0, places=12)
+
+    def test_clip_demo_correlation_of_tiny_variances(self):
+        """Follow-up (step-8 review SF2): clip_demo (--demo-psd-clip) divided by sqrt(0) at variances 1e-170."""
+        from core.stats.validate_covariance import clip_demo
+        v = 1e-170
+        out = clip_demo([[v, 0.5 * v], [0.5 * v, v]], None)
+        self.assertIn("eigenvalues_after", out)
+
     def test_ordinary_matrix_is_unchanged(self):
         rep = report([[4.0, 1.0], [1.0, 9.0]])
         self.assertEqual(rep["status"], "pass")
