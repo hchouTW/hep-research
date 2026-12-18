@@ -278,6 +278,34 @@ Software checks establish contract consistency only, not physical validity.
   The reference now states the same-weights condition of the two-stage regression, the constant term in Z, when
   acquisition variables may enter Z (normalize a rate by its exposure instead), the F statistic, and corrects the
   measurement-noise case of the Granger-type limits (noise on Y or Z, not X).
+- hep-statistics MOD-8 review fixes in `matrix_element_likelihood.py` and `core/stats/matrix_element.py` (both new in
+  this release, so no released behaviour changes):
+  - The closure decision is now the R1 approximation rule: tau = `--closure-tolerance` toy sd; it holds within
+    tau + 1.96 sigma_comb when the power condition is met, fails beyond that, and is otherwise undecided.
+  - An undecided `closure` run is incomplete (exit 3, new condition `closure-decided`).
+  - More than 1% failed closure toys fails the run.
+  - `enough-toys` warns below 800 toys.
+  - `poi-interior` now fires when the POI stops on its bound, and a valid boundary minimum is converged.
+  - A closure toy whose generation raises is counted as failed.
+  - The reference and the messages now say that closure toys keep the transfer-function constraint centres nominal,
+    so their pull width and Wald coverage are no coverage check.
+
+- hep-statistics MOD-8 (matrix element method): new skill script `skills/hep-statistics/scripts/matrix_element_likelihood.py`
+  (`fit`, `closure`) over the new core module `core/stats/matrix_element.py` (core gains a module; `CORE_VERSION`
+  stays 2.4.0 until the next release, as for the other phase-4 additions), with the tool contract
+  `contracts/tool_contracts/matrix_element_likelihood.json` (1.2.0, applicability blocks on both operations;
+  `core/stats/applicability_table.json` regenerated) and the reference
+  `skills/hep-statistics/references/matrix-element-method.md` (linked from the command reference and from
+  ML-assisted inference). The per-event likelihood is built from closed-form squared matrix elements (Breit-Wigner,
+  forward-backward angular, exponential, flat) and a Gaussian transfer function, normalized over the reconstruction
+  window (the acceptance correction); the transfer-function scale and shift are constrained nuisances; the per-event
+  integrals use the simulator-inference engine's Sobol design (randomized quasi Monte Carlo) and the integration
+  bias (1/2) sum (sigma_i / P_i)^2 is checked against 0.05 `[Proposal]` together with a refit on independent
+  integration points; a fit is incomplete (exit 3) until closure toys measure the bias of the acceptance
+  normalization. Fits go through `core/stats/intervals.py` on the model-spec binding. New tests
+  `tests/core/test_matrix_element.py`, `tests/skills/hep_statistics/test_matrix_element_likelihood.py`. No existing
+  tool's behaviour or output changes.
+
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts
