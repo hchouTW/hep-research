@@ -8,7 +8,8 @@ Four-part set (spec Part B section 7.1):
   1)); the MLE and TS of a sample with k events at ratio x = a and the rest at S = 0 equal the closed form n_s = k -
   (N - k) / a; the INF-1 fit (fit_ns) and the vectorized TS map agree at the same position; Bayesian blocks against an
   exhaustive search over every partition of 8 cells, and Scargle's eq. 21; the gamma interpolation of the energy PDF;
-  a scramble keeps declinations, energies and PSF widths;
+  a scramble keeps declinations, energies and PSF widths; the declination profile of a map uniform in right ascension
+  is normalized and keeps every scrambled event at a positive density;
 - coverage (fast checks only, never the acceptance): 300 background-only skies at a fixed position give TS > 0 in
   about half and P(TS >= 2.706) near the mixture's 0.05; an injected source is recovered within its error; the
   acceptance (the TS reference at a fixed position; scrambling against toys with a free position) is the pair of
@@ -196,7 +197,7 @@ class Oracles(unittest.TestCase):
                 if v > best + 1e-12:
                     best, arg = v, [0, *cut]
         self.assertEqual(self.tool.bayesian_blocks(edges, counts, ncp), arg)
-        self.assertAlmostEqual(self.tool.ncp_prior_scargle(0.05, 100), 4 - math.log(73.53 * 0.05 * 100 ** -0.478))
+        self.assertAlmostEqual(self.tool.change_point_prior(0.05, 100), 4 - math.log(73.53 * 0.05 * 100 ** -0.478))
 
     def test_gamma_rows_and_scramble(self):
         en = self.tool.read_energy_pdf(ENERGY)
@@ -213,6 +214,22 @@ class Oracles(unittest.TestCase):
         np.testing.assert_array_equal(s.kappa, ev.kappa)
         self.assertFalse(np.allclose(s.phi, ev.phi))
         self.assertTrue(((s.phi >= 0) & (s.phi < 2 * math.pi)).all())
+
+    def test_declination_profile(self):
+        emap = self.sky.read_exposure_map(self.sky.sommers_ground_exposure(16, -35.0, 60.0))
+        z, dens = self.tool.declination_profile(emap)
+        zz = np.linspace(-1.0, 1.0, 200001)
+        self.assertAlmostEqual(2 * math.pi * np.trapezoid(np.interp(zz, z, dens), zz), 1.0, places=6)
+        self.assertTrue((np.diff(z) > 0).all())
+        v, _, _ = self.sky.pixel_vectors(8)
+        self.assertIsNone(self.tool.declination_profile(
+            self.sky.read_exposure_map(dict(uniform_map(8), exposure=[float(1 + 0.3 * x) for x in v[:, 0]]))))
+        # every event scrambled from an exposed pixel keeps a positive density (pixel edges are not iso-latitude)
+        th, ph = self.sky.isotropic_directions(emap, 4000, np.random.default_rng(25))
+        ev = self.tool.Events(np.degrees(ph), 90 - np.degrees(th), 2.0)
+        bkg = self.tool.Background(ev, emap)
+        for i in range(5):
+            self.assertTrue(np.isfinite(bkg.log_density(self.tool.scramble(ev, np.random.default_rng(26 + i)))).all())
 
     def test_ra_symmetry(self):
         self.assertEqual(self.tool.ra_symmetry(self.sky.read_exposure_map(self.sky.sommers_ground_exposure(8, -35, 60))),

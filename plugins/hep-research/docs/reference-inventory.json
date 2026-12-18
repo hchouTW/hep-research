@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 28,
-   "bytes": 596694,
+   "bytes": 596972,
    "uncited": 0
   },
   "hep-theory": {
@@ -5533,7 +5533,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "e03c03967 2026-10-22"
+   "last_commit": "24b6bfa1a 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/attribution-in-correlations.md",
@@ -5582,8 +5582,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 227637,
-   "lines": 2346,
+   "bytes": 227915,
+   "lines": 2349,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5627,7 +5627,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "0e32320a7 2026-12-18"
+   "last_commit": "24b6bfa1a 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5987,7 +5987,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0e32320a7 2026-12-18"
+   "last_commit": "24b6bfa1a 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/state-space-models.md",

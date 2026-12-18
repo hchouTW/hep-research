@@ -2300,7 +2300,10 @@ point-spread function (`--psf-sigma-deg` or the per-event column) and the exposu
 Likelihood (Braun et al. 2008): L(n_s, gamma) = prod_i [n_s / N S_i + (1 - n_s / N) B_i], 0 <= n_s <= N, TS =
 2 ln [L(n_s_hat) / L(0)]. S_i is a von Mises-Fisher density with kappa_i = 1 / sigma_i^2 (radians), times the signal
 energy PDF. B_i is the background density: with `--exposure-map` (`sky-exposure-map/1` of
-[full-sky anisotropy](#full-sky-anisotropy-sky_anisotropypy), equatorial frame) an isotropic flux seen through the map;
+[full-sky anisotropy](#full-sky-anisotropy-sky_anisotropypy), equatorial frame) an isotropic flux seen through the map.
+A map uniform in right ascension ring by ring is used as a declination profile: the ring means, linear in cos(theta)
+between ring centres. A scrambled event then keeps its density, which a pixel lookup would not, since HEALPix pixel
+edges are not lines of constant declination;
 without it the data's density in sin(declination) (`--sindec-bins`, default 20), uniform in right ascension. Each
 is multiplied by the events' own energy histogram. The fit and the likelihood-ratio test of n_s = 0 run in
 `core/stats/intervals.py` (INF-1). Energy PDF format `point-source-energy-pdf/1`: `format`, `log10_energy_edges` (k + 1

@@ -18,7 +18,9 @@ Likelihood (Braun et al. 2008, Astropart. Phys. 29, 299): for N events,
   kappa_i = 1 / sigma_i^2 with sigma_i in radians, from --psf-sigma-deg or the per-event --sigma-column) around the
   source position, times the signal energy PDF of the event's energy bin at spectral index gamma. B_i is the background
   density: the spatial background (--exposure-map: an isotropic background seen through the exposure, omega_p /
-  (sum_q omega_q Omega_pix) per sr; otherwise the data-driven density of the events in sin(declination), --sindec-bins
+  (sum_q omega_q Omega_pix) per sr; a map uniform in right ascension ring by ring (within PROFILE_TOL) is used as a
+  declination profile instead, the ring means linear in cos(theta) between ring centres, so that a scrambled event keeps
+  its density; otherwise the data-driven density of the events in sin(declination), --sindec-bins
   equal bins on [-1, 1], uniform in right ascension: the scrambled-data background), times the background energy PDF
   (the events' own histogram in the energy bins). Events with kappa_i (1 - cos psi) above KAPPA_CUT contribute
   S_i = 0 (their spatial density is below e^-40 of its peak).
@@ -79,7 +81,7 @@ p_value and p_method; scan: grid, n_positions, hottest {ra_deg, dec_deg, ts, n_s
 scrambles {...}, p_global, trial_factor, n_eff, euler (with --euler); bayesian-blocks: mode, n_cells, ncp_prior, blocks
 [{start, stop, counts, rate, rate_error}], change_points, toys {...}; assumption_ledger, warnings.
 Importable: read_events, read_energy_pdf, Background, signal_log_density, ratios, fit_ns, ts_map, scramble,
-bayesian_blocks, ncp_prior_scargle.
+bayesian_blocks, change_point_prior, declination_profile.
 Usage:
   python3 point_source.py fit --events ev.csv --psf-sigma-deg 1 --source-ra-deg 83.6 --source-dec-deg 22.0 \\
       --exposure-map map.json --scrambles 1000 --seed 1
@@ -130,6 +132,7 @@ MAX_CELLS = 20000
 MAX_GAMMAS = 64
 MAX_SIGMA_DEG = 30.0
 MAX_BB_WORK = 4.0e11       # toys x cells^2 of the Bayesian-blocks dynamic programme
+PROFILE_TOL = 1e-6         # ra_symmetry below which the map is used as a declination profile
 KAPPA_CUT = 40.0           # kappa (1 - cos psi) above which the spatial signal density is taken as 0
 PAIR_BLOCK = 4_000_000     # positions x events per block of the TS map
 DEFAULT_RA, DEFAULT_DEC, DEFAULT_TIME = "ra_deg", "dec_deg", "time"
@@ -307,7 +310,12 @@ def signal_log_density(cos_psi, kappa):
 class Background:
     """The spatial background density (per sr) of each event and the background energy PMF.
 
-    mode exposure-map: an isotropic background seen through the exposure, omega_p / (sum_q omega_q Omega_pix);
+    mode exposure-map: an isotropic background seen through the exposure. When the map is uniform in right ascension
+    within PROFILE_TOL ring by ring (ra_symmetry), the exposure is a function of declination only: the ring means at
+    the ring centres, linear in cos(theta) between them (constant beyond the polar-most centres), normalized on the
+    sphere. Events scrambled in right ascension then keep their background density; a pixel lookup would not, since
+    HEALPix pixel edges are not lines of constant declination. Otherwise the pixel density
+    omega_p / (sum_q omega_q Omega_pix).
     mode data-dec: the events' density in sin(declination) (bins equal bins on [-1, 1]) / 2 pi, uniform in right
     ascension (the scrambled-data background)."""
 
@@ -322,11 +330,10 @@ class Background:
             counts = np.histogram(np.cos(events.theta), bins=self.edges)[0].astype(float)
             self.density = counts / (events.n * np.diff(self.edges) * 2.0 * math.pi)
         else:
-            sky = _sky()
             self.norm = 1.0 / (float(emap.exposure.sum()) * emap.omega)
-            pix = sky.ang2pix_ring(emap.nside, events.theta, events.phi)
-            if (emap.exposure[pix] <= 0).any():
-                raise PointSourceError("an event lies in a pixel without exposure: it cannot occur under the exposure "
+            self.profile = declination_profile(emap)
+            if (self.density_at(events.theta, events.phi) <= 0).any():
+                raise PointSourceError("an event lies where the map has no exposure: it cannot occur under the exposure "
                                        "map (wrong frame or map, or a mask to apply first)")
         self.energy = energy
         if energy is not None:
@@ -344,12 +351,19 @@ class Background:
         if self.mode == "data-dec":
             k = np.clip(np.searchsorted(self.edges, np.cos(events.theta), side="right") - 1, 0, self.edges.size - 2)
             return np.log(self.density[k])
-        pix = _sky().ang2pix_ring(self.emap.nside, events.theta, events.phi)
-        w = self.emap.exposure[pix]
-        if (w <= 0).any():
-            raise PointSourceError("a scrambled event lies in a pixel without exposure: the map is not uniform in "
+        dens = self.density_at(events.theta, events.phi)
+        if (dens <= 0).any():
+            raise PointSourceError("a scrambled event lies where the map has no exposure: the map is not uniform in "
                                    "right ascension")
-        return np.log(w * self.norm)
+        return np.log(dens)
+
+    def density_at(self, theta, phi):
+        """The spatial background density (per sr) at directions (theta, phi), 0 outside the exposure (map mode)."""
+        np = _np()
+        if self.profile is not None:
+            return np.interp(np.cos(theta), self.profile[0], self.profile[1])
+        pix = _sky().ang2pix_ring(self.emap.nside, np.asarray(theta, float), np.asarray(phi, float))
+        return self.emap.exposure[pix] * self.norm
 
     def energy_ratio(self, gamma_row):
         """S_E / B_E per event for one signal energy PMF row (None without an energy PDF)."""
@@ -361,8 +375,24 @@ class Background:
         np = _np()
         if self.emap is None:
             return np.ones(np.shape(theta))
-        pix = _sky().ang2pix_ring(self.emap.nside, np.asarray(theta, float), np.asarray(phi, float))
-        return self.emap.exposure[pix] / float(self.emap.exposure.max())
+        peak = float(self.profile[1].max()) if self.profile is not None else float(self.emap.exposure.max()) * self.norm
+        return self.density_at(theta, phi) / peak
+
+
+def declination_profile(emap):
+    """(z, density): a map uniform in right ascension within PROFILE_TOL as a declination profile, the ring-mean
+    exposure at the ring centres z = cos(theta) (increasing), normalized so that 2 pi int density(z) dz = 1 with
+    density linear in z between centres and constant beyond the extreme ones (np.interp); None for any other map."""
+    np = _np()
+    if ra_symmetry(emap) > PROFILE_TOL:
+        return None
+    th, _ = _sky().pix2ang_ring(emap.nside, np.arange(emap.npix))
+    rings = np.unique(np.round(th, 12))
+    z = np.cos(rings)[::-1]
+    w = np.array([emap.exposure[np.abs(th - t) < 1e-9].mean() for t in rings])[::-1]
+    zz, ww = np.concatenate([[-1.0], z, [1.0]]), np.concatenate([[w[0]], w, [w[-1]]])
+    area = 2.0 * math.pi * float(np.sum(0.5 * (ww[1:] + ww[:-1]) * np.diff(zz)))
+    return z, w / area
 
 
 def gamma_rows(energy: dict | None, gamma) -> tuple[list, list]:
@@ -472,9 +502,7 @@ def _spatial_moment(bkg: Background, src, kappa: float) -> float:
         logb = bkg.log_density(_direction_events(vec))
         inv_b = np.exp(-logb)
     else:
-        pix = _sky().ang2pix_ring(bkg.emap.nside, np.arccos(np.clip(vec[:, 2], -1, 1)),
-                                  np.mod(np.arctan2(vec[:, 1], vec[:, 0]), 2 * math.pi))
-        dens = bkg.emap.exposure[pix] * bkg.norm
+        dens = bkg.density_at(np.arccos(np.clip(vec[:, 2], -1, 1)), np.mod(np.arctan2(vec[:, 1], vec[:, 0]), 2 * math.pi))
         inv_b = np.where(dens > 0, 1.0 / np.where(dens > 0, dens, 1.0), 0.0)
     with np.errstate(divide="ignore", invalid="ignore"):
         inv_b = np.where(np.isfinite(inv_b), inv_b, 0.0)
@@ -551,10 +579,10 @@ def _solve_segments(x, seg_start, m_far, n_total: float):
         with np.errstate(divide="ignore", invalid="ignore"):
             step = np.where(gp < 0, n - g / gp, 0.5 * (lo + hi))
         bad = ~((step > lo) & (step < hi))
-        new = np.where(bad, 0.5 * (lo + hi), step)
-        new = np.where(active, new, n)
-        done = active & ((np.abs(new - n) <= 1e-12 * n_total) | (hi - lo <= 1e-12 * n_total))
-        n = new
+        n_next = np.where(bad, 0.5 * (lo + hi), step)
+        n_next = np.where(active, n_next, n)
+        done = active & ((np.abs(n_next - n) <= 1e-12 * n_total) | (hi - lo <= 1e-12 * n_total))
+        n = n_next
         active = active & ~done
     ts = 2.0 * (segsum(np.log1p(n[owner] * x / n_total)) + m_far * np.log1p(-n / n_total))
     return n, np.maximum(ts, 0.0)
@@ -613,7 +641,7 @@ def ra_symmetry(emap) -> float:
 
 
 # ------------------------------------------------------------------------------------------------ Bayesian blocks
-def ncp_prior_scargle(p0: float, n_cells: int) -> float:
+def change_point_prior(p0: float, n_cells: int) -> float:
     """Scargle et al. (2013) eq. 21: ncp_prior = 4 - ln(73.53 p0 N^-0.478), an empirical calibration for event data."""
     return 4.0 - math.log(73.53 * p0 * n_cells ** -0.478)
 
@@ -1007,7 +1035,7 @@ def run_bayesian_blocks(args) -> dict:
         raise PointSourceError("no counts")
     if toys and toys * float(n_cells) ** 2 > MAX_BB_WORK:
         raise PointSourceError(f"toys x cells^2 above {MAX_BB_WORK:.0e}: partition the toys")
-    ncp = ncp_prior_scargle(args.p0, n_cells)
+    ncp = change_point_prior(args.p0, n_cells)
     cps = bayesian_blocks(edges, counts, ncp)
     blocks = []
     bounds = cps + [n_cells]
@@ -1033,7 +1061,7 @@ def run_bayesian_blocks(args) -> dict:
 
         def evaluate(cells, i):
             e, c = cells
-            return len(bayesian_blocks(e, c, ncp_prior_scargle(args.p0, int(c.size))))
+            return len(bayesian_blocks(e, c, change_point_prior(args.p0, int(c.size))))
         spec = te.EnsembleSpec(kind="plug-in", seed=int(args.seed), n_toys=int(toys))
         res = te.run(spec, generate, evaluate, "numpy-pcg64")
         vals = [v for _, o, v in res["rows"] if o == "ok"]
