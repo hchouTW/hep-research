@@ -288,17 +288,20 @@ class EmulatorErrorInTheFit(unittest.TestCase):
                 self.assertRaises(pf.FitRefused) as ctx:
             self.run_fit(self.emulator_config(), cache="cache-undeclared")
         self.assertEqual(ctx.exception.reason, "emulator-error-undeclared")
-        for source in ("'provider'", "'datasets'"):
-            self.assertIn(source, str(ctx.exception))
+        for form in ('{"from": "provider"}', '{"from": "datasets"}'):
+            self.assertIn(form, str(ctx.exception))
         self.assertFalse(cache.exists() and any(cache.iterdir()))
         code, out = self.cli(self.emulator_config())
         self.assertEqual((code, out["status"], out["reason"]), (1, "failed", "emulator-error-undeclared"))
-        for pid, sources in (("emulator", "'provider' or 'datasets'"), ("emulator-pbar", "'accuracy-bound' or "
-                                                                                       "'datasets'")):
-            with self.subTest(provider=pid), self.assertRaises(pf.FitRefused) as ctx:
-                pf.apply_emulator_error([], {}, None, pid)
-            self.assertEqual(ctx.exception.reason, "emulator-error-undeclared")
-            self.assertIn(sources, str(ctx.exception))
+        for pid, forms in (("emulator", ['{"from": "provider"}', '{"from": "datasets"}']),
+                           ("emulator-pbar", ['{"from": "accuracy-bound", "fraction": 0.1}', '{"from": "datasets"}'])):
+            with self.subTest(provider=pid):
+                with self.assertRaises(pf.FitRefused) as ctx:
+                    pf.apply_emulator_error([], {}, None, pid)
+                self.assertEqual(ctx.exception.reason, "emulator-error-undeclared")
+                self.assertIn(" or ".join(forms), str(ctx.exception))
+                for form in forms:   # every form the message names is accepted as it stands (no second error)
+                    self.assertEqual(pf._emulator_error_cfg({"emulator_error": json.loads(form)}), json.loads(form))
         self.assertEqual(pf.apply_emulator_error([], {}, None, CLOSED_FORM), (None, []))   # other providers: no key
         self.assertIsNone(pf.require_emulator_error(CLOSED_FORM, None))
 

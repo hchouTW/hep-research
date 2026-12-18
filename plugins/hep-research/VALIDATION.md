@@ -5149,7 +5149,7 @@ The user decided A4 #8 on 2026-12-17 ("Refuse from 0.82.0"). `propagation_fit.py
 provider is started. `{"from": "datasets"}` declares that the dataset covariance already holds the error. SYNTHETIC
 inputs only.
 
-- `tests/skills/hep_statistics/test_propagation_fit_dom4.py` (13 tests, with `test_noise_aware_verdicts` 31 tests
+- `tests/skills/hep_statistics/test_propagation_fit_dom4.py` (15 tests, with `test_noise_aware_verdicts` 31 tests
   OK, 62 s): the test that flagged the undeclared fit now checks the refusal: `FitRefused` reason
   `emulator-error-undeclared` with `Evaluator` patched to fail, so no provider runs and nothing is cached. It also
   checks the command line (exit 1, status failed, the reason), the message naming the sources of `emulator` and
@@ -5167,3 +5167,35 @@ inputs only.
   There is no other difference, and no other caller in these modules fits an emulator without the key.
 - Login-node checks after the change, all exit 0: the step-7 tool checks as above (`check_naming.py --base` with no new
   finding); lintenv `ruff check core contracts` and mypy (223 files) clean.
+
+### HEPSTATS-R7C-FULL (2026-12-18, Slurm, edr1-al9_short_serial): full checks of R7c at 3c335767f, and step-9 fixes
+
+- Static checks: static-fork (job 8492302, hpa-wn05, at `65e40205a`) and static-head3 (job 8493400, hpa-wn19, at
+  `3c335767f`) ran the same 33 checks with the same status for each: 31 pass, 2 skip (claude-plugin-validate,
+  codex-plugin-load), 0 fail.
+- All test modules: 876 per side, 40 of 40 chunks of 22. FORK `65e40205a`: jobs 8492180 (c0000), 8517308 (38 chunks)
+  and 8517396 (c0029). HEAD `3c335767f`: jobs 8493233, 8517355 and 8517406. FORK c0000 ran on hpa-wn22, every other
+  chunk on hpa-wn05. FORK has 875 OK and 1 failed; HEAD has 876 OK. Comparing each module's status, test count and
+  skips, the only difference is `tests.core.test_noise_aware_verdicts`: an ImportError at FORK (the module is absent
+  there), 16 OK at HEAD. The record scan found no NUL byte, no truncated log and no font message.
+- Slow tier: `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1 (job 8493484, hpa-wn05, `3c335767f`): 3 tests
+  OK. The section 7.1 coverage at N = 2200 per arm, seed 20261216, is 0.6714 with the emulator error (band
+  [0.6527, 0.7127]) and 0.5059 without it.
+- Step-9 fixes (review of 2026-12-18):
+  - `iterated_verdict` takes the two response surfaces as an argument. `propagation_fit.py`'s `_campaign_verdict`
+    passes the script's `_response_surface` and `_response_surface_truncated`, looked up at call time, so the F1C
+    fixtures' probe that replaces `_response_surface_truncated` reaches the verdict again, as at FORK. A test patches
+    each name and checks that it is called.
+  - `noise_edm_threshold`, `noise_steps` and `iterated_verdict` raise ValueError for an infinite, NaN or negative
+    noise.
+  - `iterated_verdict`'s KKT test at a bound is now tested: a valid upper bound, a valid lower bound, and a lower bound
+    whose minimum is inside the box, which gives `kkt_lower_0`. A mutant that skips the test fails it.
+  - A property test checks that the threshold is monotone and never below EDM_TOL, and that the step factor stays in
+    NOISE_STEP_RANGE.
+  - The emulator refusal names every accepted form, including `{"from": "accuracy-bound", "fraction": 0.1}`, and
+    each named form is accepted as it stands.
+  - `test_noise_aware_verdicts`: 20 tests OK; with `test_propagation_fit_dom4`, 35 OK.
+- Replay after step 9: the 17 modules and 486 tests (486 OK, 24 skipped, 5176 records) compared with FORK test by test,
+  with `generated_at` stamps and the run date in `provenance.created` masked. 147 of 150 tests are identical byte for
+  byte. The differences are the same three as in HEPSTATS-R7C-A4-8: the refused emulator fit without the key, and
+  the two comparison fits that now declare it.

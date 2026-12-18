@@ -3,9 +3,9 @@
 - Spec: Part B §4 R7 (phase-4 part), §3.7, §6.8 DOM-4 (phase 4, order 4.2, P3); A5.2 row R7c (depends on R7b, DOM-4;
   no coordination column entry)
 - Branch / FORK: hepstats/r7c / 65e40205a492ccc7488f5b0ed3ff2b52fb69dd14 (integration with DOM-4 and DOM-11)
-- Status: steps 3-6 done; step-2/7 login-node parts done; the step-2/7 static and all-modules campaigns are frozen
-  (FORK 65e40205a, HEAD e724cad57: check jobs and pilots), WAITING_JOBS; one question for the user (A4 #8,
-  `emulator_error` mandatory), drafted under Open issues
+- Status: steps 2-9 done (A4 #8 decided by the user 2026-12-17 and implemented in 3c335767f; step-7 campaigns
+  complete and compared; step-8 review 2026-12-18: 1 blocking, 6 should-fix, 8 notes, all dispositioned in step 9,
+  see Open issues); step 10: new HEAD campaigns at the step-9 code commit frozen, WAITING_JOBS
 
 ## Current state check
 - Search commands (plugin root): `grep -n 'noise\|_campaign_verdict\|_verdict(\|NOISE_\|EDM_TOL_BASE\|_edm(\|_stencil'
@@ -28,8 +28,10 @@
     `_edm`, `EDM_TOL_BASE`, `NOISE_EDM_FACTOR`, `NOISE_STEP_RANGE`, as the spec says); the fixture
     `tests/adapters/fixtures/cr_propagation/f1c/f1c_campaign.py` (`_noise_floor`, `_response_surface_truncated`);
     `test_propagation_fit.py` (`_verdict`, `_noise_floor`, `_noise_steps`, `_campaign_verdict`, `_response_surface`,
-    `_response_surface_truncated`, `_diagnosis_record`, constants); `test_simcal_engine.py` (`_rs_edm`). No test
-    patches these names.
+    `_response_surface_truncated`, `_diagnosis_record`, constants); `test_simcal_engine.py` (`_rs_edm`). Two callers
+    patch these names: `f1c_campaign.py` (lines 505 and 724, `pool` and `scan`) replaces `_response_surface_truncated`
+    by a probe, and `test_propagation_fit.py` patches `_verdict`. (The first version of this record said no test
+    patches them; the step-8 review found the F1C probe, and step 9 restored it, B1.)
   - `core/simcal/engine.py` CLIENTS["propagation_fit"]["verdicts"] said the verdicts stay in the script until R7c.
   - hep-detector `momentum_scale_fit.py cosmics` `_chi2_roughness` / `_roughness` (lines 1211, 1285): see Design,
     "Comparison with chi2_roughness".
@@ -170,7 +172,7 @@ prints its two coverage values (stderr and assertion messages).
     `test_provider_error_enters_the_covariance` and `test_datasets_statement_is_recorded_and_changes_nothing` now
     declare the key, and each equals FORK once the `emulator_error` record and the "not declared" warning are
     removed. No other record differs. No other caller in these modules fits an emulator without the key;
-  - tests: dom4 13 + noise-aware 16, 31 OK (62 s, lrun); readers (lrun): test_cli_robustness, both
+  - tests: dom4 15 + noise-aware 16, 31 OK (62 s, lrun); readers (lrun): test_cli_robustness, both
     test_cli_contract, test_documented_output_claims, test_doc_consistency, test_reference_inventory,
     test_skill_scripts, test_validation_volumes, test_core_stats_guide, test_shipped_links, test_reference_links,
     test_reconstruction_old_recipes, test_capability_map, test_emulator_pbar, test_provider_g3, test_check_layering,
@@ -244,10 +246,10 @@ e724cad57 (static-head2, units-head2, slow-head2; same lists and resources). The
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-static-fork-1 | full | 65e40205a | static-fork | superseded by -2 (exclude list) | | | | | |
-| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | submitted; complete | | | max 48 | | |
+| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | submitted; complete | 8492302 | | max 48 | | |
 | R7c-static-head-3, -4 | full | 3209b752a | static-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-units-fork-5 | pilot | 65e40205a | units-fork | superseded by -6 (exclude list, throttle 12) | | | | | |
-| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | submitted; complete (c0000) | | | max 81 (campaign) | | |
+| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | submitted; complete (c0000) | 8492180 | | max 81 (campaign) | | |
 | R7c-units-head-7, -8 | pilot | 3209b752a | units-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-slow-head-9, -10 | full | 3209b752a | slow-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-static-head2-11 | full | e724cad57 | static-head2 | superseded by -12 (exclude list) | | | | | |
@@ -273,11 +275,11 @@ if one time limit is used); the noise-aware module (c0017) adds about 4 s.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-static-head3-17 | full | 3c335767f | static-head3 | superseded by -18 (exclude list) | | | | | |
-| R7c-static-head3-18 | full (check, 8 CPU / 16000 MB / 02:00:00) | 3c335767f | static-head3 | submitted; complete | | | max 48 | | |
+| R7c-static-head3-18 | full (check, 8 CPU / 16000 MB / 02:00:00) | 3c335767f | static-head3 | submitted; complete | 8493400 | | max 48 | | |
 | R7c-units-head3-19 | pilot | 3c335767f | units-head3 | superseded by -20 (exclude list, throttle 12) | | | | | |
-| R7c-units-head3-20 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | units-head3 | submitted; complete (c0000) | | | max 81 (campaign) | | |
+| R7c-units-head3-20 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | units-head3 | submitted; complete (c0000) | 8493233 | | max 81 (campaign) | | |
 | R7c-slow-head3-21 | full | 3c335767f | slow-head3 | superseded by -22 (exclude list) | | | | | |
-| R7c-slow-head3-22 | full (1 slow module, `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, printing its two coverage values; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | slow-head3 | submitted; complete | | | max 3 | | |
+| R7c-slow-head3-22 | full (1 slow module, `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, printing its two coverage values; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | slow-head3 | submitted; complete | 8493484 | | max 3 | | |
 
 Full units requests (2026-12-18). Pilots: R7c-units-fork-6 (c0000, hpa-wn22, 279 s, 134 MB, exit 0) and
 R7c-units-head3-20 (c0000, hpa-wn05, 273 s, 155 MB, exit 0), both collected, 22 modules OK each, no NUL byte, every
@@ -308,12 +310,12 @@ nor freeze was rewritten.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-units-fork-23 | full | 65e40205a | units-fork | withdrawn (block 5 rerun on the open campaign; see incident); never submitted | | | | | |
-| R7c-units-fork-24 | full (38 chunks c0001-c0039 except c0029; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 65e40205a | units-fork | submitted, job 8517308; complete (38 chunks, last end 02:42:06Z) | | | max 81 (campaign) | | |
-| R7c-units-head3-25 | full (the same 38 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 3c335767f | units-head3 | submitted, job 8517355; complete (38 chunks, last end 03:04:03Z) | | | max 81 (campaign) | | |
+| R7c-units-fork-24 | full (38 chunks c0001-c0039 except c0029; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 65e40205a | units-fork | submitted, job 8517308; complete (38 chunks, last end 02:42:06Z) | 8517308 | | max 81 (campaign) | | |
+| R7c-units-head3-25 | full (the same 38 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 3c335767f | units-head3 | submitted, job 8517355; complete (38 chunks, last end 03:04:03Z) | 8517355 | | max 81 (campaign) | | |
 | R7c-units-fork-c29-26 | full | 65e40205a | units-fork-c29 | superseded by -27 (exclude list) | | | | | |
-| R7c-units-fork-c29-27 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 65e40205a | units-fork-c29 | submitted, job 8517396; complete (03:16:16Z) | | | max 122 (cap), 1.5 for one chunk | | |
+| R7c-units-fork-c29-27 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 65e40205a | units-fork-c29 | submitted, job 8517396; complete (03:16:16Z) | 8517396 | | max 122 (cap), 1.5 for one chunk | | |
 | R7c-units-head3-c29-28 | full | 3c335767f | units-head3-c29 | superseded by -29 (exclude list) | | | | | |
-| R7c-units-head3-c29-29 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 3c335767f | units-head3-c29 | submitted, job 8517406; complete (03:27:25Z) | | | max 122 (cap), 1.5 for one chunk | | |
+| R7c-units-head3-c29-29 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 3c335767f | units-head3-c29 | submitted, job 8517406; complete (03:27:25Z) | 8517406 | | max 122 (cap), 1.5 for one chunk | | |
 
 All campaigns are complete and compared (Verification, Full checks). Campaigns to close in the ledger (orchestrator):
 static-fork, units-fork, units-fork-c29, static-head3, units-head3, units-head3-c29, slow-head3; reason: complete,
@@ -325,6 +327,37 @@ The full units requests (c0001-c0039) are written only after the two pilots comp
 lesson of 2026-12-17). Resume file: `$HUB/.hepstats/jobs/R7c/resume.json`.
 
 ## Open issues
+- Step 9 (review of 2026-12-18, `$HUB/.hepstats/tmp/review-r7c/findings.md`), dispositions:
+  - B1 (blocking), fixed: `iterated_verdict(..., surfaces=None)` takes the two response surfaces. `propagation_fit.py`
+    `_campaign_verdict` is a thin wrapper that passes the script's `_response_surface` and
+    `_response_surface_truncated`, looked up at call time, so `f1c_campaign.py`'s probe (`pool`, `scan`) is called
+    again. The alias test no longer lists `_campaign_verdict`. A new test patches each name and checks that it is
+    called. CHANGELOG (R7c entry) and this record's Current state check are corrected.
+  - S1, fixed: `test_iterated_verdict_kkt_at_a_bound` covers a valid upper bound, a valid lower bound, and a lower bound
+    with the minimum inside the box (`kkt_lower_0`). The `for i in []` mutant fails it (checked in-process).
+  - S2, fixed: `_check_sigma` makes `noise_edm_threshold`, `noise_steps` and `iterated_verdict` raise ValueError for an
+    infinite, NaN or negative sigma_m2lnl; the docstrings state it; tested. The replay is unchanged (Verification).
+  - S3, fixed: dom4 has 15 tests (VALIDATION HEPSTATS-R7C-A4-8 and this record).
+  - S4, fixed: the job ids are in Batch runs. VALIDATION HEPSTATS-R7C-FULL appends the full-check result and the
+    slow-tier values with job id, node and commit.
+  - S5, fixed: the status line and the Current state check claim.
+  - S6, fixed: the refusal lists every accepted form as JSON, including `{"from": "accuracy-bound", "fraction": 0.1}`
+    for emulator-pbar. The dom4 test checks the forms and that each is accepted by `_emulator_error_cfg` as it stands.
+  - N3, done: a comment says the script's constants are copies and that patching them has no effect.
+  - N4, done: the docstrings name the public functions (`bounded_verdict`, `stencil_offsets`, `response_surface`);
+    provenance notes keep the old names.
+  - N5, done: one sentence in the CHANGELOG notice on the recorded C2UF fixture (`usine-emulator-family-study.json`,
+    provider `emulator`, no `emulator_error`).
+  - N6, done: the test module's docstring says the response surfaces are tested there only through their names
+    (behaviour: the F1C tests).
+  - N7, done (cheap): a property test (threshold monotone and at least EDM_TOL; step factor in NOISE_STEP_RANGE).
+  - N1, recorded: the refusal stays in `_run_with_runner` (before the provider starts) and in `apply_emulator_error`.
+    Moving it into `run()` after the registry lookup is optional and not done.
+  - N2, recorded: the refusal keys on the provider id, as `EMULATOR_PROVIDERS` does at FORK; an emulator registered
+    under another id is not refused. A registry-level emulator flag would be a separate change.
+  - N8, recorded: the long lines (`core-stats-commands.md` around line 561, `propagation_fit.py` docstring lines 138
+    and 141) are within the checks' limits. The capability-matrix `fit_diagnostics` row in `core-stats-commands.md`
+    does not mention the noise-aware verdicts; they have their own bullet. Left for a documentation pass.
 - A4 #8: DECIDED by the user 2026-12-17, "Refuse from 0.82.0 (Recommended)" (option (b); progress commit fe59f9bd7),
   implemented in 3c335767f: `require_emulator_error` refuses `emulator` and `emulator-pbar` without `emulator_error`
   before the provider starts (exit 1, status `failed`, reason `emulator-error-undeclared`; the draft said status

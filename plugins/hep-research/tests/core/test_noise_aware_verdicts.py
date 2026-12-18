@@ -13,7 +13,12 @@ Four-part set (plan section 7.1):
   verdict accepts it, yet a point 3 sigma away is refused by both; a saddle, a Fisher matrix that is not positive
   definite, a non-finite value, a bound whose KKT sign test fails, a stencil with no room;
 - label and propagation: propagation_fit.py's old names are these functions (the examples and fixtures that call them
-  keep working), its constants are fit_diagnostics', and importing fit_diagnostics still loads no NumPy.
+  keep working); its _campaign_verdict passes its own _response_surface names, so a fixture that replaces one there
+  still reaches the verdict; its constants are fit_diagnostics', and importing fit_diagnostics still loads no NumPy;
+- properties: the threshold is monotone in the noise and never below EDM_TOL; the step factor stays in
+  NOISE_STEP_RANGE.
+The response surfaces themselves are tested here only through their names: their behaviour is covered by the F1C
+tests (tests/adapters/test_cr_propagation.py and its F1C fixtures, VALIDATION.md CRFLUX-F1C).
 All inputs SYNTHETIC; the pseudo-noise is a fixed function of the evaluated point (a deterministic provider), not drawn
 from a study seed stream.
 """
@@ -210,11 +215,55 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual(bad["status"], "failed")
         self.assertIn("kkt_lower_0", bad["reasons"])
 
+    def test_iterated_verdict_kkt_at_a_bound(self):
+        # (x - 1)^2 + y^2 started on the bound x = 0.5: a valid boundary minimum when the bound is the upper one (or the
+        # lower one of (x - 0.2)^2 + y^2); with the lower bound x >= 0.5 the minimum is inside and the sign test fails
+        F = 2.0 * np.eye(2)
+        opt = {"coordinates": "whitened", "verdict_iterations": 3}
+        cases = ((1.0, [(-1.0, 0.5), (-1.0, 1.0)], "converged", "upper"),
+                 (0.2, [(0.5, 2.0), (-1.0, 1.0)], "converged", "lower"),
+                 (1.0, [(0.5, 2.0), (-1.0, 1.0)], "failed", "lower"))
+        for centre, bounds, status, side in cases:
+            with self.subTest(centre=centre, bounds=bounds):
+                f = lambda t, c=centre: float((t[0] - c) ** 2 + t[1] ** 2)  # noqa: E731
+                v = fd.iterated_verdict(f, [0.5, 0.0], F, bounds, set(), 1e-4, [0.1, 0.1], opt)
+                self.assertEqual((v["status"], v["at_bound"], v["judged"]), (status, [0], [1]), v["reasons"])
+                self.assertEqual((v["kkt"][0]["index"], v["kkt"][0]["bound"]), (0, side))
+                self.assertEqual(f"kkt_{side}_0" in v["reasons"], status == "failed")
+
+    def test_non_finite_or_negative_noise_is_refused(self):
+        F = np.eye(2)
+        for bad in (math.inf, -math.inf, math.nan, -1e-3):
+            with self.subTest(sigma=bad):
+                with self.assertRaises(ValueError):
+                    fd.noise_edm_threshold(bad)
+                with self.assertRaises(ValueError):
+                    fd.noise_steps(bad, F, [0.0, 0.0], [(-1.0, 1.0)] * 2, set(), None)
+                with self.assertRaises(ValueError):
+                    fd.iterated_verdict(lambda t: 0.0, [0.0, 0.0], F, [(-1.0, 1.0)] * 2, set(), bad, [0.1, 0.1],
+                                        {"coordinates": "axis"})
+        self.assertEqual(fd.noise_edm_threshold(0.0), fd.EDM_TOL)   # zero noise is allowed: EDM_TOL
+
     def test_no_room_for_the_noise_stencil(self):
         rec = fd.noise_floor(lambda t: 0.0, [0.0], np.eye(1), set(), [(0.0, 1.0)], {"mode": "measure",
                                                                                      "max_evaluations": 40})
         self.assertIsNone(rec["sigma_m2lnl"])
         self.assertIn("no interior coordinate has room", rec["reason"])
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class Properties(unittest.TestCase):
+    def test_threshold_is_monotone_and_step_factor_in_range(self):
+        sigmas = [0.0] + [10.0 ** e for e in range(-9, 2)] + [3e-5, 7e-3]
+        thr = [fd.noise_edm_threshold(s) for s in sorted(sigmas)]
+        self.assertTrue(all(a <= b for a, b in zip(thr, thr[1:])))
+        self.assertTrue(all(t >= fd.EDM_TOL for t in thr))
+        lo_a, hi_a = fd.NOISE_STEP_RANGE
+        for s in sigmas:
+            for F in (np.eye(2), np.array([[2.0, 0.6], [0.6, 1.0]]), np.array([[1.0, 0.999], [0.999, 1.0]])):
+                with self.subTest(sigma=s, F=F.tolist()):
+                    a = fd.noise_steps(s, F, [0.0, 0.0], [(-10.0, 10.0)] * 2, set(), None)["step_factor"]
+                    self.assertTrue(lo_a <= a <= hi_a, a)
 
 
 @unittest.skipUnless(HAVE, "needs numpy and scipy")
@@ -224,7 +273,7 @@ class Propagation(unittest.TestCase):
         pairs = {"_offset": "grid_offset", "_verdict": "bounded_verdict", "_interior": "interior_coordinates",
                  "_noise_floor": "noise_floor", "_noise_steps": "noise_steps", "_stencil_offsets": "stencil_offsets",
                  "_stencil_derivatives": "stencil_derivatives", "_edm": "stencil_edm",
-                 "_campaign_verdict": "iterated_verdict", "_response_surface": "response_surface",
+                 "_response_surface": "response_surface",
                  "_response_surface_truncated": "response_surface_truncated"}
         for alias, target in pairs.items():
             with self.subTest(alias=alias):
@@ -235,6 +284,27 @@ class Propagation(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(getattr(pf, name), getattr(fd, name))
         self.assertEqual(pf.EDM_TOL_BASE, fd.EDM_TOL)
+
+    def test_patched_response_surfaces_reach_the_campaign_verdict(self):
+        # the F1C fixtures replace pf._response_surface_truncated by a probe (f1c_campaign.py pool and scan): the
+        # wrapper must look the names up at call time, as _campaign_verdict did before R7c
+        import propagation_fit as pf
+        from unittest import mock
+        self.assertIsNot(pf._campaign_verdict, fd.iterated_verdict)
+        f = lambda t: float(np.sum(np.asarray(t) ** 2))  # noqa: E731
+        for name, truncate in (("_response_surface_truncated", True), ("_response_surface", False)):
+            calls = []
+
+            def probe(*args, **kw):
+                calls.append(len(args))
+                return {"status": "failed", "reason": "probe"}
+            with self.subTest(name=name), mock.patch.object(pf, name, probe):
+                v = pf._campaign_verdict(f, [1.0, 1.0], 2.0 * np.eye(2), [(-5.0, 5.0)] * 2, set(), 1e-4, [0.1, 0.1],
+                                         {"coordinates": "whitened", "verdict_iterations": 1,
+                                          "response_surface": {"truncate": truncate}})
+                self.assertEqual(len(calls), 1)
+                self.assertIn("response_surface_probe", v["reasons"])
+                self.assertEqual(v["status"], "failed")
 
     def test_engine_quadratic_helpers_are_fit_diagnostics(self):
         from core.simcal import engine

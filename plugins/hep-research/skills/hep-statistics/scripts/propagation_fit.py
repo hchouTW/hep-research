@@ -319,6 +319,8 @@ MAX_OUTSIDE_FRACTION = 1e-3  # proposals outside the response box above which a 
 MARGIN_TOL = 0.02           # joint and per-center layouts: a margin short by this fraction of a half-width still holds
 FAMILYWISE_ALPHA = 0.0027   # two-sided 3-sigma
 NOMINAL = 0.6827
+# EDM_TOL_BASE, NOISE_* and RESPONSE_SURFACE_* below are copies of fit_diagnostics' constants (R7c): fit_diagnostics
+# reads its own, so patching these copies changes nothing; patch core.stats.fit_diagnostics instead
 EDM_TOL_BASE = _fd.EDM_TOL  # core/stats/fit_diagnostics.py EDM_TOL (1e-5, checked equal in the tests); never loosened
 EXACT_FLAT = 1e-8           # eigenvalue ratio of an exactly flat direction (held for the convergence verdict)
 NU_BOUNDS = (1e-3, 10.0)    # multipliers of components
@@ -1258,11 +1260,12 @@ def require_emulator_error(provider_id: str, ee: dict | None) -> None:
     emulator_error is refused, FitRefused emulator-error-undeclared; checked before the provider is started."""
     known = _engine.EMULATOR_PROVIDERS.get(provider_id)
     if ee is None and known is not None:
+        forms = [json.dumps({"from": src, **({"fraction": known["fraction"]} if src == "accuracy-bound" else {})})
+                 for src in known["sources"]]
         raise FitRefused("emulator-error-undeclared",
                          f"provider {provider_id} is an emulator and emulator_error is not declared: its error would "
-                         f"not enter the likelihood. Declare emulator_error.from "
-                         f"{' or '.join(repr(s) for s in known['sources'])} ({{\"from\": \"datasets\"}} when the "
-                         "dataset covariance already holds it)")
+                         f"not enter the likelihood. Declare emulator_error as {' or '.join(forms)} "
+                         '({"from": "datasets"} when the dataset covariance already holds it)')
 
 
 def apply_emulator_error(datasets, first_predictions: dict, ee: dict | None, provider_id: str,
@@ -1988,7 +1991,13 @@ _noise_steps = _fd.noise_steps
 _stencil_offsets = _fd.stencil_offsets
 _stencil_derivatives = _fd.stencil_derivatives
 _edm = _fd.stencil_edm
-_campaign_verdict = _fd.iterated_verdict
+
+
+def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier=None):
+    """fit_diagnostics.iterated_verdict with this module's _response_surface and _response_surface_truncated, looked up
+    at call time, so that a caller who replaces them here (the F1C fixtures' probes) reaches the verdict as before R7c."""
+    return _fd.iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier,
+                                surfaces=(_response_surface, _response_surface_truncated))
 
 
 RESPONSE_SURFACE_MAHALANOBIS_MAX = _fd.RESPONSE_SURFACE_MAHALANOBIS_MAX   # F1C-R7 (0.055 Mahalanobis sigma)

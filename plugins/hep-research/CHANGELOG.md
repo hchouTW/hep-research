@@ -11,8 +11,12 @@ Software checks establish contract consistency only, not physical validity.
   `emulator_error` key, before the provider is started: exit 1, new reason `emulator-error-undeclared`, the message
   names the provider's supported sources. Until now such a fit ran with a warning and `emulator_error.state`
   `not-declared`; that state is no longer produced. To keep a fit whose dataset covariance already holds the
-  emulator's error, add `"emulator_error": {"from": "datasets"}`. Other providers are unchanged and need no key. The
-  recorded emulator study driver (`tests/skills/hep_statistics/usine_emulator_family_study.py`) now declares
+  emulator's error, add `"emulator_error": {"from": "datasets"}`. The refusal message names every accepted form,
+  including the `fraction` of `accuracy-bound` (`{"from": "accuracy-bound", "fraction": 0.1}` for `emulator-pbar`).
+  Other providers are unchanged and need no key. The recorded C2UF fixture
+  (`tests/adapters/fixtures/cr_propagation/c2uf/usine-emulator-family-study.json`) names the `emulator` provider
+  without `emulator_error`: its recorded configuration would now be refused as it stands; a rerun goes through the
+  study driver (`tests/skills/hep_statistics/usine_emulator_family_study.py`), which now declares
   `{"from": "datasets"}` for its `emulator` uncertainty component.
 - hep-statistics R7c (numerical guards, Part B section 4 R7, phase 4): the noise-aware verdicts of
   `propagation_fit.py` are now part of `core/stats/fit_diagnostics.py`, so that any engine can use them:
@@ -22,10 +26,14 @@ Software checks establish contract consistency only, not physical validity.
   `response_surface_truncated` (F1C-R7, F1C-R11), with the constants `NOISE_*` and `RESPONSE_SURFACE_*`; the quadratic
   regression helpers `quadratic_features`, `quadratic_parts` and `quadratic_edm` moved with them from
   `core/simcal/engine.py`, which keeps the names. The code moved unchanged: `propagation_fit.py` keeps every old name
-  (`_verdict`, `_noise_floor`, `_campaign_verdict`, `_stencil_offsets`, `_edm`, `EDM_TOL_BASE`, `NOISE_EDM_FACTOR`,
-  `NOISE_STEP_RANGE`, ...) as an alias, so `examples/pbar-r2-setup1/r2_driver.py` and the F1C fixtures run as before,
-  and its output is unchanged (a replay of 17 test modules, 486 tests, at the fork and after the change gave the same
-  records byte for byte). Importing `fit_diagnostics` still loads no NumPy. The slow-tier coverage test of DOM-4
+  (`_verdict`, `_noise_floor`, `_stencil_offsets`, `_edm`, `EDM_TOL_BASE`, `NOISE_EDM_FACTOR`, `NOISE_STEP_RANGE`,
+  ...) as an alias, and `_campaign_verdict` as a thin wrapper of `iterated_verdict` that passes the script's
+  `_response_surface` and `_response_surface_truncated` (new `surfaces` argument), looked up at call time, so that
+  `examples/pbar-r2-setup1/r2_driver.py` and the F1C fixtures, which replace `_response_surface_truncated` by a probe,
+  run as before. The constants are copies: patching them in the script changes nothing. The output is unchanged (a
+  replay of 17 test modules, 486 tests, at the fork and after the change gave the same records byte for byte). New:
+  `noise_edm_threshold`, `noise_steps` and `iterated_verdict` raise `ValueError` for a noise `sigma_m2lnl` that is
+  infinite, NaN or negative (an infinite noise would accept any point). Importing `fit_diagnostics` still loads no NumPy. The slow-tier coverage test of DOM-4
   (`test_propagation_fit_dom4_coverage`) now prints its two coverage values. New test module
   `tests/core/test_noise_aware_verdicts.py`.
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it

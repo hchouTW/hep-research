@@ -757,10 +757,19 @@ def round_sig(x):
     return None if x is None else float(f"{float(x):.10g}")
 
 
+def _check_sigma(sigma_m2lnl) -> float:
+    """sigma_m2lnl as a float; ValueError unless it is finite and >= 0 (an infinite noise would accept any point)."""
+    s = float(sigma_m2lnl)
+    if not (math.isfinite(s) and s >= 0.0):
+        raise ValueError(f"sigma_m2lnl must be finite and >= 0, got {sigma_m2lnl!r}")
+    return s
+
+
 def noise_edm_threshold(sigma_m2lnl) -> float:
     """The noise-aware EDM threshold max(EDM_TOL, NOISE_EDM_FACTOR sigma_m2lnl) on -ln L, sigma_m2lnl the noise of
-    one -2 ln L evaluation (CRPROP-K1: never below EDM_TOL, so it only loosens where the noise forbids EDM_TOL)."""
-    return max(EDM_TOL, NOISE_EDM_FACTOR * float(sigma_m2lnl))
+    one -2 ln L evaluation (CRPROP-K1: never below EDM_TOL, so it only loosens where the noise forbids EDM_TOL).
+    sigma_m2lnl must be finite and >= 0 (ValueError otherwise)."""
+    return max(EDM_TOL, NOISE_EDM_FACTOR * _check_sigma(sigma_m2lnl))
 
 
 def grid_offset(v, grid):
@@ -847,7 +856,7 @@ def bounded_verdict(nll_abs, x_abs, bounds_abs, held, steps=None, polish=0, edm_
 
 
 def interior_coordinates(t, bounds, held) -> list:
-    """Coordinates the verdict judges by the interior criterion: not held, not on a domain bound (as in _verdict)."""
+    """Coordinates the verdict judges by the interior criterion: not held, not on a domain bound (as in bounded_verdict)."""
     out = []
     for i, (lo, hi) in enumerate(bounds):
         span = hi - lo
@@ -908,9 +917,9 @@ def noise_steps(sigma_m2lnl, F, t, bounds, held, stated) -> dict:
     with sigma_f = sigma_m2lnl / 2 and V = sum_i F_ii (F^-1)_ii over the interior coordinates: the expected noise part
     of the verdict's EDM, sigma_f^2 V / (4 a^2), is then at most sigma_f / 16 unless a is capped at one conditional
     sigma (truncation). Rounded to 3 significant digits, at most half the distance to a domain bound; a coordinate
-    with no curvature keeps its stated step."""
+    with no curvature keeps its stated step. sigma_m2lnl must be finite and >= 0 (ValueError otherwise)."""
     import numpy as np
-    sigma_f = 0.5 * float(sigma_m2lnl)
+    sigma_f = 0.5 * _check_sigma(sigma_m2lnl)
     judged = [i for i in interior_coordinates(t, bounds, held) if F[i, i] > 0]
     V = math.inf
     if judged:
@@ -954,7 +963,7 @@ def stencil_offsets(n, h):
 
 
 def stencil_derivatives(vals, h):
-    """(gradient, Hessian) from the values at _stencil_offsets, with fit_diagnostics' formulas."""
+    """(gradient, Hessian) from the values at stencil_offsets, with fit_diagnostics' formulas."""
     import numpy as np
     n = len(h)
     f0 = vals[0]
@@ -986,12 +995,15 @@ def stencil_edm(g, H):
     return float(0.5 * g @ np.linalg.solve(H, g)), True, eig
 
 
-def iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier=None):
+def iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier=None, surfaces=None):
     """Iterated convergence verdict for a provider fit run as batch campaigns (F1C, VALIDATION.md CRFLUX-F1C; moved
     unchanged from propagation_fit.py's _campaign_verdict, hep-statistics R7c). nll is -ln L, F its curvature at
     t_start (positive definite on the judged coordinates for "whitened"), axis_steps the noise_steps steps, opt the
     options {"coordinates": "whitened" | "axis", "verdict_iterations", "axis_check", "response_surface"} (the
-    optimizer block of propagation_fit.py), barrier(stage) a callback at every batch boundary (default: none).
+    optimizer block of propagation_fit.py), barrier(stage) a callback at every batch boundary (default: none),
+    surfaces the pair (response_surface, response_surface_truncated) used by step 4 (default: this module's; a caller
+    passes its own names so that patching them reaches the verdict, as propagation_fit.py's _campaign_verdict does).
+    sigma_m2lnl must be finite and >= 0 (ValueError otherwise).
 
     The verdict works in offsets d of the interior, non-held coordinates J: t_J = t_start_J + B d. coordinates
     "whitened": B = (L^T)^-1 with F_JJ = L L^T (F = J^T J of the least-squares residuals with priors at the start
@@ -1011,6 +1023,7 @@ def iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt
     K1)."""
     import numpy as np
     barrier = barrier or _no_barrier
+    surface, surface_truncated = surfaces or (response_surface, response_surface_truncated)
     t_start = np.asarray(t_start, dtype=float)
     lo = np.array([b[0] for b in bounds])
     hi = np.array([b[1] for b in bounds])
@@ -1103,7 +1116,7 @@ def iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt
     x = t_of(d_c)
     out["stencils_used"] = stencils_used
     if status != "converged" and opt.get("response_surface") and coords == "whitened":   # F1C step 4
-        method = (response_surface_truncated if opt["response_surface"].get("truncate") else response_surface)
+        method = (surface_truncated if opt["response_surface"].get("truncate") else surface)
         rs = method(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
         out["response_surface"] = rs
         if rs["status"] == "converged":
@@ -1111,7 +1124,7 @@ def iterated_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt
             out["converged_by"] = "response-surface"
         else:
             reasons = reasons + [f"response_surface_{rs['reason']}"]
-    for i in at_bound:   # boundary_kkt at the accepted point, as _verdict does
+    for i in at_bound:   # boundary_kkt at the accepted point, as bounded_verdict does
         lower = x[i] <= lo[i] + 1e-9 * (hi[i] - lo[i])
         if lower:
             okk, dd = boundary_kkt(lambda z: nll(np.asarray(z, dtype=float)), list(x), i, lo[i])
@@ -1269,7 +1282,7 @@ def response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier=
 
 def response_surface_truncated(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier=None):
     """F1C step 4 restricted to the provider domain (VALIDATION.md CRFLUX-F1C, rule F1C-R11; option (b) of
-    escalation 21). As _response_surface (F1C-R7), except: the design is truncated, not reflected: the scrambled Sobol
+    escalation 21). As response_surface (F1C-R7), except: the design is truncated, not reflected: the scrambled Sobol
     sequence (seed + round) in the cube of +-1 whitened sigma is taken in order and a point is kept only when it lies
     in the provider domain, until (n+1)(n+2) points are kept (at most RESPONSE_SURFACE_CANDIDATES drawn, else the
     method stops, design-cannot-fill); direct checks outside the domain are dropped and the chi^2 quantile counts the
