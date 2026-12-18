@@ -5139,3 +5139,44 @@ The section above stays as written; these entries correct or qualify it.
 - The review fixes do not change the code paths these studies used (`q_at_zero`, `closed_form_p`, `scan_fields`). On
   non-study seeds (995: 400 items, 996: 3000 items), the study script's counts before and after the fixes are
   byte-identical.
+
+## HEPSTATS-DOM8-INTERVALS (2026-12-18, Slurm E6): interference-interval coverage and CLs agreement study (task hep-statistics DOM-8)
+
+Preregistered study `interference_intervals` (`docs/dev/hep-statistics-plan/studies/DOM-8/interval_studies.prereg.json`, committed at 78dfd8ed0 with sha256 8db3b412997d8f6afa137cb2215e013c38e0647169a755b3fcd93c2c2cb510b3; the tool `resonance_search.py` at 24f1c5c44). A behaviour-neutral rename in the script is disclosed in the prereg field `script_revision` (new script sha256 1908de36...); the verdict computed with the revised script is byte-identical. Runs: c0000 job 8517270 and c0001-c0269 job 8529929 (Slurm, hpa-wn05 and hpa-wn19, Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1), 21548 items, 270 chunks, contiguous, about 54 core-hours.
+
+Feldman-Cousins coverage, CL 0.95, N = 1500 per configuration, pass when the coverage is at least 0.935 (conditional-fluctuated-aux ensemble, 1000 inner toys):
+
+| Configuration | g_true | theta_true | Covered | Coverage | Binomial error | Pass | Incomplete | Inner failed |
+|---|---|---|---|---|---|---|---|---|
+| A_gm1_tm2 | -1.0 | -2.0 | 1434/1500 | 0.9560 | 0.0053 | yes | 0 | 0 |
+| A_gm1_t00 | -1.0 | 0.0 | 1430/1500 | 0.9533 | 0.0054 | yes | 0 | 0 |
+| A_gm1_tp2 | -1.0 | 2.0 | 1419/1500 | 0.9460 | 0.0058 | yes | 0 | 0 |
+| A_gp1_tm2 | 1.0 | -2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| A_gp1_t00 | 1.0 | 0.0 | 1427/1500 | 0.9513 | 0.0056 | yes | 0 | 0 |
+| A_gp1_tp2 | 1.0 | 2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| B_gm1_tm2 | -1.0 | -2.0 | 1427/1500 | 0.9513 | 0.0056 | yes | 0 | 0 |
+| B_gm1_t00 | -1.0 | 0.0 | 1430/1500 | 0.9533 | 0.0054 | yes | 0 | 0 |
+| B_gm1_tp2 | -1.0 | 2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| B_gp1_tm2 | 1.0 | -2.0 | 1431/1500 | 0.9540 | 0.0054 | yes | 0 | 0 |
+| B_gp1_t00 | 1.0 | 0.0 | 1420/1500 | 0.9467 | 0.0058 | yes | 0 | 0 |
+| B_gp1_tp2 | 1.0 | 2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| C_near_bound | 1.35 | 0.0 | 1425/1500 | 0.9500 | 0.0056 | yes | 1 | 1 |
+
+Toy CLs of the tool against an independent brute-force toy reference, 128 blocks of 500 toys per implementation (64000 toys), R1 agreement rule with z = 2.734; power is met when the power bound is at most 10 % of the mean CLs:
+
+| Comparison | g | CLs tool | CLs reference | Difference | Bound | Agree | Power bound | 10 % of mean CLs | Power met |
+|---|---|---|---|---|---|---|---|---|---|
+| A_m060 | -0.6 | 0.18929 | 0.18923 | +0.00006 | 0.00936 | yes | 0.01224 | 0.01893 | yes |
+| A_p110 | 1.1 | 0.40006 | 0.39874 | +0.00132 | 0.01353 | yes | 0.01769 | 0.03994 | yes |
+| A_p130 | 1.3 | 0.07157 | 0.07153 | +0.00004 | 0.00577 | yes | 0.00754 | 0.00716 | no |
+| B_m070 | -0.7 | 0.08603 | 0.08524 | +0.00079 | 0.00622 | yes | 0.00814 | 0.00856 | yes |
+| B_p110 | 1.1 | 0.44545 | 0.44944 | -0.00400 | 0.01341 | yes | 0.01754 | 0.04474 | yes |
+| B_p130 | 1.3 | 0.07977 | 0.07864 | +0.00112 | 0.00596 | yes | 0.00780 | 0.00792 | yes |
+| C_m012 | -0.12 | 0.10522 | 0.10689 | -0.00167 | 0.00702 | yes | 0.00918 | 0.01061 | yes |
+| C_p012 | 0.12 | 0.09599 | 0.09566 | +0.00033 | 0.00672 | yes | 0.00879 | 0.00958 | yes |
+
+No toy failed in either implementation. One C_near_bound item has an inner-toy failure and is counted as incomplete (not covered), as preregistered.
+
+Verdict by the preregistered rule: **insufficient-power**. All 13 coverage tests pass and all 8 comparisons agree, but the A_p130 power bound is not met. No post-hoc change was made. The capability matrix keeps `interference-interval` at demonstrated-on-synthetic-data, and the acceptance "limits agree with toys" is not met by this section.
+
+Disclosure: before the full run, the approver of request -47 printed about 600 characters of the pilot chunk c0000 (80 items of A_gm1_tm2), which exposed its counts. They were not used; the rule, N and seeds were fixed in the prereg before.

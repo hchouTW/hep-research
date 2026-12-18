@@ -4,9 +4,9 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: step 9 done (review fixes, code commit 24f1c5c44); B1 study preregistered (78dfd8ed0, waiting for approval);
-  step-10 campaigns and the study pilot frozen at 78dfd8ed0 (see "Step 9 and step 10"). Earlier: both first studies
-  PASS, VALIDATION HEPSTATS-DOM8-RESONANCE appended (corrections appended 2026-12-18)
+- Status: DONE_READY_FOR_REVIEW (2026-12-18). Step-10 campaigns collected and compared; the interference_intervals
+  study verdict is insufficient-power (see "Step 10 results"). Earlier: step 9 done (code commit 24f1c5c44); both
+  first studies PASS, VALIDATION HEPSTATS-DOM8-RESONANCE appended (corrections appended 2026-12-18)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -395,15 +395,57 @@ the throttle stays 12 and 10.
   - FC chunks have the same per-item cost as c0000.
   - CLs chunks are estimated at about 750 s: 80 tool blocks at the batch/login ratio 0.67 times 14 s.
 
+## Step 10 results (2026-12-18)
+
+Requests -46, -47 and -49 COMPLETED (orchestrator 2026-12-18). sacct: 297 array tasks, 594 steps, all COMPLETED 0:0;
+hpa-wn05 and hpa-wn19 only. Collection: units-head3 28 chunks, interference-intervals 270 chunks, static-head4 1
+chunk; no retries, no NUL bytes, every result JSON parses, no font warnings in the logs.
+
+| Campaign | Job | Nodes | Core-hours | Longest task | Max RSS | Result |
+|---|---|---|---|---|---|---|
+| units-head3-46 (c0001-c0027) | 8529265 | hpa-wn05 | 2.4 | 669 s (sized 733 s) | 0.6 GB | with c0000: 874/874 modules OK |
+| interference-intervals-47 (c0001-c0269) | 8529929 | hpa-wn05 (261), hpa-wn19 (8) | 54.0 | 982 s | 47 MB | merged below |
+| static-head4-49 | 8531211 | hpa-wn05 | 1.0 | 454 s | 2.5 GB | 31 pass, 2 skip, 0 fail |
+
+- units-head3 against units-fork, module by module ("Ran N" and the last OK/FAILED line of each of 874 logs): the only
+  difference is `tests.skills.hep_statistics.test_resonance_search` (FORK: 1 test, FAILED (errors=1), the import
+  error of a module that does not exist at FORK; HEAD: 29 tests, OK). No module shows NO TESTS RAN in either campaign,
+  so the known test_page entry does not occur here. Totals: FORK 873 OK, 1 failed; HEAD 874 OK.
+- static-head4 against static-fork: 33 checks each, every check's status equal (31 pass, 2 skip). The `naming`
+  failure of static-head3 is gone.
+- interference_intervals study: 270 chunks, items 0-21548 contiguous, merged by summing the chunk results
+  (`$HUB/.hepstats/DOM-8/interference-intervals.counts.json`). The verdict was computed by the frozen script of the
+  run worktree (prereg sha256 8db3b412..., script sha256 96991dbd..., both checked before the run); the revised script
+  (script_revision 1908de36...) gives a byte-identical verdict file
+  (`$HUB/.hepstats/DOM-8/interference-intervals.verdict.json`).
+  - Verdict by the preregistered rule: **insufficient-power**. All 13 coverage tests pass and all 8 comparisons agree,
+    but the power bound of A_p130 is not met (power bound 0.00754 against 10 % of the mean CLs, 0.00716). No
+    post-hoc change was made.
+  - Disclosure (approval -47 item 7): the approver printed about 600 characters of c0000.json at about 13:00Z on
+    2026-12-18, which exposed the pilot counts of A_gm1_tm2 (80 of its 1500 items). Those counts were not used for any
+    decision; the rule and N were fixed before.
+  - Grade: `interference-interval` stays demonstrated-on-synthetic-data; the capability-matrix row states the result.
+    The gate-4 item "limits agree with toys" stays open (Open issues 3).
+
+Drain windows: hpa-wn05 and hpa-wn19 close at 21:04:20Z (last end 19:04:20Z); static-head4 ended 14:47:15Z on
+hpa-wn05, inside the same window. Not yet checked at the time of this entry (19:10Z).
+
+Campaigns to close: static-fork, units-fork, batch-privacy-fork, static-head2, units-head2, batch-privacy-head2,
+static-head3, batch-privacy-head3, units-head3, interference-intervals, static-head4 (null-interference and
+bump-global are closed). Requests never submitted or superseded: -35, -37, -38, -40, -42, -48; rejected: -39, -41.
+
 ## Independent review
 
 ## Open issues
 1. Merge collisions: command-reference section number 42 and the README counts (twenty-five references,
    sixty-seven helpers) are set at merge.
 2. Both preregistered studies ran and PASS. The CHANGELOG line was corrected in place at step 9 (SF3).
-3. "Limits agree with toys" (gate-4 item): user decision A4 #5 of 2026-12-18. It is closed by the
-   interference_intervals study (preregistered at 78dfd8ed0, waiting for approval, then its pilot). Until it passes,
-   `interference-interval` is graded demonstrated-on-synthetic-data.
+3. "Limits agree with toys" (gate-4 item): user decision A4 #5 of 2026-12-18. The interference_intervals study
+   (preregistered at 78dfd8ed0) ran in full and its preregistered verdict is insufficient-power: coverage passes in all
+   13 configurations and all 8 CLs comparisons agree, but the A_p130 power bound (0.00754) exceeds 10 % of its mean
+   CLs (0.00716). The item stays open and `interference-interval` stays demonstrated-on-synthetic-data. Closing it
+   needs a decision (A4): for example a new preregistration with more blocks for A_p130 (about 1.1 x the toys would
+   meet the bound), or accepting the grade.
 4. The morphing closure L1 <= 0.05 and R_TOL are `[Proposal]` thresholds. kappa <= 0.05 is now a reported flag only
    (no p-value is read from it).
 8. (Resolved by option (a), orchestrator 2026-12-18; see "Script revision" above.) static-head3 `naming` fails on two names in the study script `interval_studies.py`, which is committed, has its

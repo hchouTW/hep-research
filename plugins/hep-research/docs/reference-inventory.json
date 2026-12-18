@@ -5561,7 +5561,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "65575ed12 2026-12-17"
+   "last_commit": "24f1c5c44 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5850,7 +5850,7 @@
     "skills/hep-statistics/references/core-stats-commands.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "65575ed12 2026-12-17"
+   "last_commit": "24f1c5c44 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
