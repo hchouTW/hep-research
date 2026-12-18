@@ -14051,6 +14051,67 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "VALIDATE-COVARIANCE-UNDERFLOW",
+   "title": "core/stats/validate_covariance.py: two positive variances whose product underflows to 0 (about 1e-160 each or below) made the correlation-bound loop and the scaled correlation matrix divide by sqrt(0) and raise ZeroDivisionError (a traceback, no report; build_covariance.py dataset exit 1 without JSON); the denominator is now sqrt(a) sqrt(b) when a b underflows and sqrt(a b) otherwise, the same expression as before (hep-statistics T3)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics T3"
+   },
+   "severity": "S4",
+   "evidence_tests": [
+    "tests/core/test_validate_covariance_underflow.py::Underflow::test_tiny_variances_are_judged_not_raised",
+    "tests/core/test_validate_covariance_underflow.py::Underflow::test_fully_correlated_tiny_pair_stays_within_the_bound"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1: behavioral assertions only (a report with a status, correlation 0 of a diagonal pair, 1 of a fully correlated pair, no correlation_bound error)",
+    "bit identity for products that do not underflow follows from the unchanged expression sqrt(a b) on that branch; no differential trace was run",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/t3 branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "robust-fix (hep-statistics T3, Part B 7.4). Found by the property test of build_covariance.py dataset (tests/core/test_build_covariance_robust.py Properties; hypothesis falsifying example: one component 2.56e-143 in the last of 5 bins, all else 0). Parent records: the evidence test file at the fix copied into a tree exported (git archive) from the parent 8676e2285; 2 tests error there with ZeroDivisionError (the defect itself) and pass on the fix; test_ordinary_matrix_is_unchanged passes on both.",
+   "independence": [],
+   "commits": {
+    "parent": "8676e2285681397492e1d945c83ced0fd0986487",
+    "fix": "14b0496b1b70e8d4343f03bb165c7213e51c190e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_validate_covariance_underflow.py::Underflow::test_tiny_variances_are_judged_not_raised",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_validate_covariance_underflow.py::Underflow::test_fully_correlated_tiny_pair_stays_within_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

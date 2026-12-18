@@ -5904,3 +5904,35 @@ Addendum (2026-12-18, after the second step-8 review; appended, nothing above is
 - Login node, lrun, 2026-12-18. test_amplitude_and_angular (35 tests), test_pyproject, test_doc_consistency,
   test_capability_map, test_validation_volumes and test_documented_output_claims ran 93 tests in 87 s, OK.
   capability_map --check and reference_inventory --check pass.
+
+## HEPSTATS-T3 (2026-12-18, login node and Slurm E6): cross-domain benchmarks, one benchmarked item per layer L0-L2 (task hep-statistics T3)
+
+Part B sections 7.7 and 8. Registry `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.prereg.json` (sha256
+`2dc03ba9da7a…`), committed in 8676e2285 before any benchmark run and approved 2026-12-18 by the orchestrator as
+written. Deterministic: no toys, no seeds; only records already in the repository; nothing fetched. L3-L5: no
+published record in the repository fits a robust tool; by the user's decision of 2026-12-18 they are open phase-4
+gate items.
+
+- L0 robust item, `skills/hep-statistics/scripts/build_covariance.py dataset`: new contract `build_covariance.json`
+  (applicability: components-unique, time-integrated-components, components-symmetric, lengths-declared,
+  uncertainties-finite-nonnegative (reject), covariance-valid (fail)). Tests (login node, lrun, Linux EL9 x86_64,
+  Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, hypothesis 6.155.7): `tests/core/test_build_covariance_robust.py`
+  (11 tests: oracle relative 1e-13; coverage of chi2 with the assembled C, 4000 Gaussian toys, seed 20261218, fraction
+  within 0.03 of 0.6827 and a negative control; negatives; ledger through `result_artifact.py`; property PSD or not ok;
+  fault injection) and the 3 cases of `tests/core/metamorphic_cases_t3.py`, OK. Fault injection found that a column
+  listed twice was summed twice and returned ok (now refused, exit 2); the property test found a ZeroDivisionError in
+  `core/stats/validate_covariance.py` for variances near 1e-160 (robust-fix S4 VALIDATE-COVARIANCE-UNDERFLOW, commit
+  14b0496b1; `tests/core/test_validate_covariance_underflow.py` errors 2 of 3 at the parent 8676e2285, passes at the fix).
+- T3-B-L0 (12 AMS-02 records, `--lengths skills/hep-statistics/assets/crflux-covariance/lengths.json --scale 1
+  --exclude statistical`, the diagonal against the published total systematic error within the rounding half-units,
+  and the quadrature oracle to relative 1e-12): all 12 records pass every bin; verdict pass. Largest relative
+  difference, not gated: positron 2019 0.057, B/C 2016 0.0344, B/C 2021 0.0298, C 0.0226, He 0.0364, Fe 0.0159,
+  Mg 0.0209, Ne 0.0185, N 0.0214, O 0.0247, p 0.066, Si 0.009. The systematic-only C of 10 records is ill-conditioned
+  (validator warn: ill_conditioned, and rank_deficient for 7; status failed); Fe and Mg pass the validator. The
+  registry gates the diagonal only; the status is reported, not gated.
+- T3-B-L1 (`r3_campaign.py data`, the eight CRFLUX-R3 rows): all pass; chi2 50.50 for 68 dof (target 50 +- 2), Z
+  4.003 (target 4.07 +- 0.15), largest parameter deviation 0.18 sigma (ehat_shift, window 0.2). Wall time 55 s.
+- T3-B-L2 (`fc-interval`, slow tier of `tests/core/test_published_tables.py`, 0.01 at both ends): single-chunk Slurm
+  campaign at HEAD; result recorded in `docs/dev/hep-statistics-plan/T3.md` (Batch runs) when collected.
+- Static and units campaigns (FORK b73d9d431): prepared; results in T3.md when collected.
+Passing checks show software consistency, not physical validity.
