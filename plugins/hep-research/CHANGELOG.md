@@ -173,6 +173,66 @@ Software checks establish contract consistency only, not physical validity.
   sets, and records the reason counts). Tests: `tests/skills/hep_statistics/test_engine_closure_study.py` (new), and
   in `test_propagation_fit_closure.py` the refusal reasons, the command-line negative control (exit 1,
   `closure-failed`), the ledger and the emulator-error component of a coarse response model.
+- hep-statistics DOM-5 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/rare_event_limits.py`**,
+  limits of low-background and rare-event searches. `max-gap` and `optimum-interval`: Yellin's maximum gap (closed
+  form C0) and optimum interval (Phys. Rev. D 66, 032005 (2002)) on the signal cumulative fraction of a declared
+  spectrum (a table or hep-theory's `dm_direct_rate.py` output with an exposure); no background is subtracted (the
+  ledger says so), upper limits only. The optimum interval uses the registered C_max-bar calibration
+  **`skills/hep-statistics/assets/rare_event_limits_cmax.json`** (CL 0.9 and 0.95, 170 grid values of mu from 0.5 to
+  51.65, 20000 toys per set, seed 202669599), recomputed and compared at run time; the limit is the first excluded grid
+  value (conservative by at most one step). `calibrate` regenerates the table. `rolke`: the Rolke-Lopez-Conrad
+  profile-likelihood interval with an OFF-count or Gaussian background and a binomial or Gaussian efficiency, with
+  the fits of `core/stats/intervals.py`; below 10 expected events `[Proposal]` the engine's Feldman-Cousins
+  construction with toys replaces it (without toys: incomplete, exit 3). `discovery` and `neutrino-fog`: the counting
+  discovery limit (UNC-4's exact known-background tail, or the Asimov median with sigma_b) and the fog index
+  n = -(d ln sigma_DL / d ln exposure)^-1 (O'Hare 2021). Yellin's statistics are computed in this L5 tool (no engine
+  provides them; a recorded design deviation). New tool contract **`contracts/tool_contracts/rare_event_limits.json`**
+  (1.2.0, six operations), the regenerated `core/stats/applicability_table.json`, `LATER_CONTRACTS` in
+  `tests/contracts/test_reconstruction_old_recipes.py`; `MISSING_FILE_ARGS` entry in
+  `tests/skills/test_cli_robustness.py`; `tools/skill_scripts.json` regenerated. Tests:
+  `tests/skills/hep_statistics/test_rare_event_limits.py` (28 tests: C0 against Monte Carlo and the zero-event limit,
+  the registered table reproduced, Rolke endpoints against the closed form, discovery against UNC-4, the three fog
+  regimes, negatives, ledger to the artifact and the gate, metamorphic and property tests) and
+  `tests/skills/hep_statistics/test_rare_event_limits_study.py` (the study script with seeds outside its streams).
+  Documentation: section "Low-background and rare-event searches" of
+  `skills/hep-statistics/references/core-stats-commands.md`, `skill-scripts.md`, the hep-statistics README
+  (sixty-seven helpers, the asset), a pointer appended to hep-measurement's `rare-event-and-neutrino-measurements.md`,
+  the capability-matrix row and its applicability declaration rows, `docs/capability-map.json` (item DOM-5 of
+  `fits-and-limits`) and the regenerated `capability-map.md` and reference inventory. Development record
+  `docs/dev/hep-statistics-plan/DOM-5.md` and the preregistered study
+  `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.prereg.json` with `yellin_coverage.py` (not yet run).
+  No version bump.
+- hep-statistics DOM-5, paper check: Yellin, Phys. Rev. D 66, 032005 (2002), read in full as arXiv:physics/0203002v2
+  (claim ledger `docs/dev/hep-statistics-plan/citations/DOM-5/`). Five tests (`YellinPaper` in
+  `test_rare_event_limits.py`) check Eq. 2 as printed, the 2.3026 floor at 90%, Eq. B1 and the Table I thresholds
+  (n = 1-37, each within one grid step of the registered table); the capability row says what was reproduced. The
+  paper gives no worked-example limit. No tool change.
+- hep-statistics DOM-5, study result: the preregistered study `yellin_coverage` ran (Slurm, 10000 synthetic data
+  sets) and failed its acceptance. All 8 coverage tests (max-gap and optimum interval at mu 3 and 10, background 0 and
+  10) and both median tests against the known-background reference passed; the 2 agreement tests at negligible
+  background failed. VALIDATION section HEPSTATS-DOM5; the capability-matrix row states this. No behaviour change.
+- hep-statistics DOM-5, review fixes (step 8): `rare_event_limits.py max-gap` no longer fails with an OverflowError
+  at about 1000 events or more. The C0 terms are formed in log space with their sign kept, and the sum is redone in
+  decimal arithmetic when cancellation needs it; limits are evaluated up to mu 200000, enough for 10000 events.
+  `optimum-interval`: a limit outside the calibrated grid now fails (exit 1, `limit-inside-grid` on_fail `fail`, was
+  reject, exit 2), and a failed run prints no `upper_limit` (its value is under `not_used`). `rolke`: a failed fit on
+  the data fails with its ledger and no interval. `discovery`: new warn condition `discovery-few-events` (a
+  known-background discovery reached with at most 2 events). The Asimov sigma_b form is now cited as the Cowan 2012
+  note, eq. 20. The docs say that the Yellin rules "never a discovery" and "say so when mixing" are output text only.
+  New tests: C0 against a 150-digit sum, a 2000-event CLI run, one non-pass run for each of `limit-inside-grid`,
+  `registered-calibration`, `calibration-toys`, `fit-converged` and `background-uncertainty-negligible`, Rolke
+  endpoints against closed forms, an exact Poisson discovery check, the empty-data optimum interval exactly 2.35, and
+  the study reference against its exact empty-data limit. The Table I tolerance is now 1.5 % (observed at most
+  1.40 %). Contract and applicability table regenerated. The study script `yellin_coverage.py` changed by naming
+  renames only (byte-identical outputs). The capability row is now `pending`: the preregistered study failed. A
+  follow-up study `yellin_coverage2` (new preregistration) awaits approval.
+- hep-statistics DOM-5, follow-up study result: the preregistered follow-up `yellin_coverage2` (10000 synthetic data
+  sets, new seeds, the reference's calibration error in sigma_comb) passed all 12 tests. It is reported beside the
+  `yellin_coverage` FAIL, which stands (VALIDATION section HEPSTATS-DOM5-FOLLOWUP). The capability grade stays
+  `pending` until gate 4: the user decides whether the follow-up and its 10 % power tolerance (the spec's default is
+  0.02, under which the follow-up is inconclusive) are accepted. A `naming` known-gap entry for the pinned study script
+  `yellin_coverage2.py` (`te`) was added and awaits the user's and the maintainer's approval. No behaviour change.
+
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts

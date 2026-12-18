@@ -5573,3 +5573,197 @@ Part B section 4 R3, phase 4 ("at least one non-simcal client (DOM-4) completes 
 - The boundary point lies about 1.27 local sigma inside the bound (delta's per-set sd 0.0063 against sigma_design
   0.0162), a weaker probe of the bound than 0.5 sigma_design suggests; it follows the G8 rule. With N 483 the coverage
   standard errors are 0.021 (68%) and 0.0099 (95%): read the result as no gross undercoverage.
+## HEPSTATS-DOM5 (2026-12-17, Slurm E6): Yellin coverage and median against a calibrated likelihood ratio, the preregistered study (task hep-statistics DOM-5)
+
+`skills/hep-statistics/scripts/rare_event_limits.py max-gap` and `optimum-interval` (hep-statistics DOM-5, Part B
+section 6.8). Acceptance: coverage of the Yellin limits >= nominal - z_(1-alpha/m) sqrt(sigma_binom^2 + sigma_cal^2)
+with a known background; median_Yellin >= median_PL - z sigma_comb against an unbinned likelihood ratio with the known
+background calibrated by Neyman toys; with a negligible background the medians agree by the R1 agreement rule.
+Preregistration `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage.prereg.json` (commit 707513b86, code
+33dc21362, sha256 `a4fc0414…`), approved by the orchestrator on 2026-12-17 before any study seed was used. Script
+`yellin_coverage.py`. Campaign `yellin-coverage` at cc351b0bb: pilot c0000 (request DOM-5-yellin-coverage-16, job
+8485670) and full c0001-c0049 (DOM-5-yellin-coverage-22, job 8487571), 50 of 50 chunks COMPLETED, exit 0 (hpa-wn19 1,
+hpa-wn05 49), Python 3.13.18, 1101 s of chunk time, largest chunk 32 s, largest MaxRSS 655 MB. Merged with
+`batch_campaign.py merge` (status complete, 50 of 50; items 0-9999 covered contiguously). The verdict ran on the login
+node with lrun from the run worktree at cc351b0bb: `yellin_coverage.py verdict --prereg … --merged
+yellin-coverage.counts.json` (the `merged` object, extracted unchanged).
+
+Configurations (SYNTHETIC): window [0, 10], signal spectrum piecewise linear through exp(-E/3), flat known background;
+CL 0.9; m = 12, z_(1-alpha/m) = 2.638 (one-sided), z_(1-alpha/(2m)) = 2.865. Every item counts (the 2026-12-14
+denominator ruling (a)); no item gave no estimate (noest 0 everywhere).
+
+| configuration | test | covered / N | coverage | bound | outcome |
+|---|---|---|---|---|---|
+| A (mu 3, b 0) | max-gap / optimum interval | 1792 / 1809 of 2000 | 0.8960 / 0.9045 | 0.8823 / 0.8814 | pass / pass |
+| B (mu 10, b 0) | max-gap / optimum interval | 1818 / 1833 of 2000 | 0.9090 / 0.9165 | 0.8823 / 0.8814 | pass / pass |
+| C (mu 3, b 10) | max-gap / optimum interval | 1998 / 1999 of 2000 | 0.9990 / 0.9995 | 0.8823 / 0.8814 | pass / pass |
+| D (mu 10, b 10) | max-gap / optimum interval | 1963 / 1980 of 2000 | 0.9815 / 0.9900 | 0.8823 / 0.8814 | pass / pass |
+
+| configuration | test | Yellin median | reference median | sigma_comb | criterion | outcome |
+|---|---|---|---|---|---|---|
+| E (b 10, N 1000) | median-not-below, max-gap | 11.81 [11.61, 12.09] | 3.99 [3.79, 4.13] | 0.294 | 11.81 >= 3.99 - 2.638 x 0.294 | pass |
+| E | median-not-below, optimum interval | 11.11 [11.11, 11.43] | 3.99 | 0.234 | 11.11 >= 3.99 - 0.62 | pass |
+| F (b 0.01, N 1000) | agreement, max-gap | 2.31 | 2.27 | 0.0082 | abs(0.040) <= 0 + 2.865 x 0.0082 = 0.023 | **fail** |
+| F | agreement, optimum interval | 2.35 | 2.27 | 0.0082 | abs(0.080) <= 0.05 + 0.023 = 0.073 | **fail** |
+
+(Medians are bin centres of width 0.02 with the order-statistic interval; the power condition held for both F tests.)
+Verdict: **fail** (10 of 12 tests pass; the two negligible-background agreement tests fail). No configuration was over
+the failure limit.
+
+Post-hoc diagnosis (after the verdict, not part of it; reported for the reviewer). In F almost every data set is
+empty, so each median is the limit for no events. Yellin's max-gap limit is then exactly -ln 0.1 = 2.3026 (bin 2.31);
+the exact Neyman limit of the reference for no events is -ln 0.1 - b = 2.2926. The reference's own toy calibration
+(2000 toys per grid value, the same toys for every item) gave p(2.30) = 0.085 against the exact 0.0993 (2.1 sigma of
+its binomial noise), which moved every F reference limit to 2.26 (bin 2.27). That calibration error is common to all
+items, so it does not enter the preregistered sigma_comb (order statistics and binning only); the preregistration
+omitted it. Against the exact reference the differences would be 0.010 (max-gap) and 0.057 (optimum interval, one
+grid step 0.05 allowed). This is not a rescue: the preregistered verdict stands, and a repeat needs a new
+preregistration (A4 #5).
+
+Scope of the claim. The coverage of both Yellin limits at or above 90% within the preregistered bounds holds for
+these four synthetic configurations (mu 3 and 10, background 0 and 10, the declared spectrum and flat background);
+with background the limits over-cover strongly, as expected for methods that subtract nothing. Yellin's limits are
+far weaker than the known-background reference at b = 10 (median about 3x). The agreement at negligible background
+was not established by this study.
+
+Static checks, `--part static`: static-fork (job 8486737, FORK bf9f6f7c6) and static-head (job 8487457, cc351b0bb),
+33 checks each. FORK: 31 pass, 2 skip. HEAD: 30 pass, 2 skip, 1 fail: `naming` with 6 new findings, all in the study
+script `yellin_coverage.py` (`pl_cache`, `pl_point`, `pl_limit`: "pl" in no vocabulary layer; `test`: generic; `one`
+declared twice in `verdict`). Every other check has the same status on both sides. Targeted modules (772 by the
+modlist2 rule): units-fork 769 modules (jobs 8485431, 8488490) and units-head 771 (jobs 8486408, 8489399), 34 chunks
+each. Module by module, status and test counts are equal, except the two new modules, which exist at HEAD only
+(`test_rare_event_limits` 28 OK, `test_rare_event_limits_study` 10 OK), and `tests.adapters.test_g4sim_digi_fuzz`, which
+failed at HEAD with its random seed 3386122464 (one deliberate case, "lsb subnormal", expected to fail, succeeded) and
+passed at FORK with seed 3425770117; rerun on the login node with seed 3386122464 it fails at FORK too, so it does not
+come from DOM-5. `skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN" on both sides, as in DOM-2,
+MOD-7 and DOM-6. `tests.adapters.test_batch_privacy` ran alone and was OK on both sides (jobs 8488172 and 8489061). No
+record had NUL bytes, a missing "Ran" line, a runner error or "Failed to find font". Passing checks show software
+consistency, not physical validity.
+
+### HEPSTATS-DOM5 correction (2026-12-17, after the step-8 review)
+
+Appended; the section above is unchanged and its verdict, **fail**, stands. The post-hoc diagnosis above is wrong in
+size and in kind. The step-8 reviewer simulated the 2000-toy reference construction of configuration F (b = 0.01, no
+events) 200,000 times: mean 2.2753, median 2.2778, sd 0.0484, so it is biased low by about 0.017 against the exact
+-ln 0.1 - b = 2.2926. The value the study used, 2.2605, lies at the 36th percentile of that distribution, so it is a
+typical draw and not a 2.1-sigma fluctuation. The defect is in the preregistration: its sigma_comb (0.0082: order
+statistics and binning only) left out the reference's calibration error, which all F items share. A correct sigma_comb
+= sqrt(0.0484^2 + 2 x 0.02^2 / 12) = 0.049. With it the max-gap bound would be 0.140 against |Delta| 0.040 (pass), the
+optimum-interval bound 0.190 against 0.080 (pass), and the power condition 0.203 <= 0.227 (thin). Against the exact
+reference, binned, the differences would be 0.020 against 0.023 (max-gap) and 0.060 against 0.073 (optimum interval).
+"The power condition held" (above) is true only because sigma_comb was too small. None of this changes the verdict,
+which is the preregistered one. A follow-up study `yellin_coverage2` (new preregistration, the same 12 tests, new
+seeds, unbinned medians, the reference calibration error in sigma_comb, 20000 reference toys at F) was prepared. It is
+not run before approval (A4 #5), and it can only add its own result beside this FAIL.
+
+The capability row is now `pending`, and it states this FAIL. After cc351b0bb (the evidence commit), the study script
+`yellin_coverage.py` changed only by the behaviour-neutral renames of the naming gate's six findings (commit
+13ee62a35). The renamed script gives byte-identical chunk outputs for items 0-2, 8000-8002 and 9000-9003 and an
+identical verdict. The step-9 fixes to `rare_event_limits.py` keep the study's numbers: evidence chunks c0000 and c0045,
+recomputed with the fixed tool, equal the archived chunks.
+
+## HEPSTATS-DOM5-FOLLOWUP (2026-12-17, Slurm E6): yellin_coverage2, the preregistered follow-up of the failed yellin_coverage (task hep-statistics DOM-5)
+
+This result is reported beside the FAIL of HEPSTATS-DOM5 above; it does not replace or re-score it. The follow-up was
+designed after that failure, and the preregistration discloses everything seen before it. The preregistration said
+in advance how the two results are read: a PASS here is reported beside the FAIL, and any change of grade is the
+orchestrator's and the user's decision.
+
+Preregistration `docs/dev/hep-statistics-plan/studies/DOM-5/yellin_coverage2.prereg.json` (commit 323ae40eb, sha256
+`9266a0e9…954b`), approved by the orchestrator on 2026-12-17 (A4 #5) before any request. It has the same 6
+configurations and 12 tests as yellin_coverage, with m = 12 (z_(1-alpha/m) = 2.638, z_(1-alpha/(2m)) = 2.865), and new
+seeds 202674501 (data) and 202674502 (reference). Every tolerance is unchanged. Two changes: unbinned medians, and the
+reference's shared calibration error in sigma_comb, sqrt(alpha (1 - alpha) / k) / s, with s the median secant slope
+of the toy p-value over the grid values that bracket 0.9 and 1.1 times each reference limit. The reference uses 20000
+toys per grid value at F and 2000 at E. Script `yellin_coverage2.py`, which imports `yellin_coverage.py`.
+
+Campaign `yellin-coverage2` at 1e6c73f90:
+- pilot c0000 (request DOM-5-yellin-coverage2-30, job 8500602) and full c0001-c0049 (DOM-5-yellin-coverage2-36,
+  job 8512502); 50 of 50 chunks COMPLETED, exit 0; largest chunk 31 s; largest MaxRSS 659 MB;
+- merged with `batch_campaign.py merge` and the prereg's 8 `--rule KEY=concat` entries: status complete, 50 of 50,
+  items 0-9999 contiguous, every chunk record matching the manifest;
+- verdict run on the login node with lrun, from the run worktree, with the prereg file of sha256 9266a0e9…954b.
+
+Deviations and what was seen, as ruled by the orchestrator on 2026-12-17:
+- The prereg named c0040 as the pilot. The pilot request ran c0000 (a pilot always runs c0000), and the ruling made
+  c0000 the completed pilot. It is ordinary study data with the same seeds and code.
+- **Disclosure:** while finding out which chunk had run, before the verdict, I saw configuration A's counts in c0000:
+  max-gap 175 and optimum interval 176 covered of 200. The verdict rule was fixed before, and it uses all 10000 items.
+  After that, only sacct timing and memory were read from study chunks until the verdict.
+
+| configuration | test | covered / N | coverage | bound | outcome |
+|---|---|---|---|---|---|
+| A (mu 3, b 0) | max-gap / optimum interval | 1797 / 1820 of 2000 | 0.8985 / 0.9100 | 0.8823 / 0.8814 | pass / pass |
+| B (mu 10, b 0) | max-gap / optimum interval | 1790 / 1808 of 2000 | 0.8950 / 0.9040 | 0.8823 / 0.8814 | pass / pass |
+| C (mu 3, b 10) | max-gap / optimum interval | 2000 / 2000 of 2000 | 1.0000 / 1.0000 | 0.8823 / 0.8814 | pass / pass |
+| D (mu 10, b 10) | max-gap / optimum interval | 1976 / 1994 of 2000 | 0.9880 / 0.9970 | 0.8823 / 0.8814 | pass / pass |
+
+| configuration | test | Yellin median [order-stat. interval] | reference median | sigma_cal_ref | sigma_comb | criterion | outcome |
+|---|---|---|---|---|---|---|---|
+| E (b 10, N 1000) | median-not-below, max-gap | 11.405 [11.164, 11.643] | 3.459 [3.450, 3.469] | 0.133 | 0.274 | 11.405 >= 3.459 - 2.638 x 0.274 | pass |
+| E | median-not-below, optimum interval | 10.469 [10.469, 10.469] | 3.459 | 0.133 | 0.133 | 10.469 >= 3.459 - 2.638 x 0.133 | pass |
+| F (b 0.01, N 1000) | agreement, max-gap | 2.3026 | 2.2880 | 0.0214 | 0.0214 | abs(0.0145) <= 0 + 2.865 x 0.0214 = 0.061 | pass |
+| F | agreement, optimum interval | 2.3500 | 2.2880 | 0.0214 | 0.0214 | abs(0.062) <= 0.05 + 0.061 = 0.111 | pass |
+
+Notes on the table:
+- Medians are unbinned. No item gave no estimate (noest 0 in every configuration), so the four ruling-(a) bounds
+  coincide. 140 of the 1000 E reference limits lie below the grid (excluded at mu 0.5), ranked lowest as preregistered.
+- The median secant slopes are 0.0506 at E and 0.0993 at F (empty data, against the expected 0.1).
+- The power condition holds for both F tests: (2.865 + 1.2816) x 0.0214 = 0.089 <= 0.1 x 2.288 = 0.229.
+- At F the reference value 2.2880 lies 0.0046 below the exact empty-data limit 2.2926.
+
+Verdict: **pass** (12 of 12 tests; no method over the failure limit).
+
+Scope of the claim:
+- These are six synthetic configurations: window [0, 10], a signal falling as exp(-E/3), and a flat known
+  background; CL 0.9.
+- The coverage of both Yellin limits holds at mu 3 and 10 with background 0 and 10 within the preregistered bounds.
+- The medians are not below the known-background reference at b = 10; the Yellin limits are about 3x weaker, as
+  expected for methods that subtract nothing.
+- At negligible background (b = 0.01) the medians agree with the toy-calibrated reference under the corrected
+  sigma_comb.
+- Two results now exist side by side: yellin_coverage FAIL (whose preregistration left the reference calibration
+  error out) and yellin_coverage2 PASS.
+
+Step-10 runs at the final code commits (Slurm E6, 2026-12-17):
+- **static-head3** (job 8512653, at 069688794): 33 checks, 31 pass and 2 skip, every check equal to static-fork.
+  `naming` passes: 0 new findings, 990 known gaps applied, including the accepted `te` waiver.
+- **units-head2** (jobs 8500463 and 8512804, at 1e6c73f90): 771 modules in 34 chunks, against units-fork's 769.
+  Every common module has the same status and test count. The two new modules are OK: test_rare_event_limits 45 OK
+  and test_rare_event_limits_study 19 OK. `skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN"
+  on both sides. test_g4sim_digi_fuzz passed this time.
+- **batch-privacy-head3** (job 8512836, at 069688794): OK.
+- **units-delta2 pilot c0000** (job 8512730, at 069688794): 12 modules, all equal to FORK.
+- Record scan of all five campaigns: no NUL bytes, no "Failed to find font", no runner_error, every output parses,
+  and every module log has its "Ran" line.
+- Passing checks show software consistency, not physical validity.
+
+Addendum (2026-12-18, after the second step-8 review; appended, nothing above is changed):
+- **Power tolerance override (SF1):**
+  - The power condition of the two F agreement tests uses a tolerance of 10 % of the reference limit
+    (yellin_coverage2.prereg.json, carried unchanged from yellin_coverage.prereg.json).
+  - This is the package's override of the spec's default power tolerance of 0.02 relative, which is `[Proposal]` and
+    therefore overridable (task spec, agreement-rule defaults). The override was not disclosed as such before.
+  - Under 0.02 both F tests would be underpowered: (2.865 + 1.2816) x 0.0214 = 0.089 > 0.02 x 2.288 = 0.046. The
+    follow-up would then be INCONCLUSIVE, not PASS, and the capability row would stay pending.
+  - Meeting 0.02 would need about 75000 reference toys per grid value. (The original study's F tests were powered
+    under 0.02.)
+  - Whether the 10 % tolerance stands is a gate-4 decision for the user (record, Open issues 7).
+- **Pilot disclosure (note 4):** the configuration-A counts seen early in c0000 (max-gap 175 of 200, optimum
+  interval 176 of 200, coverage 0.875 and 0.880) were BELOW the bounds of 0.8823 and 0.8814. The full run went ahead
+  unchanged. The reviewer recomputed the verdict and it also passes with c0000 excluded: A max-gap 1622 of 1800
+  (0.9011, bound 0.8813), optimum interval 1644 of 1800 (0.9133, bound 0.8805).
+- **Scope of the F tests (note 5):** they are weak evidence. 985 of the 1000 F data sets are empty, so both methods
+  return their fixed empty-data limits, and the expected pass probability is about 99 %. The substantive evidence is
+  the coverage tests A-D and the median tests at E.
+- **Evidence (SF4):**
+  - Batch: partition edr1-al9_short_serial with the 8-node exclude list (wn06-wn11, wn23, wn24).
+  - Commit 1e6c73f90. The pilot c0000 ran as job 8500602 (config 6a3b4da1ac00), the full c0001-c0049 as job 8512502
+    (config 6a3b4da1ac00). Bundle 1a5b3fbbf946, manifest 58bcdff5d00e…, 1 CPU and 2000 MB per chunk.
+  - Nodes: pilot on hpa-wn18; full on hpa-wn05 (27 chunks), wn18 (12), wn19 (7) and wn22 (3).
+  - Python 3.13.18, NumPy 2.4.6 (worker interpreter of the campaign).
+  - Run time: 1124 s summed over 50 chunks (0.31 core-hours); largest chunk 31 s; largest MaxRSS 659 MB. All 50
+    COMPLETED with exit 0.
+- **Readers (login node, unittest, 2026-12-18), modules run on this text:** test_validation_volumes,
+  test_doc_consistency, test_capability_map, test_applicability_contracts, test_documented_output_claims and
+  test_claim_statements. Results are in the DOM-5 record.

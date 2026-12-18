@@ -1,0 +1,149 @@
+{
+ "study": "DOM-5/yellin_coverage",
+ "package": "DOM-5",
+ "date": "2026-12-17",
+ "code_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+ "script": "yellin_coverage.py",
+ "criterion_part_b_6_8_dom5": "Acceptance (task spec Part B section 6.8 DOM-5): the Yellin limits (maximum gap, optimum interval with the registered C_max calibration) cover at least nominal - z_(1-alpha/m) sqrt(sigma_binom^2 + sigma_cal^2) in toys with a known background; median_Yellin >= median_PL - z sigma_comb against an unbinned likelihood ratio with the known background calibrated by Neyman toys; with a negligible background the medians agree by the R1 agreement rule.",
+ "rule_verbatim_r1_agreement": "|Delta| <= tau + z_(1-alpha/(2m)) sigma_comb with a preregistered tau and the power condition (z_(1-alpha/(2m)) + z_(1-beta)) sigma_comb <= tolerance; otherwise underpowered (inconclusive).",
+ "cl": 0.9,
+ "spectrum": {
+  "energies": [
+   0.0,
+   1.0,
+   2.0,
+   3.0,
+   4.0,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0
+  ],
+  "rates": [
+   1.0,
+   0.716531,
+   0.513417,
+   0.367879,
+   0.263597,
+   0.188876,
+   0.135335,
+   0.096972,
+   0.069483,
+   0.049787,
+   0.035674
+  ],
+  "note": "SYNTHETIC falling signal spectrum, piecewise linear through exp(-E/3) at E = 0, 1, ..., 10 (rates rounded to 6 digits)"
+ },
+ "window": [
+  0.0,
+  10.0
+ ],
+ "background_shape": "flat on the window (known); the Yellin limits never subtract it, the reference likelihood uses it",
+ "configurations": [
+  {
+   "id": "A",
+   "mu": 3.0,
+   "b": 0.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "B",
+   "mu": 10.0,
+   "b": 0.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "C",
+   "mu": 3.0,
+   "b": 10.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "D",
+   "mu": 10.0,
+   "b": 10.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "E",
+   "mu": 0.0,
+   "b": 10.0,
+   "items": 1000,
+   "reference": true,
+   "tests": [
+    "median-not-below:mg",
+    "median-not-below:oi"
+   ]
+  },
+  {
+   "id": "F",
+   "mu": 0.0,
+   "b": 0.01,
+   "items": 1000,
+   "reference": true,
+   "tests": [
+    "agreement:mg",
+    "agreement:oi"
+   ]
+  }
+ ],
+ "configuration_notes": "A-D: coverage at mu_true 3 and 10 with background 0 and 10 expected events. E: background only (b = 10) for the median comparison against the reference. F: background only with b = 0.01 (negligible) for the agreement test. mu is the expected signal count in the window.",
+ "reference": "unbinned extended likelihood ratio q_mu = 2 (NLL(mu) - NLL(mu-hat)), mu-hat >= 0, q = 0 for mu-hat > mu, NLL(mu) = mu - sum ln(1 + mu w_i), w_i = f_s(E_i) / (b f_b(E_i)) with the known b; Neyman construction with pl_toys toys per grid value of rare_event_limits.MU_GRID (signal plus known background toys at that mu); p(mu) = P(q >= q_obs); limit = linear interpolation at the first grid value with p < 1 - cl; excluded already at the lowest grid value 0.5 counts as 'below' (a valid limit, ranked lowest)",
+ "pl_seed": 202669502,
+ "pl_toys": 2000,
+ "family_alpha": 0.05,
+ "beta": 0.1,
+ "m": 12,
+ "m_derivation": "4 coverage configurations x 2 methods (8) + 2 median comparisons (E) + 2 agreement tests (F)",
+ "criteria": {
+  "coverage": "coverage = covered / items (the 2026-12-14 denominator ruling (a): every item counts, no limit counts as not covering); pass when coverage >= cl - z_(1-alpha/m) sqrt(sigma_binom^2 + sigma_cal^2), sigma_binom = sqrt(cl (1 - cl) / items), sigma_cal = sqrt(cl (1 - cl) / CAL_TOYS) for oi (set B of the registered calibration, 20000 toys) and 0 for mg (C0 is analytic)",
+  "median_not_below": "lower median (rank ceil(N/2)) of the binned limits (bin centres); sigma of each median = half the distribution-free order-statistic interval at ranks N/2 -+ sqrt(N)/2; sigma_comb = sqrt(sigma_Y^2 + sigma_PL^2 + 2 w^2 / 12) (w = bin_width); pass when median_Y >= median_PL - z_(1-alpha/m) sigma_comb at all four bounds (failed items ranked lowest or highest for each method), fail when it fails at all four, else undecided",
+  "agreement": "R1 agreement rule with tau = 0 for mg and tau = one grid step of MU_GRID at the optimum-interval median for oi (the tool reports the first excluded grid value: conservative by at most one step); |median_Y - median_PL| <= tau + z_(1-alpha/(2m)) sigma_comb at all four bounds; power condition (z_(1-alpha/(2m)) + z_beta) sigma_comb <= power_tolerance_rel x median_PL; fail when the agreement fails at all four bounds, underpowered when it passes but the power condition does not hold, else undecided",
+  "z_beta": 1.2816,
+  "power_tolerance_rel": 0.1,
+  "power_tolerance_basis": "10% of the median limit: the precision at which a quoted rare-event sensitivity is used"
+ },
+ "bin_width": 0.02,
+ "n_bins": 2600,
+ "binning_note": "bins of 0.02 in mu from 0 to 52 (the grid ends at 51.65; the last bin collects everything above); only the reference configurations E and F record histograms",
+ "max_failed_fraction": 0.01,
+ "failure_policy": "an item whose limit raises, lies above the grid, or meets a calibration-table mismatch counts as noest: not covering in coverage, and bounding the medians (ranked lowest and highest); more than max_failed_fraction noest for any method in a configuration makes the verdict inconclusive. 'below' reference limits are valid limits, not failures.",
+ "verdict_rule": "pass: every one of the 12 tests passes; fail: any test fails; inconclusive otherwise (an undecided or underpowered test, or a method over the failure limit)",
+ "items": 10000,
+ "chunk_size": 200,
+ "chunks": 50,
+ "toy_count_derivation": "coverage: N = 2000 per configuration gives sigma_binom = 0.00671; with z_(1-alpha/m) = 2.6383 the bound is 0.8823 (mg) and 0.8814 (oi, sigma_cal = 0.00212): a true coverage of 0.87 or less is detected with power about 0.949 (mg). Medians: N = 1000 per reference configuration, order-statistic sigma about 1.25 sigma_limit / sqrt(N).",
+ "seed": 202669501,
+ "seed_rule": "item i draws its data set from numpy.random.default_rng(toy_seed(202669501, i)); the reference construction at grid index j in configuration index c (A = 0, ..., F = 5) draws its toys from default_rng(toy_seed(202669502, 1000 c + j)); the optimum interval uses the tool's registered calibration (seed 202669599, toy_seed(202669599, 2j) and (2j + 1)), the same calibration every user run checks against",
+ "seed_disjointness": "bases 202669501, 202669502 (study) and 202669599 (the tool's registered calibration). Scanned 2026-12-17 00:52Z on all 83 local branches (every hepstats/* branch and the integration branch; git grep over .json, .py, .md for 2026695xx-2026709xx): the only matches are 202669999 (the upper end of the T2-F2 range quoted in text), 202670000, 202670138 and 202670830 (not in 2026695xx-2026698xx). DOM-3 recorded the same for 2026687xx-2026699xx on 2026-12-16. Taken bases named by the orchestrator: 202666301, 202667001/002/101, 202667401, 202668601-604, 202668801/802, 202669001/002. toy_seed hashes (base, i), so only an equal base could collide. The unit tests use small seeds (5, 3, 11, 20021, 202669 in random.Random) and the study test 999/998, outside every stream.",
+ "ensemble": "plug-in at the declared mu_true and b (no nuisance parameters)",
+ "more_toys": "none: N is fixed; an inconclusive verdict is reported as such and any extension needs a new preregistration",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-199, configuration A) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the remaining 49 chunks follow only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6), 2026-12-17 about 00:50Z, with lrun, uncommitted study script on the then-uncommitted tool (same code as code_commit): a scratch design with seed 999 / pl_seed 998 (outside every stream), configurations A (mu 3, b 0, 6 items), E (b 10, 4 items) and F (b 0.01, 4 items), pl_toys 2000: items 0-6 wall 13.6 s, cpu 12.9 s, maxrss 394 MB; items 6-14 wall 14.9 s, cpu 14.8 s, maxrss 356 MB (mostly the per-chunk calibration and reference construction). The pilot sizes the full request.",
+ "disclosure": "Complete, in order (2026-12-16/17). Before this file was committed: (1) smoke runs of rare_event_limits.py on two hand-made event lists (no events; events 1.0, 2.5, 7.0 on a falling spectrum) while developing the tool, max-gap and optimum-interval, giving the limits quoted in the DOM-5 record; (2) generation of the registered calibration table at seed 202669599 (that is the tool's asset, not a study run); (3) the fast-tier unit test test_max_gap_small_coverage (300 signal-only toys at mu 5, random.Random(202669), maximum gap only), which passed; (4) the timing micro-benchmark above: besides timing it printed, against the 2026-12-10 rule, the counts of the scratch run: A 5 of 6 covered for mg and for oi; E limits mg 4.57, 5.49, 9.15, 12.73, oi 5.31, 6.71, 10.47, 11.43, pl 2.89, 3.73, 8.49 and one excluded at the lowest grid value (this led to the 'below' count, separated from failures, after the run); F all 4 items empty data: mg 2.31, oi 2.35, pl 2.31 (bin centres). The one-grid-step allowance for oi in the agreement test was written before that run; power_tolerance_rel 0.1 and z_beta 1.2816 were already in the scratch design. The configurations, N, seeds and every other tolerance were fixed after it but were not tuned to those values (14 scratch items give no information on coverage at the 1% level).",
+ "approval": "pending: this preregistration is returned to the orchestrator for the user's approval (A4 #5) before any request is submitted",
+ "_derived": {
+  "z_one_sided": 2.638257273476751,
+  "z_two_sided": 2.8652602385321333,
+  "coverage_bound_mg": 0.8823020321831182,
+  "coverage_bound_oi": 0.8814382147590238
+ }
+}

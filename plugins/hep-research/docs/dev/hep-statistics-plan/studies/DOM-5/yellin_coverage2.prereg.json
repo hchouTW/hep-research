@@ -1,0 +1,179 @@
+{
+ "study": "DOM-5/yellin_coverage2",
+ "package": "DOM-5",
+ "date": "2026-12-17",
+ "follows": "DOM-5/yellin_coverage (prereg sha256 a4fc04142e6699dc276bb9b3479037a49e63c75b829711723cd7c00a4616d484, commit 707513b86; evidence commit cc351b0bb; verdict FAIL)",
+ "code_commit": "fd38dcf6a714492a3a595e604791a4bce948e3d2 (the tool and yellin_coverage.py; yellin_coverage2.py is committed with this file and pinned by script_sha256)",
+ "script": "yellin_coverage2.py (imports yellin_coverage.py for the data sets, the Yellin limits and the reference likelihood)",
+ "script_sha256": {
+  "yellin_coverage2.py": "bd9874149fa9cd5da86130481b272e720792be8e990649bc2a85989570e815bf",
+  "yellin_coverage.py": "cd513683a8c0285249cc7b1c89a4ee6b33aa523f612f1c95653239539d7feff1",
+  "skills/hep-statistics/scripts/rare_event_limits.py": "06fc2f0cb9be7f665040d433e228083f760949afe3b8c263adf28271eff65800",
+  "skills/hep-statistics/assets/rare_event_limits_cmax.json": "84e3268fd22cfac2190c3f3d048996ae5a8eff69653827e143166d0c7ee3e4d9"
+ },
+ "how_the_two_results_are_read": "Stated before any seed of this study is used. (1) The FAIL of yellin_coverage stands unchanged in VALIDATION, the DOM-5 record and the capability row; nothing in this study edits, replaces or re-scores it. (2) yellin_coverage2 is reported beside it as a second, separately preregistered result designed after the failure. (3) PASS (all 12 tests pass): the acceptance criteria of Part B 6.8 DOM-5 are met by the tool under a preregistration whose sigma_comb includes the reference's calibration error; the capability row then names both results (yellin_coverage FAIL, yellin_coverage2 PASS) and any change of grade is a decision for the orchestrator and the user, not automatic. (4) FAIL (any test fails): the failure is confirmed with the corrected rule; the row stays pending. (5) INCONCLUSIVE (an undecided or underpowered test, or a method over the failure limit): reported as such; the row stays pending; no extension without a new preregistration.",
+ "criterion_part_b_6_8_dom5": "Acceptance (task spec Part B section 6.8 DOM-5): the Yellin limits (maximum gap, optimum interval with the registered C_max calibration) cover at least nominal - z_(1-alpha/m) sqrt(sigma_binom^2 + sigma_cal^2) in toys with a known background; median_Yellin >= median_PL - z sigma_comb against an unbinned likelihood ratio with the known background calibrated by Neyman toys; with a negligible background the medians agree by the R1 agreement rule.",
+ "rule_verbatim_r1_agreement": "|Delta| <= tau + z_(1-alpha/(2m)) sigma_comb with a preregistered tau and the power condition (z_(1-alpha/(2m)) + z_(1-beta)) sigma_comb <= tolerance; otherwise underpowered (inconclusive).",
+ "cl": 0.9,
+ "spectrum": {
+  "energies": [
+   0.0,
+   1.0,
+   2.0,
+   3.0,
+   4.0,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0
+  ],
+  "rates": [
+   1.0,
+   0.716531,
+   0.513417,
+   0.367879,
+   0.263597,
+   0.188876,
+   0.135335,
+   0.096972,
+   0.069483,
+   0.049787,
+   0.035674
+  ],
+  "note": "SYNTHETIC falling signal spectrum, piecewise linear through exp(-E/3) at E = 0, 1, ..., 10 (rates rounded to 6 digits)"
+ },
+ "window": [
+  0.0,
+  10.0
+ ],
+ "background_shape": "flat on the window (known); the Yellin limits never subtract it, the reference likelihood uses it",
+ "configurations": [
+  {
+   "id": "A",
+   "mu": 3.0,
+   "b": 0.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "B",
+   "mu": 10.0,
+   "b": 0.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "C",
+   "mu": 3.0,
+   "b": 10.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "D",
+   "mu": 10.0,
+   "b": 10.0,
+   "items": 2000,
+   "tests": [
+    "coverage:mg",
+    "coverage:oi"
+   ]
+  },
+  {
+   "id": "E",
+   "mu": 0.0,
+   "b": 10.0,
+   "items": 1000,
+   "reference": true,
+   "tests": [
+    "median-not-below:mg",
+    "median-not-below:oi"
+   ],
+   "reference_toys": 2000
+  },
+  {
+   "id": "F",
+   "mu": 0.0,
+   "b": 0.01,
+   "items": 1000,
+   "reference": true,
+   "tests": [
+    "agreement:mg",
+    "agreement:oi"
+   ],
+   "reference_toys": 20000
+  }
+ ],
+ "configuration_notes": "A-D: coverage at mu_true 3 and 10 with background 0 and 10 expected events. E: background only (b = 10) for the median comparison against the reference. F: background only with b = 0.01 (negligible) for the agreement test. mu is the expected signal count in the window. Unchanged from yellin_coverage (same configurations, items and 12 tests); only the reference's toy count per configuration (reference_toys) is new.",
+ "reference": "as yellin_coverage (unbinned extended likelihood ratio, Neyman construction on MU_GRID, linear interpolation at the first grid value with p < 1 - cl, 'below' ranked lowest), with reference_toys[c] toys per grid value: 2000 for E (as before) and 20000 for F (review note 10 (e)). Toy-calibrated, not the exact empty-data value: the exact limit -ln(1 - cl) - b = 2.29259 at F is a fast-tier oracle only (test_rare_event_limits_study.ReferenceOracle, seed 998), not evidence.",
+ "reference_calibration_error_rule": "sigma_cal_ref = sqrt(alpha (1 - alpha) / k) / s, alpha = 1 - cl = 0.1, k = reference_toys of the configuration, s = the lower median over items of the secant slope |p(mu_a) - p(mu_b)| / (mu_b - mu_a) of each finite reference limit L, mu_a the largest grid value <= 0.9 L (at least the first grid value), mu_b the smallest grid value >= 1.1 L (at most the last), p the item's own toy p-values. It is the binomial error of the toy p-value at the crossing carried to mu. All items of a configuration share one toy calibration, so it is a common error, added in quadrature once: sigma_comb = sqrt(sigma_Y^2 + sigma_ref^2 + sigma_cal_ref^2). With no finite reference limit (no slope) the median and agreement tests are undecided. At F (empty data, p(mu) = exp(-(mu + b)), s about 0.1) and k = 20000 it is about 0.021. Disclosed: (1) a first draft used the slope between the two bracketing grid values (0.05 apart); the scratch unit test (k 400, seed 998) gave 0.35 for a true 0.1, because the toy noise of p over 0.05 is as large as the slope, so the secant over +-10 % replaced it before this file was committed (its noise at k 20000 is about 6 %); (2) the rule overstates the scatter that the step-8 reviewer simulated for the 2000-toy construction (rule 0.067, simulated sd 0.0484), so it is conservative for the agreement and costs power.",
+ "pl_seed": 202674502,
+ "seed": 202674501,
+ "seed_rule": "item i draws its data set from numpy.random.default_rng(toy_seed(202674501, i)); the reference construction at grid index j in configuration index c (A = 0, ..., F = 5) draws its toys from default_rng(toy_seed(202674502, 1000 c + j)); the optimum interval uses the tool's registered calibration (seed 202669599), as every user run does",
+ "seed_disjointness": "bases 202674501 and 202674502, from the range 202674x01.. that the orchestrator named free (2026-12-17). Scanned 2026-12-17 15:32Z: git grep -F 2026745 on all 88 local branches (every hepstats/* branch and the integration branch): 0 matches. Different from every base of yellin_coverage (202669501, 202669502), the tool's calibration (202669599) and the scratch seeds used in DOM-5 (999, 998, 997, 996). toy_seed hashes (base, i), so only an equal base could collide.",
+ "family_alpha": 0.05,
+ "beta": 0.1,
+ "m": 12,
+ "m_derivation": "4 coverage configurations x 2 methods (8) + 2 median comparisons (E) + 2 agreement tests (F): all 12 tests of yellin_coverage again (review note 10 (c); m stays 12, z_(1-alpha/m) = 2.6383, z_(1-alpha/(2m)) = 2.8653)",
+ "unbinned": "medians and order-statistic intervals use the stored values themselves (list keys <id>/<method>/values, merged by concatenation); no bin term in sigma_comb. Coverage counts are integers as before.",
+ "max_failed_fraction": 0.01,
+ "failure_policy": "an item whose limit raises, lies above the grid, or meets a calibration-table mismatch counts as noest: not covering in coverage, and bounding the medians (ranked lowest and highest); more than max_failed_fraction noest for any method in a configuration makes the verdict inconclusive. 'below' reference limits are valid limits, not failures.",
+ "verdict_rule": "pass: every one of the 12 tests passes; fail: any test fails; inconclusive otherwise (an undecided or underpowered test, or a method over the failure limit)",
+ "items": 10000,
+ "chunk_size": 200,
+ "chunks": 50,
+ "merge_rules": {
+  "E/mg/values": "concat",
+  "E/oi/values": "concat",
+  "E/pl/values": "concat",
+  "E/pl/slopes": "concat",
+  "F/mg/values": "concat",
+  "F/oi/values": "concat",
+  "F/pl/values": "concat",
+  "F/pl/slopes": "concat"
+ },
+ "merge_note": "batch_campaign.py merge with one --rule KEY=concat per merge_rules entry; every other key sums",
+ "criteria": {
+  "coverage": "coverage = covered / items (the 2026-12-14 denominator ruling (a): every item counts, no limit counts as not covering); pass when coverage >= cl - z_(1-alpha/m) sqrt(sigma_binom^2 + sigma_cal^2), sigma_binom = sqrt(cl (1 - cl) / items), sigma_cal = sqrt(cl (1 - cl) / CAL_TOYS) for oi (set B of the registered calibration, 20000 toys) and 0 for mg (C0 is analytic) (unchanged)",
+  "median_not_below": "lower median (rank ceil(N/2)) of the unbinned limits; sigma of each median = half the distribution-free order-statistic interval at ranks N/2 -+ sqrt(N)/2; sigma_comb = sqrt(sigma_Y^2 + sigma_PL^2 + sigma_cal_ref^2) (reference_calibration_error_rule); pass when median_Y >= median_PL - z_(1-alpha/m) sigma_comb at all four bounds (failed items ranked lowest or highest for each method), fail when it fails at all four, else undecided (as yellin_coverage, with the bin term replaced by sigma_cal_ref)",
+  "agreement": "R1 agreement rule with tau = 0 for mg and tau = one grid step of MU_GRID at the optimum-interval median for oi (unchanged); |median_Y - median_PL| <= tau + z_(1-alpha/(2m)) sigma_comb at all four bounds, sigma_comb as for median_not_below; power condition (z_(1-alpha/(2m)) + z_beta) sigma_comb <= power_tolerance_rel x median_PL (unchanged); fail when the agreement fails at all four bounds, underpowered when it passes but the power condition does not hold, else undecided",
+  "z_beta": 1.2816,
+  "power_tolerance_rel": 0.1,
+  "power_tolerance_basis": "10% of the median limit: the precision at which a quoted rare-event sensitivity is used",
+  "unchanged": "every tolerance, z value, tau, the power condition, the failure policy and the verdict rule are those of yellin_coverage (review note 10 (d)); the only changes are unbinned medians and sigma_cal_ref"
+ },
+ "toy_count_derivation": "coverage: N = 2000 per configuration gives sigma_binom = 0.00671; with z_(1-alpha/m) = 2.6383 the bound is 0.8823 (mg) and 0.8814 (oi, sigma_cal = 0.00212): a true coverage of 0.87 or less is detected with power about 0.949 (mg). Medians: N = 1000 per reference configuration, order-statistic sigma about 1.25 sigma_limit / sqrt(N). F: k = 20000 gives sigma_cal_ref about 3 / sqrt(k) = 0.021 for empty data, so the power condition (2.865 + 1.2816) x 0.021 = 0.088 <= 0.1 x 2.29 = 0.229 holds with margin; the agreement bound is 2.865 x 0.021 = 0.061 (mg) and 0.05 + 0.061 = 0.111 (oi).",
+ "ensemble": "plug-in at the declared mu_true and b (no nuisance parameters)",
+ "more_toys": "none: N is fixed; an inconclusive verdict is reported as such and any extension needs a new preregistration",
+ "pilot": "The first campaign request is a pilot of one chunk, c0040 (items 8000-8199, configuration E: the first reference configuration and the heaviest chunk in the scratch sizing), at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the remaining 49 chunks follow only after the pilot completes and is approved. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node scratch sizing (A9.6), 2026-12-17 15:35Z, lrun, this script (secant rule) on the working tree (tool with the step-9 fixes), seeds 997 / 996 (outside every stream), a scratch design of E (b 10, reference_toys 2000) and F (b 0.01, reference_toys 20000): F 200 items wall 12.2 s, cpu 12.2 s, peak RSS 110 MB; E 50 items wall 21.3 s, cpu 21.2 s, peak RSS 454 MB (an earlier run with the first-draft slope: F 18.0 s / 108 MB, E 21.9 s / 454 MB). Chunk outputs were deleted after reading only their key names and list lengths. yellin_coverage on Slurm: largest chunk 32 s, MaxRSS 655 MB. The pilot sizes the full request.",
+ "disclosures": [
+  "Designed after the failure: this study exists because yellin_coverage failed (verdict FAIL, 2026-12-17) and the step-8 review (2026-12-17) found the failure to be a defect of that preregistration. Its design choices (unbinned medians, the reference calibration error, 20000 reference toys at F) answer that defect and were chosen knowing the outcomes below.",
+  "Seen: all 12 outcomes of yellin_coverage: coverage A 0.8960 / 0.9045, B 0.9090 / 0.9165, C 0.9990 / 0.9995, D 0.9815 / 0.9900 (mg / oi; bounds 0.8823 / 0.8814; all pass); E medians 11.81 (mg) and 11.11 (oi) against 3.99 (pass, pass); F medians 2.31 (mg) and 2.35 (oi) against 2.27, sigma_comb 0.0082, |Delta| 0.040 > 0.023 and 0.080 > 0.073 (fail, fail).",
+  "Seen: the post-hoc diagnosis recorded with that verdict (p(2.30) = 0.085 against the exact 0.0993 in the 2000-toy reference calibration, F reference limit 2.2605), and its correction by the review: the 2000-toy construction simulated 200,000 times has mean 2.2753, median 2.2778, sd 0.0484 (biased low by about 0.017); 2.2605 is at its 36th percentile; a correct sigma_comb would be about 0.049, with max-gap bound 0.140 against 0.040 and optimum bound 0.190 against 0.080 (pass), power 0.203 <= 0.227 (thin).",
+  "Seen: the earlier scratch values of yellin_coverage's timing benchmark (its prereg 'disclosure', including a scratch F reference of 2.31), and in step 9 the reference construction on empty data at b 0.01 with 20000 toys and scratch seeds: 2.2654 (pl_seed 998), 2.2919 (997), 2.2729 (996), exact 2.29259.",
+  "Seen in step 9 while checking the tool fixes: yellin_coverage chunks c0000 and c0045 recomputed with the fixed tool were identical to the evidence chunks, and items 0-2, 8000-8002, 9000-9003 of the renamed script were byte-identical to cc351b0bb (their counts were compared, not tabulated).",
+  "No seed of this study (202674501, 202674502) was used before this file was committed; the scratch sizing used seeds 997 / 996 and its outputs were deleted unread except for key names and list lengths."
+ ],
+ "approval": "pending: returned to the orchestrator for the user's approval (A4 #5) before any request is submitted",
+ "_derived": {
+  "z_one_sided": 2.638257273476751,
+  "z_two_sided": 2.8652602385321333,
+  "coverage_bound_mg": 0.8823020321831182,
+  "coverage_bound_oi": 0.8814382147590238,
+  "sigma_cal_ref_F_empty_k20000": 0.021213203435596423,
+  "power_lhs_F": 0.08796818985896804,
+  "power_rhs_F": 0.22925900000000002
+ }
+}

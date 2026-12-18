@@ -1,0 +1,122 @@
+[
+ {
+  "id": "C01",
+  "claim": "C0(x, mu) = sum_{k=0}^{m} (kx - mu)^k e^{-kx} / k! (1 + k / (mu - kx)), m = floor(mu / x), is the probability that the maximum gap is below x (Eq. 2; derivation Appendix A)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "skills/hep-statistics/scripts/rare_event_limits.py (docstring, c0); core-stats-commands.md section 'Low-background and rare-event searches'",
+  "scope": {
+   "text": "the tool's C0 is the same sum written as e^{-kx}[(kx - mu)^k - k (kx - mu)^(k-1)] / k!"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-17",
+  "verdict": "supported: identical by algebra; test YellinPaper.test_eq2_as_printed compares the printed form with the tool's to 1e-10",
+  "action": "none"
+ },
+ {
+  "id": "C02",
+  "claim": "No signal mean below 2.3026 can be excluded at 90% (Appendix B); with no events the limit is -ln 0.1",
+  "claim_types": [
+   "numeric_result"
+  ],
+  "support_kind": "direct",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "tests/skills/hep_statistics/test_rare_event_limits.py YellinPaper",
+  "scope": {
+   "text": "90% CL"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-17",
+  "verdict": "reproduced: max-gap limit with no events 2.302585; optimum-interval limits of random small data sets all >= 2.3026",
+  "action": "tests added"
+ },
+ {
+  "id": "C03",
+  "claim": "For 2.3026 < mu below the first threshold (3.890) C_max-bar(0.9, mu) = C0(x0(0.9, mu), mu) = 0.9 (Eq. B1)",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "direct",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "skills/hep-statistics/assets/rare_event_limits_cmax.json",
+  "scope": {
+   "text": "90% CL, grid values 2.35-3.85"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-17",
+  "verdict": "reproduced within Monte Carlo noise: registered values 0.8967-0.9077 at the 31 grid values from 2.35 to 3.85 (|v - 0.9| < 0.01 asserted)",
+  "action": "test added"
+ },
+ {
+  "id": "C04",
+  "claim": "Table I: thresholds mu(n) where C_n(mu, mu) = P(mu, n + 1) = C_max-bar(0.9, mu), n = 0 ... 39 (3.890, 5.800, ..., 53.488)",
+  "claim_types": [
+   "numeric_result"
+  ],
+  "support_kind": "direct",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "tests/skills/hep_statistics/test_rare_event_limits.py YellinPaper.test_table_i_thresholds",
+  "scope": {
+   "text": "n = 1 ... 37 (n = 38, 39 lie above the registered grid, mu <= 51.65); the paper's values come from its own Monte Carlo table"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-17",
+  "verdict": "reproduced: the crossings solved on the registered table differ from Table I by -0.28 to +0.17 (largest relative 0.6%, n = 33), each within one grid step at that mu, no systematic sign",
+  "action": "test added"
+ },
+ {
+  "id": "C05",
+  "claim": "The paper reports no upper limit for a worked example data set; its other quantitative results (C_max-bar curve Fig. 3, median-limit comparisons Fig. 4, mistake rates Fig. 5, p_max Table II) are figures or concern p_max, which the tool does not implement",
+  "claim_types": [
+   "scope_statement"
+  ],
+  "support_kind": "absence",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "docs/dev/hep-statistics-plan/DOM-5.md (open issue 1, resolved); capability-matrix row",
+  "scope": {
+   "text": "text of v2; figures not opened"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-12-17",
+  "verdict": "supported for the text; figure values not checked",
+  "action": "capability row and record say what was reproduced and that figure values were not compared"
+ },
+ {
+  "id": "C06",
+  "claim": "Yellin's tables cover mu < 54.5; the registered grid ends at 51.65",
+  "claim_types": [
+   "scope_statement"
+  ],
+  "support_kind": "direct",
+  "source_ids": [
+   "S01"
+  ],
+  "location": "core-stats-commands.md section 'Low-background and rare-event searches'",
+  "scope": {
+   "text": "range statement only"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-17",
+  "verdict": "supported (Section III)",
+  "action": "none"
+ }
+]
