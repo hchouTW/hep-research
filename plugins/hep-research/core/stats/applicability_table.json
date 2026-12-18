@@ -8811,6 +8811,16 @@
       "reason": "the local p reads q0 as half chi2_0 + half chi2_1, which needs large expected counts under the signal; the toy global p stays valid"
      },
      {
+      "id": "closure-point-available",
+      "check": {
+       "computed": "closure_points",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "morphing requires closure with a reference template that is not used in the interpolation (spec 6.4 MOD-2, as syst_templates.py morph): at least three reference masses; otherwise the morphing is not validated (incomplete)"
+     },
+     {
       "id": "morph-closure",
       "check": {
        "computed": "max_leave_one_out_l1_distance",
@@ -8950,7 +8960,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the local null at g = 0 has a closed form only for constant I/S (between chi2_1 and half chi2_0 + half chi2_1, through d) or when the interference dominates (kappa = 3 sigma_g^2 / sigma_h <= 0.05 [Proposal]: chi2_1); with different S and I shapes it can exceed chi2_1, so the asymptotic p is not computed and the toys decide (without toys the run is incomplete)"
+      "reason": "the local null at g = 0 has a closed form only for constant I/S (between chi2_1 and half chi2_0 + half chi2_1, through d); with different S and I shapes it can exceed chi2_1 and the chi2_1 reference suggested by interference dominance (kappa = 3 sigma_g^2 / sigma_h <= 0.05 [Proposal], reported) is not studied, so the asymptotic p is not computed and the toys decide (without toys the run is incomplete)"
      },
      {
       "id": "toys-given",
@@ -8960,7 +8970,7 @@
       },
       "on_fail": "calibrate",
       "calibration_input": "toys",
-      "reason": "local p-values of interference models are calibrated with toys, and the global p over several points always is (Davies)"
+      "reason": "local p-values of interference models are calibrated with toys, and the global p over several points always is (Davies); a single point in the constant-ratio closed form needs none (recorded not-checked with the reason)"
      }
     ],
     "shared": {

@@ -30,16 +30,23 @@ Subcommands:
                an asymptotic reference is computed only where a closed form holds (--asymptotic): constant
                r = I_k / S_k (P(q > u) = 2 Phi(-sqrt u) for u <= d^2 and Phi(-sqrt u) + Phi(-(u + d^2) / (2 d))
                above, d = h_min / sigma_h, h = g^2 + r g, h_min = min(r^2 / 4, min_k b_k / S_k), sigma_h =
-               (sum S_k^2 / b_k)^(-1/2), profiled with nuisances) or interference dominance (kappa = 3 sigma_g^2 /
-               sigma_h <= 0.05 [Proposal], sigma_g = (sum I_k^2 / b_k)^(-1/2): chi2_1). Elsewhere the asymptotic
-               request routes to the toys: with different S and I shapes chi2_1 is not a conservative bound.
+               (sum S_k^2 / b_k)^(-1/2), profiled with nuisances). Different S and I shapes are always calibrated
+               with toys: the asymptotic request is then incomplete without --toys (with different shapes chi2_1 is
+               not a conservative bound). kappa = 3 sigma_g^2 / sigma_h, sigma_g = (sum I_k^2 / b_k)^(-1/2), is
+               reported with the flag interference_dominated (kappa <= 0.05 [Proposal]), but no p-value is read
+               from it: the chi2_1 reference it suggests is not studied.
                "points" (several masses or widths) gives a local q per point and the global p of the largest from
                the same toys.
   interference-interval
                the set of g values not excluded at --cl on a grid over g_range: --construction fc (Neyman with the
                two-sided profile ratio, Feldman-Cousins ordering, intervals.neyman_grid) or cls (CLs with the
-               two-sided statistic t_g, both signs, intervals.cls_scan run for g > 0 and g < 0). The allowed set is
-               reported as its disjoint branches, never as their hull.
+               two-sided statistic t_g, both signs, intervals.cls_scan run outward from g = 0 for g >= 0 and
+               g <= 0; a CLs value that the toys do not resolve makes the run incomplete). The allowed set is
+               reported as its disjoint branches, never as their hull: branches are split at every gap in the grid
+               and at every excluded g interval. Branch ends are the outermost accepted grid values (inner) and
+               half a grid step beyond them (outer, clipped to g_range and the excluded intervals); the true end
+               lies between them up to the toy error. Plug-in toys are made at --theta-gen (JSON
+               {nuisance: value}, required with plug-in), the same point for every g.
 Expected-yield positivity (Part B section 3.7): points where any b_k + g^2 S_k + g I_k < 0 (nominal nuisances) are
 outside the parameter space (a declared bound, listed in the ledger with the excluded g intervals); the model's -ln L
 is +inf there. A declared physical region ("physical_region") that itself contains such a point is refused (exit 1).
@@ -58,13 +65,17 @@ Input JSON (interference-*): {"background", "observed", "signal": [S_k >= 0], "i
 Usage: resonance_search.py bumphunter --input F --toys N --seed S [--min-width 1] [--max-width W] [--sides excess]
        resonance_search.py scan --input F --toys N --seed S [--fit-levels 1 2]
        resonance_search.py interference-test --input F (--toys N --seed S --ensemble KIND | --asymptotic)
+         [--theta-gen JSON]
        resonance_search.py interference-interval --input F --construction fc|cls --toys N --seed S --ensemble KIND
-         [--cl 0.95] [--points 41]
+         [--theta-gen JSON] [--cl 0.95] [--points 41]
 Applicability (contracts/tool_contracts/resonance_search.json through core/stats/applicability_table.json): every
 subcommand prints "assumption_ledger"; --applicability FILE takes overrides and declarations.
 Exit codes: 0 ok; 1 refused or failed (a physical region with negative expectations, a failed fit on the data, a
 morphing closure failure); 2 rejected input; 3 incomplete (NumPy or SciPy missing, a route that needs toys that were
-not given, failed toy fits, the applicability declaration missing).
+not given, failed toy fits, an unresolved CLs value, a morphing without a closure point, the applicability
+declaration missing). A fit whose minimum lies on the positivity bound (a bin with no observed event where
+b + g^2 S + g I can reach 0) is not handled as a boundary minimum: on the data it fails (exit 1), in toys the failed
+fits make the run incomplete (exit 3).
 Importable: load_spectrum, window_statistic, bumphunter, templates_for, scan_fields, scan, load_interference,
 interference_card, regime, closed_form_p, signed_problem, q_at_zero, interference_test, interference_interval.
 """
@@ -108,7 +119,7 @@ MAX_GRID = 401                 # g grid values of interference-interval
 MAX_TOY_FITS = 2_000_000       # grid values x toys of interference-interval
 TOY_CHUNK = 2000               # toys per vectorized block of scan and bumphunter (memory only)
 KAPPA_MAX = 0.05               # [Proposal] interference dominance: 3 sigma_g^2 / sigma_h at or below this
-R_TOL = 1e-9                   # relative tolerance of a constant I_k / S_k
+R_TOL = 1e-9                   # [Proposal] relative tolerance of a constant I_k / S_k
 ENSEMBLE_SAMPLE_TOYS = 50
 
 
@@ -235,8 +246,8 @@ def bumphunter(spec: dict, wmin: int, wmax: int, sides: str, toys: int, seed: in
     glob = _binomial(exceed, toys)
     p_local = math.exp(-t_obs)
     ctx.check("toys-reach-observed", exceed > 0, evidence={"exceedances": exceed, "toys": toys})
-    window = {"first_bin": s_obs, "width_bins": w_obs, "observed": int(sum(n[s_obs:s_obs + w_obs])),
-              "background": math.fsum(b[s_obs:s_obs + w_obs]), "local_p": p_local}
+    window: dict = {"first_bin": s_obs, "width_bins": w_obs, "observed": int(sum(n[s_obs:s_obs + w_obs])),
+                    "background": math.fsum(b[s_obs:s_obs + w_obs]), "local_p": p_local}
     if "bin_edges" in spec:
         window["range"] = [spec["bin_edges"][s_obs], spec["bin_edges"][s_obs + w_obs]]
     tf = glob["p"] / p_local if glob["exceedances"] and p_local > 0 else None
@@ -356,8 +367,14 @@ def scan(doc: dict, spec: dict, toys: int, seed: int, levels: list, ctx) -> dict
     if two_d and len(levels) < 2:
         raise SearchError("a mass x width scan fits N1 and N2: give two or more --fit-levels")
     if tp["closure"] is not None:
-        worst = max((c["l1_distance"] for c in tp["closure"]), default=None)
-        ctx.check("morph-closure", worst, evidence={"max_l1_distance": worst, "points": tp["closure"]})
+        if not tp["closure"]:
+            ctx.check("closure-point-available", False, evidence={"reference_points": len(doc["signal"]["reference"])},
+                      message="no reference template is left over for a closure test (at least three reference "
+                              "masses); add a reference template")
+        else:
+            ctx.check("closure-point-available", True, evidence={"closure_points": len(tp["closure"])})
+            worst = max(c["l1_distance"] for c in tp["closure"])
+            ctx.check("morph-closure", worst, evidence={"max_l1_distance": worst, "points": tp["closure"]})
     q_obs_field = scan_fields([spec["observed"]], b, tmpl)[0]
     iw, im = np.unravel_index(int(np.argmax(q_obs_field)), q_obs_field.shape)
     q_obs = float(q_obs_field[iw, im])
@@ -488,19 +505,19 @@ def interference_card(spec: dict, point: dict, ensemble: str | None) -> dict:
         return [{"type": "constrained-normalization", "parameter": x["name"]} for x in spec["nuisances"]
                 if x["applies_to"] == target]
     g = [{"type": "poi", "parameter": "g"}]
-    doc = {"channels": [{"name": "sr", "observed": list(spec["observed"])}],
-           "samples": [{"name": "background", "channel": "sr", "yields": list(spec["background"]),
-                        "modifiers": mods("background")},
-                       {"name": "signal", "channel": "sr", "yields": list(point["signal"]),
-                        "modifiers": g + g + mods("signal")},
-                       {"name": "interference", "channel": "sr", "yields": list(point["interference"]),
-                        "modifiers": g + mods("signal")}],
-           "constraints": [{"parameter": x["name"], "form": "gaussian", "width": float(x["width"]),
-                            "aux_id": f"{x['name']}_aux"} for x in spec["nuisances"]],
-           "parameters": [{"name": "g", "role": "poi", "init": 0.0, "lower": spec["g_range"][0],
-                           "upper": spec["g_range"][1]}] +
-                         [{"name": x["name"], "role": "nuisance", "init": 0.0, "constraint": f"{x['name']}_aux"}
-                          for x in spec["nuisances"]]}
+    doc: dict = {"channels": [{"name": "sr", "observed": list(spec["observed"])}],
+                 "samples": [{"name": "background", "channel": "sr", "yields": list(spec["background"]),
+                              "modifiers": mods("background")},
+                             {"name": "signal", "channel": "sr", "yields": list(point["signal"]),
+                              "modifiers": g + g + mods("signal")},
+                             {"name": "interference", "channel": "sr", "yields": list(point["interference"]),
+                              "modifiers": g + mods("signal")}],
+                 "constraints": [{"parameter": x["name"], "form": "gaussian", "width": float(x["width"]),
+                                  "aux_id": f"{x['name']}_aux"} for x in spec["nuisances"]],
+                 "parameters": [{"name": "g", "role": "poi", "init": 0.0, "lower": spec["g_range"][0],
+                                 "upper": spec["g_range"][1]}] +
+                               [{"name": x["name"], "role": "nuisance", "init": 0.0, "constraint": f"{x['name']}_aux"}
+                                for x in spec["nuisances"]]}
     if ensemble is not None:
         doc["ensemble"] = ensemble
     return doc
@@ -565,21 +582,17 @@ def regime(spec: dict, point: dict, model) -> dict:
     orphan = any(sk == 0 and ik != 0 for sk, ik in zip(s, i))
     r = rs[0] if rs else None
     constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= R_TOL * max(1.0, abs(rs[0])) for x in rs)
-    out = {"sigma_g": sig_g if math.isfinite(sig_g) else None, "sigma_h": sig_h if math.isfinite(sig_h) else None,
-           "constant_ratio": constant, "r": r if constant else None, "symmetric": constant}
+    out: dict = {"sigma_g": sig_g if math.isfinite(sig_g) else None, "sigma_h": sig_h if math.isfinite(sig_h) else None,
+                 "constant_ratio": constant, "r": r if constant else None, "symmetric": constant}
     if constant:
-        h_min = min(r * r / 4.0, min(bk / sk for bk, sk in zip(b, s) if sk > 0))
+        h_min = min(rs[0] * rs[0] / 4.0, min(bk / sk for bk, sk in zip(b, s) if sk > 0))
         out["h_min"] = h_min
         out["d"] = h_min / sig_h if math.isfinite(sig_h) and sig_h > 0 else None
     kappa = 3.0 * var_g / sig_h if math.isfinite(var_g) and math.isfinite(sig_h) and sig_h > 0 else (
         0.0 if not any(v > 0 for v in s) else None)
     out["kappa"] = kappa
-    if constant:
-        out["closed_form"] = "constant-ratio"
-    elif kappa is not None and kappa <= KAPPA_MAX:
-        out["closed_form"] = "interference-dominated"
-    else:
-        out["closed_form"] = None
+    out["interference_dominated"] = kappa is not None and kappa <= KAPPA_MAX   # reported only: the chi2_1 route is
+    out["closed_form"] = "constant-ratio" if constant else None               # not studied, so no p is read from it
     return out
 
 
@@ -702,7 +715,33 @@ def _ensemble_item(ctx, prob, kind: str, sample: list) -> None:
     ctx.ensemble(kind, aux, gen, conditional)
 
 
-def interference_test(spec: dict, toys, seed, ensemble, asymptotic: bool, ctx) -> dict:
+def _generation_point(model, ensemble: str, plug: dict | None, g: float = 0.0) -> list:
+    """The toys' generation point: g and nominal nuisances, or the --theta-gen nuisances for the plug-in ensemble."""
+    th = model.init()
+    if ensemble == "plug-in":
+        if plug is None:
+            raise SearchError("the plug-in ensemble needs --theta-gen (JSON {nuisance: value}: the point the toys are "
+                              "generated at, the same for every g)")
+        for name, v in plug.items():
+            if name not in model.names or name == "g":
+                raise SearchError(f"--theta-gen: {name!r} is not a nuisance of the model")
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise SearchError(f"--theta-gen: {name!r} needs a finite number")
+            th[model.index(name)] = float(v)
+    elif plug is not None:
+        raise SearchError("--theta-gen is an input of the plug-in ensemble only")
+    th[model.index("g")] = float(g)
+    return th
+
+
+def _generation_record(ensemble: str, plug: dict | None) -> dict:
+    if ensemble == "plug-in":
+        return {"ensemble": ensemble, "nuisances": dict(plug or {}), "note": "the toys of every g are generated at "
+                "these nuisance values (--theta-gen; unnamed nuisances nominal), not at the conditional fit of g"}
+    return {"ensemble": ensemble, "note": "generation point set by the ensemble kind (core/stats/toy_ensemble.py)"}
+
+
+def interference_test(spec: dict, toys, seed, ensemble, asymptotic: bool, ctx, plug: dict | None = None) -> dict:
     from core.stats import toy_ensemble as te
     iv = _intervals()
     if not asymptotic:
@@ -742,17 +781,19 @@ def interference_test(spec: dict, toys, seed, ensemble, asymptotic: bool, ctx) -
         if ok_counts and ok_form:
             for r in rows:
                 reg = r["regime"]
-                cr = reg["closed_form"] == "constant-ratio"
-                r["asymptotic_p"] = closed_form_p(r["q"], reg.get("d") if cr else None)
-                r["asymptotic_reference"] = "constant-ratio closed form" if cr else "chi2_1 (interference dominated)"
+                r["asymptotic_p"] = closed_form_p(r["q"], reg.get("d"))
+                r["asymptotic_reference"] = "constant-ratio closed form"
         if toys is None:
             if not (ok_counts and ok_form) or len(rows) > 1:
                 ctx.check("toys-given", False)   # calibrate: incomplete without toys (and the global p needs them)
+            else:
+                ctx.check("toys-given", None, evidence={"reason": "not needed: one point with a constant I/S ratio, "
+                                                        "the closed form applies and no toys were asked for"})
             if len(rows) > 1:
                 out["global"] = {"p": None, "note": "the largest local q over the points has no asymptotic reference "
                                  "(Davies): give --toys"}
             return out
-    gen_th = bound[0][0].init()
+    gen_th = _generation_point(bound[0][0], ensemble, plug)
     sample: list = []
     vals: list = []
 
@@ -785,7 +826,7 @@ def interference_test(spec: dict, toys, seed, ensemble, asymptotic: bool, ctx) -
         out["global"] = {**_binomial(k, len(vals)), "method": "toys", "statistic": "largest local q over the points"} \
             if vals else None
     out["toys"] = {"generated": res["generated"], "failed": failed, "seed": seed, "ensemble": ensemble,
-                   "outcomes": res.get("outcomes")}
+                   "outcomes": res.get("outcomes"), "generation": _generation_record(ensemble, plug)}
     if failed:
         out["status"] = "incomplete"
         out["incomplete_reasons"] = ["toy-fits-failed"]
@@ -801,10 +842,16 @@ class _TwoSided:
         return max(0.0, 2.0 * (fit["profile"](mu) - fit["nll_hat"]))
 
 
-def _branches(rows: list) -> list:
-    out, cur = [], None
+def _branches(rows: list, excluded: list) -> list:
+    """Disjoint runs of accepted grid values (rows sorted in g): a run ends at a value not accepted (also an
+    unresolved one, accepted None) and at every excluded g interval between two neighbouring grid values."""
+    out: list = []
+    cur = None
     for r in rows:
-        if r["accepted"]:
+        if r["accepted"] is True:
+            if cur is not None and any(cur[1] <= a and c <= r["g"] for a, c in excluded):
+                out.append(cur)
+                cur = None
             cur = [r["g"], r["g"]] if cur is None else [cur[0], r["g"]]
         elif cur is not None:
             out.append(cur)
@@ -814,7 +861,25 @@ def _branches(rows: list) -> list:
     return out
 
 
-def interference_interval(spec: dict, construction: str, cl: float, points: int, toys, seed, ensemble, ctx) -> dict:
+def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> list:
+    """Each branch widened by half the step to the next grid value outside it, stopped at g_range and at the
+    excluded intervals: the set where the true branch end lies (up to the toy error)."""
+    out = []
+    for a, c in branches:
+        left = max([g for g in grid if g < a], default=lo)
+        right = min([g for g in grid if g > c], default=hi)
+        x0, x1 = (a + left) / 2.0 if left < a else lo, (c + right) / 2.0 if right > c else hi
+        for e0, e1 in excluded:
+            if e1 <= a:
+                x0 = max(x0, e1)
+            if e0 >= c:
+                x1 = min(x1, e0)
+        out.append([max(lo, x0), min(hi, x1)])
+    return out
+
+
+def interference_interval(spec: dict, construction: str, cl: float, points: int, toys, seed, ensemble, ctx,
+                          plug: dict | None = None) -> dict:
     iv = _intervals()
     _toys_seed(toys, seed)
     if ensemble not in ENSEMBLES:
@@ -825,7 +890,7 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
         raise SearchError("--cl must lie in [0.5, 1)")
     if not 3 <= points <= MAX_GRID:
         raise SearchError(f"--points must lie in [3, {MAX_GRID}]")
-    if points * toys * (2 if construction == "cls" else 1) > MAX_TOY_FITS:
+    if (points + 1) * toys * (2 if construction == "cls" else 1) > MAX_TOY_FITS:
         raise SearchError(f"grid values x toys above {MAX_TOY_FITS}: partition the run")
     pos = _positivity(ctx, spec)
     if ctx.fired.get("physical-region-positive") == "refuse":
@@ -845,7 +910,9 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     if not glob.ok:
         return out
     sample: list = []
-    plug = {} if ensemble == "plug-in" else None   # plug-in: the nuisances at their nominal value (0)
+    _generation_point(model, ensemble, plug)          # validates --theta-gen
+    out["generation"] = _generation_record(ensemble, plug)
+    unresolved: list = []
     try:
         if construction == "fc":
             res = iv.neyman_grid(prob, "feldman-cousins", cl, inside, toys, seed, ensemble, plug=plug, sample=sample)
@@ -853,16 +920,23 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
             failed = res["failed_toys"]
         else:
             stat = _TwoSided()
-            pos_g = [g for g in inside if g > 0.0]      # g = 0 is the background-only hypothesis itself
-            neg_g = [g for g in reversed(inside) if g < 0.0]
+            # both half-scans start at g = 0 (the background-only hypothesis, CLs about 1), so the first crossing
+            # is interpolated from g = 0 outward
+            pos_g = [g for g in inside if g >= 0.0]
+            neg_g = [g for g in reversed(inside) if g <= 0.0]
             rp = iv.cls_scan(prob, stat, cl, pos_g, toys, seed, ensemble, plug=plug, sample=sample)
             rn = iv.cls_scan(prob, stat, cl, neg_g, toys, seed, ensemble, plug=plug)
             alpha = 1.0 - cl
             rows_d = {}
             for rr in rn["rows"] + rp["rows"]:
-                rows_d[rr["mu"]] = {"g": rr["mu"], "cls": rr["cls"],
-                                    "accepted": rr["cls"] is None or rr["cls"] >= alpha}
-            rows_d[0.0] = {"g": 0.0, "cls": None, "accepted": True, "note": "the background-only hypothesis"}
+                if rr["mu"] == 0.0 and 0.0 in rows_d:
+                    continue                       # g = 0 from the positive half-scan is kept
+                row = {"g": rr["mu"], "cls": rr["cls"], "k_b": rr["k_b"],
+                       "accepted": None if rr["cls"] is None else rr["cls"] >= alpha}
+                if rr["cls"] is None:
+                    row["note"] = "unresolved: no background-only toy reached the observed t_g (CLb < 1 / toys)"
+                    unresolved.append(rr["mu"])
+                rows_d[rr["mu"]] = row
             rows = [rows_d[g] for g in sorted(rows_d)]
             failed = rp["failed_toys"] + rn["failed_toys"]
             out["cls_limits"] = {"upper_g": rp["observed_upper_limit"], "lower_g": rn["observed_upper_limit"],
@@ -875,17 +949,21 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     except iv.IntervalsError as exc:
         raise SearchError(str(exc)) from exc
     _ensemble_item(ctx, prob, ensemble, sample)
-    br = _branches(rows)
+    br = _branches(rows, excl)
     edge = bool(br) and (br[0][0] == inside[0] or br[-1][1] == inside[-1])
     ctx.check("grid-edge", not edge, evidence={"branches": br})
-    out.update({"rows": rows, "allowed_branches": br, "empty": not br, "failed_toys": failed,
-                "toys_per_grid_value": toys, "seed": seed, "ensemble": ensemble})
+    out.update({"rows": rows, "allowed_branches": br, "allowed_branches_outer": _outer(br, inside, excl, lo, hi),
+                "empty": not br, "failed_toys": failed, "toys_per_grid_value": toys, "seed": seed,
+                "ensemble": ensemble})
     if reg["symmetric"]:
         out["symmetry"] = {"partner": "g -> -g - r", "r": reg["r"],
                            "note": "every allowed g has its partner -g - r in the allowed set (up to the grid)"}
-    if failed:
+    reasons = (["toy-fits-failed"] if failed else []) + (["cls-unresolved"] if unresolved else [])
+    if unresolved:
+        out["unresolved_g"] = unresolved
+    if reasons:
         out["status"] = "incomplete"
-        out["incomplete_reasons"] = ["toy-fits-failed"]
+        out["incomplete_reasons"] = reasons
     return out
 
 
@@ -909,6 +987,7 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--fit-levels", type=float, nargs="+", default=[1.0, 2.0])
         else:
             p.add_argument("--ensemble", required=name == "interference-interval")
+            p.add_argument("--theta-gen", help="plug-in ensemble: JSON object {nuisance: value} the toys are made at")
             if name == "interference-test":
                 p.add_argument("--asymptotic", action="store_true")
             else:
@@ -940,11 +1019,19 @@ def execute(args, ctx) -> dict:
         return bumphunter(spec, args.min_width, wmax, args.sides, args.toys, args.seed, ctx)
     if args.cmd == "scan":
         return scan(doc, load_spectrum(doc), args.toys, args.seed, list(args.fit_levels), ctx)
+    plug = None
+    if args.theta_gen is not None:
+        try:
+            plug = json.loads(args.theta_gen)
+        except ValueError as exc:
+            raise SearchError(f"--theta-gen is not JSON: {exc}") from exc
+        if not isinstance(plug, dict):
+            raise SearchError("--theta-gen must be a JSON object {nuisance: value}")
     if args.cmd == "interference-test":
         return interference_test(load_interference(doc, True), args.toys, args.seed, args.ensemble, args.asymptotic,
-                                 ctx)
+                                 ctx, plug)
     return interference_interval(load_interference(doc, False), args.construction, args.cl, args.points, args.toys,
-                                 args.seed, args.ensemble, ctx)
+                                 args.seed, args.ensemble, ctx, plug)
 
 
 def main(argv=None) -> int:

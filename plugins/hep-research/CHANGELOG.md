@@ -12,12 +12,15 @@ Software checks establish contract consistency only, not physical validity.
   morphed by `syst_templates.py` with a leave-one-out closure) with the global p from background-only toys and the
   Gross-Vitells or Euler-characteristic expansion checked against them; signal plus interference
   nu = b + g^2 S + g I with both signs of g on a model-spec card: the local test of g = 0 from toys (closed-form null
-  only for a constant I/S ratio or dominant interference, otherwise incomplete without toys), the global p over
-  several points from the same toys, Feldman-Cousins or CLs allowed branches in g; negative expectations are a
+  only for a constant I/S ratio, otherwise incomplete without toys), the global p over several points from the same
+  toys, Feldman-Cousins or CLs allowed branches in g (split at positivity-excluded intervals, with half-step outer
+  bounds; plug-in toys at `--theta-gen`); negative expectations are a
   declared bound and a physical region containing them is refused. New reference
   `skills/hep-statistics/references/resonance-searches.md`; command reference section "Resonance searches"; tests
-  `tests/skills/hep_statistics/test_resonance_search.py`; preregistered studies (not yet run) under
-  `docs/dev/hep-statistics-plan/studies/DOM-8/`.
+  `tests/skills/hep_statistics/test_resonance_search.py`; preregistered studies under
+  `docs/dev/hep-statistics-plan/studies/DOM-8/`: the constant-ratio null and the mass x width global p PASS
+  (VALIDATION HEPSTATS-DOM8-RESONANCE); the coverage and CLs-agreement study of `interference-interval` is
+  preregistered and not yet run (capability grade demonstrated-on-synthetic-data until it is).
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

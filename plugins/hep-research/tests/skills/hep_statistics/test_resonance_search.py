@@ -118,7 +118,25 @@ class ClosedForm(unittest.TestCase):
         self.assertIsNone(reg["closed_form"])
         _spec, (_m, reg2, _p) = bound(interference_doc(signal=[1e-4 * s for s in S10]))
         self.assertLessEqual(reg2["kappa"], rs.KAPPA_MAX)
-        self.assertEqual(reg2["closed_form"], "interference-dominated")
+        self.assertTrue(reg2["interference_dominated"])
+        self.assertIsNone(reg2["closed_form"])  # the chi2_1 route of dominance is not studied: toys decide
+
+    def test_kappa_crosses_proposal(self):
+        """kappa = 3 sigma_g^2 / sigma_h against the hand formula on both sides of 0.05; the flag flips, the route
+        does not (different shapes: asymptotic request incomplete without toys on both sides)."""
+        sig_g2 = 1.0 / math.fsum(i * i / b for i, b in zip(I10, B10))
+        seen = []
+        for scale in (0.05, 0.08):   # kappa about 0.040 and 0.064
+            sig = [scale * s for s in S10]
+            sig_h = math.fsum(s * s / b for s, b in zip(sig, B10)) ** -0.5
+            _spec, (_m, reg, _p) = bound(interference_doc(signal=sig))
+            self.assertAlmostEqual(reg["kappa"], 3 * sig_g2 / sig_h, places=6)
+            seen.append(reg["kappa"] <= rs.KAPPA_MAX)
+            self.assertEqual(reg["interference_dominated"], reg["kappa"] <= rs.KAPPA_MAX)
+            code, out = call(["interference-test", "--asymptotic"], interference_doc(signal=sig))
+            self.assertEqual(code, 3, out)
+            self.assertNotIn("asymptotic_p", out["points"][0])
+        self.assertEqual(seen, [True, False])
 
 
 class Positivity(unittest.TestCase):
@@ -270,23 +288,26 @@ class Toys(unittest.TestCase):
     def test_null_toys_interference_dominated(self):
         doc = interference_doc(signal=[1e-4 * s for s in S10], observed=[100] * 10)
         spec, (model, reg, prob) = bound(doc)
-        self.assertEqual(reg["closed_form"], "interference-dominated")
+        self.assertTrue(reg["interference_dominated"])
         rng = np.random.default_rng(11)
         qs = [rs.q_at_zero(prob, {"observed": [int(v) for v in rng.poisson(B10)]})[0] for _ in range(300)]
         self.assertTrue(all(math.isfinite(q) for q in qs))
         self.assertAlmostEqual(float(np.mean(qs)), 1.0, delta=0.25)  # chi2_1 mean
         code, out = call(["interference-test", "--toys", "300", "--seed", "6", "--ensemble", "plug-in",
-                          "--asymptotic"], dict(doc, observed=OBS10))
+                          "--theta-gen", "{}", "--asymptotic"], dict(doc, observed=OBS10))
         self.assertEqual(code, 0, out)
         row = out["points"][0]
+        self.assertNotIn("asymptotic_p", row)  # different shapes: no asymptotic p, the toys decide
         p_toy = row["local_p_toys"]["p"]
         se = math.sqrt(max(p_toy * (1 - p_toy), 1e-3) / 300)
-        self.assertLess(abs(row["asymptotic_p"] - p_toy), 4 * se + 0.02)
+        self.assertLess(abs(2 * (1 - NORMAL.cdf(math.sqrt(row["q"]))) - p_toy), 4 * se + 0.02)
+        self.assertEqual(out["toys"]["generation"]["nuisances"], {})
 
     def test_points_global_from_toys(self):
         pts = [{"label": f"m{k}", "signal": S10[k:] + S10[:k], "interference": I10[k:] + I10[:k]} for k in (0, 2, 4)]
         doc = {"background": B10, "observed": OBS10, "points": pts, "g_range": [-4.0, 4.0]}
-        code, out = call(["interference-test", "--toys", "60", "--seed", "9", "--ensemble", "plug-in"], doc)
+        code, out = call(["interference-test", "--toys", "60", "--seed", "9", "--ensemble", "plug-in",
+                          "--theta-gen", "{}"], doc)
         self.assertEqual(code, 0, out)
         qmax = max(r["q"] for r in out["points"])
         self.assertGreaterEqual(out["global"]["p"], min(r["local_p_toys"]["p"] for r in out["points"]))
@@ -300,7 +321,7 @@ class Toys(unittest.TestCase):
         r = -0.6
         doc = interference_doc(interference=[r * s for s in S10], g_range=[-3.0, 3.0])
         code, out = call(["interference-interval", "--construction", "fc", "--toys", "40", "--seed", "3",
-                          "--ensemble", "plug-in", "--points", "7"], doc)
+                          "--ensemble", "plug-in", "--theta-gen", "{}", "--points", "7"], doc)
         self.assertIn(code, (0, 3), out)
         self.assertIn("allowed_branches", out)
         self.assertEqual(out["symmetry"]["r"], r)
@@ -332,6 +353,11 @@ class Negative(unittest.TestCase):
             (["bumphunter", "--toys", "5", "--seed", "1", "--max-width", "99"],
              {"background": [1.0] * 5, "observed": [1] * 5}),
             (["bumphunter", "--toys", "5", "--seed", "1"], {"background": [0.0] * 5, "observed": [1] * 5}),
+            (["interference-test", "--toys", "5", "--seed", "1", "--ensemble", "plug-in"], interference_doc()),
+            (["interference-test", "--toys", "5", "--seed", "1", "--ensemble", "conditional-fixed-aux",
+              "--theta-gen", "{}"], interference_doc()),
+            (["interference-test", "--toys", "5", "--seed", "1", "--ensemble", "plug-in", "--theta-gen",
+              '{"kb": 1.0}'], interference_doc()),
         ]
         for argv, doc in cases:
             with self.subTest(argv=argv[0], doc=str(doc)[:80]):
@@ -347,8 +373,8 @@ class Ledger(unittest.TestCase):
             self.assertEqual(applicability.load(rs.ENTRY, op["operation_id"]), op["applicability"])
         conds = {op["operation_id"]: {c["id"] for c in op["applicability"]["conditions"]} | {
             k for k, v in op["applicability"]["shared"].items() if v.get("applies")} for op in ops}
-        code, out = call(["interference-test", "--toys", "20", "--seed", "1", "--ensemble", "plug-in"],
-                         interference_doc())
+        code, out = call(["interference-test", "--toys", "20", "--seed", "1", "--ensemble", "plug-in",
+                          "--theta-gen", "{}"], interference_doc())
         self.assertEqual(out["label"], "[General method]")
         self.assertLessEqual({i["name"] for i in out["assumption_ledger"]}, conds["interference-test"])
 
@@ -373,6 +399,153 @@ class Ledger(unittest.TestCase):
         gate = publication_gate(art)
         names = {i["name"] for i in gate["ledger_summary"]}
         self.assertIn("two-branch-symmetry", names)
+
+
+def item(out, name):
+    return next(x for x in out["assumption_ledger"] if x["name"] == name)
+
+
+LIN = {"background": [10000.0, 10000.0], "observed": [10000, 10000], "signal": [0.0, 0.0],
+       "interference": [100.0, -100.0], "g_range": [-3.0, 3.0]}   # nu linear in g, sigma_g = 1 / sqrt(2)
+
+
+def interval(construction, doc, toys="100", points="25", seed="31"):
+    return call(["interference-interval", "--construction", construction, "--toys", toys, "--seed", seed,
+                 "--ensemble", "conditional-fixed-aux", "--points", points], doc)
+
+
+class Intervals(unittest.TestCase):
+    """Interval oracles: with nu = b + g I at large counts the profile ratio is (g_hat - g)^2 / sigma_g^2, so the
+    95% FC set is g_hat +- 1.96 sigma_g and the two-sided CLs limit solves 2 P(chi2_1 > g^2 / sigma_g^2) = 0.05
+    (CLb about 1/2 far from 0): |g| = 2.24 sigma_g."""
+
+    def test_fc_oracle_near_linear(self):
+        code, out = interval("fc", LIN)
+        self.assertEqual(code, 0, out)
+        sg = out["regime"]["sigma_g"]
+        self.assertAlmostEqual(sg, 2 ** -0.5, places=6)
+        (a, c), = out["allowed_branches"]
+        (a2, c2), = out["allowed_branches_outer"]
+        for inner, outer in ((c, c2), (-a, -a2)):
+            self.assertLessEqual(inner, 1.96 * sg + 0.3)        # inner end inside the true end (+ toy error)
+            self.assertGreaterEqual(outer, 1.96 * sg - 0.3)     # outer end outside it
+            self.assertAlmostEqual(outer - inner, 0.125, places=9)  # half the 0.25 step
+
+    def test_cls_oracle_and_unresolved(self):
+        code, out = interval("cls", LIN)
+        self.assertEqual(code, 0, out)
+        sg = out["regime"]["sigma_g"]
+        lim = 2.2414 * sg
+        self.assertAlmostEqual(out["cls_limits"]["upper_g"], lim, delta=0.3)
+        self.assertAlmostEqual(out["cls_limits"]["lower_g"], -lim, delta=0.3)
+        self.assertEqual(len(out["allowed_branches"]), 1)
+        g0 = next(r for r in out["rows"] if r["g"] == 0.0)
+        self.assertIsNotNone(g0["cls"])  # both half-scans start at g = 0
+        # an excess at g_hat = 2 sigma_g: on the negative side no background-only toy of 10 reaches t_obs
+        shifted = dict(LIN, observed=[10141, 9859])
+        code, out = interval("cls", shifted, toys="10", points="13")
+        self.assertEqual(code, 3, out)
+        self.assertIn("cls-unresolved", out["incomplete_reasons"])
+        self.assertTrue(out["unresolved_g"])
+        for r in out["rows"]:
+            if r["g"] in out["unresolved_g"]:
+                self.assertIsNone(r["accepted"])
+        for a, c in out["allowed_branches"]:
+            self.assertFalse(any(a <= g <= c for g in out["unresolved_g"]))
+
+    def test_branches_split_at_excluded_interval(self):
+        rows = [{"g": g, "accepted": True} for g in (-1.0, 0.0, 0.5, 4.0, 4.5)]
+        self.assertEqual(rs._branches(rows, [[0.586, 3.414]]), [[-1.0, 0.5], [4.0, 4.5]])
+        self.assertEqual(rs._branches(rows, []), [[-1.0, 4.5]])
+        rows[1]["accepted"] = None   # unresolved ends a branch
+        self.assertEqual(rs._branches(rows, []), [[-1.0, -1.0], [0.5, 4.5]])
+        # the reviewer's probe: excluded (2 - sqrt 2, 2 + sqrt 2) between two accepted grid values
+        doc = {"background": [2.0, 100.0, 100.0], "observed": [2, 100, 100], "signal": [1.0, 0.5, 0.2],
+               "interference": [-4.0, 0.0, 0.0], "g_range": [-5.0, 5.0]}
+        code, out = interval("fc", doc, toys="20", points="21", seed="7")
+        self.assertIn(code, (0, 3), out)
+        (e0, e1), = out["positivity"][0]["excluded_g"]
+        self.assertAlmostEqual(e0, 2 - math.sqrt(2), places=12)
+        for a, c in out["allowed_branches"] + out["allowed_branches_outer"]:
+            self.assertFalse(a < e1 and c > e0, (a, c))
+
+    def test_grid_edge_and_fit_on_bound(self):
+        code, out = interval("fc", dict(LIN, g_range=[-0.5, 0.5]), toys="20", points="5")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((item(out, "grid-edge")["result"], item(out, "grid-edge")["action"]), ("fail", "warned"))
+        # a minimum on the positivity bound (a bin with no event where nu can reach 0) is not handled: exit 1
+        doc = {"background": [2.0, 100.0, 100.0], "observed": [0, 100, 100], "signal": [1.0, 0.5, 0.2],
+               "interference": [-4.0, 0.0, 0.0], "g_range": [-5.0, 5.0]}
+        code, out = interval("fc", doc, toys="5", points="5")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(item(out, "fit-converged")["result"], "fail")
+        code, out = call(["interference-test", "--asymptotic"], doc)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(item(out, "fit-converged")["result"], "fail")
+
+
+class NonPass(unittest.TestCase):
+    def test_interference_asymptotic_counts_and_toys_given(self):
+        r = -0.6
+        doc = interference_doc(interference=[r * s for s in S10])
+        code, out = call(["interference-test", "--asymptotic"], doc)
+        self.assertEqual(code, 0, out)
+        tg = item(out, "toys-given")
+        self.assertEqual(tg["result"], "not-checked")
+        self.assertIn("constant I/S", tg["evidence"]["reason"])
+        low = dict(doc, background=[5.0] * 10, observed=[5] * 10)
+        code, out = call(["interference-test", "--asymptotic"], low)
+        self.assertEqual(code, 3, out)
+        self.assertEqual(item(out, "asymptotic-counts")["result"], "fail")
+        self.assertNotIn("asymptotic_p", out["points"][0])
+
+    def test_scan_warnings(self):
+        nb = 60
+        edges = [k / nb for k in range(nb + 1)]
+        coarse = {"background": [0.5] * nb, "observed": [0] * nb, "bin_edges": edges,
+                  "signal": {"kind": "gaussian", "masses": [0.2, 0.5, 0.8], "widths": [0.01]}}
+        code, out = call(["scan", "--toys", "50", "--seed", "12"], coarse)
+        self.assertEqual(code, 0, out)
+        for name in ("asymptotic-counts", "grid-resolution", "lee-domain"):
+            with self.subTest(name=name):
+                self.assertEqual((item(out, name)["result"], item(out, name)["action"]), ("fail", "warned"))
+        self.assertEqual(out["global"]["method"], "toys")
+
+    def test_lee_toy_check_disagreement(self):
+        from unittest import mock
+        from core.stats import euler_characteristic as ec
+        obs = [40] * 60
+        obs[28:32] = [62, 70, 68, 60]
+        doc = scan_doc([0.03, 0.04, 0.05], [0.2 + 0.01 * k for k in range(61)], obs)
+        with mock.patch.object(ec, "toy_check", return_value={"outcome": "fails", "verdict": "disagrees"}):
+            code, out = call(["scan", "--toys", "100", "--seed", "8"], doc)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(item(out, "lee-toy-check")["result"], "fail")
+        self.assertEqual(out["global"]["method"], "toys")   # the expansion is not used
+
+    def test_morph_without_closure_point(self):
+        nb = 40
+        e = [k / nb for k in range(nb + 1)]
+        ref = [{"mass": m, "template": [NORMAL.cdf((e[k + 1] - m) / 0.03) - NORMAL.cdf((e[k] - m) / 0.03)
+                                        for k in range(nb)]} for m in (0.2, 0.8)]
+        doc = {"background": [50.0] * nb, "observed": [50] * nb, "bin_edges": e,
+               "signal": {"kind": "morph", "method": "vertical", "reference": ref,
+                          "masses": [0.2 + 0.05 * k for k in range(13)]}}
+        code, out = call(["scan", "--toys", "20", "--seed", "2"], doc)
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["status"], "incomplete")
+        self.assertEqual(item(out, "closure-point-available")["result"], "fail")
+
+    def test_toys_reach_observed_ledger(self):
+        b = [20.0] * 30
+        n = [20] * 30
+        n[12:15] = [45, 50, 44]
+        code, out = call(["bumphunter", "--toys", "50", "--seed", "4", "--max-width", "6"],
+                         {"background": b, "observed": n})
+        self.assertEqual(code, 0, out)
+        it = item(out, "toys-reach-observed")
+        self.assertEqual((it["result"], it["action"]), ("fail", "warned"))
+        self.assertEqual(it["evidence"], {"exceedances": 0, "toys": 50})
 
 
 if __name__ == "__main__":

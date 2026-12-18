@@ -5118,3 +5118,24 @@ toy constructions; their coverage was not studied here.
 FORK 1a2e365e2 and HEAD 0e0259d6d, 28 chunks each: 874 OK at HEAD; at FORK 873 OK and
 `test_resonance_search` failed (absent at FORK); test counts equal module by module. Static checks (33) and
 `test_batch_privacy` equal at both commits.
+
+### HEPSTATS-DOM8-RESONANCE, corrections (2026-12-18, step-8 review)
+
+The section above stays as written; these entries correct or qualify it.
+
+- "HEAD 0e0259d6d" in the regression paragraph is the commit the regression campaigns ran at. The commits after it up
+  to 34a74a5d6 changed the development record, VALIDATION, CHANGELOG and the capability matrix only. The review fixes
+  after 34a74a5d6 change `resonance_search.py`. Their own regression campaigns are listed in the development record.
+- null_interference, sigma_rel: the preregistration states sigma_rel = sqrt((1 - p_toy) / (N p_toy)). The study
+  script (`resonance_studies.py`, `_approx`) used that value times p_cf / p_toy, which is the propagated error of the
+  ratio p_cf / p_toy. The tables above show the script's values. With the preregistered formula the weak u = 9 bound
+  is 0.350 instead of 0.362. The control's tau + z sigma is 0.216 instead of 0.249, and its required margin is 0.257
+  instead of 0.329. Every comparison holds and the control is rejected under either formula, so the verdict (PASS) is
+  the same.
+- The reading's sentence on limits says that the tool's limits on g are toy constructions whose coverage was not
+  studied here. The acceptance "limits agree with toys" is therefore not met by this section. The capability matrix
+  grades `interference-interval` demonstrated-on-synthetic-data. A preregistered interval study is pending under
+  `docs/dev/hep-statistics-plan/studies/DOM-8/`.
+- The review fixes do not change the code paths these studies used (`q_at_zero`, `closed_form_p`, `scan_fields`). On
+  non-study seeds (995: 400 items, 996: 3000 items), the study script's counts before and after the fixes are
+  byte-identical.

@@ -22,7 +22,9 @@ interfering coupling. Tool: `resonance_search.py` (skill script; needs NumPy and
   the shape is right. Template grids must be finer than the template correlation length (`grid-resolution`), or the
   scan misses peaks and the look-elsewhere expansion is biased.
 - Signal templates simulated at a few masses only: `scan` with `morph` references; the morphing closure is part of
-  the result (`morph-closure`). Large mass steps compared with the width fail closure for vertical morphing first.
+  the result (`morph-closure`). Closure needs a reference left out of the interpolation: with fewer than three
+  reference masses the run is incomplete (`closure-point-available`). Vertical morphing between references whose
+  mass step is large compared with the width gives two-peaked templates; closure is what detects this.
 - A signal that interferes with the background (a coupling g entering as g^2 in the signal and g in the interference):
   `interference-test` and `interference-interval`. The background here is known up to normalization nuisances; a
   background with a free shape belongs in a full model (`template_fit.py`, `background_functions.py`).
@@ -37,8 +39,10 @@ the amplitude is zero), so the maximum of the local statistic over the scan does
 freedom (Davies 1987). The global p must come from background-only toys of the whole scan, or from an expansion whose
 coefficients are measured on such toys: the upcrossing expansion of Gross and Vitells (2010, arXiv:1005.1891) for one
 dimension, the Euler-characteristic expansion of Vitells and Gross (2011, arXiv:1105.4355) for a mass x width scan.
-The tool always runs the toys and reports the expansion beside them, as the headline only when it agrees with the toys
-and is in its domain (global p at most 0.1). Quote the local significance at the best point and the global one, with
+The tool always runs the toys and reports the expansion beside them. The expansion is the headline only when all of
+these hold: it agrees with the toys at the highest level they resolve (`lee-toy-check`), it is in its domain (global p
+at most 0.1, `lee-domain`), the grid resolves the field (`grid-resolution`), and the toys reach the observed maximum
+fewer than 10 times. Otherwise the toy fraction is the headline. Quote the local significance at the best point and the global one, with
 the scan range; a trials factor is global / local.
 
 ## Signal plus interference
@@ -47,21 +51,27 @@ With nu_k = b_k + g^2 S_k + g I_k the sign of g is physical (it sets the sign of
 be allowed in the fit and in the test of g = 0. The local null distribution of q = 2 (NLL(g = 0) - NLL_min) depends on
 the regime:
 
-- interference dominant (S negligible near g = 0): chi2_1;
+- interference dominant (S negligible near g = 0): chi2_1 in the limit; the tool reports kappa = 3 sigma_g^2 /
+  sigma_h (dominant at or below 0.05 [Proposal]) but reads no p-value from it, because how small kappa must be is not
+  studied;
 - I_k / S_k = r constant in every bin: the expectation depends on g only through h = g^2 + r g >= -r^2 / 4, a
   bounded Gaussian problem in h. With d = h_min / sigma_h (h_min the bound, sigma_h = (sum S^2 / b)^(-1/2))
   P(q > u) = 2 Phi(-sqrt u) for u <= d^2 and Phi(-sqrt u) + Phi(-(u + d^2) / (2 d)) above: between 1/2 chi2_0 +
   1/2 chi2_1 (d = 0, weak interference) and chi2_1 (large d);
 - different S and I shapes: no closed form, and chi2_1 is not conservative (the null can exceed it).
 
-The tool computes the asymptotic p only in the first two regimes (`--asymptotic`), routes the rest to toys, and gives
+The tool computes the asymptotic p only for a constant ratio (`--asymptotic`), routes the rest to toys, and gives
 the global p over several masses or widths from the same toys only. A constant-ratio search with weak interference
 quoted with chi2_1 overstates the p-value by up to a factor 2 at u = 4; the reverse error (half chi2_1 with different
 shapes) understates it.
 
 Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
 sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
-sign); never quote the hull of the branches as one interval, and never a symmetric Wald interval in g.
+sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
+Wald interval in g. Branches are split at every g interval excluded by positivity. A branch end is known to half a grid
+step: the tool gives the outermost accepted grid values and the half-step outer bounds. A CLs value that the toys do
+not resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. The plug-in
+ensemble generates every g at the nuisance values of `--theta-gen`, not at the conditional fit of each g.
 
 ## Positivity and symmetry
 
@@ -78,5 +88,7 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
   model ([likelihood fitting](likelihood-fitting.md)).
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
+- No boundary-minimum treatment: a fit whose minimum lies on the positivity bound (a bin with no observed event where
+  the expectation can reach 0) fails on the data (exit 1) and makes the toys that hit it fail (incomplete).
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
   first ([multiple testing](multiple-testing.md)).
