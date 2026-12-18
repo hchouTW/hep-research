@@ -335,8 +335,9 @@ Script revision (open issue 8, option (a)): `interval_studies.py` renames `ND` t
   byte-identical; only cmp was read.
 - The study runs (-45, -47) and their verdict use the frozen script of 78dfd8ed0.
 - On the login node at the revision: check_naming passes with no new findings, and test_coupled_backgrounds_m4 runs 5
-  tests OK. A static-head4 check campaign is frozen at the revision commit; its request id is recorded in the
-  following record commit.
+  tests OK. static-head4 (full check, S6 check resources: 8 CPU, 16000 MB, 02:00:00) was frozen at the revision commit
+  023846afa by block 5 and then add_exclude_wn11.sh: request DOM-8-static-head4-49 (the plain request -48 is
+  superseded). units-head3-46 and interference-intervals-47 were approved and submitted at about 13:20Z.
 
 Step-10 requests and the study pilot, frozen at 78dfd8ed0 (code identical to 24f1c5c44; study files added), each by
 block 5 and then `add_exclude_wn11.sh`:
