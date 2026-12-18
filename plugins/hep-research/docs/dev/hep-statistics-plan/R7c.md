@@ -185,7 +185,26 @@ prints its two coverage values (stderr and assertion messages).
     tests, CHANGELOG and VALIDATION); `MISSING_FILE_ARGS` and `test_reconstruction_old_recipes` need no change (no
     new script, no new contract); hep-theory's `cosmic-ray-propagation.md` sentence ("enters such a fit with its
     error") stays true and is not edited. sci-fixes.json unchanged (a policy change, not a fix of wrong output).
-- Full checks: Slurm campaigns, Batch runs (FORK and HEAD compared there).
+- Full checks (Slurm, FORK 65e40205a against HEAD 3c335767f; comparison `$HUB/.hepstats/R7c/cmp_full.py`, output
+  `cmp-full.txt` and `cmp-full.json`):
+  - static: static-fork-2 and static-head3-18 complete. The same 33 checks run at both, with the same status for
+    each: 31 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail;
+  - all modules: FORK is units-fork (c0000 from pilot -6, 38 chunks from full -24) plus units-fork-c29 (c0029 from
+    -27). HEAD is units-head3 (c0000 from -20, full -25) plus units-head3-c29 (-29). That is 40 of 40 chunks per side,
+    876 modules each, matching the units-all.txt slices chunk by chunk. Every chunk is done in 1 attempt; the longest
+    takes 584 s (c0029: 396 s FORK, 343 s HEAD); the largest RSS is 542 MB. FORK 875 OK, 1 failed; HEAD 876 OK. Module by
+    module (status, test count, skips), the only difference is `tests.core.test_noise_aware_verdicts`: ImportError at
+    FORK (the module is absent there, as expected), 16 OK at HEAD. `test_propagation_fit_dom4` has 15 tests OK at both
+    (the refusal test replaces the flagging test). The login-node failure of `test_g4sim_digi_assess` does not occur:
+    29 OK at both sides;
+  - record scan of all four units campaigns: no NUL byte, no truncated log (every module log has its `Ran` and result
+    lines), no font message, one record run per chunk;
+  - nodes: FORK c0000 on hpa-wn22, every other chunk on hpa-wn05. The coordinator's drain recheck at 12:51:40Z was
+    clean (`sinfo -R` only hp-rtx6kp01; no hpa event since 12-18 00:00), after the last chunk ended at 03:27:25Z;
+  - slow tier: slow-head3-22 is complete, 3 tests OK in 37.8 s. The section 7.1 coverage at N = 2200 per arm (seed
+    20261216) is 0.6714 with the error and 0.5059 without, inside the band [0.6527, 0.7127] for the arm with the error;
+  - sizing check: test_dom11_engines took 14.6 s and 16.8 s in the jobs, not the 256 s assumed, so c0029's 01:30:00 was
+    conservative.
 
 ## Independent review
 
@@ -225,10 +244,10 @@ e724cad57 (static-head2, units-head2, slow-head2; same lists and resources). The
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-static-fork-1 | full | 65e40205a | static-fork | superseded by -2 (exclude list) | | | | | |
-| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | approved 2026-12-17, being submitted (orchestrator) | | | max 48 | | |
+| R7c-static-fork-2 | full (check, 8 CPU / 16000 MB / 02:00:00) | 65e40205a | static-fork | submitted; complete | | | max 48 | | |
 | R7c-static-head-3, -4 | full | 3209b752a | static-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-units-fork-5 | pilot | 65e40205a | units-fork | superseded by -6 (exclude list, throttle 12) | | | | | |
-| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | approved 2026-12-17, being submitted (orchestrator) | | | max 81 (campaign) | | |
+| R7c-units-fork-6 | pilot (c0000) | 65e40205a | units-fork | submitted; complete (c0000) | | | max 81 (campaign) | | |
 | R7c-units-head-7, -8 | pilot | 3209b752a | units-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-slow-head-9, -10 | full | 3209b752a | slow-head | withdrawn (refrozen at e724cad57) | | | | | |
 | R7c-static-head2-11 | full | e724cad57 | static-head2 | superseded by -12 (exclude list) | | | | | |
@@ -254,11 +273,11 @@ if one time limit is used); the noise-aware module (c0017) adds about 4 s.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-static-head3-17 | full | 3c335767f | static-head3 | superseded by -18 (exclude list) | | | | | |
-| R7c-static-head3-18 | full (check, 8 CPU / 16000 MB / 02:00:00) | 3c335767f | static-head3 | pending approval | | | max 48 | | |
+| R7c-static-head3-18 | full (check, 8 CPU / 16000 MB / 02:00:00) | 3c335767f | static-head3 | submitted; complete | | | max 48 | | |
 | R7c-units-head3-19 | pilot | 3c335767f | units-head3 | superseded by -20 (exclude list, throttle 12) | | | | | |
-| R7c-units-head3-20 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | units-head3 | pending approval | | | max 81 (campaign) | | |
+| R7c-units-head3-20 | pilot (c0000; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | units-head3 | submitted; complete (c0000) | | | max 81 (campaign) | | |
 | R7c-slow-head3-21 | full | 3c335767f | slow-head3 | superseded by -22 (exclude list) | | | | | |
-| R7c-slow-head3-22 | full (1 slow module, `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, printing its two coverage values; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | slow-head3 | pending approval | | | max 3 | | |
+| R7c-slow-head3-22 | full (1 slow module, `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1, printing its two coverage values; 1 CPU / 2000 MB / 01:00:00) | 3c335767f | slow-head3 | submitted; complete | | | max 3 | | |
 
 Full units requests (2026-12-18). Pilots: R7c-units-fork-6 (c0000, hpa-wn22, 279 s, 134 MB, exit 0) and
 R7c-units-head3-20 (c0000, hpa-wn05, 273 s, 155 MB, exit 0), both collected, 22 modules OK each, no NUL byte, every
@@ -289,12 +308,18 @@ nor freeze was rewritten.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R7c-units-fork-23 | full | 65e40205a | units-fork | withdrawn (block 5 rerun on the open campaign; see incident); never submitted | | | | | |
-| R7c-units-fork-24 | full (38 chunks c0001-c0039 except c0029; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 65e40205a | units-fork | pending approval | | | max 81 (campaign) | | |
-| R7c-units-head3-25 | full (the same 38 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 3c335767f | units-head3 | pending approval | | | max 81 (campaign) | | |
+| R7c-units-fork-24 | full (38 chunks c0001-c0039 except c0029; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 65e40205a | units-fork | submitted, job 8517308; complete (38 chunks, last end 02:42:06Z) | | | max 81 (campaign) | | |
+| R7c-units-head3-25 | full (the same 38 chunks; 1 CPU / 2000 MB / 01:00:00; throttle 12) | 3c335767f | units-head3 | submitted, job 8517355; complete (38 chunks, last end 03:04:03Z) | | | max 81 (campaign) | | |
 | R7c-units-fork-c29-26 | full | 65e40205a | units-fork-c29 | superseded by -27 (exclude list) | | | | | |
-| R7c-units-fork-c29-27 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 65e40205a | units-fork-c29 | pending approval | | | max 122 (cap), 1.5 for one chunk | | |
+| R7c-units-fork-c29-27 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 65e40205a | units-fork-c29 | submitted, job 8517396; complete (03:16:16Z) | | | max 122 (cap), 1.5 for one chunk | | |
 | R7c-units-head3-c29-28 | full | 3c335767f | units-head3-c29 | superseded by -29 (exclude list) | | | | | |
-| R7c-units-head3-c29-29 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 3c335767f | units-head3-c29 | pending approval | | | max 122 (cap), 1.5 for one chunk | | |
+| R7c-units-head3-c29-29 | full (c0029; 1 CPU / 2000 MB / 01:30:00; throttle 12) | 3c335767f | units-head3-c29 | submitted, job 8517406; complete (03:27:25Z) | | | max 122 (cap), 1.5 for one chunk | | |
+
+All campaigns are complete and compared (Verification, Full checks). Campaigns to close in the ledger (orchestrator):
+static-fork, units-fork, units-fork-c29, static-head3, units-head3, units-head3-c29, slow-head3; reason: complete,
+collected and compared FORK against HEAD (40 of 40 chunks per side; subset campaigns, so never merged as whole
+campaigns). The never-submitted campaigns (static-head, units-head, slow-head, static-head2, units-head2, slow-head2)
+have no ledger rows; their run worktrees can be removed.
 
 The full units requests (c0001-c0039) are written only after the two pilots complete, sized from them (phase-4
 lesson of 2026-12-17). Resume file: `$HUB/.hepstats/jobs/R7c/resume.json`.
