@@ -3,11 +3,11 @@
 - Spec: Part B §6.4 MOD-8 (A5.2 row 4.1; P3; dependencies R1b, R3a); rules: §4 R1 approximation rule, §3.5-§3.8
   (applicability, ledger), §7.1-§7.4, the 2026-12-14 denominator ruling
 - Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
-- Status: WAITING_JOBS (step 10, 2026-12-17). Step 8 review: 1 blocking, 4 should-fix, 10 notes, all dispositioned
-  (Independent review); step-9 fixes in 423ef15ca (the final code commit). Step-10 HEAD campaigns at 423ef15ca are
-  requested (Batch runs); the study (verdict **pass**, VALIDATION HEPSTATS-MOD8) and the FORK side do not rerun
-  (study code path unchanged). Earlier: FORK/HEAD equal in static, batch-privacy and all 34 units chunks apart from
-  the two new modules; capability-matrix row `tested`; all 2-h drain windows closed without a drain.
+- Status: WAITING_JOBS (step 10, 2026-12-18): the static-head2, batch-privacy-head2 and units-head2 c0000 runs at
+  423ef15ca are collected and equal to the earlier runs. units-head2 full MOD-8-units-head2-33 is requested.
+  - Step 8 review: all findings dispositioned (Independent review). The step-9 fixes are in 423ef15ca, the final code
+    commit.
+  - The study (verdict **pass**, VALIDATION HEPSTATS-MOD8) and the FORK side do not rerun.
 - Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
   (docs/dev/hep-statistics-plan excluded); `core/OWNERS.json`; `core/simcal/engine.py` (R3a) for a reusable
   integration design.
@@ -234,9 +234,10 @@
 | MOD-8-units-head-22 | full (c0001-c0033) | 7664f04c6 | units-head (as the pilot; 1 CPU, 2000 MB, 1:30:00, throttle 12); 8-node exclusion; config 471323fe0c7e, bundle 16b248706b90 (= pilot); cap 104 core-hours | submitted (approved) | 8486800 | 33 COMPLETED 0:0 (hpa-wn05, wn19) | about 3 | complete 34/34 | 769/770 OK; equal to FORK apart from the 2 new modules |
 | MOD-8-mem-closure-24 | full (c0001-c0047) | 7664f04c6 | mem-closure (as the pilot; 1 CPU, 1000 MB, 0:30:00, throttle 10); 8-node exclusion; config 98d65529f308, bundle 775e34be408d (= pilot); cap 49 core-hours | submitted (approved) | 8485326 | 47 COMPLETED 0:0 (hpa-wn05), 89-100 s, max 96 MB | about 1.3 | 48/48, sha256 efa9cb413e77 | pass |
 
-| MOD-8-static-head2-26 | full | 423ef15ca | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h; S6 check values); 8-node exclusion; config 71fad10e9d29, bundle cecf427055a4; cap 48 core-hours | requested (step 10) | - | - | - | - | - |
-| MOD-8-batch-privacy-head2-31 | pilot (single chunk, own pilot) | 423ef15ca | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle b498329c77fc; cap 3 core-hours | requested (step 10) | - | - | - | - | - |
-| MOD-8-units-head2-32 | pilot (c0000 of 34) | 423ef15ca | units-head2 (770 modules, 34 chunks of 23, throttle 12; same list as units-head, recomputed FORK..423ef15ca: every reader of the changed files incl. tests.skills.hep_measurement.test_coupled_backgrounds_m4, the applicability and contract readers); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832; cap 69 core-hours | requested (step 10) | - | - | - | - | - |
+| MOD-8-static-head2-26 | full | 423ef15ca | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h; S6 check values); 8-node exclusion; config 71fad10e9d29, bundle cecf427055a4; cap 48 core-hours | submitted (approved) | 8495217 | COMPLETED 0:0, 8:23, MaxRSS 2440 MB, hpa-wn05 | 1.12 | - | 33 checks: 31 pass, 2 skip; equal to static-head and static-fork check by check |
+| MOD-8-batch-privacy-head2-31 | pilot (single chunk, own pilot) | 423ef15ca | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle b498329c77fc; cap 3 core-hours | submitted (approved) | 8495361 | COMPLETED 0:0, 4:03, MaxRSS 379 MB, hpa-wn05 | 0.07 | - | 1/1 OK (4 tests, 238 s), as batch-privacy-head |
+| MOD-8-units-head2-32 | pilot (c0000 of 34) | 423ef15ca | units-head2 (770 modules, 34 chunks of 23, throttle 12; same list as units-head, recomputed FORK..423ef15ca: every reader of the changed files incl. tests.skills.hep_measurement.test_coupled_backgrounds_m4, the applicability and contract readers); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832; cap 69 core-hours | submitted (approved) | 8495074 | COMPLETED 0:0, 5:58, MaxRSS 235 MB, hpa-wn18 | 0.10 | - | 23/23 OK (235 tests); equal to units-head c0000 module by module apart from test_matrix_element 13 -> 16 tests (step 9) |
+| MOD-8-units-head2-33 | full (c0001-c0033) | 423ef15ca | units-head2 (as the pilot, from its existing freeze; 1 CPU, 2000 MB, 1:00:00, throttle 12); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832 (= pilot); cap 69 core-hours | requested (step 10) | - | - | - | - | - |
 - Superseded (never submitted): the plain block-5 requests MOD-8-static-fork-1, -static-head-3,
   -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mem-closure-17 (replaced by the
   exclusion requests); MOD-8-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12 (the
@@ -251,6 +252,28 @@
   units full request follows the pilot. `sinfo -R` at freezing: only hp-rtx6kp01 (not this partition). Reserved
   after step 10: 337 + 48 + 3 + 69 (pilot cap) core-hours = 457, within the 2000 share. The FORK side and the study
   do not rerun: the study's code path (`closure()` success branch, `mem_closure.py`) is unchanged.
+- Step-10 collection (2026-12-18 ~02:10Z, A9.6): -26, -31 and -32 all COMPLETED 0:0, 0 quarantined, 0 duplicates
+  (`batch_campaign.py status`; sacct). Records and outputs scanned: no NUL bytes, no bad JSON, no "Failed to find
+  font", no empty file other than stderr.log; the only "runner_error" hits are meta keys with value null. Every
+  module log has one "Ran N tests" line and ends OK.
+  - static-head2 equals static-head and static-fork check by check: 33 checks, 31 pass, the same 2 skips.
+  - batch-privacy-head2: 1/1 OK.
+  - units-head2 c0000: 23/23 OK. The only change from units-head c0000 is test_matrix_element, 13 -> 16 tests,
+    which are the step-9 tests.
+- units-head2 full request MOD-8-units-head2-33 (c0001-c0033), sized by the 2026-12-18 ruling:
+  - Module times: for all 770 modules, this package's own times (max over units-fork, units-head and the
+    units-head2 pilot) replace tmax.json, so tmax.json supplied none. The fuzz floors (181/132 s) apply as minimums.
+  - Worst chunk c0017 at 951 s (test_g4sim_digi_scifix_oracles 456 s, the scripts_b floor 132 s); times 2.1 that is
+    1997 s, which fits 1:00:00 with a factor of 1.8 to spare (more than 1.2). Memory 2000 MB is 8x the pilot's 235 MB.
+  - These are the frozen pilot config's values, so the request was written from the existing freeze through block
+    5's request path (`b5_request_part.sh`). The campaign was already submitted, so config/freeze was not rerun.
+    The frozen config (check-config sha256 ad25d38ff9ae = the freeze's config_hash) already has the 8-node
+    exclusion and throttle 12.
+  - Script: `$HUB/.hepstats/MOD-8/size_step10.py`; comparison: `compare_step10.py`.
+- Drain windows (2-h rule): wn18 (units-head2 c0000, ended 2026-12-17T09:41:05Z) closed 11:41:05Z; wn05
+  (static-head2 09:56:01Z, batch-privacy-head2 10:06:38Z) closed 12:06:38Z. At 2026-12-18T02:10Z, neither `sinfo -R`
+  nor `sacctmgr show event` (since 2026-12-17 09:00Z) lists either node; only hp-rtx6kp01 is listed, which is not on
+  this partition.
 - HEAD campaigns run 7664f04c6; this record's commit changes only this file.
 - Collection of the seven pilots/checks (2026-12-17 ~01:50Z, A9.6): all COMPLETED, exit 0, 0 quarantined
   (`batch_campaign.py status`; sacct). Records and outputs scanned: no NUL bytes, no bad JSON, no "Failed to find
