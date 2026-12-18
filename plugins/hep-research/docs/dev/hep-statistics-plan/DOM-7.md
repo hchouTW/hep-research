@@ -4,14 +4,13 @@
   (applicability, ledger and guards), §4 R1 (the R1 approximation rule), §5 and §7.1. A6.2 allows the import of DOM-1's
   `sky-exposure-map/1` format and sky utilities.
 - Branch / FORK: hepstats/dom-7 / 30259f66274d1d9fac6c60d7e68b56c733abbae0.
-- Status: WAITING_JOBS for DOM-7-units-fork2-22 and DOM-7-units-head2-24 (new units pilots at 01:30:00). The study
-  fulls DOM-7-fixed-ts-19 and DOM-7-scan-null-20 are approved and were submitted by the orchestrator. The units
-  fulls -17 and -18 were rejected and withdrawn (Full requests).
+- Status: WAITING_JOBS for the units fulls DOM-7-units-fork2-25 and DOM-7-units-head2-26. Both studies passed
+  (Study results). The units2 pilots completed.
 - Decisions:
   1. Both preregistrations are approved as written (approver; recorded by the orchestrator under A4 #5 in the
      progress Notes, 2026-12-18): fixed_ts sha256 5f6ed9f5…8329 and scan_null ac14f197…ff66. Unchanged at HEAD.
-  2. Still open: confirm the two-token append to `core/naming/data/hep-abbreviations.json` (`ra`, `psf`). It follows
-     the precedent of `ir` in 14f7ea151 and is listed under Open issues.
+  2. The two-token append to `core/naming/data/hep-abbreviations.json` (`ra`, `psf`) is confirmed by the orchestrator
+     under Q4 (append only), as recorded in the progress Notes on 2026-12-18.
 
 ## Current state check
 - Search at FORK: `git grep -l -i -E 'point[ -_]source|bayesian[ _-]blocks|right.ascension scrambl|ra.scrambl'` over
@@ -297,6 +296,29 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
 4. The per-item cost was stated as 20–33 ms, while the login-node RSS run measured about 56 ms. The Slurm pilot
    measured about 13 ms (4:21 for 20000 items on hpa-wn05).
 
+### Units2 pilots and full requests (2026-12-18)
+| Request | Job | Node | Elapsed | End (Z) | Drain window closes |
+|---|---|---|---|---|---|
+| DOM-7-units-fork2-22 (c0000) | 8536875 | hpa-wn20 | 9:02 | 19:19:32 | 21:19:32Z |
+| DOM-7-units-head2-24 (c0000) | 8537197 | hpa-wn14 | 8:46 | 19:33:24 | 21:33:24Z |
+
+- Both pilots: 20/20 modules OK, 0 failed, 0 timed out. Every module has its "Ran" line, with no font error, no
+  runner_error and no NUL byte.
+- Each pilot's module set, test counts and statuses equal those of the matching old c0000 pilot (units-fork job
+  8533837, units-head job 8534051).
+- Sizing (`size_units.py`): own times are the maximum over the four c0000 pilots; then R5b/tmax.json; then 30 s for
+  untimed modules; then the fuzz floors.
+  - Worst chunk: c0011, 1901 s (fork) and 1904 s (head). × 2.1 = 3992 s and 3998 s, in 3600–5400 s and below
+    5400 / 1.2, so 01:30:00 (as frozen).
+  - c0000 is now 532 s (slower nodes). The race trio is in c0001.
+- Full requests, written with `b5_request_part.sh` (KIND=full) from the units2 freezes; config hashes equal the
+  pilots':
+
+| Request | Campaign | Chunks | Commit | Config hash | Resources |
+|---|---|---|---|---|---|
+| DOM-7-units-fork2-25 | units-fork2 | c0001-c0039 | 30259f662 | b266d63dc781 | 1 CPU, 2000 MB, 01:30:00, throttle 12 |
+| DOM-7-units-head2-26 | units-head2 | c0001-c0039 | b15babc0f | e3c4915edfdc | same |
+
 ## Study results (2026-12-18)
 - Collection:
   - fixed-ts: job 8534650 (17 chunks on hpa-wn05, last end 18:21:45Z) plus the pilot c0000 (job 8533129).
@@ -333,7 +355,7 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
    vocabulary data is not covered by Q4, the alternatives are:
    (a) rename the flags (`--source-right-ascension-deg`, …), which is longer and unlike astroparticle usage;
    (b) a naming waiver.
-   Recommendation: keep the append.
+   Recommendation: keep the append. Resolved: the orchestrator confirmed it under Q4 (append only), 2026-12-18.
 3. Pre-existing at FORK, not from this package: mypy reports `core/stats/matrix_element.py:467` "Module has no
    attribute design" (MOD-8 code).
 4. Running DOM-2's `$HUB/.hepstats/DOM-2/modlist2.py` in place overwrote its side outputs
