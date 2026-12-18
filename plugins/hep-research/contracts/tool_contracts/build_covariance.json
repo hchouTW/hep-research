@@ -1,0 +1,244 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "build-covariance",
+ "entry": "skills/hep-statistics/scripts/build_covariance.py",
+ "operations": [
+  {
+   "operation_id": "dataset",
+   "summary": "the covariance C of one time-integrated dataset record from its uncertainty columns: C = sum over the sources of D R D with D = diag(sigma) and R the log10-gauss kernel of the source's declared length (statistical sources length 0), checked by the covariance validator and a Cholesky factorization, labelled [Proposal] and model-supplied; nothing is repaired",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--record",
+      "input": "record"
+     },
+     {
+      "flag": "--lengths",
+      "input": "lengths"
+     },
+     {
+      "flag": "--scale",
+      "input": "scale"
+     },
+     {
+      "flag": "--exclude",
+      "input": "exclude"
+     },
+     {
+      "flag": "--lengths-variant",
+      "input": "lengths_variant"
+     },
+     {
+      "flag": "--out",
+      "input": "out"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "record",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "dataset-record JSON with binned values, bin edges and one uncertainty column per source, each with its time class (module --help)"
+    },
+    {
+     "name": "lengths",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "lengths file: kernel log10-gauss, one length (or split) per source with its basis; a source without an entry is refused"
+    },
+    {
+     "name": "scale",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "common positive factor of every finite nonzero length",
+     "default": 1.0
+    },
+    {
+     "name": "exclude",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated components left out of C (carried as nuisances by the fit)",
+     "default": ""
+    },
+    {
+     "name": "lengths_variant",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a named variant of the lengths file",
+     "default": ""
+    },
+    {
+     "name": "out",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "write the validator document {labels, matrix, kind, units, covariance_label, components, assumptions}"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "overrides, declarations and evidence for the applicability conditions (references/applicability.md)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "status label of the output",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "fingerprint",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "validation",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the assembled C fails the covariance validator (an error or a warning) or the Cholesky factorization (condition covariance-valid); nothing is repaired"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a file is missing or malformed, or a reject condition fired (a source listed twice, a component that is not time-integrated, the two sides of an asymmetric uncertainty in C, a source without a declared length, a negative or non-finite uncertainty, an unknown --exclude name); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy is missing, or the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": true,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "record-covariance-assembly",
+    "conditions": [
+     {
+      "id": "components-unique",
+      "check": {
+       "computed": "every_component_name_listed_once",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a source listed twice would enter C twice, a fully correlated copy that double counts it (hep-statistics T3 fault injection; before T3 it was summed silently)"
+     },
+     {
+      "id": "time-integrated-components",
+      "check": {
+       "computed": "every_component_statistical_or_time_integrated",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a time-integrated build takes statistical and one-period components only; per-period tables need the series operation"
+     },
+     {
+      "id": "components-symmetric",
+      "check": {
+       "computed": "no_asymmetric_side_in_matrix",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the two sides of an asymmetric uncertainty (or one non-Gaussian side) would enter C as independent symmetric sources; nothing is symmetrized: exclude them and carry the error in the fit"
+     },
+     {
+      "id": "lengths-declared",
+      "check": {
+       "computed": "every_source_has_a_declared_length",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a correlation length is a stated modelling choice with its basis and is never defaulted"
+     },
+     {
+      "id": "uncertainties-finite-nonnegative",
+      "check": {
+       "computed": "every_uncertainty_finite_and_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a negative, NaN or infinite uncertainty has no covariance; nothing is clipped"
+     },
+     {
+      "id": "covariance-valid",
+      "check": {
+       "computed": "validator_passes_and_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the assembled C must pass core/stats/validate_covariance.py with its default tolerances (no error and no warning: symmetric, positive semi-definite, not near-singular) and a Cholesky factorization; nothing is regularized or repaired (SFA-2026-010 COV-NOREPAIR)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: the operation assembles a covariance matrix"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_build_covariance.py",
+     "tests/core/test_build_covariance_robust.py"
+    ]
+   }
+  }
+ ]
+}

@@ -4328,6 +4328,86 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/build_covariance.py": {
+   "dataset": {
+    "method": "record-covariance-assembly",
+    "conditions": [
+     {
+      "id": "components-unique",
+      "check": {
+       "computed": "every_component_name_listed_once",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a source listed twice would enter C twice, a fully correlated copy that double counts it (hep-statistics T3 fault injection; before T3 it was summed silently)"
+     },
+     {
+      "id": "time-integrated-components",
+      "check": {
+       "computed": "every_component_statistical_or_time_integrated",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a time-integrated build takes statistical and one-period components only; per-period tables need the series operation"
+     },
+     {
+      "id": "components-symmetric",
+      "check": {
+       "computed": "no_asymmetric_side_in_matrix",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the two sides of an asymmetric uncertainty (or one non-Gaussian side) would enter C as independent symmetric sources; nothing is symmetrized: exclude them and carry the error in the fit"
+     },
+     {
+      "id": "lengths-declared",
+      "check": {
+       "computed": "every_source_has_a_declared_length",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a correlation length is a stated modelling choice with its basis and is never defaulted"
+     },
+     {
+      "id": "uncertainties-finite-nonnegative",
+      "check": {
+       "computed": "every_uncertainty_finite_and_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a negative, NaN or infinite uncertainty has no covariance; nothing is clipped"
+     },
+     {
+      "id": "covariance-valid",
+      "check": {
+       "computed": "validator_passes_and_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the assembled C must pass core/stats/validate_covariance.py with its default tolerances (no error and no warning: symmetric, positive semi-definite, not near-singular) and a Cholesky factorization; nothing is regularized or repaired (SFA-2026-010 COV-NOREPAIR)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: the operation assembles a covariance matrix"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_build_covariance.py",
+     "tests/core/test_build_covariance_robust.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/combine_likelihoods.py": {
    "combine": {
     "method": "likelihood-combination",

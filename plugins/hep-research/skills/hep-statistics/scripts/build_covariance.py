@@ -85,8 +85,13 @@ Output JSON: "status" (ok, failed, rejected, missing-dependency), "status_label"
 for core/stats/validate_covariance.py. dataset and series --out write {"labels", "matrix", "kind", "units",
 "covariance_label": "model-supplied", "components" (name, time class, length, in_matrix), "nuisances", "assumptions"}
 without blocks (a fully correlated block is rank one on its own); set writes one such file per member and summary.json.
+Applicability of dataset (hep-statistics T3; operation dataset of contracts/tool_contracts/build_covariance.json
+through core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" lists
+components-unique (a source listed twice is refused in dataset only: before T3 it entered C twice; series keeps
+summing such a record), time-integrated-components,
+components-symmetric, lengths-declared and uncertainties-finite-nonnegative (reject: the refusals above, exit 2) and covariance-valid (fail: validator or Cholesky, exit 1).
 Exit codes: 0 ok; 1 a block or the total is not positive semi-definite, or a set member fails validation, Cholesky or
-its fingerprint; 2 bad input; 3 NumPy missing.
+its fingerprint; 2 bad input; 3 NumPy missing, or the applicability declaration of dataset is missing.
 Run: python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py build --input sources.json [--out cov.json]
      python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py scan --input sources.json --source NAME
          --lengths 0.1,0.3,1,3
@@ -140,6 +145,7 @@ NOTE = ("a proposal: the correlation models are stated assumptions, not measured
         "alternative model before relying on a fit that uses them")
 BARTELS_DAYS = 27.0  # a Bartels rotation is a 27-day interval by definition (hep-theory bartels_rotation.py)
 FINGERPRINT_RTOL = 1e-9
+ENTRY = "skills/hep-statistics/scripts/build_covariance.py"  # key of the declarations in the applicability table
 # time classes of a record's uncertainty columns, by the first words of the tag
 TIME_CLASSES = (("statistical", "statistical"), ("time-dependent", "time-dependent"),
                 ("time-independent", "time-independent"), ("not-applicable", "time-integrated"))
@@ -431,7 +437,7 @@ def _centres(np, edges, n):
     return np.sqrt(e[:-1] * e[1:])
 
 
-def _payload(binned: dict, where: str):
+def _payload(binned: dict, where: str, unique_names: bool = False):
     if not isinstance(binned, dict) or not isinstance(binned.get("values"), list) or not binned["values"]:
         raise InputError(f"{where}: no binned values (a metadata-only record has no covariance to build)")
     n = len(binned["values"])
@@ -441,6 +447,10 @@ def _payload(binned: dict, where: str):
             raise InputError(f"{where}: every uncertainty needs a name and values")
         if len(u["values"]) != n:
             raise InputError(f"{where}: uncertainty {u['name']!r} has {len(u['values'])} values for {n} bins")
+        # dataset only (user decision 2026-12-18, A4 #8): series and modulation_series_fit keep their behaviour
+        if unique_names and any(c["name"] == u["name"] for c in comps):
+            raise InputError(f"{where}: uncertainty {u['name']!r} is listed twice: C would count it twice (a fully "
+                             "correlated copy); give each source once (hep-statistics T3, components-unique)")
         comps.append({"name": u["name"], "kind": u.get("kind"), "values": [float(v) for v in u["values"]],
                       "time_class": time_class(ext_get(u, "time_class")),
                       "time_class_tag": ext_get(u, "time_class"), "gaussian": u.get("gaussian")})
@@ -486,7 +496,7 @@ def build_dataset(record: dict, lengths: Lengths, factor: float = 1.0, exclude=(
     import numpy as np
     ext = record.get("extension") or {}
     binned = ext.get("data")
-    n, comps = _payload(binned, "record")
+    n, comps = _payload(binned, "record", unique_names=True)
     if not isinstance(binned.get("edges"), list):
         raise InputError("record: the binned payload needs bin edges")
     x = _centres(np, binned["edges"], n)
@@ -972,6 +982,9 @@ def main(argv=None) -> int:
                    "uncertainty is counted twice")
     d.add_argument("--lengths-variant", default="", help="apply this variant of the lengths file")
     d.add_argument("--out", help="write the validator document")
+    d.add_argument("--applicability", default=None, metavar="FILE",
+                   help="overrides, declarations and evidence for the applicability conditions of the dataset operation "
+                        "(hep-statistics reference applicability.md); every outcome is written to assumption_ledger")
     r = sub.add_parser("series", help="C_stat + C_tdep(tau) of a per-period record; time-independent as nuisances")
     r.add_argument("--record", required=True)
     r.add_argument("--lengths", required=True)
@@ -1008,8 +1021,18 @@ def main(argv=None) -> int:
     given = {tok.split("=")[0] for tok in (sys.argv[1:] if argv is None else argv) if tok.startswith("--")}
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status", "scale") if f"--{k}" not in given and k in inputs]
-    status, body = "ok", {}
+    status, body, ctx = "ok", {}, None
     try:
+        if args.command == "dataset":
+            from core.stats import applicability
+            try:
+                ctx = applicability.Context(applicability.load(ENTRY, "dataset"),
+                                            applicability.read_options(args.applicability, InputError),
+                                            error=InputError)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                                  "error": str(exc)}, indent=1))
+                return 3
         try:
             import numpy as np
         except ImportError:
@@ -1094,6 +1117,15 @@ def main(argv=None) -> int:
                 elif nres is not None and not nres["passed"]:
                     status, body["reason"] = "failed", ("a nuisance prior fails H2-1 (validator or Cholesky); "
                                                         "--nuisance-basis eigenmodes applies the committed truncation")
+                if ctx is not None:
+                    # the reject conditions are the refusals of build_dataset (exit 2): reaching here, they held
+                    for cond in ("components-unique", "time-integrated-components", "components-symmetric",
+                                 "lengths-declared", "uncertainties-finite-nonnegative"):
+                        ctx.check(cond, True)
+                    ctx.check("covariance-valid", bool(res["passed"]),
+                              evidence={k: res[k] for k in ("validator_status", "cholesky")},
+                              message="the assembled C fails the covariance validator or the Cholesky factorization; "
+                                      "nothing is repaired")
                 if args.out:
                     Path(args.out).write_text(json.dumps(_doc(built, meta)) + "\n", encoding="utf-8")
             elif args.command == "set":
@@ -1111,9 +1143,11 @@ def main(argv=None) -> int:
         status, body = "rejected", {"error": f"cannot read or write a file: {exc}"}
     except (InputError, ValueError, TypeError, KeyError) as exc:
         status, body = "rejected", {"error": str(exc)}
-    print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults,
-                      **body}, indent=1))
-    return exit_code(status)
+    result = {"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body}
+    if ctx is not None and status in ("ok", "failed"):
+        result = ctx.finish(result)
+    print(json.dumps(result, indent=1))
+    return exit_code(result["status"])
 
 
 if __name__ == "__main__":

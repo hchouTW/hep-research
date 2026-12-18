@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-085",
+ "published": "2026-12-18T00:00:00Z",
+ "modified": "2026-12-18T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "VALIDATE-COVARIANCE-OVERFLOW"
+ ],
+ "summary": "core/stats/validate_covariance.py judged every correlation 0 when the product of two variances exceeded the largest float (variances about 1.4e154 and up), so a covariance with |rho| > 1 passed the correlation bound and the scaled PSD, rank and conditioning checks saw a zero correlation structure.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/validate_covariance.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "1cf19332f706a28f0d8af47e346c40573c4afbaf",
+    "introduced_basis": "the correlation-bound loop rho = s[i][j] / math.sqrt(diag[i] * diag[j]) is present in 351029c0b (hep-research 0.3.0), the earliest commit of the file found by git log -S; the scaled checks with the same denominator came with 6c800dafe (STH-T1.5)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the status, errors (correlation_bound) and metrics (max_abs_correlation, scaled eigenvalues, rank, condition number) of validate_covariance.py and of every tool that calls it (build_covariance.py judge, covariance-validation gates)"
+  ],
+  "bias": "permissive: an invalid correlation (|rho| > 1) and a non-PSD correlation structure went undetected; valid matrices were not wrongly rejected through this path. Only matrices with variances whose pairwise products exceed about 1.8e308 are affected (for example squared counts or fluxes in units that give variances above about 1e154); in the cases examined (T3 review) [[1e200, 2e200], [2e200, 1e200]] passed with rho = 2",
+  "trigger": "a covariance with two diagonal entries whose product overflows (C_ii C_jj > 1.8e308)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/validate_covariance.py"
+   ],
+   "how_to_recognize": "a validate_covariance report (or a tool's validation block) with status pass or warn, max_abs_correlation 0 and diagonal entries above about 1e154"
+  }
+ },
+ "remedy": "rerun the validation with the fixed version, or rescale the matrix (units) so that the variances are below about 1e150 before validating; matrices whose variance products are normal floats get identical results",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/1cf19332f706a28f0d8af47e346c40573c4afbaf"
+ ]
+}

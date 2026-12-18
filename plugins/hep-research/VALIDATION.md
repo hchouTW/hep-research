@@ -6088,3 +6088,68 @@ inputs only.
   with `generated_at` stamps and the run date in `provenance.created` masked. 147 of 150 tests are identical byte for
   byte. The differences are the same three as in HEPSTATS-R7C-A4-8: the refused emulator fit without the key, and
   the two comparison fits that now declare it.
+
+## HEPSTATS-T3 (2026-12-18, login node and Slurm E6): cross-domain benchmarks, one benchmarked item per layer L0-L2 (task hep-statistics T3)
+
+Part B sections 7.7 and 8. Registry `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.prereg.json` (sha256
+`2dc03ba9da7a…`), committed in 8676e2285 before any benchmark run and approved 2026-12-18 by the orchestrator as
+written. Deterministic: no toys, no seeds; only records already in the repository; nothing fetched. L3-L5: no
+published record in the repository fits a robust tool; by the user's decision of 2026-12-18 they are open phase-4
+gate items.
+
+- L0 robust item, `skills/hep-statistics/scripts/build_covariance.py dataset`: new contract `build_covariance.json`
+  (applicability: components-unique, time-integrated-components, components-symmetric, lengths-declared,
+  uncertainties-finite-nonnegative (reject), covariance-valid (fail)). Tests (login node, lrun, Linux EL9 x86_64,
+  Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, hypothesis 6.155.7): `tests/core/test_build_covariance_robust.py`
+  (11 tests: oracle relative 1e-13; coverage of chi2 with the assembled C, 4000 Gaussian toys, seed 20261218, fraction
+  within 0.03 of 0.6827 and a negative control; negatives; ledger through `result_artifact.py`; property PSD or not ok;
+  fault injection) and the 3 cases of `tests/core/metamorphic_cases_t3.py`, OK. Fault injection found that a column
+  listed twice was summed twice and returned ok (now refused, exit 2); the property test found a ZeroDivisionError in
+  `core/stats/validate_covariance.py` for variances near 1e-160 (robust-fix S4 VALIDATE-COVARIANCE-UNDERFLOW, commit
+  14b0496b1; `tests/core/test_validate_covariance_underflow.py` errors 2 of 3 at the parent 8676e2285, passes at the fix).
+- T3-B-L0 (12 AMS-02 records, `--lengths skills/hep-statistics/assets/crflux-covariance/lengths.json --scale 1
+  --exclude statistical`, the diagonal against the published total systematic error within the rounding half-units,
+  and the quadrature oracle to relative 1e-12): all 12 records pass every bin; verdict pass. Largest relative
+  difference, not gated: positron 2019 0.057, B/C 2016 0.0344, B/C 2021 0.0298, C 0.0226, He 0.0364, Fe 0.0159,
+  Mg 0.0209, Ne 0.0185, N 0.0214, O 0.0247, p 0.066, Si 0.009. The systematic-only C of 10 records is ill-conditioned
+  (validator warn: ill_conditioned, and rank_deficient for 7; status failed); Fe and Mg pass the validator. The
+  registry gates the diagonal only; the status is reported, not gated.
+- T3-B-L1 (`r3_campaign.py data`, the eight CRFLUX-R3 rows): all pass; chi2 50.50 for 68 dof (target 50 +- 2), Z
+  4.003 (target 4.07 +- 0.15), largest parameter deviation 0.18 sigma (ehat_shift, window 0.2). Wall time 55 s.
+- T3-B-L2 (`fc-interval`, slow tier of `tests/core/test_published_tables.py`, 0.01 at both ends): single-chunk Slurm
+  campaign at HEAD; result recorded in `docs/dev/hep-statistics-plan/T3.md` (Batch runs) when collected.
+- Static and units campaigns (FORK b73d9d431): prepared; results in T3.md when collected.
+Passing checks show software consistency, not physical validity.
+- Rerun at HEAD a5b7361ec (clean tree, login node, lrun, 2026-12-18): T3-B-L0 12 of 12 records pass, T3-B-L1 8 of 8
+  rows pass, the same numbers as above; result file
+  `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.result.json` (development record; source repository only).
+- Slurm E6 (hpa-wn05, 2026-12-18; every chunk scanned: no NUL bytes, no truncated log, no font error, no node drained
+  for ceph_write_problem): T3-B-L2, job 8531521 at eacf7d69e (`tests.core.test_published_tables` with HEP_SLOW_TESTS=1):
+  7 tests OK in 437 s, none skipped, so every entry of FC 1998 Tables IV and VI and the PDG unified-interval table is
+  within 0.01 at both ends; verdict pass. Static FORK b73d9d431 (job 8529266) vs HEAD eacf7d69e (job 8530963): 33
+  checks each, equal except `reference_inventory` (pass at FORK, fail at HEAD: the committed inventory did not list
+  the new contract and the newly declared script); regenerated in the next commit, static rerun at that commit.
+  Units pilots c0000 (19 modules; jobs 8531162 FORK, 8531370 HEAD): equal module by module except
+  `tests.core.test_validate_covariance_underflow`, new at HEAD (import error at FORK, 3 tests OK at HEAD).
+- After the step-8 review (2026-12-18): static HEAD rerun T3-static-head2-14 (job 8532375 at a34248f6c): 31 pass, 2
+  skip, equal to FORK check by check. Units FORK T3-units-fork-11 (job 8532629, c0001-c0041, with the pilot c0000):
+  795 modules, 791 OK, 4 failed: the three HEAD-only modules (test_validate_covariance_underflow,
+  test_build_covariance_robust, test_layer_benchmarks: import errors) and event-display test_page (no tests). Scans
+  clean (test_page's "NO TESTS RAN" log carries no OK line).
+- Step 9: robust-fix follow-up 92e6e4000 (VALIDATE-COVARIANCE-UNDERFLOW: subnormal products and `--demo-psd-clip`);
+  sci-fix S2 VALIDATE-COVARIANCE-OVERFLOW, fix 1cf19332f, advisory SFA-2026-085: variances whose product overflowed
+  made every rho 0, so [[1e200, 2e200], [2e200, 1e200]] (rho = 2) passed; `tests/core/test_validate_covariance_scale.py`
+  (Decimal oracle; scale invariance of the bound verdict and max |rho| over variance scales 1e-300 to 1e300) fails at
+  the parent 92e6e4000 (4 of 4, assertion) and passes at the fix. The duplicate-source refusal is restricted to
+  `dataset`; the 4000-toy coverage acceptance of build_covariance dataset moved to the slow tier (N >= 651; N = 4000,
+  binomial error 0.0074) and runs in a slow campaign at the final commit; HEAD units and static campaigns at that
+  commit follow (T3.md, Batch runs).
+- Step 10 at the final code commit c2623262d (hpa-wn05, 2026-12-18; scans clean): static T3-static-head3-18 (job
+  8534533) 31 pass, 2 skip, equal to FORK check by check. Slow coverage T3-cov-slow-20 (job 8534747): 14 tests OK,
+  none skipped, so the 4000-toy Coverage acceptance ran and passed; this reproduces login runs whose outcome was
+  already known (disclosed in T3.md), so it is not a blind or preregistered result. Units pilot T3-units-head2-16
+  (job 8534310, c0000): 40 of 40 modules OK; the full run c0001-c0019 (T3-units-head2-21) follows.
+- Units full at c2623262d, T3-units-head2-21 (job 8535231, c0001-c0019 with the pilot c0000; hpa-wn05; scans clean):
+  796 modules, 795 OK, 1 failed (event-display test_page, no tests, as at FORK). Against units-fork module by
+  module: the three HEAD-only modules that error at FORK pass, the new test_validate_covariance_scale passes, the race
+  trio passes in one chunk, and no module goes from OK to failed.

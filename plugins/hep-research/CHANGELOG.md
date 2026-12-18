@@ -5,6 +5,33 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics T3 (task spec Part B sections 7.7 and 8; cross-domain benchmarks): **`build_covariance.py dataset`
+  is robust and benchmarked (diagonal only).** New tool contract `contracts/tool_contracts/build_covariance.json`
+  (1.2.0, operation dataset, method record-covariance-assembly) and its applicability block, read through the
+  regenerated `core/stats/applicability_table.json`; `dataset` now prints `assumption_ledger` (additive output) and
+  takes `--applicability FILE`; the other build_covariance.py commands have no declaration. Behaviour change in
+  `dataset` only: an uncertainty column listed twice in a record is refused (exit 2, condition components-unique);
+  before T3 it entered C twice, a fully correlated copy (found by fault injection; no committed record has one;
+  accepted by the user 2026-12-18, A4 #8; not a sci-fix); `series` and `modulation_series_fit.py` are unchanged.
+  `core/stats/validate_covariance.py`: two variances whose product is below the smallest normal float no longer raise
+  ZeroDivisionError or give an inexact rho > 1, also in `--demo-psd-clip` (robust-fix S4 VALIDATE-COVARIANCE-UNDERFLOW,
+  regression test `tests/core/test_validate_covariance_underflow.py`); and two variances whose product overflows
+  (about 1.4e154 each and up) no longer make every correlation 0, which let a |rho| > 1 pass the correlation bound
+  (sci-fix S2 VALIDATE-COVARIANCE-OVERFLOW, advisory `docs/evidence/advisories/SFA-2026-085.json`, regression and
+  scale-invariance test `tests/core/test_validate_covariance_scale.py`); results with normal finite products are
+  unchanged. Tests: `tests/core/test_build_covariance_robust.py` (four-part set with the 7.1 coverage acceptance in the
+  slow tier, property, fault injection), metamorphic cases `tests/core/metamorphic_cases_t3.py`, and the layer
+  benchmarks `tests/core/test_layer_benchmarks.py` registered in
+  `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.prereg.json`: L0 (12 AMS-02 records, the diagonal of the
+  systematic C against the published total systematic error: all 12 pass; the correlation model is not benchmarked,
+  and the tool's status for the systematic-only C is failed for 10 of the 12 records, reported, not gated; a first,
+  erroneous run of the runner reported 2 passing records), L1 (`covariance_fit.py fit`, the eight CRFLUX-R3 rows of
+  the AMS positron fit at HEAD: pass) and L2 (`fc-interval` through `pd.fc_interval`, the slow tier of
+  `test_published_tables`, Slurm: pass). L3-L5 are open phase-4 gate items (user decision 2026-12-18). Capability
+  matrix: the `dataset` Capabilities row, its applicability declaration row, a note on the covariance-proposal row
+  and the section "Benchmarked items per layer". Record `docs/dev/hep-statistics-plan/T3.md`, VALIDATION
+  HEPSTATS-T3. No version bump.
+
 - hep-statistics DOM-6 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/oscillation_stats.py`**,
   statistics of neutrino oscillations on hep-theory's `neutrino_oscillation.py` probabilities (loaded by path, never
   imported as a skill; the closed two-flavour formula for two-flavour channels) with the `core/stats/intervals.py`

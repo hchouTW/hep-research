@@ -1,0 +1,62 @@
+{
+ "study": "T3 layer benchmarks (deterministic; no toys, no seeds)",
+ "package": "T3",
+ "date": "2026-12-18",
+ "status": "registered, NOT run: awaiting the user's decision on Q-T3-1 and Q-T3-2 (record T3.md, Open issues)",
+ "criterion_part_b": "§7.7: every benchmark's tolerances are registered in advance; §8: benchmarked = robust plus at least one benchmark against a real published record; A6.1 (T3): every layer L0-L5 has at least one benchmarked item",
+ "benchmarks": [
+  {
+   "id": "T3-B-L0",
+   "layer": "L0",
+   "item": "skills/hep-statistics/scripts/build_covariance.py dataset",
+   "robust_by": "T3 (contract, applicability block, four-part set and §7.2-§7.4 tests; not yet written)",
+   "record": "the published total systematic error column of 12 AMS-02 tables transcribed unchanged in profiles/experiments/ams-02/datasets/ (field extension.ams02:systematic_total, its per-source columns named in extension.ams02:systematics.per_source)",
+   "records": [
+    "positron-flux-2019-v2 (PRL 122, 041102, Supplemental Table I)",
+    "boron-to-carbon-2016-v2 (PRL 117, 231102, Supplemental Table I)",
+    "boron-to-carbon-2021-review (Phys. Rept. 894, Table 18)",
+    "carbon-flux-2023 (PRL 130, 211002, Supplemental Table VII)",
+    "helium-flux-2021-review (Phys. Rept. 894, Table 7)",
+    "iron-flux-2021 (PRL 126, 041104, Supplemental Table I)",
+    "magnesium-flux-2023 (PRL 130, 211002, Supplemental Table IV)",
+    "neon-flux-2023 (PRL 130, 211002, Supplemental Table III)",
+    "nitrogen-flux-2021-review (Phys. Rept. 894, Table 22)",
+    "oxygen-flux-2023 (PRL 130, 211002, Supplemental Table VIII)",
+    "proton-flux-2021-review (Phys. Rept. 894, Table 5)",
+    "silicon-flux-2026 (PRL 136, 241002, Supplemental Table S6)"
+   ],
+   "published_rule": "AMS states that independent systematic sources are added in quadrature (ams02:C33, C58, C85)",
+   "invocation": "build_covariance.py dataset --record <record> --lengths skills/hep-statistics/assets/crflux-covariance/lengths.json --scale 1 --exclude statistical",
+   "quantity": "s_k = sqrt(C_kk) of the tool's matrix for every bin k (the diagonal does not depend on the correlation lengths, R_kk = 1)",
+   "rounding_half_width": "h(v) = 0.5 x 10^-d, d = number of decimals in the shortest repr of the transcribed float (trailing zeros of the printed table are lost in the transcription, so h can be 10x the printed half-unit: the rule is then more lenient, never stricter)",
+   "pass_per_bin": "the band [sqrt(sum_i max(0, c_i - h(c_i))^2), sqrt(sum_i (c_i + h(c_i))^2)] of the components overlaps [T_k - h(T_k), T_k + h(T_k)] of the published total T_k, AND s_k equals sqrt(sum_i c_i^2) of the transcribed components to relative 1e-12 (assembly oracle)",
+   "pass_per_record": "every bin passes",
+   "verdict_rule": "T3-B-L0 passes when at least one record passes; every failing record and bin is reported beside the verdict and named in the capability-matrix row, which then claims benchmarked for the passing records only; no record is dropped, added or re-transcribed after the run",
+   "also_reported_not_gated": "the largest relative difference |s_k - T_k| / T_k per record",
+   "disclosure": [
+    "the dataset records already carry max_relative_difference of the transcriber's own quadrature check (for example 0.057 for positron-flux-2019-v2 and 0.0344 for boron-to-carbon-2016-v2); this rule was written knowing those two numbers",
+    "while choosing the records the first three values of each boron-to-carbon-2016-v2 column were printed (metadata inspection); no other bin value was looked at, and build_covariance.py has not been run on any of the 12 records in this package"
+   ]
+  },
+  {
+   "id": "T3-B-L1",
+   "layer": "L1",
+   "item": "skills/hep-statistics/scripts/covariance_fit.py fit (robust since T2-F5)",
+   "record": "PRL 122, 041102 (2019), Supplemental Table SII: the diffuse-plus-source fit of the positron flux (ams02:C97)",
+   "tolerance": "adopted unchanged: the eight CRFLUX-R3 rows registered in VALIDATION (CRFLUX-R3, rule R9, before the first fit on observed data, 2026-11-29): each parameter within 0.2 sigma of Table SII, chi2 within 2 of 50 for 68 dof, Z within 0.15 of 4.07 (constants WINDOW_PARAM_SIGMA, WINDOW_CHI2, WINDOW_Z of tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py)",
+   "run": "r3_campaign.py data at the T3 HEAD (login node, about 60 s with lrun); a committed default-tier test runs the same and asserts every row",
+   "verdict_rule": "passes when all eight rows pass, as CRFLUX-R3"
+  },
+  {
+   "id": "T3-B-L2",
+   "layer": "L2",
+   "item": "core/stats/poisson_diagnostics.py fc-interval (robust, T2)",
+   "record": "Feldman and Cousins, Phys. Rev. D 57 (1998) 3873, Tables IV (90% CL) and VI (95% CL), n0 = 0..10, b = 0..5; PDG RPP Statistics review unified-interval table (tests/core/fixtures/fc1998_tables.json, pdg2024_poisson_tables.json)",
+   "tolerance": "adopted unchanged: 0.01 on both ends of every entry (tests/core/test_published_tables.py, T07, committed 2026-10-07 at 2839cca7f)",
+   "run": "the slow tier of tests.core.test_published_tables (HEP_SLOW_TESTS=1, about 6 minutes) at the T3 HEAD as a single-chunk modules campaign",
+   "verdict_rule": "passes when every entry of both tables and the PDG table is within 0.01 at both ends"
+  }
+ ],
+ "not_registered": "L3, L4 and L5: no published record in the repository fits a robust tool (record T3.md, Q-T3-1); nothing is registered for them until the user decides",
+ "approval": null
+}
