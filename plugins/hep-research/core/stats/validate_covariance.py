@@ -114,11 +114,13 @@ def _max_abs(m: list[list[float]]) -> float:
 
 
 def _sd_product(a: float, b: float) -> float:
-    """sqrt(a b) for two positive variances; when a b underflows below the smallest normal float (0 or subnormal:
-    variances near 1e-154 or below; hep-statistics T3: a ZeroDivisionError at 0, an inexact rho > 1 when subnormal),
-    sqrt(a) sqrt(b), which does not. Unchanged otherwise, bit for bit."""
+    """sqrt(a b) for two positive variances; when a b is not a normal finite float, sqrt(a) sqrt(b), which is. Below
+    the smallest normal float (0 or subnormal, variances near 1e-154 or below) the product gave a ZeroDivisionError at
+    0 and an inexact rho > 1 when subnormal; above the largest (variances near 1.4e154 and up) it was inf, so rho was
+    0 and a |rho| > 1 passed the bound (hep-statistics T3, sci-fix VALIDATE-COVARIANCE-OVERFLOW). Unchanged otherwise,
+    bit for bit."""
     p = a * b
-    return math.sqrt(p) if p >= sys.float_info.min else math.sqrt(a) * math.sqrt(b)
+    return math.sqrt(p) if sys.float_info.min <= p <= sys.float_info.max else math.sqrt(a) * math.sqrt(b)
 
 
 def _check_matrix(name: str, m: list[list[float]], tol: dict, report: Report, prefix: str) -> dict:
