@@ -225,6 +225,8 @@ c0048 or c0049 of units-fork, the remedy is to rerun the affected modules on the
 | R5b-units-head2-12 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | 589129106 | units-head2, 789 modules / 50 chunks (config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8531948 (hpa-wn05) | COMPLETED, 7:27 elapsed, ended 15:32:24Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; scan clean |
 | R5b-units-fork-13 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | b73d9d431 | units-fork (existing freeze: config f2176f68af1f, bundle 691512350ebc) | submitted | 8532800 (hpa-wn05) | COMPLETED, 49/49, last end 16:31:18Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 785 modules ok, 1 failed (event-display test_page, see below), 0 timed out; scan clean apart from that log |
 | R5b-units-head2-14 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 589129106 | units-head2 (existing freeze: config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8533192 (hpa-wn05) | COMPLETED, 49/49, last end 16:53:00Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 788 modules ok, 1 failed (the same event-display test_page), 0 timed out; scan clean apart from that log |
+| R5b-static-head3-16 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | 29258fb82 | static-head3 (config 1c6d28110bc8, bundle add9e6403d4a) | written, not submitted | | | cap 48 | | |
+| R5b-units-head3-18 | pilot (c0000; 1 CPU, 2000 MB, 1 h; throttle 12) | 29258fb82 | units-head3, 789 modules / 50 chunks (config c7ccc55eda42, bundle daf6f707ed31) | written, not submitted | | | cap 101 | | |
 
 Second HEAD pair (after D2/D3, 2026-12-18): the module-list rule rerun at 589129106 gives 789 modules: the 788 of
 the first list, all selected again by the rules (no "earlier-list" entries), plus tests.core.test_r5b_other_skill_merges.
@@ -235,9 +237,6 @@ exists at FORK) still covers the FORK side: no units-fork2 is needed. Chunking a
 units-fork-6 replacing tmax for its 16 modules; the race modules again share the last chunk; c0000 about 1,006 s
 estimated. Superseded plain block-5 requests: R5b-static-head2-9, R5b-units-head2-11. Neither the static-fork nor the
 units-fork campaign was touched after submission.
-
-| R5b-static-head3-16 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | 29258fb82 | static-head3 (config 1c6d28110bc8, bundle add9e6403d4a) | written, not submitted | | | cap 48 | | |
-| R5b-units-head3-18 | pilot (c0000; 1 CPU, 2000 MB, 1 h; throttle 12) | 29258fb82 | units-head3, 789 modules / 50 chunks (config c7ccc55eda42, bundle daf6f707ed31) | written, not submitted | | | cap 101 | | |
 
 Third HEAD pair (step 10 after the step-9 fixes, 2026-12-18). The module-list rule at 29258fb82 (earlier list: the
 head2 list) gives the same 789 modules (class 1: 136, class 2: 597, class 3: 43 glob, 9 help runners, 4 fixed): the
