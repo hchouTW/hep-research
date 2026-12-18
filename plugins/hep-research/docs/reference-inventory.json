@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 25,
-   "bytes": 543830,
+   "bytes": 545663,
    "uncited": 0
   },
   "hep-theory": {
@@ -4059,7 +4059,8 @@
     "skills/hep-measurement/scripts/anisotropy.py",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/scripts/sky_anisotropy.py",
-    "tests/skills/test_doc_consistency.py"
+    "tests/skills/test_doc_consistency.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-statistics"
@@ -5540,8 +5541,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 207615,
-   "lines": 2142,
+   "bytes": 209191,
+   "lines": 2157,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5581,7 +5582,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "6aeb57c70 2026-12-17"
+   "last_commit": "0f6eb69ea 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5880,8 +5881,8 @@
   {
    "path": "skills/hep-statistics/references/simcal.md",
    "owner": "hep-statistics",
-   "bytes": 4485,
-   "lines": 58,
+   "bytes": 4742,
+   "lines": 61,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5889,7 +5890,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fbdc54397 2026-12-10"
+   "last_commit": "05a6f563c 2026-12-17"
   },
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
