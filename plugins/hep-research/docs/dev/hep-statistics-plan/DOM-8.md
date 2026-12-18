@@ -322,6 +322,22 @@ script sha256 96991dbd514e382d..., tool sha256 743d2c9053192038... = 24f1c5c44):
 - Items 21548 in 270 chunks of 80. Estimate about 100 core-hours (login timing: FC 18.5 s per item for A and B, 5.5 s
   for C; CLs about 6 core-hours), under the 300 core-hour stop.
 
+Disclosure, 2026-12-18 at about 13:00Z (item 7 of the approval file of DOM-8-interference-intervals-47): an approver
+printed about 600 characters of `DOM-8/interference-intervals/chunks/c0000.json` while looking for the command line.
+This exposed the pilot coverage counts of configuration A_gm1_tm2 (items 0-79). The approver did not use them. The
+package agent has not read them; it read only sacct timing and memory of c0000. The full run (c0001-c0269) was
+approved and submitted at about 13:20Z.
+
+Script revision (open issue 8, option (a)): `interval_studies.py` renames `ND` to `NORMAL` and `new` to `updated`
+(names only). The new sha256 is 1908de3610efe243...; it replaces 96991dbd514e382d.... The prereg gets a disclosed
+`script_revision` field with the evidence:
+- Both versions were run on a design copy at seeds 994100-994400 (25 items). Their run, derive and verdict outputs are
+  byte-identical; only cmp was read.
+- The study runs (-45, -47) and their verdict use the frozen script of 78dfd8ed0.
+- On the login node at the revision: check_naming passes with no new findings, and test_coupled_backgrounds_m4 runs 5
+  tests OK. A static-head4 check campaign is frozen at the revision commit; its request id is recorded in the
+  following record commit.
+
 Step-10 requests and the study pilot, frozen at 78dfd8ed0 (code identical to 24f1c5c44; study files added), each by
 block 5 and then `add_exclude_wn11.sh`:
 
@@ -389,7 +405,7 @@ the throttle stays 12 and 10.
    `interference-interval` is graded demonstrated-on-synthetic-data.
 4. The morphing closure L1 <= 0.05 and R_TOL are `[Proposal]` thresholds. kappa <= 0.05 is now a reported flag only
    (no p-value is read from it).
-8. static-head3 `naming` fails on two names in the study script `interval_studies.py`, which is committed, has its
+8. (Resolved by option (a), orchestrator 2026-12-18; see "Script revision" above.) static-head3 `naming` fails on two names in the study script `interval_studies.py`, which is committed, has its
    sha256 in the approved prereg, and has run as pilot c0000. The fix is to rename `ND` to `NORMAL` and `new` to
    `updated` in the script; behaviour is unchanged. The prereg's script_sha256 then changes, and the prereg is
    committed and approved.

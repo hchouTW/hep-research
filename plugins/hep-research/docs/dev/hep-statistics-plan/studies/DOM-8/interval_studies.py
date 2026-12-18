@@ -44,7 +44,7 @@ PLUGIN = Path(__file__).resolve().parents[5]
 if str(PLUGIN) not in sys.path:
     sys.path.insert(0, str(PLUGIN))
 
-ND = NormalDist()
+NORMAL = NormalDist()
 
 
 def _tool():
@@ -201,13 +201,13 @@ class Reference:
             g1 = np.sum(d * (1.0 - n / nu), axis=1) + (th - a)
             g2 = np.sum(d * d * n / (nu * nu), axis=1) + 1.0
             step = g1 / g2
-            new = th - step
-            bad = new <= th_min
-            new = np.where(bad, 0.5 * (th + th_min), new)
-            if np.all(np.abs(new - th) < 1e-12 * np.maximum(1.0, np.abs(th))):
-                th = new
+            updated = th - step
+            bad = updated <= th_min
+            updated = np.where(bad, 0.5 * (th + th_min), updated)
+            if np.all(np.abs(updated - th) < 1e-12 * np.maximum(1.0, np.abs(th))):
+                th = updated
                 break
-            th = new
+            th = updated
         nu = c + d * th[:, None]
         val = np.sum(nu - n * np.log(nu), axis=1) + 0.5 * (th - a) ** 2
         return val, th
@@ -306,13 +306,13 @@ def delta(cl: float) -> float:
 def derive(prereg: dict) -> dict:
     fc, cl = prereg["fc_coverage"], prereg["cls_agreement"]
     m_fc = len(fc["configurations"])
-    z_fc = ND.inv_cdf(1.0 - prereg["alpha"] / m_fc)
+    z_fc = NORMAL.inv_cdf(1.0 - prereg["alpha"] / m_fc)
     c = fc["cl"]
     n_cmb2 = math.ceil(z_fc * z_fc * c * (1 - c) / delta(c) ** 2)
     n_bin = math.ceil(c * (1 - c) / 0.01 ** 2)
     m_cls = len(cl["comparisons"])
-    z_cls = ND.inv_cdf(1.0 - prereg["alpha"] / (2 * m_cls))
-    z_b = ND.inv_cdf(1.0 - prereg["beta"])
+    z_cls = NORMAL.inv_cdf(1.0 - prereg["alpha"] / (2 * m_cls))
+    z_b = NORMAL.inv_cdf(1.0 - prereg["beta"])
     need = []
     for comp in cl["comparisons"]:
         p = comp["pilot"]
