@@ -126,9 +126,14 @@ class EmulatorErrorCoverage(unittest.TestCase):
         self.assertGreaterEqual(n, need)                                  # 925
         self.assertLessEqual((C_NOM * (1 - C_NOM) / n) ** 0.5, 0.01)       # binomial error 0.0099
         with_err, exact = self.arms(n)
-        self.assertGreaterEqual(with_err["value"], C_NOM - DELTA)
-        self.assertLessEqual(with_err["value"], C_NOM + DELTA)
-        self.assertLess(exact["value"], C_NOM - DELTA)
+        # the two coverages are the evidence: printed, so that the job record holds them (hep-statistics R7c)
+        values = (f"section 7.1 coverage at N = {n} per arm, seed {SEED}: with the error {with_err['value']!r} "
+                  f"(n {with_err['n']}), without {exact['value']!r} (n {exact['n']}); band [{C_NOM - DELTA:.4f}, "
+                  f"{C_NOM + DELTA:.4f}]")
+        print(values, file=sys.stderr)
+        self.assertGreaterEqual(with_err["value"], C_NOM - DELTA, values)
+        self.assertLessEqual(with_err["value"], C_NOM + DELTA, values)
+        self.assertLess(exact["value"], C_NOM - DELTA, values)
 
     def test_every_covariance_alternative_keeps_the_emulator_error(self):
         """Review finding 1: covariance_alternatives replaced the covariance that apply_emulator_error built. Each

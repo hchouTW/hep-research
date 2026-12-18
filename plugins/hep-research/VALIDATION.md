@@ -5993,3 +5993,98 @@ refit, closure toys. Synthetic inputs only.
   - the non-pass paths: fit-converged, normalization-precision, integration-seed-stability, asymptotic-events,
     poi-interior, closure-toy-failures, an undecided closure, and a forced closure bias inside and outside the
     tolerance.
+
+## HEPSTATS-R7C (2026-12-17, login node E6): noise-aware verdicts in fit_diagnostics.py (task hep-statistics R7c)
+
+Helper: `core/stats/fit_diagnostics.py` (new section: `noise_floor`, `noise_steps`, `noise_edm_threshold`,
+`bounded_verdict`, `stencil_offsets`, `stencil_derivatives`, `stencil_edm`, `iterated_verdict`, `response_surface`,
+`response_surface_truncated`, `quadratic_features`, `quadratic_parts`, `quadratic_edm`), moved unchanged from
+`skills/hep-statistics/scripts/propagation_fit.py` (`optimizer.noise`, CRPROP-K1; the F1C campaign verdict,
+CRFLUX-F1C) and `core/simcal/engine.py`; both keep the old names as aliases. SYNTHETIC inputs only.
+
+- Output identity: the 486 tests of 17 test modules that call `propagation_fit.py` or its verdicts (the eleven
+  `test_propagation_fit*` modules, `test_simcal_engine`, `test_pbar_r2_setup1`, `test_p2_likelihood`,
+  `test_bc_propagation_fit`, `test_cr_propagation`, `test_numerical_guards`) were run in one process at `65e40205a`
+  and after the change, with every outermost call of the moved functions and of `run` recorded (its JSON result or
+  exception) and every Python subprocess the tests start recorded (argument list, exit code, standard output and
+  error, the files of its output folder): 5175 records each (662 `_verdict`, 47 `_campaign_verdict`, 32
+  `_noise_floor`, 76 `_noise_steps`, 8 response-surface calls (one raising), 42 returns and 78 exceptions of `run`,
+  4175 subprocess runs, 34 of them `propagation_fit.py` itself), the same byte for byte after replacing the worktree
+  and temporary paths, apart from two `generated_at` time stamps written by a naming-gate tool. Both runs: 486
+  tests OK, 24 skipped.
+- Fast tier (Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1): `tests/core/test_noise_aware_verdicts.py`
+  (16 tests, about 14 s):
+  - oracles: a quadratic plus a perturbation proportional to (1, -4, 6, -4, 1) on the 5-point stencil, which is
+    orthogonal to every quadratic, gives the noise floor 2 eps sqrt(35) to 8 places; the stencil gradient, Hessian
+    and EDM of a quadratic agree with the analytic values within 1e-11; the step rule and the threshold
+    max(1e-5, 0.5 sigma) by hand; the regression EDM of a known quadratic within 1e-10;
+  - negative benchmarks: on a quadratic with a deterministic pseudo-noise of 2e-3 per -ln L evaluation,
+    `newton_fit`'s 1e-5 verdict refuses the true minimum and the noise-aware verdict accepts it; a point 3 sigma away
+    is refused by both; a saddle, a Fisher matrix that is not positive definite, non-finite values, a failed KKT sign
+    test at a bound and a stencil without room are refused or reported;
+  - propagation: the script's and the engine's names are the `fit_diagnostics` objects; importing
+    `fit_diagnostics` loads neither NumPy nor SciPy.
+- The noise floor assumes noise that is independent from point to point. Correlated (random-walk) noise, as the step
+  noise of a histogram template, is checked by hep-detector's `momentum_scale_fit.py cosmics` on chi2 itself
+  (`chi2_roughness`); the two are not interchangeable.
+- Passing checks show that the code moved without a change in its results; they add no new validation of the rule,
+  whose evidence remains CRPROP-K1 and CRFLUX-F1C.
+
+### HEPSTATS-R7C-A4-8 (2026-12-17, login node E6): an emulator provider without emulator_error is refused
+
+The user decided A4 #8 on 2026-12-17 ("Refuse from 0.82.0"). `propagation_fit.py` now refuses a provider of
+`core/simcal/engine.py` `EMULATOR_PROVIDERS` (`emulator`, `emulator-pbar`) whose configuration has no
+`emulator_error` key: exit 1, reason `emulator-error-undeclared`, raised by `require_emulator_error` before the
+provider is started. `{"from": "datasets"}` declares that the dataset covariance already holds the error. SYNTHETIC
+inputs only.
+
+- `tests/skills/hep_statistics/test_propagation_fit_dom4.py` (15 tests, with `test_noise_aware_verdicts` 31 tests
+  OK, 62 s): the test that flagged the undeclared fit now checks the refusal: `FitRefused` reason
+  `emulator-error-undeclared` with `Evaluator` patched to fail, so no provider runs and nothing is cached. It also
+  checks the command line (exit 1, status failed, the reason), the message naming the sources of `emulator` and
+  `emulator-pbar`, and that a provider that is not an emulator returns `(None, [])` without the key. The two
+  comparison fits declare the key: `{"from": "datasets"}`, or the same provider removed from `EMULATOR_PROVIDERS`
+  by a patch.
+- Output identity: the same 17 modules and 486 tests as above were replayed in one process at `65e40205a` and after the
+  change; both runs: 486 tests OK, 24 skipped. Records were compared test by test (5175 at FORK, 5176 after; the
+  `generated_at` stamps masked as above). 147 of 150 tests are identical byte for byte. The differences:
+  - the one FORK fit of an emulator without the key (a `run` result with `emulator_error.state` `not-declared`) is
+    now refused: the renamed test records the `FitRefused` and the command-line run that exits 1 with
+    `emulator-error-undeclared`;
+  - the two comparison fits that now declare the key match FORK once the `emulator_error` record and its
+    "not declared" warning are removed.
+  There is no other difference, and no other caller in these modules fits an emulator without the key.
+- Login-node checks after the change, all exit 0: the step-7 tool checks as above (`check_naming.py --base` with no new
+  finding); lintenv `ruff check core contracts` and mypy (223 files) clean.
+
+### HEPSTATS-R7C-FULL (2026-12-18, Slurm, edr1-al9_short_serial): full checks of R7c at 3c335767f, and step-9 fixes
+
+- Static checks: static-fork (job 8492302, hpa-wn05, at `65e40205a`) and static-head3 (job 8493400, hpa-wn19, at
+  `3c335767f`) ran the same 33 checks with the same status for each: 31 pass, 2 skip (claude-plugin-validate,
+  codex-plugin-load), 0 fail.
+- All test modules: 876 per side, 40 of 40 chunks of 22. FORK `65e40205a`: jobs 8492180 (c0000), 8517308 (38 chunks)
+  and 8517396 (c0029). HEAD `3c335767f`: jobs 8493233, 8517355 and 8517406. FORK c0000 ran on hpa-wn22, every other
+  chunk on hpa-wn05. FORK has 875 OK and 1 failed; HEAD has 876 OK. Comparing each module's status, test count and
+  skips, the only difference is `tests.core.test_noise_aware_verdicts`: an ImportError at FORK (the module is absent
+  there), 16 OK at HEAD. The record scan found no NUL byte, no truncated log and no font message.
+- Slow tier: `test_propagation_fit_dom4_coverage` with HEP_SLOW_TESTS=1 (job 8493484, hpa-wn05, `3c335767f`): 3 tests
+  OK. The section 7.1 coverage at N = 2200 per arm, seed 20261216, is 0.6714 with the emulator error (band
+  [0.6527, 0.7127]) and 0.5059 without it.
+- Step-9 fixes (review of 2026-12-18):
+  - `iterated_verdict` takes the two response surfaces as an argument. `propagation_fit.py`'s `_campaign_verdict`
+    passes the script's `_response_surface` and `_response_surface_truncated`, looked up at call time, so the F1C
+    fixtures' probe that replaces `_response_surface_truncated` reaches the verdict again, as at FORK. A test patches
+    each name and checks that it is called.
+  - `noise_edm_threshold`, `noise_steps` and `iterated_verdict` raise ValueError for an infinite, NaN or negative
+    noise.
+  - `iterated_verdict`'s KKT test at a bound is now tested: a valid upper bound, a valid lower bound, and a lower bound
+    whose minimum is inside the box, which gives `kkt_lower_0`. A mutant that skips the test fails it.
+  - A property test checks that the threshold is monotone and never below EDM_TOL, and that the step factor stays in
+    NOISE_STEP_RANGE.
+  - The emulator refusal names every accepted form, including `{"from": "accuracy-bound", "fraction": 0.1}`, and
+    each named form is accepted as it stands.
+  - `test_noise_aware_verdicts`: 20 tests OK; with `test_propagation_fit_dom4`, 35 OK.
+- Replay after step 9: the 17 modules and 486 tests (486 OK, 24 skipped, 5176 records) compared with FORK test by test,
+  with `generated_at` stamps and the run date in `provenance.created` masked. 147 of 150 tests are identical byte for
+  byte. The differences are the same three as in HEPSTATS-R7C-A4-8: the refused emulator fit without the key, and
+  the two comparison fits that now declare it.
