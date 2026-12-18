@@ -5,8 +5,8 @@
   scripts in other skills"; R9's Q-R9-1 follow-up (user 2026-12-10: the move to `core/formats/` goes with R5b).
 - Branch / FORK: hepstats/r5b / b73d9d431 (INTEGRATION with DOM-4, DOM-11, DOM-2, DOM-6, TST-4, DOM-3, DOM-1, R3b,
   DOM-5, DOM-9)
-- Status: in progress (in-skill merges committed; other-skill merges drafted, waiting for the user, A4 #2; check and
-  units campaigns prepared, WAITING_JOBS)
+- Status: in progress (in-skill merges and the approved D2, D3 committed at 589129106; step 9 done; FORK static and
+  units pilot collected; second HEAD campaigns prepared, WAITING_JOBS)
 
 ## Current state check
 
@@ -108,7 +108,8 @@ applicability condition or ledger item added or changed (the merged code paths k
 
 ## Verification
 
-- Baseline: FORK static check campaign and FORK units campaign (Batch runs; results pending).
+- Baseline: FORK static check (static-fork-2: 31 pass, 0 fail, 2 skip) and FORK units pilot (units-fork-6 c0000: 16 of 16
+  modules ok); the FORK units full request follows with the HEAD one.
 - Tests (login node, lrun): `tests.core.test_mcmc_shared_kernel` 6 OK (0.98 s); `tests.core.test_asimov_shared` 4 OK
   (0.22 s). Discrimination: two kernel mutations (an extra uniform draw on the outside branch; `s > keep_from`) give 5
   and 18 subtest failures; a reassociation in `asimov_q0_counting` (`b * (b + v)` -> `b * b + b * v`) fails 3.
@@ -134,7 +135,15 @@ applicability condition or ledger item added or changed (the merged code paths k
   no line; mypy (lintenv): no issues in 225 source files.
 - ruff: `ruff check core contracts` clean (the 4 ruff findings in `propagation_fit.py` lines 3040, 4395, 4978 are at
   FORK too and outside the CI scope).
-- Full checks: static and units campaigns at HEAD (Batch runs; results pending).
+- After D2/D3 (589129106, login node): step-7 tools pass (check_layering, skill_scripts --check after regeneration,
+  check_wiring --since FORK, check_instruction_text, insert_interpreter_guard --check, check_routing_static,
+  capability_map --check, reference_inventory --check, measure_entrypoints --no-cli, scifix_ledger report,
+  check_naming 0 new findings); ruff core contracts clean; mypy no issues in 225 files; 13 doc, registry and template
+  modules (test_core_stats_guide, test_reference_soft_budget, test_reference_links, test_documented_output_claims,
+  test_doc_consistency, test_shipped_links, test_reference_inventory, test_check_ownership, test_routing_tables,
+  test_skill_resources, test_stats_template_fit, test_r5b_other_skill_merges, test_check_wiring): 107 tests OK.
+- Full checks: FORK static 31 pass / 0 fail / 2 skip (static-fork-2); HEAD static and units campaigns pending
+  (Batch runs).
 
 ## Independent review
 
@@ -170,10 +179,24 @@ race cannot occur between them; c0000 (the pilot) about 1,065 s estimated (x 2.1
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| R5b-static-fork-2 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | b73d9d431 | static-fork (config a26641e4f700, bundle 81178dfbf2f0) | pending | | | cap 48 | | |
-| R5b-static-head-4 | full (check) | 7d10666fd | static-head (config 31c115dee062, bundle 176bbf7aa5d8) | pending | | | cap 48 | | |
-| R5b-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | b73d9d431 | units-fork, 786 modules / 50 chunks (config f2176f68af1f, bundle 691512350ebc) | pending | | | cap 101 | | |
-| R5b-units-head-8 | pilot (c0000) | 7d10666fd | units-head, 788 modules / 50 chunks (config d2c5080de1c4, bundle 45b506c55192) | pending | | | cap 101 | | |
+| R5b-static-fork-2 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | b73d9d431 | static-fork (config a26641e4f700, bundle 81178dfbf2f0) | submitted | 8529267 (hpa-wn05) | COMPLETED | cap 48 | complete, 1/1 chunk | 31 checks pass, 0 fail, 2 skip; NUL/truncation/bad-node scan clean |
+| R5b-static-head-4 | full (check) | 7d10666fd | static-head (config 31c115dee062, bundle 176bbf7aa5d8) | withdrawn (code changed, orchestrator 2026-12-18) | | | cap 48 | | |
+| R5b-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | b73d9d431 | units-fork, 786 modules / 50 chunks (config f2176f68af1f, bundle 691512350ebc) | submitted | 8529538 (hpa-wn05) | COMPLETED, 5:38 elapsed, ended 13:30:13Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; scan clean |
+| R5b-units-head-8 | pilot (c0000) | 7d10666fd | units-head, 788 modules / 50 chunks (config d2c5080de1c4, bundle 45b506c55192) | withdrawn (code changed) | | | cap 101 | | |
+| R5b-static-head2-10 | full (check) | 589129106 | static-head2 (config 71fad10e9d29, bundle b1e26a7c1534) | pending | | | cap 48 | | |
+| R5b-units-head2-12 | pilot (c0000) | 589129106 | units-head2, 789 modules / 50 chunks (config 02e7ac4bcb33, bundle f811ca7fe01b) | pending | | | cap 101 | | |
+
+Second HEAD pair (after D2/D3, 2026-12-18): the module-list rule rerun at 589129106 gives 789 modules: the 788 of
+the first list, all selected again by the rules (no "earlier-list" entries), plus tests.core.test_r5b_other_skill_merges.
+The readers of the two other-skill scripts and of template_fit.py (test_train_bdt, test_train_bdt_extensions,
+test_charge_confusion_rate, the five test_f_s12_chargeconf_*, test_stats_template_fit) and of tools/skill_scripts.json
+(test_skill_scripts, test_python_compat) were already on the first list, so units-fork-6 (786 modules, every one that
+exists at FORK) still covers the FORK side: no units-fork2 is needed. Chunking as before, with the c0000 times of
+units-fork-6 replacing tmax for its 16 modules; the race modules again share the last chunk; c0000 about 1,006 s
+estimated. Superseded plain block-5 requests: R5b-static-head2-9, R5b-units-head2-11. Neither the static-fork nor the
+units-fork campaign was touched after submission. The units full requests (FORK c0001-c0049, HEAD c0001-c0049) are
+written after the head2 pilot, sized under the 2026-12-18 ruling (units-fork-6 c0000 already gives own times for 16
+modules).
 
 Superseded (plain block-5 requests written before `add_exclude_wn11.sh` and the throttle): R5b-static-fork-1,
 R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7. The units full requests are written only after the pilots
@@ -214,3 +237,38 @@ older counting CLIs) would each change some outputs in their last digits or more
 narrowed R5 acceptance, A6.1 #1: "merged where the output stays identical"); (b) merge some with a CHANGELOG notice
 and numeric-difference tests (`tests/_outputs.py numeric_differences`). Recommendation: (a); none of them is a
 correctness defect, and (b) would change results users have already recorded.
+
+### Answers (user, 2026-12-18, relayed by the orchestrator)
+
+- Q-R5b-1: apply D2 (hep-ml `train_bdt.py` `asimov_z` -> `_poisson.asimov_q0_counting`) and D3 (hep-detector
+  `charge_confusion_rate.py` -> public `template_fit` names); the in-place edits of those two files are approved for
+  exactly these changes. D1 is not applied. D4 (the `core/formats/` move) becomes a separate follow-up package.
+  Done in 7a6e81a52 and the following code commit. The public name of `_ll_bb` is `log_likelihood_barlow_beeston`
+  (not `ll_bb` as drafted: check_naming refuses `ll` as a vocabulary word, and naming_known_gaps.json may not grow);
+  the other three public names are as drafted. Golden tests: `tests/core/test_r5b_other_skill_merges.py` (3 tests:
+  the FORK `asimov_z` copied verbatim, repr equality on a 13 x 13 grid with zero, negative, tiny and huge values; the
+  four public names are the private function objects; the script uses only the public four of them).
+  FORK vs HEAD: `charge_confusion_rate.py template` stdout byte-identical on 3 inputs built with the test module's
+  `toy_bin` (seeds 3, 7, 11; 2,000 to 500,000 events per bin; `$HUB/.hepstats/tmp/R5b/e2e3`). The charge-confusion
+  and train_bdt test modules (test_charge_confusion_rate, the five test_f_s12_chargeconf_*, test_train_bdt,
+  test_train_bdt_extensions): 60 tests OK at FORK, 63 at HEAD with the new module, 25 skipped on both (train_bdt
+  tests without XGBoost in the S3 Python). train_bdt.py as a whole cannot run here (no XGBoost), so its end-to-end
+  equality rests on the function-level golden test.
+- Step 9 (done here at the orchestrator's request): CHANGELOG Unreleased entry naming the three new test modules;
+  `core-stats-commands.md` section "Shared implementations (R5b)" (Contents 49; numbering set at merge);
+  `docs/reference-inventory.*` and `tools/skill_scripts.json` regenerated (line shifts only).
+- Q-R5b-2: keep the digit-changing duplicates. **Acceptance adjusted (A6.1 #1, with the user's agreement):** Part B
+  §4 R5 "merge into engines" is met as "merged where the output stays identical"; the families listed under "Not
+  merged" stay as they are.
+
+### Open items
+
+- D4 `core/formats/` (R9 Q-R9-1 follow-up): separate package, owners hep-computing (steward), hep-measurement,
+  hep-theory and the HEPData adapter; outline in Q-R5b-1 above.
+- `charge_confusion_rate.py` still calls two other private `template_fit` functions, `_diagnostics` and `_load`
+  (lines 174, 201); they were outside D3 and are unchanged. A public name for them would be a further hep-detector
+  coordination item.
+- The brief's lessons on the 15 s MaxRSS rule, the short-pilot memory rulings, "never re-run block 5 on a submitted
+  campaign" and the constant_literals/packaging_scan race are not in brief-common.md (re-read 2026-12-18 after the
+  orchestrator's note; its Phase 4 section ends with the throttle lesson). R5b follows the ones the orchestrator stated
+  in its messages: no block 5 on a submitted campaign, the race modules in one chunk, throttle 12 after block 5.
