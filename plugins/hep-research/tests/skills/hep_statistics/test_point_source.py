@@ -1,0 +1,538 @@
+"""skills/hep-statistics/scripts/point_source.py (hep-statistics DOM-7): the unbinned point-source likelihood, right-
+ascension scrambling, stacking, TS maps and scans with scrambled trials and the Euler-characteristic expansion, Bayesian
+blocks, their applicability conditions and the propagation of the ledger.
+
+Four-part set (spec Part B section 7.1):
+- oracle: the von Mises-Fisher PSF integrates to 1 on the sphere and tends to the 2D Gaussian at small angles; the
+  background-only moment int S^2 / B on a uniform full sky equals kappa coth(kappa) (so b_eff = N / (kappa coth kappa -
+  1)); the MLE and TS of a sample with k events at ratio x = a and the rest at S = 0 equal the closed form n_s = k -
+  (N - k) / a; the INF-1 fit (fit_ns) and the vectorized TS map agree at the same position; Bayesian blocks against an
+  exhaustive search over every partition of 8 cells, and Scargle's eq. 21; the gamma interpolation of the energy PDF;
+  a scramble keeps declinations, energies and PSF widths;
+- coverage (fast checks only, never the acceptance): 300 background-only skies at a fixed position give TS > 0 in
+  about half and P(TS >= 2.706) near the mixture's 0.05; an injected source is recovered within its error; the
+  acceptance (the TS reference at a fixed position; scrambling against toys with a free position) is the pair of
+  preregistered studies (docs/dev/hep-statistics-plan/studies/DOM-7/, development record; source repository only);
+- negative benchmarks: a free spectral index or too few background events without scrambles is incomplete (exit 3,
+  no p-value); the data-driven background without the declared right-ascension symmetry is refused, and scrambles on
+  a map that is not uniform in right ascension are refused (exit 1); malformed inputs are rejected (exit 2); NumPy
+  missing is incomplete and --help needs no NumPy; a missing declaration is incomplete; an arithmetic error is JSON;
+- label and ledger: the ledger reaches result_artifact.py and the publication gate summary; the contract equals the
+  generated table and passes tool_contract.check; the same seed gives the same scrambles.
+All inputs SYNTHETIC.
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import unittest
+from itertools import combinations
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from core.stats import applicability as ap  # noqa: E402
+
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover
+    np = None
+
+SCRIPTS = ROOT / "skills" / "hep-statistics" / "scripts"
+ENTRY = "skills/hep-statistics/scripts/point_source.py"
+OPERATIONS = ("fit", "stack", "scan", "bayesian-blocks")
+DECLARE = {"declarations": [{"name": "ra-uniform-acceptance", "justification": "SYNTHETIC isotropic sky"}]}
+
+
+def load_script(name):
+    spec = importlib.util.spec_from_file_location(f"dom7_{name}", SCRIPTS / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def ledger(out):
+    return {i["name"]: i for i in out["assumption_ledger"]}
+
+
+def uniform_map(nside=8, frame="equatorial"):
+    return {"format": "sky-exposure-map/1", "nside": nside, "ordering": "ring", "frame": frame,
+            "exposure": [1.0] * (12 * nside * nside), "provenance": "SYNTHETIC uniform full sky"}
+
+
+ENERGY = {"format": "point-source-energy-pdf/1", "log10_energy_edges": [2.0, 3.0, 4.0, 5.0], "gammas": [2.0, 3.0],
+          "signal": [[0.2, 0.3, 0.5], [0.6, 0.3, 0.1]], "provenance": "SYNTHETIC"}
+
+
+class Run:
+    """Temporary files and in-process CLI runs."""
+
+    def __init__(self, tool):
+        self.tool = tool
+        self.scratch = tempfile.TemporaryDirectory()
+        self.dir = Path(self.scratch.name)
+
+    def file(self, name, doc):
+        p = self.dir / name
+        p.write_text(doc if isinstance(doc, str) else json.dumps(doc))
+        return str(p)
+
+    def events(self, ra, dec, loge=None, sigma=None, name="ev.csv"):
+        head = "ra_deg,dec_deg" + (",loge" if loge is not None else "") + (",sigma" if sigma is not None else "")
+        rows = [head]
+        for i in range(len(ra)):
+            r = f"{float(ra[i])!r},{float(dec[i])!r}"
+            if loge is not None:
+                r += f",{float(loge[i])!r}"
+            if sigma is not None:
+                r += f",{float(sigma[i])!r}"
+            rows.append(r)
+        return self.file(name, "\n".join(rows) + "\n")
+
+    def run(self, *argv, appl=None):
+        argv = list(argv)
+        if appl is not None:
+            argv += ["--applicability", self.file("appl.json", appl)]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                code = self.tool.main(argv)
+            except SystemExit as exc:  # argparse errors
+                code = exc.code
+        return code, json.loads(buf.getvalue())
+
+    def close(self):
+        self.scratch.cleanup()
+
+
+def iso_sky(n, seed, dec_max=90.0):
+    rng = np.random.default_rng(seed)
+    z = rng.uniform(-1.0, math.sin(math.radians(dec_max)), n)
+    return rng.uniform(0.0, 360.0, n), np.degrees(np.arcsin(z))
+
+
+@unittest.skipIf(np is None, "NumPy is needed")
+class Oracles(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_script("point_source")
+        cls.sky = cls.tool._sky()
+
+    def test_psf_normalized_and_gaussian_limit(self):
+        for kappa in (3.0, 100.0, 5000.0):
+            # int f dOmega = 2 pi int_{-1}^{1} f(c) dc, with c = 1 - t / kappa (the density lives at t of order 1)
+            t = np.linspace(0.0, min(2.0 * kappa, 80.0), 400001)
+            f = np.exp(self.tool.signal_log_density(1.0 - t / kappa, kappa))
+            self.assertAlmostEqual(2 * math.pi * np.trapezoid(f, t) / kappa, 1.0, places=6)
+        kappa = 1.0 / math.radians(0.5) ** 2
+        psi = math.radians(0.3)
+        gauss = kappa / (2 * math.pi) * math.exp(-kappa * psi ** 2 / 2)
+        self.assertAlmostEqual(float(np.exp(self.tool.signal_log_density(math.cos(psi), kappa))) / gauss, 1.0,
+                               places=4)
+
+    def test_spatial_moment_uniform_sky(self):
+        emap = self.sky.read_exposure_map(uniform_map(8))
+        ra, dec = iso_sky(500, 1)
+        ev = self.tool.Events(ra, dec, 4.0)
+        bkg = self.tool.Background(ev, emap)
+        kappa = float(ev.kappa[0])
+        src = self.tool.unit_vector([30.0], [10.0]).reshape(-1, 3)
+        self.assertAlmostEqual(self.tool._spatial_moment(bkg, src[0], kappa) / (kappa / math.tanh(kappa)), 1.0,
+                               places=6)
+        self.assertAlmostEqual(self.tool.b_eff(ev, bkg, src, np.array([1.0]), None),
+                               500 / (kappa / math.tanh(kappa) - 1.0), places=4)
+
+    def test_closed_form_mle(self):
+        n_total, k, a = 1000, 30, 80.0
+        x = np.concatenate([np.full(k, a), np.full(n_total - k, -1.0)])
+        ns = k - (n_total - k) / a
+        ts = 2 * (k * math.log1p(ns * a / n_total) + (n_total - k) * math.log1p(-ns / n_total))
+        r = self.tool.fit_ns(x)
+        self.assertAlmostEqual(r["n_s"], ns, places=4)
+        self.assertAlmostEqual(r["ts"], ts, places=6)
+        n2, t2 = self.tool._solve_segments(np.full(k, a), np.array([0]), np.array([float(n_total - k)]),
+                                           float(n_total))
+        self.assertAlmostEqual(float(n2[0]), ns, places=8)
+        self.assertAlmostEqual(float(t2[0]), ts, places=8)
+        # no excess: n_s = 0 on its bound, TS = 0
+        r0 = self.tool.fit_ns(np.concatenate([np.full(5, 0.5), np.full(995, -0.1)]))
+        self.assertEqual((r0["n_s"], r0["ts"]), (0.0, 0.0))
+
+    def test_fit_and_map_agree(self):
+        rng = np.random.default_rng(2)
+        ra, dec = iso_sky(3000, 3)
+        ra = np.concatenate([ra, 50 + rng.normal(0, 2, 25)])
+        dec = np.concatenate([dec, 10 + rng.normal(0, 2, 25)])
+        ev = self.tool.Events(ra, dec, 2.0)
+        bkg = self.tool.Background(ev, None, 20)
+        pos = self.tool.unit_vector(np.array([50.0, 52.0, 200.0]), np.array([10.0, 11.0, -40.0]))
+        m = self.tool.ts_map(ev, bkg, pos, [None], [None])
+        for j in range(3):
+            r = self.tool.fit_ns(self.tool.ratios(ev, bkg, pos[j:j + 1], np.array([1.0]), None))
+            self.assertAlmostEqual(float(m["ts"][j]), r["ts"], delta=1e-6 * max(1.0, r["ts"]))
+            self.assertAlmostEqual(float(m["n_s"][j]), r["n_s"], delta=1e-4 * max(1.0, r["n_s"]))
+        self.assertGreater(float(m["ts"][0]), 25.0)
+
+    def test_bayesian_blocks_exhaustive(self):
+        rng = np.random.default_rng(4)
+        edges = np.cumsum(np.concatenate([[0.0], rng.uniform(0.5, 2.0, 8)]))
+        counts = np.array([1, 0, 2, 9, 11, 8, 1, 2], float)
+        ncp = 1.3
+
+        def fitness(a, b):
+            nk, t = counts[a:b].sum(), edges[b] - edges[a]
+            return nk * (math.log(nk) - math.log(t)) if nk > 0 else 0.0
+        best, arg = -math.inf, None
+        for r in range(0, 8):
+            for cut in combinations(range(1, 8), r):
+                bounds = [0, *cut, 8]
+                v = sum(fitness(a, b) - ncp for a, b in zip(bounds[:-1], bounds[1:]))
+                if v > best + 1e-12:
+                    best, arg = v, [0, *cut]
+        self.assertEqual(self.tool.bayesian_blocks(edges, counts, ncp), arg)
+        self.assertAlmostEqual(self.tool.ncp_prior_scargle(0.05, 100), 4 - math.log(73.53 * 0.05 * 100 ** -0.478))
+
+    def test_gamma_rows_and_scramble(self):
+        en = self.tool.read_energy_pdf(ENERGY)
+        g, rows = self.tool.gamma_rows(en, 2.5)
+        self.assertEqual(g, [2.5])
+        np.testing.assert_allclose(rows[0], [0.4, 0.3, 0.3])
+        g, rows = self.tool.gamma_rows(en, "free")
+        self.assertEqual(g, [2.0, 3.0])
+        ra, dec = iso_sky(200, 5)
+        ev = self.tool.Events(ra, dec, 1.0, np.linspace(2, 5, 200))
+        s = self.tool.scramble(ev, np.random.default_rng(6))
+        np.testing.assert_array_equal(s.theta, ev.theta)
+        np.testing.assert_array_equal(s.log10_energy, ev.log10_energy)
+        np.testing.assert_array_equal(s.kappa, ev.kappa)
+        self.assertFalse(np.allclose(s.phi, ev.phi))
+        self.assertTrue(((s.phi >= 0) & (s.phi < 2 * math.pi)).all())
+
+    def test_ra_symmetry(self):
+        self.assertEqual(self.tool.ra_symmetry(self.sky.read_exposure_map(self.sky.sommers_ground_exposure(8, -35, 60))),
+                         0.0)
+        v, _, _ = self.sky.pixel_vectors(8)
+        doc = dict(uniform_map(8), exposure=[float(1 + 0.3 * x) for x in v[:, 0]])
+        self.assertGreater(self.tool.ra_symmetry(self.sky.read_exposure_map(doc)), 0.3)
+
+
+@unittest.skipIf(np is None, "NumPy is needed")
+class FitCli(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_script("point_source")
+
+    def setUp(self):
+        self.r = Run(self.tool)
+        self.addCleanup(self.r.close)
+
+    def test_null_ts_mixture_fast_check(self):
+        # 300 background-only skies, uniform full sky, N = 2000, PSF 10 deg (b_eff about 64): not the acceptance
+        ts = []
+        src = self.tool.unit_vector([0.0], [0.0]).reshape(-1, 3)
+        for i in range(300):
+            ra, dec = iso_sky(2000, 1000 + i)
+            ev = self.tool.Events(ra, dec, 10.0)
+            ts.append(self.tool.best_over_gamma(ev, self.tool.Background(ev, None, 20), src, np.array([1.0]),
+                                                [None], [None])["ts"])
+        ts = np.array(ts)
+        self.assertLess(abs(np.mean(ts > 1e-9) - 0.5), 0.1)
+        self.assertLess(abs(np.mean(ts >= 2.706) - 0.05), 0.04)
+
+    def test_injected_source_recovered(self):
+        rng = np.random.default_rng(7)
+        ra, dec = iso_sky(5000, 8)
+        ra = np.concatenate([ra, 120 + rng.normal(0, 2, 60) / math.cos(math.radians(-20))])
+        dec = np.concatenate([dec, -20 + rng.normal(0, 2, 60)])
+        code, out = self.r.run("fit", "--events", self.r.events(ra, dec), "--psf-sigma-deg", "2", "--source-ra-deg",
+                               "120", "--source-dec-deg", "-20", "--scrambles", "20", "--seed", "1", appl=DECLARE)
+        self.assertEqual(code, 0, out)
+        self.assertLess(abs(out["fit"]["n_s"] - 60), 3 * math.sqrt(60 + out["fit"]["b_eff"]))
+        self.assertEqual(out["p_method"], "scrambles")
+        self.assertAlmostEqual(out["p_value"], 1 / 21)
+
+    def test_asymptotic_p_with_energy_and_exposure_map(self):
+        rng = np.random.default_rng(9)
+        ra, dec = iso_sky(20000, 10)
+        loge = rng.uniform(2.0, 5.0, ra.size)
+        code, out = self.r.run("fit", "--events", self.r.events(ra, dec, loge), "--psf-sigma-deg", "8",
+                               "--source-ra-deg", "40", "--source-dec-deg", "0", "--exposure-map",
+                               self.r.file("map.json", uniform_map(8)), "--energy-pdf", self.r.file("e.json", ENERGY),
+                               "--energy-column", "loge", "--gamma", "2.5")
+        self.assertEqual(code, 0, out)
+        self.assertGreater(out["fit"]["b_eff"], 100)
+        self.assertTrue(out["p_local"]["used"])
+        self.assertEqual(out["p_method"], "asymptotic 1/2 chi2_0 + 1/2 chi2_1")
+        self.assertEqual(ledger(out)["asymptotic-counts"]["result"], "pass")
+        self.assertNotIn("ra-uniform-acceptance", ledger(out))  # the map is given and no scrambles run
+
+    def test_free_gamma_and_low_counts_need_scrambles(self):
+        rng = np.random.default_rng(11)
+        ra, dec = iso_sky(3000, 12)
+        loge = rng.uniform(2.0, 5.0, ra.size)
+        ev = self.r.events(ra, dec, loge)
+        args = ["fit", "--events", ev, "--psf-sigma-deg", "8", "--source-ra-deg", "40", "--source-dec-deg", "0",
+                "--energy-pdf", self.r.file("e.json", ENERGY), "--energy-column", "loge", "--gamma", "free"]
+        code, out = self.r.run(*args, appl=DECLARE)
+        self.assertEqual((code, out["status"], out["p_value"]), (3, "incomplete", None))
+        self.assertEqual(ledger(out)["gamma-identified"]["result"], "fail")
+        self.assertIn("calibration-not-done", out["incomplete_reasons"])
+        code, out = self.r.run(*args, "--scrambles", "10", "--seed", "2", appl=DECLARE)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(ledger(out)["gamma-identified"]["action"], "method-switched")
+        self.assertIsNone(out["p_local"]["value"])
+        code, out = self.r.run("fit", "--events", ev, "--psf-sigma-deg", "2", "--source-ra-deg", "40",
+                               "--source-dec-deg", "0", appl=DECLARE)
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertEqual(ledger(out)["asymptotic-counts"]["result"], "fail")
+
+    def test_symmetry_refusals(self):
+        ra, dec = iso_sky(500, 13)
+        ev = self.r.events(ra, dec)
+        code, out = self.r.run("fit", "--events", ev, "--psf-sigma-deg", "5", "--source-ra-deg", "0",
+                               "--source-dec-deg", "0")
+        self.assertEqual((code, out["status"]), (1, "refused"))
+        self.assertEqual(ledger(out)["ra-uniform-acceptance"]["result"], "fail")
+        sky = self.tool._sky()
+        v, _, _ = sky.pixel_vectors(8)
+        doc = dict(uniform_map(8), exposure=[float(1 + 0.3 * x) for x in v[:, 0]])
+        code, out = self.r.run("fit", "--events", ev, "--psf-sigma-deg", "5", "--source-ra-deg", "0",
+                               "--source-dec-deg", "0", "--exposure-map", self.r.file("m.json", doc),
+                               "--scrambles", "5", "--seed", "1")
+        self.assertEqual((code, out["status"]), (1, "refused"))
+        self.assertEqual(ledger(out)["scramble-symmetry"]["result"], "fail")
+
+    def test_same_seed_same_scrambles(self):
+        ra, dec = iso_sky(800, 14)
+        args = ["fit", "--events", self.r.events(ra, dec), "--psf-sigma-deg", "3", "--source-ra-deg", "10",
+                "--source-dec-deg", "5", "--scrambles", "15", "--seed", "3"]
+        a = self.r.run(*args, appl=DECLARE)[1]
+        b = self.r.run(*args, appl=DECLARE)[1]
+        self.assertEqual(a["scrambles"], b["scrambles"])
+
+    def test_stack(self):
+        rng = np.random.default_rng(15)
+        ra, dec = iso_sky(4000, 16)
+        ra = np.concatenate([ra, 30 + rng.normal(0, 2, 20), 200 + rng.normal(0, 2, 20)])
+        dec = np.concatenate([dec, rng.normal(0, 2, 20), rng.normal(0, 2, 20)])
+        cat = self.r.file("cat.csv", "ra_deg,dec_deg,weight\n30,0,1\n200,0,1\n300,-60,0\n")
+        code, out = self.r.run("stack", "--events", self.r.events(ra, dec), "--psf-sigma-deg", "2", "--catalogue", cat,
+                               "--weighting", "column", "--scrambles", "10", "--seed", "4", appl=DECLARE)
+        self.assertEqual(code, 0, out)
+        self.assertGreater(out["fit"]["n_s"], 20)
+        self.assertEqual(ledger(out)["catalogue-fixed"]["action"], "warned")
+        self.assertEqual(ledger(out)["acceptance-weighting"]["action"], "warned")
+        appl = {"declarations": DECLARE["declarations"] + [{"name": "catalogue-fixed-before-unblinding",
+                                                            "justification": "SYNTHETIC catalogue fixed in the test"}]}
+        code, out = self.r.run("stack", "--events", self.r.events(ra, dec), "--psf-sigma-deg", "2", "--catalogue", cat,
+                               "--weighting", "equal", "--scrambles", "10", "--seed", "4", appl=appl)
+        self.assertEqual(ledger(out)["catalogue-fixed"]["action"], "declared")
+
+    def test_rejections(self):
+        ra, dec = iso_sky(300, 17)
+        ev = self.r.events(ra, dec)
+        base = ["fit", "--events", ev, "--source-ra-deg", "0", "--source-dec-deg", "0"]
+        cases = [[], ["--psf-sigma-deg", "31"], ["--psf-sigma-deg", "0"], ["--psf-sigma-deg", "1", "--sigma-column", "s"],
+                 ["--psf-sigma-deg", "1", "--scrambles", "5"], ["--psf-sigma-deg", "1", "--scrambles", "0", "--seed", "1"],
+                 ["--psf-sigma-deg", "1", "--gamma", "2"],
+                 ["--psf-sigma-deg", "1", "--energy-pdf", self.r.file("e.json", ENERGY), "--gamma", "2"],
+                 ["--psf-sigma-deg", "1", "--exposure-map", self.r.file("g.json", uniform_map(4, "galactic"))],
+                 ["--psf-sigma-deg", "1", "--sindec-bins", "0"]]
+        for extra in cases:
+            code, out = self.r.run(*base, *extra, appl=DECLARE)
+            self.assertEqual((code, out["status"]), (2, "rejected"), (extra, out))
+        loge = np.full(300, 3.5)
+        loge[0] = 9.0
+        ev2 = self.r.events(ra, dec, loge, name="ev2.csv")
+        for extra in (["--gamma", "2.5"], ["--gamma", "3.5"]):
+            code, out = self.r.run("fit", "--events", ev2, "--source-ra-deg", "0", "--source-dec-deg", "0",
+                                   "--psf-sigma-deg", "1", "--energy-pdf", self.r.file("e.json", ENERGY),
+                                   "--energy-column", "loge", *extra, appl=DECLARE)
+            self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        for bad in (dict(ENERGY, format="x"), dict(ENERGY, gammas=[3.0, 2.0]), dict(ENERGY, signal=[[1, 1, 1]]),
+                    dict(ENERGY, signal=[[0, 0, 0], [1, 1, 1]]), dict(ENERGY, extra=1)):
+            with self.assertRaises(self.tool.PointSourceError):
+                self.tool.read_energy_pdf(bad)
+        cap = dict(uniform_map(4), exposure=[1.0 if i < 96 else 0.0 for i in range(192)])
+        code, out = self.r.run(*base, "--psf-sigma-deg", "1", "--exposure-map", self.r.file("c.json", cap))
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        code, out = self.r.run("fit", "--events", ev, "--psf-sigma-deg", "1", appl=DECLARE)  # no source
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+
+    def test_missing_declaration_and_arithmetic_error(self):
+        ra, dec = iso_sky(300, 18)
+        ev = self.r.events(ra, dec)
+        real = ap.load
+
+        def missing(entry, op):
+            raise ap.DeclarationMissing(f"no declaration for {entry} {op}")
+        ap.load = missing
+        try:
+            code, out = self.r.run("fit", "--events", ev, "--psf-sigma-deg", "3", "--source-ra-deg", "0",
+                                   "--source-dec-deg", "0")
+        finally:
+            ap.load = real
+        self.assertEqual((code, out["incomplete_reasons"]), (3, ["applicability-declaration-missing"]))
+        real_fit = self.tool.fit_ns
+
+        def overflow(x):
+            raise OverflowError("math range error")
+        self.tool.fit_ns = overflow
+        try:
+            code, out = self.r.run("fit", "--events", ev, "--psf-sigma-deg", "3", "--source-ra-deg", "0",
+                                   "--source-dec-deg", "0", appl=DECLARE)
+        finally:
+            self.tool.fit_ns = real_fit
+        self.assertEqual((code, out["failure"]), (1, "arithmetic-error"))
+
+    def test_missing_numpy_is_incomplete_and_help_needs_no_numpy(self):
+        prog = ("import sys; sys.modules['numpy'] = None; sys.argv = ['point_source.py'] + sys.argv[1:]; "
+                f"import runpy; runpy.run_path({str(SCRIPTS / 'point_source.py')!r}, run_name='__main__')")
+        r = subprocess.run([sys.executable, "-c", prog, "fit", "--events", "e.csv", "--psf-sigma-deg", "1",
+                            "--source-ra-deg", "0", "--source-dec-deg", "0"], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["status"], "incomplete")
+        r = subprocess.run([sys.executable, "-c", prog, "--help"], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("bayesian-blocks", r.stdout)
+
+
+@unittest.skipIf(np is None, "NumPy is needed")
+class ScanCli(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_script("point_source")
+
+    def setUp(self):
+        self.r = Run(self.tool)
+        self.addCleanup(self.r.close)
+
+    def test_radec_scan_with_euler(self):
+        rng = np.random.default_rng(19)
+        ra, dec = iso_sky(3000, 20)
+        ra = np.concatenate([ra, 90 + rng.normal(0, 2, 30)])
+        dec = np.concatenate([dec, 10 + rng.normal(0, 2, 30)])
+        out_map = str(self.r.dir / "ts.json")
+        code, out = self.r.run("scan", "--events", self.r.events(ra, dec), "--psf-sigma-deg", "2", "--grid", "radec",
+                               "--ra-range", "80", "100", "--dec-range", "0", "20", "--step-deg", "1",
+                               "--scrambles", "30", "--seed", "5", "--euler", "--out", out_map, appl=DECLARE)
+        self.assertEqual(code, 0, out)
+        self.assertLess(abs(out["hottest"]["ra_deg"] - 90) + abs(out["hottest"]["dec_deg"] - 10), 3.0)
+        self.assertAlmostEqual(out["p_global"], 1 / 31)
+        self.assertEqual(ledger(out)["scrambled-trials"]["action"], "method-switched")
+        self.assertEqual(ledger(out)["grid-resolution"]["result"], "pass")
+        self.assertIn("n1", out["euler"])
+        self.assertFalse(out["euler"]["used"])
+        self.assertEqual(ledger(out)["euler-toy-check"]["result"], "not-checked")  # 30 scrambles cannot resolve 0.1
+        saved = json.loads(Path(out_map).read_text())
+        self.assertEqual((saved["format"], len(saved["ts"])), ("point-source-ts-map/1", 441))
+
+    def test_healpix_scan_needs_scrambles_and_coarse_grid_warns(self):
+        sky = self.tool._sky()
+        doc = sky.sommers_ground_exposure(8, -35.0, 60.0)
+        emap = sky.read_exposure_map(doc)
+        th, ph = sky.isotropic_directions(emap, 2000, np.random.default_rng(21))
+        code, out = self.r.run("scan", "--events", self.r.events(np.degrees(ph), 90 - np.degrees(th)),
+                               "--psf-sigma-deg", "1", "--grid", "healpix", "--nside", "4",
+                               "--exposure-map", self.r.file("m.json", doc))
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertIsNone(out["p_global"])
+        self.assertEqual(ledger(out)["grid-resolution"]["action"], "warned")
+        self.assertEqual(ledger(out)["scrambled-trials"]["result"], "fail")
+        self.assertLess(out["grid"]["n_positions"], 192)  # exposed pixels only
+
+    def test_scan_rejections(self):
+        ra, dec = iso_sky(200, 22)
+        ev = self.r.events(ra, dec)
+        for extra in (["--grid", "healpix"], ["--grid", "radec", "--ra-range", "0", "10"],
+                      ["--grid", "healpix", "--nside", "4", "--euler"],
+                      ["--grid", "radec", "--ra-range", "10", "0", "--dec-range", "0", "10", "--step-deg", "1"],
+                      ["--grid", "radec", "--ra-range", "0", "359", "--dec-range", "-90", "90", "--step-deg", "1"]):
+            code, out = self.r.run("scan", "--events", ev, "--psf-sigma-deg", "1", *extra, appl=DECLARE)
+            self.assertEqual((code, out["status"]), (2, "rejected"), (extra, out))
+
+
+@unittest.skipIf(np is None, "NumPy is needed")
+class BlocksCli(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_script("point_source")
+
+    def setUp(self):
+        self.r = Run(self.tool)
+        self.addCleanup(self.r.close)
+
+    def test_flare_found_and_toys(self):
+        rng = np.random.default_rng(23)
+        t = np.sort(np.concatenate([rng.uniform(0, 100, 200), rng.uniform(40, 45, 60)]))
+        f = self.r.file("t.csv", "time\n" + "\n".join(repr(float(x)) for x in t) + "\n")
+        code, out = self.r.run("bayesian-blocks", "--events", f, "--p0", "0.05", "--toys", "50", "--seed", "6")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(out["blocks"]), 3)
+        self.assertLess(abs(out["blocks"][1]["start"] - 40) + abs(out["blocks"][1]["stop"] - 45), 1.0)
+        self.assertAlmostEqual(out["toys"]["p_variability"], 1 / 51)
+        self.assertEqual(ledger(out)["prior-simulated"]["result"], "pass")
+        code, out = self.r.run("bayesian-blocks", "--events", f, "--p0", "0.05")
+        self.assertEqual(ledger(out)["prior-simulated"]["action"], "warned")
+
+    def test_binned_mode_and_rejections(self):
+        rows = ["start,stop,counts"] + [f"{i},{i + 1},{c}" for i, c in enumerate([3, 2, 4, 3, 20, 22, 3, 2, 3, 4])]
+        b = self.r.file("b.csv", "\n".join(rows) + "\n")
+        code, out = self.r.run("bayesian-blocks", "--bins", b, "--p0", "0.05", "--toys", "30", "--seed", "7")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([x["start"] for x in out["blocks"]], [0.0, 4.0, 6.0])
+        bad = self.r.file("bad.csv", "start,stop,counts\n0,1,2\n2,3,1\n")
+        for argv in (["--bins", b, "--p0", "1.5"], ["--bins", b, "--p0", "0.05", "--events", b],
+                     ["--bins", bad, "--p0", "0.05"], ["--bins", b, "--p0", "0.05", "--toys", "5"], ["--bins", b]):
+            code, out = self.r.run("bayesian-blocks", *argv)
+            self.assertEqual((code, out["status"]), (2, "rejected"), (argv, out))
+
+
+@unittest.skipIf(np is None, "NumPy is needed")
+class LedgerAndContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_script("point_source")
+
+    def test_ledger_reaches_the_artifact_and_the_gate_summary(self):
+        r = Run(self.tool)
+        self.addCleanup(r.close)
+        ra, dec = iso_sky(800, 24)
+        code, out = r.run("fit", "--events", r.events(ra, dec), "--psf-sigma-deg", "3", "--source-ra-deg", "10",
+                          "--source-dec-deg", "5", "--scrambles", "10", "--seed", "8", appl=DECLARE)
+        self.assertEqual(code, 0, out)
+        ra_mod = load_script("result_artifact")
+        a = SimpleNamespace(paradigm="frequentist", construction="other", test_statistic="none",
+                            coverage_check="not-checked", coverage_method="not studied (DOM-7 probe)",
+                            coverage_value=None, coverage_n_toys=None, label=["synthetic"], backend=None,
+                            poi=["n_s"], model=None, prior=None, sampler=None, assume_status=None,
+                            artifact_id="dom7-ledger", objective="DOM-7", created="2026-12-18")
+        art = ra_mod.build(out, a, None)
+        self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                         json.dumps(out["assumption_ledger"], sort_keys=True))
+        from contracts.validate import publication_gate, validate_artifact
+        self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
+        summary = {i["name"]: i for i in publication_gate(art)["ledger_summary"]}
+        self.assertEqual(summary["asymptotic-counts"]["action"], "method-switched")
+        self.assertEqual(summary["ra-uniform-acceptance"]["action"], "declared")
+
+    def test_declarations_equal_the_contract(self):
+        contract = json.loads((ROOT / "contracts" / "tool_contracts" / "point_source.json").read_text())
+        table = ap.table()["entries"][ENTRY]
+        self.assertEqual(sorted(table), sorted(OPERATIONS))
+        for o in contract["operations"]:
+            self.assertEqual(o["applicability"], table[o["operation_id"]])
+            self.assertTrue(o["applicability"]["conditions"])
+        from contracts.tool_contract import check
+        res = check(contract, help_check=False)
+        self.assertEqual(res["status"], "pass", res["findings"])
+
+
+if __name__ == "__main__":
+    unittest.main()
