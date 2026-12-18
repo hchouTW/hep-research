@@ -153,11 +153,11 @@ class BoxSampler(unittest.TestCase):
                 r = v - _m
                 return float(r @ _i @ r)
             with self.subTest(d=d, steps=steps, burn=burn):
-                old = old_box_sampler(chi2, z_hat, L, lo, hi, 3, steps, burn, seed)
-                new = new_box_sampler(chi2, z_hat, L, lo, hi, 3, steps, burn, seed)
-                self.assertEqual(new[0].tobytes(), old[0].tobytes())
-                self.assertEqual(new[1:], old[1:])
-                self.assertGreater(old[1], 0)        # the box branch is exercised
+                fork_run = old_box_sampler(chi2, z_hat, L, lo, hi, 3, steps, burn, seed)
+                merged_run = new_box_sampler(chi2, z_hat, L, lo, hi, 3, steps, burn, seed)
+                self.assertEqual(merged_run[0].tobytes(), fork_run[0].tobytes())
+                self.assertEqual(merged_run[1:], fork_run[1:])
+                self.assertGreater(fork_run[1], 0)        # the box branch is exercised
 
 
 @unittest.skipUnless(HAVE, "needs NumPy and SciPy")
