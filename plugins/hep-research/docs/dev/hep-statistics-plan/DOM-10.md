@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.8 DOM-10 (Appendix B row `references/attribution-in-correlations.md`; §6.1 row: L5, C, P3)
 - Branch / FORK: hepstats/dom-10 / dd06eaab2 (integration with DOM-4, DOM-11 and DOM-2)
-- Status: in progress (steps 8 and 9 done; step 10 campaigns pending)
+- Status: done, ready for merge (step 10 passed at 3381602b1; record-only commits follow)
 
 ## Current state check
 - Search commands (worktree at FORK): `grep -rniE 'attribution|granger|confound|causal' --include=*.md --include=*.py
@@ -187,7 +187,7 @@ None (no executable behaviour).
 | DOM-10-units-head3-20 | full (c0001-c0021, same config and bundle) | 9409a2e5d | units-head3 | approved, submitted | 8512589 (hpa-wn05, wn18, wn19, wn22; last end 18:32:17Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests; identical to FORK |
 | DOM-10-static-head3-22 | full (step 10; check, 8 CPU, 16000 MB, 02:00:00) | 3381602b1 | static-head3 | approved, submitted | 8515738 (hpa-wn12, 00:59-01:07Z) | COMPLETED | <= 1.1 | complete, 1/1 | 31 pass, 0 fail, 2 skip; identical to static-head2 and static-fork |
 | DOM-10-units-head4-24 | pilot (step 10; c0000; 1 CPU, 2000 MB, 01:00:00; 354 modules, 5 chunks of 72, throttle 5) | 3381602b1 | units-head4 | approved, submitted | 8515847 (hpa-wn05, 01:13-01:28Z) | COMPLETED | 0.25 | c0000 collected | 72/72 modules ok, each identical to units-fork2 and units-head3 |
-| DOM-10-units-head4-26 | full (c0001-c0004, same config and bundle as the pilot) | 3381602b1 | units-head4 | pending | | | | | |
+| DOM-10-units-head4-26 | full (c0001-c0004, same config and bundle as the pilot) | 3381602b1 | units-head4 | approved, submitted | 8517279 (hpa-wn05; last end 02:31:55Z) | 4 COMPLETED | <= 4 | complete with c0000: 5/5 chunks, 354 modules | 353 ok, 1 known (event-display test_page NO TESTS RAN); 352 identical to units-fork2 |
 
 Requests 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23 and 25 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
@@ -285,4 +285,14 @@ cases.json and reference inventory only):
   01:00:00; throttle 5 set by add_exclude_wn11.sh after block 5, check-config ok; config hash equals the pilot's.
   Drain windows: hpa-wn12 closes 03:07:10Z, hpa-wn05 03:28:11Z (2026-12-18); at 01:50Z `sinfo -R` and
   `sacctmgr show event` show no ceph_write_problem drain.
+- Step-10 result (2026-12-18): units-head4 (5 chunks, 354 modules, merged by the orchestrator) content scan clean.
+  The 352 modules shared with units-fork2 have the same status line and test count at both sides. The two modules
+  outside tests/ (no FORK counterpart): docs.dev.cr-propagation.test_workflow_check OK (3 tests);
+  skills.hep-computing.assets.event-display.test_page "NO TESTS RAN" (known, not attributable; counted as the one
+  `modules_failed` in units-head4.merged.json). Tests: 7,057 (7,054 + 3). Static at the step-10 commit identical to
+  FORK. Drain recheck by the orchestrator at 12:51:40Z clean; windows hpa-wn12 03:07:10Z and hpa-wn05 04:31:55Z
+  closed without a drain. No new failure: step 10 passes.
+- Campaigns to close in the ledger (block 7, orchestrator): static-fork, static-head2, static-head3, units-fork2,
+  units-head3, units-head4 (evidence compared); never submitted and closable: static-head, units-fork, units-head,
+  units-head2. Run worktrees `$HUB/run-DOM-10-*` can be removed afterwards.
 
