@@ -5965,3 +5965,7 @@ Passing checks show software consistency, not physical validity.
   none skipped, so the 4000-toy Coverage acceptance ran and passed; this reproduces login runs whose outcome was
   already known (disclosed in T3.md), so it is not a blind or preregistered result. Units pilot T3-units-head2-16
   (job 8534310, c0000): 40 of 40 modules OK; the full run c0001-c0019 (T3-units-head2-21) follows.
+- Units full at c2623262d, T3-units-head2-21 (job 8535231, c0001-c0019 with the pilot c0000; hpa-wn05; scans clean):
+  796 modules, 795 OK, 1 failed (event-display test_page, no tests, as at FORK). Against units-fork module by
+  module: the three HEAD-only modules that error at FORK pass, the new test_validate_covariance_scale passes, the race
+  trio passes in one chunk, and no module goes from OK to failed.
