@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.8 DOM-10 (Appendix B row `references/attribution-in-correlations.md`; §6.1 row: L5, C, P3)
 - Branch / FORK: hepstats/dom-10 / dd06eaab2 (integration with DOM-4, DOM-11 and DOM-2)
-- Status: in progress (steps 2-7 done; step 8 next)
+- Status: in progress (steps 8 and 9 done; step 10 campaigns pending)
 
 ## Current state check
 - Search commands (worktree at FORK): `grep -rniE 'attribution|granger|confound|causal' --include=*.md --include=*.py
@@ -185,8 +185,10 @@ None (no executable behaviour).
 | DOM-10-units-fork2-18 | full (c0001-c0021, same config and bundle) | dd06eaab2 | units-fork2 | approved, submitted | 8512316 (hpa-wn05, wn18, wn19, wn22; last end 18:13:12Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests |
 | DOM-10-units-head3-16 | pilot (c0000; same list and order) | 9409a2e5d | units-head3 | approved, submitted | 8493138_0 (hpa-wn05, 08:32-08:38Z) | COMPLETED | 0.10 | c0000 collected | 16/16 modules ok; identical to FORK |
 | DOM-10-units-head3-20 | full (c0001-c0021, same config and bundle) | 9409a2e5d | units-head3 | approved, submitted | 8512589 (hpa-wn05, wn18, wn19, wn22; last end 18:32:17Z) | 21 COMPLETED | <= 0.97 | complete with c0000: 22/22 chunks, 352 modules | 352 ok, 0 failed, 0 timed out; 7,054 tests; identical to FORK |
+| DOM-10-static-head3-22 | full (step 10; check, 8 CPU, 16000 MB, 02:00:00) | 3381602b1 | static-head3 | pending | | | | | |
+| DOM-10-units-head4-24 | pilot (step 10; c0000; 1 CPU, 2000 MB, 01:00:00; 354 modules, 5 chunks of 72, throttle 5) | 3381602b1 | units-head4 | pending | | | | | |
 
-Requests 1, 3, 5, 7, 9, 11, 13, 15, 17 and 19 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
+Requests 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 and 23 are superseded by the requests written after `add_exclude_wn11.sh` (same bundles). The units
 full requests (c0001-c0021) are written only after the pilots complete (lesson 2026-12-17). `resume.json` in
 `$HUB/.hepstats/jobs/DOM-10/`. The HEAD campaign commit is 9409a2e5d (after the hep-authoring append); a record-only commit follows. Re-running
 modlist2.py at 9409a2e5d (with the earlier list as class 4) gives the same 351 modules: no module names the
@@ -259,4 +261,19 @@ Collection of the static runs and the units pilots (2026-12-17):
   or causality term, so attribution questions reach hep-statistics only through "significance" and "look-elsewhere".
   Adding a term means editing the description (1,024-character cap, the routing contract): needs the user's approval;
   not done.
+
+Step 10 (2026-12-18), after the step-9 commit 3381602b1 (reference text, make_cases.py and the regenerated
+cases.json and reference inventory only):
+- Module list: modlist2.py over FORK..3381602b1 under lrun, with the earlier 352-module list as class 4 and the fixed
+  list plus test_coupled_backgrounds_m4: the same 352 modules (no addition, no removal); test_pyproject,
+  test_batch_privacy and test_handoffs are in it. Added the two test modules outside tests/ that were "no edge":
+  docs.dev.cr-propagation.test_workflow_check and skills.hep-computing.assets.event-display.test_page (its "NO TESTS
+  RAN" is known and not attributable). Registered hyphenated-profile tests stay covered by the static profile-tests
+  checks. 354 modules, `$HUB/.hepstats/tmp/DOM-10/s10/units-final.order`.
+- Sizing (ruling 2026-12-18): own times from units-fork2 and units-head3 replace tmax.json (max over the own
+  campaigns); tmax.json only for the two added modules (27 s, 121 s); fuzz floors 181 s and 132 s. Sum 6,593 s;
+  packed into 5 chunks of 72 (last 66) with the race trio in c0000: each about 1,319 s, x 2.1 = 2,769 s < 3,000 s,
+  so 01:00:00 (`s10/sizing.json`).
+- Campaigns: static-head3-22 full at the S6 check values; units-head4-24 pilot c0000 (new campaign). Compared with
+  static-fork and units-fork2 (FORK) by module name.
 
