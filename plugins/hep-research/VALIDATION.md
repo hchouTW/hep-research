@@ -5960,3 +5960,8 @@ Passing checks show software consistency, not physical validity.
   `dataset`; the 4000-toy coverage acceptance of build_covariance dataset moved to the slow tier (N >= 651; N = 4000,
   binomial error 0.0074) and runs in a slow campaign at the final commit; HEAD units and static campaigns at that
   commit follow (T3.md, Batch runs).
+- Step 10 at the final code commit c2623262d (hpa-wn05, 2026-12-18; scans clean): static T3-static-head3-18 (job
+  8534533) 31 pass, 2 skip, equal to FORK check by check. Slow coverage T3-cov-slow-20 (job 8534747): 14 tests OK,
+  none skipped, so the 4000-toy Coverage acceptance ran and passed; this reproduces login runs whose outcome was
+  already known (disclosed in T3.md), so it is not a blind or preregistered result. Units pilot T3-units-head2-16
+  (job 8534310, c0000): 40 of 40 modules OK; the full run c0001-c0019 (T3-units-head2-21) follows.
