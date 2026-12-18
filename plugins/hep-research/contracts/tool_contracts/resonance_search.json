@@ -129,7 +129,7 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "unreadable or malformed input or options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file, a background or observed count above 1e12 (Poisson toys); stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
@@ -284,7 +284,7 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "unreadable or malformed input or options, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file, a background or observed count above 1e12 (Poisson toys); stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
@@ -489,7 +489,7 @@
      "kind": "flag",
      "unit": "n/a",
      "required": false,
-     "constraint": "compute the closed-form local p (constant r, or interference dominated) and use it when it applies"
+     "constraint": "compute the closed-form local p (constant r only) and use it when it applies"
     },
     {
      "name": "applicability",
@@ -530,7 +530,7 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "unreadable or malformed input or options, or a bad --applicability file, --theta-gen missing with the plug-in ensemble or given with another; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file, --theta-gen missing with the plug-in ensemble or given with another, a background, observed count or expected count over g_range above 1e12 (Poisson toys); stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
@@ -789,7 +789,7 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "unreadable or malformed input or options, or a bad --applicability file, --theta-gen missing with the plug-in ensemble or given with another; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "unreadable or malformed input or options, or a bad --applicability file, --theta-gen missing with the plug-in ensemble or given with another, a background, observed count or expected count over g_range above 1e12 (Poisson toys); stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
@@ -855,6 +855,24 @@
       },
       "on_fail": "warn",
       "reason": "an allowed branch reaches the end of g_range: the set is cut by the grid, not by the data; widen g_range"
+     },
+     {
+      "id": "cls-single-crossing",
+      "check": {
+       "computed": "cls_accepted_set_single_crossing",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the observed CLs is accepted again beyond its first crossing of alpha on one side of g = 0 (for example the partner branch of the exact symmetry): the single-crossing limit of that side is not reported; the allowed set is allowed_branches"
+     },
+     {
+      "id": "cls-mc-resolved",
+      "check": {
+       "computed": "cls_mc_interval_clear_of_alpha",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "at some grid value the toy MC range of CLs (95% Clopper-Pearson ends of CLs+b over those of CLb) contains alpha: whether that value is accepted is not resolved by the toys (more toys)"
      }
     ],
     "shared": {

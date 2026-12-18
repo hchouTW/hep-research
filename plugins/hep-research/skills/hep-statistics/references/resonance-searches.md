@@ -26,8 +26,10 @@ interfering coupling. Tool: `resonance_search.py` (skill script; needs NumPy and
   reference masses the run is incomplete (`closure-point-available`). Vertical morphing between references whose
   mass step is large compared with the width gives two-peaked templates; closure is what detects this.
 - A signal that interferes with the background (a coupling g entering as g^2 in the signal and g in the interference):
-  `interference-test` and `interference-interval`. The background here is known up to normalization nuisances; a
-  background with a free shape belongs in a full model (`template_fit.py`, `background_functions.py`).
+  `interference-test` and `interference-interval`. The background here is known up to normalization nuisances
+  (Gaussian-constrained, with the HistFactory code-4 response: exponential beyond one width, a polynomial inside,
+  not linear in theta); a background with a free shape belongs in a full model (`template_fit.py`,
+  `background_functions.py`).
 
 The background model itself (function choice, spurious signal) is a separate decision: [choice of background
 function](nuisance-modeling.md#choice-of-background-function), [nonparametric backgrounds](nonparametric-background.md).
@@ -70,7 +72,10 @@ sign of g. `interference-interval` reports the branches (Feldman-Cousins orderin
 sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
 Wald interval in g. Branches are split at every g interval excluded by positivity. A branch end is known to half a grid
 step: the tool gives the outermost accepted grid values and the half-step outer bounds. A CLs value that the toys do
-not resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. The plug-in
+not resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. A CLs value
+whose toy MC range contains alpha is flagged (`cls-mc-resolved`). With two branches on one side of g = 0 (the exact
+symmetry puts the partner -g - r there), a single-crossing CLs limit is not reported for that side; read the
+branches. The plug-in
 ensemble generates every g at the nuisance values of `--theta-gen`, not at the conditional fit of each g.
 
 ## Positivity and symmetry

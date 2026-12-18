@@ -1937,8 +1937,9 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
 - `bumphunter --input F --toys N --seed S [--min-width 1] [--max-width W] [--sides excess|deficit|both]`: BumpHunter
   (Choudalakis 2011) with a known background: every window of contiguous bins, the exact Poisson tail of its count,
   t = -ln of the smallest tail, and the global p = the fraction of toys reaching the observed t (with its 95%
-  Clopper-Pearson upper bound; `toys-reach-observed` warns when no toy reaches it). The best window, its local
-  p and the trials factor are reported.
+  Clopper-Pearson interval, and the upper bound when no toy reaches it; `toys-reach-observed` warns then). The best
+  window, its local p and the trials factor are reported; a tail below the double range is computed in log space
+  (`ln_local_p`; `local_p` is then 0 with a note).
 - `scan --input F --toys N --seed S [--fit-levels 1 2]`: q0 at every template on a mass x width grid (Gaussian bin
   integrals, or `morph` references in mass morphed by `syst_templates.py` vertical, horizontal or moment morphing,
   with a leave-one-out closure that fails above an L1 distance of 0.05 `[Proposal]`, `morph-closure`, exit 1; with
@@ -1951,8 +1952,11 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   the toys reach the observed maximum fewer than 10 times.
   `asymptotic-counts` warns below 10 background events under the best template (bins above 1% of its peak).
 - `interference-test --input F (--toys N --seed S --ensemble KIND [--theta-gen JSON] | --asymptotic)`: nu_k = b_k + g^2 S_k + g I_k,
-  tested at g = 0 with both signs of g, on a model-spec card (`model_spec.py`) with optional Gaussian normalization
-  nuisances on the background or on the signal (scaling S and I together). q = 2 (NLL(0) - NLL_min), the global fit
+  tested at g = 0 with both signs of g, on a model-spec card (`model_spec.py`) with optional Gaussian-constrained
+  normalization nuisances on the background or on the signal (scaling S and I together). A nuisance theta of width w
+  scales its samples by the HistFactory code-4 factor: (1 + w)^theta for theta >= 1, (1 - w)^(-theta) for
+  theta <= -1 and a sixth-order polynomial matched in value, slope and curvature between; it is not the linear
+  1 + w theta (equal at theta = 0 and +-1; for w = 0.1 within 8e-4 between and 0.81 against 0.80 at theta = -2). q = 2 (NLL(0) - NLL_min), the global fit
   started on both sides of 0 and at -r/2. The local p comes from toys (`toy_ensemble.py run_model`, the declared
   ensemble; plug-in needs `--theta-gen`, a JSON object {nuisance: value} of the generation point, recorded in
   `toys.generation`). `--asymptotic` gives a closed-form p only for a constant ratio r = I_k / S_k (the bounded
@@ -1968,15 +1972,21 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   g = 0; the allowed set is reported as its disjoint branches (`allowed_branches`, the outermost accepted grid values,
   split at every gap and every excluded g interval), never as their hull, with half-step outer bounds
   (`allowed_branches_outer`). A CLs value the toys do not resolve (no background-only toy reaches the observed
-  statistic) is listed in `unresolved_g` and makes the run incomplete (exit 3). Plug-in toys of every g are made at
-  the `--theta-gen` nuisances (`generation`). `grid-edge` warns when a branch touches the grid edge.
+  statistic) is listed in `unresolved_g` and makes the run incomplete (exit 3). Each resolved CLs row carries its toy
+  MC range (`cls_mc_interval`, the 95% Clopper-Pearson ends of CLs+b over those of CLb); `cls-mc-resolved` warns
+  where that range contains alpha. When CLs is accepted again beyond its first crossing on one side of g = 0 (for
+  example at the partner branch of the exact symmetry) the single-crossing limit of that side is not reported
+  (`cls_limits.not_reported`, `cls-single-crossing` warns): the allowed set is `allowed_branches`. Plug-in toys of
+  every g are made at the `--theta-gen` nuisances (`generation`). `grid-edge` warns when a branch touches the grid
+  edge.
 
 Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound
 listed in the ledger (`expected-yield-positive`, with the excluded g intervals); a declared `physical_region` that
 contains such a point is refused (`physical-region-positive`, exit 1). With constant r (and no bin with S_k = 0 and
 I_k != 0) nu is invariant under g -> -g - r: the output names the mirror value, the interval has both branches, and an
 exclusion is a statement about the pair (`two-branch-symmetry` warns). Exit codes: 0 ok; 1 refused or failed; 2
-rejected input; 3 incomplete (NumPy or SciPy missing, toys needed but not given, failed toy fits, an unresolved CLs
+rejected input (also a background, observed count or expected count over `g_range` above 1e12, the range of the
+Poisson toys); 3 incomplete (NumPy or SciPy missing, toys needed but not given, failed toy fits, an unresolved CLs
 value, a morphing without a closure point, the applicability declaration missing). A fit whose minimum lies on the
 positivity bound (a bin with no event where the expectation can reach 0) is not handled as a boundary minimum: it
 fails on the data (exit 1), and toys that hit it fail (incomplete). Tool contract:

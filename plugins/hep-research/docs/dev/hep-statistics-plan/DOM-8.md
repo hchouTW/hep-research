@@ -4,9 +4,9 @@
   and agreement rules), R2 (negative controls); depends on INF-1 (intervals), TST-5 (Euler characteristic), MOD-2
   (morphing), MOD-3 (model-spec cards)
 - Branch / FORK: hepstats/dom-8 / 1a2e365e2be95591768395e29ae125285a10d19e (integration after the DOM-4 merge)
-- Status: DONE_READY_FOR_REVIEW (2026-12-18). Step-10 campaigns collected and compared; the interference_intervals
-  study verdict is insufficient-power (see "Step 10 results"). Earlier: step 9 done (code commit 24f1c5c44); both
-  first studies PASS, VALIDATION HEPSTATS-DOM8-RESONANCE appended (corrections appended 2026-12-18)
+- Status: step 9 in progress; B1 awaiting user decision (2026-12-18, second step-8 review; see "Second step-8 review
+  and step 9"). The interference_intervals verdict is insufficient-power (see "Step 10 results"). Earlier: first
+  step 9 done (code commit 24f1c5c44); both first studies PASS, VALIDATION HEPSTATS-DOM8-RESONANCE appended
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded unless named): `grep -rn -i 'bumphunter\|bump hunt' --include=*.py
@@ -434,33 +434,128 @@ Campaigns to close: static-fork, units-fork, batch-privacy-fork, static-head2, u
 static-head3, batch-privacy-head3, units-head3, interference-intervals, static-head4 (null-interference and
 bump-global are closed). Requests never submitted or superseded: -35, -37, -38, -40, -42, -48; rejected: -39, -41.
 
+## Second step-8 review and step 9 (2026-12-18, evening)
+
+Step-8 review of FORK..4f1167ae7 (orchestrator's fresh-context reviewer, `$HUB/.hepstats/tmp/review-dom8/findings.md`):
+2 blocking, 8 should-fix, 12 notes. The reviewer recomputed the verdict exactly (N1). Dispositions:
+
+- B1 (acceptance "limits agree with toys" not met, verdict insufficient-power): a USER decision (A6.1(1)); the
+  orchestrator is asking the user. Both options are drafted so the decision can be applied at once:
+  - (a) Accept the adjusted criterion: the coverage part (13 of 13 pass) and no detected CLs disagreement (8 of 8)
+    stand, with the A_p130 power shortfall stated. `interference-interval` stays demonstrated-on-synthetic-data
+    (the capability row already says so); the gate-4 item is closed as "accepted by the user with this grade".
+    Edits needed: the record (Open issue 3) and one VALIDATION line appended; no code, no run.
+  - (b) A new preregistration for A_p130 only, drafted (not committed, not approved) at
+    `$HUB/.hepstats/DOM-8/interval_studies2.prereg.draft.json`:
+    - 154 blocks of 500 toys per implementation (77000, 1.2 x 64000 rounded up to whole blocks). N needed at the
+      observed p_sb and CLb is 70979, so the margin on N is 8 %. The expected power bound is 0.00688 against 0.00716.
+    - Seeds 202682501-202683308, disjoint from every DOM-8 seed and from the other preregistrations on the hepstats
+      refs.
+    - Reference with the tool's code-4 nuisance response (S1), in a new script `interval_studies2.py`; the frozen
+      `interval_studies.py` is not edited.
+    - Same R1 rule (m = 8 kept, z = 2.734) and verdict rule for one comparison.
+    - The disclosure states that the comparison was chosen after the outcome was known.
+    - About 1 core-hour (4 chunks).
+    - Before approval it needs: the script, its sha256 in the prereg, the code-4 reference timing, and a check on
+      non-study seeds that the step-9 tool gives the same CLs counts as 24f1c5c44.
+  - Status meanwhile: step 9 in progress; B1 awaiting user decision.
+- B2 (prereg edited after approval, A9.6; orchestrator ruling: the earlier option (a) was wrong there):
+  - `interval_studies.prereg.json` is restored to its 78dfd8ed0 bytes (sha256 8db3b412..., checked).
+  - The revision record (the rename, the new script sha256 1908de36..., the byte-identical-output evidence) moved to
+    the new file `studies/DOM-8/interval_studies.script_revision.json`.
+  - Both study runs (-45, -47) and the verdict used the frozen files of 78dfd8ed0: the run-worktree prereg and script
+    sha256 (8db3b412..., 96991dbd...) were checked before the verdict.
+- S1 (code-4 nuisance response): the tool's normalization nuisances use HistFactory code 4 (`model_spec.py`); the
+  study's toys and reference use 1 + 0.1 theta. The two agree at theta = 0 and +-1, are within 8e-4 between, and
+  differ beyond (0.81 against 0.80 at theta = -2). The observed t_g therefore differ (A_p130 4.4008 against 4.4110).
+  - Documented in the docstring, the command reference section 42 and `resonance-searches.md`.
+  - VALIDATION correction appended. The verdict is unaffected.
+  - The option-(b) draft uses the code-4 reference.
+- S2 (CLs limits with non-monotonic CLs): new condition `cls-single-crossing` (warn). When a side of g = 0 has an
+  accepted value beyond its first resolved exclusion, its single-crossing limit is set to null and listed in
+  `cls_limits.not_reported`, with a note pointing to `allowed_branches`. The test uses the exact-symmetry case
+  r = -2 on observed = b: branches {0} and {2}; upper_g is null, and lower_g is kept.
+- S3: the CHANGELOG line (the package's own, unmerged) was corrected in place. It now states the study ran with
+  verdict insufficient-power, plus the S2, N7 and code-4 points.
+- S4: the capability-matrix row now reads "no disagreement ... detected at the preregistered bound (power not met
+  for A_p130; the reference uses a linear nuisance response, the tool code 4)". The VALIDATION wording is corrected
+  by an appended entry.
+- S5: the A9.6 items were appended to VALIDATION for both DOM-8 sections:
+  - INTERVALS: run commit 78dfd8ed0, config hash bcb022f5e420, bundle 159080053cd8, jobs 8517270 and 8529929.
+  - RESONANCE: run commit ba3d5e19e, config hash and bundle per study.
+  - Both: partition edr1-al9_short_serial, account ams, 1 CPU, 2000 MB, 01:00:00, throttle 10.
+- S6 (7 surviving mutants): new test class `ExactCounts` (seeded exact counts, ties on purpose).
+  - BumpHunter: exceedances recomputed from the same toys (65 of 300, 35 ties).
+  - Scan: global count recomputed from `scan_fields` on the same toys, and local p = Phi_bar(sqrt q0) exactly.
+  - Interference test: one discrete bin, where toys with n = 5 tie. The q is checked against the closed form; local
+    counts are 70 and [160, 70]; global is 114 from the largest q (point b, not the first).
+  - CLs threshold: alpha brackets CLs = 1/46 at relative 1e-6.
+  - Near-constant ratio: relative 1e-8 is not constant, 1e-10 is constant.
+  - The -r/2 start is present.
+  - All 7 mutants were applied one at a time and each was killed: global-first, bh-gt, scan-2p, cls-shift (x 1.0001),
+    rtol (1e-7), no-r2, it-gt.
+- S7: the contract `asymptotic` text now reads "(constant r only)".
+- S8:
+  - Yields above MAX_YIELD = 1e12 (background, observed, and b + g^2 S + |g I| over g_range) are rejected with exit
+    2. Before, 1e308 raised an uncaught ValueError (exit 1).
+  - `log_poisson_tail` computes the BumpHunter window tails in log space where SciPy underflows. For [1, 500, 1] on
+    b = 1, t = 2612.33 against a series oracle, with `ln_local_p` and a note that local_p underflows; the trials
+    factor is computed in log space. Oracle against SciPy where finite: 1e-9.
+- Also found while fixing S6: `_binomial` labelled a 68.27 % Clopper-Pearson interval `interval_95` (the default CL of
+  `tail_estimation.clopper_pearson`). It is now 95 %, and tested. No study read this field. Recorded in the
+  VALIDATION entry.
+- N7 (cheap, done): each resolved CLs row carries `cls_mc_interval` (95 % Clopper-Pearson ends of CLs+b over those of
+  CLb) and `mc_straddles_alpha`. The new condition `cls-mc-resolved` (warn) lists the g values where the range
+  contains alpha. Contract, table and matrix applicability row are updated. With 100 toys, k_sb = 0 and CLb about
+  0.47, the upper end is 0.044, so such a row is no longer an unflagged borderline exclusion.
+- N8: the units-head3 comparison was saved:
+  - `$HUB/.hepstats/DOM-8/units-compare3.txt` (the diff),
+  - `units-fork.modules.txt` and `units-head3.modules.txt` (module, Ran N and last status line for all 874 modules).
+- N9: the open issues are renumbered in order, and the "Independent review" section now holds both reviews.
+- Checks on the login node, working tree of the step-9 code commit:
+  - test_resonance_search: 36 OK in 82 s.
+  - Generators and checkers pass: build_applicability_table --check, capability_map --check, tool_contract,
+    skill_scripts --check, insert_interpreter_guard --check, check_layering, check_instruction_text,
+    check_routing_static, check_wiring --since FORK, check_naming --base FORK. The reference inventory was
+    regenerated, then --check passed.
+  - ruff is clean on core, contracts and the two changed files. mypy reports no error in resonance_search.py; the 14
+    it reports are in imported modules and are the same at 4f1167ae7.
+  - Reader set (lrun, 25 modules, `$HUB/.hepstats/tmp/DOM-8/readers9b.list`): 379 tests OK (1 skipped), 639 s.
+    Modules: test_resonance_search, test_applicability_contracts, test_capability_map, test_cli_robustness,
+    test_cli_contract, test_reconstruction_old_recipes, test_reference_inventory, test_intervals_studies,
+    test_validation_volumes, test_documented_output_claims, test_doc_consistency, test_tool_contract,
+    test_reference_links, test_shipped_links, test_skill_scripts, test_coupled_backgrounds_m4, the three naming
+    modules, test_python_compat, test_applicability_tools, test_core_stats_guide, test_reference_soft_budget,
+    test_check_layering, test_routing_static.
+- N2-N6, N10-N12: no action (N2: no seed sharing found, recorded; N3: C_near_bound probes the bound weakly, stated
+  in Open issues).
+
 ## Independent review
+1. First step-8 review (2026-12-18, of FORK..34a74a5d6; orchestrator's fresh-context reviewer): 5 blocking, 8
+   should-fix, 8 notes; both first study verdicts recomputed PASS. Dispositions are in "Step 9 and step 10".
+2. Second step-8 review (2026-12-18, of FORK..4f1167ae7): 2 blocking, 8 should-fix, 12 notes; the interference_intervals
+   verdict recomputed exactly. Dispositions are in "Second step-8 review and step 9". B1 is a user decision.
 
 ## Open issues
 1. Merge collisions: command-reference section number 42 and the README counts (twenty-five references,
    sixty-seven helpers) are set at merge.
-2. Both preregistered studies ran and PASS. The CHANGELOG line was corrected in place at step 9 (SF3).
+2. Both first preregistered studies ran and PASS. The CHANGELOG line was corrected in place at step 9 (SF3) and again
+   at the second step 9 (S3).
 3. "Limits agree with toys" (gate-4 item): user decision A4 #5 of 2026-12-18. The interference_intervals study
    (preregistered at 78dfd8ed0) ran in full and its preregistered verdict is insufficient-power: coverage passes in all
-   13 configurations and all 8 CLs comparisons agree, but the A_p130 power bound (0.00754) exceeds 10 % of its mean
-   CLs (0.00716). The item stays open and `interference-interval` stays demonstrated-on-synthetic-data. Closing it
-   needs a decision (A4): for example a new preregistration with more blocks for A_p130 (about 1.1 x the toys would
-   meet the bound), or accepting the grade.
+   13 configurations and no CLs disagreement is detected in 8 comparisons, but the A_p130 power bound (0.00754)
+   exceeds 10 % of its mean CLs (0.00716). `interference-interval` stays demonstrated-on-synthetic-data. Second
+   review B1: USER DECISION pending, options (a) accept the adjusted criterion with this grade, (b) the drafted A_p130
+   preregistration (see "Second step-8 review and step 9").
 4. The morphing closure L1 <= 0.05 and R_TOL are `[Proposal]` thresholds. kappa <= 0.05 is now a reported flag only
    (no p-value is read from it).
-8. (Resolved by option (a), orchestrator 2026-12-18; see "Script revision" above.) static-head3 `naming` fails on two names in the study script `interval_studies.py`, which is committed, has its
-   sha256 in the approved prereg, and has run as pilot c0000. The fix is to rename `ND` to `NORMAL` and `new` to
-   `updated` in the script; behaviour is unchanged. The prereg's script_sha256 then changes, and the prereg is
-   committed and approved.
-   - (a) Keep the study runs at 78dfd8ed0. Fix the names in a later commit. Append a disclosed `script_revision`
-     field to the prereg, giving the new sha and the evidence that the outputs are byte-identical on a non-study seed
-     copy. Rerun static, plus test_coupled_backgrounds_m4 for the prereg JSON.
-   - (b) Same fix, then re-approve the prereg and re-freeze the study campaign (pilot and full) at the new commit.
-     The 986 s pilot is discarded.
-   - Recommendation: (a). The study evidence is from the frozen, approved script, and the rename is behaviour-neutral
-     and checkable.
-7. Not studied (stated in the prereg reading): CLs exclusion coverage, plug-in ensemble coverage, and a nuisance
+5. Not studied (stated in the prereg reading): CLs exclusion coverage, plug-in ensemble coverage, and a nuisance
    shift that moves the positivity bound (declared at nominal nuisances) across g_true.
-5. No SKILL.md task-to-tool row was added (SKILL.md size budget); the tool is reachable from the README script list,
+   C_near_bound lies 2.7 sigma_g below the positivity bound, so it probes the bound weakly (review N3).
+6. No SKILL.md task-to-tool row was added (SKILL.md size budget); the tool is reachable from the README script list,
    `skill-scripts.md` and the command-reference hub.
-6. Record updates after the HEAD campaigns' commit touch only this file under docs/dev.
+7. Record updates after the HEAD campaigns' commit touch only this file under docs/dev.
+8. (Resolved.) static-head3 `naming` failed on two names in the study script `interval_studies.py`. The orchestrator
+   chose option (a): the runs stay at 78dfd8ed0 and the names were fixed in 023846afa. The second review (B2) found
+   that recording the revision inside the prereg broke A9.6; the prereg is restored to its approved bytes, and the
+   revision record is `interval_studies.script_revision.json`.

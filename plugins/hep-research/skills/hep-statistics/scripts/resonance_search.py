@@ -12,8 +12,8 @@ Subcommands:
                --min-width to --max-width contiguous bins, the Poisson probability of at least the observed count in
                the window (--sides excess; deficit: at most; both), the statistic t = -ln(smallest p) over all windows,
                and the global p = the fraction of background-only toys whose t reaches the observed one (exact
-               Poisson tails, no sideband requirement). The local p of the best window is reported with the trials
-               factor (global / local).
+               Poisson tails, in log space below the double range: ln_local_p; no sideband requirement). The local
+               p of the best window is reported with the trials factor (global / local).
   scan         template scan: q0 (one-sided, amplitude >= 0, known background: the q0 of look_elsewhere.py) at every
                signal template; templates are Gaussian shapes on a mass x width grid, or reference templates at a
                few masses morphed between neighbours (vertical, horizontal or moment morphing of syst_templates.py,
@@ -24,7 +24,9 @@ Subcommands:
   interference-test
                signal plus interference: nu_k = b_k + g^2 S_k + g I_k (S_k >= 0; I_k of either sign; optional
                Gaussian-constrained normalization nuisances on the background, or on the signal, scaling S and I by
-               the same factor). The test of g = 0 is done in g with both signs allowed: q = 2 (NLL(g = 0, nuisances
+               the same factor; the factor of a nuisance theta of width w is the HistFactory code-4 response of
+               model_spec.py: (1 + w)^theta above theta = 1, (1 - w)^(-theta) below -1, a polynomial between, not
+               1 + w theta). The test of g = 0 is done in g with both signs allowed: q = 2 (NLL(g = 0, nuisances
                profiled) - NLL_min) on the model-spec/1 card of the model (core/stats/model_spec.py) with the INF-1
                fits (core/stats/intervals.py) started on both sides of 0. The local p comes from toys (--toys);
                an asymptotic reference is computed only where a closed form holds (--asymptotic): constant
@@ -46,7 +48,9 @@ Subcommands:
                and at every excluded g interval. Branch ends are the outermost accepted grid values (inner) and
                half a grid step beyond them (outer, clipped to g_range and the excluded intervals); the true end
                lies between them up to the toy error. Plug-in toys are made at --theta-gen (JSON
-               {nuisance: value}, required with plug-in), the same point for every g.
+               {nuisance: value}, required with plug-in), the same point for every g. CLs rows carry their toy MC
+               range (cls-mc-resolved warns where it contains alpha); a side where CLs is accepted again beyond its
+               first crossing gets no single-crossing limit (cls-single-crossing warns; read the branches).
 Expected-yield positivity (Part B section 3.7): points where any b_k + g^2 S_k + g I_k < 0 (nominal nuisances) are
 outside the parameter space (a declared bound, listed in the ledger with the excluded g intervals); the model's -ln L
 is +inf there. A declared physical region ("physical_region") that itself contains such a point is refused (exit 1).
@@ -71,12 +75,12 @@ Usage: resonance_search.py bumphunter --input F --toys N --seed S [--min-width 1
 Applicability (contracts/tool_contracts/resonance_search.json through core/stats/applicability_table.json): every
 subcommand prints "assumption_ledger"; --applicability FILE takes overrides and declarations.
 Exit codes: 0 ok; 1 refused or failed (a physical region with negative expectations, a failed fit on the data, a
-morphing closure failure); 2 rejected input; 3 incomplete (NumPy or SciPy missing, a route that needs toys that were
+morphing closure failure); 2 rejected input (also yields above MAX_YIELD = 1e12, the Poisson toy range); 3 incomplete (NumPy or SciPy missing, a route that needs toys that were
 not given, failed toy fits, an unresolved CLs value, a morphing without a closure point, the applicability
 declaration missing). A fit whose minimum lies on the positivity bound (a bin with no observed event where
 b + g^2 S + g I can reach 0) is not handled as a boundary minimum: on the data it fails (exit 1), in toys the failed
 fits make the run incomplete (exit 3).
-Importable: load_spectrum, window_statistic, bumphunter, templates_for, scan_fields, scan, load_interference,
+Importable: load_spectrum, log_poisson_tail, window_statistic, bumphunter, templates_for, scan_fields, scan, load_interference,
 interference_card, regime, closed_form_p, signed_problem, q_at_zero, interference_test, interference_interval.
 """
 from __future__ import annotations
@@ -120,6 +124,8 @@ MAX_TOY_FITS = 2_000_000       # grid values x toys of interference-interval
 TOY_CHUNK = 2000               # toys per vectorized block of scan and bumphunter (memory only)
 KAPPA_MAX = 0.05               # [Proposal] interference dominance: 3 sigma_g^2 / sigma_h at or below this
 R_TOL = 1e-9                   # [Proposal] relative tolerance of a constant I_k / S_k
+MAX_YIELD = 1e12               # largest background, observed count or expected count over g_range (Poisson toys)
+TAIL_TERMS = 100000            # terms of the log-space Poisson tail series before its geometric bound is used
 ENSEMBLE_SAMPLE_TOYS = 50
 
 
@@ -163,7 +169,10 @@ def load_spectrum(doc) -> dict:
     b = _vector(doc, "background", low=0.0, strict=True)
     if len(b) > MAX_BINS:
         raise SearchError(f"at most {MAX_BINS} bins")
-    return {"background": b, "observed": _counts(doc, len(b))}
+    obs = _counts(doc, len(b))
+    if max(b) > MAX_YIELD or max(obs) > MAX_YIELD:
+        raise SearchError(f"background and observed values must be at most {MAX_YIELD:g} (Poisson toys)")
+    return {"background": b, "observed": obs}
 
 
 def _toys_seed(toys, seed) -> None:
@@ -182,8 +191,7 @@ def _toy_counts(b, start: int, stop: int, seed: int):
 
 
 def _binomial(k: int, n: int) -> dict:
-    from core.stats.tail_estimation import clopper_pearson
-    lo, hi = clopper_pearson(k, n)
+    lo, hi = clopper_pearson_95(k, n)
     out = {"p": k / n, "exceedances": k, "toys": n, "interval_95": [lo, hi]}
     if k == 0:
         out["upper_bound_95"] = 1.0 - 0.05 ** (1.0 / n)
@@ -191,11 +199,40 @@ def _binomial(k: int, n: int) -> dict:
     return out
 
 
+def clopper_pearson_95(k: int, n: int) -> tuple:
+    from core.stats.tail_estimation import clopper_pearson
+    return clopper_pearson(k, n, 0.95)
+
+
 def _phi_bar(z: float) -> float:
     return 0.5 * math.erfc(z / math.sqrt(2.0))
 
 
 # --------------------------------------------------------------------------------------------- bumphunter
+def log_poisson_tail(k, lam, upper: bool):
+    """ln P(N >= k) (upper, k > lam) or ln P(N <= k) (lower, k < lam) for Poisson(lam), in log space: ln of the
+    probability of k plus ln of the series sum_j prod_i lam / (k + i) (upper) or prod_i (k - i + 1) / lam (lower).
+    Used where SciPy's logsf / logcdf underflow to -inf. After TAIL_TERMS terms the rest of an upper series is
+    replaced by its geometric bound (a smaller t: conservative)."""
+    np = _np()
+    from scipy.special import gammaln
+    k = np.asarray(k, float)
+    lam = np.asarray(lam, float)
+    head = k * np.log(lam) - lam - gammaln(k + 1.0)
+    total = np.ones_like(k)
+    term = np.ones_like(k)
+    for j in range(1, TAIL_TERMS + 1):
+        term = term * (lam / (k + j) if upper else np.maximum(k - j + 1.0, 0.0) / lam)
+        total = total + term
+        if np.all(term <= 1e-17 * total):
+            break
+    else:
+        if upper:
+            ratio = lam / (k + TAIL_TERMS + 1.0)
+            total = total + term * ratio / (1.0 - ratio)
+    return head + np.log(total)
+
+
 def window_statistic(counts, b, wmin: int, wmax: int, sides: str):
     """t = -ln(smallest window p) for each row of counts [T, B]; returns (t, width, first bin) of the best window of
     each row (arrays of length T)."""
@@ -214,10 +251,18 @@ def window_statistic(counts, b, wmin: int, wmax: int, sides: str):
         t = np.zeros_like(nw)
         if sides in ("excess", "both"):
             up = nw > lw
-            t = np.where(up, -stats.poisson.logsf(nw - 1, lw), t)
+            ls = stats.poisson.logsf(nw - 1, lw)
+            bad = up & ~np.isfinite(ls)
+            if bad.any():
+                ls[bad] = log_poisson_tail(nw[bad], np.broadcast_to(lw, nw.shape)[bad], True)
+            t = np.where(up, -ls, t)
         if sides in ("deficit", "both"):
             dn = nw < lw
-            t = np.maximum(t, np.where(dn, -stats.poisson.logcdf(nw, lw), 0.0))
+            lc = stats.poisson.logcdf(nw, lw)
+            bad = dn & ~np.isfinite(lc)
+            if bad.any():
+                lc[bad] = log_poisson_tail(nw[bad], np.broadcast_to(lw, nw.shape)[bad], False)
+            t = np.maximum(t, np.where(dn, -lc, 0.0))
         t = np.maximum(t, 0.0)
         j = np.argmax(t, axis=1)
         tj = t[np.arange(t.shape[0]), j]
@@ -247,10 +292,13 @@ def bumphunter(spec: dict, wmin: int, wmax: int, sides: str, toys: int, seed: in
     p_local = math.exp(-t_obs)
     ctx.check("toys-reach-observed", exceed > 0, evidence={"exceedances": exceed, "toys": toys})
     window: dict = {"first_bin": s_obs, "width_bins": w_obs, "observed": int(sum(n[s_obs:s_obs + w_obs])),
-                    "background": math.fsum(b[s_obs:s_obs + w_obs]), "local_p": p_local}
+                    "background": math.fsum(b[s_obs:s_obs + w_obs]), "local_p": p_local, "ln_local_p": -t_obs}
+    if p_local == 0.0:
+        window["note"] = "local_p underflows a double: ln_local_p is the value"
     if "bin_edges" in spec:
         window["range"] = [spec["bin_edges"][s_obs], spec["bin_edges"][s_obs + w_obs]]
-    tf = glob["p"] / p_local if glob["exceedances"] and p_local > 0 else None
+    ln_tf = math.log(glob["p"]) + t_obs if glob["exceedances"] else None
+    tf = math.exp(ln_tf) if ln_tf is not None and ln_tf < 700.0 else None
     return {"statistic": "bumphunter t = -ln(smallest window p)", "sides": sides,
             "window_widths": [wmin, wmax], "t_observed": t_obs, "best_window": window,
             "global": {**glob, "method": "toys", "seed": seed}, "trials_factor": tf}
@@ -476,6 +524,13 @@ def load_interference(doc, allow_points: bool) -> dict:
     rng = _vector(doc, "g_range", 2)
     if not rng[0] < 0.0 < rng[1]:
         raise SearchError("g_range must be [lo, hi] with lo < 0 < hi (both signs of g are tested)")
+    big = max(abs(rng[0]), abs(rng[1]))
+    for r in rows:
+        top = max(bk + big * big * sk + big * abs(ik)
+                  for bk, sk, ik in zip(spec["background"], r["signal"], r["interference"]))
+        if not top <= MAX_YIELD:
+            raise SearchError(f"point {r['label']}: b + g^2 S + |g I| reaches {top:g} over g_range, above "
+                              f"{MAX_YIELD:g} (Poisson toys)")
     phys = None
     if "physical_region" in doc:
         phys = _vector(doc, "physical_region", 2)
@@ -861,6 +916,26 @@ def _branches(rows: list, excluded: list) -> list:
     return out
 
 
+def _reentry(half: list) -> list:
+    """Grid values of one half-scan (ordered outward from g = 0) accepted after the first resolved exclusion."""
+    out: list = []
+    crossed = False
+    for r in half:
+        if r["accepted"] is False:
+            crossed = True
+        elif r["accepted"] is True and crossed:
+            out.append(r["g"])
+    return out
+
+
+def _cls_interval(row: dict) -> list:
+    """The toy MC range of CLs = (k_sb / n_sb) / (k_b / n_b): the 95% Clopper-Pearson ends of CLs+b over those of
+    CLb (lower over upper, upper over lower)."""
+    s0, s1 = clopper_pearson_95(row["k_sb"], row["n_sb"])
+    b0, b1 = clopper_pearson_95(row["k_b"], row["n_b"])
+    return [s0 / b1, s1 / b0 if b0 > 0 else math.inf]
+
+
 def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> list:
     """Each branch widened by half the step to the next grid value outside it, stopped at g_range and at the
     excluded intervals: the set where the true branch end lies (up to the toy error)."""
@@ -933,14 +1008,32 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
                     continue                       # g = 0 from the positive half-scan is kept
                 row = {"g": rr["mu"], "cls": rr["cls"], "k_b": rr["k_b"],
                        "accepted": None if rr["cls"] is None else rr["cls"] >= alpha}
+                if rr["cls"] is not None:
+                    row["cls_mc_interval"] = _cls_interval(rr)
+                    row["mc_straddles_alpha"] = row["cls_mc_interval"][0] < alpha < row["cls_mc_interval"][1]
                 if rr["cls"] is None:
                     row["note"] = "unresolved: no background-only toy reached the observed t_g (CLb < 1 / toys)"
                     unresolved.append(rr["mu"])
                 rows_d[rr["mu"]] = row
             rows = [rows_d[g] for g in sorted(rows_d)]
             failed = rp["failed_toys"] + rn["failed_toys"]
-            out["cls_limits"] = {"upper_g": rp["observed_upper_limit"], "lower_g": rn["observed_upper_limit"],
-                                 "expected_upper_g": rp["expected"], "expected_lower_g": rn["expected"]}
+            limits = {"upper_g": rp["observed_upper_limit"], "lower_g": rn["observed_upper_limit"],
+                      "expected_upper_g": rp["expected"], "expected_lower_g": rn["expected"]}
+            reentry = {"upper_g": _reentry([rows_d[g] for g in pos_g]),
+                       "lower_g": _reentry([rows_d[g] for g in neg_g])}
+            bad = sorted(k for k, v in reentry.items() if v)
+            ctx.check("cls-single-crossing", not bad, evidence={"limits": bad, "accepted_beyond_crossing":
+                                                                {k: v for k, v in reentry.items() if v}})
+            for k in bad:
+                limits[k] = None
+            if bad:
+                limits["not_reported"] = bad
+                limits["note"] = ("the observed CLs is accepted again beyond its first crossing of alpha on this side "
+                                  "of g = 0: a single-crossing limit would misstate the allowed set; use "
+                                  "allowed_branches")
+            out["cls_limits"] = limits
+            straddle = [r["g"] for r in rows if r.get("mc_straddles_alpha")]
+            ctx.check("cls-mc-resolved", not straddle, evidence={"g": straddle})
             out["cls_statistic"] = ("t_g two-sided over both signs of g (the q-mu forms assume a non-negative POI); "
                                     "with the exact symmetry, g and -g - r are the same hypothesis")
     except iv.FitFailed as exc:

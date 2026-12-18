@@ -14,13 +14,16 @@ Software checks establish contract consistency only, not physical validity.
   nu = b + g^2 S + g I with both signs of g on a model-spec card: the local test of g = 0 from toys (closed-form null
   only for a constant I/S ratio, otherwise incomplete without toys), the global p over several points from the same
   toys, Feldman-Cousins or CLs allowed branches in g (split at positivity-excluded intervals, with half-step outer
-  bounds; plug-in toys at `--theta-gen`); negative expectations are a
+  bounds; plug-in toys at `--theta-gen`; a CLs limit is not reported where CLs is accepted again beyond its first
+  crossing, and a CLs value whose toy MC range contains alpha is flagged); normalization nuisances use the code-4
+  response; negative expectations are a
   declared bound and a physical region containing them is refused. New reference
   `skills/hep-statistics/references/resonance-searches.md`; command reference section "Resonance searches"; tests
   `tests/skills/hep_statistics/test_resonance_search.py`; preregistered studies under
   `docs/dev/hep-statistics-plan/studies/DOM-8/`: the constant-ratio null and the mass x width global p PASS
-  (VALIDATION HEPSTATS-DOM8-RESONANCE); the coverage and CLs-agreement study of `interference-interval` is
-  preregistered and not yet run (capability grade demonstrated-on-synthetic-data until it is).
+  (VALIDATION HEPSTATS-DOM8-RESONANCE); the coverage and CLs-agreement study of `interference-interval` ran with the
+  preregistered verdict insufficient-power (coverage passes in 13 configurations, no CLs disagreement detected, one
+  power bound not met; VALIDATION HEPSTATS-DOM8-INTERVALS): capability grade demonstrated-on-synthetic-data.
 
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main

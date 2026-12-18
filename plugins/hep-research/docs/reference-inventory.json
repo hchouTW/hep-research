@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 25,
-   "bytes": 513737,
+   "bytes": 515207,
    "uncited": 0
   },
   "hep-theory": {
@@ -5524,8 +5524,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 191539,
-   "lines": 1984,
+   "bytes": 192625,
+   "lines": 1994,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5842,8 +5842,8 @@
   {
    "path": "skills/hep-statistics/references/resonance-searches.md",
    "owner": "hep-statistics",
-   "bytes": 7082,
-   "lines": 95,
+   "bytes": 7466,
+   "lines": 100,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

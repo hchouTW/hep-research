@@ -550,3 +550,116 @@ class NonPass(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+ONE = {"background": [3.0], "observed": [5], "signal": [0.0], "interference": [1.0], "g_range": [-2.5, 10.0]}
+# one bin: the counts are discrete, so toys whose count equals the observed one tie with the observed statistic
+
+
+class ExactCounts(unittest.TestCase):
+    """Seeded exact counts (step-8 review S6): every count is either recomputed independently from the same toys or
+    pinned for the declared environment; ties with the observed statistic are present on purpose."""
+
+    def test_bumphunter_counts_ties(self):
+        b, n = [1.0, 1.0, 1.0], [3, 0, 0]
+        code, out = call(["bumphunter", "--toys", "300", "--seed", "8", "--max-width", "2"],
+                         {"background": b, "observed": n})
+        self.assertEqual(code, 0, out)
+        t = out["t_observed"]
+        tt, _, _ = rs.window_statistic(rs._toy_counts(b, 0, 300, 8), b, 1, 2, "excess")
+        ties = int(np.sum(np.abs(tt - t) <= 1e-12))
+        self.assertGreater(ties, 0)
+        self.assertEqual(out["global"]["exceedances"], int(np.sum(tt >= t - 1e-12)))
+        self.assertEqual(out["global"]["exceedances"], 65)
+        self.assertEqual(out["global"]["interval_95"], list(rs.clopper_pearson_95(65, 300)))
+
+    def test_scan_counts_and_local_p(self):
+        obs = [40] * 30
+        obs[12:15] = [55, 60, 52]
+        doc = scan_doc([0.05], [0.2 + 0.05 * k for k in range(13)], obs, nb=30)
+        code, out = call(["scan", "--toys", "200", "--seed", "3"], doc)
+        self.assertEqual(code, 0, out)
+        q = out["best"]["q0"]
+        self.assertEqual(out["best"]["local_p"], 0.5 * math.erfc(math.sqrt(q) / math.sqrt(2.0)))
+        tmpl = rs.templates_for(doc, 30)["templates"]
+        mx = rs.scan_fields(rs._toy_counts([40.0] * 30, 0, 200, 3), [40.0] * 30, tmpl).reshape(200, -1).max(axis=1)
+        k = int(np.sum(mx >= q - 1e-9 * max(1.0, q)))
+        self.assertEqual(out["global"]["toys"]["exceedances"], k)
+
+    def test_interference_test_counts(self):
+        args = ["interference-test", "--toys", "200", "--seed", "12", "--ensemble", "plug-in", "--theta-gen", "{}"]
+        code, out = call(args, ONE)
+        self.assertEqual(code, 0, out)
+        self.assertAlmostEqual(out["points"][0]["q"], 2 * (3 - 5 + 5 * math.log(5 / 3)), places=6)
+        self.assertEqual(out["points"][0]["local_p_toys"]["exceedances"], 70)   # toys with n = 5 tie
+        pts = {"background": [3.0, 3.0], "observed": [5, 3], "g_range": [-2.5, 10.0],
+               "points": [{"label": "a", "signal": [0.0, 0.0], "interference": [0.2, 1.0]},
+                          {"label": "b", "signal": [0.0, 0.0], "interference": [1.0, 0.0]}]}
+        code, out = call(args, pts)
+        self.assertEqual(code, 0, out)
+        self.assertEqual([r["local_p_toys"]["exceedances"] for r in out["points"]], [160, 70])
+        self.assertEqual(out["global"]["exceedances"], 114)   # from the largest q (point b), not the first
+
+    def test_cls_threshold(self):
+        base = ["interference-interval", "--construction", "cls", "--toys", "100", "--seed", "5", "--ensemble",
+                "plug-in", "--theta-gen", "{}", "--points", "9"]
+        for cl, accepted in ((1 - (1 - 1e-6) / 46, True), (1 - (1 + 1e-6) / 46, False)):  # alpha brackets 1 / 46
+            code, out = call(base + ["--cl", repr(cl)], ONE)
+            self.assertIn(code, (0, 3), out)
+            row = next(r for r in out["rows"] if r["g"] == 10.0)
+            self.assertAlmostEqual(row["cls"], 1 / 46, places=12)
+            with self.subTest(cl=cl):
+                self.assertIs(row["accepted"], accepted)
+            for r in out["rows"]:
+                if r["cls"] is not None:
+                    self.assertIs(r["accepted"], r["cls"] >= 1 - cl)
+
+    def test_near_constant_ratio_and_starts(self):
+        for eps, constant in ((1e-8, False), (1e-10, True)):
+            inter = [-0.6 * s * (1 + eps * (k % 2)) for k, s in enumerate(S10)]
+            _spec, (_m, reg, _p) = bound(interference_doc(interference=inter))
+            with self.subTest(eps=eps):
+                self.assertIs(reg["constant_ratio"], constant)
+        _spec, (_m, reg, _p) = bound(interference_doc(interference=[-0.6 * s for s in S10]))
+        self.assertIn(0.3, rs._g_starts(reg, [-4.0, 4.0]))   # -r / 2, the minimum of g^2 + r g
+
+
+class ReviewFixes(unittest.TestCase):
+    def test_cls_non_monotonic_and_mc_flag(self):
+        doc = interference_doc(observed=[100] * 10, interference=[-2.0 * s for s in S10], g_range=[-1.0, 3.0])
+        code, out = call(["interference-interval", "--construction", "cls", "--toys", "100", "--seed", "5",
+                          "--ensemble", "conditional-fixed-aux", "--points", "9"], doc)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["allowed_branches"], [[0.0, 0.0], [2.0, 2.0]])
+        self.assertIsNone(out["cls_limits"]["upper_g"])           # CLs accepted again at the partner g = 2
+        self.assertEqual(out["cls_limits"]["not_reported"], ["upper_g"])
+        self.assertIsNotNone(out["cls_limits"]["lower_g"])
+        self.assertEqual((item(out, "cls-single-crossing")["result"], item(out, "cls-single-crossing")["action"]),
+                         ("fail", "warned"))
+        flagged = [r["g"] for r in out["rows"] if r["mc_straddles_alpha"]]
+        self.assertEqual(item(out, "cls-mc-resolved")["evidence"]["g"], flagged)
+        for r in out["rows"]:
+            lo, hi = r["cls_mc_interval"]
+            self.assertLessEqual(lo, r["cls"])
+            self.assertIs(r["mc_straddles_alpha"], lo < 0.05 < hi)
+        code, out = interval("cls", LIN)
+        self.assertEqual(item(out, "cls-single-crossing")["result"], "pass")
+
+    def test_overflow_rejected_and_tail_in_log_space(self):
+        from scipy import stats
+        code, out = call(["bumphunter", "--toys", "5", "--seed", "1"], {"background": [1e308, 1.0], "observed": [1, 1]})
+        self.assertEqual(code, 2, out)
+        code, out = call(["interference-test", "--asymptotic"], interference_doc(g_range=[-4.0, 1e7]))
+        self.assertEqual(code, 2, out)
+        for k, lam in ((30, 1.0), (200, 50.0), (3, 60.0), (0, 40.0)):
+            ref = stats.poisson.logsf(k - 1, lam) if k > lam else stats.poisson.logcdf(k, lam)
+            self.assertAlmostEqual(float(rs.log_poisson_tail([k], [lam], k > lam)[0]), ref, places=9)
+        code, out = call(["bumphunter", "--toys", "5", "--seed", "1"], {"background": [1.0] * 3, "observed": [1, 500, 1]})
+        self.assertEqual(code, 0, out)
+        ln_p = 500 * math.log(1.0) - 1.0 - math.lgamma(501) + math.log(sum(math.prod(1 / (500 + i) for i in
+                                                                                      range(1, j + 1))
+                                                                            for j in range(40)))
+        self.assertAlmostEqual(out["t_observed"], -ln_p, places=9)
+        self.assertEqual(out["best_window"]["ln_local_p"], -out["t_observed"])
+        self.assertEqual(out["best_window"]["local_p"], 0.0)
+        self.assertIn("note", out["best_window"])

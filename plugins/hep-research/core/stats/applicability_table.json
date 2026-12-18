@@ -9038,6 +9038,24 @@
       },
       "on_fail": "warn",
       "reason": "an allowed branch reaches the end of g_range: the set is cut by the grid, not by the data; widen g_range"
+     },
+     {
+      "id": "cls-single-crossing",
+      "check": {
+       "computed": "cls_accepted_set_single_crossing",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the observed CLs is accepted again beyond its first crossing of alpha on one side of g = 0 (for example the partner branch of the exact symmetry): the single-crossing limit of that side is not reported; the allowed set is allowed_branches"
+     },
+     {
+      "id": "cls-mc-resolved",
+      "check": {
+       "computed": "cls_mc_interval_clear_of_alpha",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "at some grid value the toy MC range of CLs (95% Clopper-Pearson ends of CLs+b over those of CLb) contains alpha: whether that value is accepted is not resolved by the toys (more toys)"
      }
     ],
     "shared": {

@@ -5180,3 +5180,45 @@ No toy failed in either implementation. One C_near_bound item has an inner-toy f
 Verdict by the preregistered rule: **insufficient-power**. All 13 coverage tests pass and all 8 comparisons agree, but the A_p130 power bound is not met. No post-hoc change was made. The capability matrix keeps `interference-interval` at demonstrated-on-synthetic-data, and the acceptance "limits agree with toys" is not met by this section.
 
 Disclosure: before the full run, the approver of request -47 printed about 600 characters of the pilot chunk c0000 (80 items of A_gm1_tm2), which exposed its counts. They were not used; the rule, N and seeds were fixed in the prereg before.
+
+### HEPSTATS-DOM8-INTERVALS and HEPSTATS-DOM8-RESONANCE, corrections (2026-12-18, step-8 review of DOM-8)
+
+The sections above stay as written; these entries correct or complete them.
+
+- Nuisance response (HEPSTATS-DOM8-INTERVALS). The tool's normalization nuisances use the HistFactory code-4 response of
+  `core/stats/model_spec.py`: for width w = 0.1 the factor is (1 + w)^theta above theta = 1, (1 - w)^(-theta) below
+  -1 and a polynomial between (equal to 1 + w theta at 0 and +-1, within 8e-4 between, 0.81 against 0.80 at
+  theta = -2). The study's toys and its brute-force reference use the linear factor 1 + 0.1 theta. The tool and the
+  reference therefore do not evaluate the same likelihood in cases A and B, and their observed t_g differ (A_p130:
+  4.4008 against 4.4110). The preregistration's description ("the same likelihood and data") is wrong for cases A
+  and B (case C has no nuisance). The verdict (insufficient-power) is
+  unaffected: no comparison exceeds its bound, and the power bound fails either way. A follow-up study must use the
+  code-4 response in its reference.
+- Wording (HEPSTATS-DOM8-INTERVALS). "All 8 comparisons agree" is to be read as: no disagreement is detected at the
+  preregistered bound in the 8 comparisons. The power bound is not met for A_p130, and the reference uses a linear
+  nuisance response where the tool uses code 4 (above).
+- Run identification (A9.6), HEPSTATS-DOM8-INTERVALS: the run commit is 78dfd8ed0. The config hash is bcb022f5e420
+  (sha256 bcb022f5e420cbeedf9dcac46a7932f9544478b8147636b799c9c750572e96df) and the bundle is 159080053cd8
+  (159080053cd8c27a8c4da36f908d24b4bb8ade2f5df693b1e43a6fe635cdaae9). Partition edr1-al9_short_serial, account ams,
+  1 CPU, 2000 MB, 01:00:00 per chunk, throttle 10, at most 2 attempts. Jobs 8517270 (c0000) and 8529929
+  (c0001-c0269).
+- Run identification (A9.6), HEPSTATS-DOM8-RESONANCE: the run commit is ba3d5e19e, on partition
+  edr1-al9_short_serial (account ams, 1 CPU, 2000 MB, 01:00:00 per chunk, throttle 10).
+  - null_interference: config hash c71583b5bc0d (c71583b5bc0d66c7e4d43bfd3f85572cc5abdb2f7bf26c39a1835dfce0afed7a),
+    bundle 175b57177d76 (175b57177d76d4860e11b838ca5bd709247a77b099a31ce051fe4dc976f21c60).
+  - bump_global: config hash 4111587b9edc (4111587b9edcd2f20fc44d2fbe1afda34271079e04b7b83afe49bf30f52b91e5), bundle
+    deeabf0a7245 (deeabf0a72454e29cf1af117271043e67c427dbfe4153e6fd3a7b710a6def52b).
+- Preregistration file (A9.6). The prereg `interval_studies.prereg.json` was edited after its approval (023846afa
+  appended a `script_revision` field; its sha256 became 1c5c5b4b...). A9.6 forbids such an edit. The file is restored
+  to its approved bytes (sha256 8db3b412997d8f6afa137cb2215e013c38e0647169a755b3fcd93c2c2cb510b3). The revision record
+  (a names-only rename in the script, new script sha256 1908de36..., byte-identical outputs) is now the separate file
+  `interval_studies.script_revision.json`. Both runs and the verdict used the frozen files of 78dfd8ed0.
+- Tool fixes after the review, none used by the studies above:
+  - The tool's `interval_95` field of a toy p was a 68.27% Clopper-Pearson interval. It is now 95%. The study verdicts
+    are computed from the counts, not from this field.
+  - BumpHunter tails below the double range are now computed in log space (`ln_local_p`). Before, they gave a null
+    t_observed and local_p 0.
+  - Yields above 1e12 are now rejected (exit 2). Before, they gave an uncaught error (exit 1).
+  - CLs limits are no longer reported on a side where CLs is accepted again beyond its first crossing
+    (`cls-single-crossing`).
+  - A CLs row whose toy MC range contains alpha is now flagged (`cls-mc-resolved`).
