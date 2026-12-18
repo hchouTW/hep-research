@@ -87,7 +87,8 @@ for core/stats/validate_covariance.py. dataset and series --out write {"labels",
 without blocks (a fully correlated block is rank one on its own); set writes one such file per member and summary.json.
 Applicability of dataset (hep-statistics T3; operation dataset of contracts/tool_contracts/build_covariance.json
 through core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" lists
-components-unique (a source listed twice is refused: before T3 it entered C twice), time-integrated-components,
+components-unique (a source listed twice is refused in dataset only: before T3 it entered C twice; series keeps
+summing such a record), time-integrated-components,
 components-symmetric, lengths-declared and uncertainties-finite-nonnegative (reject: the refusals above, exit 2) and covariance-valid (fail: validator or Cholesky, exit 1).
 Exit codes: 0 ok; 1 a block or the total is not positive semi-definite, or a set member fails validation, Cholesky or
 its fingerprint; 2 bad input; 3 NumPy missing, or the applicability declaration of dataset is missing.
@@ -436,7 +437,7 @@ def _centres(np, edges, n):
     return np.sqrt(e[:-1] * e[1:])
 
 
-def _payload(binned: dict, where: str):
+def _payload(binned: dict, where: str, unique_names: bool = False):
     if not isinstance(binned, dict) or not isinstance(binned.get("values"), list) or not binned["values"]:
         raise InputError(f"{where}: no binned values (a metadata-only record has no covariance to build)")
     n = len(binned["values"])
@@ -446,7 +447,8 @@ def _payload(binned: dict, where: str):
             raise InputError(f"{where}: every uncertainty needs a name and values")
         if len(u["values"]) != n:
             raise InputError(f"{where}: uncertainty {u['name']!r} has {len(u['values'])} values for {n} bins")
-        if any(c["name"] == u["name"] for c in comps):
+        # dataset only (user decision 2026-12-18, A4 #8): series and modulation_series_fit keep their behaviour
+        if unique_names and any(c["name"] == u["name"] for c in comps):
             raise InputError(f"{where}: uncertainty {u['name']!r} is listed twice: C would count it twice (a fully "
                              "correlated copy); give each source once (hep-statistics T3, components-unique)")
         comps.append({"name": u["name"], "kind": u.get("kind"), "values": [float(v) for v in u["values"]],
@@ -494,7 +496,7 @@ def build_dataset(record: dict, lengths: Lengths, factor: float = 1.0, exclude=(
     import numpy as np
     ext = record.get("extension") or {}
     binned = ext.get("data")
-    n, comps = _payload(binned, "record")
+    n, comps = _payload(binned, "record", unique_names=True)
     if not isinstance(binned.get("edges"), list):
         raise InputError("record: the binned payload needs bin edges")
     x = _centres(np, binned["edges"], n)
@@ -1112,6 +1114,9 @@ def main(argv=None) -> int:
                                                                         "cholesky", "passed")}
                 if not res["passed"]:
                     status, body["reason"] = "failed", "the assembled C fails the validator or the Cholesky factorization"
+                elif nres is not None and not nres["passed"]:
+                    status, body["reason"] = "failed", ("a nuisance prior fails H2-1 (validator or Cholesky); "
+                                                        "--nuisance-basis eigenmodes applies the committed truncation")
                 if ctx is not None:
                     # the reject conditions are the refusals of build_dataset (exit 2): reaching here, they held
                     for cond in ("components-unique", "time-integrated-components", "components-symmetric",
@@ -1121,9 +1126,6 @@ def main(argv=None) -> int:
                               evidence={k: res[k] for k in ("validator_status", "cholesky")},
                               message="the assembled C fails the covariance validator or the Cholesky factorization; "
                                       "nothing is repaired")
-                elif nres is not None and not nres["passed"]:
-                    status, body["reason"] = "failed", ("a nuisance prior fails H2-1 (validator or Cholesky); "
-                                                        "--nuisance-basis eigenmodes applies the committed truncation")
                 if args.out:
                     Path(args.out).write_text(json.dumps(_doc(built, meta)) + "\n", encoding="utf-8")
             elif args.command == "set":

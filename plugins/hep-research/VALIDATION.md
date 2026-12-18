@@ -5947,3 +5947,16 @@ Passing checks show software consistency, not physical validity.
   the new contract and the newly declared script); regenerated in the next commit, static rerun at that commit.
   Units pilots c0000 (19 modules; jobs 8531162 FORK, 8531370 HEAD): equal module by module except
   `tests.core.test_validate_covariance_underflow`, new at HEAD (import error at FORK, 3 tests OK at HEAD).
+- After the step-8 review (2026-12-18): static HEAD rerun T3-static-head2-14 (job 8532375 at a34248f6c): 31 pass, 2
+  skip, equal to FORK check by check. Units FORK T3-units-fork-11 (job 8532629, c0001-c0041, with the pilot c0000):
+  795 modules, 791 OK, 4 failed: the three HEAD-only modules (test_validate_covariance_underflow,
+  test_build_covariance_robust, test_layer_benchmarks: import errors) and event-display test_page (no tests). Scans
+  clean (test_page's "NO TESTS RAN" log carries no OK line).
+- Step 9: robust-fix follow-up 92e6e4000 (VALIDATE-COVARIANCE-UNDERFLOW: subnormal products and `--demo-psd-clip`);
+  sci-fix S2 VALIDATE-COVARIANCE-OVERFLOW, fix 1cf19332f, advisory SFA-2026-085: variances whose product overflowed
+  made every rho 0, so [[1e200, 2e200], [2e200, 1e200]] (rho = 2) passed; `tests/core/test_validate_covariance_scale.py`
+  (Decimal oracle; scale invariance of the bound verdict and max |rho| over variance scales 1e-300 to 1e300) fails at
+  the parent 92e6e4000 (4 of 4, assertion) and passes at the fix. The duplicate-source refusal is restricted to
+  `dataset`; the 4000-toy coverage acceptance of build_covariance dataset moved to the slow tier (N >= 651; N = 4000,
+  binomial error 0.0074) and runs in a slow campaign at the final commit; HEAD units and static campaigns at that
+  commit follow (T3.md, Batch runs).

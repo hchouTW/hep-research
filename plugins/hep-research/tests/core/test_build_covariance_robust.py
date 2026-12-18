@@ -5,11 +5,13 @@ Inputs are SYNTHETIC records (no experiment).
 
 - Oracle: the matrix of a 5-bin record equals the sum of D R D written here from the formulas (log10-gauss kernel of
   each declared length, statistical length 0), relative 1e-13.
-- Coverage: Gaussian toys y ~ N(0, C_true) with C_true from the same formulas; chi2 = y^T C^-1 y with the tool's C must
-  follow chi2_n. 4000 toys (seed 20261218, a test seed outside every study stream): the fraction below the chi2_n
-  68.27% quantile is within delta = 0.03 of 0.6827 (§7.1 default at C = 0.68) with binomial error <= 0.01, and the
-  mean chi2 is within 4 standard errors of n. A wrong C (statistical part dropped) must fail the same rule (negative
-  control).
+- Coverage (SLOW tier, HEP_SLOW_TESTS=1; Part B 7.1 acceptance): Gaussian toys y ~ N(0, C_true) with C_true from the
+  same formulas; chi2 = y^T C^-1 y with the tool's C must follow chi2_n. 4000 toys (seed 20261218, a test seed outside
+  every study stream): the fraction below the chi2_n 68.27% quantile is within delta = 0.03 of 0.6827 (§7.1 default at
+  C = 0.68) with binomial error <= 0.01, and the mean chi2 is within 4 standard errors of n. A wrong C (statistical
+  part dropped) must fail the same rule (negative control). N: the §7.1 rule needs N >= C (1 - C) (z / delta)^2 =
+  0.2166 (1.645 / 0.03)^2 = 651; N = 4000 gives binomial error 0.0074. These parameters were committed before the slow
+  run and are its registration. The fast tier keeps a 400-toy sanity check (CoverageSanity) that claims no acceptance.
 - Negative benchmarks: every reject condition (exit 2, status rejected) and covariance-valid (exit 1, failed).
 - Ledger: every condition is in assumption_ledger; a failed run's covariance-valid item travels through
   result_artifact.py into the artifact, whose publication gate does not pass.
@@ -24,6 +26,7 @@ import contextlib
 import io
 import json
 import math
+import os
 import sys
 import tempfile
 import unittest
@@ -42,6 +45,11 @@ try:
     HAVE_NP = True
 except ImportError:  # pragma: no cover
     HAVE_NP = False
+try:
+    import scipy  # noqa: F401
+    HAVE_SCIPY = HAVE_NP
+except ImportError:  # pragma: no cover
+    HAVE_SCIPY = False
 
 EDGES = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0]
 TIME_INTEGRATED = "not-applicable: time-integrated table (one period)"
@@ -130,9 +138,14 @@ class Oracle(unittest.TestCase):
                 self.assertAlmostEqual(math.sqrt(doc["matrix"][k][k]), quad[k], delta=1e-12 * quad[k])
 
 
-@unittest.skipUnless(HAVE_NP, "NumPy missing")
+@unittest.skipUnless(HAVE_SCIPY, "NumPy/SciPy missing")
 class Coverage(unittest.TestCase):
+    """Part B 7.1 coverage acceptance of the dataset covariance (slow tier, see the module docstring)."""
     N_TOYS, SEED, LEVEL, DELTA = 4000, 20261218, 0.6827, 0.03
+
+    def setUp(self):
+        if os.environ.get("HEP_SLOW_TESTS") != "1":
+            self.skipTest("slow: set HEP_SLOW_TESTS=1 (the 7.1 coverage acceptance)")
 
     def _verdict(self, c_true, c_used):
         from scipy import stats
@@ -151,6 +164,26 @@ class Coverage(unittest.TestCase):
         c_true = np.array(oracle(default_uncs()))
         frac, err, ok = self._verdict(c_true, np.array(doc["matrix"]))
         self.assertLessEqual(err, 0.01)
+        self.assertTrue(ok, (frac, err))
+
+    def test_negative_control_a_matrix_without_its_statistical_part_fails(self):
+        _, _, doc = dataset(record(default_uncs()), "--exclude", "statistical")
+        frac, err, ok = self._verdict(np.array(oracle(default_uncs())), np.array(doc["matrix"]))
+        self.assertFalse(ok, (frac, err))
+
+
+@unittest.skipUnless(HAVE_SCIPY, "NumPy/SciPy missing")
+class CoverageSanity(Coverage):
+    """Fast tier: the same construction at 400 toys (seed 20261219), a smoke check only: it asserts a fraction within
+    0.1 of 0.6827 and claims no 7.1 acceptance (that is Coverage, slow tier)."""
+    N_TOYS, SEED, DELTA = 400, 20261219, 0.1
+
+    def setUp(self):
+        pass
+
+    def test_chi2_with_the_assembled_matrix_follows_chi2_n(self):
+        _, _, doc = dataset(record(default_uncs()))
+        frac, err, ok = self._verdict(np.array(oracle(default_uncs())), np.array(doc["matrix"]))
         self.assertTrue(ok, (frac, err))
 
     def test_negative_control_a_matrix_without_its_statistical_part_fails(self):
@@ -218,11 +251,25 @@ class FaultInjection(unittest.TestCase):
             code, out, _ = dataset(rec, *extra)
             self.assertEqual((code, out["status"]), (1, "failed"), out)
 
-    def test_nan_column_is_refused(self):
-        bad = default_uncs()
-        bad[2]["values"][0] = float("nan")
-        code, out, _ = dataset(record(bad))
-        self.assertEqual(code, 2, out)
+    def test_nan_and_inf_columns_are_refused(self):
+        for v in (float("nan"), float("inf")):
+            bad = default_uncs()
+            bad[2]["values"][0] = v
+            code, out, _ = dataset(record(bad))
+            self.assertEqual(code, 2, (v, out))
+            self.assertIn("finite and >= 0", out["error"])
+
+    def test_missing_applicability_declaration_is_incomplete_exit_3(self):
+        """The dataset operation without its declaration (contract) is incomplete, exit 3 (contract failure_states)."""
+        from unittest import mock
+        from core.stats import applicability
+
+        def missing(*_a, **_k):
+            raise applicability.DeclarationMissing("no declaration (test)")
+        with mock.patch.object(applicability, "load", missing):
+            code, out, _ = dataset(record(default_uncs()))
+        self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+        self.assertEqual(out["incomplete_reasons"], ["applicability-declaration-missing"])
 
 
 @unittest.skipUnless(HAVE and HAVE_NP, SKIP + "; build_covariance needs NumPy")

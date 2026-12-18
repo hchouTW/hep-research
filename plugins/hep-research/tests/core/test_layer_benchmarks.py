@@ -8,8 +8,11 @@ Deterministic: no toys, no seeds. REAL published records already in the reposito
   band [sqrt(sum max(0, c_i - h(c_i))^2), sqrt(sum (c_i + h(c_i))^2)] of the per-source columns c_i
   (extension.ams02:systematics.per_source) overlaps [T_k - h(T_k), T_k + h(T_k)], with h(v) = 0.5 x 10^-d (d the
   decimals of the shortest repr of v), and s_k equals sqrt(sum c_i^2) to relative 1e-12. A record passes when every
-  bin passes; T3-B-L0 passes when at least one record passes. Every failing record and bin is reported; the largest
-  |s_k - T_k| / T_k per record is reported, not gated.
+  bin passes; T3-B-L0 passes when at least one record passes (the test also pins that all 12 pass, as at
+  a5b7361ec). Every failing record and bin is reported; the largest |s_k - T_k| / T_k per record is reported, not
+  gated. Only the diagonal is benchmarked: the correlation model (the lengths) is not, and the tool's status of the
+  systematic-only C is failed for 10 of the 12 records (reported, not gated). h(0.0) is 0.05 by this rule (repr
+  "0.0"); future registries should state h(0) = 0 (the review recomputed L0 with h(0) = 0: same verdict, N1).
 - T3-B-L1, covariance_fit.py fit: tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py data at HEAD (about 60 s);
   the eight CRFLUX-R3 rows (WINDOW_PARAM_SIGMA 0.2, WINDOW_CHI2 2 around 50 for 68 dof, WINDOW_Z 0.15 around 4.07)
   must all pass.
@@ -142,6 +145,8 @@ class L0Benchmark(unittest.TestCase):
             self.assertIn(r["status"], ("ok", "failed"), r)
             self.assertIsNotNone(r["validation"], r)
         self.assertTrue(res["passed"], json.dumps(res, indent=1)[:4000])
+        # regression pin beyond the registered verdict (at least one record): all 12 passed at a5b7361ec
+        self.assertEqual(res["passing"], list(L0_RECORDS), res["failing"])
 
 
 @unittest.skipUnless(HAVE_NP, "NumPy/SciPy missing")
