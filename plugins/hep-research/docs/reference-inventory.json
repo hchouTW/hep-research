@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 25,
-   "bytes": 552297,
+   "references": 26,
+   "bytes": 562616,
    "uncited": 0
   },
   "hep-theory": {
@@ -4155,7 +4155,8 @@
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-statistics/references/core-stats-commands.md",
-    "tests/skills/hep_measurement/test_rare_event_m10.py"
+    "tests/skills/hep_measurement/test_rare_event_m10.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-detector",
@@ -5388,6 +5389,7 @@
    "cited_by": [
     "adapters/unbinned-fit/assets/unbinned_fit.py",
     "contracts/schemas/ext_statistical_result_v3_32.json",
+    "contracts/tool_contracts/amplitude_and_angular.json",
     "contracts/tool_contracts/background_functions.json",
     "contracts/tool_contracts/bayes_diagnostics.json",
     "contracts/tool_contracts/combine_likelihoods.json",
@@ -5545,8 +5547,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 215365,
-   "lines": 2217,
+   "bytes": 218777,
+   "lines": 2254,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5565,6 +5567,7 @@
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/cutflow-statistics.md",
+    "skills/hep-statistics/references/flavour-and-angular-analysis.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
@@ -5587,7 +5590,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "73f0aeeca 2026-12-18"
+   "last_commit": "20a473d03 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5668,6 +5671,20 @@
    "last_commit": "37f884249 2026-12-10"
   },
   {
+   "path": "skills/hep-statistics/references/flavour-and-angular-analysis.md",
+   "owner": "hep-statistics",
+   "bytes": 6593,
+   "lines": 88,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/skill-scripts.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "6d9b9cbef 2026-12-17"
+  },
+  {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
    "bytes": 37775,
@@ -5720,6 +5737,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/flavour-and-angular-analysis.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/roofit-and-roostats-methods.md",
     "skills/hep-statistics/references/skill-scripts.md",
@@ -5900,8 +5918,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 13485,
-   "lines": 53,
+   "bytes": 13799,
+   "lines": 54,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5912,7 +5930,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "73f0aeeca 2026-12-18"
+   "last_commit": "20a473d03 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/state-space-models.md",
@@ -6077,6 +6095,7 @@
    "cited_by": [
     "core/stats/shapes.py",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/flavour-and-angular-analysis.md",
     "skills/hep-theory/SKILL.md",
     "skills/hep-theory/references/drell-yan.md",
     "skills/hep-theory/references/particle-physics-essentials.md"
