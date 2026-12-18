@@ -11,7 +11,7 @@ Software checks establish contract consistency only, not physical validity.
   `core/stats/applicability_table.json`; `dataset` now prints `assumption_ledger` (additive output) and takes
   `--applicability FILE`. Behaviour change: an uncertainty column listed twice in a record is refused (exit 2,
   condition components-unique); before T3 it entered C twice, a fully correlated copy (found by fault injection; no
-  committed record has one). `core/stats/validate_covariance.py`: two variances whose product underflows to 0 no longer
+  committed record has one; accepted by the user 2026-12-18, A4 #8; not a sci-fix). `core/stats/validate_covariance.py`: two variances whose product underflows to 0 no longer
   raise ZeroDivisionError (found by the property test; results unchanged otherwise; robust-fix S4
   VALIDATE-COVARIANCE-UNDERFLOW, regression test `tests/core/test_validate_covariance_underflow.py`). Tests:
   `tests/core/test_build_covariance_robust.py` (four-part set, property, fault injection), metamorphic cases
@@ -19,7 +19,7 @@ Software checks establish contract consistency only, not physical validity.
   `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.prereg.json`: L0 (12 AMS-02 records, the diagonal of the
   systematic C against the published total systematic error: all 12 pass), L1 (`covariance_fit.py fit`, the eight
   CRFLUX-R3 rows of the AMS positron fit at HEAD: pass) and L2 (`fc-interval`, the slow tier of
-  `test_published_tables`). L3-L5 are open phase-4 gate items (user decision 2026-12-18). Capability matrix: the
+  `test_published_tables`, Slurm: pass). L3-L5 are open phase-4 gate items (user decision 2026-12-18). Capability matrix: the
   `dataset` Capabilities row, its applicability declaration row and the section "Benchmarked items per layer". Record
   `docs/dev/hep-statistics-plan/T3.md`, VALIDATION HEPSTATS-T3. No version bump.
 

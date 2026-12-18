@@ -365,7 +365,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | a238b86a9 2026-12-08 |
 | `support-matrix.md` | hep-review | 6.3 | yes | 8 | hep-authoring | 6e67a6249 2026-12-09 |
 | `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 0d25b5538 2026-12-08 |
-| `applicability.md` | hep-statistics | 15.9 | no | 98 | - | 90cd2c3a5 2026-12-11 |
+| `applicability.md` | hep-statistics | 15.9 | no | 100 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
 | `core-stats-commands.md` | hep-statistics | 218.8 | yes | 33 | hep-detector, hep-measurement, hep-theory | 20a473d03 2026-12-18 |

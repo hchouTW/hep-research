@@ -5939,3 +5939,11 @@ Passing checks show software consistency, not physical validity.
 - Rerun at HEAD a5b7361ec (clean tree, login node, lrun, 2026-12-18): T3-B-L0 12 of 12 records pass, T3-B-L1 8 of 8
   rows pass, the same numbers as above; result file
   `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.result.json` (development record; source repository only).
+- Slurm E6 (hpa-wn05, 2026-12-18; every chunk scanned: no NUL bytes, no truncated log, no font error, no node drained
+  for ceph_write_problem): T3-B-L2, job 8531521 at eacf7d69e (`tests.core.test_published_tables` with HEP_SLOW_TESTS=1):
+  7 tests OK in 437 s, none skipped, so every entry of FC 1998 Tables IV and VI and the PDG unified-interval table is
+  within 0.01 at both ends; verdict pass. Static FORK b73d9d431 (job 8529266) vs HEAD eacf7d69e (job 8530963): 33
+  checks each, equal except `reference_inventory` (pass at FORK, fail at HEAD: the committed inventory did not list
+  the new contract and the newly declared script); regenerated in the next commit, static rerun at that commit.
+  Units pilots c0000 (19 modules; jobs 8531162 FORK, 8531370 HEAD): equal module by module except
+  `tests.core.test_validate_covariance_underflow`, new at HEAD (import error at FORK, 3 tests OK at HEAD).
