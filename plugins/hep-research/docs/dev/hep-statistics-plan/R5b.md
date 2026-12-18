@@ -113,12 +113,25 @@ applicability condition or ledger item added or changed (the merged code paths k
   (0.22 s). Discrimination: two kernel mutations (an extra uniform draw on the outside branch; `s > keep_from`) give 5
   and 18 subtest failures; a reassociation in `asimov_q0_counting` (`b * (b + v)` -> `b * b + b * v`) fails 3.
 - FORK vs HEAD end to end (FORK tree checked out to `$HUB/.hepstats/tmp/R5b/fork` through a temporary index; outputs
-  in `$HUB/.hepstats/tmp/R5b/e2e*`): byte-identical
+  in `$HUB/.hepstats/tmp/R5b/e2e*`, driver `e2e/driver.py`; the checkout was removed afterwards): byte-identical
   - propagation_fit posterior on the test_propagation_fit fixture (chains 4; steps 200 seed 2 and steps 2000 seed 5)
     plus simcal `metropolis_posterior` (n 4000, seed 3): one JSON, sha256 d0a07efe...6f8fd on both sides;
   - `bayes_diagnostics.py demo-sampler --n 3 --b 1.2 --chains 4 --draws 5000 --seed 11`: sha256 16c4c08c...25c8b2;
   - `sensitivity_and_gof.py asimov-z` (3 calls), `expected_bands.py significance-bands` (3 calls, with and without
     sigma_b), `project_uncertainty.py` (4 calls with asimov_z rows): all 10 stdout files identical.
+- Login node, readers of the changed files (lrun, before freezing; brief-common 2026-12-08): 22 modules (the two new
+  ones; test_mcmc, test_bayes_diagnostics, test_bayes_inference, test_bayes_arviz_oracle,
+  test_simcal_identify_shift_interval, test_sensitivity_and_gof, test_chi2_forms, test_expected_bands,
+  test_expected_bands_acceptance, test_project_uncertainty, test_cutflow_optimize, test_rare_event_limits,
+  test_stats_poisson, test_stats_poisson_numerics, test_core_stats_guide, test_propagation_fit, test_four_part_t2f1,
+  test_step0_robust, test_sampler_formats, test_documented_output_claims): HEAD 407 tests OK (12 skipped), 725 s
+  (`$HUB/.hepstats/R5b/after/units-login.txt`); FORK, the same 20 old modules: 397 tests OK (12 skipped), 826 s (397 + the 10 new tests = 407)
+  (`$HUB/.hepstats/R5b/baseline/units-login.txt`). The other class-1 and class-2 modules run in the units campaigns.
+- Step-7 checks (HEAD 7d10666fd, login node): check_layering, skill_scripts --check, check_wiring --since FORK,
+  check_instruction_text, insert_interpreter_guard --check, check_routing_static, capability_map --check,
+  reference_inventory --check: exit 0; check_naming --base BASE_COMMIT: pass, 0 new findings (after renaming a local
+  `new` in the golden test); append-only CHANGELOG/VALIDATION: untouched; sci-fixes.json untouched; path-join check:
+  no line; mypy (lintenv): no issues in 225 source files.
 - ruff: `ruff check core contracts` clean (the 4 ruff findings in `propagation_fit.py` lines 3040, 4395, 4978 are at
   FORK too and outside the CI scope).
 - Full checks: static and units campaigns at HEAD (Batch runs; results pending).
@@ -138,7 +151,33 @@ None (refactoring with byte-identical outputs; T1 is integrated).
 
 ## Batch runs
 
-(filled below when the campaigns are prepared)
+Module-list rule (brief-common, approver item 7): `$HUB/.hepstats/R5b/modlist2.py` (DOM-5's modlist2, unchanged) over
+`git diff --name-only FORK 7d10666fd` gives class 1 (names a changed file: 98 modules, most through the `_poisson`
+stem), class 2 (static import closure reaches a changed .py, including in-function and importlib/run_path edges: 628),
+class 3 (whole-tree scanners and globs: 47; `--help` runners: 9) and the fixed list `$HUB/.hepstats/R5b/fixed.list`
+(T2-F5's and DOM-9's fixed lists, UNC-4's valreaders, plus test_reconstruction_old_recipes,
+test_coupled_backgrounds_m4, test_cli_robustness, test_core_stats_guide, test_python_compat, test_intervals_studies):
+788 modules at HEAD, 786 at FORK (the two new test modules). Excluded: 178 modules (`modlist2.excluded.tsv`):
+registered hyphenated-profile tests (covered by the static campaigns' profile-tests checks, ruling 2026-12-07) and
+"no edge" modules. No JSON file changed, so no JSON reader is class 1 by that rule (test_coupled_backgrounds_m4 and
+test_reconstruction_old_recipes are on the list anyway). Chunking (`order.py`): 16 modules per chunk, 50 chunks, at
+most one module over 300 s per chunk, greedy balance by the max over all packages' tmax files (fuzz floors 181 s and
+132 s; absent modules 60 s, all fast per their records); test_constant_literals (tools and core),
+test_check_layering and test_g4sim_digi_packaging_scan pinned in the last chunk (c0049) so the known shared-worktree
+race cannot occur between them; c0000 (the pilot) about 1,065 s estimated (x 2.1 = 2,237 s < 1 h). Throttle 12
+(2026-12-18 lesson), 8-node exclusion by `add_exclude_wn11.sh`; `sinfo -R` at freeze (2026-12-18): only hp-rtx6kp01
+(Kill task failed), no hpa node drained.
+
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| R5b-static-fork-2 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | b73d9d431 | static-fork (config a26641e4f700, bundle 81178dfbf2f0) | pending | | | cap 48 | | |
+| R5b-static-head-4 | full (check) | 7d10666fd | static-head (config 31c115dee062, bundle 176bbf7aa5d8) | pending | | | cap 48 | | |
+| R5b-units-fork-6 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | b73d9d431 | units-fork, 786 modules / 50 chunks (config f2176f68af1f, bundle 691512350ebc) | pending | | | cap 101 | | |
+| R5b-units-head-8 | pilot (c0000) | 7d10666fd | units-head, 788 modules / 50 chunks (config d2c5080de1c4, bundle 45b506c55192) | pending | | | cap 101 | | |
+
+Superseded (plain block-5 requests written before `add_exclude_wn11.sh` and the throttle): R5b-static-fork-1,
+R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7. The units full requests are written only after the pilots
+complete (2026-12-17 lesson), sized from the pilots' own times (2026-12-18 ruling).
 
 ## Open issues
 
