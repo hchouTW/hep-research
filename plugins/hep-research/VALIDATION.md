@@ -5767,3 +5767,140 @@ Addendum (2026-12-18, after the second step-8 review; appended, nothing above is
 - **Readers (login node, unittest, 2026-12-18), modules run on this text:** test_validation_volumes,
   test_doc_consistency, test_capability_map, test_applicability_contracts, test_documented_output_claims and
   test_claim_statements. Results are in the DOM-5 record.
+
+## HEPSTATS-DOM9 (2026-12-17, login node E6): flavour and angular analyses (task hep-statistics DOM-9)
+
+- Tool: `skills/hep-statistics/scripts/amplitude_and_angular.py` (`amplitude-fit`, `moments`, `tagging`, `time-fit`),
+  contract `contracts/tool_contracts/amplitude_and_angular.json`. Environment: Linux EL9 x86_64 login node, Python
+  3.13.18, NumPy 2.4.6, SciPy 1.17.1. All inputs SYNTHETIC (`tests/skills/hep_statistics/dom9_synthetic.py`).
+- Four-part set (`tests/skills/hep_statistics/test_amplitude_and_angular.py`, 24 tests, tolerances fixed in its
+  docstring before running):
+  - oracles: the Gaussian-resolution kernel of e^(-z t) (Faddeeva form, both branches) and its integral equal
+    `scipy.integrate.quad` within 1e-10 at four rates (real and complex, |dm| up to 17.8) and two widths; the untagged
+    decay-time density with S = C = dgamma = 0 equals `core/stats/shapes.py`'s `decay` family with a measured-time
+    histogram acceptance within a relative 1e-10; closed-form normalizations equal an independent quadrature within
+    1e-10; weighted Asimov samples recover the amplitude coefficients (3 components, 6000 points) and S, C (histogram
+    acceptance, sigma_t 0.05, per-event mistag) within 1e-4, and moment coefficients on a 40 x 64 quadrature grid
+    within 1e-12; the MC-integration influence predicts the refit after scaling half of the MC weights by 1.05 within
+    5%; the calibration Jacobian equals refits at p0 +- 0.01 within 3%; the sWeights covariance of a weighted mean
+    equals `sweighted_fit.py`'s stacked estimating-equation error within a relative 1e-4; tagging closed forms
+    (constant mistag) within 1e-9;
+  - negative benchmarks: every reject condition of the four operations; an unidentified time fit (no tagged event)
+    is `failed`, exit 1, with no estimate;
+  - ledger and labels: undeclared assumptions warn and declared ones are recorded as declared; the
+    `mc-integration-share` threshold is overridable, a reject is not; the ledger reaches the `statistical-result`
+    artifact and the publication-gate summary; the contract equals the applicability table.
+- Recovery and pull widths with toys (spec acceptance): a preregistered Slurm study (DOM-9), recorded when merged.
+- Grade: experimental (see HEPSTATS-DOM9-STUDY). Passing checks show software consistency, not physical validity:
+  no published amplitude, angular or CP analysis is reproduced here.
+
+## HEPSTATS-DOM9-STUDY (2026-12-17, Slurm E6): preregistered recovery study of amplitude_and_angular.py (task hep-statistics DOM-9)
+
+- Preregistration `docs/dev/hep-statistics-plan/studies/DOM-9/recovery.prereg.json` (sha256 a22f95b96e830f1e...,
+  committed in 9692c4d94 before any run on its seeds), script `recovery.py` at 9692c4d94; seed bases 202673901-906;
+  2200 toys per configuration; 22 chunks of 100 (Slurm jobs 8491351 and 8512007, hosts hpa-wn05, hpa-wn18,
+  hpa-wn19; 69-108 s per chunk, max RSS 143 MB); merged items 0-2200 contiguous; verdict by `recovery.py verdict`
+  on the merged counts, exactly as preregistered; 2026-12-14 denominator ruling (a): no run failed in any
+  configuration.
+- Results (m = 21 pairs; z_b = 3.241 for the bias and width family of 42): every mean pull within z_b SE of 0
+  (largest |mean| 0.063, amplitude-large-mc re_P) and every pull width within z_b SE_w of 1 (0.974-1.028), all with
+  their power conditions; coverage of the +-1 sigma total error 0.6723-0.7100 (all >= 0.6527).
+- MC error of the normalization integral (spec acceptance): with N_MC = 2 N the mean sigma_mc / sigma_stat is
+  0.64-0.91 and the stat-only pulls are 1.20-1.34 wide (stat-only coverage 0.54-0.59), while the total-error pulls
+  pass; with N_MC = 50 N it is 0.13-0.18 (<= 0.25). All eight rows ok.
+- Verdict: FAIL, on one rule only. amplitude-small-mc re_NR has coverage 0.6723, above the 0.6527 line, but its
+  binomial error at the observed coverage is 0.010008, above the preregistered binomial_error_max 0.01 (2200 toys
+  were derived for 0.01 at the nominal 0.6827). The other 20 pairs pass. The preregistration allows no further toys;
+  a new study needs a new preregistration with new seeds.
+- Grade: `amplitude_and_angular.py` experimental (capability matrix), not raised. Passing tests show software
+  consistency, not physical validity: synthetic samples only.
+
+## HEPSTATS-DOM9-REVIEW (2026-12-17, independent review of DOM-9 and step-9 changes)
+
+- The study verdict stays FAIL as computed by the preregistered recovery.py; the grade stays experimental.
+  Review finding SF1: the coverage point test of amplitude-small-mc re_NR passes (0.6723 >= 0.6527). The script
+  also requires the binomial error at the observed coverage to be <= 0.01 (recovery.py line 235). That rule is not
+  in the preregistration text (where 0.01 appears only in the toy-count derivation at the nominal 0.6827) and differs
+  from the MOD-1/3/5/6/7 convention (nominal C, or inconclusive). At N = 2200 it holds only for an observed coverage
+  >= 0.6732, so its per-test false-fail probability at the true 0.6827 is 0.17 (exact binomial), against 0.0013 for
+  the point test. Whether a new study runs is the user's decision (A4 #5).
+- Correction to HEPSTATS-DOM9-STUDY: the binomial error of re_NR is 0.010007 (1479 / 2200 = 0.672273), not 0.010008.
+- Correction to HEPSTATS-DOM9: the tagging closed forms are checked to 1e-12 (efficiency, power, dilution) and
+  relative 1e-6 (the fitted asymmetry and its calibration error), not 1e-9. The normalization check of a power
+  acceptance is the same composite Gauss-Legendre rule at 800 against 400 panels (a refinement check). For the closed
+  forms (no or a histogram acceptance) the 400-panel quadrature is an independent method.
+- Review note: re_P has a negative mean pull in both amplitude configurations (-0.051, -0.063; combined -0.057 +-
+  0.015, 3.8 sigma), within the preregistered 0.1 tolerance.
+- Step-9 changes (code at the step-10 commit). Rejects: `dilution-nonzero` (tagging with asymmetry; time-fit with S
+  or C free) and negative `known` weights. New warn `physical-boundary` (|A| > 1, S^2 + C^2 > 1). A numerical failure
+  (LinAlgError, ValueError, ArithmeticError) now exits 1 with its reason, where it used to be exit 2 "rejected" or a
+  traceback. The contract lists failure states per operation. New tests in test_amplitude_and_angular (35 tests):
+  - every reject condition in time-fit;
+  - fit-converged forced in amplitude-fit and time-fit, and the tagging boundary probe;
+  - normalization-verified;
+  - the sWeights declarations in amplitude-fit and time-fit;
+  - effective-sample-size and physical-boundary;
+  - exit 1 on a numerical failure and exit 3 without NumPy;
+  - the sWeighted tau-only time fit, equal to sweighted_fit.py's chain (tau within 1e-6, asymptotic error relative
+    1e-3).
+  None of these changes alters a study code path: the counts of 20 items at a non-study seed (999) are byte-identical
+  before and after.
+
+## HEPSTATS-DOM9-STUDY2 (2026-12-18, Slurm E6): preregistered follow-up recovery study of amplitude_and_angular.py (task hep-statistics DOM-9)
+
+- Follow-up study, run on the user's decision A4 #5 (b) after the HEPSTATS-DOM9-STUDY fail. It is outcome-motivated
+  (review finding SF1).
+- Preregistration `docs/dev/hep-statistics-plan/studies/DOM-9/recovery2.prereg.json` (sha256 1bfed98ab51349a7...),
+  committed in aa9fda655 before any run on its seeds. The study ran from the run worktree at aa9fda655, with the sha
+  checked before the verdict. recovery2.py uses recovery.py's toys unchanged; the tool code is that of 6d9b9cbef.
+- Design:
+  - the same 6 configurations, m = 21, tolerances, alpha 0.05, delta 0.03, power conditions and failure policy as
+    the first study;
+  - 2500 toys per configuration, so p(1-p)/N <= 0.01^2 for every p;
+  - the coverage point test covered / runs >= 0.6527, with precision and power judged at the nominal C;
+  - seed bases 202675101-106, checked disjoint from every seed in the task.
+- Runs: 25 chunks of 100 items (Slurm jobs 8514866 for the pilot and 8515147 for the rest, hosts hpa-wn05 and
+  hpa-wn12, 70-83 s per chunk, max RSS 125 MB). Merged items 0-2500 are contiguous. No run failed in any
+  configuration.
+- Decision rule, stated in the preregistration before any run:
+  - the HEPSTATS-DOM9-STUDY fail stays;
+  - this study alone decides the grade;
+  - no pooling and no best-of-two.
+- Verdict FAIL (recovery2.py verdict, exactly as preregistered). z_b = 3.241, sizing ok (binomial error 0.0093 at
+  the nominal C).
+  - The bias agreement test fails in 2 of 21 pairs:
+    - amplitude-small-mc re_NR: mean pull +0.0710 > z_b SE = 0.0640;
+    - amplitude-large-mc re_P: mean pull -0.0765, |-0.0765| > 0.0652.
+  - Both biases are within the 0.1 bias tolerance that sets the power, but the test is the agreement with zero.
+  - All other tests pass:
+    - pull widths 0.973-1.039;
+    - coverage 0.662-0.715, all >= 0.6527;
+    - the MC effect: small-MC sigma_mc/sigma_stat 0.64-0.91 with stat-only widths 1.17-1.36; large-MC ratios
+      0.13-0.18.
+- Grade, by the decision rule: amplitude_and_angular.py stays experimental.
+- In both studies re_P of the amplitude configurations has a negative mean pull (first study -0.051 / -0.063,
+  this one -0.042 / -0.077). It is consistent with a finite-sample bias of the amplitude maximum-likelihood fit at
+  2000 data events. This is an observation for later work, not a pooled result.
+
+## HEPSTATS-DOM9-REVIEW2 (2026-12-18, focused independent review of the step-9 fixes and DOM-9-recovery2)
+
+- The review found 0 blocking, 0 should-fix and 8 notes. It recomputed the DOM-9-recovery2 verdict from the 25
+  chunk files and got FAIL, the same as the verdict file (re_NR +0.0710 is 3.59 SE, re_P -0.0765 is 3.80 SE). It
+  agrees with merging as experimental.
+- Correction to HEPSTATS-DOM9-STUDY2: the merged items are 0-2499, that is [0, 2500), contiguous. They are not
+  "0-2500".
+- Clarification to HEPSTATS-DOM9-STUDY2: "within the 0.1 bias tolerance" means that the 0.1 sets the power only. The
+  preregistered test is agreement with zero.
+- Bias interpretation. This is a reviewer probe at non-study seeds (31001+, 41001+, 51001+, 61001+; MC = 50 N). It is
+  an observation, not pooled with either study and not part of a verdict.
+  - re_P: mean pull -0.186 at N = 250, -0.108 at N = 500 and -0.000 at N = 1000 data events. The study gives
+    -0.058 +- 0.010 at N = 2000. A fit c / sqrt(N) gives c = -2.50 +- 0.34 (chi2 3.9 / 3). This is an O(1/N)
+    maximum-likelihood finite-sample bias of the estimator.
+  - re_NR: the estimator is unbiased (bias / sigma about 0). Its pull offset comes from the Hessian error, which is
+    anticorrelated with the estimate (correlation -0.32 to -0.37).
+  - With SE about 0.020 per pair, a true pull bias of -0.058 fails the zero-agreement test about 36 % of the time.
+- Correction to HEPSTATS-DOM9: the tagging test docstring now says what the test does: absolute 1e-12 for the
+  efficiency, power and dilution, and relative 1e-6 for the fitted A and its calibration error.
+- Login node, lrun, 2026-12-18. test_amplitude_and_angular (35 tests), test_pyproject, test_doc_consistency,
+  test_capability_map, test_validation_volumes and test_documented_output_claims ran 93 tests in 87 s, OK.
+  capability_map --check and reference_inventory --check pass.

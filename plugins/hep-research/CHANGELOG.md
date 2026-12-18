@@ -233,6 +233,33 @@ Software checks establish contract consistency only, not physical validity.
   0.02, under which the follow-up is inconclusive) are accepted. A `naming` known-gap entry for the pinned study script
   `yellin_coverage2.py` (`te`) was added and awaits the user's and the maintainer's approval. No behaviour change.
 
+- hep-statistics DOM-9 (flavour and angular analyses, Part B section 6.8): new script
+  `skills/hep-statistics/scripts/amplitude_and_angular.py` (NumPy and SciPy imported when used) with the subcommands
+  `amplitude-fit` (coherent amplitude fit with the Monte Carlo normalization integral matrix; the MC-integration
+  covariance is reported separately and included in the total, also for fit fractions, magnitudes and phases),
+  `moments` (angular method of moments over Legendre and Fourier products with declared foldings and covariance),
+  `tagging` (tagging efficiency, per-event dilution from a calibrated mistag, effective tagging power and a
+  dilution-corrected asymmetry with statistical and calibration errors) and `time-fit` (tagged decay-time fit of S, C
+  with a closed-form Gaussian resolution, the measured-time acceptances of `core/stats/shapes.py`'s decay family and
+  the mistag calibration propagated). Event weights none, known (sandwich) or sWeights (stacked Langenbruch
+  covariance of `adapters/unbinned-fit/assets/unbinned_fit.py`). New tool contract
+  `contracts/tool_contracts/amplitude_and_angular.json` (applicability on the four operations; regenerated
+  `core/stats/applicability_table.json`), model-spec/1 adapters `amplitude-mc` and `tagged-decay-time`, reference
+  `skills/hep-statistics/references/flavour-and-angular-analysis.md`, section 42 of `core-stats-commands.md`, tests
+  `tests/skills/hep_statistics/test_amplitude_and_angular.py` and `tests/skills/hep_statistics/dom9_synthetic.py`.
+  Existing tools' outputs are unchanged.
+- hep-statistics DOM-9 review fixes (`amplitude_and_angular.py`, its contract and tests):
+  - new reject `dilution-nonzero`, for tagging with `asymmetry` and for time-fit with S or C free;
+  - new warn `physical-boundary`, when |A| > 1 or S^2 + C^2 > 1 at the estimate;
+  - negative `known` weights are rejected;
+  - a numerical failure exits 1 (`failed`, with its reason) instead of 2;
+  - the contract lists failure states per operation;
+  - the boundaries and the quadrature check are documented in `flavour-and-angular-analysis.md` and section 42 of
+    `core-stats-commands.md`.
+- hep-statistics DOM-9 follow-up study DOM-9-recovery2 (preregistered, 2500 toys per configuration): verdict fail
+  on two amplitude-fit bias tests (re_NR +0.071, re_P -0.077 in mean pull, both within the 0.1 tolerance; the 0.1
+  sets the power only, the preregistered test is agreement with zero);
+  `amplitude_and_angular.py` stays experimental (VALIDATION HEPSTATS-DOM9-STUDY2, capability matrix).
 - Profile `theory:cr-positron-phenomenology`: `scripts/make_artifacts.py` writes contracts 3.36.0 into the artifacts it
   generates (`contract_version`, `versions.contracts`), as the other six theory profiles have since the merge of main
   0.80.0 into the hep-statistics branch (PR #481), where this constant was left at 3.31.0. The committed artifacts
