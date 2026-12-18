@@ -5,8 +5,10 @@
   scripts in other skills"; R9's Q-R9-1 follow-up (user 2026-12-10: the move to `core/formats/` goes with R5b).
 - Branch / FORK: hepstats/r5b / b73d9d431 (INTEGRATION with DOM-4, DOM-11, DOM-2, DOM-6, TST-4, DOM-3, DOM-1, R3b,
   DOM-5, DOM-9)
-- Status: in progress (in-skill merges and the approved D2, D3 committed at 589129106; step 9 done; FORK static and
-  units pilot collected; second HEAD campaigns prepared, WAITING_JOBS)
+- Status: done-ready-for-review (step 8 ahead, then step 9). In-skill merges and the approved D2, D3 are committed at
+  589129106. Every submitted request has ended (all COMPLETED on hpa-wn05). Static checks at HEAD equal FORK (31 pass,
+  0 fail, 2 skip). Units: 786 FORK and 789 HEAD modules; every common module has the same test count and status; the
+  only differences are R5b's 3 new test modules (13 tests, all OK).
 
 ## Current state check
 
@@ -191,8 +193,8 @@ c0048 or c0049 of units-fork, the remedy is to rerun the affected modules on the
 | R5b-units-head-8 | pilot (c0000) | 7d10666fd | units-head, 788 modules / 50 chunks (config d2c5080de1c4, bundle 45b506c55192) | withdrawn (code changed) | | | cap 101 | | |
 | R5b-static-head2-10 | full (check) | 589129106 | static-head2 (config 71fad10e9d29, bundle b1e26a7c1534) | submitted | 8531732 (hpa-wn05) | COMPLETED, ended 15:20:04Z | cap 48 | complete, 1/1 chunk | 31 checks pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load, as at FORK); same status as static-fork for all 33 checks; scan clean |
 | R5b-units-head2-12 | pilot (c0000; 1 CPU, 2000 MB, 1 h) | 589129106 | units-head2, 789 modules / 50 chunks (config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8531948 (hpa-wn05) | COMPLETED, 7:27 elapsed, ended 15:32:24Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; scan clean |
-| R5b-units-fork-13 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | b73d9d431 | units-fork (existing freeze: config f2176f68af1f, bundle 691512350ebc) | written, not submitted | | | cap 101 | | |
-| R5b-units-head2-14 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 589129106 | units-head2 (existing freeze: config 02e7ac4bcb33, bundle f811ca7fe01b) | written, not submitted | | | cap 101 | | |
+| R5b-units-fork-13 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | b73d9d431 | units-fork (existing freeze: config f2176f68af1f, bundle 691512350ebc) | submitted | 8532800 (hpa-wn05) | COMPLETED, 49/49, last end 16:31:18Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 785 modules ok, 1 failed (event-display test_page, see below), 0 timed out; scan clean apart from that log |
+| R5b-units-head2-14 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 589129106 | units-head2 (existing freeze: config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8533192 (hpa-wn05) | COMPLETED, 49/49, last end 16:53:00Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 788 modules ok, 1 failed (the same event-display test_page), 0 timed out; scan clean apart from that log |
 
 Second HEAD pair (after D2/D3, 2026-12-18): the module-list rule rerun at 589129106 gives 789 modules: the 788 of
 the first list, all selected again by the rules (no "earlier-list" entries), plus tests.core.test_r5b_other_skill_merges.
@@ -222,6 +224,31 @@ Drain windows (2-h rule; every job ran on hpa-wn05): static-fork-2 ended 13:18:5
 units-fork-6 c0000 ended 13:30:13Z and closed at 15:30:13Z; static-head2-10 ended 15:20:04Z and closes at 17:20:04Z;
 units-head2-12 c0000 ended 15:32:24Z and closes at 17:32:24Z. `sinfo -R` at 15:51:36Z: only hp-rtx6kp01 (Kill task
 failed, since 12-14); hpa-wn05 has not been drained.
+
+Full comparison (2026-12-18), all 50 chunks of each campaign, module by module from the records logs
+(`$HUB/.hepstats/R5b/units-compare.txt`): 789 modules; all 786 common modules have the same test count and the same
+status; the only differences are the 3 new modules at HEAD, test_asimov_shared (4 tests), test_mcmc_shared_kernel (6)
+and test_r5b_other_skill_merges (3), all OK; 13,967 tests ran at FORK and 13,980 at HEAD (difference 13). No module
+timed out and no chunk needed a second attempt.
+
+- `skills.hep-computing.assets.event-display.test_page` is reported as failed (and as TRUNC by scan_campaign.py) in
+  both campaigns, units-fork c0045 and units-head2 c0026: its log is complete and says "Ran 0 tests ... NO TESTS RAN".
+  The file is a Playwright browser script with a `main()`, not a unittest module, so unittest finds no tests and the
+  runner counts the module as failed. modlist2 selected it as class 2 (through a false import edge), and DOM-5's lists
+  have it too. It is a list artefact, the same at FORK and HEAD; R5b does not change that file.
+- The race at FORK: c0048 (16:26:58-16:29:35Z) and c0049 (16:27:34-16:27:45Z) overlapped in time, but
+  test_constant_literals (3 tests), test_check_layering (28) and test_g4sim_digi_packaging_scan (3) are all OK, with the
+  same counts as at HEAD, where all three ran in c0049. No race showed, so no login-node rerun was needed.
+
+Drain windows of the full runs: units-fork-13 last ended 16:31:18Z, so its window closes at 18:31:18Z; units-head2-14
+last ended 16:53:00Z and closes at 18:53:00Z. The windows of static-head2-10 (17:20:04Z) and units-head2-12 c0000
+(17:32:24Z) close in between.
+
+Campaigns to close. Evidence: static-fork (R5b-static-fork-2), static-head2 (R5b-static-head2-10), units-fork
+(R5b-units-fork-6 pilot, R5b-units-fork-13 full) and units-head2 (R5b-units-head2-12 pilot, R5b-units-head2-14 full).
+Withdrawn, never submitted: static-head (R5b-static-head-4) and units-head (R5b-units-head-8), at 7d10666fd. Superseded
+requests, never submitted: R5b-static-fork-1, R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7,
+R5b-static-head2-9, R5b-units-head2-11.
 
 Superseded (plain block-5 requests written before `add_exclude_wn11.sh` and the throttle): R5b-static-fork-1,
 R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7. The units full requests are written only after the pilots
@@ -297,3 +324,7 @@ correctness defect, and (b) would change results users have already recorded.
   campaign" and the constant_literals/packaging_scan race are not in brief-common.md (re-read 2026-12-18 after the
   orchestrator's note; its Phase 4 section ends with the throttle lesson). R5b follows the ones the orchestrator stated
   in its messages: no block 5 on a submitted campaign, the race modules in one chunk, throttle 12 after block 5.
+- order.py pins modules at the end of the order but does not check that they fit in the last chunk (the FORK split
+  above); a later package that reuses it should pin them into a chunk with room.
+- modlist2 selects `skills/hep-computing/assets/event-display/test_page.py`, a browser script with no unittest tests,
+  which every units campaign then reports as a failed module; the rule could exclude files without a TestCase.
