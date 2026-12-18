@@ -5,8 +5,8 @@
   scripts in other skills"; R9's Q-R9-1 follow-up (user 2026-12-10: the move to `core/formats/` goes with R5b).
 - Branch / FORK: hepstats/r5b / b73d9d431 (INTEGRATION with DOM-4, DOM-11, DOM-2, DOM-6, TST-4, DOM-3, DOM-1, R3b,
   DOM-5, DOM-9)
-- Status: in progress, WAITING_JOBS (step 8 done, step 9 done at 29258fb82; step 10: static-head3 and the
-  units-head3 pilot completed and equal FORK; the units-head3 full request R5b-units-head3-19 written). In-skill merges and the approved D2, D3 are committed at
+- Status: done-ready-for-merge (step 8 done, step 9 done at 29258fb82, step 10 done: static-head3 and units-head3 at
+  29258fb82 equal FORK, apart from R5b's 3 new test modules; no second review needed, orchestrator 2026-12-18). In-skill merges and the approved D2, D3 are committed at
   589129106; the step-9 fixes at 29258fb82. Every submitted request has ended (all COMPLETED on hpa-wn05). Static checks at HEAD equal FORK (31 pass,
   0 fail, 2 skip). Units: 786 FORK and 789 HEAD modules; every common module has the same test count and status; the
   only differences are R5b's 3 new test modules (13 tests, all OK).
@@ -227,7 +227,7 @@ c0048 or c0049 of units-fork, the remedy is to rerun the affected modules on the
 | R5b-units-head2-14 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 589129106 | units-head2 (existing freeze: config 02e7ac4bcb33, bundle f811ca7fe01b) | submitted | 8533192 (hpa-wn05) | COMPLETED, 49/49, last end 16:53:00Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 788 modules ok, 1 failed (the same event-display test_page), 0 timed out; scan clean apart from that log |
 | R5b-static-head3-16 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | 29258fb82 | static-head3 (config 1c6d28110bc8, bundle add9e6403d4a) | submitted | 8535347 (hpa-wn05) | COMPLETED, ended 18:52:23Z | cap 48 | complete, 1/1 chunk | 31 checks pass, 0 fail, 2 skip; same status as static-fork for all 33 checks; scan clean |
 | R5b-units-head3-18 | pilot (c0000; 1 CPU, 2000 MB, 1 h; throttle 12) | 29258fb82 | units-head3, 789 modules / 50 chunks (config c7ccc55eda42, bundle daf6f707ed31) | submitted | 8535597 (hpa-wn05) | COMPLETED, 4:30 elapsed, ended 19:01:50Z | cap 101 | c0000 | 16 modules ok, 0 failed, 0 timed out; same test counts and status as units-fork for all 16; scan clean |
-| R5b-units-head3-19 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 29258fb82 | units-head3 (existing freeze: config c7ccc55eda42, bundle daf6f707ed31) | written, not submitted | | | cap 101 | | |
+| R5b-units-head3-19 | full (c0001-c0049; 1 CPU, 2000 MB, 01:00:00; throttle 12) | 29258fb82 | units-head3 (existing freeze: config c7ccc55eda42, bundle daf6f707ed31) | submitted (approved, no conditions) | 8536925 (hpa-wn14) | COMPLETED, 49/49, last end 19:27:31Z | cap 101 | complete, 50/50 chunks with c0000, one attempt each | 788 modules ok, 1 failed (event-display test_page, as at FORK), 0 timed out; scan clean apart from that log |
 
 Second HEAD pair (after D2/D3, 2026-12-18): the module-list rule rerun at 589129106 gives 789 modules: the 788 of
 the first list, all selected again by the rules (no "earlier-list" entries), plus tests.core.test_r5b_other_skill_merges.
@@ -260,6 +260,27 @@ for every module (`units-compare.txt`); both scans are clean. Full request R5b-u
 pilot's times added (`v3/tmax-full.json`); worst chunk c0001 242 s (x 2.1 = 509 s), so 01:00:00 is kept. Drain
 windows: static-head3-16 closes at 20:52:23Z and units-head3-18 c0000 at 21:01:50Z; `sinfo -R` at 19:04:13Z: only
 hp-rtx6kp01, hpa-wn05 not drained.
+
+Final comparison (2026-12-18), units-head3 (29258fb82, all 50 chunks) against units-fork (FORK, all 50), module by
+module from the records logs (`$HUB/.hepstats/R5b/units-compare-head3.txt`): 789 modules; all 786 common modules have
+the same test count and status. The only differences are R5b's 3 new modules, all OK: test_asimov_shared (6 tests),
+test_mcmc_shared_kernel (7) and test_r5b_other_skill_merges (3). 13,983 tests ran at HEAD against 13,967 at FORK
+(difference 16). `skills.hep-computing.assets.event-display.test_page` reports NO TESTS RAN on both sides (head3
+c0001, the list artefact above). No module timed out and no chunk needed a second attempt. The race trio ran together
+in c0049 (19:25:42-19:26:39Z): test_constant_literals 3, test_check_layering 28 and test_g4sim_digi_packaging_scan 3
+tests, all OK, as at FORK. Nothing new against the step-8 review, so no second review (orchestrator).
+
+Drain windows of the head3 runs: static-head3-16 (hpa-wn05) closes at 20:52:23Z, units-head3-18 c0000 (hpa-wn05) at
+21:01:50Z, and units-head3-19 (all 49 chunks on hpa-wn14, a node new to this package) at 21:27:31Z. `sinfo -R` at
+19:30:46Z: only hp-rtx6kp01 (Kill task failed, since 12-14); neither hpa-wn05 nor hpa-wn14 is drained.
+
+Campaigns to close (final). Evidence: static-fork (R5b-static-fork-2), units-fork (R5b-units-fork-6 pilot,
+R5b-units-fork-13 full), static-head3 (R5b-static-head3-16) and units-head3 (R5b-units-head3-18 pilot,
+R5b-units-head3-19 full), the FORK and final HEAD sides; static-head2 (R5b-static-head2-10) and units-head2
+(R5b-units-head2-12, R5b-units-head2-14), the HEAD side at 589129106 before step 9, kept as supporting evidence.
+Withdrawn, never submitted: static-head (R5b-static-head-4), units-head (R5b-units-head-8). Superseded, never
+submitted: R5b-static-fork-1, R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7, R5b-static-head2-9,
+R5b-units-head2-11, R5b-static-head3-15, R5b-units-head3-17.
 
 Pilot comparison (2026-12-18). The two c0000 chunks share one module, because the head2 order used the updated times:
 tests.tools.test_scifix_schemas, 3 tests OK in both. All 32 modules of the two pilots are OK, and none is a module
