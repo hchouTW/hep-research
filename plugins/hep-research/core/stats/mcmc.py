@@ -13,6 +13,14 @@ propagation_fit.py and metropolis_posterior of core/simcal/interval.py):
       only, the proposal covariance is re-estimated from the chain every 100 steps and a global scale is tuned to
       the acceptance 0.234 (0.44 in one dimension); after burn-in the kernel is fixed, so the kept draws are a valid
       Markov chain. A proposal with log density -inf (outside the support) is rejected.
+  random_walk_metropolis(logp, x, lp, steps, rng, propose, keep_from=, inside=)  the fixed-kernel random-walk
+      Metropolis loop shared by the three domain-bound samplers (hep-statistics R5b): propagation_fit.py
+      run_posterior, metropolis_posterior of core/simcal/interval.py and bayes_diagnostics.py demo_sampler. One step
+      draws y = propose(x, rng); when inside is given and inside(y) is false, y is rejected without evaluating logp
+      or drawing u; otherwise y is accepted when log(u) < logp(y) - lp, u = rng.random(). The state after every step
+      from keep_from on is kept (arrays copied). Neither the kernel nor the caller's density is checked or wrapped,
+      and the random numbers are drawn in the callers' former order, so their outputs are unchanged bit for bit
+      (golden tests in tests/core/test_mcmc_shared_kernel.py).
   core_metropolis(logp, x0, n, seed, params)  the R8 sampler interface of the built-in component core-metropolis
       (extension_points.py point sampler-optimizer); params: burn, scales, cov.
   sample_chains(logp, x0, n, chains=, seed=, sample=, scales=)  several chains from dispersed starts (x0 + scales z,
@@ -44,7 +52,8 @@ except ImportError:  # pragma: no cover - the engine needs NumPy; importing the 
     np = None  # type: ignore[assignment]  # optional dependency: None marks it absent
 
 __all__ = ["MIN_CHAINS", "MIN_DRAWS", "RECOMMENDED_CHAINS", "RHAT_MAX", "ESS_MIN", "MIN_ESS_FRACTION", "BayesError",
-           "SamplerError", "diagnose_param", "classify", "weighted_quantile", "metropolis_chain", "core_metropolis",
+           "SamplerError", "diagnose_param", "classify", "weighted_quantile", "metropolis_chain", "random_walk_metropolis",
+           "core_metropolis",
            "sample_chains", "summarize", "posterior", "prior_sensitivity"]
 
 RHAT_MAX = 1.01            # [Proposal] rank-normalized split R-hat limit (spec INF-3); applicability rhat-max
@@ -317,6 +326,25 @@ def metropolis_chain(logp, x0, n: int, seed: int, *, burn: int | None = None, sc
             out[i - burn] = x
             accepted += ok
     return out, {"acceptance": accepted / n, "burn": burn, "proposal_scale": math.exp(log_lam), "adapted": adapt}
+
+
+def random_walk_metropolis(logp, x, lp, steps: int, rng, propose, *, keep_from: int = 0, inside=None) -> dict:
+    """Fixed-kernel random-walk Metropolis from state x with log density lp (see the module docstring). Returns
+    {kept: [state after step s for s >= keep_from], x, lp (the final state), accepted, outside}."""
+    kept: list = []
+    accepted = outside = 0
+    for s in range(steps):
+        y = propose(x, rng)
+        if inside is not None and not inside(y):
+            outside += 1
+        else:
+            ly = logp(y)
+            if math.log(rng.random()) < ly - lp:
+                x, lp = y, ly
+                accepted += 1
+        if s >= keep_from:
+            kept.append(x.copy() if hasattr(x, "copy") else x)
+    return {"kept": kept, "x": x, "lp": lp, "accepted": accepted, "outside": outside}
 
 
 def core_metropolis(logp, x0, n, seed, params):
