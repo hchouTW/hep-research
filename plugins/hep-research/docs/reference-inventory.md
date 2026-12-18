@@ -8,14 +8,14 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
-| hep-authoring | 51 | 414 | 0 |
-| hep-citations | 11 | 96 | 0 |
+| hep-authoring | 51 | 415 | 0 |
+| hep-citations | 11 | 97 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 83 | 1421 | 0 |
 | hep-measurement | 12 | 135 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
-| hep-statistics | 26 | 563 | 0 |
+| hep-statistics | 27 | 577 | 0 |
 | hep-theory | 31 | 252 | 0 |
 
 ## Overlapping pairs
@@ -126,7 +126,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `diagram-figure-style.md` | hep-authoring | 6.7 | no | 3 | - | ebb581365 2026-10-19 |
 | `diagrams-computer-science.md` | hep-authoring | 5.6 | no | 2 | - | ebb581365 2026-10-19 |
 | `diagrams-hep.md` | hep-authoring | 7.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `diagrams-statistics.md` | hep-authoring | 6.3 | no | 2 | - | ebb581365 2026-10-19 |
+| `diagrams-statistics.md` | hep-authoring | 6.3 | no | 3 | hep-statistics | ebb581365 2026-10-19 |
 | `equation-and-notation-auditing.md` | hep-authoring | 4.4 | no | 6 | hep-statistics, hep-theory | ebb581365 2026-10-19 |
 | `erratum-and-corrigendum-drafting.md` | hep-authoring | 4.5 | no | 3 | - | ebb581365 2026-10-19 |
 | `evidence-linked-writing.md` | hep-authoring | 5.7 | yes | 7 | hep-citations | fb46f698c 2026-12-05 |
@@ -138,7 +138,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
 | `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.1 | no | 7 | hep-citations, hep-review, hep-theory | f3a1eab81 2026-12-08 |
+| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.8 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | 3381602b1 2026-12-18 |
 | `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |
 | `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | ebb581365 2026-10-19 |
 | `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
@@ -165,7 +165,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
 | `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | fff6c3e51 2026-12-08 |
-| `claim-evidence-mapping.md` | hep-citations | 7.4 | yes | 15 | hep-authoring, hep-review, hep-statistics, hep-theory | fff6c3e51 2026-12-08 |
+| `claim-evidence-mapping.md` | hep-citations | 7.6 | yes | 16 | hep-authoring, hep-review, hep-statistics, hep-theory | e165721d3 2026-12-17 |
 | `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
 | `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | ebb581365 2026-10-19 |
 | `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | fff6c3e51 2026-12-08 |
@@ -358,7 +358,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |
 | `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | a238b86a9 2026-12-08 |
 | `domains/manuscript.md` | hep-review | 13.7 | no | 11 | hep-authoring | 0157533a2 2026-12-08 |
-| `domains/statistics.md` | hep-review | 2.1 | no | 33 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
+| `domains/statistics.md` | hep-review | 2.1 | no | 34 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
 | `evaluation-and-claims.md` | hep-review | 3.6 | yes | 2 | - | 0d25b5538 2026-12-08 |
 | `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | 0d25b5538 2026-12-08 |
@@ -367,28 +367,29 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 0d25b5538 2026-12-08 |
 | `applicability.md` | hep-statistics | 15.9 | no | 98 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
+| `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
 | `core-stats-commands.md` | hep-statistics | 218.8 | yes | 33 | hep-detector, hep-measurement, hep-theory | 20a473d03 2026-12-18 |
-| `core-stats-guide.md` | hep-statistics | 7.2 | yes | 25 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
+| `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | 3381602b1 2026-12-18 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
 | `flavour-and-angular-analysis.md` | hep-statistics | 6.6 | no | 3 | - | 6d9b9cbef 2026-12-17 |
 | `inference-recipes.md` | hep-statistics | 37.8 | yes | 22 | hep-detector, hep-measurement, hep-ml, hep-review | ff2ae8415 2026-12-11 |
 | `likelihood-fitting.md` | hep-statistics | 11.7 | yes | 16 | hep-computing, hep-detector | 4d07e5985 2026-12-12 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
-| `multiple-testing.md` | hep-statistics | 17.7 | no | 7 | hep-detector | 9598d7840 2026-12-17 |
+| `multiple-testing.md` | hep-statistics | 17.7 | no | 8 | hep-detector | 9598d7840 2026-12-17 |
 | `nonparametric-background.md` | hep-statistics | 10.2 | no | 3 | - | 2076edb83 2026-12-10 |
 | `nuisance-modeling.md` | hep-statistics | 32.2 | yes | 14 | hep-computing, hep-measurement | e87ad6991 2026-12-12 |
 | `pdf-fit-statistics.md` | hep-statistics | 8.2 | yes | 6 | hep-theory | 3acfb97ac 2026-12-17 |
 | `python-api.md` | hep-statistics | 8.9 | no | 3 | - | 7fe79f840 2026-12-12 |
-| `resampling.md` | hep-statistics | 16.2 | no | 6 | - | 8560613a4 2026-12-10 |
+| `resampling.md` | hep-statistics | 16.2 | no | 7 | - | 8560613a4 2026-12-10 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.7 | yes | 3 | - | 05a6f563c 2026-12-17 |
 | `skill-scripts.md` | hep-statistics | 13.8 | no | 6 | - | 20a473d03 2026-12-18 |
 | `state-space-models.md` | hep-statistics | 9.6 | no | 4 | - | b5f00c25d 2026-12-17 |
-| `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
+| `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
-| `time-series-inference.md` | hep-statistics | 24.7 | yes | 18 | hep-detector, hep-measurement | 6eeb36a9e 2026-12-17 |
+| `time-series-inference.md` | hep-statistics | 24.7 | yes | 19 | hep-detector, hep-measurement | 6eeb36a9e 2026-12-17 |
 | `two-sample.md` | hep-statistics | 16.7 | no | 9 | hep-ml | b88427571 2026-12-08 |
 | `unfolding.md` | hep-statistics | 11.3 | yes | 30 | hep-detector, hep-measurement | 6686eb265 2026-12-10 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 6 | hep-statistics | 83ae4f6b3 2026-10-13 |
