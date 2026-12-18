@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 28,
-   "bytes": 596972,
+   "bytes": 598270,
    "uncited": 0
   },
   "hep-theory": {
@@ -5508,8 +5508,8 @@
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
    "owner": "hep-statistics",
-   "bytes": 14490,
-   "lines": 188,
+   "bytes": 14671,
+   "lines": 190,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5582,8 +5582,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 227915,
-   "lines": 2349,
+   "bytes": 229032,
+   "lines": 2357,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5627,7 +5627,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "24b6bfa1a 2026-12-18"
+   "last_commit": "e83cc1f05 2026-12-18"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

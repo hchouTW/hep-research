@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 135 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
-| hep-statistics | 28 | 597 | 0 |
+| hep-statistics | 28 | 598 | 0 |
 | hep-theory | 31 | 252 | 0 |
 
 ## Overlapping pairs
@@ -366,10 +366,10 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `support-matrix.md` | hep-review | 6.3 | yes | 8 | hep-authoring | 6e67a6249 2026-12-09 |
 | `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 0d25b5538 2026-12-08 |
 | `applicability.md` | hep-statistics | 15.9 | no | 102 | - | 90cd2c3a5 2026-12-11 |
-| `astroparticle-statistics.md` | hep-statistics | 14.5 | yes | 16 | hep-detector, hep-measurement | 24b6bfa1a 2026-12-18 |
+| `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | 24b6bfa1a 2026-12-18 |
 | `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 227.9 | yes | 35 | hep-detector, hep-measurement, hep-theory | 24b6bfa1a 2026-12-18 |
+| `core-stats-commands.md` | hep-statistics | 229.0 | yes | 35 | hep-detector, hep-measurement, hep-theory | e83cc1f05 2026-12-18 |
 | `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | 3381602b1 2026-12-18 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |

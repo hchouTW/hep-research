@@ -6058,3 +6058,57 @@ Tool: `skills/hep-statistics/scripts/point_source.py`, with the operations `fit`
     c0001 and passed on both sides.
 - Final grade: `point_source.py` (fit, stack, scan, bayesian-blocks) is tested-in-declared-environment. The four-part
   test set, the applicability declaration and the ledger are in place, and both acceptance studies passed.
+- Corrections and additions after the independent review (step 9, 2026-12-18). The bullets above are unchanged; these
+  supersede them where they differ.
+  - The line "The targeted units comparison FORK against HEAD is pending" is superseded by the targeted-units bullet
+    above: the comparison is complete.
+  - Run provenance of the two studies (A9.6):
+    - preregistrations `docs/dev/hep-statistics-plan/studies/DOM-7/fixed_ts.prereg.json` and `scan_null.prereg.json`,
+      committed in b15babc0f with `ps_studies.py`, before any run on their seeds;
+    - run commit b15babc0f for both campaigns, partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:00:00;
+    - fixed-ts: config sha256 2fa09eea…467f, bundle aa238a53…e247, manifest 129c9663…960c;
+    - scan-null: config sha256 6db7e153…48c4, bundle bb5ce450…2dea, manifest 7b989989…882b;
+    - worker environment: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (installed; `point_source.py` and
+      `ps_studies.py` do not import it);
+    - merged counts: fixed_ts 360000 items, exceedances 33993, 3314 and 313, TS > 0 in 175061, 0 failed;
+      scan_null 80000 items per side, scrambles 6480, 1946 and 729, toys 6230, 1781 and 736, 0 failed. The
+      orchestrator's merged files are complete (18/18 and 40/40 chunks, no problems);
+    - failures by outcome: none on any side (the studies count any toy or scramble that raises as failed, and
+      every chunk ended COMPLETED with exit 0 after one attempt).
+  - Campaign seed (disclosure): the campaigns ran with the batch manifest seed 1 (chunk seeds 100003 and up), not
+    the preregistered bases. `ps_studies.py` does not read the chunk seed: every toy, scramble and observed sky is drawn
+    from default_rng(toy_seed(base, i)) with the preregistered bases 202682001, 202682101, 202682102 and 202682103.
+    The outcome does not depend on the manifest seed.
+  - Finding (fixed_ts, from the reported numbers): the toy tails are below the mixture by 5.6%, 7.9% and 13% at the
+    three thresholds, and P(TS > 0) = 0.4863 is 16 standard errors below 1/2. In this configuration (b_eff about 105)
+    the 1/2 chi2_0 + 1/2 chi2_1 reference is conservative. The preregistered rule passes because the differences are
+    within tau.
+  - Review finding B1: a reduceat segment bug in the TS map (`_solve_segments`) dropped the last near event of the
+    last non-empty position of a block when the block ended in positions with no event within KAPPA_CUT. The TS and
+    n_s there were wrong with status ok. Fixed after the studies.
+    - Impact on the studies, counted deterministically with the b15babc0f code on the study inputs (login node, at
+      most about 2 CPU-min per process; script and counts in `$HUB/.hepstats/DOM-7/b1-impact/`): fixed_ts never
+      calls the TS map (its statistic is the `fit` path, `best_over_gamma` and `fit_ns`). In scan_null, 0 of 80000
+      toy skies, 0 of 80000 scrambles and 0 of 1 observed sky have the affected block pattern. Every grid position
+      had at least 665 events within KAPPA_CUT. Both verdicts stand unchanged.
+  - Review finding B2: a map with spread in right ascension in (1e-6, 0.01] was looked up pixel by pixel, so
+    scrambles fell into unexposed pixels and failed without a warning. Now every map that passes scramble-symmetry
+    is used as a declination profile, and the new condition toy-failure-rate warns above 1% failed and makes the
+    run incomplete above 5% (both `[Proposal]`). The studies used the analytic Sommers map (ra_symmetry exactly 0),
+    so the profile was used and B2 did not affect them (0 failed).
+  - Step-9 fast tier (login node, Python 3.13.18, NumPy 2.4.6): `test_point_source.py` has 38 tests, OK in 6–14 s.
+    New tests:
+    - the TS map with void positions inside and at the end of a block equals the INF-1 fit (B1);
+    - a ground map with 0.1% noise in right ascension loses no scramble in fit and scan (B2);
+    - failed scrambles, scrambled scans and block toys are counted as exceeding, warned above 1% and incomplete above
+      5%;
+    - formula assertions for the half-chi2 p of fit and scan, the trial factor, N_eff, the energy ratio and the
+      relative exposure of stacking;
+    - fit-converged fail, and euler-toy-check holds and fails;
+    - the boundary-minimum item with TS = 0 and p = 1/2;
+    - the grid, `--out`, PSF-width, right-ascension-span and `--start`/`--stop` guards;
+    - the PSF mass on the exposed sky and its warning.
+    The new tests kill each of the reviewer's surviving mutants (M1, M2, M3, M4, M5, M10, M11, M13 and M15), and
+    also the old B1 code, the old PROFILE_TOL and the removal of the incomplete limit and of the boundary item.
+  - The step-9 code is checked again by the Slurm campaigns static-head2 and units-head3. Their results are recorded
+    in the development record.

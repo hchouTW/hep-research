@@ -10513,6 +10513,20 @@
       },
       "on_fail": "refuse",
       "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
      }
     ],
     "shared": {
@@ -10594,6 +10608,20 @@
       "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
      },
      {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     },
+     {
       "id": "catalogue-fixed",
       "check": {
        "declared": "catalogue-fixed-before-unblinding"
@@ -10667,6 +10695,20 @@
       "reason": "with --euler the Euler-characteristic expansion (q0 local null, N1 and N2 from the scrambled maps) is compared with the scrambled maxima by the R1 approximation rule at the observed TS or the highest resolved level (core/stats/euler_characteristic.py toy_check); a failure is warned, and the scrambles stay the p_global used"
      },
      {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambled scans are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     },
+     {
       "id": "scramble-symmetry",
       "check": {
        "computed": "exposure_ra_spread_per_ring",
@@ -10719,6 +10761,20 @@
       },
       "on_fail": "warn",
       "reason": "the prior on the number of change points comes from Scargle et al. (2013) eq. 21, an empirical calibration for event data; check the false-positive rate with simulations of a constant source (--toys, --seed), which also give the p of variability"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed constant-rate toys are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
      }
     ],
     "shared": {

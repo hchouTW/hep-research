@@ -101,14 +101,14 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "per-event PSF width column (deg, in (0, 30]); exclusive with psf_sigma_deg"
+     "constraint": "per-event PSF width column (deg, in [0.01, 30]); exclusive with psf_sigma_deg"
     },
     {
      "name": "psf_sigma_deg",
      "kind": "angle",
      "unit": "deg",
      "required": false,
-     "constraint": "one PSF width for every event, in (0, 30] (von Mises-Fisher kappa = 1 / sigma^2); exclusive with sigma_column"
+     "constraint": "one PSF width for every event, in [0.01, 30] (von Mises-Fisher kappa = 1 / sigma^2); exclusive with sigma_column"
     },
     {
      "name": "energy_column",
@@ -223,12 +223,12 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "malformed events, energy PDF, exposure map or catalogue, an event outside the exposure or the energy edges, a PSF width outside (0, 30] deg, gamma outside the grid, scrambles without a seed or above the cap, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "malformed events, energy PDF, exposure map or catalogue, an event outside the exposure or the energy edges, a PSF width outside [0.01, 30] deg, gamma outside the grid, scrambles without a seed or above the cap, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "gamma-identified or asymptotic-counts without scrambles: the p-value needs right-ascension scrambles; NumPy is missing, or the applicability declaration is missing"
+     "meaning": "gamma-identified or asymptotic-counts without scrambles: the p-value needs right-ascension scrambles; more than 5% of the scrambles failed (toy-failures); NumPy is missing, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -300,6 +300,20 @@
       },
       "on_fail": "refuse",
       "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
      }
     ],
     "shared": {
@@ -420,14 +434,14 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "per-event PSF width column (deg, in (0, 30]); exclusive with psf_sigma_deg"
+     "constraint": "per-event PSF width column (deg, in [0.01, 30]); exclusive with psf_sigma_deg"
     },
     {
      "name": "psf_sigma_deg",
      "kind": "angle",
      "unit": "deg",
      "required": false,
-     "constraint": "one PSF width for every event, in (0, 30] (von Mises-Fisher kappa = 1 / sigma^2); exclusive with sigma_column"
+     "constraint": "one PSF width for every event, in [0.01, 30] (von Mises-Fisher kappa = 1 / sigma^2); exclusive with sigma_column"
     },
     {
      "name": "energy_column",
@@ -542,12 +556,12 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "malformed events, energy PDF, exposure map or catalogue, an event outside the exposure or the energy edges, a PSF width outside (0, 30] deg, gamma outside the grid, scrambles without a seed or above the cap, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "malformed events, energy PDF, exposure map or catalogue, an event outside the exposure or the energy edges, a PSF width outside [0.01, 30] deg, gamma outside the grid, scrambles without a seed or above the cap, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "gamma-identified or asymptotic-counts without scrambles: the p-value needs right-ascension scrambles; NumPy is missing, or the applicability declaration is missing"
+     "meaning": "gamma-identified or asymptotic-counts without scrambles: the p-value needs right-ascension scrambles; more than 5% of the scrambles failed (toy-failures); NumPy is missing, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -619,6 +633,20 @@
       },
       "on_fail": "refuse",
       "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
      },
      {
       "id": "catalogue-fixed",
@@ -780,14 +808,14 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "per-event PSF width column (deg, in (0, 30]); exclusive with psf_sigma_deg"
+     "constraint": "per-event PSF width column (deg, in [0.01, 30]); exclusive with psf_sigma_deg"
     },
     {
      "name": "psf_sigma_deg",
      "kind": "angle",
      "unit": "deg",
      "required": false,
-     "constraint": "one PSF width for every event, in (0, 30] (von Mises-Fisher kappa = 1 / sigma^2); exclusive with sigma_column"
+     "constraint": "one PSF width for every event, in [0.01, 30] (von Mises-Fisher kappa = 1 / sigma^2); exclusive with sigma_column"
     },
     {
      "name": "energy_column",
@@ -858,7 +886,7 @@
      "kind": "angle",
      "unit": "deg",
      "required": false,
-     "constraint": "radec grid: LO HI, LO < HI"
+     "constraint": "radec grid: LO HI, LO < HI, HI - LO <= 360"
     },
     {
      "name": "dec_range",
@@ -949,12 +977,12 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "malformed inputs as fit, a grid without its options, more than 20000 positions, --euler on a healpix grid, or an Euler fit that cannot separate N1 and N2; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "malformed inputs as fit, a grid without its options, more than 20000 positions (checked before the grid is built), a right-ascension span above 360 deg, an --out file that cannot be written, --euler on a healpix grid, or an Euler fit that cannot separate N1 and N2; stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "scrambled-trials without scrambles: the global p needs scrambled scans; NumPy is missing, or the applicability declaration is missing"
+     "meaning": "scrambled-trials without scrambles: the global p needs scrambled scans; more than 5% of the scrambled scans failed (toy-failures); NumPy is missing, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -1003,6 +1031,20 @@
       },
       "on_fail": "warn",
       "reason": "with --euler the Euler-characteristic expansion (q0 local null, N1 and N2 from the scrambled maps) is compared with the scrambled maxima by the R1 approximation rule at the observed TS or the highest resolved level (core/stats/euler_characteristic.py toy_check); a failure is warned, and the scrambles stay the p_global used"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambled scans are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
      },
      {
       "id": "scramble-symmetry",
@@ -1127,14 +1169,14 @@
      "kind": "time",
      "unit": "n/a",
      "required": false,
-     "constraint": "start of the observation span (events; default the first time)"
+     "constraint": "start of the observation span (events only; default the first time)"
     },
     {
      "name": "stop",
      "kind": "time",
      "unit": "n/a",
      "required": false,
-     "constraint": "end of the observation span (events; default the last time)"
+     "constraint": "end of the observation span (events only; default the last time)"
     },
     {
      "name": "toys",
@@ -1194,12 +1236,12 @@
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "p0 missing or outside (0, 1), both or neither of events and bins, malformed times or bins, a span that does not enclose the times, more than 20000 cells, toys without a seed or above the cap; stdout carries {\"status\": \"rejected\", ...}"
+     "meaning": "p0 missing or outside (0, 1), both or neither of events and bins, malformed times or bins, --start or --stop with bins, a span that does not enclose the times, more than 20000 cells, toys without a seed or above the cap; stdout carries {\"status\": \"rejected\", ...}"
     },
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "NumPy is missing, or the applicability declaration is missing"
+     "meaning": "more than 5% of the constant-rate toys failed (toy-failures); NumPy is missing, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -1224,6 +1266,20 @@
       },
       "on_fail": "warn",
       "reason": "the prior on the number of change points comes from Scargle et al. (2013) eq. 21, an empirical calibration for event data; check the false-positive rate with simulations of a constant source (--toys, --seed), which also give the p of variability"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed constant-rate toys are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
      }
     ],
     "shared": {

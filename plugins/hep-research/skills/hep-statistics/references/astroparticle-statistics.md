@@ -153,6 +153,8 @@ declination density. Both the PSF and the exposure are inputs from hep-detector.
   PSF width. It is refused when the map is not uniform in right ascension ring by ring, or, without a map, when the
   symmetry is not declared. A detector whose acceptance depends on azimuth in local coordinates needs scrambles in time
   instead, which this tool does not do.
+  A scramble that fails counts as exceeding the observed TS; above 1% failed the run warns, above 5% it is incomplete
+  (both `[Proposal]`), since the test has then lost its power.
 - **A scan is always calibrated.** `scan` computes the TS map on a HEALPix or rectangular grid. The global p of the
   hottest spot comes from scrambled skies scanned on the same grid; it reports the trial factor and the effective
   number of trials. `--euler` adds the Euler-characteristic expansion ([look-elsewhere](#the-look-elsewhere-effect-in-its-astroparticle-forms), above)

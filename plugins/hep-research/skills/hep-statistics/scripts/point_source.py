@@ -18,12 +18,16 @@ Likelihood (Braun et al. 2008, Astropart. Phys. 29, 299): for N events,
   kappa_i = 1 / sigma_i^2 with sigma_i in radians, from --psf-sigma-deg or the per-event --sigma-column) around the
   source position, times the signal energy PDF of the event's energy bin at spectral index gamma. B_i is the background
   density: the spatial background (--exposure-map: an isotropic background seen through the exposure, omega_p /
-  (sum_q omega_q Omega_pix) per sr; a map uniform in right ascension ring by ring (within PROFILE_TOL) is used as a
-  declination profile instead, the ring means linear in cos(theta) between ring centres, so that a scrambled event keeps
-  its density; otherwise the data-driven density of the events in sin(declination), --sindec-bins
+  (sum_q omega_q Omega_pix) per sr; a map uniform in right ascension ring by ring within PROFILE_TOL (0.01, the
+  scramble-symmetry threshold: every map that scrambling accepts) is used as a declination profile instead, the ring
+  means linear in cos(theta) between ring centres, so that a scrambled event keeps its density; otherwise the data-driven density of the events in sin(declination), --sindec-bins
   equal bins on [-1, 1], uniform in right ascension: the scrambled-data background), times the background energy PDF
   (the events' own histogram in the energy bins). Events with kappa_i (1 - cos psi) above KAPPA_CUT contribute
-  S_i = 0 (their spatial density is below e^-40 of its peak).
+  S_i = 0 (their spatial density is below e^-40 of its peak). S is normalized on the whole sphere: near the edge of
+  the exposure part of the PSF falls where no event can be seen, so E[S / B] < 1 under the signal and the fit is
+  conservative there; fit, stack and scan (at the hottest position) warn when less than EXPOSED_PSF_MIN (0.99
+  [Proposal]) of the PSF lies on the exposed sky. PSF widths below MIN_SIGMA_DEG (0.01 deg [Proposal]) are rejected:
+  kappa (1 - cos psi) loses its precision in double there.
   Energy PDF format point-source-energy-pdf/1 (from detector simulation, hep-detector): format, log10_energy_edges
   (k + 1 increasing values), gammas (m increasing spectral indices), signal (m rows of k non-negative values: the
   probability of each energy bin for a source with that index; each row is normalized here), optional provenance,
@@ -40,7 +44,9 @@ Subcommands (each is an operation of contracts/tool_contracts/point_source.json)
                    at n_s = 0, the Davies problem) or b_eff below the threshold, both conditions are calibrated by
                    scrambles (--scrambles N --seed S: p = (k + F + 1) / (N + 1) with k scrambles at or above the
                    observed TS and F failed ones; the ledger records method-switched); without scrambles the run is
-                   incomplete and reports no p-value.
+                   incomplete and reports no p-value. With no excess n_s stops on its bound 0 (a valid boundary
+                   minimum, ledger item boundary-minimum): TS = 0 and the asymptotic p is 1/2, the chi2_0 half of the
+                   mixture (Chernoff), not 1.
   stack            a catalogue of sources (CSV, ra_deg and dec_deg columns; with --weighting column a weight column,
                    with --weighting equal none): one n_s for the stacked signal S_i = sum_k w_k R_k S_ik / sum_k w_k R_k
                    (R_k the relative exposure at the source, from --exposure-map, else 1); the reference and the
@@ -68,20 +74,23 @@ Scrambling (fit, stack, scan): each scramble draws a new right ascension, unifor
 keeps its declination, energy and PSF width; it is valid only if the acceptance is uniform in right ascension (the
 detector symmetry): with --exposure-map the map is checked ring by ring (scramble-symmetry, refuse), without a map the
 symmetry must be declared (ra-uniform-acceptance, refuse; the data-driven background assumes it too). Scramble i uses
-toy_seed(S, i) (numpy-pcg64); a scramble whose fit fails counts as exceeding the observed TS.
+toy_seed(S, i) (numpy-pcg64); a scramble whose fit fails counts as exceeding the observed TS. toy-failure-rate (fit,
+stack, scan and the Bayesian-blocks toys): a failed fraction above 0.01 [Proposal] warns, above TOY_FAIL_LIMIT (0.05
+[Proposal]) the run is incomplete (exit 3, reason toy-failures; the conservative p is then mostly failures).
 Input: --events FILE (CSV with a header; --ra-column default ra_deg, --dec-column default dec_deg, degrees, equatorial
 frame; optional --sigma-column (deg), --energy-column (log10 energy, inside the energy PDF's edges)); --exposure-map
 FILE (sky-exposure-map/1 in the equatorial frame); --energy-pdf FILE; --applicability FILE (overrides and declarations,
 skills/hep-statistics/references/applicability.md). Caps (rejected above, not overridable): events MAX_EVENTS, grid
 positions MAX_POSITIONS, scrambles and toys MAX_SCRAMBLES (partition beyond), catalogue sources MAX_SOURCES, block cells
-MAX_CELLS, gamma rows MAX_GAMMAS, PSF width MAX_SIGMA_DEG.
+MAX_CELLS, gamma rows MAX_GAMMAS, PSF width in [MIN_SIGMA_DEG, MAX_SIGMA_DEG]; a radec grid spans at most 360 deg in
+right ascension and is checked against MAX_POSITIONS before it is built; --start and --stop apply to event times only.
 Output JSON: status, label, operation, settings, and per operation: fit and stack: n_events, fit {n_s, gamma, ts,
 b_eff, sigma_n_s_null}, p_local {value, reference} (null when not applicable), scrambles {n, k_exceed, failed, p_value},
 p_value and p_method; scan: grid, n_positions, hottest {ra_deg, dec_deg, ts, n_s, gamma}, top, p_local_hottest,
 scrambles {...}, p_global, trial_factor, n_eff, euler (with --euler); bayesian-blocks: mode, n_cells, ncp_prior, blocks
 [{start, stop, counts, rate, rate_error}], change_points, toys {...}; assumption_ledger, warnings.
 Importable: read_events, read_energy_pdf, Background, signal_log_density, ratios, fit_ns, ts_map, scramble,
-bayesian_blocks, change_point_prior, declination_profile.
+bayesian_blocks, change_point_prior, declination_profile, exposed_psf_fraction.
 Usage:
   python3 point_source.py fit --events ev.csv --psf-sigma-deg 1 --source-ra-deg 83.6 --source-dec-deg 22.0 \\
       --exposure-map map.json --scrambles 1000 --seed 1
@@ -89,7 +98,8 @@ Usage:
       --step-deg 0.5 --exposure-map map.json --scrambles 200 --seed 2 --euler
   python3 point_source.py bayesian-blocks --events times.csv --time-column t --p0 0.05 --toys 200 --seed 3
 Exit codes: 0 ok; 1 refused or failed (scrambling without the right-ascension symmetry; a fit on the data failed); 2
-rejected input; 3 incomplete (a p-value that needs scrambles was not calibrated, NumPy is missing, or the applicability
+rejected input (also an --out file that cannot be written); 3 incomplete (a p-value that needs scrambles was not
+calibrated, more than TOY_FAIL_LIMIT of the scrambles or toys failed, NumPy is missing, or the applicability
 declaration is missing).
 Requires NumPy (not needed for --help).
 """
@@ -131,8 +141,14 @@ MAX_SOURCES = 1000
 MAX_CELLS = 20000
 MAX_GAMMAS = 64
 MAX_SIGMA_DEG = 30.0
+MIN_SIGMA_DEG = 0.01       # [Proposal] smallest PSF width: kappa (1 - cos psi) keeps its precision in double (N8)
 MAX_BB_WORK = 4.0e11       # toys x cells^2 of the Bayesian-blocks dynamic programme
-PROFILE_TOL = 1e-6         # ra_symmetry below which the map is used as a declination profile
+PROFILE_TOL = 0.01         # ra_symmetry at or below which the map is used as a declination profile: equal to the
+#                            scramble-symmetry threshold, so every map that scrambling accepts keeps scrambled events
+#                            at a positive density (step-8 ruling B2)
+TOY_FAIL_LIMIT = 0.05      # [Proposal] failed fraction of scrambles or toys above which the run is incomplete (exit 3);
+#                            above toy-failure-rate's 0.01 [Proposal] the run warns
+EXPOSED_PSF_MIN = 0.99     # [Proposal] PSF mass on the exposed sky below which fit, stack and scan warn (N7)
 KAPPA_CUT = 40.0           # kappa (1 - cos psi) above which the spatial signal density is taken as 0
 PAIR_BLOCK = 4_000_000     # positions x events per block of the TS map
 DEFAULT_RA, DEFAULT_DEC, DEFAULT_TIME = "ra_deg", "dec_deg", "time"
@@ -160,6 +176,13 @@ def _core():
         sys.path.insert(0, _PLUGIN_ROOT)
     from core.stats import applicability, euler_characteristic, intervals, model_spec, toy_ensemble
     return applicability, intervals, model_spec, toy_ensemble, euler_characteristic
+
+
+def _fit_diagnostics():
+    if _PLUGIN_ROOT not in sys.path:
+        sys.path.insert(0, _PLUGIN_ROOT)
+    from core.stats import fit_diagnostics
+    return fit_diagnostics
 
 
 _SKY: list = []
@@ -245,9 +268,14 @@ def read_events(path, ra_col: str = DEFAULT_RA, dec_col: str = DEFAULT_DEC, sigm
         raise PointSourceError(f"events {path}: coordinates must be finite, declination in [-90, 90] deg")
     if (sigma_col is None) == (psf_sigma_deg is None):
         raise PointSourceError("give the PSF width: --psf-sigma-deg (one value) or --sigma-column (per event), not both")
-    sig = np.array(_float_column(rows, sigma_col, path)) if sigma_col else np.full(len(rows), float(psf_sigma_deg))
-    if not np.isfinite(sig).all() or (sig <= 0).any() or (sig > MAX_SIGMA_DEG).any():
-        raise PointSourceError(f"PSF widths must be finite, > 0 and <= {MAX_SIGMA_DEG} deg (the von Mises-Fisher PSF)")
+    if sigma_col:
+        sig = np.array(_float_column(rows, sigma_col, path))
+    else:
+        assert psf_sigma_deg is not None  # the check above: exactly one of the two is given
+        sig = np.full(len(rows), float(psf_sigma_deg))
+    if not np.isfinite(sig).all() or (sig < MIN_SIGMA_DEG).any() or (sig > MAX_SIGMA_DEG).any():
+        raise PointSourceError(f"PSF widths must be finite and in [{MIN_SIGMA_DEG}, {MAX_SIGMA_DEG}] deg (the von "
+                               "Mises-Fisher PSF; below the lower cap kappa (1 - cos psi) loses its precision in double)")
     loge = None
     if energy_col:
         loge = np.array(_float_column(rows, energy_col, path))
@@ -467,7 +495,9 @@ def fit_ns(x) -> dict:
     if not glob.ok:
         raise iv.FitFailed("fit-converged: the fit of n_s did not converge (" + ", ".join(glob.reasons) + ")")
     res = iv.likelihood_ratio_test(prob, glob, 0.0, "upper")
-    return {"n_s": float(glob.x[0]), "ts": float(res["t"]), "at_bound": bool(glob.at_bound)}
+    regime = glob.boundary.get("regime") if glob.at_bound and isinstance(glob.boundary, dict) else None
+    return {"n_s": float(glob.x[0]), "ts": float(res["t"]), "at_bound": bool(glob.at_bound),
+            "boundary_regime": regime}
 
 
 def _direction_events(vec):
@@ -478,13 +508,11 @@ def _direction_events(vec):
     return Events(np.degrees(ph), 90.0 - np.degrees(th), 1.0)
 
 
-def _spatial_moment(bkg: Background, src, kappa: float) -> float:
-    """int S^2 / B dOmega over the exposed sky (B > 0) for a von Mises-Fisher PSF of concentration kappa around the
-    unit vector src: with t = kappa (1 - cos psi), dOmega = dt dalpha / kappa and S^2 = c^2 e^(-2 t),
-    c = kappa / (2 pi (1 - e^(-2 kappa))); Gauss-Legendre in t on [0, min(20, 2 kappa)] and the trapezoid rule in the
-    azimuth alpha (the integrand is periodic)."""
+def _psf_inverse_background(bkg: Background, src, kappa: float, tmax: float):
+    """Quadrature nodes around the unit vector src for a von Mises-Fisher PSF of concentration kappa: t = kappa (1 -
+    cos psi) by Gauss-Legendre on [0, tmax] (weights wt) and 48 azimuths alpha; returns (t, wt, inv_b) with inv_b
+    (t.size, 48) the inverse background density at the nodes, 0 where the background is 0 (outside the exposure)."""
     np = _np()
-    tmax = min(20.0, 2.0 * kappa)
     xg, wg = np.polynomial.legendre.leggauss(48)
     t = 0.5 * tmax * (xg + 1.0)
     wt = 0.5 * tmax * wg
@@ -506,9 +534,30 @@ def _spatial_moment(bkg: Background, src, kappa: float) -> float:
         inv_b = np.where(dens > 0, 1.0 / np.where(dens > 0, dens, 1.0), 0.0)
     with np.errstate(divide="ignore", invalid="ignore"):
         inv_b = np.where(np.isfinite(inv_b), inv_b, 0.0)
-    inner = inv_b.reshape(t.size, n_alpha).mean(axis=1) * 2.0 * math.pi
+    return t, wt, inv_b.reshape(t.size, n_alpha)
+
+
+def _spatial_moment(bkg: Background, src, kappa: float) -> float:
+    """int S^2 / B dOmega over the exposed sky (B > 0) for a von Mises-Fisher PSF of concentration kappa around the
+    unit vector src: with t = kappa (1 - cos psi), dOmega = dt dalpha / kappa and S^2 = c^2 e^(-2 t),
+    c = kappa / (2 pi (1 - e^(-2 kappa))); Gauss-Legendre in t on [0, min(20, 2 kappa)] and the trapezoid rule in the
+    azimuth alpha (the integrand is periodic)."""
+    np = _np()
+    t, wt, inv_b = _psf_inverse_background(bkg, src, kappa, min(20.0, 2.0 * kappa))
+    inner = inv_b.mean(axis=1) * 2.0 * math.pi
     c = kappa / (2.0 * math.pi * -math.expm1(-2.0 * kappa))
     return float(c * c / kappa * np.sum(wt * np.exp(-2.0 * t) * inner))
+
+
+def exposed_psf_fraction(bkg: Background, src, kappa: float) -> float:
+    """The PSF mass int S dOmega on the sky where the background is positive (the exposure), S normalized on the whole
+    sphere: 1 away from the edge of the exposure. Below 1 the signal density near the edge integrates to less than 1
+    over the observable sky, so E[S / B] < 1 under the signal: the fit is conservative there (N7)."""
+    np = _np()
+    t, wt, inv_b = _psf_inverse_background(bkg, src, kappa, min(KAPPA_CUT, 2.0 * kappa))
+    inside = (inv_b > 0).mean(axis=1) * 2.0 * math.pi
+    c = kappa / (2.0 * math.pi * -math.expm1(-2.0 * kappa))
+    return float(min(1.0, c / kappa * np.sum(wt * np.exp(-t) * inside)))
 
 
 def b_eff(events: Events, bkg: Background, sources, weights, row) -> float:
@@ -554,12 +603,13 @@ def _solve_segments(x, seg_start, m_far, n_total: float):
     np = _np()
     n_pos = seg_start.size
     has = np.diff(np.append(seg_start, x.size)) > 0
-    starts = np.minimum(seg_start, max(x.size - 1, 0))
 
     def segsum(v):
+        # a trailing 0 keeps every start a valid index (an empty last segment starts at x.size) without clipping, so
+        # the last non-empty segment keeps its last element (step-8 finding B1); empty segments are masked
         if x.size == 0:
             return np.zeros(n_pos)
-        out = np.add.reduceat(v, starts)
+        out = np.add.reduceat(np.append(v, 0.0), seg_start)
         return np.where(has, out, 0.0)
     owner = np.repeat(np.arange(n_pos), np.diff(np.append(seg_start, x.size)))
     g0 = segsum(x) / n_total - m_far / n_total
@@ -759,6 +809,28 @@ def _p_scrambles(te, n, seed, observed, stat) -> dict:
             "p_value": (k + failed + 1) / (n + 1), "outcomes": res["outcomes"], "values": vals}
 
 
+def _toy_failures(ctx, failed: int, n: int, out: dict) -> None:
+    """toy-failure-rate: the failed fraction of the scrambles or toys (counted as exceeding, never dropped) warns above
+    its threshold (0.01 [Proposal]); above TOY_FAIL_LIMIT the run is incomplete (exit 3, reason toy-failures): the
+    conservative p is then dominated by failures and the test has lost its power (step-8 finding B2)."""
+    frac = failed / max(1, n)
+    ctx.check("toy-failure-rate", frac, evidence={"value": frac, "failed": failed, "n": n,
+                                                  "incomplete_above": TOY_FAIL_LIMIT})
+    if frac > TOY_FAIL_LIMIT:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = list(dict.fromkeys(list(out.get("incomplete_reasons") or []) + ["toy-failures"]))
+
+
+def _psf_edge_warning(bkg: Background, src, weights, kappa: float, where: str):
+    """A warning when less than EXPOSED_PSF_MIN of the PSF lies on the exposed sky (N7), else None."""
+    frac = sum(float(w) * exposed_psf_fraction(bkg, src[k], kappa) for k, w in enumerate(weights) if w > 0)
+    if frac >= EXPOSED_PSF_MIN:
+        return None
+    return (f"{where}: only {frac:.3f} of the PSF lies on the exposed sky (below {EXPOSED_PSF_MIN} [Proposal]); the "
+            "signal density is normalized on the whole sphere, so near the edge of the exposure E[S / B] < 1 under the "
+            "signal and n_s and TS are biased low (conservative)")
+
+
 def _settings(args, bkg: Background, energy, gamma) -> dict:
     return {"background": bkg.mode, "sindec_bins": args.sindec_bins if bkg.mode == "data-dec" else None,
             "energy_pdf": bool(energy), "gamma": gamma, "psf": "per-event column" if args.sigma_column else
@@ -818,18 +890,27 @@ def _fixed_position(args, op: str) -> dict:
         return ctx.finish({"status": "failed", "label": LABEL, "operation": op, "settings": _settings(args, bkg, energy,
                                                                                                         gamma)})
     ctx.check("fit-converged", True)
+    if obs["at_bound"]:   # n_s on a bound where the KKT conditions hold (R7b): TS = 0 at n_s = 0, no Hessian error
+        ctx.guard_item(_fit_diagnostics().boundary_ledger_item(["n_s"], {obs["boundary_regime"] or "strict": 1}, note=(
+            "n_s stopped on its bound (n_s = 0: no excess, TS = 0, the asymptotic p is 1/2, the chi2_0 half of the "
+            "mixture) where the first- and second-order Karush-Kuhn-Tucker conditions hold: a valid boundary minimum; "
+            "sigma_n_s_null is the background-only width, not a Hessian error")))
     obs["b_eff"] = b_eff(events, bkg, src, w, obs.pop("row"))
     free_gamma = gamma == "free"
     out: dict = {"status": "ok", "label": LABEL, "operation": op, "settings": _settings(args, bkg, energy, gamma),
                  "n_events": events.n, "source": sources_out,
                  "fit": {"n_s": obs["n_s"], "gamma": obs["gamma"], "ts": obs["ts"], "b_eff": obs["b_eff"],
                          "sigma_n_s_null": math.sqrt(obs["b_eff"]) if math.isfinite(obs["b_eff"]) else None}}
+    edge = _psf_edge_warning(bkg, src, w, float(np.median(events.kappa)), "source" if op == "fit" else "catalogue")
+    if edge:
+        out["warnings"] = [edge]
     sres = None
     if scr:
         def stat(rng):
             return best_over_gamma(scramble(events, rng), bkg, src, w, gammas, rows)["ts"]
         sres = _p_scrambles(te, scr, args.seed, obs["ts"], stat)
         sres.pop("values")
+        _toy_failures(ctx, sres["failed"], scr, out)
     cal = None if sres is None else {"method": "scrambles", "n_toys": scr, "outcome": "fails",
                                      "method_switched_to": "scrambles",
                                      "verdict": "the p-value from right-ascension scrambles replaces the asymptotic one"}
@@ -882,9 +963,14 @@ def _grid(args, emap, events: Events):
         raise PointSourceError("--grid radec needs --ra-range, --dec-range and --step-deg")
     (r0, r1), (d0, d1), s = args.ra_range, args.dec_range, args.step_deg
     if not all(math.isfinite(v) for v in (r0, r1, d0, d1, s)) or s <= 0 or r1 <= r0 or d1 <= d0 \
-            or d0 < -90 or d1 > 90:
-        raise PointSourceError("the radec grid needs finite ranges with LO < HI, declinations in [-90, 90] and a step > 0")
-    n_ra, n_dec = int(round((r1 - r0) / s)) + 1, int(round((d1 - d0) / s)) + 1
+            or d0 < -90 or d1 > 90 or r1 - r0 > 360.0:
+        raise PointSourceError("the radec grid needs finite ranges with LO < HI, a right-ascension span of at most "
+                               "360 deg, declinations in [-90, 90] and a step > 0")
+    span_ra, span_dec = (r1 - r0) / s, (d1 - d0) / s
+    if (span_ra + 1.0) * (span_dec + 1.0) > 2.0 * MAX_POSITIONS:   # before rounding and allocating (S4)
+        raise PointSourceError(f"the radec grid holds about {(span_ra + 1) * (span_dec + 1):.3g} positions, above the "
+                               f"cap {MAX_POSITIONS}: use a larger --step-deg")
+    n_ra, n_dec = int(round(span_ra)) + 1, int(round(span_dec)) + 1
     if n_ra < 2 or n_dec < 2:
         raise PointSourceError("the radec grid needs at least 2 x 2 positions")
     ra_g, dec_g = np.linspace(r0, r1, n_ra), np.linspace(d0, d1, n_dec)
@@ -936,10 +1022,16 @@ def run_scan(args) -> dict:
                  "p_local_hottest": {"value": p_loc, "reference": "1/2 chi2_0 + 1/2 chi2_1 (local only: the position "
                                      "was chosen as the largest TS; never a global p)"},
                  "scrambles": None, "p_global": None, "trial_factor": None, "n_eff": None, "euler": None}
+    edge = _psf_edge_warning(bkg, pos[j:j + 1], [1.0], float(np.median(events.kappa)), "hottest position")
+    if edge:
+        out["warnings"] = [edge]
     if args.out:
-        Path(args.out).write_text(json.dumps({"format": MAP_FORMAT, "grid": out["grid"], "ra_deg": ra.tolist(),
-                                              "dec_deg": dec.tolist(), "ts": m["ts"].tolist(),
-                                              "n_s": m["n_s"].tolist()}) + "\n", encoding="utf-8")
+        try:
+            Path(args.out).write_text(json.dumps({"format": MAP_FORMAT, "grid": out["grid"], "ra_deg": ra.tolist(),
+                                                  "dec_deg": dec.tolist(), "ts": m["ts"].tolist(),
+                                                  "n_s": m["n_s"].tolist()}) + "\n", encoding="utf-8")
+        except OSError as exc:
+            raise PointSourceError(f"cannot write --out {args.out}: {exc}") from None
         out["written"] = args.out
     if not scr:
         ctx.check("scrambled-trials", False)
@@ -954,6 +1046,7 @@ def run_scan(args) -> dict:
     sres = _p_scrambles(te, scr, args.seed, ts_max, stat)
     maxima = sres.pop("values")
     out["scrambles"] = sres
+    _toy_failures(ctx, sres["failed"], scr, out)
     ctx.check("scrambled-trials", False, calibration={"method": "scrambles", "n_toys": scr, "outcome": "fails",
                                                      "method_switched_to": "scrambles",
                                                      "verdict": "the global p of the largest TS comes from scrambled "
@@ -1015,6 +1108,9 @@ def run_bayesian_blocks(args) -> dict:
                                    "second one at the same time): widen the span")
         mode = "events"
     else:
+        if args.start is not None or args.stop is not None:
+            raise PointSourceError("--start and --stop apply to event times only: binned counts take their span from "
+                                   "the bins")
         rows = _read_csv(args.bins, "bins")
         for c in ("start", "stop", "counts"):
             if c not in rows[0]:
@@ -1073,6 +1169,7 @@ def run_bayesian_blocks(args) -> dict:
                        "constant_rate": "event times uniform on the span with the observed count" if mode == "events"
                        else "multinomial counts proportional to the bin widths with the observed total",
                        "outcomes": res["outcomes"]}
+        _toy_failures(ctx, failed, toys, out)
     return ctx.finish(out)
 
 
