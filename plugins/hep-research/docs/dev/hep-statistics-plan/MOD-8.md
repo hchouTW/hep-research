@@ -3,11 +3,13 @@
 - Spec: Part B §6.4 MOD-8 (A5.2 row 4.1; P3; dependencies R1b, R3a); rules: §4 R1 approximation rule, §3.5-§3.8
   (applicability, ledger), §7.1-§7.4, the 2026-12-14 denominator ruling
 - Branch / FORK: hepstats/mod-8 / bf9f6f7c68d79d196e0c4d833dc76b6482bf5e96 (main after 0.81.0 and PR #483)
-- Status: WAITING_JOBS (step 10, 2026-12-18): the static-head2, batch-privacy-head2 and units-head2 c0000 runs at
-  423ef15ca are collected and equal to the earlier runs. units-head2 full MOD-8-units-head2-33 is requested.
-  - Step 8 review: all findings dispositioned (Independent review). The step-9 fixes are in 423ef15ca, the final code
-    commit.
-  - The study (verdict **pass**, VALIDATION HEPSTATS-MOD8) and the FORK side do not rerun.
+- Status: DONE_READY_FOR_MERGE (2026-12-18). Steps 2-10 are complete; the step-8 review is dispositioned and the
+  step-9 fixes are in 423ef15ca, the final code commit. Study `mem_closure` verdict **pass** (VALIDATION HEPSTATS-MOD8).
+  At 423ef15ca:
+  - static-head2 equals FORK check by check;
+  - batch-privacy-head2 is 1/1 OK;
+  - units-head2, all 34 chunks, equals units-fork module by module apart from the two new modules.
+  Capability-matrix row `tested`; all 2-h drain windows closed without a drain; nothing open.
 - Search commands: `rg -n -i 'matrix.element|transfer.function|\bMEM\b|NSBI|per-event likelihood'` over the plugin
   (docs/dev/hep-statistics-plan excluded); `core/OWNERS.json`; `core/simcal/engine.py` (R3a) for a reusable
   integration design.
@@ -237,7 +239,7 @@
 | MOD-8-static-head2-26 | full | 423ef15ca | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h; S6 check values); 8-node exclusion; config 71fad10e9d29, bundle cecf427055a4; cap 48 core-hours | submitted (approved) | 8495217 | COMPLETED 0:0, 8:23, MaxRSS 2440 MB, hpa-wn05 | 1.12 | - | 33 checks: 31 pass, 2 skip; equal to static-head and static-fork check by check |
 | MOD-8-batch-privacy-head2-31 | pilot (single chunk, own pilot) | 423ef15ca | batch-privacy-head2 (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h); 8-node exclusion; config e2297a96a088, bundle b498329c77fc; cap 3 core-hours | submitted (approved) | 8495361 | COMPLETED 0:0, 4:03, MaxRSS 379 MB, hpa-wn05 | 0.07 | - | 1/1 OK (4 tests, 238 s), as batch-privacy-head |
 | MOD-8-units-head2-32 | pilot (c0000 of 34) | 423ef15ca | units-head2 (770 modules, 34 chunks of 23, throttle 12; same list as units-head, recomputed FORK..423ef15ca: every reader of the changed files incl. tests.skills.hep_measurement.test_coupled_backgrounds_m4, the applicability and contract readers); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832; cap 69 core-hours | submitted (approved) | 8495074 | COMPLETED 0:0, 5:58, MaxRSS 235 MB, hpa-wn18 | 0.10 | - | 23/23 OK (235 tests); equal to units-head c0000 module by module apart from test_matrix_element 13 -> 16 tests (step 9) |
-| MOD-8-units-head2-33 | full (c0001-c0033) | 423ef15ca | units-head2 (as the pilot, from its existing freeze; 1 CPU, 2000 MB, 1:00:00, throttle 12); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832 (= pilot); cap 69 core-hours | requested (step 10) | - | - | - | - | - |
+| MOD-8-units-head2-33 | full (c0001-c0033) | 423ef15ca | units-head2 (as the pilot, from its existing freeze; 1 CPU, 2000 MB, 1:00:00, throttle 12); 8-node exclusion; config ad25d38ff9ae, bundle 30fa15224832 (= pilot); cap 69 core-hours | submitted (approved) | 8517283 | 33 x COMPLETED 0:0, hpa-wn05, max 10:20, MaxRSS max 641 MB, last end 2026-12-18T02:36:48Z | 2.93 | - | with c0000: 770 modules, 769 OK, 13639 tests; equal to units-fork apart from the two new modules |
 - Superseded (never submitted): the plain block-5 requests MOD-8-static-fork-1, -static-head-3,
   -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -mem-closure-17 (replaced by the
   exclusion requests); MOD-8-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12 (the
@@ -274,6 +276,32 @@
   (static-head2 09:56:01Z, batch-privacy-head2 10:06:38Z) closed 12:06:38Z. At 2026-12-18T02:10Z, neither `sinfo -R`
   nor `sacctmgr show event` (since 2026-12-17 09:00Z) lists either node; only hp-rtx6kp01 is listed, which is not on
   this partition.
+- Collection of MOD-8-units-head2-33 (2026-12-18, A9.6): job 8517283, 33/33 COMPLETED 0:0, 0 quarantined and 0
+  duplicates (`batch_campaign.py status` complete).
+  - Resource use: all chunks ran on hpa-wn05; the longest took 10:20 (against the 1:00:00 limit); MaxRSS at most
+    641 MB; 2.93 core-hours. The last chunk ended 02:36:48Z.
+  - Records scan: 838 files. No NUL bytes, bad JSON, "Failed to find font" or empty files apart from stderr.log;
+    "runner_error" appears only as meta keys with value null.
+  - Module status, read from the line after the last "Ran" line: 769 OK. The only other is
+    skills.hep-computing.assets.event-display.test_page "NO TESTS RAN", which is pre-existing and the same on the
+    FORK side.
+- Final FORK/HEAD comparison (`$HUB/.hepstats/MOD-8/compare_final.txt`): units-head2 (34 chunks, 770 modules, 13639
+  tests) against units-fork-20 (768 modules, 13610 tests).
+  - Equal module by module in status and test count. The only differences are the two new modules:
+    tests.core.test_matrix_element (16 tests OK) and tests.skills.hep_statistics.test_matrix_element_likelihood
+    (13 tests OK), 29 tests in all.
+  - Against units-head-22 (at 7664f04c6), the only differences are those two modules: 13 -> 16 and 8 -> 13 tests,
+    the step-9 tests.
+- Drain window of the full run: hpa-wn05 last chunk end 02:36:48Z, window closed 04:36:48Z. The orchestrator's
+  recheck at 12:51:40Z was clean: `sinfo -R` listed only hp-rtx6kp01, and there were no hpa events since 12-18 00:00.
+- Campaigns for block 7 (the orchestrator closes them). Every campaign below was submitted and is evidence; no
+  campaign of this package went unsubmitted.
+  - static-fork (-2), static-head (-4), static-head2 (-26);
+  - batch-privacy-fork (-13), batch-privacy-head (-14), batch-privacy-head2 (-31);
+  - units-fork (-15, -20), units-head (-16, -22), units-head2 (-32, -33);
+  - mem-closure (-18, -24; the study evidence).
+  - Requests written and never submitted, all superseded: -1, -3, -5, -6, -7, -8, -9, -10, -11, -12, -17, -19, -21,
+    -23, -25, -27, -28, -29 and -30.
 - HEAD campaigns run 7664f04c6; this record's commit changes only this file.
 - Collection of the seven pilots/checks (2026-12-17 ~01:50Z, A9.6): all COMPLETED, exit 0, 0 quarantined
   (`batch_campaign.py status`; sacct). Records and outputs scanned: no NUL bytes, no bad JSON, no "Failed to find
@@ -320,5 +348,6 @@
   docs.dev.cr-propagation.test_workflow_check OK; `capability_map --check` ok.
 - Reported, not judged: T Wald pull width 0.52 (Wald coverage 0.944), because the nominal constraint centers leave
   the shift uncertainty out of the toy spread; A pulls 1.01 (0.680).
-- All 2-h windows closed by 06:42:30Z with no drain (rechecked 06:43:01Z).
+- All 2-h windows closed by 06:42:30Z with no drain (rechecked 06:43:01Z). Step 10: all windows closed with no drain (wn18 11:41:05Z and wn05
+  12:06:38Z on 12-17; wn05 04:36:48Z on 12-18, rechecked 12:51:40Z). Nothing is open.
 - Not done, by scope: SKILL.md, routing cases, appends in hep-theory/hep-detector/hep-ml references.
