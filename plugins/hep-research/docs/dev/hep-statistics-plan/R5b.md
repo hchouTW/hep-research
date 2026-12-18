@@ -5,8 +5,9 @@
   scripts in other skills"; R9's Q-R9-1 follow-up (user 2026-12-10: the move to `core/formats/` goes with R5b).
 - Branch / FORK: hepstats/r5b / b73d9d431 (INTEGRATION with DOM-4, DOM-11, DOM-2, DOM-6, TST-4, DOM-3, DOM-1, R3b,
   DOM-5, DOM-9)
-- Status: done-ready-for-review (step 8 ahead, then step 9). In-skill merges and the approved D2, D3 are committed at
-  589129106. Every submitted request has ended (all COMPLETED on hpa-wn05). Static checks at HEAD equal FORK (31 pass,
+- Status: in progress, WAITING_JOBS (step 8 done, step 9 done at 29258fb82; step 10: HEAD3 campaigns prepared,
+  R5b-static-head3-16 and R5b-units-head3-18). In-skill merges and the approved D2, D3 are committed at
+  589129106; the step-9 fixes at 29258fb82. Every submitted request has ended (all COMPLETED on hpa-wn05). Static checks at HEAD equal FORK (31 pass,
   0 fail, 2 skip). Units: 786 FORK and 789 HEAD modules; every common module has the same test count and status; the
   only differences are R5b's 3 new test modules (13 tests, all OK).
 
@@ -235,6 +236,22 @@ units-fork-6 replacing tmax for its 16 modules; the race modules again share the
 estimated. Superseded plain block-5 requests: R5b-static-head2-9, R5b-units-head2-11. Neither the static-fork nor the
 units-fork campaign was touched after submission.
 
+| R5b-static-head3-16 | full (check, S6 check values 8 CPU, 16000 MB, 2 h) | 29258fb82 | static-head3 (config 1c6d28110bc8, bundle add9e6403d4a) | written, not submitted | | | cap 48 | | |
+| R5b-units-head3-18 | pilot (c0000; 1 CPU, 2000 MB, 1 h; throttle 12) | 29258fb82 | units-head3, 789 modules / 50 chunks (config c7ccc55eda42, bundle daf6f707ed31) | written, not submitted | | | cap 101 | | |
+
+Third HEAD pair (step 10 after the step-9 fixes, 2026-12-18). The module-list rule at 29258fb82 (earlier list: the
+head2 list) gives the same 789 modules (class 1: 136, class 2: 597, class 3: 43 glob, 9 help runners, 4 fixed): the
+step-9 commit changes 13 files but adds no test module, and every reader of the changed files was already listed.
+`$HUB/.hepstats/R5b/v3/`: `units-head3.list`, `modlist2.tsv`, `tmax.json` (own times of all 789 modules, the max
+over the units-fork-13 and units-head2-14 records, the login-node times of the two changed test modules, fuzz floors
+181 s and 132 s), `order3.py` (order.py with the fix below), `units-head3.order.txt`, `units-head3.chunks.json`.
+order3.py puts the pinned modules into the last chunk whose capacity holds all of them, and checks that they share
+one chunk: test_constant_literals, test_check_layering and test_g4sim_digi_packaging_scan are all in c0049 (capacity
+5). c0000 about 294 s estimated (x 2.1 = 618 s < 1 h); the worst chunk is c0000. Block 5 plus `add_exclude_wn11.sh`
+(8-node exclusion, check-config, freeze), throttle 12 for the units campaign. Superseded plain block-5 requests:
+R5b-static-head3-15, R5b-units-head3-17. units-fork (786 modules, every one that exists at FORK) stays the FORK side;
+no FORK campaign is rerun. `sinfo -R` at 18:23:50Z: only hp-rtx6kp01 (Kill task failed); hpa-wn05 not drained.
+
 Pilot comparison (2026-12-18). The two c0000 chunks share one module, because the head2 order used the updated times:
 tests.tools.test_scifix_schemas, 3 tests OK in both. All 32 modules of the two pilots are OK, and none is a module
 R5b changed, so nothing differs. FORK against HEAD behaviour for the changed code is shown by the byte-identical
@@ -274,10 +291,12 @@ last ended 16:53:00Z and closes at 18:53:00Z. The windows of static-head2-10 (17
 (17:32:24Z) close in between.
 
 Campaigns to close. Evidence: static-fork (R5b-static-fork-2), static-head2 (R5b-static-head2-10), units-fork
-(R5b-units-fork-6 pilot, R5b-units-fork-13 full) and units-head2 (R5b-units-head2-12 pilot, R5b-units-head2-14 full).
+(R5b-units-fork-6 pilot, R5b-units-fork-13 full) and units-head2 (R5b-units-head2-12 pilot, R5b-units-head2-14 full);
+after step 10, static-head3 and units-head3 (R5b-static-head3-16, R5b-units-head3-18 and its full request), which
+replace the head2 pair as the HEAD side at the final code commit.
 Withdrawn, never submitted: static-head (R5b-static-head-4) and units-head (R5b-units-head-8), at 7d10666fd. Superseded
 requests, never submitted: R5b-static-fork-1, R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7,
-R5b-static-head2-9, R5b-units-head2-11.
+R5b-static-head2-9, R5b-units-head2-11, R5b-static-head3-15, R5b-units-head3-17.
 
 Superseded (plain block-5 requests written before `add_exclude_wn11.sh` and the throttle): R5b-static-fork-1,
 R5b-static-head-3, R5b-units-fork-5, R5b-units-head-7. The units full requests are written only after the pilots
