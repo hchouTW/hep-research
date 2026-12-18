@@ -5936,3 +5936,6 @@ gate items.
   campaign at HEAD; result recorded in `docs/dev/hep-statistics-plan/T3.md` (Batch runs) when collected.
 - Static and units campaigns (FORK b73d9d431): prepared; results in T3.md when collected.
 Passing checks show software consistency, not physical validity.
+- Rerun at HEAD a5b7361ec (clean tree, login node, lrun, 2026-12-18): T3-B-L0 12 of 12 records pass, T3-B-L1 8 of 8
+  rows pass, the same numbers as above; result file
+  `docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.result.json` (development record; source repository only).
