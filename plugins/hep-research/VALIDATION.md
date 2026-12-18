@@ -5182,3 +5182,39 @@ Tools: `skills/hep-statistics/scripts/hessian_profiling.py`, `eft_scan.py`, `pdf
     1e-3).
   None of these changes alters a study code path: the counts of 20 items at a non-study seed (999) are byte-identical
   before and after.
+
+## HEPSTATS-DOM9-STUDY2 (2026-12-18, Slurm E6): preregistered follow-up recovery study of amplitude_and_angular.py (task hep-statistics DOM-9)
+
+- Follow-up study, run on the user's decision A4 #5 (b) after the HEPSTATS-DOM9-STUDY fail. It is outcome-motivated
+  (review finding SF1).
+- Preregistration `docs/dev/hep-statistics-plan/studies/DOM-9/recovery2.prereg.json` (sha256 1bfed98ab51349a7...),
+  committed in aa9fda655 before any run on its seeds. The study ran from the run worktree at aa9fda655, with the sha
+  checked before the verdict. recovery2.py uses recovery.py's toys unchanged; the tool code is that of 6d9b9cbef.
+- Design:
+  - the same 6 configurations, m = 21, tolerances, alpha 0.05, delta 0.03, power conditions and failure policy as
+    the first study;
+  - 2500 toys per configuration, so p(1-p)/N <= 0.01^2 for every p;
+  - the coverage point test covered / runs >= 0.6527, with precision and power judged at the nominal C;
+  - seed bases 202675101-106, checked disjoint from every seed in the task.
+- Runs: 25 chunks of 100 items (Slurm jobs 8514866 for the pilot and 8515147 for the rest, hosts hpa-wn05 and
+  hpa-wn12, 70-83 s per chunk, max RSS 125 MB). Merged items 0-2500 are contiguous. No run failed in any
+  configuration.
+- Decision rule, stated in the preregistration before any run:
+  - the HEPSTATS-DOM9-STUDY fail stays;
+  - this study alone decides the grade;
+  - no pooling and no best-of-two.
+- Verdict FAIL (recovery2.py verdict, exactly as preregistered). z_b = 3.241, sizing ok (binomial error 0.0093 at
+  the nominal C).
+  - The bias agreement test fails in 2 of 21 pairs:
+    - amplitude-small-mc re_NR: mean pull +0.0710 > z_b SE = 0.0640;
+    - amplitude-large-mc re_P: mean pull -0.0765, |-0.0765| > 0.0652.
+  - Both biases are within the 0.1 bias tolerance that sets the power, but the test is the agreement with zero.
+  - All other tests pass:
+    - pull widths 0.973-1.039;
+    - coverage 0.662-0.715, all >= 0.6527;
+    - the MC effect: small-MC sigma_mc/sigma_stat 0.64-0.91 with stat-only widths 1.17-1.36; large-MC ratios
+      0.13-0.18.
+- Grade, by the decision rule: amplitude_and_angular.py stays experimental.
+- In both studies re_P of the amplitude configurations has a negative mean pull (first study -0.051 / -0.063,
+  this one -0.042 / -0.077). It is consistent with a finite-sample bias of the amplitude maximum-likelihood fit at
+  2000 data events. This is an observation for later work, not a pooled result.
