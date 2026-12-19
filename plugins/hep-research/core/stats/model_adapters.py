@@ -15,12 +15,16 @@
                            then the data, the stream of bb-toys), Toy.main = {"observed", "mc_counts"}; without
                            mc_counts the templates are exact and only the data are drawn (template_fit's poisson_draw).
 
+  eft-quadratic            the quadratic (EFT-like) form of eft_scan.py and syst_templates.py morph --method quadratic,
+                           registered by core/stats/eft_quadratic.py, which this module imports (hep-statistics DOM-11).
+
 The tools are unchanged: the adapters only call them. Standard library only.
 """
 from __future__ import annotations
 
 import math
 
+from core.stats import eft_quadratic as _eft  # noqa: F401  (registers the eft-quadratic adapter, DOM-11)
 from core.stats import likelihood_limits as _ll
 from core.stats import template_fit as _tf
 from core.stats.model_spec import Binding, ModelSpec, ModelSpecError, Toy, parameters_from, register_adapter

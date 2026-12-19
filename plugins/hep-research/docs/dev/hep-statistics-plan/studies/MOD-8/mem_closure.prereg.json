@@ -1,0 +1,221 @@
+{
+ "study": "MOD-8 mem_closure",
+ "package": "MOD-8",
+ "date": "2026-12-16",
+ "code_commit": "41924f2d8",
+ "script": "mem_closure.py",
+ "criterion_part_b_6_4_mod8_verbatim": {
+  "acceptance": "Acceptance: unbiased recovery on MC with known parameters (within toy precision); ignoring the acceptance correction is written as a negative test.",
+  "correctness_condition": "Correctness conditions: the bias of the acceptance normalization must be measured with closure (recovery on MC with known parameters); the uncertainty of the transfer functions must become a nuisance; the per-event integration precision is declared, with ½Σ_i(σ_i/L_i)² ≪ 0.5 (MC noise in each event's integral biases −ln L by about this amount), checked by repeating with independent integration seeds."
+ },
+ "rule_verbatim_r1_approximation": "When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the R1 approximation rule instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison [...] The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx [...] every acceptance-test use of the approximation rule [...] is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb [...] run at the same τ_approx and toy count, must be rejected.",
+ "rule_instances": "One family, an instance of the R1 approximation rule (no new decision rule): the approximation is 'the matrix element method estimate is unbiased' (reference = the generating truth), compared with toys per configuration (m = 2: T and A). 'Within toy precision' is made quantitative as tau_approx = tau_relative x sd of the configuration's toy estimates, tau_relative 0.1 [Proposal] (the tool's closure tolerance, matrix_element_likelihood.json closure-unbiased / acceptance-closure, 0.1 toy sd). The negative test of the acceptance criterion is the pre-registered negative control of the rule: the same toys fitted with the acceptance correction ignored (normalization by the total integral). The other correctness conditions (transfer-function nuisances, integration precision and seed repetition) are covered by the fast-tier tests and the tool's checks, not by this study.",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "max_failed_fraction": 0.01,
+ "tau_relative": 0.1,
+ "control_margin_z": 3.1,
+ "m": 2,
+ "m_derivation": "two configurations (T: a resonance mass with an exponential background; A: a forward-backward asymmetry), z_(1 - 0.05/4) = 2.241, z_(1 - 0.2) = 0.842.",
+ "toy_count_derivation": "power condition (z + z_beta) sigma_comb <= tau with sigma_comb = sd / sqrt(N) and tau = 0.1 sd: sqrt(N) >= (2.241 + 0.842) / 0.1 = 30.83, N >= 951 whatever sd is; N = 1200 (48 chunks of 25) gives (2.241 + 0.842) / sqrt(1200) = 0.089 sd <= 0.1 sd with margin for the sample sd. Control requirement: |mean e_nc| >= tau + (2.241 + 3.1) sd_nc / sqrt(1200) = 0.1 sd + 0.154 sd_nc; the expected control errors (control_basis) are about 3 sd (T) and 5 sd (A).",
+ "items": 1200,
+ "chunk_size": 25,
+ "chunks": 48,
+ "seed": 202668801,
+ "seed_rule": "configuration c uses base seed + seed_offset (T 0, A 1: bases 202668801 and 202668802); item j of configuration c: core.stats.matrix_element.closure(spec_c, truth_c, n_c, j, j + 1, base_c) draws the events and then the integration seed from numpy.random.default_rng(toy_seed(base_c, j)); the control of item j calls closure with the same base and index (same events, same integration points) on control_model with acceptance=False.",
+ "seed_disjointness": "MOD-8 range 202668800-202668899; bases 202668801 and 202668802 only (toy_seed hashes the base with the index, so streams of different bases are disjoint). Scanned 2026-12-16 with git grep over every hepstats/* branch (integration, dom-1, dom-2, dom-4, dom-6, dom-11, tst-4 and all others) and main, every .json, .py and .md: the 2026660xx-2026699xx numbers in use are 202666201 and 202666301 (DOM-2, also named in the DOM-1, DOM-6 and TST-4 disjointness statements), 202667001, 202667002, 202667101 (DOM-1), 202667401 (TST-4), 202668601, 202668604 (DOM-6) and 202669999 (a range statement); nothing in 2026688xx. The brief's next free block starts at 202666201, which DOM-2 uses, so MOD-8 takes the first unused hundred above the DOM-6 block.",
+ "points": 32,
+ "replicas": 8,
+ "cl": 0.6827,
+ "configurations": {
+  "T": {
+   "poi": "signal.mass",
+   "n_events": 400,
+   "seed_offset": 0,
+   "model": {
+    "parton_range": [
+     150.0,
+     200.0
+    ],
+    "reco_window": [
+     168.0,
+     190.0
+    ],
+    "processes": [
+     {
+      "name": "signal",
+      "family": "breit-wigner"
+     },
+     {
+      "name": "background",
+      "family": "exponential"
+     }
+    ],
+    "transfer_function": {
+     "sigma_abs": 3.0,
+     "sigma_rel": 0.0,
+     "scale_uncertainty": 0.05,
+     "shift_uncertainty": 0.5
+    },
+    "parameters": [
+     {
+      "name": "signal.mass",
+      "init": 172.5,
+      "lower": 165,
+      "upper": 180,
+      "role": "poi"
+     },
+     {
+      "name": "signal.width",
+      "init": 1.4,
+      "role": "fixed"
+     },
+     {
+      "name": "background.slope",
+      "init": 0.03,
+      "role": "fixed"
+     },
+     {
+      "name": "fraction.signal",
+      "init": 0.7,
+      "lower": 0,
+      "upper": 1,
+      "role": "nuisance"
+     }
+    ]
+   },
+   "control_model": {
+    "parton_range": [
+     150.0,
+     200.0
+    ],
+    "reco_window": [
+     168.0,
+     190.0
+    ],
+    "processes": [
+     {
+      "name": "signal",
+      "family": "breit-wigner"
+     },
+     {
+      "name": "background",
+      "family": "exponential"
+     }
+    ],
+    "transfer_function": {
+     "sigma_abs": 3.0,
+     "sigma_rel": 0.0,
+     "scale_uncertainty": 0.0,
+     "shift_uncertainty": 0.0
+    },
+    "parameters": [
+     {
+      "name": "signal.mass",
+      "init": 172.5,
+      "lower": 165,
+      "upper": 180,
+      "role": "poi"
+     },
+     {
+      "name": "signal.width",
+      "init": 1.4,
+      "role": "fixed"
+     },
+     {
+      "name": "background.slope",
+      "init": 0.03,
+      "role": "fixed"
+     },
+     {
+      "name": "fraction.signal",
+      "init": 0.7,
+      "lower": 0,
+      "upper": 1,
+      "role": "fixed"
+     }
+    ]
+   },
+   "description": "relativistic Breit-Wigner (mass 172.5, width 1.4 fixed) plus an exponential background (slope 0.03 fixed), signal fraction 0.7 profiled, Gaussian transfer function of width 3 with scale (0.05) and shift (0.5) nuisances, parton range [150, 200], reconstruction window [168, 190] (asymmetric about the peak: the acceptance falls on the low side)"
+  },
+  "A": {
+   "poi": "dy.afb",
+   "n_events": 500,
+   "seed_offset": 1,
+   "model": {
+    "parton_range": [
+     -1.0,
+     1.0
+    ],
+    "reco_window": [
+     -0.6,
+     0.9
+    ],
+    "efficiency_slope": 0.3,
+    "processes": [
+     {
+      "name": "dy",
+      "family": "angular-afb"
+     }
+    ],
+    "transfer_function": {
+     "sigma_abs": 0.05,
+     "sigma_rel": 0.1,
+     "scale_uncertainty": 0.1,
+     "shift_uncertainty": 0.02
+    },
+    "parameters": [
+     {
+      "name": "dy.afb",
+      "init": 0.2,
+      "lower": -0.7,
+      "upper": 0.7,
+      "role": "poi"
+     }
+    ]
+   },
+   "control_model": {
+    "parton_range": [
+     -1.0,
+     1.0
+    ],
+    "reco_window": [
+     -0.6,
+     0.9
+    ],
+    "efficiency_slope": 0.3,
+    "processes": [
+     {
+      "name": "dy",
+      "family": "angular-afb"
+     }
+    ],
+    "transfer_function": {
+     "sigma_abs": 0.05,
+     "sigma_rel": 0.1,
+     "scale_uncertainty": 0.0,
+     "shift_uncertainty": 0.0
+    },
+    "parameters": [
+     {
+      "name": "dy.afb",
+      "init": 0.2,
+      "lower": -0.7,
+      "upper": 0.7,
+      "role": "poi"
+     }
+    ]
+   },
+   "description": "angular 1 + y^2 + (8/3) A_FB y with A_FB 0.2, efficiency slope 0.3, transfer function width sqrt(0.05^2 + (0.1 y)^2) with scale (0.1) and shift (0.02) nuisances, window [-0.6, 0.9] in cos theta"
+  }
+ },
+ "control_model_rule": "the control model is the configuration's model with both transfer-function uncertainties 0 (transfer function fixed at nominal, the truth) and the fractions fixed at the truth; with the nuisances free the acceptance-ignored fit runs to a parameter boundary (development exploration, disclosure (3)), which would make the control a failure count instead of a measured error. Fixing them at the truth can only help the control's fit; its error comes from the ignored acceptance alone.",
+ "control_basis": "Expected control errors from single large-sample fits before this preregistration (n = 10000, seeds 900010 for the events and 900011 for the integration points, outside the study stream; disclosure (3)): T: the acceptance-ignored control model gives mass 173.431 where the acceptance-corrected fit of the same events gives 172.454 (difference 0.98; stat sd of the corrected fit 0.061 at n = 10000, about 0.30 at n = 400, so about 3 sd); A: 0.480 against 0.203 (difference 0.28; sd 0.0128 at n = 10000, about 0.057 at n = 500, so about 5 sd). Both far exceed the control requirement of about 0.25 sd.",
+ "fit": "core.stats.matrix_element.fit(..., interval=False, starts=[truth]) exactly as matrix_element_likelihood.py closure runs it (MLE with the INF-1 fit on the model-spec binding; converged with a positive-definite Hessian, else the run is failed).",
+ "failure_policy": "every run is in the denominator (2026-12-14 ruling (a); no rate-controlled refusal exception is claimed). A test run with no converged fit (or an exception) is counted as failed and left out of the moments; a test with more than max_failed_fraction (1%) failed runs fails, because an uncontrolled numerical failure counts against the tool. A control with more than 1% failed runs makes the study inconclusive (the control requirement is not demonstrated).",
+ "verdict_rule": "pass when, in both configurations, the test's |mean e| <= tau + z sigma_comb with at most 1% failed runs and the power condition holds, and both controls are rejected (|mean e| > tau + z sigma_comb) and meet their requirement; inconclusive when a power, run-count or control condition fails; fail otherwise. A fail is a result: no more toys unless preregistered here (none are). The Wald pull mean and width and the Wald coverage are reported, not judged: with the transfer-function constraints centered at the truth in every toy (global observables not randomized), the toy spread excludes the transfer-function uncertainty that the Wald error includes, so the pull width is expected below 1 in T (the shift uncertainty 0.5 exceeds the statistical error).",
+ "more_toys": "none",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-24) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the full request (remaining 47 chunks, throttle 10) follows only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6 tier decision), 2026-12-16 20:02:36Z, with the study script and this preregistration as committed except seed 999 (bases 999 and 1000, outside the study stream), items 0-3: wall 25.2 s, CPU 24.9 s, max RSS 95 MB, exit 0; only the runs and failed counts were read (4 runs, 0 failed in each of T_test, A_test, T_control, A_control), the output file was deleted unread otherwise. About 6.2 CPU-s per item: 1200 items about 2.1 CPU-hours, a chunk of 25 about 2.6 minutes. A first attempt at 20:02:25Z failed to start (/usr/bin/time missing) and ran nothing.",
+ "disclosure": "Complete, in order (2026-12-16). (1) Before this preregistration no outcome of this study was computed on its seed stream (bases 202668801, 202668802): no bias, pull or control count. (2) The committed fast-tier tests (tests/core/test_matrix_element.py, tests/skills/hep_statistics/test_matrix_element_likelihood.py) fit single samples at other seeds (numpy generators 1, 2, 3, 4, 7, 8, 11; integration seeds 1, 3, 4, 5, 9; CLI closure seeds 5 and 17 with 3 to 4 toys): among them the acceptance-correction negative benchmark on one sample each, A_FB 0.2, window [-0.6, 0.9], efficiency slope 0.3, 3000 events (corrected |pull| < 3, uncorrected > 8) and a mass 172.5 with the transfer function exact and the fraction fixed, window [168, 190], 2000 events (corrected |pull| < 3, uncorrected > 5). (3) Development exploration on the login node, seeds outside the study stream, printed: (a) single fits of configuration T with window [160, 190] (not the study's) at 400 events and of configuration A at 500 events, event seeds 900001-900003 (integration seed equal): corrected Wald pulls T -0.48, -0.49, -0.35 and A -0.23, 1.08, -0.44; acceptance ignored with the full model: T -1.05, -0.84, -1.23, A 9.48 and two fits failed at the A_FB bound; (b) single large-sample fits, 10000 events, seeds 900010 and 900011: T window [160, 190]: corrected mass 172.453 (Wald sd 0.50, shift nuisance included), acceptance ignored with the full model failed at the mass bound 180; A: corrected 0.198 (sd 0.0143), acceptance ignored with the full model 0.7 (the bound), with window [-0.8, 0.9] corrected 0.205 and acceptance ignored failed at bounds; with the control models (nuisances and fractions fixed): T window [160, 190] acceptance ignored 172.444 against 172.465 corrected (too small a control error, hence the study's window [168, 190]), A 0.480 against 0.203; T window [168, 190]: full model corrected 172.401 (sd 0.50), control 173.431, control model corrected 172.454 (sd 0.061). These choices (the T window, the control models) were made from (3); no toy ensemble, mean bias or coverage was computed. (4) The timing micro-benchmark above (seed 999) is the only execution of the study script before this preregistration."
+}

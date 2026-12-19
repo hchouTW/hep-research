@@ -195,16 +195,12 @@ def demo_sampler(n, b, chains, draws, seed, step=1.0, burn=1000):
 
     def logp(s):
         return -np.inf if s < 0 else (n * math.log(s + b) if n > 0 else 0.0) - (s + b)
+    from core.stats.mcmc import random_walk_metropolis  # the shared fixed-kernel loop (R5b)
     for c in range(chains):
         s = rng.exponential(1.0 + n)
-        lp = logp(s)
-        for i in range(burn + draws):
-            prop = s + step * rng.normal()
-            lq = logp(prop)
-            if math.log(rng.random()) < lq - lp:
-                s, lp = prop, lq
-            if i >= burn:
-                out[c, i - burn] = s
+        run = random_walk_metropolis(logp, s, logp(s), burn + draws, rng, lambda v, g: v + step * g.normal(),
+                                     keep_from=burn)
+        out[c, :] = run["kept"]
     return out
 
 

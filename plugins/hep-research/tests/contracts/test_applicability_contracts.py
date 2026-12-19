@@ -385,7 +385,6 @@ _R6_ROW_EXEMPTION_PAIRS = [
     ("Profile-likelihood contours of two signal strengths", GRADED_BEFORE_R6),
     ("Combination of asymmetric uncertainties (Barlow's methods)", GRADED_BEFORE_R6),
     ("Consistency of split samples (eras, data halves, detector pa", GRADED_BEFORE_R6),
-    ("Covariance proposal from declared correlation models (none, ", GRADED_BEFORE_R6),
     ("Periodicity in an unevenly sampled series: weighted generali", GRADED_BEFORE_R6),
     ("Time structure: change points (binary segmentation or PELT, ", GRADED_BEFORE_R6),
     ("Validated-range caps and their override: `--allow-outside-va", GRADED_BEFORE_R6),

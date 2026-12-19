@@ -14051,6 +14051,187 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "VALIDATE-COVARIANCE-UNDERFLOW",
+   "title": "core/stats/validate_covariance.py: two positive variances whose product is below the smallest normal float (about 1e-154 each or below) made the correlation-bound loop, the scaled correlation matrix and clip_demo (--demo-psd-clip) divide by sqrt(0) and raise ZeroDivisionError (a traceback, no report; build_covariance.py dataset exit 1 without JSON) when the product underflowed to 0, and gave an inexact rho > 1 (a false correlation_bound error) when it was subnormal; the denominator is now sqrt(a) sqrt(b) outside the normal range and sqrt(a b) inside it, the same expression as before (hep-statistics T3; follow-up 92e6e4000 after step-8 review SF1, SF2)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics T3"
+   },
+   "severity": "S4",
+   "evidence_tests": [
+    "tests/core/test_validate_covariance_underflow.py::Underflow::test_tiny_variances_are_judged_not_raised",
+    "tests/core/test_validate_covariance_underflow.py::Underflow::test_fully_correlated_tiny_pair_stays_within_the_bound",
+    "tests/core/test_validate_covariance_underflow.py::Underflow::test_subnormal_products_are_judged_exactly",
+    "tests/core/test_validate_covariance_underflow.py::Underflow::test_clip_demo_correlation_of_tiny_variances"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1: behavioral assertions only (a report with a status, correlation 0 of a diagonal pair, 1 of a fully correlated pair, no correlation_bound error)",
+    "bit identity for products that do not underflow follows from the unchanged expression sqrt(a b) on that branch; no differential trace was run",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/t3 branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "robust-fix (hep-statistics T3, Part B 7.4). Found by the property test of build_covariance.py dataset (tests/core/test_build_covariance_robust.py Properties; hypothesis falsifying example: one component 2.56e-143 in the last of 5 bins, all else 0). Parent records: the evidence test file at the fix copied into a tree exported (git archive) from the parent 8676e2285; 2 tests error there with ZeroDivisionError (the defect itself) and pass on the fix; test_ordinary_matrix_is_unchanged passes on both. Follow-up 92e6e4000 (step-8 review SF1, SF2): the first fix tested p > 0, so a subnormal product (1e-160, 3e-161) still lost digits (rho > 1, a false correlation_bound error), and clip_demo kept its own division (ZeroDivisionError at 1e-170); the two new tests fail at the entry parent 8676e2285 (assertion; ZeroDivisionError) and at the first fix's child 830c2eeb0, and pass at the follow-up. The upper end (a product above the largest float) is a separate wrong-verdict fix, VALIDATE-COVARIANCE-OVERFLOW.",
+   "independence": [],
+   "commits": {
+    "parent": "8676e2285681397492e1d945c83ced0fd0986487",
+    "fix": "14b0496b1b70e8d4343f03bb165c7213e51c190e",
+    "follow_up": [
+     "92e6e40002969c914bbb2028a11277e8a36a8651"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_validate_covariance_underflow.py::Underflow::test_tiny_variances_are_judged_not_raised",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_validate_covariance_underflow.py::Underflow::test_fully_correlated_tiny_pair_stays_within_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_validate_covariance_underflow.py::Underflow::test_subnormal_products_are_judged_exactly",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_validate_covariance_underflow.py::Underflow::test_clip_demo_correlation_of_tiny_variances",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "VALIDATE-COVARIANCE-OVERFLOW",
+   "title": "core/stats/validate_covariance.py: when the product of two variances exceeded the largest float (variances about 1.4e154 and up), rho_ij = C_ij / sqrt(C_ii C_jj) had an infinite denominator, so every correlation was 0: a covariance with |rho| > 1 passed the correlation bound (for example [[1e200, 2e200], [2e200, 1e200]], rho = 2, status pass) and the scaled-correlation checks (PSD, rank, conditioning) saw a zero matrix; the denominator is now sqrt(a) sqrt(b) whenever a b is not a normal finite float (hep-statistics T3, step-8 review SF3)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics T3"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_validate_covariance_scale.py::Overflow::test_large_pair_with_rho_2_fails_the_bound",
+    "tests/core/test_validate_covariance_scale.py::Overflow::test_max_rho_equals_the_decimal_definition_in_the_overflow_range",
+    "tests/core/test_validate_covariance_scale.py::ScaleInvariance::test_grid_of_variance_scales_from_1e_300_to_1e300"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "the independent kind evaluates the definition rho = C_ij / sqrt(C_ii C_jj) with Python's decimal arithmetic (no overflow at these exponents); the definition itself is transcribed, not printed (expected_from transcribed-formula)",
+    "the hypothesis version of the scale-invariance property (ScaleInvarianceProperty, optional dependency) also fails at the parent and passes at the fix, but is not an evidence node (hypothesis is not a core dependency); the deterministic grid is",
+    "the scale-invariance property covers the correlation-bound verdict and max |rho| only; the eigenvalue checks at scales above about 1e150 were not compared (the pure-Python rotations square entries)",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/t3 branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Found by the T3 step-8 review (SF3, 2026-12-18) while checking the S4 fix VALIDATE-COVARIANCE-UNDERFLOW. Fix 1cf19332f, parent 92e6e4000: the evidence test file copied into a tree exported (git archive) from the parent; all 4 tests fail by assertion there (correlation bound missing; max |rho| 0 instead of 0.667 or 1) and pass at the fix. Values whose products are normal finite floats are computed by the same expression as before.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_validate_covariance_scale.py::Overflow::test_max_rho_equals_the_decimal_definition_in_the_overflow_range",
+     "basis": "third-party",
+     "detail": "Python decimal arithmetic at 50 digits evaluates max |C_ij| / sqrt(C_ii C_jj) for three matrices scaled by 1e160 to 1e300; the validator's max_abs_correlation agrees to relative 1e-12",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "92e6e40002969c914bbb2028a11277e8a36a8651",
+    "fix": "1cf19332f706a28f0d8af47e346c40573c4afbaf",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_validate_covariance_scale.py::Overflow::test_large_pair_with_rho_2_fails_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_validate_covariance_scale.py::Overflow::test_max_rho_equals_the_decimal_definition_in_the_overflow_range",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_validate_covariance_scale.py::ScaleInvariance::test_grid_of_variance_scales_from_1e_300_to_1e300",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

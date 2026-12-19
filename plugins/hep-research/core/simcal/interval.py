@@ -179,20 +179,16 @@ def metropolis_posterior(log_post, x0: np.ndarray, scale: np.ndarray, n: int, se
     if not priors_declared:
         raise F.FitError("interval.mcmc_priors", "MCMC needs the priors of theta and of all nuisances declared "
                          "(section 7.5)")
+    from core.stats.mcmc import random_walk_metropolis  # the shared fixed-kernel loop (R5b)
     rng = np.random.default_rng(F._seed_int(seed))
     d = x0.size
     draws = []
     for _ in range(chains):
         x = x0 + scale * rng.normal(size=d)
         lp = log_post(x)
-        ch = []
-        for _ in range(n):
-            y = x + scale * rng.normal(size=d)
-            ly = log_post(y)
-            if math.log(rng.uniform()) < ly - lp:
-                x, lp = y, ly
-            ch.append(x.copy())
-        draws.append(np.array(ch[n // 2:]))
+        run = random_walk_metropolis(log_post, x, lp, n, rng, lambda v, g: v + scale * g.normal(size=d),
+                                     keep_from=n // 2)
+        draws.append(np.array(run["kept"]))
     D = np.stack(draws)                                  # chains x m x d
     rhat, ess = split_rhat(D), bulk_ess(D)
     flat = D.reshape(-1, d)

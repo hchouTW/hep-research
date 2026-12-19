@@ -45,3 +45,8 @@ of these names the tool used and its status, and the plugin does not upgrade tha
 Report linear and linear+quadratic predictions as two truncations, not as an uncertainty band. A limit on C_i
 depends on Lambda only through C_i/Lambda^2; quote both or the ratio. Coefficients fitted one at a time and in a
 joint fit are different results; say which.
+
+Likelihood scans in one or two coefficients against binned counts are a hep-statistics task:
+`skills/hep-statistics/scripts/eft_scan.py` reads the per-bin form that `from_truncation_bins` of
+`core/stats/eft_quadratic.py` builds from one `eft_truncation.py` input per bin (c is then C_i itself; a cross term
+B_ij counted once here becomes Q_ij = Q_ji = B_ij / 2 there, because that sum runs over ordered pairs).

@@ -105,6 +105,11 @@ done; extrapolation regions flagged.
   excluded). Tests: `tests/skills/hep_statistics/test_hessian_profiling.py` (exact weighted least squares on a linear
   toy, the no-information limit).
 - `covariance_fit.py` `t0` mode. Tests: `tests/skills/hep_statistics/test_covariance_fit.py` (GLS oracle, bias toy).
+- Applicability and ledger (hep-statistics DOM-11): `pdf_reweighting.py` and `hessian_profiling.py` print `assumption_ledger` and take `--applicability`
+  (`applicability.md`; refused runs carry the ledger up to the refusing condition); `hessian_profiling.py` warns
+  when the linearity check exceeds the [Proposal] 0.1, and its
+  linear model is the model-spec adapter `hessian-profiling` (`core-stats-commands.md`). Tests:
+  `tests/skills/hep_statistics/test_dom11_engines.py`.
 
 ## Sources read (full text, 2026-10-23)
 

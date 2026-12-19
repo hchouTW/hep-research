@@ -19,9 +19,23 @@ Input JSON: {"set": name, "error_type": "hessian" (asymmetric pairs) | "symmhess
 from the set's documentation, "members": [[y_i for each data point] for S_0, S_1+, S_1-, ...] (hessian) or
 [S_0, S_1, ...] (symmhessian, S_k- taken as 2 S_0 - S_k+), "data": [...], "covariance": [[...]], "observables":
 {name: [O for each member]} (optional), "dynamic_tolerance": [[t_k+, t_k-] ...] (optional)}.
-Exit codes (core/status.py): 0 ok; 1 refused (not a Hessian set; an asymmetric set whose eigenvector-member count,
-central excluded, is odd; a covariance that is not positive definite); 2 rejected (unreadable or inconsistent input).
-Requires NumPy (core stack).
+Exit codes (core/status.py): 0 ok (with a warning when the linearity check fails); 1 refused (not a Hessian set; an
+asymmetric set whose eigenvector-member count, central excluded, is odd; a covariance that is not positive definite);
+2 rejected (unreadable or inconsistent input; a bad --applicability file); 3 incomplete (NumPy missing, or the
+applicability declaration is missing). Requires NumPy (core stack).
+Applicability (hep-statistics DOM-11; contracts/tool_contracts/hessian_profiling.json through
+core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" lists hessian-set, eigenvector-pairs
+and covariance-positive-definite (each refuses, as above; a refused run carries the ledger up to the condition that
+fired) and linearity: a warning when the members' largest relative asymmetry exceeds the declared [Proposal] default
+0.1 (overridable); asymmetries at the rounding level of the member values (at most 64 machine epsilons of their
+magnitude) count as zero in this check, so it never fires on rounding alone.
+Model specification (DOM-11): importing this module registers the model-spec/1 adapter "hessian-profiling"
+(model_spec_document() writes its document). It is not among the core adapters of core/stats/model_adapters.py:
+a command that binds a document (model_spec.py check, intervals.py) reports it as not registered unless the
+caller has imported hessian_profiling first (in Python). It has no poi (every parameter is a nuisance w_k) and no
+generator, so intervals and toys do not apply to it: -ln L(w) = [chi2_new(w) + sum_k (tbar_k w_k)^2] / 2 with
+chi2_new(w) = (y[S_0] + D w - y)^T C^-1 (y[S_0] + D w - y), one nuisance w_k per eigenvector (Gaussian penalty of
+width 1 / tbar_k), data block "data"; its minimum is w_min and -ln L(w_min) = (chi2_new_data_after + penalty_P) / 2.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -47,14 +61,21 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core.stats import applicability  # noqa: E402
+
+ENTRY = "skills/hep-statistics/scripts/hessian_profiling.py"  # key of the declaration in the applicability table
+# the refusals in the order profile() reaches them (a refused run's ledger passes the ones before)
+REFUSALS = ("hessian-set", "covariance-positive-definite", "eigenvector-pairs")
+ROUNDING_ULPS = 64  # asymmetries up to this many machine epsilons of the member values count as zero (linearity)
 
 SOURCE = "Paukkunen and Zurita, arXiv:1402.6623v3, Sec. 3, Eqs. 3.1-3.12 (read 2026-10-23)"
 
 
 class ProfError(ValueError):
-    def __init__(self, msg, status="rejected"):
+    def __init__(self, msg, status="rejected", condition=None):
         super().__init__(msg)
         self.status = status
+        self.condition = condition  # the applicability condition a refusal belongs to
 
 
 def split_members(arr, error_type):
@@ -64,7 +85,8 @@ def split_members(arr, error_type):
     if error_type == "hessian":
         if len(rest) % 2:
             raise ProfError(f"an asymmetric Hessian set has pairs of eigenvector members; {len(rest)} members after the "
-                            "central one is odd (LHAPDF counts the central member: 1 + 2N in total)", status="refused")
+                            "central one is odd (LHAPDF counts the central member: 1 + 2N in total)", status="refused",
+                            condition="eigenvector-pairs")
         return y0, rest[0::2], rest[1::2]
     return y0, rest, 2 * y0[None, :] - rest
 
@@ -74,7 +96,7 @@ def profile(doc: dict) -> dict:
     et = doc.get("error_type")
     if et not in ("hessian", "symmhessian"):
         raise ProfError(f"error_type {et!r} is not a Hessian set (replica sets go to pdf_reweighting.py)",
-                        status="refused")
+                        status="refused", condition="hessian-set")
     try:
         mem = np.asarray(doc["members"], dtype=float)
         y = np.asarray(doc["data"], dtype=float)
@@ -92,7 +114,8 @@ def profile(doc: dict) -> dict:
     try:
         np.linalg.cholesky(c)
     except np.linalg.LinAlgError as exc:
-        raise ProfError("the covariance is not positive definite", status="refused") from exc
+        raise ProfError("the covariance is not positive definite", status="refused",
+                        condition="covariance-positive-definite") from exc
     y0, yp, ym = split_members(mem, et)
     K = yp.shape[0]
     D = ((yp - ym) / 2.0).T  # n x K
@@ -154,8 +177,10 @@ def main(argv=None) -> int:
     ap = JsonArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("input", help="JSON input (see the module docstring)")
     add_status_argument(ap)
+    applicability.add_argument(ap)
     a = ap.parse_args(argv)
     base = {"status_label": a.status, "inputs": {"input": a.input}}
+    ctx = None
     try:
         try:
             import numpy  # noqa: F401
@@ -167,12 +192,125 @@ def main(argv=None) -> int:
             raise ProfError(f"cannot read {a.input}: {exc}") from exc
         if not isinstance(doc, dict):
             raise ProfError("the input must be a JSON object")
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, "profile"),
+                                        applicability.read_options(a.applicability, ProfError), error=ProfError)
+        except applicability.DeclarationMissing as exc:
+            raise ProfError(str(exc), status="incomplete") from None
         out = profile(doc)
+        _apply(ctx, doc, out)
     except ProfError as exc:
-        print(json.dumps({"status": exc.status, **base, "reason": str(exc)}, indent=1))
+        res = {"status": exc.status, **base, "reason": str(exc)}
+        if ctx is not None and exc.status == "refused" and exc.condition in REFUSALS:
+            for cond in REFUSALS[:REFUSALS.index(exc.condition)]:
+                ctx.check(cond, True)
+            ctx.check(exc.condition, False, message=str(exc))
+            res["assumption_ledger"] = ctx.ledger()
+        print(json.dumps(res, indent=1))
         return exit_code(exc.status)
-    print(json.dumps({"status": "ok", **base, "method": SOURCE, "outputs": out}, indent=1))
-    return exit_code("ok")
+    res = ctx.finish({"status": "ok", **base, "method": SOURCE, "outputs": out})
+    print(json.dumps(res, indent=1))
+    return exit_code(res["status"])
+
+
+def linearity_check_value(doc: dict) -> float:
+    """The value the linearity condition compares with its threshold: linearity_max_relative_asymmetry with every
+    asymmetry at the rounding level of the member values (<= ROUNDING_ULPS machine epsilons of their magnitude) set to
+    zero, so that an insensitive point (|D_ik| near 0) cannot fire the warning by rounding alone."""
+    import numpy as np
+    mem = np.asarray(doc["members"], dtype=float)
+    y0, yp, ym = split_members(mem, doc["error_type"])
+    asym = np.abs((yp + ym) / 2.0 - y0[None, :])
+    floor = ROUNDING_ULPS * np.finfo(float).eps * np.maximum(np.maximum(np.abs(yp), np.abs(ym)), np.abs(y0)[None, :])
+    asym = np.where(asym <= floor, 0.0, asym)
+    rel = asym / np.maximum(np.abs((yp - ym) / 2.0), 1e-300)
+    return float(np.max(rel)) if rel.size else 0.0
+
+
+def _apply(ctx, doc: dict, out: dict) -> None:
+    """The declared conditions (DOM-11) of a run that passed the refusals of profile()."""
+    for cond in REFUSALS:
+        ctx.check(cond, True)
+    value = linearity_check_value(doc)
+    ctx.check("linearity", value,
+              message=f"the largest relative asymmetry of the members is {value:.3g}, above "
+                      f"{ctx.threshold('linearity'):g}: the members depart from the linear model and the linear "
+                      "profiling may not hold (the non-linear extension of Paukkunen and Zurita, Sec. 3, is not "
+                      "implemented)")
+
+
+# ------------------------------------------------------------------------------- model-spec/1 adapter (DOM-11)
+MODEL_SPEC_ID = "hessian-profiling"
+
+
+def model_spec_document(doc: dict) -> dict:
+    """The model-spec/1 document of a Hessian-profiling input (data block "data": the new data y); one nuisance w_k
+    per eigenvector, init 0 (the set's central member)."""
+    import numpy as np
+    profile(doc)  # the tool's own refusals and rejections first
+    _, yp, _ = split_members(np.asarray(doc["members"], dtype=float), doc["error_type"])
+    keys = ("error_type", "members", "covariance", "tolerance_delta_chi2", "dynamic_tolerance")
+    return {"schema": "model-spec/1",
+            "parameters": [{"name": f"w{k + 1}", "role": "nuisance", "init": 0.0} for k in range(yp.shape[0])],
+            "nll": {"family": "gaussian-chi2", "implementation": {"kind": "adapter", "ref": MODEL_SPEC_ID},
+                    "constants": "theta-free-dropped", "dropped_terms": ["ln det C", "n ln(2 pi) / 2"]},
+            "generator": {"provides": False},
+            "metadata": {"provenance": {"hessian_profiling_input": {k: doc[k] for k in keys if doc.get(k) is not None}}}}
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of profile()'s linear model: -ln L(w) = [chi2_new(w) + sum_k (tbar_k w_k)^2] / 2 with the
+    tool's own pieces (split_members, D, tbar); the input set from metadata.provenance.hessian_profiling_input, the new
+    data from the block "data". No generator (the set's members are not a sampling model of the data)."""
+    import numpy as np
+    from core.stats.model_spec import Binding, ModelSpecError
+    del allow_plugin, base_dir
+    src = ((doc.get("metadata") or {}).get("provenance") or {}).get("hessian_profiling_input")
+    if not isinstance(src, dict) or "data" not in blocks:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: needs metadata.provenance.hessian_profiling_input and the data block "
+                             "data")
+    try:
+        profile(dict(src, data=list(blocks["data"])))
+    except ProfError as exc:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from None
+    mem = np.asarray(src["members"], dtype=float)
+    y0, yp, ym = split_members(mem, src["error_type"])
+    d_mat = ((yp - ym) / 2.0).T
+    n_ev = yp.shape[0]
+    if src.get("dynamic_tolerance") is not None:
+        tbar = np.asarray(src["dynamic_tolerance"], dtype=float).mean(axis=1)
+    else:
+        tbar = np.full(n_ev, math.sqrt(float(src["tolerance_delta_chi2"])))
+    cov = np.asarray(src["covariance"], dtype=float)
+    chol = np.linalg.cholesky(cov)
+    if len(doc.get("parameters") or []) != n_ev:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: the set has {n_ev} eigenvectors; the table lists "
+                             f"{len(doc.get('parameters') or [])} parameters")
+
+    def parts(th, b):
+        w = np.asarray(th, dtype=float)
+        r = np.linalg.solve(chol, y0 + d_mat @ w - np.asarray(b["data"], dtype=float))
+        return r * r, (tbar * w) ** 2
+
+    def nll(th, b):
+        chi, pen = parts(th, b)
+        return 0.5 * float(np.sum(chi) + np.sum(pen))
+
+    def magnitude(th, b):
+        chi, pen = parts(th, b)
+        return 0.5 * float(np.sum(np.abs(chi)) + np.sum(pen))
+
+    return Binding(nll, dict(blocks), {"data": [y0.size]}, magnitude, None, None, (), "numpy-pcg64", None,
+                   {"tool": "hessian_profiling.py (linear profiling)", "eigenvectors": int(n_ev)}), None
+
+
+def register_model_spec_adapter() -> None:
+    """Register the hessian-profiling adapter (model-spec/1); idempotent."""
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
 
 
 if __name__ == "__main__":

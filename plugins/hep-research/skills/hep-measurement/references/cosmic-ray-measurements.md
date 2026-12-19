@@ -197,8 +197,9 @@ a Bayesian bound, its coverage checked on simulated skies drawn with the real ex
   map it warns that uniform exposure is assumed; a map with an empty right-ascension bin is rejected; without times the
   checks are reported as not run.
 
-The full three-dimensional dipole (whole-sky exposure) and the joint multipole fit for partial coverage are not
-implemented; they belong to hep-statistics.
+The full three-dimensional dipole (whole-sky exposure) and the joint multipole fit for partial coverage are in
+hep-statistics' `sky_anisotropy.py` (Full-sky analysis, below). `anisotropy.py` writes an `assumption_ledger` (tool
+contract `anisotropy.json`, the conditions vocabulary of the general limit engine).
 
 ### Deliverables
 
@@ -208,6 +209,15 @@ implemented; they belong to hep-statistics.
 - Amplitude and phase with their uncertainties, or the upper limit and the expected limit, with the Rayleigh
   probability of the observed amplitude.
 - Solar, sidereal and anti-sidereal (or instrument-period) results as checks; the systematics ledger.
+
+### Full-sky analysis (hep-statistics)
+
+The full-sky dipole, the joint multipole fit under partial coverage and the angular correlation function are in
+hep-statistics' `sky_anisotropy.py`
+([command reference](../../hep-statistics/references/core-stats-commands.md#full-sky-anisotropy-sky_anisotropypy)),
+on an exposure map in its `sky-exposure-map/1` HEALPix format, which this design supplies. Its isotropy p-value is
+calibrated with toys on the map unless the exposure is a uniform full sky and there are at least 100 events, and the
+dipole is reported with its lmax sensitivity.
 
 ## Astroparticle and cosmic-ray invariants
 

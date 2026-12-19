@@ -1,0 +1,180 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "hessian-profiling",
+ "entry": "skills/hep-statistics/scripts/hessian_profiling.py",
+ "operations": [
+  {
+   "operation_id": "profile",
+   "summary": "Linear Hessian profiling (Hessian reweighting) of a published Hessian PDF set with new data: w_min, the penalty term, chi2 before and after, profiled observables and uncertainties, and the linearity check",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ],
+    "positionals": [
+     {
+      "position": 0,
+      "input": "input"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: set, error_type hessian or symmhessian, tolerance_delta_chi2, members [M x n] (central first), data [n], covariance [n x n], observables?, dynamic_tolerance? (module --help)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact label of the output (core status labels)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "w_min",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "penalty_P",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "observables",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "linearity_max_relative_asymmetry",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused (status refused): not a Hessian set, an asymmetric set whose eigenvector-member count (central excluded) is odd, a covariance that is not positive definite (hessian-set, eigenvector-pairs, covariance-positive-definite)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or inconsistent input, non-finite values, a non-positive tolerance, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy missing (status missing-dependency), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "hessian-profiling",
+    "conditions": [
+     {
+      "id": "hessian-set",
+      "check": {
+       "computed": "error_type_is_hessian",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the input is a Hessian set (error_type hessian or symmhessian); a replica set goes to pdf_reweighting.py"
+     },
+     {
+      "id": "eigenvector-pairs",
+      "check": {
+       "computed": "asymmetric_members_in_pairs",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an asymmetric Hessian set has pairs of eigenvector members after the central one (LHAPDF counts the central member: 1 + 2N in total)"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the chi2 of the new data needs a positive-definite covariance (no silent repair)"
+     },
+     {
+      "id": "linearity",
+      "check": {
+       "computed": "linearity_max_relative_asymmetry",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the members depart from the linear model: max_k,i |(y_i[S_k+] + y_i[S_k-]) / 2 - y_i[S_0]| / |D_ik| is above the declared [Proposal] default 0.1 (the quadratic part at the tolerance is above a tenth of the linear part); the linear profiling may not hold (the non-linear extension of Paukkunen and Zurita, arXiv:1402.6623v3, Sec. 3, is not implemented); a symmhessian set has no asymmetry by construction, so the check always passes there; the checked value is the reported linearity_max_relative_asymmetry with every asymmetry at or below 64 machine epsilons of the member magnitude set to zero (a rounding floor, hessian_profiling.linearity_check_value), so the reported number can be large while the checked one is about 0 when D_ik is itself at rounding level"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a linear profiling of a Hessian set"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: symmetric uncertainties at the set's tolerance (Eq. 3.12)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_hessian_profiling.py",
+     "tests/skills/hep_statistics/test_dom11_engines.py"
+    ]
+   }
+  }
+ ]
+}

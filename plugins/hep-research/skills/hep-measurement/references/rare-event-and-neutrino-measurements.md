@@ -86,6 +86,10 @@ their electronic-recoil background at low energy is dominated by solar pp neutri
 2026, "Dark Matter", Section 27.6.3).
 <!-- /example -->
 
+Limits of rare-event searches (Yellin's maximum gap and optimum interval with an unknown background, the Rolke
+interval, the counting discovery limit and the neutrino fog) are computed by hep-statistics:
+[`rare_event_limits.py`](../../hep-statistics/references/core-stats-commands.md#low-background-and-rare-event-searches-rare_event_limitspy).
+
 ## Sources
 
 Particle Data Group, Review of Particle Physics (2026 edition): "Dark Matter", Section 27.6.3 (direct detection

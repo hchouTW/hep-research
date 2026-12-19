@@ -6614,6 +6614,64 @@
     "CLs"
    ],
    "set": "R4"
+  },
+  {
+   "id": "dom10-attr-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our trigger rate tracks the hall temperature. After regressing out the high voltage and live time, is the remaining correlation real? Give its significance with the look-elsewhere effect over the lags I scan.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "significance and look-elsewhere effects"
+   ],
+   "set": "DOM-10"
+  },
+  {
+   "id": "dom10-attr-2",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Does the pressure lead our count rate, or do both just follow the season? I want a Granger-type test with a surrogate p-value and its significance.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "significance"
+   ],
+   "not": "hep-computing",
+   "set": "DOM-10"
+  },
+  {
+   "id": "dom10-attr-3",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "偵測器計數率和實驗廳溫度一起變化；扣掉高壓與死時間的影響之後，這個相關還算數嗎？可以說溫度是原因嗎？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "DOM-10",
+   "natural": true
+  },
+  {
+   "id": "dom10-attr-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "This paper says the solar wind causes the drop in the flux it reports; does its evidence support that claim or interpretation, or only an association?",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "whether a result supports a claim or interpretation"
+   ],
+   "not": "hep-authoring",
+   "set": "DOM-10"
+  },
+  {
+   "id": "dom10-attr-5",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Revise this paragraph of my Discussion so that it no longer states the correlation between rate and temperature as a cause.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "drafting or revising paper sections",
+    "discussion"
+   ],
+   "not": "hep-statistics",
+   "set": "DOM-10"
   }
  ]
 }

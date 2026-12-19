@@ -53,8 +53,10 @@ NO_CLI = {
     "nonparametric.py",    # MOD-5
     "spurious_signal.py",  # MOD-5
     "background_families.py",  # MOD-3
+    "matrix_element.py",   # MOD-8
     "fisher.py",
     "euler_characteristic.py",
+    "eft_quadratic.py",    # DOM-11
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",
@@ -67,7 +69,8 @@ FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl"
         "--artifact-id": "fuzz", "--out": str(Path(tempfile.gettempdir()) / "hep-fuzz-never-written.json")}
 # Per-script values that override FILL where the shared value is not a valid choice of that script.
 FILL_BY_SCRIPT = {"two_sample.py": {"--statistic": "ks"},  # TST-1: ks is valid for every subcommand
-                  "robust_fit.py": {"--loss": "huber"}}  # MOD-6: --loss is a required choice
+                  "robust_fit.py": {"--loss": "huber"},  # MOD-6: --loss is a required choice
+                  "combine_pvalues.py": {"--statistic": "fisher"}}  # TST-4: toys --statistic is a required choice
 # (option, value) pairs that are valid inputs: they must still give JSON and no traceback, but may succeed
 VALID_EDGE = {("--y", "0")}  # pcl_efficiency_ratio.py ratio: the Fieller set exists for y = 0 (no point estimate)
 

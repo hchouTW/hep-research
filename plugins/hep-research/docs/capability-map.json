@@ -226,7 +226,13 @@
     "SEL-4",
     "MOD-7",
     "MOD-1",
-    "MOD-2"
+    "MOD-2",
+    "DOM-6",
+    "DOM-1",
+    "DOM-5",
+    "MOD-8",
+    "DOM-8",
+    "DOM-7"
    ]
   },
   {
@@ -241,7 +247,8 @@
     "UNC-1",
     "CMB-1",
     "UNC-2",
-    "SEL-6"
+    "SEL-6",
+    "TST-4"
    ]
   },
   {
@@ -269,11 +276,12 @@
    "id": "time-series",
    "capability": "Binned time-series inference and periodicity",
    "owner": "hep-statistics",
-   "state": "documentation",
+   "state": "tool",
    "v1": true,
    "items": [
     "S5",
-    "S9"
+    "S9",
+    "DOM-3"
    ]
   },
   {
@@ -285,7 +293,8 @@
    "items": [
     "S1",
     "S6",
-    "TST-1"
+    "TST-1",
+    "DOM-2"
    ]
   },
   {
@@ -530,7 +539,8 @@
    "v1": false,
    "cases": [
     "out-of-v1-1"
-   ]
+   ],
+   "note": "stays outside v1 after hep-statistics DOM-4: D9 (VALIDATION CRPROP-F1 windows of delta and K10 at a converged fit) is NOT MET for all three families, since BIG and SLIM meet it under the F1C default but QUAINT-Vc0 does not converge (F1C-R18); propagation_fit.py stays a tool outside v1, with the emulator error entering its likelihood through emulator_error"
   },
   {
    "id": "dark-matter-excess-interpretation",

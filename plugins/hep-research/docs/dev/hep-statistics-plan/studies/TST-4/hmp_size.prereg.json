@@ -1,0 +1,69 @@
+{
+ "study": "TST-4 hmp_size",
+ "package": "TST-4",
+ "date": "2026-12-16",
+ "purpose": "null size of the Landau-corrected harmonic mean p-value (combine_pvalues.py hmp, Wilson 2019) and the anti-conservativeness of the uncorrected harmonic mean read as a p-value",
+ "criterion_part_b_6_3_tst4_verbatim": "Acceptance: agreement with the analytic distributions in the independent case; under dependence, the failures of Fisher and Stouffer without dependence correction are written as negative tests; the anti-conservativeness of the uncorrected harmonic mean p-value is written as a negative test, pre-registered at α = 0.05 and L ≥ 100 independent p-values (P(HMP ≤ α)/α ≈ 1.5 there; at α ≤ 0.001 or L ≤ 10 the effect is too small to show), with a toy count chosen by §7.1.",
+ "scope_of_this_study": "the harmonic-mean part of the acceptance (negative controls) plus the size of the corrected HMP that the tool reports (tested configurations; the four-part coverage test of the hmp operation). The independent-case agreement of Fisher, Stouffer and Tippett with their analytic distributions and the dependence negative tests of Fisher and Stouffer are exact or large effects and are committed fast-tier tests (tests/skills/hep_statistics/test_combine_pvalues.py), not part of this study",
+ "implementation": "skills/hep-statistics/scripts/combine_pvalues.py: landau_location, LANDAU_SCALE and harmonic_mean_pvalue() (the corrected p-value P(Landau >= y), y = (1/L) sum 1/p_i, location ln L + 1 - Euler gamma + ln(pi/2), scale pi/2, scipy.stats.landau); the study vectorizes the same formula and checks it against harmonic_mean_pvalue() on the first toy of every chunk",
+ "numbers_of_tests": [
+  10,
+  100,
+  1000
+ ],
+ "levels": [
+  0.05,
+  0.01,
+  0.001
+ ],
+ "negative_controls": [
+  {
+   "numbers_of_tests": 100,
+   "level": 0.05
+  },
+  {
+   "numbers_of_tests": 1000,
+   "level": 0.05
+  }
+ ],
+ "family_alpha": 0.05,
+ "m": 11,
+ "m_rule": "9 tested comparisons (3 L x 3 levels) plus 2 negative controls",
+ "z_two_sided": 2.8375969129437872,
+ "z_one_sided": 2.608616387360549,
+ "tolerance_relative": 0.1,
+ "tolerance_rule": "R1 approximation rule: the corrected HMP is an asymptotic (large-L) law, so a tested comparison passes when |rate - alpha| <= tau alpha + z_{1-family_alpha/(2m)} sqrt(alpha (1 - alpha) / N), tau = 0.10 relative [Proposal]",
+ "negative_control_rule": "the uncorrected harmonic mean HMP = 1/y read as a p-value is anti-conservative when rate(HMP <= alpha) - alpha > z_{1-family_alpha/m} sqrt(alpha (1 - alpha) / N) (one-sided); the ratio rate/alpha is reported beside it (the spec expects about 1.5)",
+ "beta": 0.05,
+ "toys": 2100000,
+ "toy_count": "N from the smallest level alpha = 0.001 (the hardest comparison): (z_{1-0.05/22} + z_{0.95}) sqrt(alpha (1 - alpha) / N) <= tau alpha, i.e. N >= (2.8376 + 1.6449)^2 x 0.000999 / (1e-4)^2 = 2.007e6; N = 2,100,000. A true size deviation of 2 tau alpha then fails with probability >= 0.95 at every level. Binomial error at alpha = 0.05: 1.5e-4 (<= 0.01 as section 7.1 asks). Negative control: expected excess about 0.025 at alpha = 0.05 against the bound 3.9e-4",
+ "bounds": {
+  "L10_0.05": 0.005426764081931601,
+  "L10_0.01": 0.0011948312661662055,
+  "L10_0.001": 0.00016189047270363902,
+  "L100_0.05": 0.005426764081931601,
+  "L100_0.01": 0.0011948312661662055,
+  "L100_0.001": 0.00016189047270363902,
+  "L1000_0.05": 0.005426764081931601,
+  "L1000_0.01": 0.0011948312661662055,
+  "L1000_0.001": 0.00016189047270363902
+ },
+ "recorded_rule": "pass: the hmp operation's size is recorded as within 10% relative (plus Monte Carlo error) of alpha at L in {10, 100, 1000} and alpha in {0.05, 0.01, 0.001}, under independence, and the negative test of the uncorrected HMP is met. If a tested comparison at L = 10 fails while every comparison at L >= 100 passes: the verdict is fail as recorded, and the default threshold of hmp-number-of-tests becomes 100 (a new commit, recorded in TST-4.md and the CHANGELOG), the claim covering L >= 100 only. Any failure at L >= 100: the hmp operation stays experimental (capability-matrix) and the package stops (A4). A failed negative control: the acceptance item is not met, recorded, and the package stops (A4)",
+ "verdict_rule": "pass when every tested comparison and both negative controls pass and every L has exactly N toys; inconclusive when an L has another toy count; otherwise fail",
+ "denominator": "2026-12-14 ruling (a): every preregistered toy is in the denominator; a toy whose corrected p-value is not a finite number in [0, 1] counts as a rejection (and is counted under no_estimate); no refusal is declared",
+ "ensemble": "not applicable: independent uniform p-values, the exact null of continuous independent tests; no nuisance parameters",
+ "failure_policy": "an exception in a toy, or a difference above 1e-12 relative between the tool's harmonic_mean_pvalue() and the vectorized formula on the first toy of a chunk, stops the chunk (the chunk fails and is resubmitted under A9.8); no toy is skipped",
+ "seed": 202667401,
+ "seed_rule": "toy i: numpy.random.default_rng(toy_ensemble.toy_seed(202667401, i)) draws 1 - random(L) for L = 10, then 100, then 1000; no other seed, no in-study offset",
+ "seed_disjointness": "base 202667401 only (toy_seed hashes (base, i) with SHA-256, so only an equal base could collide). Scanned 2026-12-16 with git grep over every hepstats/* branch and main of this repository: the 2026662xx-2026668xx numbers in use are 202666201 and 202666301 (DOM-2 era_coverage, era_coverage2); every other preregistered base is below 202666201. The unit tests of TST-4 use numpy.random.default_rng(20261216 + k) streams (not toy_seed) and exploration used default_rng(12345), default_rng(999) and default_rng(5)",
+ "items": 2100000,
+ "item_map": "item i: toy i (all three L and all levels)",
+ "chunk_size": 300000,
+ "chunk_rule": "7 chunks of 300,000 toys; login-node timing of the script on 3,000 toys with seed 1 (outside this stream): 1.3 s including start-up, so about 75 s per chunk",
+ "disclosure": [
+  "Before this preregistration, while pinning the Landau parametrization of scipy.stats.landau (login node, 2026-12-16), I simulated the mean of L independent 1/U with numpy.random.default_rng(12345) (L = 200, 200,000 families) and default_rng(999) (L = 1000, 8,422,000 families) and compared P(y > q) at q = 5, 8, 12, 20, 50 (L = 200) and 8, 10, 14, 20, 40 (L = 1000) with scipy.stats.levy_stable (S1, alpha = 1, beta = 1, scale pi/2, location ln L + 0.8744) and two candidate mappings to scipy.stats.landau. At L = 1000 the simulated tails 0.599, 0.361, 0.174, 0.0915, 0.0335 agreed with levy_stable within about 1.5 binomial errors; the mapping landau.sf((y - location)/(pi/2)) equals levy_stable to 1e-13. These tail probabilities of y at fixed q are the corrected HMP's calibration at those points (corrected p 0.03 to 0.6); they were computed before this preregistration and are disclosed here. The levels of this study (0.05, 0.01, 0.001) at L = 10, 100, 1000 and the uncorrected harmonic mean were not computed.",
+  "Brown's covariance series was checked by Monte Carlo with default_rng(5) (correlated Gaussian pairs); unrelated to this study.",
+  "Timing only: hmp_size.py run on 3,000 toys with a smoke preregistration of seed 1 (outside this stream); only the key names and toy counts of its output were read."
+ ],
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}

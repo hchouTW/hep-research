@@ -1,0 +1,829 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "amplitude-and-angular",
+ "entry": "skills/hep-statistics/scripts/amplitude_and_angular.py",
+ "operations": [
+  {
+   "operation_id": "amplitude-fit",
+   "summary": "coherent amplitude fit |sum c_k A_k|^2 / (c^H M c) with the Monte Carlo normalization integral matrix M; statistical, MC-integration and total covariances, magnitudes, phases and fit fractions",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input of amplitude-fit (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "uncertainty",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "coefficients",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "polar",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "fit_fractions",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "mc",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "nll",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or a reject condition fired; stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "fit-converged fired, or a numerical failure (for example a singular Hessian) reported with its reason"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or NumPy or SciPy is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "amplitude-fit-mc-normalization",
+    "conditions": [
+     {
+      "id": "amplitudes-valid",
+      "check": {
+       "computed": "amplitudes_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least 2 named components; data and MC amplitudes given as finite re and im arrays of events x components"
+     },
+     {
+      "id": "mc-weights-positive",
+      "check": {
+       "computed": "mc_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "MC event weights correct a generation density (w = phase space / g) and must be > 0"
+     },
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "with sWeights, sPlot needs the control variables (decay time, angles, amplitude variables) independent of the discriminating variable within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "sweights-shapes-fixed",
+      "check": {
+       "declared": "sweights-shapes-fixed"
+      },
+      "on_fail": "warn",
+      "reason": "the sWeights are computed from the declared discriminant densities with their shape parameters fixed; their uncertainty is not propagated by this tool: declare that the shapes are fixed (known from simulation or a control sample) or propagate them separately"
+     },
+     {
+      "id": "components-independent",
+      "check": {
+       "computed": "mc_matrix_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the MC integral matrix M must be positive definite (condition number below 1e12): linearly dependent component amplitudes on the MC sample leave the coefficients unidentified"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "mc-integration-share",
+      "check": {
+       "computed": "mc_over_statistical_variance",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.25,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the MC-integration variance of every parameter is at most this fraction of its statistical variance; above it the MC sample limits the measurement (the MC error is included in the total uncertainty either way)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "moments",
+   "summary": "method of moments for angular distributions: weighted means of Legendre and Fourier product terms, density coefficients and their covariance, with declared foldings",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input of moments (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "moments",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "moment_errors",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "coefficients",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "coefficient_errors",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or a reject condition fired; stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a numerical failure (for example a singular covariance) reported with its reason; moments has no fail condition"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or NumPy or SciPy is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "angular-method-of-moments",
+    "conditions": [
+     {
+      "id": "variables-in-range",
+      "check": {
+       "computed": "variables_in_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "cosine variables lie in [-1, 1] and angles in [-pi, pi], where the basis functions are orthogonal"
+     },
+     {
+      "id": "fold-preserves-term",
+      "check": {
+       "computed": "fold_preserves_terms",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a folding maps the events with the condition variable < 0 onto the other half; a basis term odd under it has no measurable moment in the folded events, so it cannot be requested"
+     },
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "with sWeights, sPlot needs the control variables (decay time, angles, amplitude variables) independent of the discriminating variable within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "sweights-shapes-fixed",
+      "check": {
+       "declared": "sweights-shapes-fixed"
+      },
+      "on_fail": "warn",
+      "reason": "the sWeights are computed from the declared discriminant densities with their shape parameters fixed; their uncertainty is not propagated by this tool: declare that the shapes are fixed (known from simulation or a control sample) or propagate them separately"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "kish_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the moments' covariance is asymptotic (a sample mean); below this many effective events (sum w)^2 / sum w^2 check it with a bootstrap or toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "tagging",
+   "summary": "tagging efficiency, per-event dilution D = 1 - 2 omega from a calibrated mistag, effective tagging power with statistical and calibration errors, and a dilution-corrected asymmetry",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input of tagging (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tagging_efficiency",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "tagging_power",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "effective_dilution",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "effective_mistag",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "asymmetry",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or a reject condition fired; stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "fit-converged fired for the asymmetry fit, or a numerical failure reported with its reason"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or NumPy or SciPy is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "flavour-tagging-dilution",
+    "conditions": [
+     {
+      "id": "tags-valid",
+      "check": {
+       "computed": "tags_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "tag decisions are -1, 0 (untagged) or +1, and the predicted mistag eta (when given) one finite value per event"
+     },
+     {
+      "id": "mistag-in-unit-interval",
+      "check": {
+       "computed": "mistag_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the calibrated mistag p0 + p1 (eta - eta_ref) of every tagged event lies in [0, 1] (a probability); never clipped"
+     },
+     {
+      "id": "calibration-covariance-valid",
+      "check": {
+       "computed": "calibration_covariance_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance of the calibration parameters (p0, p1), or of p0 alone without eta, is a finite symmetric positive-semidefinite matrix of the matching size"
+     },
+     {
+      "id": "dilution-nonzero",
+      "check": {
+       "computed": "dilution_nonzero",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one tagged event has a non-zero dilution D = 1 - 2 omega; with D = 0 everywhere (mistag 0.5) the flavour-odd parameters (the asymmetry, S and C) are not identified"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "physical-boundary",
+      "check": {
+       "computed": "estimate_inside_physical_region",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a CP asymmetry lies in [-1, 1]; no boundary is imposed on the estimate, so an estimate outside is reported with this warning and its symmetric error is only a local approximation (a bounded interval needs a likelihood scan or a Neyman construction)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "time-fit",
+   "summary": "unbinned fit of the tagged decay-time distribution (cosh, sinh, cos, sin terms convolved with a Gaussian resolution, times a measured-time acceptance) with the mistag calibration propagated",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON input of time-fit (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "uncertainty",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "fixed",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "normalization",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "nll",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input or a reject condition fired; stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "fit-converged or normalization-verified fired, or a numerical failure reported with its reason"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or NumPy or SciPy is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "tagged-decay-time-fit",
+    "conditions": [
+     {
+      "id": "tags-valid",
+      "check": {
+       "computed": "tags_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "tag decisions are -1, 0 (untagged) or +1, and the predicted mistag eta (when given) one finite value per event"
+     },
+     {
+      "id": "mistag-in-unit-interval",
+      "check": {
+       "computed": "mistag_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the calibrated mistag p0 + p1 (eta - eta_ref) of every tagged event lies in [0, 1] (a probability); never clipped"
+     },
+     {
+      "id": "calibration-covariance-valid",
+      "check": {
+       "computed": "calibration_covariance_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance of the calibration parameters (p0, p1), or of p0 alone without eta, is a finite symmetric positive-semidefinite matrix of the matching size"
+     },
+     {
+      "id": "events-inside-range",
+      "check": {
+       "computed": "events_inside_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every decay time lies in the declared fit range, over which the density is normalized"
+     },
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "tau > 0, sigma_t >= 0 and |dgamma| / 2 < 1 / tau (both decay rates positive, the density normalizable), a valid acceptance"
+     },
+     {
+      "id": "acceptance-measured-time",
+      "check": {
+       "computed": "acceptance_on_measured_time",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the acceptance multiplies the resolved density as a function of the measured decay time; an acceptance of the true time (core/stats/shapes.py decay, time true) needs the convolution of the acceptance and is not supported by this operation"
+     },
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "with sWeights, sPlot needs the control variables (decay time, angles, amplitude variables) independent of the discriminating variable within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "sweights-shapes-fixed",
+      "check": {
+       "declared": "sweights-shapes-fixed"
+      },
+      "on_fail": "warn",
+      "reason": "the sWeights are computed from the declared discriminant densities with their shape parameters fixed; their uncertainty is not propagated by this tool: declare that the shapes are fixed (known from simulation or a control sample) or propagate them separately"
+     },
+     {
+      "id": "no-tagging-asymmetry",
+      "check": {
+       "declared": "no-tagging-asymmetry"
+      },
+      "on_fail": "warn",
+      "reason": "the normalization sums over the two tags, so the q-odd term integrates to zero only without production asymmetry and with equal tagging efficiencies and mistags for B and Bbar: declare it with a justification, or model the asymmetries outside this tool"
+     },
+     {
+      "id": "dilution-nonzero",
+      "check": {
+       "computed": "dilution_nonzero",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one tagged event has a non-zero dilution D = 1 - 2 omega; with D = 0 everywhere (mistag 0.5) the flavour-odd parameters (the asymmetry, S and C) are not identified"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form for no or a histogram acceptance; 20-point Gauss-Legendre quadrature for a power acceptance) agrees to a relative 1e-8 with a composite Gauss-Legendre quadrature (independent of the closed forms; for a power acceptance the same rule with twice the panels, a refinement check), at the start and at the fitted point"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "physical-boundary",
+      "check": {
+       "computed": "estimate_inside_physical_region",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "S^2 + C^2 <= 1 for a single decay amplitude ratio (|lambda| finite); no boundary is imposed on the estimate, so an estimate outside is reported with this warning and its symmetric error is only a local approximation (a bounded interval needs a likelihood scan or a Neyman construction)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   }
+  }
+ ]
+}

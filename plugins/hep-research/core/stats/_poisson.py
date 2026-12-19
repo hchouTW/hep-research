@@ -4,6 +4,10 @@ One mean limit for every module (MAX_MEAN), and a cumulative distribution, tail 
 to it: probabilities are summed in log space outward from the term nearest the mean of the summed side, never from
 exp(-mu), which underflows above mu of about 745, and an upper tail is never formed as 1 - P(N <= n - 1), which
 cancels to 0 below about 1e-16.
+
+asimov_q0_counting is the one implementation of the Asimov discovery statistic of a counting experiment (hep-statistics
+R5b), used by sensitivity_and_gof.py asimov-z, expected_bands.py (significance bands and the discovery potential),
+project_uncertainty.py and hep-ml's train_bdt.py.
 """
 from __future__ import annotations
 
@@ -109,3 +113,18 @@ def draw_chunked(rng, mu: float) -> int:
             cum += term
         total += k
     return total
+
+
+def asimov_q0_counting(s: float, b: float, variance: float | None = None) -> float:
+    """Asimov discovery q0 of a counting experiment with signal s and background b, unclipped (Z = sqrt(q0); callers
+    clip at 0 where they always did). Without variance: 2 [(s + b) ln(1 + s/b) - s] (Cowan, Cranmer, Gross, Vitells
+    2011, eq. 97). With variance = sigma_b^2 of the background (an auxiliary Poisson control measurement; Cowan 2012,
+    eq. 20): 2 [(s + b) ln((s + b)(b + v)/(b^2 + (s + b) v)) - (b^2/v) ln(1 + v s/(b (b + v)))]. The caller computes v
+    (sigma_b ** 2 or sigma_b * sigma_b, as before the merge), so every caller's output is unchanged bit for bit. No
+    input check: the callers validate s, b and sigma_b."""
+    if variance is None:
+        return 2.0 * ((s + b) * math.log1p(s / b) - s)
+    v = variance
+    t1 = (s + b) * math.log((s + b) * (b + v) / (b * b + (s + b) * v))
+    t2 = (b * b / v) * math.log1p(v * s / (b * (b + v)))
+    return 2.0 * (t1 - t2)

@@ -1,0 +1,181 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "eft-scan",
+ "entry": "skills/hep-statistics/scripts/eft_scan.py",
+ "operations": [
+  {
+   "operation_id": "scan",
+   "summary": "Grid likelihood scans of quadratic (EFT-like) Poisson models with one or two coefficients: every interval of the Wilks allowed set (never the hull), the 2-dof joint region and 1-dof profiled intervals, and an optional toy Neyman belt (EXPERIMENTAL)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: b [bins], n [bins], I [k x bins], Q [k x k x bins], grid [[lo, hi, points] per coefficient], k = 1 or 2 (the quadratic form of core/stats/eft_quadratic.py)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per grid point of the 1D Neyman belt (0: none)",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "seed of the toy belt",
+     "default": 1
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "allowed_intervals_wilks",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "profiled_intervals",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "toy_belt",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "q_on_grid",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a malformed model or grid, cl outside (0, 1), NumPy or SciPy missing, no grid point with a positive Poisson mean in every bin (poisson-domain), or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "quadratic-grid-scan",
+    "conditions": [
+     {
+      "id": "poisson-domain",
+      "check": {
+       "computed": "some_grid_point_has_positive_means",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one grid point gives a positive Poisson mean in every bin; points where a mean is <= 0 are outside the model's domain (q = +inf), never clipped"
+     },
+     {
+      "id": "allowed-set-inside-grid",
+      "check": {
+       "computed": "allowed_set_off_the_grid_edge",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the allowed set reaches the end of the grid (reaches_grid_edge): it is cut by the grid, not by the data; widen the grid"
+     },
+     {
+      "id": "wilks-regular-allowed-set",
+      "check": {
+       "computed": "connected_or_toy_calibrated",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the Wilks allowed set has more than one interval (1D) or joint component (2D) and no toy belt was run: near a second solution or a degenerate minimum the Wilks thresholds need not hold; in 1D rerun with --toys (the Neyman belt is the reference); in 2D there is no toy belt here"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "every coefficient is identified at every tested point (no parameter undefined under the null); the scan reports allowed sets, not a global test over a nuisance-free look-elsewhere scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no nuisance parameters: the toy belt draws the Poisson counts at each tested point, so every ensemble kind gives the same toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "allowed sets ordered by the likelihood ratio (a unified construction): no one-sided or two-sided choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_eft_scan.py",
+     "tests/skills/hep_statistics/test_dom11_engines.py"
+    ]
+   }
+  }
+ ]
+}

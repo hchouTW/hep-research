@@ -1,7 +1,7 @@
 {
  "contract_version": "1.2.0",
  "tool_id": "simcal-engine",
- "entry": "core/simcal/engine.py",
+ "entry": "core/simulator_inference/engine.py",
  "operations": [
   {
    "operation_id": "check",

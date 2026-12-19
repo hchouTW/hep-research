@@ -39,11 +39,13 @@ Input: exposure: --config JSON {"key", "start_column", "duration_column", "live_
 "fov_half_width_deg", "ra_bins", "steps_per_sidereal_day" (optional)} and period tables (CSV); harmonic: --events CSV
 with a right-ascension column in degrees (default ra_deg), optional declination and time columns, optional
 --exposure-map (the JSON exposure prints).
-Output JSON: status (ok, failed, rejected), status_label, inputs, defaults_used, and the result. harmonic reports
+Output JSON: status (ok, failed, rejected), status_label, inputs, defaults_used, the result and assumption_ledger
+(the applicability conditions of tool contract contracts/tool_contracts/anisotropy.json). harmonic reports
 covariance_ab (the null V), rayleigh_probability (exp(-chi^2 / 2)), chi2_ab (when V is not isotropic),
 sigma_per_component (the root-mean-square null standard deviation of a and b, sqrt(trace(V) / 2); the per-component
 values are in covariance_ab) and n_effective (W^2 / sum w^2, informational).
-Exit codes: 0 ok; 1 a spurious-modulation check failed; 2 bad input.
+Exit codes: 0 ok; 1 a spurious-modulation check failed; 2 bad input; 3 incomplete (the applicability declaration of
+the operation is missing).
 Run: python3 <plugin root>/skills/hep-measurement/scripts/anisotropy.py exposure --config exp.json periods.csv
      python3 <plugin root>/skills/hep-measurement/scripts/anisotropy.py harmonic --events events.csv --exposure-map map.json
 Standard library only.
@@ -82,6 +84,15 @@ DEFAULT_STEPS = 1440
 DEFAULT_CL = 0.95
 DEFAULT_SPURIOUS_ALPHA = 0.01
 LABEL = "[General method]"
+ENTRY = "skills/hep-measurement/scripts/anisotropy.py"
+
+
+def _ledger_context(operation: str):
+    """The applicability context of an operation (tool contract anisotropy.json, shared with INF-1's vocabulary;
+    hep-statistics DOM-1). Only assumption_ledger is added to the output: warnings, status and exit codes are the
+    script's own, unchanged."""
+    from core.stats import applicability
+    return applicability.Context(applicability.load(ENTRY, operation), None, error=ValueError)
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -522,6 +533,17 @@ def harmonic_run(args) -> tuple[str, dict]:
     else:
         out["checks"] = {"not_run": "no --time-column: the solar, sidereal and anti-sidereal checks need event times"}
         warnings.append("spurious-modulation checks not run (no --time-column)")
+    ctx = _ledger_context("harmonic")
+    ctx.check("cl-range", 0.5 <= args.cl < 1.0, evidence={"cl": args.cl})
+    ctx.check("exposure-map-given", bool(args.exposure_map),
+              message="no --exposure-map: uniform exposure assumed in right ascension; an exposure modulation would "
+                      "appear as an anisotropy")
+    ctx.check("gaussian-limit", h["n_effective"])
+    p_anti = out["checks"]["frequencies"]["anti-sidereal"]["rayleigh_probability"] if args.time_column else None
+    ctx.check("spurious-modulation", None if p_anti is None else p_anti >= args.spurious_alpha,
+              evidence=None if p_anti is None else {"anti_sidereal_p": p_anti, "alpha": args.spurious_alpha})
+    ctx.flip_flopping()
+    out["assumption_ledger"] = ctx.ledger()
     return status, out
 
 
@@ -547,6 +569,7 @@ def main(argv=None) -> int:
                 and f"--{k.replace('_', '-')}" not in given]
     inputs = {k: (str(v) if isinstance(v, Path) else [str(x) for x in v] if isinstance(v, list) else v)
               for k, v in vars(args).items() if k != "status"}
+    from core.stats.applicability import DeclarationMissing
     try:
         if args.command == "exposure":
             cfg = json.loads(args.config.read_text(encoding="utf-8"))
@@ -554,6 +577,11 @@ def main(argv=None) -> int:
                 defaults.append("steps_per_sidereal_day")
             rows = [r for p in args.periods for r in read_csv(p)]
             status, out = "ok", exposure_map(cfg, rows)
+            ctx = _ledger_context("exposure")
+            ctx.check("live-time-positive", out["live_time_s"] > 0)
+            ctx.check("field-of-view-model", False,
+                      message="top-hat planning model of the field of view in right ascension")
+            out["assumption_ledger"] = ctx.ledger()
         else:
             if not 0.5 <= args.cl < 1:
                 raise ValueError(f"--cl must lie in [0.5, 1), got {args.cl} (an upper limit below CL 0.5 is not "
@@ -563,6 +591,8 @@ def main(argv=None) -> int:
             status, out = harmonic_run(args)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         status, out = "rejected", {"error": str(exc)}
+    except DeclarationMissing as exc:  # no applicability declaration for the operation: incomplete, never a traceback
+        status, out = "incomplete", {"incomplete_reasons": ["applicability-declaration-missing"], "error": str(exc)}
     print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults,
                       **out}, indent=1))
     if status == "rejected":

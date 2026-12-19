@@ -1,0 +1,362 @@
+{
+ "study": "interference_intervals",
+ "package": "DOM-8",
+ "date": "2026-12-18",
+ "script": "interval_studies.py",
+ "script_sha256": "96991dbd514e382de2c5fd033500097a1c1ba9d70e48dcd47f8f6bb5a3b50b59",
+ "code_commit": "24f1c5c44",
+ "tool_sha256": "743d2c905319203831375f4c253b281d9d9a1b8f4d6106792b407349d185ceab",
+ "decision": "user decision A4 #5, 2026-12-18 (relayed by the orchestrator): close the gate-4 item 'limits agree with toys' with a new preregistered interference-interval study (step-8 review finding B1)",
+ "acceptance_part_b_6_8_dom8_verbatim": "- Acceptance: on synthetic examples with negative interference, the limits agree with toys (by the R1 agreement rule when both are toy-based; asymptotic limits are allowed, by the R1 approximation rule, only in the regimes where the closed forms of the Correctness conditions hold, d → ∞ or constant I_k/S_k = r, and elsewhere they are a negative test); the global p of the bump scan agrees with brute-force toys (by the R1 approximation rule).",
+ "reading": "The tool's limits on g are toy constructions (interference-interval: Feldman-Cousins and CLs). 'The limits agree with toys' is read as two measurements: (1) the Feldman-Cousins set covers the true g at the nominal level on a declared family of truths (Part B section 7.1 item 2, CMB-2 pattern), and (2) the tool's toy CLs agrees with an independent brute-force toy CLs on the same likelihood and data (R1 agreement rule, both toy-based). The tool offers no asymptotic limit on g, so the approximation rule has no object here. Out of scope (stated, not tested): coverage of the CLs exclusion (CLs over-covers by design), the half-step grid endpoints (coverage is evaluated at g_true, which is a grid value), the plug-in ensemble, and a nuisance shift that moves the positivity bound across g_true (the bound is declared at nominal nuisances).",
+ "alpha": 0.05,
+ "beta": 0.2,
+ "cases": {
+  "A": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "constant",
+   "r": -0.6,
+   "nuisance_width": 0.1,
+   "g_range": [
+    -4.0,
+    4.0
+   ]
+  },
+  "B": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "tilted",
+   "r": -0.6,
+   "slope": 0.6,
+   "nuisance_width": 0.1,
+   "g_range": [
+    -4.0,
+    4.0
+   ]
+  },
+  "C": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "constant",
+   "r": -5.0,
+   "g_range": [
+    -2.0,
+    5.0
+   ]
+  }
+ },
+ "case_rule": "10 bins, background 100 per bin, S_k = 20 exp(-(k - 4.5)^2 / (2 x 1.5^2)); A: I = r S with r = -0.6 (constant ratio, negative interference, no positivity exclusion in g_range [-4, 4]) and a background normalization nuisance of width 0.1 (unit Gaussian constraint, factor 1 + 0.1 theta); B: I_k = r S_k (1 + 0.6 (k - 4.5) / 4.5), r = -0.6 (non-constant shapes, negative in every bin), same nuisance; C: I = -5 S, no nuisance, g_range [-2, 5]: positivity excludes g in (1.518, 3.482) (nominal), so g_true = 1.35 lies 0.168 = 2.7 sigma_g below the bound, where the smallest expected count is 6.78 (the point near the positivity bound)",
+ "derived": {
+  "m_fc": 13,
+  "z_fc": 2.665285106024977,
+  "delta": 0.015000000000000013,
+  "n_cmb2": 1500,
+  "n_binomial": 476,
+  "toys_per_configuration_min": 1500,
+  "m_cls": 8,
+  "z_cls": 2.734368786533176,
+  "z_beta": 0.8416212335729144,
+  "cls_toys_needed": [
+   24048,
+   11308,
+   63849,
+   52008,
+   9105,
+   51834,
+   48022,
+   48491
+  ],
+  "cls_toys_min": 63849,
+  "items": 21548,
+  "cases": {
+   "A": {
+    "sigma_g": 0.7106936225914828,
+    "sigma_h": 0.42641617355488975,
+    "constant_ratio": true,
+    "kappa": 3.5534681129574133,
+    "excluded_g": []
+   },
+   "B": {
+    "sigma_g": 0.6973373774232449,
+    "sigma_h": 0.42641617355488975,
+    "constant_ratio": false,
+    "kappa": 3.421160697758573,
+    "excluded_g": []
+   },
+   "C": {
+    "sigma_g": 0.061329177497231505,
+    "sigma_h": 0.30664588748615756,
+    "constant_ratio": true,
+    "kappa": 0.0367975064983389,
+    "excluded_g": [
+     [
+      1.517981020448781,
+      3.4820189795512198
+     ]
+    ]
+   }
+  },
+  "min_expected_count_at_truth": {
+   "A_gm1_tm2": 80.35548788922377,
+   "A_gm1_t00": 100.35548788922377,
+   "A_gm1_tp2": 120.35548788922377,
+   "A_gp1_tm2": 80.08887197230594,
+   "A_gp1_t00": 100.08887197230594,
+   "A_gp1_tp2": 120.08887197230594,
+   "B_gm1_tm2": 80.27550311414842,
+   "B_gm1_t00": 100.27550311414842,
+   "B_gm1_tp2": 120.27550311414842,
+   "B_gp1_tm2": 80.0088871972306,
+   "B_gp1_t00": 100.0088871972306,
+   "B_gp1_tp2": 120.0088871972306,
+   "C_near_bound": 6.775694339238271
+  }
+ },
+ "fc_coverage": {
+  "configurations": [
+   {
+    "name": "A_gm1_tm2",
+    "case": "A",
+    "g_true": -1.0,
+    "theta_true": -2.0
+   },
+   {
+    "name": "A_gm1_t00",
+    "case": "A",
+    "g_true": -1.0,
+    "theta_true": 0.0
+   },
+   {
+    "name": "A_gm1_tp2",
+    "case": "A",
+    "g_true": -1.0,
+    "theta_true": 2.0
+   },
+   {
+    "name": "A_gp1_tm2",
+    "case": "A",
+    "g_true": 1.0,
+    "theta_true": -2.0
+   },
+   {
+    "name": "A_gp1_t00",
+    "case": "A",
+    "g_true": 1.0,
+    "theta_true": 0.0
+   },
+   {
+    "name": "A_gp1_tp2",
+    "case": "A",
+    "g_true": 1.0,
+    "theta_true": 2.0
+   },
+   {
+    "name": "B_gm1_tm2",
+    "case": "B",
+    "g_true": -1.0,
+    "theta_true": -2.0
+   },
+   {
+    "name": "B_gm1_t00",
+    "case": "B",
+    "g_true": -1.0,
+    "theta_true": 0.0
+   },
+   {
+    "name": "B_gm1_tp2",
+    "case": "B",
+    "g_true": -1.0,
+    "theta_true": 2.0
+   },
+   {
+    "name": "B_gp1_tm2",
+    "case": "B",
+    "g_true": 1.0,
+    "theta_true": -2.0
+   },
+   {
+    "name": "B_gp1_t00",
+    "case": "B",
+    "g_true": 1.0,
+    "theta_true": 0.0
+   },
+   {
+    "name": "B_gp1_tp2",
+    "case": "B",
+    "g_true": 1.0,
+    "theta_true": 2.0
+   },
+   {
+    "name": "C_near_bound",
+    "case": "C",
+    "g_true": 1.35,
+    "theta_true": 0.0
+   }
+  ],
+  "cl": 0.95,
+  "ensemble": "conditional-fluctuated-aux",
+  "inner_toys": 1000,
+  "toys_per_configuration": 1500,
+  "seed": 202675201,
+  "seed_inner": 202675301,
+  "configuration_rule": "A and B: g_true in {-1, +1} (both signs, about 1.4 sigma_g) x theta_true in {-2, 0, +2} sigma of the auxiliary measurement (the INF-1 nuisance grid, including +-2 sigma); C: g_true = 1.35, theta_true = 0 (no nuisance)",
+  "procedure": "item j of configuration k (item i = 1500 k + j): numpy default_rng(toy_seed(seed + k, j)) draws n ~ Poisson(nu(g_true, theta_true)) and then a ~ N(theta_true, 1) (A, B); the tool input is written with background b (1 + 0.1 a) and nuisance width 0.1 / (1 + 0.1 a), the same likelihood as an auxiliary measurement a; resonance_search.load_interference and _bind build the tool's card and signed problem; the global fit on the data (failed: not covering); intervals.neyman_grid(prob, 'feldman-cousins', 0.95, [g_true], inner_toys, toy_seed(seed_inner + k, j), ensemble) exactly as interference_interval calls it; covered when rows[0].accepted (p > 0.05) and no inner toy failed; a g_true inside the toy's positivity-excluded interval is not covering",
+  "tests": "per configuration (m = 13): coverage estimate C_hat = covered / 1500 >= C - delta = 0.95 - 0.015 = 0.935 (one-sided; over-coverage passes); the one-sided Clopper-Pearson interval and the binomial error are reported, not tested",
+  "toy_count": "N >= z^2_{1-alpha/m} C (1 - C) / delta^2 with alpha = 0.05, m = 13, z = 2.6653, C = 0.95, delta = min(0.03, 0.3 (1 - C)) = 0.015: N >= 1500; the binomial error <= 0.01 needs N >= 476 (judged at the nominal coverage, C (1 - C) / 0.01^2); N = 1500 per configuration, never reduced",
+  "inner_toys_basis": "1000 inner toys per test, as INF-1 nuisance_grid_coverage; the Monte Carlo error of the toy critical value is part of the procedure being tested (a user of --toys 1000)"
+ },
+ "cls_agreement": {
+  "comparisons": [
+   {
+    "id": "A_m060",
+    "case": "A",
+    "g": -0.6,
+    "pilot": {
+     "cls": 0.20866141732283464,
+     "clb": 0.508
+    }
+   },
+   {
+    "id": "A_p110",
+    "case": "A",
+    "g": 1.1,
+    "pilot": {
+     "cls": 0.4383561643835616,
+     "clb": 0.511
+    }
+   },
+   {
+    "id": "A_p130",
+    "case": "A",
+    "g": 1.3,
+    "pilot": {
+     "cls": 0.07858546168958742,
+     "clb": 0.509
+    }
+   },
+   {
+    "id": "B_m070",
+    "case": "B",
+    "g": -0.7,
+    "pilot": {
+     "cls": 0.09441233140655106,
+     "clb": 0.519
+    }
+   },
+   {
+    "id": "B_p110",
+    "case": "B",
+    "g": 1.1,
+    "pilot": {
+     "cls": 0.4622144112478032,
+     "clb": 0.569
+    }
+   },
+   {
+    "id": "B_p130",
+    "case": "B",
+    "g": 1.3,
+    "pilot": {
+     "cls": 0.09107806691449814,
+     "clb": 0.538
+    }
+   },
+   {
+    "id": "C_m012",
+    "case": "C",
+    "g": -0.12,
+    "pilot": {
+     "cls": 0.10114503816793892,
+     "clb": 0.524
+    }
+   },
+   {
+    "id": "C_p012",
+    "case": "C",
+    "g": 0.12,
+    "pilot": {
+     "cls": 0.1108786610878661,
+     "clb": 0.478
+    }
+   }
+  ],
+  "observed": {
+   "A": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "B": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "C": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ]
+  },
+  "ensemble": "conditional-fluctuated-aux",
+  "blocks": 128,
+  "toys_per_block": 500,
+  "seed_tool": 202675401,
+  "seed_ref": 202677801,
+  "seed_stride": 300,
+  "reference_grid_points": 2001,
+  "relative_tolerance": 0.1,
+  "observed_rule": "observed = 100 in every bin (the background-only Asimov data set rounded), auxiliary value 0, for all three cases; fixed, not drawn",
+  "comparison_rule": "g values with pilot CLs between about 0.08 and 0.46 on both signs: A at -0.6, 1.1, 1.3 (with the exact symmetry g -> -g - r these are the hypotheses 1.2, -0.5, -0.7: three distinct ones); B at -0.7, 1.1, 1.3; C at -0.12 and +0.12 (about 2 sigma_g on either side); the pilot points with CLs below 0.05 (A at -0.75, B at -0.8) were dropped because they need 2.3 to 3 times the toys",
+  "implementations": {
+   "tool": "intervals.cls_scan(prob, resonance_search._TwoSided(), 0.95, [g], toys_per_block, seed_tool + 300 c + 2 b, ensemble) on the tool's _bind of the observed input: k_sb, n_sb, k_b, n_b of the row; its b-only toys use seed + 1",
+   "reference": "interval_studies.Reference: -ln L = sum (nu - n ln nu) + (theta - a)^2 / 2, nu = b (1 + 0.1 theta) + g^2 S + g I, +inf where some nu <= 0; theta profiled by damped Newton steps (convex in theta, feasibility kept), the global minimum over a 2001-point g grid on g_range refined by scipy minimize_scalar (bounded) between the neighbours of the best grid point; t_g = max(0, 2 (profile(g) - minimum)); s+b toys at (g, theta_hat_hat(g)), b toys at (0, theta_hat_hat(0)) from numpy default_rng(toy_seed(seed_ref + 300 c + 2 b (+ 1 for b), i)): n ~ Poisson(nu), then a ~ N(theta_gen, 1); exceedance t >= t_obs - 1e-9 as the tool"
+  },
+  "rule": "R1 agreement rule (Part B section 4 R1) per comparison: |CLs_tool - CLs_ref| <= z_{1-alpha/(2m)} sigma_comb, m = 8, z = 2.7344, sigma_comb^2 = sigma_tool^2 + sigma_ref^2, sigma^2 / CLs^2 = (1 - p_sb) / (N p_sb) + (1 - CLb) / (N CLb) from each side's own counts; power: (z + z_beta) sigma_comb <= 0.1 x mean CLs (beta = 0.2, z_beta = 0.8416)",
+  "toy_count": "per comparison N = ceil(2 K ((z_{1-alpha/(2m)} + z_{1-beta}) / 0.1)^2), K = (1 - p_sb) / p_sb + (1 - CLb) / CLb with p_sb = CLs CLb from the sizing pilot (disclosure); needed [24048, 11308, 63849, 52008, 9105, 51834, 48022, 48491]; one N for all comparisons and both implementations: the largest, 63849, rounded up to the block grid: 128 blocks of 500 toys = 64000 s+b and 64000 b toys per comparison and implementation; never reduced"
+ },
+ "items": 21548,
+ "chunk_size": 80,
+ "item_map": "items 0 to 19499: fc_coverage, configuration k = i // 1500, toy j = i % 1500; items 19500 to 21547: cls_agreement, comparison c = (i - 19500) // 256, then the tool's blocks b = 0..127 and the reference's blocks b = 0..127",
+ "seed_rule": "fc_coverage outer toys toy_seed(202675201 + k, j), k = 0..12 (bases 202675201-202675213); inner toys of neyman_grid seeded toy_seed(202675301 + k, j) (bases 202675301-202675313, each used through toy_seed); cls tool 202675401 + 300 c + 2 b and + 1 (c = 0..7, b = 0..127: 202675401-202677756); cls reference 202677801 + 300 c + 2 b and + 1 (202677801-202680156); every value of the study lies in 202675201-202680156",
+ "seed_disjointness": "Scanned 2026-12-18: every studies/**/*.prereg.json on all 88 local and origin hepstats/* refs (git show of each file, every 9-digit number 20267xxxx or 20268xxxx listed), the studies folders of every worktree under the hub including uncommitted files (every number 202675000-202689999), and every requests.jsonl, the ledger and every resume.json under .hepstats/jobs (every number 202675000-202680999: only DOM-9's 202675101 and 202675106). In 202670000-202689999 the only numbers are 202670000, 202670138, 202670801, 202670802, 202670830, 202671000, 202671801, 202671808, 202671809, 202673901, 202673906, 202674000, 202674501, 202674502, 202675101, 202675106 (DOM-9 recovery2 bases 202675101-202675106), 202676999 (text bound of DOM-9's scan range, not a seed) and 202679999 (text bound in R3b's scan statement). None lies in this study's range 202675201-202680156 except the text number 202676999, which no study uses as a seed. No in-study offset leaves the range.",
+ "failure_policy": "denominator ruling (a) of 2026-12-14: every preregistered item is in the denominator; fc_coverage: an observed fit failure, any failed inner toy (the tool's run is incomplete), an IntervalsError, or g_true inside the toy's excluded interval counts as not covering (counted separately); cls_agreement: a comparison with any failed toy in either implementation, or with no s+b or b exceedance, counts as not agreeing",
+ "verdict_rule": "PASS when every one of the 13 coverage tests passes, all 8 comparisons agree and every power bound is met; FAIL when any coverage test fails or any comparison does not agree; insufficient-power when all pass and agree but some power bound is not met; inconclusive when a configuration has fewer than 1500 items or a comparison fewer than 128 blocks per implementation in the merge",
+ "negative_control": "none: the coverage pattern is a one-sided test against nominal and the agreement rule compares two implementations of one quantity (as INF-1 nuisance_grid_coverage and toy_cls_agreement)",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "disclosure": [
+  "No run of this study's script, or of the tool, used a seed of the range 202675201-202680156 before this commit.",
+  "Step-8 reviewer probes (2026-12-18, fresh-context reviewer; files in .hepstats/tmp/review-dom8): hull.json, hull2.json, morph2.json, cls.json, cls2.json on the tool; their seeds are the reviewer's and were chosen before this range was assigned; the findings quote FC branches and CLs values at 10 and 30 toys for cls.json (case A of this study has the same r = -0.6 and S shape at the same 100 per bin background but no nuisance, and the observed data differ).",
+  "Step-9 smoke runs on the login node (read in full): hull2.json FC 100 toys seed 991, 21 points; morph2.json scan 20 toys seed 991; cls.json CLs 30 toys seed 991 (13 points) and 10 toys seeds 991-996 and 993; a linear interference-only input (2 bins of 10000, I = +-100) FC and CLs 100 toys seed 993; the unit tests of test_resonance_search (seeds 1 to 31).",
+  "Study-script timing on a copy of this design with seeds 991100/991200/991300/991400 (login node, 2026-12-18): one item each of configuration A_gm1_tm2 (20.3 s), B_gm1_tm2 (18.4 s), C_near_bound (7.2 s) with 1000 inner toys, a tool CLs block of 200 toys (case A, 7.6 s), a reference block of 200 toys (case A, 4.0 s), a tool block of case C (2.0 s); read: wall time and the failure counters only (all zero); then a smoke run of 21 items on a copy with 1 toy per configuration, 20 inner toys and 2 blocks of 5 toys (same seeds; read: exit codes and the failure counters, all zero; verdict run, output not read); outputs deleted.",
+  "Sizing pilot (read in full, used for the toy count): the tool's cls_scan with 1000 toys, seed 997 (s+b) and 998 (b-only), on this study's observed data (100 per bin, aux 0) for cases A, B and C, at A and B g in {-1.4, -1.0, -0.7, 0.6, 0.9, 1.3}, C g in {-0.3, -0.2, -0.12, 0.08, 0.12, 0.2}, then at A {-0.75, -0.6, 1.1, 1.3}, B {-0.8, -0.7, 1.1, 1.3}, C {-0.12, 0.12}; the values used are in cls_agreement.comparisons[].pilot. The reference implementation was not run on these data; no agreement or coverage value was computed."
+ ],
+ "estimated_cost": "login-node timing above (batch nodes measured faster for DOM-8 studies): fc_coverage A and B about 18.5 s per item x 18000 = 92.5 core-hours, C about 5.5 s x 1500 = 2.3; cls tool about 14 ms per fit x 2 x 64000 x 8 = 4.0, reference about 6 ms per toy x 128000 x 8 = 1.7; in all about 100 core-hours (items 21548, chunks of 80: 270 chunks, the slowest about 25 min); reserved at most 2 attempts"
+}

@@ -68,6 +68,7 @@ sys.dont_write_bytecode = True  # importing plugin packages leaves no __pycache_
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
 from core.stats import applicability  # noqa: E402
+from core.stats._poisson import asimov_q0_counting  # noqa: E402  (the shared Asimov implementation, R5b)
 
 ENTRY = "skills/hep-statistics/scripts/project_uncertainty.py"  # key of the declaration in the applicability table
 
@@ -157,11 +158,8 @@ def systematic_at(s: dict, k: float) -> float:
 def asimov_z(s: float, b: float, sigma_b: float = 0.0) -> float:
     """Asimov discovery significance, without or with a background uncertainty (inference-recipes.md)."""
     if sigma_b <= 0.0:
-        return math.sqrt(max(2.0 * ((s + b) * math.log1p(s / b) - s), 0.0))
-    v = sigma_b * sigma_b
-    t1 = (s + b) * math.log((s + b) * (b + v) / (b * b + (s + b) * v))
-    t2 = (b * b / v) * math.log1p(v * s / (b * (b + v)))
-    return math.sqrt(max(2.0 * (t1 - t2), 0.0))
+        return math.sqrt(max(asimov_q0_counting(s, b), 0.0))
+    return math.sqrt(max(asimov_q0_counting(s, b, sigma_b * sigma_b), 0.0))
 
 
 def project(model: dict, k: float) -> dict:

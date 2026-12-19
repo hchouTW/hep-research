@@ -1,0 +1,393 @@
+{
+ "commit": "a5b7361ec663ae8662b63c633efb96c80a65fa62",
+ "date": "2026-12-18",
+ "environment": "login node (lrun), Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1",
+ "command": "python3 -m tests.core.test_layer_benchmarks --report OUT",
+ "registry": "docs/dev/hep-statistics-plan/studies/T3/layer_benchmarks.prereg.json",
+ "L0": {
+  "id": "T3-B-L0",
+  "records": [
+   {
+    "record": "positron-flux-2019-v2",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "template_definition",
+     "charge_confusion",
+     "acceptance",
+     "unfolding"
+    ],
+    "n": 74,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.05697090783048515
+   },
+   {
+    "record": "boron-to-carbon-2016-v2",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "backgrounds_subtraction",
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 67,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.03444748114529435
+   },
+   {
+    "record": "boron-to-carbon-2021-review",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 67,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.02983184705950567
+   },
+   {
+    "record": "carbon-flux-2023",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 66,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.0225762726139993
+   },
+   {
+    "record": "helium-flux-2021-review",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 68,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.03644524698606254
+   },
+   {
+    "record": "iron-flux-2021",
+    "exit_code": 0,
+    "status": "ok",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 46,
+    "validation": {
+     "validator_status": "pass",
+     "errors": [],
+     "warnings": [],
+     "cholesky": true
+    },
+    "covariance_valid": "pass",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.015929341089576558
+   },
+   {
+    "record": "magnesium-flux-2023",
+    "exit_code": 0,
+    "status": "ok",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 48,
+    "validation": {
+     "validator_status": "pass",
+     "errors": [],
+     "warnings": [],
+     "cholesky": true
+    },
+    "covariance_valid": "pass",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.020903407435306373
+   },
+   {
+    "record": "neon-flux-2023",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 48,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.018504821297335446
+   },
+   {
+    "record": "nitrogen-flux-2021-review",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 66,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.021423249434463092
+   },
+   {
+    "record": "oxygen-flux-2023",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 66,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.024719591604547935
+   },
+   {
+    "record": "proton-flux-2021-review",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 72,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned",
+      "rank_deficient"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.06595022638414152
+   },
+   {
+    "record": "silicon-flux-2026",
+    "exit_code": 1,
+    "status": "failed",
+    "per_source": [
+     "acceptance",
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "n": 48,
+    "validation": {
+     "validator_status": "warn",
+     "errors": [],
+     "warnings": [
+      "ill_conditioned"
+     ],
+     "cholesky": true
+    },
+    "covariance_valid": "fail",
+    "passed": true,
+    "failing_bins": [],
+    "max_relative_difference": 0.009032098573922094
+   }
+  ],
+  "passing": [
+   "positron-flux-2019-v2",
+   "boron-to-carbon-2016-v2",
+   "boron-to-carbon-2021-review",
+   "carbon-flux-2023",
+   "helium-flux-2021-review",
+   "iron-flux-2021",
+   "magnesium-flux-2023",
+   "neon-flux-2023",
+   "nitrogen-flux-2021-review",
+   "oxygen-flux-2023",
+   "proton-flux-2021-review",
+   "silicon-flux-2026"
+  ],
+  "failing": [],
+  "passed": true
+ },
+ "L1": {
+  "id": "T3-B-L1",
+  "exit_code": 0,
+  "status": "ok",
+  "rows": [
+   {
+    "quantity": "C_d",
+    "value": 0.06487925627917032,
+    "error": 0.0011180539189883589,
+    "target": 0.0651,
+    "target_sigma": 0.0014,
+    "deviation_sigma": -0.15767408630691648,
+    "window_sigma": 0.2,
+    "pass": true
+   },
+   {
+    "quantity": "gamma_d",
+    "value": -4.072365268121102,
+    "error": 0.059794604852262276,
+    "target": -4.07,
+    "target_sigma": 0.06,
+    "deviation_sigma": -0.03942113535169156,
+    "window_sigma": 0.2,
+    "pass": true
+   },
+   {
+    "quantity": "C_s",
+    "value": 6.798145593510213e-05,
+    "error": 1.3014076917277673e-06,
+    "target": 6.8e-05,
+    "target_sigma": 1.5e-06,
+    "deviation_sigma": -0.012362709931912656,
+    "window_sigma": 0.2,
+    "pass": true
+   },
+   {
+    "quantity": "gamma_s",
+    "value": -2.5798604708796287,
+    "error": 0.051687122617098666,
+    "target": -2.58,
+    "target_sigma": 0.05,
+    "deviation_sigma": 0.0027905824074281327,
+    "window_sigma": 0.2,
+    "pass": true
+   },
+   {
+    "quantity": "ehat_shift_gev",
+    "value": 1.0945137874999322,
+    "error": 0.029667050840671706,
+    "target": 1.1,
+    "target_sigma": 0.03,
+    "deviation_sigma": -0.18287375000226222,
+    "window_sigma": 0.2,
+    "pass": true
+   },
+   {
+    "quantity": "inv_E_s_per_gev",
+    "value": 0.0012178950384905888,
+    "error": 0.0003438658760929157,
+    "target": 0.00123,
+    "target_sigma": 0.00034,
+    "deviation_sigma": -0.03560282796885626,
+    "window_sigma": 0.2,
+    "pass": true
+   },
+   {
+    "quantity": "chi2",
+    "value": 50.504801332414544,
+    "dof": 68,
+    "target": 50.0,
+    "target_dof": 68,
+    "window": 2.0,
+    "pass": true
+   },
+   {
+    "quantity": "Z_contour",
+    "value": 4.0034985553085,
+    "target": 4.07,
+    "window": 0.15,
+    "pass": true
+   }
+  ],
+  "passed": true
+ }
+}

@@ -1,0 +1,1172 @@
+#!/usr/bin/env python3
+"""Resonance searches: BumpHunter, template scans in mass and width with the look-elsewhere effect, and signal plus
+interference with a coupling of either sign (hep-statistics DOM-8). NumPy and SciPy are imported when used.
+
+Every result is labeled [General method]; nothing here is the performance of any experiment. The mass and width of a
+resonance are undefined when its amplitude is zero (the Davies problem), so every global p-value over a scan comes from
+background-only toys of the whole scan, never from a local asymptotic formula; the Euler-characteristic expansion of
+the look-elsewhere effect is a cross-check of those toys. Toys use toy_ensemble.toy_seed(seed, i).
+
+Subcommands:
+  bumphunter   BumpHunter (Choudalakis 2011) on a binned spectrum with a known background: every window of
+               --min-width to --max-width contiguous bins, the Poisson probability of at least the observed count in
+               the window (--sides excess; deficit: at most; both), the statistic t = -ln(smallest p) over all windows,
+               and the global p = the fraction of background-only toys whose t reaches the observed one (exact
+               Poisson tails, in log space below the double range: ln_local_p; no sideband requirement). The local
+               p of the best window is reported with the trials factor (global / local).
+  scan         template scan: q0 (one-sided, amplitude >= 0, known background: the q0 of look_elsewhere.py) at every
+               signal template; templates are Gaussian shapes on a mass x width grid, or reference templates at a
+               few masses morphed between neighbours (vertical, horizontal or moment morphing of syst_templates.py,
+               MOD-2) with a leave-one-out closure check. Global p from background-only toys of the whole field; the
+               look-elsewhere expansion from the same toys: Gross-Vitells (one width, upcrossings at the first
+               --fit-levels value) or the Vitells-Gross Euler characteristic (two or more widths;
+               core/stats/euler_characteristic.py, TST-5), with its run-time check against the toys.
+  interference-test
+               signal plus interference: nu_k = b_k + g^2 S_k + g I_k (S_k >= 0; I_k of either sign; optional
+               Gaussian-constrained normalization nuisances on the background, or on the signal, scaling S and I by
+               the same factor; the factor of a nuisance theta of width w is the HistFactory code-4 response of
+               model_spec.py: (1 + w)^theta above theta = 1, (1 - w)^(-theta) below -1, a polynomial between, not
+               1 + w theta). The test of g = 0 is done in g with both signs allowed: q = 2 (NLL(g = 0, nuisances
+               profiled) - NLL_min) on the model-spec/1 card of the model (core/stats/model_spec.py) with the INF-1
+               fits (core/stats/intervals.py) started on both sides of 0. The local p comes from toys (--toys);
+               an asymptotic reference is computed only where a closed form holds (--asymptotic): constant
+               r = I_k / S_k (P(q > u) = 2 Phi(-sqrt u) for u <= d^2 and Phi(-sqrt u) + Phi(-(u + d^2) / (2 d))
+               above, d = h_min / sigma_h, h = g^2 + r g, h_min = min(r^2 / 4, min_k b_k / S_k), sigma_h =
+               (sum S_k^2 / b_k)^(-1/2), profiled with nuisances). Different S and I shapes are always calibrated
+               with toys: the asymptotic request is then incomplete without --toys (with different shapes chi2_1 is
+               not a conservative bound). kappa = 3 sigma_g^2 / sigma_h, sigma_g = (sum I_k^2 / b_k)^(-1/2), is
+               reported with the flag interference_dominated (kappa <= 0.05 [Proposal]), but no p-value is read
+               from it: the chi2_1 reference it suggests is not studied.
+               "points" (several masses or widths) gives a local q per point and the global p of the largest from
+               the same toys.
+  interference-interval
+               the set of g values not excluded at --cl on a grid over g_range: --construction fc (Neyman with the
+               two-sided profile ratio, Feldman-Cousins ordering, intervals.neyman_grid) or cls (CLs with the
+               two-sided statistic t_g, both signs, intervals.cls_scan run outward from g = 0 for g >= 0 and
+               g <= 0; a CLs value that the toys do not resolve makes the run incomplete). The allowed set is
+               reported as its disjoint branches, never as their hull: branches are split at every gap in the grid
+               and at every excluded g interval. Branch ends are the outermost accepted grid values (inner) and
+               half a grid step beyond them (outer, clipped to g_range and the excluded intervals); the true end
+               lies between them up to the toy error. Plug-in toys are made at --theta-gen (JSON
+               {nuisance: value}, required with plug-in), the same point for every g. CLs rows carry their toy MC
+               range (cls-mc-resolved warns where it contains alpha); a side where CLs is accepted again beyond its
+               first crossing gets no single-crossing limit (cls-single-crossing warns; read the branches).
+Expected-yield positivity (Part B section 3.7): points where any b_k + g^2 S_k + g I_k < 0 (nominal nuisances) are
+outside the parameter space (a declared bound, listed in the ledger with the excluded g intervals); the model's -ln L
+is +inf there. A declared physical region ("physical_region") that itself contains such a point is refused (exit 1).
+Exact symmetry: with constant r, no bin with S_k = 0 and I_k != 0, and nuisances that scale S and I together (the
+only kind this input allows), nu is invariant under g -> -g - r: the test of g = 0 is also the test of g = -r, the
+interval is reported with both branches, and a CLs exclusion is a statement about the pair.
+
+Input JSON (bumphunter, scan): {"background": [b_k > 0], "observed": [n_k integers >= 0], "bin_edges": [B + 1]
+  (optional for bumphunter), "signal": {"kind": "gaussian", "masses": [...], "widths": [...]} or {"kind": "morph",
+  "method": "vertical" | "horizontal" | "moment", "reference": [{"mass": m, "template": [B values >= 0]}, ...],
+  "masses": [...]}} (scan; bin_edges required).
+Input JSON (interference-*): {"background", "observed", "signal": [S_k >= 0], "interference": [I_k], "g_range":
+  [lo < 0 < hi], optional "physical_region": [lo <= 0 <= hi] inside g_range, optional "nuisances": [{"name",
+  "width" in (0, 1), "applies_to": "background" | "signal"}], optional "points": [{"label", "signal",
+  "interference"}] (interference-test only; replaces signal and interference)}.
+Usage: resonance_search.py bumphunter --input F --toys N --seed S [--min-width 1] [--max-width W] [--sides excess]
+       resonance_search.py scan --input F --toys N --seed S [--fit-levels 1 2]
+       resonance_search.py interference-test --input F (--toys N --seed S --ensemble KIND | --asymptotic)
+         [--theta-gen JSON]
+       resonance_search.py interference-interval --input F --construction fc|cls --toys N --seed S --ensemble KIND
+         [--theta-gen JSON] [--cl 0.95] [--points 41]
+Applicability (contracts/tool_contracts/resonance_search.json through core/stats/applicability_table.json): every
+subcommand prints "assumption_ledger"; --applicability FILE takes overrides and declarations.
+Exit codes: 0 ok; 1 refused or failed (a physical region with negative expectations, a failed fit on the data, a
+morphing closure failure); 2 rejected input (also yields above MAX_YIELD = 1e12, the Poisson toy range); 3 incomplete (NumPy or SciPy missing, a route that needs toys that were
+not given, failed toy fits, an unresolved CLs value, a morphing without a closure point, the applicability
+declaration missing). A fit whose minimum lies on the positivity bound (a bin with no observed event where
+b + g^2 S + g I can reach 0) is not handled as a boundary minimum: on the data it fails (exit 1), in toys the failed
+fits make the run incomplete (exit 3).
+Importable: load_spectrum, log_poisson_tail, window_statistic, bumphunter, templates_for, scan_fields, scan, load_interference,
+interference_card, regime, closed_form_p, signed_problem, q_at_zero, interference_test, interference_interval.
+"""
+from __future__ import annotations
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[3])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+_PLUGIN = Path(__file__).resolve().parents[3]
+_SCRIPTS = Path(__file__).resolve().parent
+for _p in (str(_PLUGIN), str(_SCRIPTS)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+LABEL = "[General method]"
+ENTRY = "skills/hep-statistics/scripts/resonance_search.py"
+SIDES = ("excess", "deficit", "both")
+MORPH_METHODS = ("vertical", "horizontal", "moment")
+ENSEMBLES = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")
+MAX_TOYS = 1_000_000          # toys of one run (partitioning cap, not overridable)
+MAX_BINS = 2000
+MAX_TEMPLATES = 20000          # masses x widths of one scan
+MAX_POINTS = 50                # interference points of one test
+MAX_GRID = 401                 # g grid values of interference-interval
+MAX_TOY_FITS = 2_000_000       # grid values x toys of interference-interval
+TOY_CHUNK = 2000               # toys per vectorized block of scan and bumphunter (memory only)
+KAPPA_MAX = 0.05               # [Proposal] interference dominance: 3 sigma_g^2 / sigma_h at or below this
+R_TOL = 1e-9                   # [Proposal] relative tolerance of a constant I_k / S_k
+MAX_YIELD = 1e12               # largest background, observed count or expected count over g_range (Poisson toys)
+TAIL_TERMS = 100000            # terms of the log-space Poisson tail series before its geometric bound is used
+ENSEMBLE_SAMPLE_TOYS = 50
+
+
+class SearchError(ValueError):
+    """Unusable input (rejected, exit 2)."""
+
+
+def _np():
+    import numpy
+    return numpy
+
+
+# ------------------------------------------------------------------------------------------------ input
+def _vector(doc: dict, key: str, n: int | None = None, low: float | None = None, strict: bool = False) -> list:
+    v = doc.get(key)
+    if not isinstance(v, list) or not v:
+        raise SearchError(f"{key} must be a non-empty list of numbers")
+    out = []
+    for x in v:
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+            raise SearchError(f"{key} holds a non-finite or non-numeric value")
+        if low is not None and (x < low or (strict and x == low)):
+            raise SearchError(f"{key} values must be {'>' if strict else '>='} {low}")
+        out.append(float(x))
+    if n is not None and len(out) != n:
+        raise SearchError(f"{key} has {len(out)} values, expected {n}")
+    return out
+
+
+def _counts(doc: dict, n: int) -> list:
+    obs = _vector(doc, "observed", n, 0.0)
+    if any(x != int(x) for x in obs):
+        raise SearchError("observed must hold integer counts")
+    return [int(x) for x in obs]
+
+
+def load_spectrum(doc) -> dict:
+    """background (> 0) and observed (integers) of a binned spectrum."""
+    if not isinstance(doc, dict):
+        raise SearchError("the input must be a JSON object")
+    b = _vector(doc, "background", low=0.0, strict=True)
+    if len(b) > MAX_BINS:
+        raise SearchError(f"at most {MAX_BINS} bins")
+    obs = _counts(doc, len(b))
+    if max(b) > MAX_YIELD or max(obs) > MAX_YIELD:
+        raise SearchError(f"background and observed values must be at most {MAX_YIELD:g} (Poisson toys)")
+    return {"background": b, "observed": obs}
+
+
+def _toys_seed(toys, seed) -> None:
+    if toys is None or seed is None:
+        raise SearchError("--toys and --seed are required")
+    if not 1 <= toys <= MAX_TOYS:
+        raise SearchError(f"--toys must lie in [1, {MAX_TOYS}] (partition larger runs)")
+
+
+def _toy_counts(b, start: int, stop: int, seed: int):
+    """Background-only Poisson toys start <= i < stop, toy i from numpy default_rng(toy_seed(seed, i))."""
+    np = _np()
+    from core.stats.toy_ensemble import toy_seed
+    lam = np.asarray(b, float)
+    return np.stack([np.random.default_rng(toy_seed(seed, i)).poisson(lam) for i in range(start, stop)])
+
+
+def _binomial(k: int, n: int) -> dict:
+    lo, hi = clopper_pearson_95(k, n)
+    out = {"p": k / n, "exceedances": k, "toys": n, "interval_95": [lo, hi]}
+    if k == 0:
+        out["upper_bound_95"] = 1.0 - 0.05 ** (1.0 / n)
+        out["note"] = "no toy reached the observed value: p is bounded above only"
+    return out
+
+
+def clopper_pearson_95(k: int, n: int) -> tuple:
+    from core.stats.tail_estimation import clopper_pearson
+    return clopper_pearson(k, n, 0.95)
+
+
+def _phi_bar(z: float) -> float:
+    return 0.5 * math.erfc(z / math.sqrt(2.0))
+
+
+# --------------------------------------------------------------------------------------------- bumphunter
+def log_poisson_tail(k, lam, upper: bool):
+    """ln P(N >= k) (upper, k > lam) or ln P(N <= k) (lower, k < lam) for Poisson(lam), in log space: ln of the
+    probability of k plus ln of the series sum_j prod_i lam / (k + i) (upper) or prod_i (k - i + 1) / lam (lower).
+    Used where SciPy's logsf / logcdf underflow to -inf. After TAIL_TERMS terms the rest of an upper series is
+    replaced by its geometric bound (a smaller t: conservative)."""
+    np = _np()
+    from scipy.special import gammaln
+    k = np.asarray(k, float)
+    lam = np.asarray(lam, float)
+    head = k * np.log(lam) - lam - gammaln(k + 1.0)
+    total = np.ones_like(k)
+    term = np.ones_like(k)
+    for j in range(1, TAIL_TERMS + 1):
+        term = term * (lam / (k + j) if upper else np.maximum(k - j + 1.0, 0.0) / lam)
+        total = total + term
+        if np.all(term <= 1e-17 * total):
+            break
+    else:
+        if upper:
+            ratio = lam / (k + TAIL_TERMS + 1.0)
+            total = total + term * ratio / (1.0 - ratio)
+    return head + np.log(total)
+
+
+def window_statistic(counts, b, wmin: int, wmax: int, sides: str):
+    """t = -ln(smallest window p) for each row of counts [T, B]; returns (t, width, first bin) of the best window of
+    each row (arrays of length T)."""
+    np = _np()
+    from scipy import stats
+    n = np.atleast_2d(np.asarray(counts, float))
+    lam = np.asarray(b, float)
+    cn = np.concatenate([np.zeros((n.shape[0], 1)), np.cumsum(n, axis=1)], axis=1)
+    cb = np.concatenate([[0.0], np.cumsum(lam)])
+    best = np.full(n.shape[0], -np.inf)
+    bw = np.zeros(n.shape[0], int)
+    bs = np.zeros(n.shape[0], int)
+    for w in range(wmin, wmax + 1):
+        nw = cn[:, w:] - cn[:, :-w]
+        lw = cb[w:] - cb[:-w]
+        t = np.zeros_like(nw)
+        if sides in ("excess", "both"):
+            up = nw > lw
+            ls = stats.poisson.logsf(nw - 1, lw)
+            bad = up & ~np.isfinite(ls)
+            if bad.any():
+                ls[bad] = log_poisson_tail(nw[bad], np.broadcast_to(lw, nw.shape)[bad], True)
+            t = np.where(up, -ls, t)
+        if sides in ("deficit", "both"):
+            dn = nw < lw
+            lc = stats.poisson.logcdf(nw, lw)
+            bad = dn & ~np.isfinite(lc)
+            if bad.any():
+                lc[bad] = log_poisson_tail(nw[bad], np.broadcast_to(lw, nw.shape)[bad], False)
+            t = np.maximum(t, np.where(dn, -lc, 0.0))
+        t = np.maximum(t, 0.0)
+        j = np.argmax(t, axis=1)
+        tj = t[np.arange(t.shape[0]), j]
+        better = tj > best
+        best = np.where(better, tj, best)
+        bw = np.where(better, w, bw)
+        bs = np.where(better, j, bs)
+    return best, bw, bs
+
+
+def bumphunter(spec: dict, wmin: int, wmax: int, sides: str, toys: int, seed: int, ctx) -> dict:
+    np = _np()
+    b, n = spec["background"], spec["observed"]
+    nb = len(b)
+    if not 1 <= wmin <= wmax <= nb:
+        raise SearchError(f"window widths need 1 <= --min-width <= --max-width <= {nb} bins")
+    if sides not in SIDES:
+        raise SearchError(f"--sides must be one of {', '.join(SIDES)}")
+    _toys_seed(toys, seed)
+    t_obs, w_obs, s_obs = (x[0] for x in window_statistic([n], b, wmin, wmax, sides))
+    t_obs, w_obs, s_obs = float(t_obs), int(w_obs), int(s_obs)
+    exceed = 0
+    for a in range(0, toys, TOY_CHUNK):
+        tt, _, _ = window_statistic(_toy_counts(b, a, min(toys, a + TOY_CHUNK), seed), b, wmin, wmax, sides)
+        exceed += int(np.sum(tt >= t_obs - 1e-9 * max(1.0, t_obs)))
+    glob = _binomial(exceed, toys)
+    p_local = math.exp(-t_obs)
+    ctx.check("toys-reach-observed", exceed > 0, evidence={"exceedances": exceed, "toys": toys})
+    window: dict = {"first_bin": s_obs, "width_bins": w_obs, "observed": int(sum(n[s_obs:s_obs + w_obs])),
+                    "background": math.fsum(b[s_obs:s_obs + w_obs]), "local_p": p_local, "ln_local_p": -t_obs}
+    if p_local == 0.0:
+        window["note"] = "local_p underflows a double: ln_local_p is the value"
+    if "bin_edges" in spec:
+        window["range"] = [spec["bin_edges"][s_obs], spec["bin_edges"][s_obs + w_obs]]
+    ln_tf = math.log(glob["p"]) + t_obs if glob["exceedances"] else None
+    tf = math.exp(ln_tf) if ln_tf is not None and ln_tf < 700.0 else None
+    return {"statistic": "bumphunter t = -ln(smallest window p)", "sides": sides,
+            "window_widths": [wmin, wmax], "t_observed": t_obs, "best_window": window,
+            "global": {**glob, "method": "toys", "seed": seed}, "trials_factor": tf}
+
+
+# ------------------------------------------------------------------------------------------------- scan
+def _edges(doc: dict, nb: int) -> list:
+    e = _vector(doc, "bin_edges", nb + 1)
+    if any(b2 <= b1 for b1, b2 in zip(e, e[1:])):
+        raise SearchError("bin_edges must increase strictly")
+    return e
+
+
+def _unit(t: list) -> list:
+    s = math.fsum(t)
+    if not s > 0:
+        raise SearchError("a signal template has no positive content inside the bins")
+    return [v / s for v in t]
+
+
+def templates_for(doc: dict, nb: int) -> dict:
+    """Unit-normalized templates [W x M] (lists) of the scan's signal block, with the closure check of morphing."""
+    sig = doc.get("signal")
+    edges = _edges(doc, nb)
+    if not isinstance(sig, dict) or sig.get("kind") not in ("gaussian", "morph"):
+        raise SearchError("signal must be an object with kind gaussian or morph")
+    masses = _vector(sig, "masses")
+    if any(m2 <= m1 for m1, m2 in zip(masses, masses[1:])):
+        raise SearchError("signal.masses must increase strictly")
+    if sig["kind"] == "gaussian":
+        widths = _vector(sig, "widths", low=0.0, strict=True)
+        if any(w2 <= w1 for w1, w2 in zip(widths, widths[1:])):
+            raise SearchError("signal.widths must increase strictly")
+        if len(masses) * len(widths) > MAX_TEMPLATES:
+            raise SearchError(f"at most {MAX_TEMPLATES} templates")
+        rows = []
+        for w in widths:
+            row = []
+            for m in masses:
+                cdf = [0.5 * math.erfc(-(x - m) / (w * math.sqrt(2.0))) for x in edges]
+                row.append(_unit([c2 - c1 for c1, c2 in zip(cdf, cdf[1:])]))
+            rows.append(row)
+        return {"templates": rows, "masses": masses, "widths": widths, "edges": edges, "closure": None}
+    from syst_templates import morph_pair
+    method = sig.get("method")
+    if method not in MORPH_METHODS:
+        raise SearchError(f"signal.method must be one of {', '.join(MORPH_METHODS)}")
+    ref = sig.get("reference")
+    if not isinstance(ref, list) or len(ref) < 2:
+        raise SearchError("signal.reference must list at least two {mass, template} objects")
+    pts = []
+    for r in ref:
+        if not isinstance(r, dict):
+            raise SearchError("each signal.reference entry must be an object")
+        m = r.get("mass")
+        if isinstance(m, bool) or not isinstance(m, (int, float)) or not math.isfinite(m):
+            raise SearchError("signal.reference[].mass must be a number")
+        pts.append((float(m), _unit(_vector(r, "template", nb, 0.0))))
+    pts.sort()
+    if any(p2[0] <= p1[0] for p1, p2 in zip(pts, pts[1:])):
+        raise SearchError("signal.reference masses must be distinct")
+    if masses[0] < pts[0][0] or masses[-1] > pts[-1][0]:
+        raise SearchError("signal.masses must lie inside the reference masses (no extrapolation)")
+
+    def at(m, table):
+        for (m1, h1), (m2, h2) in zip(table, table[1:]):
+            if m1 <= m <= m2:
+                return _unit(morph_pair(edges, h1, h2, (m - m1) / (m2 - m1), method))
+        raise SearchError(f"mass {m:g} is outside the reference masses")
+    closure = []
+    for k in range(1, len(pts) - 1):
+        held = pts[k]
+        pred = at(held[0], pts[:k] + pts[k + 1:])
+        closure.append({"mass": held[0], "l1_distance": math.fsum(abs(a - c) for a, c in zip(pred, held[1]))})
+    if len(masses) > MAX_TEMPLATES:
+        raise SearchError(f"at most {MAX_TEMPLATES} templates")
+    return {"templates": [[at(m, pts) for m in masses]], "masses": masses, "widths": None, "edges": edges,
+            "closure": closure, "method": method}
+
+
+def scan_fields(counts, b, tmpl):
+    """q0 fields [T, W, M] of the rows of counts [T, B] (look_elsewhere.q0_scan on the flattened templates)."""
+    np = _np()
+    from look_elsewhere import q0_scan
+    t = np.asarray(tmpl, float)
+    w, m, nb = t.shape
+    q = q0_scan(np.atleast_2d(np.asarray(counts, float)), np.asarray(b, float), t.reshape(w * m, nb))
+    return q.reshape(-1, w, m)
+
+
+def _field_summary(fields, levels):
+    """Per toy: the maximum, the Euler characteristic at each level (2D) or the upcrossings at levels[0] (1D)."""
+    np = _np()
+    from core.stats import euler_characteristic as ec
+    mx = fields.reshape(fields.shape[0], -1).max(axis=1)
+    if fields.shape[1] >= 2 and fields.shape[2] >= 2:
+        return mx, ec.euler_samples(fields, levels)
+    from look_elsewhere import upcrossings
+    return mx, np.asarray(upcrossings(fields[:, 0, :], levels[0]), float)[:, None]
+
+
+def scan(doc: dict, spec: dict, toys: int, seed: int, levels: list, ctx) -> dict:
+    np = _np()
+    from core.stats import euler_characteristic as ec
+    _toys_seed(toys, seed)
+    if len(levels) < 1 or any(not u > 0 for u in levels) or sorted(set(levels)) != list(levels):
+        raise SearchError("--fit-levels must be positive and increasing")
+    tp = templates_for(doc, len(spec["background"]))
+    tmpl = np.asarray(tp["templates"], float)
+    b = np.asarray(spec["background"], float)
+    two_d = tmpl.shape[0] >= 2 and tmpl.shape[1] >= 2
+    if tmpl.shape[0] >= 2 and tmpl.shape[1] < 2:
+        raise SearchError("a scan over several widths needs at least two masses")
+    if two_d and len(levels) < 2:
+        raise SearchError("a mass x width scan fits N1 and N2: give two or more --fit-levels")
+    if tp["closure"] is not None:
+        if not tp["closure"]:
+            ctx.check("closure-point-available", False, evidence={"reference_points": len(doc["signal"]["reference"])},
+                      message="no reference template is left over for a closure test (at least three reference "
+                              "masses); add a reference template")
+        else:
+            ctx.check("closure-point-available", True, evidence={"closure_points": len(tp["closure"])})
+            worst = max(c["l1_distance"] for c in tp["closure"])
+            ctx.check("morph-closure", worst, evidence={"max_l1_distance": worst, "points": tp["closure"]})
+    q_obs_field = scan_fields([spec["observed"]], b, tmpl)[0]
+    iw, im = np.unravel_index(int(np.argmax(q_obs_field)), q_obs_field.shape)
+    q_obs = float(q_obs_field[iw, im])
+    t_best = tmpl[iw, im]
+    under = float(np.sum(b[t_best >= 0.01 * t_best.max()]))
+    ctx.check("asymptotic-counts", under)
+    maxima, ecs, nbr = [], [], []
+    for a in range(0, toys, TOY_CHUNK):
+        f = scan_fields(_toy_counts(b, a, min(toys, a + TOY_CHUNK), seed), b, tmpl)
+        mx, e = _field_summary(f, levels)
+        maxima.append(mx)
+        ecs.append(e)
+        if a == 0 and f.shape[0] >= 2:
+            nbr.append(f)
+    maxima = np.concatenate(maxima)
+    ecs = np.concatenate(ecs)
+    k = int(np.sum(maxima >= q_obs - 1e-9 * max(1.0, q_obs)))
+    brute = _binomial(k, toys)
+    ctx.check("toys-reach-observed", k > 0, evidence={"exceedances": k, "toys": toys})
+    p_local = _phi_bar(math.sqrt(max(q_obs, 0.0)))
+    null = ec.local_null({"kind": "q0"})
+    lee: dict = {"local_null": "q0 (half chi2_0 + half chi2_1)", "fit_levels": list(levels)}
+    if two_d:
+        lee["method"] = "euler-characteristic"
+        corr = None
+        if nbr and nbr[0].shape[1] >= 2:
+            corr = ec.neighbour_correlation(nbr[0])
+        lee["neighbour_correlation"] = corr
+        try:
+            coef = ec.fit_coefficients(ecs, levels, null)
+        except ec.EulerError as exc:
+            coef = None
+            lee["error"] = str(exc)
+    else:
+        lee["method"] = "gross-vitells"
+        corr = None
+        if nbr and nbr[0].shape[2] >= 2:
+            c1 = nbr[0][:, 0, :] - nbr[0][:, 0, :].mean(axis=0)
+            den = math.sqrt(float(np.sum(c1[:, :-1] ** 2)) * float(np.sum(c1[:, 1:] ** 2)))
+            corr = {"axis_mass": float(np.sum(c1[:, :-1] * c1[:, 1:])) / den if den > 0 else 0.0}
+            corr["min"] = corr["axis_mass"]
+        lee["neighbour_correlation"] = corr
+        n_up = float(ecs[:, 0].mean())
+        var = float(ecs[:, 0].var(ddof=1)) / toys if toys > 1 else math.inf
+        c0 = levels[0]
+        scale = math.exp(c0 / 2.0)
+        coef = {"n1": n_up * scale, "n2": 0.0, "covariance": [[var * scale * scale, 0.0], [0.0, 0.0]],
+                "local_null": null, "mean_upcrossings": n_up, "reference_level": c0}
+    use_lee = False
+    if coef is not None:
+        p_lee, s_lee = ec.global_p(q_obs, coef, null) if q_obs > 0 else (1.0, 0.0)
+        lee.update({"n1": coef["n1"], "n2": coef["n2"], "covariance": coef["covariance"], "global_p": p_lee,
+                    "global_p_error": s_lee})
+        chk = ec.toy_check(maxima, coef, null, q_obs)
+        lee["toy_check"] = chk
+        ok_grid = ctx.check("grid-resolution", corr["min"] if corr else None)["result"] == "pass"
+        ok_dom = ctx.check("lee-domain", p_lee)["result"] == "pass"
+        ctx.check("lee-toy-check", chk.get("outcome") == "holds" if chk.get("outcome") != "undecided" else None,
+                  evidence={"outcome": chk.get("outcome"), "verdict": chk.get("verdict")})
+        use_lee = ok_grid and ok_dom and k < 10 and chk.get("outcome") == "holds"
+    headline = {"p": lee["global_p"], "method": lee["method"], "note": "the toys reach the observed maximum fewer "
+                "than 10 times; the expansion, checked against the toys at the highest level they resolve, is used"} \
+        if use_lee else {"p": brute["p"], "method": "toys"}
+    best = {"mass": tp["masses"][im], "q0": q_obs, "local_p": p_local,
+            "local_z": math.sqrt(max(q_obs, 0.0)), "background_under_signal": under}
+    if tp["widths"] is not None:
+        best["width"] = tp["widths"][iw]
+    return {"signal": {"kind": doc["signal"]["kind"], "masses": len(tp["masses"]),
+                       "widths": len(tp["widths"]) if tp["widths"] else 1, "morphing": tp.get("method"),
+                       "closure": tp["closure"]},
+            "best": best, "global": {**headline, "toys": {**brute, "seed": seed}, "look_elsewhere": lee},
+            "trials_factor": headline["p"] / p_local if p_local > 0 and headline["p"] > 0 else None}
+
+
+# ------------------------------------------------------------------------------------------ interference
+def load_interference(doc, allow_points: bool) -> dict:
+    spec = load_spectrum(doc)
+    nb = len(spec["background"])
+    if "points" in doc:
+        if not allow_points:
+            raise SearchError("points is an input of interference-test only")
+        pts = doc["points"]
+        if not isinstance(pts, list) or not 1 <= len(pts) <= MAX_POINTS:
+            raise SearchError(f"points must list 1 to {MAX_POINTS} objects")
+        if "signal" in doc or "interference" in doc:
+            raise SearchError("give either points or signal and interference")
+        rows = []
+        for k, p in enumerate(pts):
+            if not isinstance(p, dict):
+                raise SearchError("each point must be an object")
+            rows.append({"label": str(p.get("label", k)), "signal": _vector(p, "signal", nb, 0.0),
+                         "interference": _vector(p, "interference", nb)})
+    else:
+        rows = [{"label": "point", "signal": _vector(doc, "signal", nb, 0.0),
+                 "interference": _vector(doc, "interference", nb)}]
+    for r in rows:
+        if not any(s > 0 for s in r["signal"]) and not any(i != 0 for i in r["interference"]):
+            raise SearchError(f"point {r['label']}: signal and interference are both zero")
+    rng = _vector(doc, "g_range", 2)
+    if not rng[0] < 0.0 < rng[1]:
+        raise SearchError("g_range must be [lo, hi] with lo < 0 < hi (both signs of g are tested)")
+    big = max(abs(rng[0]), abs(rng[1]))
+    for r in rows:
+        top = max(bk + big * big * sk + big * abs(ik)
+                  for bk, sk, ik in zip(spec["background"], r["signal"], r["interference"]))
+        if not top <= MAX_YIELD:
+            raise SearchError(f"point {r['label']}: b + g^2 S + |g I| reaches {top:g} over g_range, above "
+                              f"{MAX_YIELD:g} (Poisson toys)")
+    phys = None
+    if "physical_region" in doc:
+        phys = _vector(doc, "physical_region", 2)
+        if not (rng[0] <= phys[0] <= 0.0 <= phys[1] <= rng[1]) or phys[0] == phys[1]:
+            raise SearchError("physical_region must be [lo, hi] inside g_range with lo <= 0 <= hi")
+    nus = doc.get("nuisances", [])
+    if not isinstance(nus, list):
+        raise SearchError("nuisances must be a list")
+    seen = set()
+    for x in nus:
+        if not isinstance(x, dict) or not isinstance(x.get("name"), str) or not x["name"] or x["name"] in seen \
+                or x["name"] == "g":
+            raise SearchError("each nuisance needs a distinct name (not g)")
+        seen.add(x["name"])
+        w = x.get("width")
+        if isinstance(w, bool) or not isinstance(w, (int, float)) or not 0 < w < 1:
+            raise SearchError(f"nuisance {x['name']}: width must lie in (0, 1)")
+        if x.get("applies_to") not in ("background", "signal"):
+            raise SearchError(f"nuisance {x['name']}: applies_to must be background or signal")
+    return {**spec, "points": rows, "g_range": rng, "physical_region": phys, "nuisances": nus}
+
+
+def interference_card(spec: dict, point: dict, ensemble: str | None) -> dict:
+    """The model-spec/1 card of nu_k = b_k f_b + (g^2 S_k + g I_k) f_s: g as two poi modifiers on S and one on I,
+    each nuisance a Gaussian constrained normalization (code 4) on the background or on both signal samples."""
+    def mods(target):
+        return [{"type": "constrained-normalization", "parameter": x["name"]} for x in spec["nuisances"]
+                if x["applies_to"] == target]
+    g = [{"type": "poi", "parameter": "g"}]
+    doc: dict = {"channels": [{"name": "sr", "observed": list(spec["observed"])}],
+                 "samples": [{"name": "background", "channel": "sr", "yields": list(spec["background"]),
+                              "modifiers": mods("background")},
+                             {"name": "signal", "channel": "sr", "yields": list(point["signal"]),
+                              "modifiers": g + g + mods("signal")},
+                             {"name": "interference", "channel": "sr", "yields": list(point["interference"]),
+                              "modifiers": g + mods("signal")}],
+                 "constraints": [{"parameter": x["name"], "form": "gaussian", "width": float(x["width"]),
+                                  "aux_id": f"{x['name']}_aux"} for x in spec["nuisances"]],
+                 "parameters": [{"name": "g", "role": "poi", "init": 0.0, "lower": spec["g_range"][0],
+                                 "upper": spec["g_range"][1]}] +
+                               [{"name": x["name"], "role": "nuisance", "init": 0.0, "constraint": f"{x['name']}_aux"}
+                                for x in spec["nuisances"]]}
+    if ensemble is not None:
+        doc["ensemble"] = ensemble
+    return doc
+
+
+def _excluded(b, s, i, lo: float, hi: float) -> list:
+    """The g intervals inside [lo, hi] where some bin has b + g^2 s + g i < 0 (nominal nuisances), merged."""
+    out = []
+    for bk, sk, ik in zip(b, s, i):
+        if sk > 0:
+            disc = ik * ik - 4.0 * sk * bk
+            if disc > 0:
+                r1, r2 = sorted(((-ik - math.sqrt(disc)) / (2 * sk), (-ik + math.sqrt(disc)) / (2 * sk)))
+                out.append((r1, r2))
+        elif ik != 0:
+            root = -bk / ik
+            out.append((root, math.inf) if ik < 0 else (-math.inf, root))
+    cut = sorted((max(a, lo), min(c, hi)) for a, c in out if max(a, lo) < min(c, hi))
+    merged: list = []
+    for a, c in cut:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], c)
+        else:
+            merged.append([a, c])
+    return merged
+
+
+def _profiled_inverse_info(model, dnu: list) -> float:
+    """1 / (J_xx - J_x,theta J_theta^-1 J_theta,x) at g = 0, nominal nuisances, Asimov b-only data: J from Poisson
+    bins (d nu_k / dx) (d nu_k / dy) / nu_k plus the unit Gaussian constraints; dnu: d nu / dx per bin."""
+    np = _np()
+    from core.stats import model_spec as ms
+    card = ms._Card(model.doc, model.parameters)
+    th0 = model.init()
+    nu0 = card.expected(th0)
+    cols = [dnu]
+    for j in range(1, len(th0)):
+        up, dn = list(th0), list(th0)
+        up[j] += 1e-6
+        dn[j] -= 1e-6
+        e1, e2 = card.expected(up), card.expected(dn)
+        cols.append([(a - c) / 2e-6 for a, c in zip(e1, e2)])
+    k = len(cols)
+    jm = [[math.fsum(cols[a][q] * cols[c][q] / nu0[q] for q in range(len(nu0))) + (1.0 if a == c and a > 0 else 0.0)
+           for c in range(k)] for a in range(k)]
+    if jm[0][0] <= 0:
+        return math.inf
+    if k == 1:
+        return 1.0 / jm[0][0]
+    full = np.asarray(jm, float)
+    eff = float(full[0, 0] - full[0, 1:] @ np.linalg.solve(full[1:, 1:], full[1:, 0]))
+    return 1.0 / eff if eff > 0 else math.inf
+
+
+def regime(spec: dict, point: dict, model) -> dict:
+    """sigma_g, sigma_h, constant r, d, kappa and the exact symmetry of one point (nominal nuisances, b-only Asimov)."""
+    b, s, i = spec["background"], point["signal"], point["interference"]
+    var_g = _profiled_inverse_info(model, list(i)) if any(v != 0 for v in i) else math.inf
+    var_h = _profiled_inverse_info(model, list(s)) if any(v > 0 for v in s) else math.inf
+    sig_g, sig_h = math.sqrt(var_g), math.sqrt(var_h)
+    rs = [ik / sk for sk, ik in zip(s, i) if sk > 0]
+    orphan = any(sk == 0 and ik != 0 for sk, ik in zip(s, i))
+    r = rs[0] if rs else None
+    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= R_TOL * max(1.0, abs(rs[0])) for x in rs)
+    out: dict = {"sigma_g": sig_g if math.isfinite(sig_g) else None, "sigma_h": sig_h if math.isfinite(sig_h) else None,
+                 "constant_ratio": constant, "r": r if constant else None, "symmetric": constant}
+    if constant:
+        h_min = min(rs[0] * rs[0] / 4.0, min(bk / sk for bk, sk in zip(b, s) if sk > 0))
+        out["h_min"] = h_min
+        out["d"] = h_min / sig_h if math.isfinite(sig_h) and sig_h > 0 else None
+    kappa = 3.0 * var_g / sig_h if math.isfinite(var_g) and math.isfinite(sig_h) and sig_h > 0 else (
+        0.0 if not any(v > 0 for v in s) else None)
+    out["kappa"] = kappa
+    out["interference_dominated"] = kappa is not None and kappa <= KAPPA_MAX   # reported only: the chi2_1 route is
+    out["closed_form"] = "constant-ratio" if constant else None               # not studied, so no p is read from it
+    return out
+
+
+def closed_form_p(u: float, d: float | None) -> float:
+    """P(q > u | g = 0) for constant r: 2 Phi(-sqrt u) for u <= d^2, Phi(-sqrt u) + Phi(-(u + d^2) / (2 d)) above;
+    d = 0 gives half chi2_0 + half chi2_1, d = None (infinite) chi2_1."""
+    if u <= 0:
+        return 1.0
+    if d is None:
+        return 2.0 * _phi_bar(math.sqrt(u))
+    if d <= 0:
+        return _phi_bar(math.sqrt(u))
+    if u <= d * d:
+        return 2.0 * _phi_bar(math.sqrt(u))
+    return _phi_bar(math.sqrt(u)) + _phi_bar((u + d * d) / (2.0 * d))
+
+
+def _intervals():
+    from core.stats import intervals
+    return intervals
+
+
+def _make_signed(base):
+    class _Signed(base):
+        """intervals.Problem whose global fits start on both sides of g = 0 (and at the extra starts), keeping the
+        lowest -ln L: with g^2 and g terms the likelihood in g can have two minima of different depth."""
+
+        def __init__(self, model, poi, g_starts):
+            super().__init__(model, poi)
+            self.g_starts = [float(v) for v in g_starts]
+
+        def fit(self, dataset=None, mu=None, starts=()):
+            if mu is not None:
+                return super().fit(dataset, mu, starts)
+            iv = _intervals()
+            f = self.nll_fn(dataset)
+            base_x = self.model.init()
+            cand = [list(x) for x in starts]
+            for g0 in self.g_starts:
+                x0 = list(base_x)
+                x0[self.p] = g0
+                cand.append(x0)
+            best = None
+            for x0 in cand:
+                x0 = [self._inside(j, v) if j in self.free else v for j, v in enumerate(x0)]
+                if not math.isfinite(f(x0)):
+                    continue
+                r = iv._bounded_fit(f, x0, self.free, self.lower, self.upper)
+                if best is None or (r.ok and (not best.ok or r.nll < best.nll - 1e-12)):
+                    best = r
+            if best is None:
+                best = iv.Fit(base_x, math.inf, False, ["no_finite_start"])
+            self.log.record(iv._Verdict(best))
+            return best
+    return _Signed
+
+
+def signed_problem(model, g_starts):
+    """An intervals.Problem on g whose global fits start on both sides of 0 (intervals is imported lazily)."""
+    return _make_signed(_intervals().Problem)(model, "g", g_starts)
+
+
+def _g_starts(reg: dict, rng: list) -> list:
+    scale = reg["sigma_g"] or (math.sqrt(reg["sigma_h"]) if reg["sigma_h"] else 1.0)
+    out = [0.0]
+    for a in (1.0, 3.0):
+        for sg in (1.0, -1.0):
+            v = sg * a * scale
+            if rng[0] < v < rng[1]:
+                out.append(v)
+    if reg.get("r") is not None and rng[0] < -reg["r"] / 2.0 < rng[1]:
+        out.append(-reg["r"] / 2.0)
+    return out
+
+
+def q_at_zero(prob, dataset=None) -> tuple:
+    """(q, global fit) for the test of g = 0: q = 2 (NLL(0, nuisances profiled) - NLL_min), both signs of g."""
+    glob = prob.fit(dataset, None)
+    if not glob.ok:
+        return math.nan, glob
+    t, glob, cond = prob.t_stat(dataset, 0.0, glob)
+    if not cond.ok or not math.isfinite(t):
+        return math.nan, glob
+    return t, glob
+
+
+def _bind(spec: dict, point: dict, ensemble: str | None):
+    from core.stats import model_spec as ms
+    try:
+        model = ms.from_document(interference_card(spec, point, ensemble))
+    except ms.ModelSpecError as exc:
+        raise SearchError(f"model: {exc}") from exc
+    reg = regime(spec, point, model)
+    return model, reg, signed_problem(model, _g_starts(reg, spec["g_range"]))
+
+
+def _positivity(ctx, spec: dict) -> list:
+    out = []
+    for p in spec["points"]:
+        exc = _excluded(spec["background"], p["signal"], p["interference"], *spec["g_range"])
+        out.append({"label": p["label"], "excluded_g": exc})
+    phys = spec["physical_region"]
+    bad = [] if phys is None else [o["label"] for o in out
+                                   if any(a < phys[1] and c > phys[0] for a, c in o["excluded_g"])]
+    if phys is not None:
+        ctx.check("physical-region-positive", not bad,
+                  evidence={"physical_region": phys, "points_with_negative_expectation": bad})
+    ctx.check("expected-yield-positive", not any(o["excluded_g"] for o in out), evidence={"excluded": out})
+    return out
+
+
+def _ensemble_item(ctx, prob, kind: str, sample: list) -> None:
+    if not sample:
+        return
+    aux = [list(s[0]) for s in sample] if any(s[0] for s in sample) else None
+    gen = [list(s[1]) for s in sample]
+    conditional = None
+    if kind == "plug-in" and aux is not None:
+        conditional = prob.fit(None, 0.0).x
+    ctx.ensemble(kind, aux, gen, conditional)
+
+
+def _generation_point(model, ensemble: str, plug: dict | None, g: float = 0.0) -> list:
+    """The toys' generation point: g and nominal nuisances, or the --theta-gen nuisances for the plug-in ensemble."""
+    th = model.init()
+    if ensemble == "plug-in":
+        if plug is None:
+            raise SearchError("the plug-in ensemble needs --theta-gen (JSON {nuisance: value}: the point the toys are "
+                              "generated at, the same for every g)")
+        for name, v in plug.items():
+            if name not in model.names or name == "g":
+                raise SearchError(f"--theta-gen: {name!r} is not a nuisance of the model")
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise SearchError(f"--theta-gen: {name!r} needs a finite number")
+            th[model.index(name)] = float(v)
+    elif plug is not None:
+        raise SearchError("--theta-gen is an input of the plug-in ensemble only")
+    th[model.index("g")] = float(g)
+    return th
+
+
+def _generation_record(ensemble: str, plug: dict | None) -> dict:
+    if ensemble == "plug-in":
+        return {"ensemble": ensemble, "nuisances": dict(plug or {}), "note": "the toys of every g are generated at "
+                "these nuisance values (--theta-gen; unnamed nuisances nominal), not at the conditional fit of g"}
+    return {"ensemble": ensemble, "note": "generation point set by the ensemble kind (core/stats/toy_ensemble.py)"}
+
+
+def interference_test(spec: dict, toys, seed, ensemble, asymptotic: bool, ctx, plug: dict | None = None) -> dict:
+    from core.stats import toy_ensemble as te
+    iv = _intervals()
+    if not asymptotic:
+        _toys_seed(toys, seed)
+        if ensemble not in ENSEMBLES:
+            raise SearchError(f"--ensemble is required with toys: one of {', '.join(ENSEMBLES)}")
+    elif toys is not None:
+        _toys_seed(toys, seed)
+        if ensemble not in ENSEMBLES:
+            raise SearchError(f"--ensemble is required with toys: one of {', '.join(ENSEMBLES)}")
+    pos = _positivity(ctx, spec)
+    if ctx.fired.get("physical-region-positive") == "refuse":
+        return {"positivity": pos, "points": []}
+    bound = [_bind(spec, p, ensemble) for p in spec["points"]]
+    rows = []
+    for (_model, reg, prob), p, ps in zip(bound, spec["points"], pos):
+        q, glob = q_at_zero(prob)
+        rows.append({"label": p["label"], "q": q if math.isfinite(q) else None, "fit_ok": glob.ok and math.isfinite(q),
+                     "g_hat": glob.x[0] if glob.ok else None, "regime": reg, "excluded_g": ps["excluded_g"]})
+    fits_ok = all(r["fit_ok"] for r in rows)
+    ctx.check("fit-converged", fits_ok, evidence={"failed": [r["label"] for r in rows if not r["fit_ok"]]})
+    sym = [r["label"] for r in rows if r["regime"]["symmetric"]]
+    ctx.check("two-branch-symmetry", not sym, evidence={"symmetric_points": sym,
+                                                       "partner": "g -> -g - r"})
+    for r in rows:
+        if r["regime"]["symmetric"]:
+            r["also_tests"] = {"g": -r["regime"]["r"], "reason": "nu(g) = nu(-g - r) exactly"}
+    if not fits_ok:
+        return {"positivity": pos, "points": rows}
+    out: dict = {"positivity": pos, "points": rows}
+    if asymptotic:
+        minb = min(spec["background"][k] for k in range(len(spec["background"]))
+                   if any(p["signal"][k] > 0 or p["interference"][k] != 0 for p in spec["points"]))
+        ok_counts = ctx.check("asymptotic-counts", minb)["result"] == "pass"
+        forms = {r["label"]: r["regime"]["closed_form"] for r in rows}
+        ok_form = ctx.check("closed-form-regime", all(forms.values()), evidence=forms)["result"] == "pass"
+        if ok_counts and ok_form:
+            for r in rows:
+                reg = r["regime"]
+                r["asymptotic_p"] = closed_form_p(r["q"], reg.get("d"))
+                r["asymptotic_reference"] = "constant-ratio closed form"
+        if toys is None:
+            if not (ok_counts and ok_form) or len(rows) > 1:
+                ctx.check("toys-given", False)   # calibrate: incomplete without toys (and the global p needs them)
+            else:
+                ctx.check("toys-given", None, evidence={"reason": "not needed: one point with a constant I/S ratio, "
+                                                        "the closed form applies and no toys were asked for"})
+            if len(rows) > 1:
+                out["global"] = {"p": None, "note": "the largest local q over the points has no asymptotic reference "
+                                 "(Davies): give --toys"}
+            return out
+    gen_th = _generation_point(bound[0][0], ensemble, plug)
+    sample: list = []
+    vals: list = []
+
+    def evaluate(toy, index):
+        if len(sample) < ENSEMBLE_SAMPLE_TOYS:
+            sample.append((list(toy.aux), list(toy.theta_gen)))
+        qs = []
+        for model, _reg, prob in bound:
+            prob.log.context = "toy"
+            q, _g = q_at_zero(prob, iv.toy_dataset(model, toy))
+            if not math.isfinite(q):
+                raise te.ToyFailure("fit_failed")
+            qs.append(q)
+        vals.append(qs)
+        return max(qs)
+    res = te.run_model(te.EnsembleSpec(kind=ensemble, seed=seed, n_toys=toys), bound[0][0], gen_th, evaluate)
+    for _m, _r, prob in bound:
+        prob.log.context = "observed"
+    failed = res["generated"] - len(vals)
+    _ensemble_item(ctx, bound[0][2], ensemble, sample)
+    for j, r in enumerate(rows):
+        k = sum(1 for qs in vals if qs[j] >= r["q"] - 1e-9 * max(1.0, r["q"]))
+        r["local_p_toys"] = _binomial(k, len(vals)) if vals else None
+        if "asymptotic_p" in r and vals:
+            r["asymptotic_vs_toys"] = {"asymptotic": r["asymptotic_p"], "toys": k / len(vals)}
+    ctx.check("toys-given", True)
+    if len(rows) > 1:
+        qmax = max(r["q"] for r in rows)
+        k = sum(1 for qs in vals if max(qs) >= qmax - 1e-9 * max(1.0, qmax))
+        out["global"] = {**_binomial(k, len(vals)), "method": "toys", "statistic": "largest local q over the points"} \
+            if vals else None
+    out["toys"] = {"generated": res["generated"], "failed": failed, "seed": seed, "ensemble": ensemble,
+                   "outcomes": res.get("outcomes"), "generation": _generation_record(ensemble, plug)}
+    if failed:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["toy-fits-failed"]
+    return out
+
+
+class _TwoSided:
+    """The CLs statistic with both signs of g: t_g = 2 (NLL(g, profiled) - NLL_min), the global minimum over both
+    signs (the q-mu forms of R8 assume an upper limit on a non-negative POI)."""
+    name = "t-two-sided"
+
+    def statistic(self, mu, fit):
+        return max(0.0, 2.0 * (fit["profile"](mu) - fit["nll_hat"]))
+
+
+def _branches(rows: list, excluded: list) -> list:
+    """Disjoint runs of accepted grid values (rows sorted in g): a run ends at a value not accepted (also an
+    unresolved one, accepted None) and at every excluded g interval between two neighbouring grid values."""
+    out: list = []
+    cur = None
+    for r in rows:
+        if r["accepted"] is True:
+            if cur is not None and any(cur[1] <= a and c <= r["g"] for a, c in excluded):
+                out.append(cur)
+                cur = None
+            cur = [r["g"], r["g"]] if cur is None else [cur[0], r["g"]]
+        elif cur is not None:
+            out.append(cur)
+            cur = None
+    if cur is not None:
+        out.append(cur)
+    return out
+
+
+def _reentry(half: list) -> list:
+    """Grid values of one half-scan (ordered outward from g = 0) accepted after the first resolved exclusion."""
+    out: list = []
+    crossed = False
+    for r in half:
+        if r["accepted"] is False:
+            crossed = True
+        elif r["accepted"] is True and crossed:
+            out.append(r["g"])
+    return out
+
+
+def _cls_interval(row: dict) -> list:
+    """The toy MC range of CLs = (k_sb / n_sb) / (k_b / n_b): the 95% Clopper-Pearson ends of CLs+b over those of
+    CLb (lower over upper, upper over lower)."""
+    s0, s1 = clopper_pearson_95(row["k_sb"], row["n_sb"])
+    b0, b1 = clopper_pearson_95(row["k_b"], row["n_b"])
+    return [s0 / b1, s1 / b0 if b0 > 0 else math.inf]
+
+
+def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> list:
+    """Each branch widened by half the step to the next grid value outside it, stopped at g_range and at the
+    excluded intervals: the set where the true branch end lies (up to the toy error)."""
+    out = []
+    for a, c in branches:
+        left = max([g for g in grid if g < a], default=lo)
+        right = min([g for g in grid if g > c], default=hi)
+        x0, x1 = (a + left) / 2.0 if left < a else lo, (c + right) / 2.0 if right > c else hi
+        for e0, e1 in excluded:
+            if e1 <= a:
+                x0 = max(x0, e1)
+            if e0 >= c:
+                x1 = min(x1, e0)
+        out.append([max(lo, x0), min(hi, x1)])
+    return out
+
+
+def interference_interval(spec: dict, construction: str, cl: float, points: int, toys, seed, ensemble, ctx,
+                          plug: dict | None = None) -> dict:
+    iv = _intervals()
+    _toys_seed(toys, seed)
+    if ensemble not in ENSEMBLES:
+        raise SearchError(f"--ensemble is required: one of {', '.join(ENSEMBLES)}")
+    if construction not in ("fc", "cls"):
+        raise SearchError("--construction must be fc or cls")
+    if not 0.5 <= cl < 1.0:
+        raise SearchError("--cl must lie in [0.5, 1)")
+    if not 3 <= points <= MAX_GRID:
+        raise SearchError(f"--points must lie in [3, {MAX_GRID}]")
+    if (points + 1) * toys * (2 if construction == "cls" else 1) > MAX_TOY_FITS:
+        raise SearchError(f"grid values x toys above {MAX_TOY_FITS}: partition the run")
+    pos = _positivity(ctx, spec)
+    if ctx.fired.get("physical-region-positive") == "refuse":
+        return {"positivity": pos}
+    model, reg, prob = _bind(spec, spec["points"][0], ensemble)
+    lo, hi = spec["g_range"]
+    grid = sorted(set([lo + (hi - lo) * k / (points - 1) for k in range(points)] + [0.0]))
+    excl = pos[0]["excluded_g"]
+    inside = [g for g in grid if not any(a < g < c for a, c in excl)]
+    glob = prob.fit(None, None)
+    ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons})
+    ctx.check("two-branch-symmetry", not reg["symmetric"], evidence={"r": reg.get("r"), "partner": "g -> -g - r"})
+    ctx.flip_flopping()
+    out: dict = {"construction": construction, "cl": cl, "regime": reg, "positivity": pos,
+                 "g_hat": glob.x[0] if glob.ok else None, "grid": {"values": len(inside), "excluded_by_positivity":
+                                                                   len(grid) - len(inside)}}
+    if not glob.ok:
+        return out
+    sample: list = []
+    _generation_point(model, ensemble, plug)          # validates --theta-gen
+    out["generation"] = _generation_record(ensemble, plug)
+    unresolved: list = []
+    try:
+        if construction == "fc":
+            res = iv.neyman_grid(prob, "feldman-cousins", cl, inside, toys, seed, ensemble, plug=plug, sample=sample)
+            rows = [{"g": r["mu"], "accepted": r["accepted"], "p": r["tests"]["two-sided"]["p"]} for r in res["rows"]]
+            failed = res["failed_toys"]
+        else:
+            stat = _TwoSided()
+            # both half-scans start at g = 0 (the background-only hypothesis, CLs about 1), so the first crossing
+            # is interpolated from g = 0 outward
+            pos_g = [g for g in inside if g >= 0.0]
+            neg_g = [g for g in reversed(inside) if g <= 0.0]
+            rp = iv.cls_scan(prob, stat, cl, pos_g, toys, seed, ensemble, plug=plug, sample=sample)
+            rn = iv.cls_scan(prob, stat, cl, neg_g, toys, seed, ensemble, plug=plug)
+            alpha = 1.0 - cl
+            rows_d = {}
+            for rr in rn["rows"] + rp["rows"]:
+                if rr["mu"] == 0.0 and 0.0 in rows_d:
+                    continue                       # g = 0 from the positive half-scan is kept
+                row = {"g": rr["mu"], "cls": rr["cls"], "k_b": rr["k_b"],
+                       "accepted": None if rr["cls"] is None else rr["cls"] >= alpha}
+                if rr["cls"] is not None:
+                    row["cls_mc_interval"] = _cls_interval(rr)
+                    row["mc_straddles_alpha"] = row["cls_mc_interval"][0] < alpha < row["cls_mc_interval"][1]
+                if rr["cls"] is None:
+                    row["note"] = "unresolved: no background-only toy reached the observed t_g (CLb < 1 / toys)"
+                    unresolved.append(rr["mu"])
+                rows_d[rr["mu"]] = row
+            rows = [rows_d[g] for g in sorted(rows_d)]
+            failed = rp["failed_toys"] + rn["failed_toys"]
+            limits = {"upper_g": rp["observed_upper_limit"], "lower_g": rn["observed_upper_limit"],
+                      "expected_upper_g": rp["expected"], "expected_lower_g": rn["expected"]}
+            reentry = {"upper_g": _reentry([rows_d[g] for g in pos_g]),
+                       "lower_g": _reentry([rows_d[g] for g in neg_g])}
+            bad = sorted(k for k, v in reentry.items() if v)
+            ctx.check("cls-single-crossing", not bad, evidence={"limits": bad, "accepted_beyond_crossing":
+                                                                {k: v for k, v in reentry.items() if v}})
+            for k in bad:
+                limits[k] = None
+            if bad:
+                limits["not_reported"] = bad
+                limits["note"] = ("the observed CLs is accepted again beyond its first crossing of alpha on this side "
+                                  "of g = 0: a single-crossing limit would misstate the allowed set; use "
+                                  "allowed_branches")
+            out["cls_limits"] = limits
+            straddle = [r["g"] for r in rows if r.get("mc_straddles_alpha")]
+            ctx.check("cls-mc-resolved", not straddle, evidence={"g": straddle})
+            out["cls_statistic"] = ("t_g two-sided over both signs of g (the q-mu forms assume a non-negative POI); "
+                                    "with the exact symmetry, g and -g - r are the same hypothesis")
+    except iv.FitFailed as exc:
+        ctx.check("fit-converged", False, evidence={"error": str(exc)})
+        return out
+    except iv.IntervalsError as exc:
+        raise SearchError(str(exc)) from exc
+    _ensemble_item(ctx, prob, ensemble, sample)
+    br = _branches(rows, excl)
+    edge = bool(br) and (br[0][0] == inside[0] or br[-1][1] == inside[-1])
+    ctx.check("grid-edge", not edge, evidence={"branches": br})
+    out.update({"rows": rows, "allowed_branches": br, "allowed_branches_outer": _outer(br, inside, excl, lo, hi),
+                "empty": not br, "failed_toys": failed, "toys_per_grid_value": toys, "seed": seed,
+                "ensemble": ensemble})
+    if reg["symmetric"]:
+        out["symmetry"] = {"partner": "g -> -g - r", "r": reg["r"],
+                           "note": "every allowed g has its partner -g - r in the allowed set (up to the grid)"}
+    reasons = (["toy-fits-failed"] if failed else []) + (["cls-unresolved"] if unresolved else [])
+    if unresolved:
+        out["unresolved_g"] = unresolved
+    if reasons:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = reasons
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- CLI
+def build_parser() -> argparse.ArgumentParser:
+    from core.stats import applicability
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("bumphunter", "scan", "interference-test", "interference-interval"):
+        p = sub.add_parser(name)
+        p.add_argument("--input", required=True)
+        p.add_argument("--toys", type=int, required=name != "interference-test")
+        p.add_argument("--seed", type=int, required=name != "interference-test")
+        applicability.add_argument(p)
+        if name == "bumphunter":
+            p.add_argument("--min-width", type=int, default=1)
+            p.add_argument("--max-width", type=int)
+            p.add_argument("--sides", default="excess")
+        elif name == "scan":
+            p.add_argument("--fit-levels", type=float, nargs="+", default=[1.0, 2.0])
+        else:
+            p.add_argument("--ensemble", required=name == "interference-interval")
+            p.add_argument("--theta-gen", help="plug-in ensemble: JSON object {nuisance: value} the toys are made at")
+            if name == "interference-test":
+                p.add_argument("--asymptotic", action="store_true")
+            else:
+                p.add_argument("--construction", required=True)
+                p.add_argument("--cl", type=float, default=0.95)
+                p.add_argument("--points", type=int, default=41)
+    return ap
+
+
+def _read(path: str) -> dict:
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise SearchError(f"cannot read the input: {exc}") from exc
+    except ValueError as exc:
+        raise SearchError(f"the input is not JSON: {exc}") from exc
+    if not isinstance(doc, dict):
+        raise SearchError("the input must be a JSON object")
+    return doc
+
+
+def execute(args, ctx) -> dict:
+    doc = _read(args.input)
+    if args.cmd == "bumphunter":
+        spec = load_spectrum(doc)
+        if "bin_edges" in doc:
+            spec["bin_edges"] = _edges(doc, len(spec["background"]))
+        wmax = args.max_width if args.max_width is not None else max(1, len(spec["background"]) // 2)
+        return bumphunter(spec, args.min_width, wmax, args.sides, args.toys, args.seed, ctx)
+    if args.cmd == "scan":
+        return scan(doc, load_spectrum(doc), args.toys, args.seed, list(args.fit_levels), ctx)
+    plug = None
+    if args.theta_gen is not None:
+        try:
+            plug = json.loads(args.theta_gen)
+        except ValueError as exc:
+            raise SearchError(f"--theta-gen is not JSON: {exc}") from exc
+        if not isinstance(plug, dict):
+            raise SearchError("--theta-gen must be a JSON object {nuisance: value}")
+    if args.cmd == "interference-test":
+        return interference_test(load_interference(doc, True), args.toys, args.seed, args.ensemble, args.asymptotic,
+                                 ctx, plug)
+    return interference_interval(load_interference(doc, False), args.construction, args.cl, args.points, args.toys,
+                                 args.seed, args.ensemble, ctx, plug)
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        import numpy  # noqa: F401
+        import scipy  # noqa: F401
+    except ImportError:
+        print(json.dumps({"status": "incomplete", "error": "NumPy and SciPy are required"}))
+        return 3
+    from core.stats import applicability
+    try:
+        options = applicability.read_options(args.applicability, SearchError)
+        ctx = applicability.Context(applicability.load(ENTRY, args.cmd), options, error=SearchError)
+    except applicability.DeclarationMissing as exc:
+        print(json.dumps({"status": "incomplete", "error": str(exc)}))
+        return 3
+    except SearchError as exc:
+        print(json.dumps({"status": "rejected", "error": str(exc)}))
+        return 2
+    try:
+        res = execute(args, ctx)
+    except SearchError as exc:
+        print(json.dumps({"status": "rejected", "error": str(exc)}))
+        return 2
+    res = ctx.finish(res, res.pop("status", "ok"))
+    out = {"tool": "resonance_search", "command": args.cmd, "label": LABEL, **res}
+    print(json.dumps(_jsonable(out), indent=1, allow_nan=False))
+    return {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}.get(out["status"], 1)
+
+
+def _jsonable(x):
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    if hasattr(x, "item") and not isinstance(x, (str, bytes)):
+        x = x.item()
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    return x
+
+
+if __name__ == "__main__":
+    sys.exit(main())

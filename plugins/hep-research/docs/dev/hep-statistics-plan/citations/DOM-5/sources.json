@@ -1,0 +1,35 @@
+[
+ {
+  "id": "S01",
+  "title": "Finding an Upper Limit in the Presence of Unknown Background",
+  "authors": [
+   "Yellin, S."
+  ],
+  "year": 2002,
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-12-17",
+  "access_date": "2026-12-17",
+  "publication_date": "2002-08 (journal); arXiv v1 2002-03-01, v2 2002-06-26",
+  "identifiers": {
+   "arxiv": "physics/0203002v2",
+   "doi": "10.1103/PhysRevD.66.032005",
+   "journal_ref": "Phys. Rev. D 66, 032005 (2002)"
+  },
+  "lookups": [
+   {
+    "url": "https://export.arxiv.org/api/query?id_list=physics/0203002",
+    "time_utc": "2026-12-17T03:21:10Z",
+    "result": "latest version v2 (updated 2002-06-26); journal_ref Phys.Rev. D66 (2002) 032005; DOI 10.1103/PhysRevD.66.032005"
+   },
+   {
+    "url": "https://arxiv.org/e-print/physics/0203002v2",
+    "time_utc": "2026-12-17T03:21Z",
+    "result": "source tarball (sha256 9e1a2071b99e58f01b6c1af3a895146051c6cb4bca19110fbd37964895deffd5): upperlimit.tex, five EPS figures, amsmath.sty"
+   }
+  ],
+  "read_note": "upperlimit.tex read in full as text (abstract, sections I-V, appendices A-C, Tables I and II, bibliography). The five figures (EPS) were not opened: values shown only in figures (C_max-bar curve, comparison and mistake-rate curves) are not quoted. The arXiv v2 text was compared with nothing else: the journal version was not read (no network access beyond this one source); differences between v2 and the journal are not known. Allowed by the user (A4 #10, progress eb97bcbbc) for this source only; client name generic.",
+  "supersedes": [],
+  "superseded_by": []
+ }
+]

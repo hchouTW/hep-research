@@ -1,0 +1,110 @@
+{
+ "study": "fixed_ts",
+ "package": "DOM-7",
+ "items": 360000,
+ "chunk_size": 20000,
+ "chunks": 18,
+ "map": {
+  "nside": 16,
+  "ground_latitude_deg": -35.0,
+  "max_zenith_deg": 60.0,
+  "model": "sky_anisotropy.sommers_ground_exposure (Sommers 2001 eq. 4, full duty cycle; uniform in right ascension), the sky-exposure-map/1 format of DOM-1; the background density is point_source.declination_profile of the map (the ring means linear in cos(theta) between ring centres), which the tool uses for a map uniform in right ascension"
+ },
+ "n_events": 20000,
+ "psf_sigma_deg": 4.0,
+ "source": {
+  "ra_deg": 120.0,
+  "dec_deg": -35.0
+ },
+ "energy_pdf": {
+  "format": "point-source-energy-pdf/1",
+  "log10_energy_edges": [
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0
+  ],
+  "gammas": [
+   2.0,
+   2.5,
+   3.0
+  ],
+  "signal": [
+   [
+    0.1,
+    0.13,
+    0.16,
+    0.18,
+    0.2,
+    0.23
+   ],
+   [
+    0.2,
+    0.19,
+    0.18,
+    0.16,
+    0.14,
+    0.13
+   ],
+   [
+    0.32,
+    0.24,
+    0.17,
+    0.12,
+    0.09,
+    0.06
+   ]
+  ],
+  "description": "SYNTHETIC signal energy PMFs for three spectral indices"
+ },
+ "gamma": 2.5,
+ "background_energy_pmf": [
+  0.4,
+  0.27,
+  0.16,
+  0.09,
+  0.05,
+  0.03
+ ],
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "seed": 202682001,
+ "tail_probabilities": [
+  0.1,
+  0.01,
+  0.001
+ ],
+ "tau_rel": [
+  0.15,
+  0.2,
+  0.2
+ ],
+ "thresholds": [
+  1.6423744151498172,
+  5.411894431054339,
+  9.54953570608324
+ ],
+ "date": "2026-12-18",
+ "script": "ps_studies.py",
+ "acceptance_part_b_6_8_dom7_verbatim": "- Acceptance: with fixed position and spectral index and event counts in the asymptotic regime, the TS distribution agrees with ½χ²₀ + ½χ²₁ by the R1 approximation rule; with free position, the distribution from scrambling agrees with toys by the R1 approximation rule (two different null constructions; τ_approx pre-registered).",
+ "correctness_conditions_part_b_6_8_dom7_verbatim": "- Correctness conditions: scrambling must preserve the detector symmetries (scramble only in azimuthally symmetric coordinates); with fixed position and spectral index, and the boundary n_s ≥ 0 on the number of signal events, TS follows ½χ²₀ + ½χ²₁; with free position or spectral index, these are not identifiable at n_s = 0 (the Davies problem), and scrambled-data trials are always used.",
+ "rule_verbatim_r1_approximation": "- When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the **R1 approximation rule** instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison (for TST-5, for example, 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p between them); otherwise a correct approximation fails as soon as the toy count is large.",
+ "rule_verbatim_negative_control": "- Boundary case without a scan (INF-4 with a single boundary parameter; DOM-7 with fixed position): Wilks χ²₁ against the correct ½χ²₀ + ½χ²₁, error +1 at any threshold.",
+ "denominator": "2026-12-14 denominator ruling (a): every preregistered run is in the denominator; a run that gives no estimate counts as a rejection (size): a toy or scramble whose fit or scan fails counts as exceeding every threshold.",
+ "statistic": "TS of point_source.best_over_gamma at the fixed source with the fixed gamma row (the `fit` operation: fit_ns through core/stats/intervals.py Problem.fit and likelihood_ratio_test at n_s = 0), Background(events, map, energy=PDF): the exposure-map spatial background (the map's declination profile) and the events' own energy histogram as the background energy PMF",
+ "ensemble": "background-only skies: n_events directions from the map's declination profile (ps_studies.profile_directions: cos(theta) by rejection from point_source.declination_profile, right ascension uniform) and energy bins drawn from background_energy_pmf (log10 energy uniform inside the bin); rng numpy default_rng(toy_seed(seed, i))",
+ "asymptotic_regime": "b_eff (point_source.b_eff, the background-only Gaussian-limit variance of n_s_hat as a count) is about 105 for this setting (disclosures (3) and (7)), just above the tool's asymptotic-counts threshold 100 [Proposal]: the study validates the reference at the threshold",
+ "thresholds_rule": "u_k = (Phi^-1(1 - q_k))^2, where 1/2 chi2_0 + 1/2 chi2_1 has the tail q_k = tail_probabilities (derive)",
+ "tests": "m = 3 (one per threshold): pass if |q_k - p_toy| <= tau_k p_toy + z_{1-alpha/(2m)} sigma at every threshold, sigma = sqrt(p_toy (1 - p_toy) / N) (the approximation has no MC error), tau_k = tau_rel (relative to the toy value: the spec's TST-5 example, 0.15 at p = 0.1, 0.20 at p <= 0.01); z = 2.394",
+ "negative_control": "Wilks chi2_1 tail 2 q_k at the same thresholds, same toys, same tau and z: must be rejected at every threshold. Its relative error is +1 at any threshold; the R1 requirement |Delta_nc| >= tau + (z + 3.1) sigma_rel holds with sigma_rel <= 0.0618 (the power condition below): 0.2 + 5.494 x 0.0618 = 0.54 < 1",
+ "toy_count": "N = 360000: the power condition (z + z_beta) sigma <= tau p_toy (z = 2.394, z_beta = 0.842) needs N p_toy >= (3.236 / 0.20)^2 (1 - p) = 262 at p = 0.001, so N = 360000 holds for p_toy >= 0.00073; checked at the realized p_toy: if it fails at any threshold the verdict is inconclusive (no extra toys)",
+ "verdict_rule": "pass: every comparison agrees, the control is rejected at every threshold, and the power condition holds at every threshold; fail: any comparison disagrees; otherwise inconclusive",
+ "reported_not_tested": "the fraction of toys with TS > 0 (asymptotically 1/2) and the failed count",
+ "disclosure": "Before these preregistrations (all on the login node, none on a study seed stream): (1) development smoke runs of point_source.py (fit, stack, scan with --euler, bayesian-blocks) on a synthetic isotropic sky of 3000 events with 40 injected events at (100, 20) deg, generated with numpy default_rng(5), with --scrambles 40/50 and seeds 4 and 9, and --toys 100 --seed 3 for Bayesian blocks; (2) a timing micro-benchmark (OMP_NUM_THREADS=1) on seed 991: 20 fixed-position fits of 20000 events with PSF 5 deg on the nside-16 Sommers map (33 ms per item) and 5 scans each of 5000, 10000 and 20000 events with PSF 3 deg on a 1.5 deg grid of 1107 positions (0.23, 0.42, 0.93 s per item); the TS values were not read; (3) b_eff (point_source.b_eff, a design quantity of the tool, not an outcome) on one background sky each at seed 992 for (20000 events, PSF 5 deg), (20000, 4 deg) and (10000, 5 deg) with the energy PDF of fixed_ts: 170, 105 and 85 (spatial only 283, 180, 141); (4) the unit tests of tests/skills/hep_statistics/test_point_source.py (seeds listed in that file; none of the study bases). (6) smoke runs of `ps_studies.py run` (keys, failure counts and timing only; no exceed count was read) on copies of these preregistrations with the seeds replaced by 7001 (fixed_ts, 20 items) and 7002, 7003, 7004 (scan_null, 4 and 6 items). The first scan_null smoke run had every scramble failing: on the pixelized map a scrambled event could land in a pixel without exposure, because HEALPix pixel edges are not lines of constant declination. point_source.py was then changed to use a map uniform in right ascension as a declination profile (declination_profile), and the study skies are drawn from that profile; after the change the smoke runs had 0 failed toys and scrambles (about 20 ms per fixed_ts item and 0.5 s per scan_null item). (7) b_eff once more after the change in (6), on one profile sky of the fixed_ts setting at seed 995: 104.8 (design quantity). No TS tail fraction, comparison or verdict was computed or read.",
+ "seed_disjointness": "Bases 202682001 (fixed_ts) and 202682101, 202682102, 202682103 (scan_null) are used by no preregistration on hepstats/integration or any hepstats/* branch (checked 2026-12-18 with git grep over docs/dev/hep-statistics-plan/studies on every hepstats/* branch: the only 202680000-202689999 numbers there are 202680156, 202680999 and 202689999; the brief's taken ranges end at 202680156, with R5b 202680301+, T3 202681001+, DOM-8 non-study 993100-994499). Each stream is toy_seed(base, i) (sha256 of base and index) with no in-study offsets, so the four streams are disjoint from each other and from every other base.",
+ "estimated_cost": "about 20-33 ms per item (one CPU): 18 chunks of 20000 items, about 7-11 minutes each, 2-3.3 core-hours in all",
+ "code_commit": "the commit that adds this file (point_source.py, ps_studies.py and this preregistration together)"
+}

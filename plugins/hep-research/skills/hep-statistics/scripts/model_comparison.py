@@ -4,9 +4,10 @@
 factors (hep-statistics INF-4).
 
 Purpose: one tool for the comparisons that inference-recipes.md "Model comparison" describes, on any model-spec/1
-model (core/stats/model_spec.py: builtin, adapter or plugin NLL). The domain tools keep their own comparisons
-(propagation_fit.py families and break-toys, covariance_fit.py break-scan, modulation_series_fit.py families,
-simcal_fit.py g2); this tool is the general form of their common practice.
+model (core/stats/model_spec.py: builtin, adapter or plugin NLL; the adapters of core/stats/model_adapters.py are
+registered). The domain tools keep their own comparisons (propagation_fit.py families and break-toys,
+covariance_fit.py break-scan, modulation_series_fit.py families, simcal_fit.py g2); this tool is the general form
+of their common practice.
 
 Subcommands (each but bayes-factor is an operation of contracts/tool_contracts/model_comparison.json):
   lrt                   nested likelihood ratio q = 2 (NLL_0 - NLL_1), the null being the model with the parameters of
@@ -215,8 +216,10 @@ def mixture_sf(q: float, weights, dof_offset: int) -> float:
 
 # ----------------------------------------------------------------------------- models and fits
 def load_model(entry, where: str, allow_plugin: bool, base_dir):
-    """A model-spec model from {"model", "data"?, "start"?}."""
+    """A model-spec model from {"model", "data"?, "start"?} (the adapters of core/stats/model_adapters.py are
+    registered, as in intervals.py; DOM-11)."""
     ms = _plugin_import("model_spec")
+    _plugin_import("model_adapters")
     if not isinstance(entry, dict) or not isinstance(entry.get("model"), dict):
         raise ComparisonError(f"{where}: needs model, a model-spec document (core/stats/model_spec.py)")
     unknown = sorted(set(entry) - {"model", "data", "start", "generator"})

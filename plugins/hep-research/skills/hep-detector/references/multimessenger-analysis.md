@@ -22,8 +22,9 @@ directly as a p-value overstates the significance - a common, serious error. The
 statistic built from both messengers' data together, or, when the two analyses are
 genuinely independent, combines them with a method (Fisher's combined-probability
 test is standard) that has known statistical properties under the null - see
-[statistical inference](../../hep-statistics/references/inference-recipes.md) for the general combination and look-
-elsewhere machinery this inherits.
+[combining p-values](../../hep-statistics/references/multiple-testing.md#combining-p-values) for the general
+combination (Fisher, Stouffer, Tippett, the harmonic mean p-value, and their dependent forms) and [statistical
+inference](../../hep-statistics/references/inference-recipes.md) for the look-elsewhere machinery this inherits.
 
 ## Timing and pointing coincidence windows
 

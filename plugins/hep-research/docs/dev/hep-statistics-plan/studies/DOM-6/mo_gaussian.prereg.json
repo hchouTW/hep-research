@@ -1,0 +1,441 @@
+{
+ "study": "DOM-6/mo_gaussian",
+ "package": "DOM-6",
+ "date": "2026-12-16",
+ "code_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+ "script": "mo_gaussian.py",
+ "criterion_part_b_6_8_dom6": "Acceptance (task spec Part B section 6.8 DOM-6): the mass-ordering test statistic's toy distribution is compared with the Gaussian-limit approximation (Blennow et al. 2014) by the R1 approximation rule, with Wilks chi2_1 as the negative control.",
+ "rule_verbatim_r1_approximation": "|Delta| <= tau_approx + z_(1-alpha/(2m)) sigma_comb, tau_approx preregistered; a preregistered negative control (an approximation known to fail on the same configuration) must be rejected, otherwise the study is inconclusive.",
+ "approximation": "T = 2 (NLL_IO - NLL_NO) ~ N(+T0, 2 sqrt(T0)) under the normal ordering and N(-T0, 2 sqrt(T0)) under the inverted ordering; T0 of each ordering from its Asimov data set at the declared values (oscillation_stats.py mass-ordering, asimov.T0_normal and asimov.T0_inverted).",
+ "quantity": "outer-tail fractions: normal streams P(T >= t_q), inverted streams P(T <= t_q), t_q the point where the approximation's outer tail equals q",
+ "levels": [
+  0.9,
+  0.5,
+  0.1
+ ],
+ "tau_rel": 0.15,
+ "tau_basis": "relative tolerance on a tail probability: 0.15 q (0.015 at q = 0.1), the precision at which a quoted mass-ordering p-value or median sensitivity is used (a 15% relative change of a p-value near 0.1 is about 0.05 sigma)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 12,
+ "m_derivation": "4 streams (configurations A, B x orderings) x 3 levels; the control is not counted in m (it must disagree)",
+ "streams": [
+  {
+   "configuration": "A",
+   "ordering": "normal",
+   "offset": 0
+  },
+  {
+   "configuration": "A",
+   "ordering": "inverted",
+   "offset": 1
+  },
+  {
+   "configuration": "B",
+   "ordering": "normal",
+   "offset": 2
+  },
+  {
+   "configuration": "B",
+   "ordering": "inverted",
+   "offset": 3
+  }
+ ],
+ "configurations": {
+  "A": {
+   "channels": [
+    {
+     "name": "nu",
+     "probability": {
+      "kind": "three-flavour",
+      "from": "mu",
+      "to": "e",
+      "antineutrino": false,
+      "density_g_cm3": 2.8
+     },
+     "baseline_km": 1300.0,
+     "bins": [
+      {
+       "energy_gev": 1.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 1.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 5.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      }
+     ]
+    },
+    {
+     "name": "nubar",
+     "probability": {
+      "kind": "three-flavour",
+      "from": "mu",
+      "to": "e",
+      "antineutrino": true,
+      "density_g_cm3": 2.8
+     },
+     "baseline_km": 1300.0,
+     "bins": [
+      {
+       "energy_gev": 1.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 1.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 5.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      }
+     ]
+    }
+   ],
+   "angle_unit": "deg",
+   "parameters": [
+    {
+     "name": "theta12",
+     "value": 33.4
+    },
+    {
+     "name": "theta13",
+     "value": 8.6
+    },
+    {
+     "name": "theta23",
+     "value": 45.0
+    },
+    {
+     "name": "delta_cp",
+     "value": 270.0
+    },
+    {
+     "name": "dm21",
+     "value": 7.4e-05
+    },
+    {
+     "name": "dm31",
+     "value": 0.0025
+    }
+   ]
+  },
+  "B": {
+   "channels": [
+    {
+     "name": "nu",
+     "probability": {
+      "kind": "three-flavour",
+      "from": "mu",
+      "to": "e",
+      "antineutrino": false,
+      "density_g_cm3": 2.8
+     },
+     "baseline_km": 1300.0,
+     "bins": [
+      {
+       "energy_gev": 1.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 1.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 5.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      }
+     ]
+    },
+    {
+     "name": "nubar",
+     "probability": {
+      "kind": "three-flavour",
+      "from": "mu",
+      "to": "e",
+      "antineutrino": true,
+      "density_g_cm3": 2.8
+     },
+     "baseline_km": 1300.0,
+     "bins": [
+      {
+       "energy_gev": 1.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 1.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 2.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 3.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 4.5,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      },
+      {
+       "energy_gev": 5.0,
+       "unoscillated": 1000.0,
+       "background": 1000.0,
+       "observed": 1000
+      }
+     ]
+    }
+   ],
+   "angle_unit": "deg",
+   "parameters": [
+    {
+     "name": "theta12",
+     "value": 33.4
+    },
+    {
+     "name": "theta13",
+     "value": 8.6
+    },
+    {
+     "name": "theta23",
+     "value": 45.0
+    },
+    {
+     "name": "delta_cp",
+     "value": 270.0
+    },
+    {
+     "name": "dm21",
+     "value": 7.4e-05
+    },
+    {
+     "name": "dm31",
+     "value": 0.0025
+    },
+    {
+     "name": "signal_norm",
+     "value": 1.0,
+     "role": "nuisance",
+     "constraint": {
+      "sigma": 0.05
+     }
+    }
+   ]
+  }
+ },
+ "configuration_notes": "SYNTHETIC. Two channels (nu_mu -> nu_e and its antineutrino channel) over 1300 km at density 2.8 g/cm3, nine energy bins 1.0-5.0 GeV, unoscillated 1000 and background 1000 per bin; all oscillation parameters fixed at the declared values (theta23 = 45 deg, delta_CP = 270 deg); configuration B adds a signal_norm nuisance with a 5% Gaussian constraint (toys redraw its auxiliary measurement, plug-in kind). Counts >= 1000 in every bin (the Gaussian-limit regime the approximation claims); Asimov T0 about 12.7-13.0 (design input, see disclosure). observed is a placeholder: the study fits toys only.",
+ "control": {
+  "stream": "A/normal",
+  "level": 0.9,
+  "approximation": "Wilks chi2_1 for T: P(T >= t) = P(chi2_1 >= t)",
+  "design_control_tail": 0.0523,
+  "power_note": "at t_0.9 = 3.766 the chi2_1 tail is 0.0523 against the Gaussian 0.9; gap 0.848 >> tau q + (z + 3.1) sigma = 0.158 at N = 6000: rejected with power above 0.999 if the Gaussian limit holds; the control's T0 >= 9 requirement holds (T0 = 13.01)"
+ },
+ "items": 6000,
+ "chunk_size": 1000,
+ "chunks": 6,
+ "toy_count_derivation": "per stream N >= ((z_(1-alpha/(2m)) + z_(1-beta)) / tau)^2 (1 - q) / q at the smallest level q = 0.1: ((2.8653 + 0.8416) / 0.15)^2 x 9 = 5496.4; items = 6000 toys per stream (rounded up to whole chunks)",
+ "seed": 202668601,
+ "seed_rule": "stream k (offset k) draws toy i from random.Random(toy_seed(202668601 + k, i)) with its ordering's model generator (plug-in at the declared values); A/normal and A/inverted are the tool's own mass-ordering streams at --seed 202668601 (the tool uses --seed and --seed + 1)",
+ "seed_disjointness": "bases 202668601-202668604 only. Scanned 2026-12-16 18:43Z on every branch of the repository (git grep over .json, .py, .md): no number 2026686xx occurs; the preregistered seeds on docs/dev of all branches are 2026130xx-2026651xx and 202666201, 202666301 (DOM-2), 202667401 (TST-4). toy_seed hashes (base, i), so only an equal base could collide.",
+ "ensemble": "plug-in",
+ "fit": "oscillation_stats._fit_hyp (multistart bounded fit of each ordering's model; the inverted ordering mirrors dm31)",
+ "failure_policy": "a toy whose fit of either ordering fails, or that raises, counts as failed: in the denominator of every tail fraction, bounding the fraction between k/N and (k + failed)/N (2026-12-14 denominator ruling (a)); more than max_failed_fraction failed in a stream makes the verdict inconclusive",
+ "max_failed_fraction": 0.01,
+ "verdict_rule": "a comparison agrees when |q - p| <= tau q + z sigma(p) at both bounds of p, disagrees when it fails at both, else undecided; pass: all 12 agree and the control disagrees (rejected); fail: any of the 12 disagrees; inconclusive otherwise (an undecided comparison, the control not rejected, or a stream over the failure limit)",
+ "more_toys": "none: N is fixed; an inconclusive verdict is reported as such and any extension needs a new preregistration",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-999) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the remaining 5 chunks follow only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6), 2026-12-16 18:41Z, uncommitted code on FORK bf9f6f7c6, with lrun: run on a copy of this design with seed 999 (outside every stream), items 0-49; only failed counts were printed (0 in each stream): wall 4 s, about 0.08 s per item (4 streams); 6000 items about 8 minutes; a chunk of 1000 about 1.5 minutes. The code then differed from 021e6546f only by two renames in oscillation_stats.py (an attribute and a constant, no behaviour change); mo_gaussian.py is unchanged.",
+ "disclosure": "Complete, in order (2026-12-16). Before this file was committed: (1) smoke runs of oscillation_stats.py mass-ordering on other configurations (2 channels x 4 bins, 200 plug-in toys, seeds below 1000) while developing the tool; (2) a design computation of the Asimov T0 (no toys) for configurations with signal 300-1100 and background 1000-3000 per bin to choose a T0 near 13 (the chosen 1000/1000 gives T0 = 13.01/12.95 for A and 13.00/12.72 for B); (3) the timing benchmark above with seed 999 (failed counts only). The study's own seeds were never used. The fast-tier test tests/skills/hep_statistics/test_oscillation_stats_study.py runs the script with seed 999 only.",
+ "approval": "pending: this preregistration is returned to the orchestrator for the user's approval (A4 #5) before any request is submitted",
+ "_derived": {
+  "z": 2.8652602385321333,
+  "t0": {
+   "A/normal": 13.0114,
+   "A/inverted": 12.9507,
+   "B/normal": 12.9971,
+   "B/inverted": 12.716
+  },
+  "thresholds": {
+   "A/normal": [
+    3.766,
+    13.0114,
+    22.2569
+   ],
+   "A/inverted": [
+    -3.7269,
+    -12.9507,
+    -22.1746
+   ],
+   "B/normal": [
+    3.7567,
+    12.9971,
+    22.2375
+   ],
+   "B/inverted": [
+    -3.5761,
+    -12.716,
+    -21.8559
+   ]
+  },
+  "note": "informational; run and verdict recompute T0 and the thresholds from the configurations"
+ }
+}

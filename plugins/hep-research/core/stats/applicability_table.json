@@ -124,7 +124,7 @@
     "note": "hep-statistics R10b: the three warn-only conditions name what the rules cannot catch; the design listed no applicability conditions, and adding them is a user-confirmed deviation (user ruling 2026-12-10)"
    }
   },
-  "core/simcal/engine.py": {
+  "core/simulator_inference/engine.py": {
    "check": {
     "method": "emulator-response-model",
     "conditions": [
@@ -2744,6 +2744,524 @@
     ]
    }
   },
+  "skills/hep-measurement/scripts/anisotropy.py": {
+   "exposure": {
+    "method": "ra-exposure-top-hat",
+    "conditions": [
+     {
+      "id": "live-time-positive",
+      "check": {
+       "computed": "live_time_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every period has a duration > 0 and a live fraction in [0, 1], and the total live exposure is > 0 (the existing input checks)"
+     },
+     {
+      "id": "field-of-view-model",
+      "check": {
+       "computed": "top_hat_field_of_view",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the exposure is a top-hat planning model of the field of view in right ascension; a real exposure comes from the acceptance per direction (ledger only: the output is unchanged)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no global p-value or extremum over a parameter undefined under the null is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_measurement/test_anisotropy.py",
+     "tests/skills/hep_measurement/test_anisotropy_ledger.py"
+    ]
+   },
+   "harmonic": {
+    "method": "ra-harmonic-pcl",
+    "conditions": [
+     {
+      "id": "cl-range",
+      "check": {
+       "computed": "cl_in_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the confidence level lies in [0.5, 1): below 0.5 the expected limit is empty and the power constraint undefined (the existing check)"
+     },
+     {
+      "id": "exposure-map-given",
+      "check": {
+       "computed": "exposure_map_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no --exposure-map: uniform exposure assumed in right ascension; an exposure modulation would appear as an anisotropy"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "n_effective",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Rayleigh probability, the Rice law and the anisotropic null of the limit are large-N (Gaussian) laws of (a, b); with fewer effective events they are approximate (ledger only: the output is unchanged)"
+     },
+     {
+      "id": "spurious-modulation",
+      "check": {
+       "computed": "anti_sidereal_not_significant",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the anti-sidereal amplitude is significant at --spurious-alpha: a seasonal modulation of the solar-frequency response leaks into the sidereal frequency (not checked without --time-column)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the harmonic is evaluated at the sidereal frequency only; no scan over a parameter undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the limit uses the Rice law or the anisotropic Gaussian null, not toys"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_measurement/test_anisotropy.py",
+     "tests/skills/hep_measurement/test_anisotropy_cl_range.py",
+     "tests/skills/hep_measurement/test_anisotropy_weighted_covariance.py",
+     "tests/skills/hep_measurement/test_anisotropy_ledger.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/amplitude_and_angular.py": {
+   "amplitude-fit": {
+    "method": "amplitude-fit-mc-normalization",
+    "conditions": [
+     {
+      "id": "amplitudes-valid",
+      "check": {
+       "computed": "amplitudes_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least 2 named components; data and MC amplitudes given as finite re and im arrays of events x components"
+     },
+     {
+      "id": "mc-weights-positive",
+      "check": {
+       "computed": "mc_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "MC event weights correct a generation density (w = phase space / g) and must be > 0"
+     },
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "with sWeights, sPlot needs the control variables (decay time, angles, amplitude variables) independent of the discriminating variable within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "sweights-shapes-fixed",
+      "check": {
+       "declared": "sweights-shapes-fixed"
+      },
+      "on_fail": "warn",
+      "reason": "the sWeights are computed from the declared discriminant densities with their shape parameters fixed; their uncertainty is not propagated by this tool: declare that the shapes are fixed (known from simulation or a control sample) or propagate them separately"
+     },
+     {
+      "id": "components-independent",
+      "check": {
+       "computed": "mc_matrix_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the MC integral matrix M must be positive definite (condition number below 1e12): linearly dependent component amplitudes on the MC sample leave the coefficients unidentified"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "mc-integration-share",
+      "check": {
+       "computed": "mc_over_statistical_variance",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.25,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the MC-integration variance of every parameter is at most this fraction of its statistical variance; above it the MC sample limits the measurement (the MC error is included in the total uncertainty either way)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   },
+   "moments": {
+    "method": "angular-method-of-moments",
+    "conditions": [
+     {
+      "id": "variables-in-range",
+      "check": {
+       "computed": "variables_in_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "cosine variables lie in [-1, 1] and angles in [-pi, pi], where the basis functions are orthogonal"
+     },
+     {
+      "id": "fold-preserves-term",
+      "check": {
+       "computed": "fold_preserves_terms",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a folding maps the events with the condition variable < 0 onto the other half; a basis term odd under it has no measurable moment in the folded events, so it cannot be requested"
+     },
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "with sWeights, sPlot needs the control variables (decay time, angles, amplitude variables) independent of the discriminating variable within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "sweights-shapes-fixed",
+      "check": {
+       "declared": "sweights-shapes-fixed"
+      },
+      "on_fail": "warn",
+      "reason": "the sWeights are computed from the declared discriminant densities with their shape parameters fixed; their uncertainty is not propagated by this tool: declare that the shapes are fixed (known from simulation or a control sample) or propagate them separately"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "kish_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the moments' covariance is asymptotic (a sample mean); below this many effective events (sum w)^2 / sum w^2 check it with a bootstrap or toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   },
+   "tagging": {
+    "method": "flavour-tagging-dilution",
+    "conditions": [
+     {
+      "id": "tags-valid",
+      "check": {
+       "computed": "tags_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "tag decisions are -1, 0 (untagged) or +1, and the predicted mistag eta (when given) one finite value per event"
+     },
+     {
+      "id": "mistag-in-unit-interval",
+      "check": {
+       "computed": "mistag_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the calibrated mistag p0 + p1 (eta - eta_ref) of every tagged event lies in [0, 1] (a probability); never clipped"
+     },
+     {
+      "id": "calibration-covariance-valid",
+      "check": {
+       "computed": "calibration_covariance_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance of the calibration parameters (p0, p1), or of p0 alone without eta, is a finite symmetric positive-semidefinite matrix of the matching size"
+     },
+     {
+      "id": "dilution-nonzero",
+      "check": {
+       "computed": "dilution_nonzero",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one tagged event has a non-zero dilution D = 1 - 2 omega; with D = 0 everywhere (mistag 0.5) the flavour-odd parameters (the asymmetry, S and C) are not identified"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "physical-boundary",
+      "check": {
+       "computed": "estimate_inside_physical_region",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a CP asymmetry lies in [-1, 1]; no boundary is imposed on the estimate, so an estimate outside is reported with this warning and its symmetric error is only a local approximation (a bounded interval needs a likelihood scan or a Neyman construction)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   },
+   "time-fit": {
+    "method": "tagged-decay-time-fit",
+    "conditions": [
+     {
+      "id": "tags-valid",
+      "check": {
+       "computed": "tags_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "tag decisions are -1, 0 (untagged) or +1, and the predicted mistag eta (when given) one finite value per event"
+     },
+     {
+      "id": "mistag-in-unit-interval",
+      "check": {
+       "computed": "mistag_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the calibrated mistag p0 + p1 (eta - eta_ref) of every tagged event lies in [0, 1] (a probability); never clipped"
+     },
+     {
+      "id": "calibration-covariance-valid",
+      "check": {
+       "computed": "calibration_covariance_valid",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance of the calibration parameters (p0, p1), or of p0 alone without eta, is a finite symmetric positive-semidefinite matrix of the matching size"
+     },
+     {
+      "id": "events-inside-range",
+      "check": {
+       "computed": "events_inside_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every decay time lies in the declared fit range, over which the density is normalized"
+     },
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "tau > 0, sigma_t >= 0 and |dgamma| / 2 < 1 / tau (both decay rates positive, the density normalizable), a valid acceptance"
+     },
+     {
+      "id": "acceptance-measured-time",
+      "check": {
+       "computed": "acceptance_on_measured_time",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the acceptance multiplies the resolved density as a function of the measured decay time; an acceptance of the true time (core/stats/shapes.py decay, time true) needs the convolution of the acceptance and is not supported by this operation"
+     },
+     {
+      "id": "weights-declared",
+      "check": {
+       "computed": "weight_kind_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the covariance depends on what the event weights are: none, known non-negative per-event weights (sandwich H^-1 (sum w^2 s s^T) H^-1) or sWeights from declared discriminant densities (the stacked Langenbruch covariance, with the sWeights' own uncertainty); a malformed or undeclared weight block is unusable"
+     },
+     {
+      "id": "sweights-factorization",
+      "check": {
+       "declared": "sweights-factorization"
+      },
+      "on_fail": "warn",
+      "reason": "with sWeights, sPlot needs the control variables (decay time, angles, amplitude variables) independent of the discriminating variable within each component; not testable here (sweighted_fit.py tests the background sidebands of its fixed model): declare it with a justification"
+     },
+     {
+      "id": "sweights-shapes-fixed",
+      "check": {
+       "declared": "sweights-shapes-fixed"
+      },
+      "on_fail": "warn",
+      "reason": "the sWeights are computed from the declared discriminant densities with their shape parameters fixed; their uncertainty is not propagated by this tool: declare that the shapes are fixed (known from simulation or a control sample) or propagate them separately"
+     },
+     {
+      "id": "no-tagging-asymmetry",
+      "check": {
+       "declared": "no-tagging-asymmetry"
+      },
+      "on_fail": "warn",
+      "reason": "the normalization sums over the two tags, so the q-odd term integrates to zero only without production asymmetry and with equal tagging efficiencies and mistags for B and Bbar: declare it with a justification, or model the asymmetries outside this tool"
+     },
+     {
+      "id": "dilution-nonzero",
+      "check": {
+       "computed": "dilution_nonzero",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one tagged event has a non-zero dilution D = 1 - 2 omega; with D = 0 everywhere (mistag 0.5) the flavour-odd parameters (the asymmetry, S and C) are not identified"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form for no or a histogram acceptance; 20-point Gauss-Legendre quadrature for a power acceptance) agrees to a relative 1e-8 with a composite Gauss-Legendre quadrature (independent of the closed forms; for a power acceptance the same rule with twice the panels, a refinement check), at the start and at the fitted point"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit that did not converge (core/stats/fit_diagnostics.py newton_fit verdict: finite value, positive-definite Hessian, EDM <= 1e-5) gives no estimate and no covariance"
+     },
+     {
+      "id": "physical-boundary",
+      "check": {
+       "computed": "estimate_inside_physical_region",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "S^2 + C^2 <= 1 for a single decay amplitude ratio (|lambda| finite); no boundary is imposed on the estimate, so an estimate outside is reported with this warning and its symmetric error is only a local approximation (a bounded interval needs a likelihood scan or a Neyman construction)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "parameter estimates with covariances; no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated by the tool"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric covariance errors: no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_amplitude_and_angular.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/background_functions.py": {
    "order-select": {
     "method": "background-order-selection",
@@ -3810,6 +4328,86 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/build_covariance.py": {
+   "dataset": {
+    "method": "record-covariance-assembly",
+    "conditions": [
+     {
+      "id": "components-unique",
+      "check": {
+       "computed": "every_component_name_listed_once",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a source listed twice would enter C twice, a fully correlated copy that double counts it (hep-statistics T3 fault injection; before T3 it was summed silently)"
+     },
+     {
+      "id": "time-integrated-components",
+      "check": {
+       "computed": "every_component_statistical_or_time_integrated",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a time-integrated build takes statistical and one-period components only; per-period tables need the series operation"
+     },
+     {
+      "id": "components-symmetric",
+      "check": {
+       "computed": "no_asymmetric_side_in_matrix",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the two sides of an asymmetric uncertainty (or one non-Gaussian side) would enter C as independent symmetric sources; nothing is symmetrized: exclude them and carry the error in the fit"
+     },
+     {
+      "id": "lengths-declared",
+      "check": {
+       "computed": "every_source_has_a_declared_length",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a correlation length is a stated modelling choice with its basis and is never defaulted"
+     },
+     {
+      "id": "uncertainties-finite-nonnegative",
+      "check": {
+       "computed": "every_uncertainty_finite_and_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a negative, NaN or infinite uncertainty has no covariance; nothing is clipped"
+     },
+     {
+      "id": "covariance-valid",
+      "check": {
+       "computed": "validator_passes_and_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the assembled C must pass core/stats/validate_covariance.py with its default tolerances (no error and no warning: symmetric, positive semi-definite, not near-singular) and a Cholesky factorization; nothing is regularized or repaired (SFA-2026-010 COV-NOREPAIR)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: the operation assembles a covariance matrix"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_build_covariance.py",
+     "tests/core/test_build_covariance_robust.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/combine_likelihoods.py": {
    "combine": {
     "method": "likelihood-combination",
@@ -4107,6 +4705,380 @@
      "tests/skills/hep_statistics/test_combine_measurements.py",
      "tests/core/test_applicability_tools.py",
      "tests/core/test_fault_injection.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/combine_pvalues.py": {
+   "fisher": {
+    "method": "fisher",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "fisher-independence",
+      "check": {
+       "computed": "dependence_is_independent",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "brown",
+      "assumption_overridable": true,
+      "reason": "Fisher's chi-square with 2L degrees of freedom holds only for independent p-values; dependent p-values make it anti-conservative for positive dependence; otherwise Brown's method (declared Gaussian dependence) is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "brown": {
+    "method": "brown",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "brown-dependence-model",
+      "check": {
+       "computed": "dependence_modelled",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "Brown's moments need the dependence: independent p-values or jointly Gaussian test statistics with the declared correlation; with no dependence model only the Bonferroni bound of the smallest p-value is valid"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "stouffer": {
+    "method": "stouffer",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "stouffer-one-sided",
+      "check": {
+       "computed": "one_sided_declared",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "fisher",
+      "assumption_overridable": true,
+      "reason": "Stouffer's z_i = Phi^-1(1 - p_i) carries the direction of each effect only for one-sided p-values, and the declared correlation is that of the signed statistics; two-sided or undeclared sidedness routes to Fisher"
+     },
+     {
+      "id": "stouffer-dependence",
+      "check": {
+       "computed": "dependence_modelled",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "the Z combination needs independent p-values or jointly Gaussian statistics with the declared correlation (then exact); with no dependence model only the Bonferroni bound of the smallest p-value is valid"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "tippett": {
+    "method": "tippett",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "tippett-dependence",
+      "check": {
+       "computed": "dependence_supports_sidak",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "1 - (1 - p_min)^L is exact for independent tests and conservative when P(no rejection) is at least the product of the marginals: two-sided Gaussian statistics with any correlation (Sidak 1967) or one-sided ones with non-negative correlations (Slepian); otherwise the Bonferroni bound is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "bonferroni": {
+    "method": "bonferroni",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "hmp": {
+    "method": "harmonic-mean-p-value",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "hmp-independence",
+      "check": {
+       "computed": "dependence_is_independent",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "Wilson's Landau law of 1/HMP is derived for independent, identically distributed p-values (Wilson 2019, Eq. 2-4); Wilson states that the HMP 'is robust to positive dependency between the p-values', which this tool does not validate: routing dependent p-values to the Bonferroni bound of the smallest p-value is this tool's choice"
+     },
+     {
+      "id": "hmp-number-of-tests",
+      "check": {
+       "computed": "number_of_tests",
+       "op": ">="
+      },
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "on_fail": "route",
+      "route_to": "tippett",
+      "reason": "the Landau law is the large-L limit; below the threshold [Proposal] Tippett's exact combination is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form or asymptotic distributions of the combined statistic"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
+    ]
+   },
+   "toys": {
+    "method": "toy-calibration",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_open_closed_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in (0, 1]; a p-value of 0 (for example k/B with k = 0 toys) is not a valid p-value: give (1 + k)/(B + 1)"
+     },
+     {
+      "id": "likelihood-combination-unavailable",
+      "check": {
+       "declared": "likelihood-combination-unavailable"
+      },
+      "on_fail": "warn",
+      "reason": "a combination of p-values is a fallback: when the analyses' likelihoods (or their parameter estimates with covariance) are available, combine them at the likelihood level (combine_likelihoods.py; spec CMB-1 takes precedence); declare likelihood-combination-unavailable with a justification in --applicability"
+     },
+     {
+      "id": "toys-dependence-model",
+      "check": {
+       "computed": "dependence_modelled",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "the toys draw the test statistics from N(0, R): independent p-values or a declared Gaussian correlation are needed; with no dependence model only the Bonferroni bound of the smallest p-value is valid"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "combines given p-values of separate tests; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, look_elsewhere_2d.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys draw the declared Gaussian null of the test statistics (no nuisance parameters, no auxiliary measurements, no ensemble choice)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_pvalues.py"
     ]
    }
   },
@@ -6640,6 +7612,59 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/eft_scan.py": {
+   "scan": {
+    "method": "quadratic-grid-scan",
+    "conditions": [
+     {
+      "id": "poisson-domain",
+      "check": {
+       "computed": "some_grid_point_has_positive_means",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least one grid point gives a positive Poisson mean in every bin; points where a mean is <= 0 are outside the model's domain (q = +inf), never clipped"
+     },
+     {
+      "id": "allowed-set-inside-grid",
+      "check": {
+       "computed": "allowed_set_off_the_grid_edge",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the allowed set reaches the end of the grid (reaches_grid_edge): it is cut by the grid, not by the data; widen the grid"
+     },
+     {
+      "id": "wilks-regular-allowed-set",
+      "check": {
+       "computed": "connected_or_toy_calibrated",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the Wilks allowed set has more than one interval (1D) or joint component (2D) and no toy belt was run: near a second solution or a degenerate minimum the Wilks thresholds need not hold; in 1D rerun with --toys (the Neyman belt is the reference); in 2D there is no toy belt here"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "every coefficient is identified at every tested point (no parameter undefined under the null); the scan reports allowed sets, not a global test over a nuisance-free look-elsewhere scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no nuisance parameters: the toy belt draws the Poisson counts at each tested point, so every ensemble kind gives the same toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "allowed sets ordered by the likelihood ratio (a unified construction): no one-sided or two-sided choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_eft_scan.py",
+     "tests/skills/hep_statistics/test_dom11_engines.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/expected_bands.py": {
    "asymptotic-limit-bands": {
     "method": "asimov-expected-limit-bands",
@@ -7015,6 +8040,73 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/hessian_profiling.py": {
+   "profile": {
+    "method": "hessian-profiling",
+    "conditions": [
+     {
+      "id": "hessian-set",
+      "check": {
+       "computed": "error_type_is_hessian",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the input is a Hessian set (error_type hessian or symmhessian); a replica set goes to pdf_reweighting.py"
+     },
+     {
+      "id": "eigenvector-pairs",
+      "check": {
+       "computed": "asymmetric_members_in_pairs",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an asymmetric Hessian set has pairs of eigenvector members after the central one (LHAPDF counts the central member: 1 + 2N in total)"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the chi2 of the new data needs a positive-definite covariance (no silent repair)"
+     },
+     {
+      "id": "linearity",
+      "check": {
+       "computed": "linearity_max_relative_asymmetry",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the members depart from the linear model: max_k,i |(y_i[S_k+] + y_i[S_k-]) / 2 - y_i[S_0]| / |D_ik| is above the declared [Proposal] default 0.1 (the quadratic part at the tolerance is above a tenth of the linear part); the linear profiling may not hold (the non-linear extension of Paukkunen and Zurita, arXiv:1402.6623v3, Sec. 3, is not implemented); a symmhessian set has no asymmetry by construction, so the check always passes there; the checked value is the reported linearity_max_relative_asymmetry with every asymmetry at or below 64 machine epsilons of the member magnitude set to zero (a rounding floor, hessian_profiling.linearity_check_value), so the reported number can be large while the checked one is about 0 when D_ik is itself at rounding level"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a linear profiling of a Hessian set"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: symmetric uncertainties at the set's tolerance (Eq. 3.12)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_hessian_profiling.py",
+     "tests/skills/hep_statistics/test_dom11_engines.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/li_ma_significance.py": {
    "significance": {
     "method": "li-ma-on-off-significance",
@@ -7298,6 +8390,316 @@
     "validated_by": [
      "tests/skills/hep_statistics/test_look_elsewhere_2d.py",
      "tests/core/test_stats_euler_characteristic.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/matrix_element_likelihood.py": {
+   "fit": {
+    "method": "matrix-element-likelihood",
+    "conditions": [
+     {
+      "id": "events-in-window",
+      "check": {
+       "computed": "all_events_in_reconstruction_window",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the per-event probability is normalized over the reconstruction window (the acceptance normalization), so an event outside it has no defined probability"
+     },
+     {
+      "id": "tf-nuisances-profiled",
+      "check": {
+       "computed": "tf_parameters_with_uncertainty_free",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a transfer-function parameter (tf.scale, tf.shift) with a declared uncertainty must be a nuisance parameter with its Gaussian constraint, not fixed: the uncertainty of the transfer functions becomes a nuisance (spec Part B section 6.4 MOD-8)"
+     },
+     {
+      "id": "tf-exact",
+      "check": {
+       "declared": "tf-exact"
+      },
+      "on_fail": "warn",
+      "reason": "both transfer-function uncertainties are 0: the transfer function is treated as exact, which is an assumption to declare with a justification (applies only when both are 0)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the bounded Newton fit of intervals.py must converge (fit_diagnostics EDM and gradient rules, a stop on a bound only as a valid boundary minimum) with a positive-definite Hessian of the free parameters"
+     },
+     {
+      "id": "poi-interior",
+      "check": {
+       "computed": "poi_not_on_bound",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "at a bound the Wald and profile-likelihood intervals are not calibrated (Chernoff); a Neyman construction is needed there (the closure toys keep the transfer-function constraint centres nominal and are no coverage check)"
+     },
+     {
+      "id": "normalization-precision",
+      "check": {
+       "computed": "events_times_relative_normalization_change",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the acceptance normalization sigma_k is computed by composite Gauss-Legendre quadrature; refined to twice the panels it may change by at most this much in units of -ln L (events times the relative change), so that the normalization error is negligible against the statistical scale 0.5"
+     },
+     {
+      "id": "integration-precision",
+      "check": {
+       "computed": "integration_nll_bias",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Monte Carlo noise in each event's integral biases -ln L by about (1/2) sum_i (sigma_i / L_i)^2, which must be << 0.5 (spec Part B section 6.4 MOD-8); sigma_i is the standard error of the replica mean of the per-event probability"
+     },
+     {
+      "id": "integration-seed-stability",
+      "check": {
+       "computed": "poi_shift_over_sigma_with_independent_points",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the fit is repeated with independent integration points (seed toy_seed(integration_seed, 1)); the POI estimate may move by at most this fraction of its standard deviation, else the per-event integrals are too noisy for the estimate (spec Part B section 6.4 MOD-8: checked by repeating with independent integration seeds)"
+     },
+     {
+      "id": "asymptotic-events",
+      "check": {
+       "computed": "n_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood interval relies on Wilks' theorem; below this many events its coverage is not assured (check it with toys that also vary the transfer-function constraint centres; the closure toys do not)"
+     },
+     {
+      "id": "closure-toy-failures",
+      "check": {
+       "computed": "closure_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "every closure toy is in the denominator (hep-statistics 2026-12-14 ruling (a)): a toy whose generation or fit fails gives no estimate, so a bias computed without more than this fraction of the toys is no measurement of the closure"
+     },
+     {
+      "id": "acceptance-closure",
+      "check": {
+       "computed": "acceptance_closure_done",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "the bias of the acceptance normalization must be measured with closure, recovery on toys generated with known parameters (spec Part B section 6.4 MOD-8), by the R1 approximation rule with tau = closure_tolerance toy standard deviations: holds when |bias| <= tau + 1.96 sigma_comb and (1.96 + 0.84) sigma_comb <= tau, fails beyond tau + 1.96 sigma_comb (incomplete: no calibrated value replaces it), undecided otherwise (incomplete). The toys keep the transfer-function constraint centres nominal: their pull width and Wald coverage are conditional on that, not a coverage check",
+      "calibration_input": "closure_toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an estimate with intervals of a parameter defined under every hypothesis: no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closure toys are a parametric bootstrap at one parameter point (the fitted point in fit, the declared truth in closure) with every parameter, the transfer-function nuisances included, at that point and the constraint centres unchanged; no ensemble kind is chosen, and the generation point is echoed in the output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "events",
+      "limit": 20000,
+      "unit": "1",
+      "overridable": true,
+      "note": "events of one fit or one closure toy: the validated runtime"
+     },
+     {
+      "cap": "samples",
+      "limit": 1024,
+      "unit": "1",
+      "overridable": true,
+      "note": "integration points times replicas per event and sampling channel: the validated runtime"
+     },
+     {
+      "cap": "toys",
+      "limit": 2000,
+      "unit": "1",
+      "overridable": false,
+      "note": "closure toys are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_matrix_element.py",
+     "tests/skills/hep_statistics/test_matrix_element_likelihood.py"
+    ]
+   },
+   "closure": {
+    "method": "matrix-element-closure",
+    "conditions": [
+     {
+      "id": "tf-nuisances-profiled",
+      "check": {
+       "computed": "tf_parameters_with_uncertainty_free",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a transfer-function parameter (tf.scale, tf.shift) with a declared uncertainty must be a nuisance parameter with its Gaussian constraint, not fixed: the uncertainty of the transfer functions becomes a nuisance (spec Part B section 6.4 MOD-8)"
+     },
+     {
+      "id": "tf-exact",
+      "check": {
+       "declared": "tf-exact"
+      },
+      "on_fail": "warn",
+      "reason": "both transfer-function uncertainties are 0: the transfer function is treated as exact, which is an assumption to declare with a justification (applies only when both are 0)"
+     },
+     {
+      "id": "normalization-precision",
+      "check": {
+       "computed": "events_times_relative_normalization_change",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the acceptance normalization sigma_k is computed by composite Gauss-Legendre quadrature; refined to twice the panels it may change by at most this much in units of -ln L (events times the relative change), so that the normalization error is negligible against the statistical scale 0.5"
+     },
+     {
+      "id": "integration-precision",
+      "check": {
+       "computed": "integration_nll_bias",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Monte Carlo noise in each event's integral biases -ln L by about (1/2) sum_i (sigma_i / L_i)^2, which must be << 0.5 (spec Part B section 6.4 MOD-8); sigma_i is the standard error of the replica mean of the per-event probability"
+     },
+     {
+      "id": "closure-toy-failures",
+      "check": {
+       "computed": "closure_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "every closure toy is in the denominator (hep-statistics 2026-12-14 ruling (a)): a toy whose generation or fit fails gives no estimate, so a bias computed without more than this fraction of the toys is no measurement of the closure"
+     },
+     {
+      "id": "enough-toys",
+      "check": {
+       "computed": "toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 800,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with fewer toys (1.96 + 0.84) standard errors of the toy mean exceed 0.1 toy standard deviations (needs about 784): a bias of that size is not resolved and the closure is likely undecided"
+     },
+     {
+      "id": "closure-decided",
+      "check": {
+       "computed": "closure_power_condition_met",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "the closure must resolve the tolerated bias: the power condition (1.96 + 0.84) sigma_comb <= tau of the R1 approximation rule, with at least two converged toys; otherwise no bias was measured and the run is incomplete (result inconclusive)",
+      "calibration_input": "toys"
+     },
+     {
+      "id": "closure-unbiased",
+      "check": {
+       "computed": "closure_bias_within_r1_bound",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "unbiased recovery on MC with known parameters within toy precision (spec Part B section 6.4 MOD-8 acceptance), by the R1 approximation rule: a toy-mean bias beyond tau + 1.96 sigma_comb (tau = closure_tolerance toy sd) means that the acceptance normalization or the integration does not close; not checked when the closure is undecided"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an estimate with intervals of a parameter defined under every hypothesis: no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closure toys are a parametric bootstrap at one parameter point (the fitted point in fit, the declared truth in closure) with every parameter, the transfer-function nuisances included, at that point and the constraint centres unchanged; no ensemble kind is chosen, and the generation point is echoed in the output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "events",
+      "limit": 20000,
+      "unit": "1",
+      "overridable": true,
+      "note": "events of one fit or one closure toy: the validated runtime"
+     },
+     {
+      "cap": "samples",
+      "limit": 1024,
+      "unit": "1",
+      "overridable": true,
+      "note": "integration points times replicas per event and sampling channel: the validated runtime"
+     },
+     {
+      "cap": "toys",
+      "limit": 2000,
+      "unit": "1",
+      "overridable": false,
+      "note": "closure toys are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_matrix_element.py",
+     "tests/skills/hep_statistics/test_matrix_element_likelihood.py"
     ]
    }
   },
@@ -7705,6 +9107,168 @@
     "validated_by": [
      "tests/skills/hep_statistics/test_modulation_series_fit_t2.py",
      "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/multi_era_fit.py": {
+   "fit": {
+    "method": "multi-era-joint-fit",
+    "conditions": [
+     {
+      "id": "exposure-applied-once",
+      "check": {
+       "computed": "exposure_applied_exactly_once",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the per-era acceptance x collection time A_e T_e enters exactly once: from the stack (mix_period_responses.py stack --weights) or from the input's exposure, never both and never neither"
+     },
+     {
+      "id": "era-correlation-declared",
+      "check": {
+       "computed": "every_era_nuisance_has_era_correlation",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every era nuisance declares how it is correlated across eras (measurement spec systematics[].era_correlation, hep-measurement M3, or the nuisance's own field); partial needs its correlation"
+     },
+     {
+      "id": "era-correlation-positive-definite",
+      "check": {
+       "computed": "partial_correlation_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a partial scheme's correlation over its eras is a symmetric positive-definite correlation matrix (a correlation of 1 between eras is the correlated scheme); no silent repair"
+     },
+     {
+      "id": "truth-bins-identified",
+      "check": {
+       "computed": "every_poi_has_expected_yield",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every POI (truth bin or normalization) has a non-zero expected yield in at least one era; otherwise it is not identified by any data"
+     },
+     {
+      "id": "era-normalization-identifiable",
+      "check": {
+       "computed": "not_every_era_free",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "with a free (unconstrained) normalization nuisance on every era the common normalization, the POI, is not identifiable; at least one era must be constrained (a reference era)"
+     },
+     {
+      "id": "no-era-nuisance",
+      "check": {
+       "computed": "era_nuisances_declared_nonempty",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "era_nuisances is an explicit empty list: the joint fit has no era nuisance parameters, so it is the merged fit and nothing absorbs a difference between the eras (the key itself is required)"
+     },
+     {
+      "id": "free-era-nuisance",
+      "check": {
+       "computed": "no_free_era_nuisance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a free normalization nuisance on an era removes that era's normalization information: only its shape enters the POIs"
+     },
+     {
+      "id": "split-consistency",
+      "check": {
+       "computed": "split_consistency_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the eras must agree where no physical change is expected (split_consistency.py on the per-era estimates with the declared era-nuisance covariance, or its unbinned mode on the per-era events), run before the joint fit; an inconsistency is a finding about the eras (a correction or response that differs), reported with the joint fit, whose era nuisances partly absorb it; the fit is never chosen by the test (a pretest estimator)"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound (a POI or a free era nuisance at 0) must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the joint fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a POI or a free era nuisance sits on a valid boundary minimum: profile intervals are not valid there (spec Part B section 3.7); run the Feldman-Cousins neyman construction of core/stats/intervals.py on the written model (--model-out)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the profile-likelihood intervals assume enough expected counts in every bin with a non-zero expectation; below the threshold their coverage is not assured: calibrate them with the Feldman-Cousins neyman construction of core/stats/intervals.py on the written model (--model-out)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the finite-difference Hessian of the free parameters at the joint minimum must be positive definite for the covariance and the post-fit nuisance errors"
+     },
+     {
+      "id": "profile-bracketed",
+      "check": {
+       "computed": "endpoints_bracketed",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "each profile-interval end must be bracketed inside the POI's range; an unbracketed end is not reported as a number"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "intervals on POIs at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the fit and the profile intervals use the data only (toys on the written model are intervals.py's, which declares the check)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided profile intervals only (unified); no one-sided choice is offered"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multi_era_fit.py"
     ]
    }
   },
@@ -8401,6 +9965,265 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/oscillation_stats.py": {
+   "interval": {
+    "method": "oscillation-feldman-cousins",
+    "conditions": [
+     {
+      "id": "periodic-grid-one-period",
+      "check": {
+       "computed": "grid_spans_one_period",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a periodic parameter (delta_cp) is scanned over exactly one period [LO, LO + period) and its accepted set is reported as arcs on the circle; a grid that truncates the circle at 0 and 2 pi, or covers more than one period, is refused"
+     },
+     {
+      "id": "octant-resolved",
+      "check": {
+       "computed": "octant_minima_delta_nll",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with theta23 free, the best fits in the two octants (theta23 below and above 45 deg) differ by at least 0.5 in -ln L [Proposal]; when they do not, the octant is not resolved and the accepted set can consist of two disjoint runs (reported as such)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval of one declared parameter: no parameter is undefined under a tested value, and no global p-value is computed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation (core/stats/intervals.py), whose conditions are part of this run's ledger"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: there is no one- or two-sided choice; the engine's neyman operation records the sidedness item"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "mass-ordering": {
+    "method": "mass-ordering-test",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the observed data (every ordering or the grid minimum) must converge; a failed fit is never a result"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian limit needs large counts: the smallest expected count of a bin under either fitted ordering is at least 10 [Proposal]; below it the normal approximation is less reliable and only the toy p-values should be used"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "normal_approximation_agrees_with_toys",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "the orderings are not nested hypotheses, so T has no chi2 (Wilks) reference; the normal approximation N(+-T0, 2 sqrt T0) holds in the Gaussian limit only and is compared with the toys at T_obs by the R1 approximation rule, |p_approx - p_toy| <= 0.2 p_toy + z_(1-0.05/4) sigma_toy for each ordering (m = 2); it cannot decide with fewer than 10 toys on either side of T_obs, so a resolved ordering (T_obs beyond the reach of the toys) gives an incomplete run, never the approximation as a calibrated p-value; without toys the observed p-values are not computed and the run is incomplete"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped: any failed toy makes the run incomplete (its p-values or acceptances are bounded, not exact); a failure fraction above the threshold also warns, since it can bias the toy p-values"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the two orderings are discrete hypotheses with every parameter defined under both; no scan over undefined parameters"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the toys of each ordering are generated here from the declared ensemble kind, at the declared values (plug-in, unconditional-prior) or at the conditional fit on the data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test between two orderings, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "raster": {
+    "method": "oscillation-raster-scan",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit on the observed data of every row (fixed dm2) must converge; a failed fit is never a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "dm2 is fixed in each row: every row is a one-parameter interval with nothing undefined under the tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation in each row (the first row's ledger is part of this run's ledger; every row lists its items that are not pass)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "global-scan": {
+    "method": "oscillation-global-scan",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the observed data (every ordering or the grid minimum) must converge; a failed fit is never a result"
+     },
+     {
+      "id": "minimum-inside-dm2-grid",
+      "check": {
+       "computed": "best_grid_dm2_inside",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the grid minimum on the observed data lies at the first or last dm2 value: the global minimum may lie outside the scanned range and every t is then measured from too high a minimum; widen the dm2 range"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped: any failed toy makes the run incomplete (its p-values or acceptances are bounded, not exact); a failure fraction above the threshold also warns, since it can bias the toy p-values"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "dm2 is undefined at sin2_2theta = 0, so neither the test of no oscillation nor the joint region may use chi2_2 (Wilks); this operation is itself the toy construction and never uses an asymptotic reference"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the toys of each grid value are generated here from the declared ensemble kind"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the unified Feldman-Cousins construction is always used: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   },
+   "pull-covariance": {
+    "method": "pull-covariance-equivalence",
+    "conditions": [
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the statistical covariance V and the total covariance V + sum s s^T must be positive definite; no regularization or repair is applied (COV-NOREPAIR)"
+     },
+     {
+      "id": "linear-in-pulls",
+      "check": {
+       "computed": "max_relative_shift_asymmetry",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1e-09,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the pull and covariance methods are equivalent only when the prediction is linear in the pulls; asymmetric shifts (down != -up, measured as max |up + down| / (|up| + |down|)) break it: the covariance method uses the symmetric part (up - down) / 2 and the piecewise-linear pull result is reported beside it"
+     },
+     {
+      "id": "gaussian-errors",
+      "check": {
+       "declared": "gaussian-errors"
+      },
+      "on_fail": "warn",
+      "reason": "both methods assume Gaussian errors with a covariance that does not depend on the parameters (for counts: the Gaussian limit, with V fixed); the tool cannot check it, so it is declared (--applicability declarations)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a chi2 evaluation at a given prediction: no test over parameters undefined under a null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_oscillation_stats.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/partial_pooling.py": {
    "reml": {
     "method": "partial-pooling-reml",
@@ -8711,6 +10534,349 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/point_source.py": {
+   "fit": {
+    "method": "point-source-likelihood",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of n_s on the data must converge (core/stats/intervals.py bounded fit; a stop on n_s = 0 is judged as a boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "gamma-identified",
+      "check": {
+       "computed": "gamma_fixed",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "reason": "with the spectral index free, gamma is not identified at n_s = 0 (the Davies problem): neither 1/2 chi2_0 + 1/2 chi2_1 nor a mixture with more degrees of freedom holds, so the p-value comes only from right-ascension scrambles (--scrambles, --seed)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "b_eff",
+       "op": ">="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "threshold": {
+       "value": 100.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "1/2 chi2_0 + 1/2 chi2_1 (Chernoff) holds for the TS at a fixed position and spectral index only when the background under the PSF is large: b_eff = N / (E_B[(S / B)^2] - 1) (the background-only Gaussian-limit variance of n_s_hat at n_s = 0 as a count; for a stack a lower bound) of at least 100 [Proposal]; below it the p-value comes from scrambles"
+     },
+     {
+      "id": "scramble-symmetry",
+      "check": {
+       "computed": "exposure_ra_spread_per_ring",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "right-ascension scrambling is valid only for an acceptance uniform in right ascension (the detector symmetry: scramble only in azimuthally symmetric coordinates); with an exposure map the largest relative spread (max - min) / max of the exposure within a HEALPix ring above 0.01 [Proposal] refuses the scrambles: simulate background skies with the map instead"
+     },
+     {
+      "id": "ra-uniform-acceptance",
+      "check": {
+       "declared": "ra-uniform-acceptance"
+      },
+      "on_fail": "refuse",
+      "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the free spectral index (undefined at n_s = 0) is handled by gamma-identified, which calibrates with scrambles; the position is fixed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "scrambles are not a model ensemble: each keeps the data's declinations, energies and PSF widths and draws new right ascensions (a conditional resampling, run as a plug-in stream of toy_ensemble.run)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   },
+   "stack": {
+    "method": "point-source-stacking",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of n_s on the data must converge (core/stats/intervals.py bounded fit; a stop on n_s = 0 is judged as a boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "gamma-identified",
+      "check": {
+       "computed": "gamma_fixed",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "reason": "with the spectral index free, gamma is not identified at n_s = 0 (the Davies problem): neither 1/2 chi2_0 + 1/2 chi2_1 nor a mixture with more degrees of freedom holds, so the p-value comes only from right-ascension scrambles (--scrambles, --seed)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "b_eff",
+       "op": ">="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "threshold": {
+       "value": 100.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "1/2 chi2_0 + 1/2 chi2_1 (Chernoff) holds for the TS at a fixed position and spectral index only when the background under the PSF is large: b_eff = N / (E_B[(S / B)^2] - 1) (the background-only Gaussian-limit variance of n_s_hat at n_s = 0 as a count; for a stack a lower bound) of at least 100 [Proposal]; below it the p-value comes from scrambles"
+     },
+     {
+      "id": "scramble-symmetry",
+      "check": {
+       "computed": "exposure_ra_spread_per_ring",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "right-ascension scrambling is valid only for an acceptance uniform in right ascension (the detector symmetry: scramble only in azimuthally symmetric coordinates); with an exposure map the largest relative spread (max - min) / max of the exposure within a HEALPix ring above 0.01 [Proposal] refuses the scrambles: simulate background skies with the map instead"
+     },
+     {
+      "id": "ra-uniform-acceptance",
+      "check": {
+       "declared": "ra-uniform-acceptance"
+      },
+      "on_fail": "refuse",
+      "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     },
+     {
+      "id": "catalogue-fixed",
+      "check": {
+       "declared": "catalogue-fixed-before-unblinding"
+      },
+      "on_fail": "warn",
+      "reason": "a stacking test needs no trials correction across its sources only if the catalogue and the weighting scheme were fixed before looking at the data; declare it, otherwise the choice of sources is a hidden trial"
+     },
+     {
+      "id": "acceptance-weighting",
+      "check": {
+       "computed": "exposure_map_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without an exposure map the weights carry no detector acceptance at each source position (R_k = 1): the stacked signal is weighted by the declared weights only"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the free spectral index (undefined at n_s = 0) is handled by gamma-identified, which calibrates with scrambles; the position is fixed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "scrambles are not a model ensemble: each keeps the data's declinations, energies and PSF widths and draws new right ascensions (a conditional resampling, run as a plug-in stream of toy_ensemble.run)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   },
+   "scan": {
+    "method": "point-source-scan",
+    "conditions": [
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "grid_spacing_over_median_psf",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a grid coarser than the PSF (spacing above 1.0 [Proposal] times the median PSF width) misses the maximum of the TS field between positions: the hottest TS is low, and the scrambles (on the same grid) answer the question for this grid only"
+     },
+     {
+      "id": "scrambled-trials",
+      "check": {
+       "computed": "global_p_asymptotic_valid",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "reason": "the largest TS over the grid has no asymptotic reference (the position is undefined at n_s = 0, the Davies problem): the global p always comes from scrambled scans of the same grid (--scrambles, --seed)"
+     },
+     {
+      "id": "euler-toy-check",
+      "check": {
+       "computed": "euler_toy_check_holds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with --euler the Euler-characteristic expansion (q0 local null, N1 and N2 from the scrambled maps) is compared with the scrambled maxima by the R1 approximation rule at the observed TS or the highest resolved level (core/stats/euler_characteristic.py toy_check); a failure is warned, and the scrambles stay the p_global used"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambled scans are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     },
+     {
+      "id": "scramble-symmetry",
+      "check": {
+       "computed": "exposure_ra_spread_per_ring",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "right-ascension scrambling is valid only for an acceptance uniform in right ascension (the detector symmetry: scramble only in azimuthally symmetric coordinates); with an exposure map the largest relative spread (max - min) / max of the exposure within a HEALPix ring above 0.01 [Proposal] refuses the scrambles: simulate background skies with the map instead"
+     },
+     {
+      "id": "ra-uniform-acceptance",
+      "check": {
+       "declared": "ra-uniform-acceptance"
+      },
+      "on_fail": "refuse",
+      "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the position (and a free spectral index) is undefined at n_s = 0: the scan's global p is never asymptotic, it always comes from scrambled scans of the same grid (scrambled-trials); the hottest position's asymptotic p is reported only as local"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "scrambles are not a model ensemble: each keeps the data's declinations, energies and PSF widths and draws new right ascensions (a conditional resampling, run as a plug-in stream of toy_ensemble.run)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   },
+   "bayesian-blocks": {
+    "method": "bayesian-blocks",
+    "conditions": [
+     {
+      "id": "prior-simulated",
+      "check": {
+       "computed": "constant_rate_toys_run",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the prior on the number of change points comes from Scargle et al. (2013) eq. 21, an empirical calibration for event data; check the false-positive rate with simulations of a constant source (--toys, --seed), which also give the p of variability"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed constant-rate toys are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no scan over a parameter undefined under H0; the p of variability (any change point) is calibrated with constant-rate toys"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the constant-rate toys are drawn directly (uniform times or multinomial counts), not from a model ensemble with nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/project_uncertainty.py": {
    "projection": {
     "method": "exposure-projection",
@@ -8757,6 +10923,637 @@
     "validated_by": [
      "tests/skills/hep_statistics/test_project_uncertainty.py",
      "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/rare_event_limits.py": {
+   "max-gap": {
+    "method": "yellin-maximum-gap",
+    "conditions": [
+     {
+      "id": "events-inside-window",
+      "check": {
+       "computed": "events_inside_window",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every event lies inside the declared window; the signal fraction u = F(E) is defined there only"
+     },
+     {
+      "id": "no-background-subtraction",
+      "check": {
+       "computed": "no_background_subtraction",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "recorded in every run: Yellin's methods subtract no background (every event may be signal), so the limit is conservative and its coverage holds for any background; the ledger notes it (Part B DOM-5)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an upper limit on one signal mean whose spectral shape is fixed: no parameter is undefined under a tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no ensemble choice: the limit is analytic (maximum gap) or calibrated with signal-only uniform toys at the registered seed (optimum interval); there are no nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the method gives upper limits only (Part B DOM-5): there is no one- or two-sided choice to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   },
+   "optimum-interval": {
+    "method": "yellin-optimum-interval",
+    "conditions": [
+     {
+      "id": "events-inside-window",
+      "check": {
+       "computed": "events_inside_window",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every event lies inside the declared window; the signal fraction u = F(E) is defined there only"
+     },
+     {
+      "id": "no-background-subtraction",
+      "check": {
+       "computed": "no_background_subtraction",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "recorded in every run: Yellin's methods subtract no background (every event may be signal), so the limit is conservative and its coverage holds for any background; the ledger notes it (Part B DOM-5)"
+     },
+     {
+      "id": "registered-calibration",
+      "check": {
+       "computed": "registered_table_present",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the registered C_max-bar table (assets/rare_event_limits_cmax.json) has the confidence level and the registered seed and toy count"
+     },
+     {
+      "id": "calibration-table-match",
+      "check": {
+       "computed": "calibration_equals_table",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the run-time Monte Carlo calibration at the registered seed reproduces the registered C_max-bar values (within 1e-12) at every grid value used; a difference means the random streams or the code changed"
+     },
+     {
+      "id": "limit-inside-grid",
+      "check": {
+       "computed": "limit_inside_grid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the limit lies inside the calibrated grid (mu from 0.5 to 51.65); above it the data need a larger calibration (the run fails and prints no upper limit)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an upper limit on one signal mean whose spectral shape is fixed: no parameter is undefined under a tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no ensemble choice: the limit is analytic (maximum gap) or calibrated with signal-only uniform toys at the registered seed (optimum interval); there are no nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the method gives upper limits only (Part B DOM-5): there is no one- or two-sided choice to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   },
+   "calibrate": {
+    "method": "yellin-calibration",
+    "conditions": [
+     {
+      "id": "calibration-toys",
+      "check": {
+       "computed": "toys",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "reason": "at least 1000 toys per set: the order-statistic interval of the C_max-bar quantile needs them",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": false
+      }
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a table of quantiles: no test"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "signal-only uniform toys with a declared seed stream; no nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is computed"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   },
+   "rolke": {
+    "method": "rolke-profile-likelihood",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the bounded fit on the data converged (fit_diagnostics)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "calibrate",
+      "reason": "the smallest expected count (signal region at the fit, OFF region, efficiency trials) is at least 10 [Proposal]; below it the chi2_1 threshold of the profile-likelihood interval is checked by the calibrated Feldman-Cousins construction with toys (--toys), which then replaces it",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "calibration_input": "toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one signal mean whose nuisances are defined under every tested value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "checked by the engine's neyman operation (core/stats/intervals.py) when toys run; its conditions are part of this run's ledger"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the two-sided threshold z = Phi^-1((1 + CL)/2) with the bounded MLE goes over from an upper limit to a two-sided interval without a choice (as Feldman-Cousins)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   },
+   "discovery": {
+    "method": "counting-discovery-limit",
+    "conditions": [
+     {
+      "id": "discovery-few-events",
+      "check": {
+       "computed": "n_critical",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "a known-background discovery needs at least 3 observed events [Proposal]; with 1 or 2 the claim rests on the far tail of the background model alone (a single unmodelled event decides it)",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "median-only-with-uncertainty",
+      "check": {
+       "computed": "power_is_median",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "with --sigma-b only the median (power 0.5) Asimov discovery signal is computed; other powers need toys (expected_bands.py power-curve --sigma-b --toys)"
+     },
+     {
+      "id": "asimov-discovery-counts",
+      "check": {
+       "computed": "background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "the Asimov sigma_b form approximates the median significance when the background is at least 10 [Proposal]; below it compare with toys (expected_bands.py significance-bands)",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      }
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery threshold, not an interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   },
+   "neutrino-fog": {
+    "method": "neutrino-fog",
+    "conditions": [
+     {
+      "id": "exposure-grid",
+      "check": {
+       "computed": "exposures_increasing",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "at least 3 strictly increasing exposures: the index is a derivative in log exposure"
+     },
+     {
+      "id": "asimov-discovery-counts",
+      "check": {
+       "computed": "background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "exposures whose background reaches 10 [Proposal] use the Asimov sigma_b form; below it the exact known-background tail is used (the threshold sets the switch)",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "background-uncertainty-negligible",
+      "check": {
+       "computed": "sigma_b_over_sqrt_b",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "where the exact known-background tail is used the neglected uncertainty is small against the Poisson one: background_uncertainty x sqrt(b) <= 0.3 [Proposal]",
+      "threshold": {
+       "value": 0.3,
+       "proposal": true,
+       "overridable": true
+      }
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength per exposure"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery threshold, not an interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_rare_event_limits.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/resonance_search.py": {
+   "bumphunter": {
+    "method": "bumphunter-toys",
+    "conditions": [
+     {
+      "id": "toys-reach-observed",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no toy reached the observed statistic: the global p is only bounded above (one-sided 95% bound); add toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p is the fraction of background-only toys whose statistic over every window reaches the observed one: the toys are the calibration the Davies condition asks for, and no asymptotic reference is used for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: toys are generated at it with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test of the background-only hypothesis: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   },
+   "scan": {
+    "method": "resonance-template-scan",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p reads q0 as half chi2_0 + half chi2_1, which needs large expected counts under the signal; the toy global p stays valid"
+     },
+     {
+      "id": "closure-point-available",
+      "check": {
+       "computed": "closure_points",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "morphing requires closure with a reference template that is not used in the interpolation (spec 6.4 MOD-2, as syst_templates.py morph): at least three reference masses; otherwise the morphing is not validated (incomplete)"
+     },
+     {
+      "id": "morph-closure",
+      "check": {
+       "computed": "max_leave_one_out_l1_distance",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "morphing requires closure (MOD-2): each interior reference template, morphed from its neighbours with it left out, must agree with itself within an L1 distance of 0.05 of the unit-normalized template [Proposal]"
+     },
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "min_neighbour_correlation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the upcrossings and the Euler characteristic are counted on the discretized field: the lag-1 correlation of q0 between neighbouring grid points (pooled over the toys) is at least 0.8 along each axis [Proposal; as look_elsewhere_2d.py]; otherwise the expansion is not used (the toys are)"
+     },
+     {
+      "id": "lee-domain",
+      "check": {
+       "computed": "lee_global_p",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the look-elsewhere expansion is asymptotic in the threshold: meant for global p below about 0.1 (TST-5); above it the expansion is not used (the toys are)"
+     },
+     {
+      "id": "lee-toy-check",
+      "check": {
+       "computed": "lee_toy_check_holds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the expansion disagrees with the toys at the highest level they resolve (R1 approximation rule with tau 0.20 to 0.15 and z 1.96, euler_characteristic.toy_check): it is not used"
+     },
+     {
+      "id": "toys-reach-observed",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no toy reached the observed statistic: the global p is only bounded above (one-sided 95% bound); add toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p always comes from background-only toys of the whole field; the look-elsewhere expansion is fitted to the same toys and only replaces them, after its toy check, where the toys do not reach the observed maximum"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: toys are generated at it with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test of the background-only hypothesis: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   },
+   "interference-test": {
+    "method": "interference-local-test",
+    "conditions": [
+     {
+      "id": "physical-region-positive",
+      "check": {
+       "computed": "physical_region_has_no_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the declared physical region itself contains a coupling at which some bin has b + g^2 S + g I < 0: the model cannot describe it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "no_point_with_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "coupling values where some bin's total expectation b + g^2 S + g I is negative (nominal nuisances) are excluded from the parameter space as a declared bound (Part B section 3.7; never clipped); the excluded g intervals are the evidence"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of g (started on both signs) or of the nuisances at g = 0 failed on the data"
+     },
+     {
+      "id": "two-branch-symmetry",
+      "check": {
+       "computed": "no_exact_g_symmetry",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with constant r = I/S in every bin, no bin with S = 0 and I != 0, and nuisances that scale S and I together, the expectation is invariant under g -> -g - r: the test of g = 0 is also a test of g = -r, intervals have both branches, and a CLs exclusion is a statement about the pair"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_under_signal",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the closed forms are asymptotic: every bin where S or I is non-zero needs a background of at least 10 [Proposal]; below it the asymptotic p is not computed and the toys decide"
+     },
+     {
+      "id": "closed-form-regime",
+      "check": {
+       "computed": "closed_form_applies",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the local null at g = 0 has a closed form only for constant I/S (between chi2_1 and half chi2_0 + half chi2_1, through d); with different S and I shapes it can exceed chi2_1 and the chi2_1 reference suggested by interference dominance (kappa = 3 sigma_g^2 / sigma_h <= 0.05 [Proposal], reported) is not studied, so the asymptotic p is not computed and the toys decide (without toys the run is incomplete)"
+     },
+     {
+      "id": "toys-given",
+      "check": {
+       "computed": "toys_run",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "local p-values of interference models are calibrated with toys, and the global p over several points always is (Davies); a single point in the constant-ratio closed form needs none (recorded not-checked with the reason)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p of the largest q over several points always comes from toys of the whole set of points; no asymptotic reference is computed for it"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of g = 0 with both signs allowed: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
+    ]
+   },
+   "interference-interval": {
+    "method": "interference-interval",
+    "conditions": [
+     {
+      "id": "physical-region-positive",
+      "check": {
+       "computed": "physical_region_has_no_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the declared physical region itself contains a coupling at which some bin has b + g^2 S + g I < 0: the model cannot describe it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "no_point_with_negative_expectation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "coupling values where some bin's total expectation b + g^2 S + g I is negative (nominal nuisances) are excluded from the parameter space as a declared bound (Part B section 3.7; never clipped); the excluded g intervals are the evidence"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_on_data_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of g (started on both signs) or of the nuisances at g = 0 failed on the data"
+     },
+     {
+      "id": "two-branch-symmetry",
+      "check": {
+       "computed": "no_exact_g_symmetry",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with constant r = I/S in every bin, no bin with S = 0 and I != 0, and nuisances that scale S and I together, the expectation is invariant under g -> -g - r: the test of g = 0 is also a test of g = -r, intervals have both branches, and a CLs exclusion is a statement about the pair"
+     },
+     {
+      "id": "grid-edge",
+      "check": {
+       "computed": "allowed_set_inside_grid",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an allowed branch reaches the end of g_range: the set is cut by the grid, not by the data; widen g_range"
+     },
+     {
+      "id": "cls-single-crossing",
+      "check": {
+       "computed": "cls_accepted_set_single_crossing",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the observed CLs is accepted again beyond its first crossing of alpha on one side of g = 0 (for example the partner branch of the exact symmetry): the single-crossing limit of that side is not reported; the allowed set is allowed_branches"
+     },
+     {
+      "id": "cls-mc-resolved",
+      "check": {
+       "computed": "cls_mc_interval_clear_of_alpha",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "at some grid value the toy MC range of CLs (95% Clopper-Pearson ends of CLs+b over those of CLb) contains alpha: whether that value is accepted is not resolved by the toys (more toys)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one signal point (fixed mass and width): no parameter undefined under the tested hypothesis is scanned"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_resonance_search.py"
     ]
    }
   },
@@ -9529,6 +12326,181 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/sky_anisotropy.py": {
+   "map": {
+    "method": "healpix-exposure-map",
+    "conditions": [
+     {
+      "id": "exposure-provenance",
+      "check": {
+       "computed": "map_states_provenance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an anisotropy is only as good as the exposure model: the map should state its provenance (simulated acceptance times live time per direction, or a data-driven estimate such as time scrambling) and what that method cannot see; a map without a provenance string is warned"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test: the map is validated and described"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py"
+    ]
+   },
+   "multipole": {
+    "method": "sky-multipole-fit",
+    "conditions": [
+     {
+      "id": "multipole-coupling",
+      "check": {
+       "computed": "coupling_handled",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "under partial sky coverage the multipole coefficients are not independent: a quadrupole leaks into the dipole unless all a_lm up to the declared lmax are fitted jointly with the exposure (--method joint); Sommers' inverse-exposure estimator assumes independent coefficients and needs exposure in every pixel, so on a partial sky its dipole is not a result"
+     },
+     {
+      "id": "coupling-matrix-regular",
+      "check": {
+       "computed": "coupling_matrix_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the exposure-coupling matrix K must be positive definite (its smallest eigenvalue above 1e-12 of the largest): otherwise the exposed sky does not determine every a_lm up to lmax; lower lmax"
+     },
+     {
+      "id": "coupling-conditioning",
+      "check": {
+       "computed": "coupling_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a large condition number of K (a small sky fraction with a large lmax) makes the joint fit amplify noise: the coefficients and their covariances are correct in the Gaussian limit but very uncertain; consider a smaller lmax (declared before looking)"
+     },
+     {
+      "id": "intensity-positive",
+      "check": {
+       "computed": "fitted_intensity_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the fitted intensity is negative in an exposed pixel: the covariance at the fitted intensity is not computed (only the isotropic one), and the truncation at lmax may not describe the sky"
+     },
+     {
+      "id": "gaussian-limit",
+      "check": {
+       "computed": "monopole_relative_sd",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.03,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the dipole d = sqrt(3) a_1m / a_00 is a ratio, so its Gaussian-limit covariances (covariance_isotropic, covariance_fitted, sigma_component_rms_isotropic) and the chi2 p of the lmax shift without toys need sigma(a_00) / a_00 small; the joint fit's sigma(a_00) / a_00 above 0.03 [Proposal] is warned: at 0.096 (1000 events, lmax 2, the Sommers map at latitude -35 deg, zenith 60 deg, nside 8) the Gaussian-limit tail at the 0.01 quantile of |d| is 0.010 against a true 0.018 and the smaller of the two shift p-values is below 0.01 in 7.2% of isotropic skies against about 2.0% nominal, while at about 0.021 (20000 events) it is 2.1% (DOM-1 review); the toy-calibrated p-values are not affected"
+     },
+     {
+      "id": "lmax-sensitivity",
+      "check": {
+       "computed": "smallest_lmax_shift_p",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than isotropy allows, so higher multipoles couple into it; report the dependence. With --toys the shift chi2 (the covariance difference of the nested fits) is calibrated with the same isotropic toys as the amplitude (p_toys, the p checked); without toys its chi2 p is valid only in the Gaussian limit (gaussian-limit), and is miscalibrated at a few thousand events on a partial sky"
+     },
+     {
+      "id": "analytic-null",
+      "check": {
+       "computed": "uniform_full_sky_and_asymptotic_events",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "the analytic null of the dipole amplitude (|d|^2 N / 3 ~ chi2(3), the 3D Rayleigh law) holds only for a uniform full-sky exposure and at least 100 events [Proposal]; with a non-uniform or partial exposure the analytic Rayleigh form must not be used: the null is calibrated with isotropic toys on the same map (--toys, --seed)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the isotropy test is of the three Cartesian dipole components, all identified under isotropy; no scan over a direction or another parameter undefined under H0"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys run in core/stats/toy_ensemble.py run_model (plug-in at isotropy), which evaluates ensemble-consistency itself; its ledger items are copied into this output"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is constructed (a p-value and point estimates with covariances)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py",
+     "docs/dev/hep-statistics-plan/studies/DOM-1/null_agreement.prereg.json",
+     "docs/dev/hep-statistics-plan/studies/DOM-1/injection_recovery.prereg.json"
+    ]
+   },
+   "correlation": {
+    "method": "angular-correlation",
+    "conditions": [
+     {
+      "id": "scale-above-pixel",
+      "check": {
+       "computed": "smallest_scale_over_pixel_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the isotropic skies use an exposure constant over each pixel: pair counts at scales below the pixel size (sqrt(4 pi / npix)) depend on the exposure inside a pixel, which the map does not describe; use a finer map or larger scales"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the scan over the declared angular scales is a trials problem, but no asymptotic reference distribution is ever used: the global p of the smallest local p is always calibrated with the same isotropic skies"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "isotropic skies have no nuisance parameter: there is no ensemble choice (the toys are drawn at the map's exposure with the observed number of events)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "one-sided p-values of an excess by construction; no interval"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sky_anisotropy.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/split_consistency.py": {
    "gaussian": {
     "method": "split-gls-consistency",
@@ -9584,6 +12556,264 @@
     "validated_by": [
      "tests/skills/hep_statistics/test_split_consistency.py",
      "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/state_space.py": {
+   "smooth": {
+    "method": "state-space-smooth",
+    "conditions": [
+     {
+      "id": "times-ordered",
+      "check": {
+       "computed": "times_strictly_increasing",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the observation times must be strictly increasing; the filter runs forward in time and a duplicate time has no transition"
+     },
+     {
+      "id": "measurement-errors-independent",
+      "check": {
+       "computed": "max_abs_offdiagonal_correlation",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Kalman filter takes the measurement errors as independent; a covariance with correlated errors (for example per-period estimates from one joint fit, or a common systematic) is refused: model the common part as a state component or fit with the full covariance (build_covariance.py, covariance_fit.py); not checked when no covariance is given"
+     },
+     {
+      "id": "gaussian-measurement-errors",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 20.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the linear-Gaussian Kalman filter requires Gaussian measurement errors; with low Poisson counts behind the values a non-Gaussian state-space method (a Poisson observation density) is needed, which the plugin does not ship; not checked when no counts are given"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops with a variance on its bound 0 must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the maximum-likelihood fit of the free hyperparameters must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "variance-on-boundary",
+      "check": {
+       "computed": "no_state_variance_at_zero",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a state variance estimated at 0: the ML estimate piles up at 0 with probability well above 1/2 even when the variance is positive (random-walk components: about 0.65 diffuse, 0.93 with the initial level fixed, T = 100); the smoothed intervals then omit that component's noise; test it with the test operation (toys)"
+     },
+     {
+      "id": "hyperparameters-known",
+      "check": {
+       "computed": "no_free_hyperparameter",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the smoothed intervals are conditional on the hyperparameters; with free hyperparameters they are plug-in (the hyperparameter uncertainty is not propagated) and can undercover on short series"
+     },
+     {
+      "id": "residual-whiteness",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the standardized one-step innovations are white under a correct model (Ljung-Box test, as in modulation_series_fit.py); below the threshold the model misses structure; the p-value is recorded; a level-alpha test fails a fraction alpha of correct models by construction, so it warns (spec Part B section 6.8 DOM-3)"
+     },
+     {
+      "id": "residual-whiteness-strict",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fails the run only under a strict Ljung-Box threshold declared in advance (an override of this threshold, 0 by default, with its justification in --applicability)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test over a parameter undefined under a hypothesis: the smoother estimates every hyperparameter that is identified; the dynamics of a zero-variance component are held at their start and not reported as estimated"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided smoothed intervals only; no one-sided choice is offered"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_state_space.py"
+    ]
+   },
+   "test": {
+    "method": "state-space-test",
+    "conditions": [
+     {
+      "id": "times-ordered",
+      "check": {
+       "computed": "times_strictly_increasing",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the observation times must be strictly increasing; the filter runs forward in time and a duplicate time has no transition"
+     },
+     {
+      "id": "measurement-errors-independent",
+      "check": {
+       "computed": "max_abs_offdiagonal_correlation",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Kalman filter takes the measurement errors as independent; a covariance with correlated errors (for example per-period estimates from one joint fit, or a common systematic) is refused: model the common part as a state component or fit with the full covariance (build_covariance.py, covariance_fit.py); not checked when no covariance is given"
+     },
+     {
+      "id": "gaussian-measurement-errors",
+      "check": {
+       "computed": "min_count",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 20.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the linear-Gaussian Kalman filter requires Gaussian measurement errors; with low Poisson counts behind the values a non-Gaussian state-space method (a Poisson observation density) is needed, which the plugin does not ship; not checked when no counts are given"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops with a variance on its bound 0 must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the maximum-likelihood fit of the free hyperparameters must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "residual-whiteness",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the standardized one-step innovations are white under a correct model (Ljung-Box test, as in modulation_series_fit.py); below the threshold the model misses structure; the p-value is recorded; a level-alpha test fails a fraction alpha of correct models by construction, so it warns (spec Part B section 6.8 DOM-3)"
+     },
+     {
+      "id": "residual-whiteness-strict",
+      "check": {
+       "computed": "ljung_box_p_value",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fails the run only under a strict Ljung-Box threshold declared in advance (an override of this threshold, 0 by default, with its justification in --applicability)"
+     },
+     {
+      "id": "boundary-null-calibrated",
+      "check": {
+       "computed": "asymptotic_reference_valid",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "reason": "a test of a zero state-noise variance is a boundary test with a non-standard null distribution: for random-walk components the ML estimate piles up at 0 with probability well above 1/2 and 1/2 chi2_0 + 1/2 chi2_1 does not hold even asymptotically, and for free stationary dynamics the Davies problem applies; the null distribution is always calibrated with toys (--toys, --seed): the toy p-value replaces the reference (method-switched); without toys the run is incomplete"
+     },
+     {
+      "id": "toy-fits-converged",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted as exceeding the observed statistic (conservative); above the threshold share the toy p-value is not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the AR coefficient or OU time of a tested stationary component is not identified at zero variance (the Davies problem), so no asymptotic reference is ever used: the p-value is always toy-calibrated (boundary-null-calibrated), and the chi-bar-square reference is not reported when phi or tau is free"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "toys are generated by the plug-in generator of the null fit (fixed generation point, no auxiliary measurement)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided test of a variance at its bound; no interval sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_state_space.py"
     ]
    }
   },
