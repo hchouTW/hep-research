@@ -463,8 +463,8 @@ class Likelihood:
 def integration_points(n_events: int, points: int, replicas: int, seed: int):
     """(n_events, replicas, points) uniforms: the engine's scrambled Sobol points rotated per event and replica."""
     import numpy as np
-    from core.simcal import engine
-    base = np.array([p["u"] for p in engine.design.sobol_points({"u": [0.0, 1.0]}, points, seed)])
+    from core.simcal import design  # the engine's design component (engine.design is the same module, PEP 562)
+    base = np.array([p["u"] for p in design.sobol_points({"u": [0.0, 1.0]}, points, seed)])
     shifts = np.random.default_rng(seed).random((n_events, replicas))
     u = (base[None, None, :] + shifts[:, :, None]) % 1.0
     return np.clip(u, 1e-15, 1.0 - 1e-15)
