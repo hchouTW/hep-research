@@ -6153,3 +6153,159 @@ Passing checks show software consistency, not physical validity.
   796 modules, 795 OK, 1 failed (event-display test_page, no tests, as at FORK). Against units-fork module by
   module: the three HEAD-only modules that error at FORK pass, the new test_validate_covariance_scale passes, the race
   trio passes in one chunk, and no module goes from OK to failed.
+## HEPSTATS-DOM8-RESONANCE (2026-12-17, Slurm E6): resonance searches, preregistered null and look-elsewhere studies (task hep-statistics DOM-8)
+
+Part B section 6.8 DOM-8, phase 4. New: `skills/hep-statistics/scripts/resonance_search.py` (`bumphunter`, `scan`,
+`interference-test`, `interference-interval`), tool contract `contracts/tool_contracts/resonance_search.json`, tests
+`tests/skills/hep_statistics/test_resonance_search.py`. Batch nodes hpa-wn05, wn18, wn19, wn22; Python 3.13.18, NumPy
+2.4.6, SciPy 1.17.1 (site lock). All inputs SYNTHETIC. Study script and preregistrations:
+`docs/dev/hep-statistics-plan/studies/DOM-8/` (development record), committed at ba3d5e19e before any run on their
+seeds, run unchanged (sha256 of each preregistration in the run worktree equal to the committed file). Every chunk
+completed at its first attempt (exit 0); the merges cover items 0 to N contiguously.
+
+**null_interference** (seed 202670801; 250000 background-only Poisson toys per setting; 10 bins, b = 1000, Gaussian
+S with peak 50 and width 1.5 bins, I = r S, no nuisance; q from the tool's own fit; failed fits count as exceeding,
+none occurred). Closed-form P(q >= u) of the constant-ratio test against the toys, R1 approximation rule
+|p_cf / p_toy - 1| <= tau + z sigma_rel, z = 2.638 (m = 6):
+
+| setting | u | closed form | toys | relative difference | tau + z sigma | holds |
+|---|---|---|---|---|---|---|
+| d = 0.3 (r = -0.682) | 1 | 0.19329 | 0.19369 | -0.0021 | 0.161 | yes |
+| d = 0.3 | 4 | 0.02275 | 0.02316 | -0.0177 | 0.216 | yes |
+| d = 0.3 | 9 | 0.00135 | 0.00124 | +0.0851 | 0.362 | yes |
+| d = 1.5 (r = -1.526) | 1 | 0.31731 | 0.31581 | +0.0048 | 0.158 | yes |
+| d = 1.5 | 4 | 0.04136 | 0.04152 | -0.0038 | 0.194 | yes |
+| d = 1.5 | 9 | 0.00144 | 0.00147 | -0.0202 | 0.335 | yes |
+
+Negative control: chi2_1 at d = 0.3, u = 4 (0.04550 against the toys' 0.02316): relative difference +0.965, rejected
+(above tau + z sigma = 0.250) and above the required tau + (z + 3.1) sigma = 0.329. Verdict **PASS**.
+
+**bump_global** (seed 202670802; 300000 background-only toys; 100 bins on [0, 1], b = 50 per bin, Gaussian templates
+at 71 masses 0.15 to 0.85 and 4 widths 0.03 to 0.06; no non-finite field). N1 = 2.041, N2 = 0.326 fitted from the
+merged Euler characteristics at levels 1 and 2; the expansion's global p against the toy fraction of field maxima at
+or above u, z = 2.394 (m = 3), sigma_rel including the error of N1 and N2:
+
+| level | u | expansion | toys | relative difference | tau + z sigma | holds |
+|---|---|---|---|---|---|---|
+| p1e-3 | 16.16 | 0.00107 | 0.00098 | +0.0922 | 0.354 | yes |
+| p1e-2 | 11.45 | 0.01062 | 0.01078 | -0.0155 | 0.244 | yes |
+| p5e-2 | 8.15 | 0.05264 | 0.05116 | +0.0290 | 0.188 | yes |
+
+Negative control: the local p (half chi2_1 tail) at the p1e-2 level, 0.00036 against 0.01078 (trials factor 30.2 >= 3):
+relative difference -0.967, rejected and above the required 0.203. Verdict **PASS**.
+
+Reading against the acceptance: where the tool offers an asymptotic p (constant I/S ratio), it agrees with
+brute-force toys by the R1 approximation rule in the weak and intermediate interference regimes, and chi2_1, the usual
+shortcut, is rejected in the weak regime; the mass x width look-elsewhere expansion agrees with brute-force toys at
+1e-3 to 5e-2, and the uncorrected local p is rejected. The tool's limits on g (Feldman-Cousins, CLs) are themselves
+toy constructions; their coverage was not studied here.
+
+**Regression.** All 874 test modules (incl. the new one; `tests.adapters.test_batch_privacy` in its own campaign) at
+FORK 1a2e365e2 and HEAD 0e0259d6d, 28 chunks each: 874 OK at HEAD; at FORK 873 OK and
+`test_resonance_search` failed (absent at FORK); test counts equal module by module. Static checks (33) and
+`test_batch_privacy` equal at both commits.
+
+### HEPSTATS-DOM8-RESONANCE, corrections (2026-12-18, step-8 review)
+
+The section above stays as written; these entries correct or qualify it.
+
+- "HEAD 0e0259d6d" in the regression paragraph is the commit the regression campaigns ran at. The commits after it up
+  to 34a74a5d6 changed the development record, VALIDATION, CHANGELOG and the capability matrix only. The review fixes
+  after 34a74a5d6 change `resonance_search.py`. Their own regression campaigns are listed in the development record.
+- null_interference, sigma_rel: the preregistration states sigma_rel = sqrt((1 - p_toy) / (N p_toy)). The study
+  script (`resonance_studies.py`, `_approx`) used that value times p_cf / p_toy, which is the propagated error of the
+  ratio p_cf / p_toy. The tables above show the script's values. With the preregistered formula the weak u = 9 bound
+  is 0.350 instead of 0.362. The control's tau + z sigma is 0.216 instead of 0.249, and its required margin is 0.257
+  instead of 0.329. Every comparison holds and the control is rejected under either formula, so the verdict (PASS) is
+  the same.
+- The reading's sentence on limits says that the tool's limits on g are toy constructions whose coverage was not
+  studied here. The acceptance "limits agree with toys" is therefore not met by this section. The capability matrix
+  grades `interference-interval` demonstrated-on-synthetic-data. A preregistered interval study is pending under
+  `docs/dev/hep-statistics-plan/studies/DOM-8/`.
+- The review fixes do not change the code paths these studies used (`q_at_zero`, `closed_form_p`, `scan_fields`). On
+  non-study seeds (995: 400 items, 996: 3000 items), the study script's counts before and after the fixes are
+  byte-identical.
+
+## HEPSTATS-DOM8-INTERVALS (2026-12-18, Slurm E6): interference-interval coverage and CLs agreement study (task hep-statistics DOM-8)
+
+Preregistered study `interference_intervals` (`docs/dev/hep-statistics-plan/studies/DOM-8/interval_studies.prereg.json`, committed at 78dfd8ed0 with sha256 8db3b412997d8f6afa137cb2215e013c38e0647169a755b3fcd93c2c2cb510b3; the tool `resonance_search.py` at 24f1c5c44). A behaviour-neutral rename in the script is disclosed in the prereg field `script_revision` (new script sha256 1908de36...); the verdict computed with the revised script is byte-identical. Runs: c0000 job 8517270 and c0001-c0269 job 8529929 (Slurm, hpa-wn05 and hpa-wn19, Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1), 21548 items, 270 chunks, contiguous, about 54 core-hours.
+
+Feldman-Cousins coverage, CL 0.95, N = 1500 per configuration, pass when the coverage is at least 0.935 (conditional-fluctuated-aux ensemble, 1000 inner toys):
+
+| Configuration | g_true | theta_true | Covered | Coverage | Binomial error | Pass | Incomplete | Inner failed |
+|---|---|---|---|---|---|---|---|---|
+| A_gm1_tm2 | -1.0 | -2.0 | 1434/1500 | 0.9560 | 0.0053 | yes | 0 | 0 |
+| A_gm1_t00 | -1.0 | 0.0 | 1430/1500 | 0.9533 | 0.0054 | yes | 0 | 0 |
+| A_gm1_tp2 | -1.0 | 2.0 | 1419/1500 | 0.9460 | 0.0058 | yes | 0 | 0 |
+| A_gp1_tm2 | 1.0 | -2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| A_gp1_t00 | 1.0 | 0.0 | 1427/1500 | 0.9513 | 0.0056 | yes | 0 | 0 |
+| A_gp1_tp2 | 1.0 | 2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| B_gm1_tm2 | -1.0 | -2.0 | 1427/1500 | 0.9513 | 0.0056 | yes | 0 | 0 |
+| B_gm1_t00 | -1.0 | 0.0 | 1430/1500 | 0.9533 | 0.0054 | yes | 0 | 0 |
+| B_gm1_tp2 | -1.0 | 2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| B_gp1_tm2 | 1.0 | -2.0 | 1431/1500 | 0.9540 | 0.0054 | yes | 0 | 0 |
+| B_gp1_t00 | 1.0 | 0.0 | 1420/1500 | 0.9467 | 0.0058 | yes | 0 | 0 |
+| B_gp1_tp2 | 1.0 | 2.0 | 1421/1500 | 0.9473 | 0.0058 | yes | 0 | 0 |
+| C_near_bound | 1.35 | 0.0 | 1425/1500 | 0.9500 | 0.0056 | yes | 1 | 1 |
+
+Toy CLs of the tool against an independent brute-force toy reference, 128 blocks of 500 toys per implementation (64000 toys), R1 agreement rule with z = 2.734; power is met when the power bound is at most 10 % of the mean CLs:
+
+| Comparison | g | CLs tool | CLs reference | Difference | Bound | Agree | Power bound | 10 % of mean CLs | Power met |
+|---|---|---|---|---|---|---|---|---|---|
+| A_m060 | -0.6 | 0.18929 | 0.18923 | +0.00006 | 0.00936 | yes | 0.01224 | 0.01893 | yes |
+| A_p110 | 1.1 | 0.40006 | 0.39874 | +0.00132 | 0.01353 | yes | 0.01769 | 0.03994 | yes |
+| A_p130 | 1.3 | 0.07157 | 0.07153 | +0.00004 | 0.00577 | yes | 0.00754 | 0.00716 | no |
+| B_m070 | -0.7 | 0.08603 | 0.08524 | +0.00079 | 0.00622 | yes | 0.00814 | 0.00856 | yes |
+| B_p110 | 1.1 | 0.44545 | 0.44944 | -0.00400 | 0.01341 | yes | 0.01754 | 0.04474 | yes |
+| B_p130 | 1.3 | 0.07977 | 0.07864 | +0.00112 | 0.00596 | yes | 0.00780 | 0.00792 | yes |
+| C_m012 | -0.12 | 0.10522 | 0.10689 | -0.00167 | 0.00702 | yes | 0.00918 | 0.01061 | yes |
+| C_p012 | 0.12 | 0.09599 | 0.09566 | +0.00033 | 0.00672 | yes | 0.00879 | 0.00958 | yes |
+
+No toy failed in either implementation. One C_near_bound item has an inner-toy failure and is counted as incomplete (not covered), as preregistered.
+
+Verdict by the preregistered rule: **insufficient-power**. All 13 coverage tests pass and all 8 comparisons agree, but the A_p130 power bound is not met. No post-hoc change was made. The capability matrix keeps `interference-interval` at demonstrated-on-synthetic-data, and the acceptance "limits agree with toys" is not met by this section.
+
+Disclosure: before the full run, the approver of request -47 printed about 600 characters of the pilot chunk c0000 (80 items of A_gm1_tm2), which exposed its counts. They were not used; the rule, N and seeds were fixed in the prereg before.
+
+### HEPSTATS-DOM8-INTERVALS and HEPSTATS-DOM8-RESONANCE, corrections (2026-12-18, step-8 review of DOM-8)
+
+The sections above stay as written; these entries correct or complete them.
+
+- Nuisance response (HEPSTATS-DOM8-INTERVALS). The tool's normalization nuisances use the HistFactory code-4 response of
+  `core/stats/model_spec.py`: for width w = 0.1 the factor is (1 + w)^theta above theta = 1, (1 - w)^(-theta) below
+  -1 and a polynomial between (equal to 1 + w theta at 0 and +-1, within 8e-4 between, 0.81 against 0.80 at
+  theta = -2). The study's toys and its brute-force reference use the linear factor 1 + 0.1 theta. The tool and the
+  reference therefore do not evaluate the same likelihood in cases A and B, and their observed t_g differ (A_p130:
+  4.4008 against 4.4110). The preregistration's description ("the same likelihood and data") is wrong for cases A
+  and B (case C has no nuisance). The verdict (insufficient-power) is
+  unaffected: no comparison exceeds its bound, and the power bound fails either way. A follow-up study must use the
+  code-4 response in its reference.
+- Wording (HEPSTATS-DOM8-INTERVALS). "All 8 comparisons agree" is to be read as: no disagreement is detected at the
+  preregistered bound in the 8 comparisons. The power bound is not met for A_p130, and the reference uses a linear
+  nuisance response where the tool uses code 4 (above).
+- Run identification (A9.6), HEPSTATS-DOM8-INTERVALS: the run commit is 78dfd8ed0. The config hash is bcb022f5e420
+  (sha256 bcb022f5e420cbeedf9dcac46a7932f9544478b8147636b799c9c750572e96df) and the bundle is 159080053cd8
+  (159080053cd8c27a8c4da36f908d24b4bb8ade2f5df693b1e43a6fe635cdaae9). Partition edr1-al9_short_serial, account ams,
+  1 CPU, 2000 MB, 01:00:00 per chunk, throttle 10, at most 2 attempts. Jobs 8517270 (c0000) and 8529929
+  (c0001-c0269).
+- Run identification (A9.6), HEPSTATS-DOM8-RESONANCE: the run commit is ba3d5e19e, on partition
+  edr1-al9_short_serial (account ams, 1 CPU, 2000 MB, 01:00:00 per chunk, throttle 10).
+  - null_interference: config hash c71583b5bc0d (c71583b5bc0d66c7e4d43bfd3f85572cc5abdb2f7bf26c39a1835dfce0afed7a),
+    bundle 175b57177d76 (175b57177d76d4860e11b838ca5bd709247a77b099a31ce051fe4dc976f21c60).
+  - bump_global: config hash 4111587b9edc (4111587b9edcd2f20fc44d2fbe1afda34271079e04b7b83afe49bf30f52b91e5), bundle
+    deeabf0a7245 (deeabf0a72454e29cf1af117271043e67c427dbfe4153e6fd3a7b710a6def52b).
+- Preregistration file (A9.6). The prereg `interval_studies.prereg.json` was edited after its approval (023846afa
+  appended a `script_revision` field; its sha256 became 1c5c5b4b...). A9.6 forbids such an edit. The file is restored
+  to its approved bytes (sha256 8db3b412997d8f6afa137cb2215e013c38e0647169a755b3fcd93c2c2cb510b3). The revision record
+  (a names-only rename in the script, new script sha256 1908de36..., byte-identical outputs) is now the separate file
+  `interval_studies.script_revision.json`. Both runs and the verdict used the frozen files of 78dfd8ed0.
+- Tool fixes after the review, none used by the studies above:
+  - The tool's `interval_95` field of a toy p was a 68.27% Clopper-Pearson interval. It is now 95%. The study verdicts
+    are computed from the counts, not from this field.
+  - BumpHunter tails below the double range are now computed in log space (`ln_local_p`). Before, they gave a null
+    t_observed and local_p 0.
+  - Yields above 1e12 are now rejected (exit 2). Before, they gave an uncaught error (exit 1).
+  - CLs limits are no longer reported on a side where CLs is accepted again beyond its first crossing
+    (`cls-single-crossing`).
+  - A CLs row whose toy MC range contains alpha is now flagged (`cls-mc-resolved`).
+- User decision on the step-8 review finding B1 (2026-12-18, about 20:50Z): the adjusted criterion "no disagreement detected at the preregistered bound; power short at A_p130" is accepted for HEPSTATS-DOM8-INTERVALS. `interference-interval` stays demonstrated-on-synthetic-data, and no new study is run.

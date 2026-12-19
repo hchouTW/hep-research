@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 28,
-   "bytes": 592120,
+   "references": 29,
+   "bytes": 606825,
    "uncited": 0
   },
   "hep-theory": {
@@ -5439,6 +5439,7 @@
     "contracts/tool_contracts/project_uncertainty.json",
     "contracts/tool_contracts/rare_event_limits.json",
     "contracts/tool_contracts/resample.json",
+    "contracts/tool_contracts/resonance_search.json",
     "contracts/tool_contracts/result_artifact.json",
     "contracts/tool_contracts/robust_fit.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
@@ -5579,8 +5580,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 225380,
-   "lines": 2324,
+   "bytes": 232079,
+   "lines": 2391,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5606,6 +5607,7 @@
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/pdf-fit-statistics.md",
     "skills/hep-statistics/references/resampling.md",
+    "skills/hep-statistics/references/resonance-searches.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/state-space-models.md",
     "skills/hep-statistics/references/time-series-inference.md",
@@ -5773,6 +5775,7 @@
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/flavour-and-angular-analysis.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
+    "skills/hep-statistics/references/resonance-searches.md",
     "skills/hep-statistics/references/roofit-and-roostats-methods.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/time-series-inference.md",
@@ -5834,6 +5837,7 @@
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/resonance-searches.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
     "skills/hep-statistics/scripts/combine_pvalues.py",
@@ -5853,6 +5857,7 @@
    "cited_by": [
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/resonance-searches.md",
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
@@ -5874,6 +5879,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/resonance-searches.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/statistical-tools.md",
     "skills/hep-statistics/references/time-series-inference.md",
@@ -5938,6 +5944,19 @@
    "last_commit": "8560613a4 2026-12-10"
   },
   {
+   "path": "skills/hep-statistics/references/resonance-searches.md",
+   "owner": "hep-statistics",
+   "bytes": 7466,
+   "lines": 100,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-commands.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
    "owner": "hep-statistics",
    "bytes": 7571,
@@ -5971,8 +5990,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 14148,
-   "lines": 55,
+   "bytes": 14688,
+   "lines": 56,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

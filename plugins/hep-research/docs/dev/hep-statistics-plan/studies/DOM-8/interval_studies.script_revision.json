@@ -1,0 +1,15 @@
+{
+ "study": "interference_intervals",
+ "kind": "script revision record (not part of the preregistration)",
+ "prereg": "interval_studies.prereg.json",
+ "prereg_sha256": "8db3b412997d8f6afa137cb2215e013c38e0647169a755b3fcd93c2c2cb510b3",
+ "prereg_note": "the preregistration is unchanged since its approval (78dfd8ed0): an edit of 023846afa that appended this record to it was reverted on 2026-12-18 (step-8 review finding B2, A9.6; orchestrator ruling)",
+ "date": "2026-12-18",
+ "script_sha256": "1908de3610efe2434e277805cfec6308c7743be6f9ff46c331dbc750dd91be41",
+ "replaces_script_sha256": "96991dbd514e382de2c5fd033500097a1c1ba9d70e48dcd47f8f6bb5a3b50b59",
+ "change": "names only: the module constant ND renamed NORMAL, the local variable new (Reference.profile) renamed updated; no other change (git diff: 10 lines, both sides)",
+ "reason": "check_naming failed at the step-10 static check static-head3 (job 8516053): ND resolves in no vocabulary layer, new is a forbidden name; the script had been written after the step-9 naming run",
+ "runs": "the study's pilot c0000 and full run (requests DOM-8-interference-intervals-45 and -47) run the script of 78dfd8ed0 (script_sha256 above); the verdict is run with the same frozen script from the run worktree",
+ "evidence": "both versions run on a copy of this design with seeds 994100/994200/994300/994400 (outside every registered seed range: no preregistration on the 88 hepstats refs contains a number 993100-994499), 1 toy per configuration, 20 inner toys, 3 comparisons with 2 blocks of 5 toys, items 0-24, on the login node 2026-12-18: the run output, derive output and verdict output are byte-identical (sha256 prefixes 2daf404341965bd7, 58b7a8d6c68e171a, c3a65e79aed0f869); only the comparison (cmp) was read, not the contents",
+ "decision": "orchestrator, option (a) of DOM-8 open issue 8, 2026-12-18; the record moved out of the prereg by the orchestrator's ruling on review finding B2, 2026-12-18"
+}

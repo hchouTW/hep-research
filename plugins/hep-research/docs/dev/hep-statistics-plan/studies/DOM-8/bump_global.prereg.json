@@ -1,0 +1,89 @@
+{
+ "study": "bump_global",
+ "package": "DOM-8",
+ "date": "2026-12-17",
+ "script": "resonance_studies.py",
+ "code_commit": "65575ed12",
+ "items": 300000,
+ "chunk_size": 30000,
+ "chunks": 10,
+ "seed": 202670802,
+ "vector_block": 500,
+ "geometry": {
+  "bins": 100,
+  "range": [
+   0.0,
+   1.0
+  ],
+  "background": 50,
+  "mass_first": 0.15,
+  "mass_step": 0.01,
+  "mass_points": 71,
+  "widths": [
+   0.03,
+   0.04,
+   0.05,
+   0.06
+  ]
+ },
+ "geometry_note": "100 bins on [0, 1], flat known background 50 per bin; Gaussian templates (resonance_search.templates_for, unit-normalized bin integrals) at 71 masses 0.15 to 0.85 in steps of 0.01 and 4 widths 0.03 to 0.06: a 4 x 71 q0 field (resonance_search.scan_fields = look_elsewhere.q0_scan); the background under a template at its maximum is about 300 to 600 events",
+ "fitting_levels": [
+  1.0,
+  2.0
+ ],
+ "levels": [
+  {
+   "label": "p1e-3",
+   "u": 16.16,
+   "placement_target_p": 0.001,
+   "tau": 0.2,
+   "local_p": 2.910521644726464e-05
+  },
+  {
+   "label": "p1e-2",
+   "u": 11.45,
+   "placement_target_p": 0.01,
+   "tau": 0.2,
+   "local_p": 0.00035746999834754793
+  },
+  {
+   "label": "p5e-2",
+   "u": 8.15,
+   "placement_target_p": 0.05,
+   "tau": 0.16505149978319905,
+   "local_p": 0.002153058053200651
+  }
+ ],
+ "levels_rule": "the q0 levels where the expansion E[phi] = P(chi2_1 > u) / 2 + e^(-u/2) (N1 + N2 sqrt u), with N1 = 2.0336 and N2 = 0.2743 from the placement run (see disclosure), equals 1e-3, 1e-2 and 5e-2 (16.1607, 11.4547, 8.1507), rounded to two decimals; tau from the placement target p; local_p = P(chi2_1 > u) / 2 exactly (recomputed by derive)",
+ "statistic": "per toy: the maximum of the q0 field and its Euler characteristic (euler_characteristic.euler_samples, the tool's scan code path) at the fitting levels; additive counts: sums of the Euler characteristics and of their products (for the covariance), the exceedances #(max >= u) at each level, and the number of fields with a non-finite value (counted as exceeding every level)",
+ "toys": "brute force, generated here: item i draws numpy default_rng(toy_seed(202670802, i)).poisson(b) (background only, known background: the ensemble kinds coincide)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 3,
+ "z": 2.3939797998185104,
+ "m_derivation": "3 levels tested; the negative control uses the same z",
+ "tests": "R1 approximation rule per level: |p_ec / p_toy - 1| <= tau + z sigma_rel with p_ec the expansion with N1, N2 fitted (two levels: solved exactly) from the merged mean Euler characteristics, sigma_rel^2 = sigma_ec^2 / p_toy^2 + (p_ec sigma_toy / p_toy^2)^2 (sigma_ec from the covariance of N1, N2 propagated by euler_characteristic.global_p, sigma_toy binomial), as euler_characteristic.toy_check; the covariance between the two errors is ignored (both from the same toys; about 1% of sigma in the TST-5 geometry)",
+ "toy_count_derivation": "N = 300000: at p = 1e-3 the binomial sigma_rel = sqrt((1 - p) / (N p)) = 0.0577 and (z + z_beta) sigma_rel = (2.394 + 0.842) x 0.0577 = 0.187 <= tau = 0.20, leaving room for the error of N1 and N2 (about 0.3% relative on N1 in the placement run scaled to N) and for a toy p up to about 10% below the target",
+ "negative_control": {
+  "level": "p1e-2",
+  "min_trials_factor": 3,
+  "rule": "the local p (half chi2_1 tail at u, no look-elsewhere correction) compared with the toy global p at the 1e-2 level, the spec's default bump-scan control: its relative error is 1/TF - 1 with TF = p_toy / p_local (about 28 at the placement values, error about -0.96); it is valid only if TF >= 3 there, and it must be rejected with |Delta| >= tau + (z + 3.1) sigma_rel at the realized sigma"
+ },
+ "max_failed_fraction": 0.01,
+ "verdict_rule": "PASS if every tested level holds, the control has TF >= 3, is rejected and meets its requirement, N = items, and non-finite fields are at most 1% of the items; else FAIL",
+ "ensemble": "background-only Poisson with a known background (no nuisance)",
+ "failure_policy": "count-as-exceeding (denominator ruling (a))",
+ "denominator": "2026-12-14 denominator ruling (a): every preregistered toy is in the denominator; a toy whose fit fails (q not finite) counts as exceeding every level (a rejection of the null), which can only raise the toy p",
+ "acceptance_part_b_6_8_dom8_verbatim": "- Acceptance: on synthetic examples with negative interference, the limits agree with toys (by the R1 agreement rule when both are toy-based; asymptotic limits are allowed, by the R1 approximation rule, only in the regimes where the closed forms of the Correctness conditions hold, d → ∞ or constant I_k/S_k = r, and elsewhere they are a negative test); the global p of the bump scan agrees with brute-force toys (by the R1 approximation rule).",
+ "davies_verbatim_part_b_3_5": "- **Davies problem**: when a parameter is not identified under H0 (for example the mass and width of a peak are undefined at zero amplitude, or a point source's position and spectral index are undefined at n_s = 0), the **global** p-value and any test that takes an extremum over those parameters must not use Wilks or χ̄²; always `route` to toys, scrambling or LEE methods (an existing example: `covariance_fit.py break-scan` gives toy-calibrated intervals for the break position and a \"no break\" test, and states explicitly that neither χ² reference distribution holds). With those parameters fixed at a value, and the amplitude constrained to ≥ 0, the local test statistic reduces to the single-boundary-parameter case (½χ²₀ + ½χ²₁); when the amplitude enters the expectation linearly and can be negative, it is χ²₁. In both cases the local p-value may use the asymptotic formula when the local fit is in the asymptotic regime (the `asymptotic-counts` condition); otherwise toys. For interference models (s ∝ g², i ∝ g) neither formula holds in general; see DOM-8 (toys).",
+ "control_verbatim_part_b_r2": "- DOM-8 (null distribution): χ²₁ in the weak-interference regime, compared on P(q ≥ u | g = 0), only where it is wrong enough and toys are feasible: d ≤ 0.5 and u ≥ 4, or u ≥ (d + 2)² with d ≤ 1 (with constant r, χ²₁ is exact for u ≤ d²; at larger d the tail is too small for toys). DOM-8 (bump-scan global p): the local p without the look-elsewhere correction, with TF ≥ 3 at the compared p.",
+ "rule_verbatim_part_b_r2": [
+  "- When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the **R1 approximation rule** instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison (for TST-5, for example, 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p between them); otherwise a correct approximation fails as soon as the toy count is large.",
+  "- The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx, which gives power 1 − β against an error |Δ| ≥ 2τ_approx.",
+  "- So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected."
+ ],
+ "interpretation": "The bump scan's look-elsewhere approximation is the expansion the tool's scan operation reports (Gross-Vitells for one width, the Euler characteristic for a mass x width scan, the case studied here) beside its brute-force toys; BumpHunter's global p is toy-only (no closed-form approximation exists), so the approximation rule applies to the template scan",
+ "disclosure": "Login-node runs before this preregistration (2026-12-17), none on the study seeds 202670801/202670802: (1) tool smoke runs on hand-made inputs while writing resonance_search.py (seeds 1 to 11 of the CLI, not the study settings); (2) the fast-tier tests (seeds 1 to 11, other settings); (3) timing-only micro-benchmarks of resonance_studies.py run on copies of the preregistration with the seed replaced: null_interference 200 items at seed 991 (3.0 s) and 100 items at seed 991 (1.7 s, peak RSS of the child 36 MB); bump_global 2000 items at seed 992 (10.1 s, peak RSS of the child 167 MB); the count files were deleted unread and only exit status, wall time and getrusage(RUSAGE_CHILDREN) peak RSS were printed. (4) the placement run that fixed the three levels: 2000 background-only toys of this geometry at seed 990802 (toy_seed(990802, i), i < 2000; outside every stream), the Euler characteristics at levels 1 and 2 fitted with euler_characteristic.fit_coefficients (N1 = 2.0336, N2 = 0.2743), and the levels solved from the expansion for global p 1e-3, 1e-2 and 5e-2 (16.1607, 11.4547, 8.1507; local p 2.91e-5, 3.57e-4, 2.15e-3, trials factor of the expansion 34, 28, 23). Only those printed values were seen; no exceedance count or toy p of the maxima was computed. The placement toys are not reused.",
+ "seed_disjointness": "Bases 202670801 (null_interference) and 202670802 (bump_global) are used by no preregistration on hepstats/integration or any hepstats/* branch (git show of every studies/**/*.prereg.json on every local and origin hepstats/* ref, 2026-12-17: no 2026708xx value; the nearest used bases are 202669501/202669502/202669599 (DOM-5) and the numbers 202670000, 202670138 and 202670830 that appear only inside DOM-5's disclosure text), nor in the uncommitted files of the DOM-1 to DOM-6, DOM-11 and MOD-8 worktrees (grep of their studies folders). Each study uses its base without in-study offsets: item i uses toy_seed(base, i) (SHA-256 of base and index), so the streams are disjoint",
+ "estimated_cost": "about 3.5 ms per item on the login node (placement: 2000 toys in 6.9 s): 10 chunks of 30000 items, about 2 minutes each, about 0.3 core-hours in all"
+}
