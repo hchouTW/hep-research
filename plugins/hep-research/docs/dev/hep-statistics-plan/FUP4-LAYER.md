@@ -4,8 +4,8 @@
   condition 1 "MET WITH NOTES" (orchestrator evaluation `gate4-conditions-0f4aa6111.md`, section 1 and "Notes for the
   orchestrator"; development notes outside the repository). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-layer / cb5eef14f (hepstats/integration = main 0.82.0)
-- Status: in progress (step-8 review r2 ACCEPT at f3b7435bb; step-10 HEAD campaigns requested; FORK static campaign
-  with the approver)
+- Status: in progress (step-8 review r2 ACCEPT at f3b7435bb; step-7/10 campaigns requested: static-head, units-fork
+  and units-head pilots; FORK static campaign with the approver)
 
 ## Current state check
 - Search commands (worktree, plugins/hep-research):
@@ -199,6 +199,22 @@ None (not a P1 item).
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | FUP4-LAYER-static-fork-2 | full (check) | cb5eef14f | static-fork | waiting for approval | | | ≤ 48 reserved | | |
+| FUP4-LAYER-static-head-4 | full (check) | 57c25dd63 | static-head | waiting for approval | | | ≤ 48 reserved | | |
+| FUP4-LAYER-units-fork-6 | pilot (c0000) | cb5eef14f | units-fork | waiting for approval | | | ≤ 49 reserved | | |
+| FUP4-LAYER-units-head-8 | pilot (c0000) | 57c25dd63 | units-head | waiting for approval | | | ≤ 49 reserved | | |
+
+Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7 (replaced by the
+add_exclude_wn11 requests; throttle 12 for the units campaigns).
+
+Targeted-modules list (step 7/10, brief-common rule): the union of (1) named readers of every file changed since FORK,
+(2) modules whose static import closure reaches a changed .py, (3) whole-tree scanners, --help runners and the fixed
+brief-common list (R5b's fixed.list, 74 modules), built by modlist2.py (R5b v3 copy) at 57c25dd63: 379 modules
+(class1 19, class2 50, class3-fixed 27, class3/glob 259, help-runner 24), the same list at FORK and HEAD; each
+of the 597 excluded modules has its reason in `$HUB/.hepstats/FUP4-LAYER/modlist2.excluded.tsv` (registered-profile
+tests are covered by the static campaigns' profile-tests checks, ruling 2026-12-07). Chunks: 24 of 16, ordered by
+R5b's order3.py with tmax-full.json (5 untimed modules at 60 s); the race trio test_constant_literals,
+test_check_layering and test_g4sim_digi_packaging_scan shares c0023; estimated worst chunk 242 s x 2.1 well under
+the 01:00:00 limit; total about 5,300 s per side. tests.adapters.test_batch_privacy (152 s in tmax) runs in its chunk.
 
 ## Open issues
 - Owner review of the 10 declared other-owner path loads (hep-computing cr-propagation adapter, hep-detector
