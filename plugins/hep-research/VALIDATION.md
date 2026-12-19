@@ -6467,3 +6467,20 @@ software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.82.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-FUP4-REUSE (2026-12-19, login node): domain scripts reuse the shared interval code (task hep-statistics FUP4-REUSE)
+
+Gate-4 open items G4-1 to G4-12 (own inference code in domain scripts). Before/after outputs on the FORK `cb5eef14`
+and the package head, Python 3.13 with NumPy (SciPy only for the reference values); development evidence is in the
+package record (`docs/dev/hep-statistics-plan/FUP4-REUSE.md`, development record; source repository only).
+
+| Item | Change | Evidence | Outcome |
+|---|---|---|---|
+| G4-1 `rare_event_limits.py rolke` | ends from `intervals.profile_interval` (unified) instead of own bisection | 672 inputs: n in {0, 1, 3, 10, 30, 100, 1000}; 8 backgrounds (known 0.5, 3, 10; Gaussian 3 +- 1, 10 +- 3; OFF counts 4, 40, 0 at tau 2, 2, 1); 4 efficiencies (none, 0.8, 0.8 +- 0.08, 40 of 50); CL 0.6827, 0.9, 0.95 | 7 identical, 665 move at the bisection tolerance: max 1.2e-4 absolute (end 1536, 7.7e-8 relative), max 1.9e-6 relative (end 0.0725); 0 status or interval-presence changes; on the 108 known-background upper ends the relative error against the exact root is 9.6e-8 before and 4.0e-8 after |
+| G4-6 `sky_anisotropy.py` | `_clopper_pearson` is `tail_estimation.clopper_pearson` | 188 points (n 1 to 100000, k in {0, 1, 2, n/3, n/2, n-1, n}, CL 0.6827, 0.9, 0.95, 0.99) | max change 9.8e-15; both versions within 2.1e-13 of `scipy.stats.beta.ppf` |
+| G4-5 `point_source.py` TS map | kept (no code change); new grid tests | HEALPix nside 8 and 16 (768 and 3072 positions), 3030 events with per-event PSF widths and an injected source | TS within 5.3e-13 and n_s within 1.3e-6 (relative above 1) of the engine fit `fit_ns` at every position; the map is 47 to 61 times faster than one engine fit per position |
+| G4-3 `core/stats/matrix_element.py` `profile_interval` | kept (no code change); new test over CL | 3 models at the CLI default integration (32 points, 8 replicas) | ends within 1.9e-4 sigma of `intervals.profile_interval`; 7 to 10 conditional fits against 52 (3.0 s against 16 to 21 s per fit) |
+
+Unit tests: `tests.skills.hep_statistics.test_rare_event_limits` (4 new), `test_sky_anisotropy` (1 new),
+`test_point_source` (2 new), `tests.core.test_matrix_element` (1 new): OK. No released number or verdict changes; no
+sci-fix entry (no wrong behaviour was fixed). Passing checks show software consistency, not physical validity.

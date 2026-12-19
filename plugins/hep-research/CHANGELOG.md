@@ -5,6 +5,19 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FUP4-REUSE (gate-4 open items G4-1 to G4-12: inference code in domain scripts reuses the shared
+  layers). `rare_event_limits.py rolke`: the interval ends now come from `core/stats/intervals.py` `profile_interval`
+  (two-sided; same definition {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, same first step, same failure messages)
+  instead of an own bracketing and bisection. The ends move at the bisection tolerance only: on a grid of 672 inputs
+  (n 0 to 1000, known, Gaussian and OFF-count backgrounds, known, Gaussian and binomial efficiencies, CL 68.27, 90
+  and 95 %) the largest change is 1.2e-4 at an end of 1536 (7.7e-8 relative) and 1.9e-6 relative at an end of 0.0725;
+  no interval appears or disappears and no status changes. `sky_anisotropy.py multipole`: `interval_fraction_exceed`
+  is `core/stats/tail_estimation.py` `clopper_pearson` (the own incomplete beta `_cp_large` is removed); the ends
+  change by at most 1e-14 (188 grid points, both within 2.1e-13 of SciPy). `point_source.py` keeps its vectorized TS
+  map solver for speed (about 50 times faster than one engine fit per position) and gains a grid test against the
+  engine fit; `core/stats/matrix_element.py` keeps its Brent profile interval (a fifth of the conditional fits) and
+  gains a test over confidence levels. No released number or verdict changes.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,

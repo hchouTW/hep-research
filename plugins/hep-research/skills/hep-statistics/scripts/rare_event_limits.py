@@ -103,7 +103,6 @@ import json
 import math
 import sys
 from pathlib import Path
-from statistics import NormalDist
 
 try:  # importing this module changes sys.path only when the plugin root is not importable yet
     import core.stats  # noqa: F401
@@ -131,7 +130,6 @@ C0_ABS_TOL = 1e-10              # absolute rounding allowed in the double-precis
 MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rolke (the contract's default)
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
-_ND = NormalDist()
 _LOADED: dict = {}
 
 
@@ -648,38 +646,30 @@ class _DomainRun(iv.Run):
         self.ensemble_sample = []
 
 
-def _profile_crossing(prob: iv.Problem, glob: iv.Fit, level: float, start: float, step: float, direction: int):
-    """The POI value beyond start (direction +1 up, -1 down) where 2 (NLL_p - NLL_min) reaches level, or None when the
-    lower bound 0 is reached first."""
-    def t(mu):
-        c = prob.profile(None, mu, glob)
+class _StrictProfile:
+    """The Rolke Problem as intervals.profile_interval sees it (p, poi_bounds, profile), except that a conditional fit
+    that does not converge stops the run (RareFailed with the POI value) instead of only leaving the end unbracketed."""
+
+    def __init__(self, prob: iv.Problem) -> None:   # noqa: D107
+        self.prob, self.p, self.poi_bounds = prob, prob.p, prob.poi_bounds
+
+    def profile(self, dataset, mu: float, glob: iv.Fit, start=None) -> iv.Fit:
+        c = self.prob.profile(dataset, mu, glob, start)
         if not c.ok:
             raise RareFailed(f"a profile fit failed at s = {mu:g}: {c.reasons}")
-        return 2.0 * (c.nll - glob.nll) - level
-    a, b = start, start + direction * step
-    for _ in range(200):
-        if direction < 0 and b <= 0:
-            if t(0.0) <= 0:
-                return None
-            b = 0.0
-            break
-        if t(b) > 0:
-            break
-        a, b = b, b + direction * step
-        step *= 1.6
-    else:
-        raise RareFailed("the Rolke interval end was not bracketed")
-    lo, hi = (a, b) if direction > 0 else (b, a)
-    for _ in range(100):
-        mid = 0.5 * (lo + hi)
-        inside = t(mid) <= 0
-        if direction > 0:
-            lo, hi = (mid, hi) if inside else (lo, mid)
-        else:
-            lo, hi = (lo, mid) if inside else (mid, hi)
-        if hi - lo <= 1e-7 * max(1.0, hi):
-            break
-    return hi if direction > 0 else lo
+        return c
+
+
+def _rolke_ends(prob: iv.Problem, glob: iv.Fit, cl: float, scale: float) -> tuple:
+    """(lower, upper) of {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, z = Phi^-1((1 + CL)/2): the two-sided profile
+    interval of core/stats/intervals.py (profile_interval, sides unified: bracketing from s-hat in steps from scale,
+    then bisection); the lower end is the bound 0 when the profile at s = 0 stays below the level. An end that is not
+    bracketed stops the run."""
+    res = iv.profile_interval(_StrictProfile(prob), glob, cl, "unified", scale)
+    for key in ("lower", "upper"):
+        if not res.get(f"{key}_bracketed"):
+            raise RareFailed("the Rolke interval end was not bracketed")
+    return res["lower"], res["upper"]
 
 
 def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]:
@@ -697,13 +687,11 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
         # fit-converged fired (fail): the run fails with its ledger and carries no interval
         out.update(interval=None, error=f"the fit on the data failed: {glob.reasons}")
         return out, [own]
-    z = _ND.inv_cdf(0.5 * (1.0 + cl))
+    z = iv.z_level(cl, "unified")
     level = z * z
     s_hat = glob.x[0]
-    scale = max(0.5, math.sqrt(max(setup.n, 1)))
-    upper = _profile_crossing(prob, glob, level, s_hat, scale, +1)
-    lower = _profile_crossing(prob, glob, level, s_hat, scale, -1) if s_hat > 0 else None
-    asym = {"lower": 0.0 if lower is None else lower, "upper": upper, "s_hat_bounded": s_hat,
+    lower, upper = _rolke_ends(prob, glob, cl, max(0.5, math.sqrt(max(setup.n, 1))))
+    asym = {"lower": lower, "upper": upper, "s_hat_bounded": s_hat,
             "threshold": level, "theta_hat": dict(zip(model.names, glob.x)),
             "method": ("Rolke-Lopez-Conrad profile likelihood: {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, "
                        "s-hat bounded at 0, z = Phi^-1((1 + CL)/2)")}

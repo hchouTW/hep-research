@@ -316,6 +316,33 @@ class ProfileInterval(unittest.TestCase):
         self.assertLess(ours["lower"], glob.x[prob.p])
         self.assertGreater(ours["upper"], glob.x[prob.p])
 
+    def test_brent_interval_equals_the_shared_engine_over_levels(self):
+        """FUP4-REUSE (gate-4 G4-3): the same oracle over confidence levels (68.27, 90, 95 %) and with and without a
+        profiled nuisance; the reason for keeping Brent is the count of conditional fits, at most a third of the
+        shared engine's (each is a full MEM fit: about 10 against 52 measured at the CLI default integration)."""
+        from core.stats import intervals
+        tf = dict(AFB["transfer_function"], scale_uncertainty=0.1, shift_uncertainty=0.02)
+        for model, cls in ((doc(AFB), (0.6827, 0.9, 0.95)), (doc(AFB, transfer_function=tf), (0.95,))):
+            spec = me.Spec(model)
+            ev = me.generate(spec, spec.init(), 300, np.random.default_rng(21))
+            prob = me.problem(me.Likelihood(spec, ev, points=8, replicas=4, seed=6))
+            glob = prob.fit(None, None, [spec.init()])
+            self.assertTrue(glob.ok, glob.reasons)
+            sigma = intervals.wald_interval(prob, glob, 0.6827, "unified")["sigma"]
+            for cl in cls:
+                ours = me.profile_interval(prob, glob, cl, sigma)
+                calls = []
+                real = prob.profile
+                prob.profile = lambda *a, _r=real, **k: calls.append(1) or _r(*a, **k)
+                try:
+                    ref = intervals.profile_interval(prob, glob, cl, "unified", sigma)
+                finally:
+                    del prob.profile
+                for key in ("lower", "upper"):
+                    self.assertTrue(ours[f"{key}_bracketed"] and ref[f"{key}_bracketed"], (cl, ours, ref))
+                    self.assertLess(abs(ours[key] - ref[key]), 2 * me.PROFILE_XTOL * sigma, (cl, key, ours, ref))
+                self.assertLessEqual(3 * ours["conditional_fits"], len(calls), (cl, ours["conditional_fits"], len(calls)))
+
     def test_same_seed_same_likelihood(self):
         spec = me.Spec(TOP)
         ev = me.generate(spec, spec.init(), 50, np.random.default_rng(1))
