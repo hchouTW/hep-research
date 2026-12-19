@@ -141,6 +141,8 @@ None (T1 is integrated; no P1 item).
 |---|---|---|---|---|---|---|---|---|---|
 | FUP4-REUSE-static-fork-1 | full | cb5eef14f | static-fork | superseded by -2 | - | - | 0 | - | - |
 | FUP4-REUSE-static-fork-2 | full | cb5eef14f | static-fork | withdrawn (reuse FUP4-LAYER-static-fork-2) | - | - | 0 | - | - |
+| FUP4-REUSE-static-head-3 | full | 3f6347fa5 | static-head | superseded by -4 | - | - | 0 | - | - |
+| FUP4-REUSE-static-head-4 | full | 3f6347fa5 | static-head | waiting approval (config 31c115de, bundle 55549728, max 48 core-h) | | | | | |
 
 ## Open issues
 - O1 (G4-3, recommendation, not blocking): to make `matrix_element.profile_interval` a thin wrapper of the shared
