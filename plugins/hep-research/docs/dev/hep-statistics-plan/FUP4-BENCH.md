@@ -1,0 +1,120 @@
+# FUP4-BENCH Benchmarked items for L3, L4, L5 and the cross-cutting layer (gate-4 follow-up)
+
+- Spec: Part B §7.7, §8; A6.1 item 2 (T3); A6.2 phase-4 gate condition 2 ("each layer has at least one benchmarked
+  item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
+  section 2). User 2026-12-19: "fix Open items recorded at gate 4".
+- Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
+- Status: in progress (waiting for approval of the registry and the closure prereg, and for jobs)
+
+## Current state check
+- Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
+  `tests/core/test_layer_benchmarks.py`, `docs/capability-matrix.md` "Benchmarked items per layer (hep-statistics T3)"
+  (L3-L5 "open gate item", no cross-cutting row), T2.md (c90-fit pending: T2 c90_closure FAIL, bias -0.134 > 0.1),
+  `studies/T2/c90_closure.prereg.json` and `.py`, VALIDATION-vol2 CRFLUX-R4 (rows, joint-form observed fit 836.35 d).
+- Search: `grep -n 'def c90_fit\|_c90_jac\|transition_days' skills/hep-statistics/scripts/modulation_series_fit.py`;
+  `grep -rln 'c90-fit\|c90_fit' tests examples docs/dev`; `grep -rn transition_days --include=*.py`.
+- Differences from the spec / gate note: none beyond T3's. The repository holds no published record for L3 or L4
+  (T3, confirmed).
+
+## Scope
+- L4 (option (a), download approved): `combine_measurements.py` (robust, T2) benchmarked on ONE public combination
+  with inputs and covariance: CDF and D0, arXiv:1608.01881v1 (FERMILAB-CONF-16-298-E, INSPIRE 1479761), the
+  Tevatron top-quark mass average from 12 inputs (BLUE). The ATLAS+CMS 2024 combination (arXiv:2402.08713v2) was
+  looked at first and not used: its input correlation matrix is a figure only and the intra-experiment correlation
+  model is in a HEPData record that is behind a browser challenge (403 for a generic client); the inclusive ttbar
+  cross-section combination (arXiv:2205.13830) is a likelihood combination with asymmetric results, not a GLS.
+- L5 (option (b)): fix the c90-fit closure (diagnosis below), rerun the preregistered T2-4 closure as a new study,
+  then c90-fit is robust and CRFLUX-R4 (rows adopted unchanged) is its benchmark.
+- L3 (option (a)): NOT FOUND, stopped for L3 as instructed (Open issues, Q-FUP4-BENCH-1). Nothing fetched or
+  registered for L3.
+- Cross-cutting: capability-matrix row with the user's ruling "not benchmarkable: guards and vocabularies, covered by
+  their contract tests", naming those tests.
+
+## Design
+### L5: the c90-fit closure
+Diagnosis (login node, no toys, `$HUB/.hepstats/tmp/FUP4-BENCH/dev/box_bias.py`):
+- The noise-free truth table of T2-4 returns Delta t = 830.000 exactly (EDM 1.7e-29): no coding bias.
+- The first-order (O(1/n)) bias of the joint least-squares Delta t at the truth (Box 1971; located statement:
+  Patriota and Lemonte, arXiv:0812.3612v3 = Stat. Probab. Lett. 79 (2009) 1655, sec. 4 "Special models",
+  B(beta_hat) = (D^T D)^-1 D^T xi_1, xi_1 = -(sigma^2/2) G'' vec{(D^T D)^-1}, agreeing with Cook, Tsai and Wei 1986
+  Eq. (3); e-print source sha256 70cf2fcc...556d, read 2026-12-19 at full text) is -1.992 d = -0.088 of the Fisher
+  sigma 22.61 d. The two closures measured -0.075 (T2-4) and -0.134 (T2), pooled about -0.10 +- 0.03, consistent
+  with it. A true bias of -0.088 fails |bias| <= 0.1 at 600 toys with probability about 0.39, so the T2 FAIL is the
+  estimator's first-order bias plus a 1-sigma fluctuation, not a bug.
+Fix (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS, see Step 9): the joint form reports Delta t = MLE - B(theta_hat), with B from
+analytic second derivatives (`_c90_hess`, `c90_first_order_bias` in modulation_series_fit.py). Additive output fields
+`stage1.transition_days_mle`, `transition_days_first_order_bias`, `bias_correction`, `shared.transition_days_mle`,
+and `transition_days_mle` in closure toy rows. Stages 2 and 3 and every per-bin parameter stay the maximum-likelihood
+chain (they use the MLE Delta t): their first-order biases at the truth are at most 0.007 sigma (t_half) and 0.025
+sigma (C), so only Delta t is corrected. sigma(Delta t) stays the Hessian value. The per-bin form is unchanged (no
+correction; still warned by stage1-joint-form). On the observed S42 record the reported Delta t moves by minus its
+first-order bias (a few days, below 0.15 sigma), so released c90-fit numbers change: sci-fix entry and advisory.
+Tests (written first; the three existing checks that pinned the reported Delta t to the MLE now pin
+`transition_days_mle`, and the golden comparison maps the new output back to the MLE chain, which is unchanged):
+- `tests/core/test_c90_bias.py`: Oracle (independent implementation of the located formula: the C90 model in exp
+  form, every derivative by central finite differences, never the tool's helpers; on a synthetic 7-bin series and on
+  the T2-4 truth; tolerance 1e-3 d; fail by assertion at FORK: 830.0 against 832.21 and 831.99); Invariants (time
+  shift and common scale leave the correction unchanged; property); ToySmoke (300 toys, convergence only, fast);
+  ToyClosure (SLOW, 20000 synthetic toys, seed 20261220 outside every study stream: corrected mean within 3 SE of the
+  truth; negative control: MLE mean below truth by more than 3 SE and within 3 SE + 25% of the first-order
+  prediction).
+Closure study (A9.6; new decision-rule instance, so a new prereg): `studies/FUP4-BENCH/c90_closure_fob.prereg.json`
+and `c90_closure_fob.py` (T2's script plus two additive MLE sums), T2's design, truth, start, 600 toys, 24 chunks of
+25, pilot c0000, verdict rule unchanged; seed 202695001 (range 202695000-202695999; scan of 106 refs: max 202689999).
+Expected pass probability about 0.98 if the residual bias is 0.
+
+### L4: the Tevatron combination
+- Fixture `tests/core/fixtures/tevatron_mtop_2016.json`: machine transcription of the TeX table cells (inputs by
+  15 categories plus stat, Table II correlations, Table IV pulls and weights, the result 174.30 +- 0.35 +- 0.54 =
+  0.65, chi2 10.8 / 11), source sha256 94ea4e7b...5489 (arXiv e-print of the only version), the correlation model as
+  rules. Reading recorded in the fixture: the CDF-II Lxy input's background categories are in the l+jets channel
+  (its sample); then the category covariance reproduces Table II within 0.0054 (one entry 0.0854 vs 0.08), 0.016
+  without it. Fixture validation only; no combination was computed before registration.
+- Registry `studies/FUP4-BENCH/layer_benchmarks_l4_l5.prereg.json` (extends the T3 pattern): FUP4-B-L4 windows m
+  within 0.03 GeV of 174.30, sigma within 0.01 of 0.65, chi2 within 0.3 of 10.8, ndf 11, exit 0; FUP4-B-L5 the
+  CRFLUX-R4 rows unchanged plus the closure verdict pass.
+- Runner and test: `tests/core/test_layer_benchmarks_l4_l5.py` (after approval, before any run).
+
+### Cross-cutting
+A row in the matrix section "Benchmarked items per layer": not benchmarkable (user ruling 2026-12-19), with the
+contract tests named.
+
+## Verification
+- Baseline: static-fork campaign (request FUP4-BENCH-static-fork-2; -1 superseded), pending.
+- Tests (login node, lrun, working tree on cb5eef14f): test_c90_bias 5 tests OK (1 slow skipped);
+  test_modulation_series_fit_t2, test_properties_step0, test_metamorphic: 116 OK after the test updates (3 failed
+  before them, as expected: the reported Delta t pinned to the MLE in two oracle checks and the golden key set);
+  test_fault_injection_step0, test_applicability_step0, test_step0_robust, test_python_api: OK.
+- Parent records (FORK cb5eef14f in a detached worktree, test file copied in): Oracle synthetic FAIL (830.0 vs
+  832.21), Oracle T2-4 FAIL (830.0 vs 831.99), Invariants ERROR (new key), ToySmoke OK, ToyClosure skipped (slow).
+
+## Independent review
+
+## Step 0 default tools
+c90-fit (Step 0, pending since T2): reported Delta t corrected (sci-fix). Grade pending on c90_closure_fob.
+
+## Test timings and optional modules
+tests.core.test_c90_bias 6.5 s (fast tier; the slow class about 260 s estimated, 13 ms per fit).
+
+## Deferred metamorphic tests
+None.
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | requested | | | | | |
+
+## Open issues
+- Q-FUP4-BENCH-1 (L3, A4 #6/#10, 2026-12-19): no public record found that fits `sensitivity_and_gof.py gof`. The
+  tool fits nonnegative yields of FIXED templates to binned Poisson counts and calibrates the saturated deviance with
+  toys; a benchmark needs published per-bin counts, the published template shapes (or a fixed prediction) and a
+  published goodness-of-fit (deviance, chi2 or p-value) of exactly that model without nuisance parameters. Searched:
+  HEPData (not reachable: browser challenge, 403 for a generic client; not bypassed), arXiv/web searches for
+  Baker-Cousins or saturated-likelihood GoF with tabulated counts; the closest hit (arXiv:2611.38127, a 2026 reanalysis
+  of public CONUS+ spectra) uses reconstructed approximate counts and fixed means, not a primary record. Options:
+  (a) the user names a record (for example a HEPData record of a search with observed counts, the background-only
+  post-fit prediction per bin and a quoted background-only chi2/p-value; HEPData would need a browser download by
+  the user, since it refuses generic clients); (b) benchmark another robust L3 tool instead: `split_consistency.py`
+  on a public cosmic-ray flux time series (§7.7 lists it), only if a published consistency statistic exists for the
+  same split, which needs its own search; (c) keep L3 an open gate item (A4 #11). Recommendation: (a) if the user
+  knows a record, else (c). Not substituted silently.
