@@ -39,9 +39,65 @@ class RetiredNameTests(unittest.TestCase):
             code, res = run(["--root", str(root)])
         self.assertEqual((code, res["status"], res["hits"]), (1, "fail", [{"file": "docs/a.md", "line": 2}]))
 
+    def test_evals_folder_is_scanned_without_its_run_records(self):
+        """evals/ at the repository root is maintained text too; its dated run artifacts (results/, outputs/), the
+        'Runs so far' sections of its READMEs and the dated split plan are history and are not scanned."""
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            plugin = repo / "plugins" / "p"
+            (plugin / "docs").mkdir(parents=True)
+            (plugin / "docs" / "a.md").write_text("clean\n", encoding="utf-8")
+            files = {
+                "evals/x/README.md": f"# X\nsee {OLD} here\n\n## Runs so far\n| run | {OLD} |\n\n## Status\n{OLD} again\n",
+                "evals/x/cases/cases.json": f'{{"skill": "{OLD}"}}\n',
+                "evals/x/results/r1.json": f'{{"skill": "{OLD}"}}\n',
+                "evals/x/outputs/o1.json": f'{{"skill": "{OLD}"}}\n',
+                "evals/split-communication-eval-plan.md": f"# plan\n{OLD}\n",
+            }
+            for rel, text in files.items():
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text(text, encoding="utf-8")
+            code, res = run(["--root", str(plugin), "--evals", str(repo / "evals")])
+        self.assertEqual((code, res["status"]), (1, "fail"))
+        self.assertEqual(res["hits"], [{"file": "evals/x/README.md", "line": 2},
+                                       {"file": "evals/x/README.md", "line": 8},
+                                       {"file": "evals/x/cases/cases.json", "line": 1}])
+
+    def test_evals_found_next_to_the_plugin_and_absent_in_a_standalone_copy(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            plugin = repo / "plugins" / "p"
+            plugin.mkdir(parents=True)
+            self.assertEqual(crn.default_evals(plugin), None)
+            (repo / "evals").mkdir()
+            self.assertEqual(crn.default_evals(plugin), (repo / "evals").resolve())
+            alone = repo / "copy"
+            alone.mkdir()
+            self.assertEqual(crn.default_evals(alone), None)
+
+    def test_repository_evals_are_clean(self):
+        evals = crn.default_evals(ROOT)
+        if evals is None:
+            self.skipTest("no evals/ next to this plugin copy (upload package or relocated copy)")
+        code, res = run(["--evals", str(evals)])
+        self.assertEqual((code, res["hits"]), (0, []))
+
+    def test_words_equal_the_plain_regex_and_stay_fast_on_long_runs(self):
+        import random
+        import time
+        rnd = random.Random(20261219)
+        for _ in range(5000):
+            line = "".join(rnd.choice("ab1-_ X.") for _ in range(rnd.randint(0, 40)))
+            self.assertEqual(crn.words(line), crn.WORD.findall(line), line)
+        blob = "a1" * 200000 + f" {OLD} " + "Zz9" * 100000
+        start = time.monotonic()
+        self.assertEqual(crn.words(blob), [OLD])
+        self.assertLess(time.monotonic() - start, 5.0)
+
     def test_bad_input(self):
         self.assertEqual(run(["--nope"])[0], 2)
         self.assertEqual(run(["--root", "/no/such/folder"])[0], 2)
+        self.assertEqual(run(["--evals", "/no/such/folder"])[0], 2)
 
 
 if __name__ == "__main__":

@@ -444,7 +444,8 @@ deprecated aliases of the 0.11.0 rename and the 0.16.0 split) in `provenance.pro
 extension `handoff` or a profile's `related_skills` is an error, `skill.unknown_name`, whose message says to migrate the
 file with hep-research 0.16.x (its `contracts/migrate_skill_names.py`); any other unknown `handoff.to_skill` is the same
 error. The retired names are kept only as SHA-256 hashes; `tools/check_retired_names.py` fails on any maintained file
-that spells one (history files excepted). When a skill is renamed, keep the old name as a deprecated alias for at least
+that spells one (history files excepted), in the plugin and in the repository's `evals/` folder (its dated run records
+excepted). When a skill is renamed, keep the old name as a deprecated alias for at least
 one release, with a migration tool, before retiring it in a major contract version. Artifacts record the code identity in
 `versions.plugin_release` through `contracts/identity.py`; older artifacts lack it and their identity is unknown.
 
