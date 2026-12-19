@@ -154,7 +154,7 @@
   {
    "path": "skills/hep-statistics/scripts/look_elsewhere_2d.py",
    "layer": "L3",
-   "source": "spec Appendix C (TST-5)"
+   "source": "spec 6.1 master table, row TST-5 (L3); Appendix C names the tool only as 'a new tool for the Vitells-Gross 2D Euler characteristic' (L3, TST-5), the file name is TST-5's (A5.2 table)"
   },
   {
    "path": "skills/hep-statistics/scripts/syst_templates.py",
@@ -485,6 +485,34 @@
    "rule": "path-load",
    "owner": "hep-measurement",
    "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-measurement; runs hep-theory's Bartels rotation tool as a subprocess. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/modulation_series_fit.py",
+   "loaded": "skills/hep-measurement/scripts/solar_modulation_models.py",
+   "rule": "path-load",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the sys.path / imported-root scan (step-8 review r1); owner hep-statistics; puts hep-measurement's scripts folder on sys.path and imports the modulation model library (M1, tool contract solar_modulation_models.json) in process; hep-measurement owns the models, as for propagation_fit.py (gate-4 flag F5)."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/modulation_series_fit.py",
+   "loaded": "skills/hep-statistics/scripts/propagation_fit.py",
+   "rule": "domain-reuse",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the sys.path / imported-root scan (step-8 review r1); owner hep-statistics; reuses propagation_fit.py's spline LIS (N1), parameter names and errors; both are L5 in Appendix A (cr-flux-fits tools). A follow-up can move the spline LIS below L5."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/covariance_fit.py",
+   "loaded": "skills/hep-statistics/scripts/degeneracy.py",
+   "rule": "upward-layer",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the sys.path / imported-root scan (step-8 review r1); owner hep-statistics; Appendix A maps only covariance_fit.py's model part to L1 (and UNC-1 adds L0); its Fisher screen and profile scans (cr-propagation A3) use degeneracy.py (L3) in the same tool. Moving those diagnostics out of the L1 tool is not small, so the load is declared."
+  },
+  {
+   "loader": "adapters/geant4/assets/geant4_run.py",
+   "loaded": "skills/hep-detector/scripts/geant4_benchmarks.py",
+   "rule": "path-load",
+   "owner": "hep-detector (adapter geant4)",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the sys.path / imported-root scan (step-8 review r1); owner hep-detector (adapter geant4); runs hep-detector's Geant4 benchmark tool as a subprocess; the path root PLUGIN is imported from g4common. Owner review open (FUP4-LAYER record, Open issues)."
   }
  ]
 }

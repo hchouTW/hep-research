@@ -371,6 +371,62 @@ class PathLoadAndLayerTests(unittest.TestCase):
         self.assertEqual([(x["file"], x["line"], x["rule"]) for x in v], [("skills/a/scripts/s.py", 5, "direction")], v)
 
 
+class SysPathAndImportedRootTests(unittest.TestCase):
+    """Step-8 review r1 of FUP4-LAYER: B1 bare imports through sys.path folders (the file's own folder, or one added by
+    sys.path.insert / append), B2 path roots imported from another plugin module, N3 one adapter is one tool."""
+    run_case = PathLoadAndLayerTests.run_case
+    has_violation = PathLoadAndLayerTests.has_violation
+
+    def test_bare_import_through_an_inserted_folder_of_another_skill(self):
+        code = ("import sys\nfrom pathlib import Path\nHERE = Path(__file__).resolve().parent\n"
+                "sys.path.insert(0, str(HERE.parents[1] / 'b' / 'scripts'))\n\n\ndef f():\n    import t\n    return t\n")
+        v = self.run_case({"skills/a/scripts/s.py": code, "skills/b/scripts/t.py": "X = 1\n"})
+        self.assertEqual([(x["file"], x["line"], x["rule"], x["loaded"]) for x in v],
+                         [("skills/a/scripts/s.py", 8, "path-load", "skills/b/scripts/t.py")], v)
+
+    def test_bare_sibling_import_follows_the_layer_rules(self):
+        files = {"skills/a/scripts/low.py": "import sys\nfrom pathlib import Path\n"
+                 "sys.path.insert(0, str(Path(__file__).resolve().parent))\nimport dom  # noqa: E402\n",
+                 "skills/a/scripts/dom.py": "X = 1\n", "skills/a/scripts/dom2.py": "from dom import X\n"}
+        layers = LAYERS + ({"path": "skills/a/scripts/low.py", "layer": "L1", "source": "fixture"},)
+        v = self.run_case({**files, **handoffs(layers=layers)})
+        self.assertEqual(sorted((x["file"], x["line"], x["rule"]) for x in v),
+                         [("skills/a/scripts/dom2.py", 1, "domain-reuse"),     # own folder: a script run directly
+                          ("skills/a/scripts/low.py", 4, "upward-layer")], v)
+
+    def test_stdlib_third_party_and_unresolved_bare_imports_are_clean(self):
+        files = {"skills/a/scripts/s.py": "import sys\nimport json\nimport numpy\nimport not_a_plugin_file\n"
+                 "sys.path.insert(0, '/somewhere/else')\nimport elsewhere\n", "skills/a/scripts/json.py": "X = 1\n"}
+        self.assertEqual(self.run_case(files), [])
+
+    def test_path_root_imported_from_another_module(self):
+        files = {"adapters/g/assets/common.py": "from pathlib import Path\nPLUGIN = Path(__file__).resolve().parents[3]\n",
+                 "adapters/g/assets/run.py": "import subprocess, sys\nfrom pathlib import Path\n"
+                 "sys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom common import PLUGIN as P  # noqa\n"
+                 "B = P / 'skills' / 'b' / 'scripts' / 't.py'\nsubprocess.run([sys.executable, str(B)])\n",
+                 "skills/b/scripts/t.py": "X = 1\n"}
+        v = self.run_case(files)
+        self.assertEqual([(x["file"], x["line"], x["rule"]) for x in v],
+                         [("adapters/g/assets/run.py", 5, "path-load"), ("adapters/g/assets/run.py", 6, "path-load")], v)
+
+    def test_path_root_bound_in_a_module_level_try_block(self):
+        code = ("import importlib.util\nfrom pathlib import Path\ntry:\n    ROOT = Path(__file__).resolve().parents[3]\n"
+                "except OSError:\n    ROOT = None\nT = ROOT / 'skills' / 'b' / 'scripts' / 't.py'\n")
+        v = self.run_case({"skills/a/scripts/s.py": code, "skills/b/scripts/t.py": "X = 1\n"})
+        self.has_violation(v, "path-load", "skills/a/scripts/s.py", 7)
+
+    def test_files_of_one_adapter_are_one_tool(self):
+        files = {"adapters/cr/assets/run.py": "X = 1\n", "adapters/cr/assets/provider.py": "import run\n",
+                 "adapters/dr/assets/other.py": "import sys\nfrom pathlib import Path\n"
+                 "sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'cr' / 'assets'))\nimport run\n"}
+        layers = ({"path": "adapters/cr/", "layer": "L5", "source": "fixture"},
+                  {"path": "adapters/dr/", "layer": "L5", "source": "fixture"})
+        v = self.run_case({**files, **handoffs(layers=layers)})
+        # inside one adapter: clean; another adapter: the component rule and the domain rule both apply
+        self.assertEqual(sorted((x["file"], x["rule"]) for x in v),
+                         [("adapters/dr/assets/other.py", "domain-reuse"), ("adapters/dr/assets/other.py", "path-load")], v)
+
+
 class ShippedHandoffs(unittest.TestCase):
     """The real tree: every load that the declarations cover is found by the scan (oracle: the undeclared scan of the
     plugin finds exactly the declared pairs), the gate-4 flags are declared, and MOD-8's L1 module no longer loads L4."""
@@ -398,6 +454,13 @@ class ShippedHandoffs(unittest.TestCase):
                      (s + "propagation_fit.py", "skills/hep-measurement/scripts/solar_modulation_force_field.py",
                       "path-load"),                                                                                # F5
                      (s + "propagation_fit.py", "skills/hep-measurement/scripts/solar_modulation_models.py",
+                      "path-load"),
+                     # step-8 review r1, B1 (sys.path folders) and B2 (imported path root)
+                     (s + "modulation_series_fit.py", "skills/hep-measurement/scripts/solar_modulation_models.py",
+                      "path-load"),
+                     (s + "modulation_series_fit.py", s + "propagation_fit.py", "domain-reuse"),
+                     (s + "covariance_fit.py", s + "degeneracy.py", "upward-layer"),
+                     ("adapters/geant4/assets/geant4_run.py", "skills/hep-detector/scripts/geant4_benchmarks.py",
                       "path-load")]:
             with self.subTest(pair=pair):
                 self.assertIn(pair, self.pairs())

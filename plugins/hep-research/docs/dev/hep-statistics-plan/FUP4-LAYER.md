@@ -4,7 +4,8 @@
   condition 1 "MET WITH NOTES" (orchestrator evaluation `gate4-conditions-0f4aa6111.md`, section 1 and "Notes for the
   orchestrator"; development notes outside the repository). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-layer / cb5eef14f (hepstats/integration = main 0.82.0)
-- Status: in progress (steps 2-7 done on the login node; FORK static campaign requested; ready for review)
+- Status: in progress (step-8 review r1 ACCEPT conditional on B1, B2; step-9 fixes done, ready for r2; FORK static
+  campaign with the approver; HEAD campaigns after r2)
 
 ## Current state check
 - Search commands (worktree, plugins/hep-research):
@@ -82,8 +83,22 @@ As specified, with three narrowings recorded here:
     justification). `handoff-entry` fails on bad JSON, a missing field or blank justification, an unknown rule, a
     duplicate, a bad layer; `stale-handoff` fails on an entry that matches no found load (file gone, load gone or
     another rule). `check(root, declarations=...)` lets a test scan without the declarations.
-  - 20 declared handoffs: N1, F1, N2, N3, F5 (2 pairs), time_structure -> change_point, MOD-5 and UNC-1 upward
-    imports, 10 other-owner path loads (marked "Owner review open").
+  - Declared handoffs: 19 at r1 (N1, F1, N2, N3, F5 (2 pairs), time_structure -> change_point, MOD-5 and UNC-1
+    upward imports, 10 other-owner path loads marked "Owner review open"; the r1 record said 20 in error, review
+    N1), 23 after the step-9 fixes (B1: modulation_series_fit -> solar_modulation_models (path-load) and ->
+    propagation_fit (domain-reuse), covariance_fit -> degeneracy (upward-layer); B2: geant4_run ->
+    geant4_benchmarks (path-load, other owner, "Owner review open")).
+  - Step 9 (review r1 B1, B2, N3): bare imports (a name that is neither plugin-dotted nor stdlib nor the mandatory
+    environment) are resolved through the file's own folder and the folders added by sys.path.insert / append
+    (resolved through the path evaluator, which now also passes through str() and os.fspath()); module-level names
+    include those bound in module-level if / try blocks and path names imported from another plugin module
+    (class Module, depth 3, `from g4common import PLUGIN`). Files of one adapter are one tool (Appendix A maps
+    adapters/cr-propagation as one L5 item): loads inside one adapter are exempt from the layer rules unless upward;
+    a skill holds many tools (DOM-1 and DOM-7 are both hep-statistics), so point_source -> sky_anisotropy stays
+    declared.
+  - covariance_fit -> degeneracy (B1): declared, not fixed. Appendix A maps only covariance_fit's model part to L1;
+    the import serves its Fisher screen and profile scans (L3 diagnostics of the same tool, cr-propagation A3).
+    A fix would move those diagnostics out of covariance_fit.py, which is not small and changes a tool's layout.
 - N1 decision. Options: (i) declare state_space -> change_point as an allowed, spec-required L5 reuse; (ii)
   reclassify change_point's weighted fits (L2-like) by moving weighted_fit / piecewise_constant to an L1/L2 module
   or remapping the file. Recommendation and implementation: (i). Appendix A maps change_point.py to L5 explicitly
@@ -113,7 +128,12 @@ As specified, with three narrowings recorded here:
       name, subprocess with a joined literal, plugin-relative string to check_output, runpy.run_path, joinpath);
       upward-layer through `from pkg import mod` and through a path; domain-reuse through an `_import` helper and
       with_name; on the shipped tree the scan without declarations finds exactly the declared (loader, loaded,
-      rule) set;
+      rule) set (within the patterns the scan resolves; see Limitations);
+    - step 9, class SysPathAndImportedRootTests (6): a bare import through an inserted folder of another skill
+      (path-load), bare sibling imports under the layer rules (upward-layer, domain-reuse), stdlib / third-party /
+      unresolved bare imports clean, a path root imported from another module, a root bound in a module-level try
+      block, one adapter versus two adapters; 5 of the 6 fail with the r1 code (the clean case passes there too);
+      ShippedHandoffs also asserts the four B1/B2 pairs;
     - negatives: undeclared loads of another skill / adapter, core -> skills and adapter -> skills by path, L0-L3 ->
       L4 and L0-L3 -> L5, L5 -> L5; stale entries (load gone, file gone, wrong rule); malformed entries (blank
       justification, unknown rule, duplicate, missing key, bad JSON, bad layer); a helper import of another skill;
@@ -144,8 +164,22 @@ As specified, with three narrowings recorded here:
     tests.skills.hep_measurement.test_coupled_backgrounds_m4 (whole-tree JSON scanner; new JSON file),
     tests.tools.test_shipped_links: 127 tests OK in 102.9 s; tests.core.test_constant_literals with
     test_check_layering after the rename: 44 tests OK (`$HUB/.hepstats/FUP4-LAYER/after/units-login.txt`).
+  - After the step-9 fixes (login node, lrun): tests.tools.test_check_layering (47), tests.core.test_matrix_element,
+    tests.core.test_constant_literals, tests.adapters.test_crdb_query, tests.skills.hep_measurement.test_coupled_backgrounds_m4,
+    tests.tools.test_shipped_links, tests.skills.test_doc_consistency (CHANGELOG reader): 113 tests OK in 90.9 s
+    (`$HUB/.hepstats/FUP4-LAYER/after/units-login-r2.txt`); check_layering exit 0; check_naming --base pass, no new
+    finding; ruff and mypy clean; CHANGELOG +14/-0 (append-only).
 
 ## Independent review
+- r1 (2026-12-19, fresh-context reviewer, `$HUB/.hepstats/FUP4-LAYER/review-r1.md`): ACCEPT conditional on B1, B2.
+  - B1 (blocking) bare imports after sys.path.insert invisible: fixed (Design, step 9); the three real loads
+    declared (modulation_series_fit x2, covariance_fit; reasons above).
+  - B2 (blocking) path root imported from another module (geant4_run.py:103/164/1457): resolved by the scan and
+    declared with "Owner review open"; pattern in the history of Limitations.
+  - N1 handoff count (19, not 20) corrected; "exactly the declared set" qualified. N2 missed patterns added to
+    Limitations. N3 same-adapter loads: exemption rule (Design). N5 look_elsewhere_2d citation fixed; pyhf 3.2 vs
+    Appendix A noted. N4, N6, N7: no change needed (N4: the gate-4 owner should accept the N1 exception explicitly).
+  - Step 9: CHANGELOG Unreleased entry (check_layering rules, tools/layering_handoffs.json, matrix_element).
 
 ## Step 0 default tools
 
@@ -173,4 +207,12 @@ None (not a P1 item).
   evidence) would remove two declarations.
 - Limitations of the scan (recorded, not hidden): paths built at run time (f-strings, loop variables, values read
   from files, e.g. evaluate_design.py:1053 `PLUGIN / entry`, rare_event_limits.py:153 f"{name}.py" inside its own
-  folder) are not resolved; layers are checked only for mapped files and only at the L0-L3 / L4 / L5 resolution.
+  folder) are not resolved; nor are path roots bound only inside functions, a bare `join(...)` imported from
+  os.path, string concatenation (`str(root) + "/x.py"`) and subprocess `args=` given as a keyword (review r1 N2; none
+  occurs in the tree today per the reviewer's scan); imported path roots are followed 3 modules deep; layers are
+  checked only for mapped files and only at the L0-L3 / L4 / L5 resolution. Until step 9, imported path roots
+  (B2, geant4_run.py) and bare imports through sys.path (B1) were limitations too; both are resolved now.
+- Layer table note (review r1 N5): spec 3.2 puts the pyhf adapter in L1, Appendix A puts adapters/pyhf-combine/assets
+  in L5 except model_card.py and pyhf_nuisance_diagnostics.py; the table follows Appendix A (the mapping table of
+  record). look_elsewhere_2d.py now cites the 6.1 master table (TST-5, L3); Appendix C names the tool without a
+  file name.

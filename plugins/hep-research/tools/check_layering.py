@@ -26,14 +26,22 @@ __file__ with .parent, .parents[n], .resolve(), .with_name(), .joinpath(), os.pa
 through a module-level name bound to a path or a string), whatever consumes it (importlib.util.spec_from_file_location,
 runpy.run_path, a subprocess), or a plugin-relative string ("skills/<s>/scripts/x.py") passed directly, or in a list,
 to spec_from_file_location, run_path, SourceFileLoader or a subprocess call. A path in text (docstrings, messages) or
-a string that only names a file (a registry entry, a provenance record) is not a load. Test code (any tests/ folder)
-and docs/ are not scanned for loads. Rules, each failing unless tools/layering_handoffs.json declares the pair
+a string that only names a file (a registry entry, a provenance record) is not a load. Module-level names include
+those bound inside module-level if / try blocks and path names imported from another plugin module
+(from g4common import PLUGIN). A bare import (not a plugin-dotted name, not stdlib or the mandatory environment) that
+resolves to a plugin file through the file's own folder or a folder added by sys.path.insert / sys.path.append is a
+load too. Test code (any tests/ folder) and docs/ are not scanned for loads. Rules, each failing unless tools/layering_handoffs.json declares the pair
 (loader, loaded, rule):
   - path-load: a load by file path whose target lies outside the components the import rules allow (another skill,
     an adapter from a skill, a skill from core/ or adapters/, ...);
   - upward-layer: an import or path load from a file of layer Lk of a file whose layer is above k;
   - domain-reuse: an L5 file loads another L5 file (gate 4: domain packages depend only on L0-L4 and the
-    cross-cutting layer, plus declared data-format imports).
+    cross-cutting layer, plus declared data-format imports). Files of one adapter are one tool (Appendix A maps
+    adapters/cr-propagation as one L5 item), so loads inside one adapter are exempt from the layer rules unless they
+    go upward; a skill holds many tools and gets no such exemption.
+Not resolved (limitations): paths built at run time (f-strings, loop variables, values read from files), names bound
+only inside functions, a bare join() imported from os.path, string concatenation (str(root) + "/x.py") and subprocess
+args= given as a keyword.
 Layers come from the "layers" list of the same file (path or folder prefix, the longest match wins; files with no
 entry get no layer check). Every "handoffs" entry needs loader, loaded, rule and a justification naming the spec
 section or record; an entry that no longer matches a found load, or names a missing file, fails as stale-handoff,
@@ -141,7 +149,8 @@ def _path_value(node: ast.AST, rel: Path, env: dict):
     if isinstance(node, ast.Call):
         f = node.func
         fname = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else ""
-        if fname in ("Path", "PurePath", "PosixPath", "abspath", "realpath", "normpath") and len(node.args) == 1:
+        if fname in ("Path", "PurePath", "PosixPath", "abspath", "realpath", "normpath", "str", "fspath") \
+                and len(node.args) == 1:
             v = _path_value(node.args[0], rel, env)
             return ("path", v[1]) if v and v[0] == "path" else None
         if fname == "dirname" and len(node.args) == 1:
@@ -186,17 +195,103 @@ def _path_value(node: ast.AST, rel: Path, env: dict):
     return None
 
 
-def path_loads(tree: ast.AST, rel: Path, root: Path):
+def _module_statements(body):
+    """Module-level statements in order, including those inside module-level if / try blocks."""
+    for st in body:
+        yield st
+        if isinstance(st, ast.If):
+            yield from _module_statements(st.body + st.orelse)
+        elif isinstance(st, ast.Try):
+            yield from _module_statements(st.body + st.orelse + st.finalbody)
+
+
+def _sys_path_dir(node: ast.AST, rel: Path, env: dict):
+    """The plugin folder (parts) that a sys.path.insert(i, x) / sys.path.append(x) call adds, or None."""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("insert", "append") \
+            and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "path" \
+            and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "sys" and node.args:
+        v = _path_value(node.args[-1], rel, env)
+        if v and v[0] == "path":
+            return v[1]
+    return None
+
+
+def bare_module_file(root: Path, dirs, mod: str) -> str | None:
+    """The plugin file a bare (not plugin-dotted) import resolves to through the given sys.path folders, if any."""
+    top = mod.split(".")[0]
+    if top in INTERNAL or top in sys.stdlib_module_names or top in MANDATORY:
+        return None
+    for d in dirs:
+        base = Path(*d, *mod.split(".")) if d else Path(*mod.split("."))
+        for cand in (base.with_suffix(".py"), base / "__init__.py"):
+            if (root / cand).is_file():
+                return cand.as_posix()
+    return None
+
+
+class Module:
+    """Module-level path names (env) and the sys.path folders of one plugin file; names imported from another plugin
+    module (from g4common import PLUGIN) take that module's value. A file's own folder counts as on sys.path (a
+    script run directly)."""
+    _cache: dict = {}
+
+    def __init__(self, root: Path, rel: Path, tree: ast.AST | None = None, depth: int = 0):
+        self.env: dict = {}
+        self.dirs: list = [tuple(rel.parent.parts)]
+        if tree is None:
+            try:
+                tree = ast.parse((root / rel).read_text(encoding="utf-8"))
+            except (SyntaxError, OSError, UnicodeDecodeError):
+                return
+        body = tree.body if isinstance(tree, ast.Module) else []
+        for st in _module_statements(body):
+            if isinstance(st, (ast.Assign, ast.AnnAssign)) and st.value is not None:
+                targets = st.targets if isinstance(st, ast.Assign) else [st.target]
+                if len(targets) == 1 and isinstance(targets[0], ast.Name):
+                    v = _path_value(st.value, rel, self.env)
+                    if v:
+                        self.env[targets[0].id] = v
+            elif isinstance(st, ast.Expr):
+                d = _sys_path_dir(st.value, rel, self.env)
+                if d is not None and d not in self.dirs:
+                    self.dirs.append(d)
+            elif isinstance(st, ast.ImportFrom) and st.level == 0 and st.module and depth < 3:
+                f = module_file(root, st.module) or bare_module_file(root, self.dirs, st.module)
+                if f and f != rel.as_posix():
+                    other = Module.get(root, Path(f), depth + 1)
+                    for a in st.names:
+                        if a.name in other.env:
+                            self.env[a.asname or a.name] = other.env[a.name]
+        for node in ast.walk(tree):  # sys.path changes inside functions still add folders for bare imports
+            d = _sys_path_dir(node, rel, self.env)
+            if d is not None and d not in self.dirs:
+                self.dirs.append(d)
+
+    @classmethod
+    def get(cls, root: Path, rel: Path, depth: int = 0) -> Module:
+        key = (str(root), rel.as_posix())
+        if key not in cls._cache:
+            cls._cache[key] = Module(root, rel, depth=depth)
+        return cls._cache[key]
+
+
+def bare_imports(tree: ast.AST, root: Path, mod_info: Module):
+    """(line, plugin-relative file) of imports that resolve only through sys.path folders (import sibling)."""
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names = [node.module]
+        for n in names:
+            f = bare_module_file(root, mod_info.dirs, n)
+            if f:
+                yield node.lineno, f
+
+
+def path_loads(tree: ast.AST, rel: Path, root: Path, mod_info: Module | None = None):
     """(line, plugin-relative target) for every existing .py file of the plugin that the code names by path."""
-    env: dict = {}
-    body = tree.body if isinstance(tree, ast.Module) else []
-    for st in body:  # module-level names bound to a path or a string (in order)
-        if isinstance(st, (ast.Assign, ast.AnnAssign)) and st.value is not None:
-            targets = st.targets if isinstance(st, ast.Assign) else [st.target]
-            if len(targets) == 1 and isinstance(targets[0], ast.Name):
-                v = _path_value(st.value, rel, env)
-                if v:
-                    env[targets[0].id] = v
+    env = (mod_info or Module(root, rel, tree)).env
     seen = set()
     for node in ast.walk(tree):
         found = []
@@ -322,6 +417,7 @@ def target_allowed(comp: str, sub: str | None, target: str, deps: set) -> bool:
 def check(root: Path, declarations: dict | None = None) -> list[dict]:
     """Violations of the plugin at root; declarations replaces tools/layering_handoffs.json when given."""
     root = root.resolve()
+    Module._cache.clear()
     v: list[dict] = []
     stdlib = set(sys.stdlib_module_names)
     wl_path = root / "tools" / "layering_whitelist.json"
@@ -395,17 +491,27 @@ def check(root: Path, declarations: dict | None = None) -> list[dict]:
         deps = {id_to_dir.get(d) for d in profiles.get(sub or "", {}).get("depends_on", [])} if comp == "profiles" else set()
         # test code (any tests/ folder) may load anything, as tests/ may import anything; docs/ has no import rule
         test_code = "tests" in rel.parts
-        by_path = [] if test_code or comp not in COMPONENT_RULES else sorted(set(path_loads(tree, rel, root)))
+        by_path, bare = [], []
+        if not test_code and comp in COMPONENT_RULES:
+            info = Module(root, rel, tree)
+            by_path = sorted(set(path_loads(tree, rel, root, info)))
+            bare = sorted(set(bare_imports(tree, root, info)) - set(by_path))
         for line, target in by_path:
             if not target_allowed(comp, sub, target, deps):
                 load_violation(py, line, target, "path-load",
                                f"{comp}/{sub + '/' if sub else ''} loads {target} by file path")
+        for line, target in bare:
+            if not target_allowed(comp, sub, target, deps):
+                load_violation(py, line, target, "path-load",
+                               f"{comp}/{sub + '/' if sub else ''} imports {target} through a sys.path folder")
         mine = layer_of(layers, here)
         if mine:
-            for line, target in sorted(set(by_path) | set(import_targets(tree, rel, root))):
+            for line, target in sorted(set(by_path) | set(bare) | set(import_targets(tree, rel, root))):
                 theirs = layer_of(layers, target)
                 if target == here or not theirs:
                     continue
+                if comp == "adapters" and component(Path(target)) == (comp, sub) and theirs[0] <= mine[1]:
+                    continue  # one adapter is one tool (Appendix A maps adapters/cr-propagation as one L5 item)
                 if theirs[0] > mine[1]:
                     load_violation(py, line, target, "upward-layer",
                                    f"{here} (L{mine[1]}) loads {target} of a higher layer (L{theirs[0]})")

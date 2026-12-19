@@ -5,6 +5,20 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `tools/check_layering.py` (hep-statistics task FUP4-LAYER, gate-4 follow-up): loads by file path are now checked
+  (`importlib.util.spec_from_file_location`, `runpy.run_path`, subprocess runs of another component's script, path
+  roots imported from another module, and bare imports through the file's own folder or a `sys.path.insert`
+  folder), together with two layer rules of the hep-statistics layer table: `upward-layer` (a file loads a file of
+  a higher layer) and `domain-reuse` (an L5 file loads another L5 file). A load outside the component import rules
+  (`path-load`) or under a layer rule fails unless it is declared in the new file `tools/layering_handoffs.json`
+  (the layer table and 23 justified handoffs; 11 pre-existing loads in other skills', adapters' and a profile's code
+  are declared with their owner's review open). A declared entry that matches no load fails (`stale-handoff`), and
+  a malformed one fails (`handoff-entry`). Import-helper calls (`_import("core.stats.x")`) are now scanned like
+  `importlib.import_module`. No script behaviour changes.
+- `core/stats/matrix_element.py` (MOD-8) no longer imports `core.simcal.design` (L4) for its Sobol points. It computes
+  the same scrambled Sobol points with `scipy.stats.qmc` (`_sobol_unit`). The integration points and the
+  `matrix_element_likelihood.py` fit and closure outputs are bit-identical.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,
