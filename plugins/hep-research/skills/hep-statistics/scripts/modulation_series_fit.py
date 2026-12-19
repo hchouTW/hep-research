@@ -92,6 +92,10 @@ c90-predict: the C90 logistic fit of a per-rotation ratio record (R0, C, t_half 
 t; above, Delta t fixed and t_half = tau (E/GeV)^rho, C90 Eq. 18, from the low bins; stage-3 errors propagated).
 Their configuration key "stage1": "per-bin" fits each low bin with its own Delta t instead and takes Delta t as the
 weighted constant of those (S42's own form; its chi2 tests energy independence); absent or "joint" keeps T2's form.
+Joint form (hep-statistics FUP4-BENCH, sci-fix C90-FIT-DT-FIRST-ORDER-BIAS): the reported stage1.transition_days is
+the maximum-likelihood Delta t minus its first-order bias (Box 1971; -2.0 d, -0.088 sigma, at the T2-4 truth), with
+the uncorrected value in transition_days_mle and the bias in transition_days_first_order_bias; stages 2 and 3 use
+the maximum-likelihood Delta t. The per-bin form is not corrected.
 hysteresis: a loop diagnostic from a fit result only (T2-3).
 
 Subcommands: fit --input CFG [--out DIR]; closure --input CFG [--out FILE]; gate, families, family-toys, c90-fit,

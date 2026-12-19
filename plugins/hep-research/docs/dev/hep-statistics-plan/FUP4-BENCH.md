@@ -105,6 +105,10 @@ None.
 | FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | requested | | | | | |
 
 ## Open issues
+- Approvals (orchestrator, 2026-12-19, standing rule, recorded in the progress Notes): both preregistrations APPROVED
+  at 538e8cefe as written: `studies/FUP4-BENCH/c90_closure_fob.prereg.json` and
+  `studies/FUP4-BENCH/layer_benchmarks_l4_l5.prereg.json`. The files are not edited after approval (their approval
+  field stays null; the approval is recorded here). L3 (Q-FUP4-BENCH-1) went to the user; L3 stays open meanwhile.
 - Q-FUP4-BENCH-1 (L3, A4 #6/#10, 2026-12-19): no public record found that fits `sensitivity_and_gof.py gof`. The
   tool fits nonnegative yields of FIXED templates to binned Poisson counts and calibrates the saturated deviance with
   toys; a benchmark needs published per-bin counts, the published template shapes (or a fixed prediction) and a
