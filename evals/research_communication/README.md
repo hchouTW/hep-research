@@ -43,7 +43,7 @@ A live run (paid model calls; run only with approval and a budget, like `evals/r
 
 ```json
 {"meta": {"run": "...", "live": true, "model": "...", "prompt_version": "...", "plugin_commit": "...", "tool_access": ["Skill", "Read", "Bash"], "coverage": "11 of 11 cases"},
- "outputs": [{"case_id": "rc-eval-01-trace", "skill_loaded": "hep-communication", "prose": "...", "structured": {}, "unresolved": [],
+ "outputs": [{"case_id": "rc-eval-01-trace", "skill_loaded": "hep-authoring", "prose": "...", "structured": {}, "unresolved": [],
               "judgments": {"semantic": "unjudged"}}]}
 ```
 
