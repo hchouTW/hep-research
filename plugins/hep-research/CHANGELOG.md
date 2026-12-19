@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `tools/check_retired_names.py` also scans the repository's `evals/` folder when the plugin sits in its checkout
+  (`--evals DIR` names another; an upload package or relocated copy has none and is unaffected). Dated run records are
+  history and are not scanned: `results/` and `outputs/` folders, a Markdown file's "Runs so far" section and the dated
+  `split-communication-eval-plan.md`. Hits are reported as `evals/<path>`. Two eval README introductions now say "the
+  former communication skill" instead of its retired name.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,
