@@ -14056,7 +14056,8 @@
    "id": "VALIDATE-COVARIANCE-UNDERFLOW",
    "title": "core/stats/validate_covariance.py: two positive variances whose product is below the smallest normal float (about 1e-154 each or below) made the correlation-bound loop, the scaled correlation matrix and clip_demo (--demo-psd-clip) divide by sqrt(0) and raise ZeroDivisionError (a traceback, no report; build_covariance.py dataset exit 1 without JSON) when the product underflowed to 0, and gave an inexact rho > 1 (a false correlation_bound error) when it was subnormal; the denominator is now sqrt(a) sqrt(b) outside the normal range and sqrt(a b) inside it, the same expression as before (hep-statistics T3; follow-up 92e6e4000 after step-8 review SF1, SF2)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.82.0",
     "detail": "hep-statistics T3"
    },
    "severity": "S4",
@@ -14147,7 +14148,8 @@
    "id": "VALIDATE-COVARIANCE-OVERFLOW",
    "title": "core/stats/validate_covariance.py: when the product of two variances exceeded the largest float (variances about 1.4e154 and up), rho_ij = C_ij / sqrt(C_ii C_jj) had an infinite denominator, so every correlation was 0: a covariance with |rho| > 1 passed the correlation bound (for example [[1e200, 2e200], [2e200, 1e200]], rho = 2, status pass) and the scaled-correlation checks (PSD, rank, conditioning) saw a zero matrix; the denominator is now sqrt(a) sqrt(b) whenever a b is not a normal finite float (hep-statistics T3, step-8 review SF3)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.82.0",
     "detail": "hep-statistics T3"
    },
    "severity": "S2",

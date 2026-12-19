@@ -6435,3 +6435,35 @@ Tool: `skills/hep-statistics/scripts/point_source.py`, with the operations `fit`
       c0001.
     - batch-privacy-head2 (job 8550555): test_batch_privacy OK, 4 tests, as at FORK.
     - The grade tested-in-declared-environment holds at the step-9 code.
+
+## 0.82.0 release check (2026-12-19, CI)
+
+Release commit `c537e61c` on `release/0.82.0`, based on main `4173a760` (PR #484 merged). Minor release (maintainer,
+standing approval for the hep-statistics task, 2026-12-16: "auto continue push, merge, and release"):
+- PR #484 (phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c, T3 and R5b;
+  gate 4 passed with recorded conditions at `9a53e877`). Its CI fix before the merge (`cef65fe8`, test-only): the
+  first CI run failed 5 checks on two DOM-1 test fragilities, fixed by platform-robust DOM-1 tests;
+- PR #483 (`bf9f6f7c`, profile `theory:cr-positron-phenomenology`: `make_artifacts.py` CONTRACTS 3.31.0 -> 3.36.0);
+- contracts 3.36.0 (unchanged); `CORE_VERSION` 2.5.0 (from 2.4.0: new core modules `core/simulator_inference/`,
+  `core/stats/eft_quadratic.py`, `core/stats/matrix_element.py`); adapter and profile versions unchanged; sci-fix
+  advisory SFA-2026-085 came with PR #484.
+
+What changed on the release branch: version 0.82.0 in the same 15 files as 0.81.0 and `CORE_VERSION` 2.5.0; a
+CHANGELOG `0.82.0` section made from the former `Unreleased` entries (one "(unreleased tool)" note in its released
+form); advisory SFA-2026-085 gets its `fixed` 0.82.0 event (with `fixed_basis` and `modified`) and the ledger entries
+VALIDATE-COVARIANCE-OVERFLOW and VALIDATE-COVARIANCE-UNDERFLOW name release 0.82.0; the manifest window of the
+plugin's `.gitattributes` moves to 0.56.0..0.82.0 (0.55.0 dropped); reference inventory and skill scripts
+regenerated, both unchanged. The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml`, `platforms.yml` and `guard.yml` on PR #484 at the head that was merged (`cef65fe8`) | success (38 pass, 3 skipped; the macOS shards ran) |
+| local checks at `c537e61c` (login host): `check_packaging.py` (manifest window included), `capability_map.py --check`, `check_wiring.py`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, `check_layering.py` | pass |
+| local checks at `c537e61c`: the 113 test modules that read versions, the registry or the manifests (2,128 tests, 44 skipped) | OK |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release (the site job budget is nearly exhausted). Passing checks show
+software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.82.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
