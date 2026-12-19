@@ -420,6 +420,33 @@ All requests below were prepared at 2026-12-18 with block 5 and `add_exclude_wn1
 | DOM-7-units-fork2-25 | units-fork2 | c0001-c0039 | 30259f662 | b266d63dc781 | 1 CPU, 2000 MB, 01:30:00, throttle 12 |
 | DOM-7-units-head2-26 | units-head2 | c0001-c0039 | b15babc0f | e3c4915edfdc | same |
 
+### Step-9 requests (2026-12-19, at the step-9 code commit f3fc539c9)
+Prepared with block 5 and `add_exclude_wn11.sh` (8-node exclude list, check-config, re-freeze) through
+`$HUB/.hepstats/DOM-7/prep.sh`. Block 5's own requests 27 and 29 are superseded.
+
+| Request | Campaign | Kind | Commit | Content | Resources |
+|---|---|---|---|---|---|
+| DOM-7-static-head2-28 | static-head2 | full (check) | f3fc539c9 | `--layout static --shards 1 --jobs 2` | 8 CPU, 16000 MB, 02:00:00 |
+| DOM-7-units-head3-30 | units-head3 | pilot (c0000 of 40) | f3fc539c9 | 800 modules, chunks of 20, throttle 12 | 1 CPU, 2000 MB, 01:00:00 |
+
+- Module list: the own copy of `modlist2.py` rerun at f3fc539c9 (`$HUB/.hepstats/DOM-7/modlist3.tsv`) gives the same
+  801 modules as before: units-head.list (800) plus test_batch_privacy, which runs alone. Step 9 adds no new test
+  module; the new tests are in test_point_source.
+- Chunking and sizing (2026-12-18 ruling), by `chunker.py` on `tmax-own3.json` from `own_times.py`:
+  - DOM-7's own times are the largest "Ran ... in T s" per module. They come from the c0000 pilots of units-fork,
+    units-head, units-fork2 and units-head2, and from every chunk of the units-head2 full. That covers all 800
+    modules; the task tmax.json (`$HUB/.hepstats/R5b/tmax.json`) is only the fallback, and no module is untimed.
+  - Fuzz floors: scripts_a 181 s and scripts_b 132 s.
+  - The race trio (test_constant_literals, test_check_layering, test_g4sim_digi_packaging_scan) is together in
+    c0001.
+  - The worst chunk is c0000, the pilot, at 314 s. × 2.1 = 660 s, and × 1.2 margin = 792 s, under the 3600 s step,
+    so the time limit is 01:00:00.
+  - Measured walls of the units2 fulls agree: at most 526 s (head2) and 542 s (fork2), both c0000. MaxRSS is at
+    most 1127 MB, under 2000 MB.
+- units-fork2 stays the FORK side of the comparison. No FORK campaign is rerun.
+- After the pilot: a full request for c0001–c0039 through `b5_request_part.sh` (KIND=full), with block 5 not rerun
+  on the submitted campaign.
+
 ## Study results (2026-12-18)
 - Collection:
   - fixed-ts: job 8534650 (17 chunks on hpa-wn05, last end 18:21:45Z) plus the pilot c0000 (job 8533129).
