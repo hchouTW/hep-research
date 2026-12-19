@@ -55,6 +55,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 49. [Matrix element method (`matrix_element_likelihood.py`)](#matrix-element-method-matrix_element_likelihoodpy)
 50. [Shared implementations (R5b)](#shared-implementations-r5b)
 51. [Resonance searches (`resonance_search.py`)](#resonance-searches-resonance_searchpy)
+52. [Point sources and variability (`point_source.py`)](#point-sources-and-variability-point_sourcepy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -2388,3 +2389,69 @@ value, a morphing without a closure point, the applicability declaration missing
 positivity bound (a bin with no event where the expectation can reach 0) is not handled as a boundary minimum: it
 fails on the data (exit 1), and toys that hit it fail (incomplete). Tool contract:
 `contracts/tool_contracts/resonance_search.json`.
+
+## Point sources and variability (`point_source.py`)
+
+`skills/hep-statistics/scripts/point_source.py` (hep-statistics DOM-7; NumPy, imported when used) works on event lists
+(CSV: `--ra-column`, `--dec-column`, default `ra_deg`, `dec_deg`, equatorial degrees; optional `--sigma-column` in deg
+and `--energy-column`, log10 energy). The methods and their references are in
+[astroparticle statistics](astroparticle-statistics.md#point-sources-test-statistics-periodicity-and-variability). The
+point-spread function (`--psf-sigma-deg` or the per-event column) and the exposure come from hep-detector.
+
+Likelihood (Braun et al. 2008): L(n_s, gamma) = prod_i [n_s / N S_i + (1 - n_s / N) B_i], 0 <= n_s <= N, TS =
+2 ln [L(n_s_hat) / L(0)]. S_i is a von Mises-Fisher density with kappa_i = 1 / sigma_i^2 (radians), times the signal
+energy PDF. B_i is the background density: with `--exposure-map` (`sky-exposure-map/1` of
+[full-sky anisotropy](#full-sky-anisotropy-sky_anisotropypy), equatorial frame) an isotropic flux seen through the map.
+A map uniform in right ascension ring by ring within 0.01 (the `scramble-symmetry` threshold, so every map that
+scrambling accepts) is used as a declination profile: the ring means, linear in cos(theta) between ring centres. A scrambled event then keeps its density, which a pixel lookup would not, since HEALPix pixel
+edges are not lines of constant declination;
+without it the data's density in sin(declination) (`--sindec-bins`, default 20), uniform in right ascension. Each
+is multiplied by the events' own energy histogram. The fit and the likelihood-ratio test of n_s = 0 run in
+`core/stats/intervals.py` (INF-1). Energy PDF format `point-source-energy-pdf/1`: `format`, `log10_energy_edges` (k + 1
+increasing values), `gammas` (m increasing indices), `signal` (m rows of k non-negative values, normalized per row),
+optional `provenance`, `description`. `--gamma G` interpolates between the two neighbouring rows; `--gamma free`
+takes the largest TS over the rows. S is normalized on the whole sphere, so near the edge of the exposure
+E[S / B] < 1 under the signal and the fit is conservative there: `fit`, `stack` and `scan` (at the hottest position)
+warn when less than 0.99 `[Proposal]` of the PSF lies on the exposed sky.
+
+- `fit --source-ra-deg A --source-dec-deg D [--scrambles N --seed S]`: n_s_hat, gamma, TS and
+  b_eff = N / (E_B[(S / B)^2] - 1), the background-only Gaussian-limit variance of n_s_hat as a count (expectation
+  over the background density by quadrature). The asymptotic p (1/2 chi2_0 + 1/2 chi2_1, Chernoff 1954) is used only
+  when the index is fixed (`gamma-identified`) and b_eff >= 100 (`asymptotic-counts`, `[Proposal]`, overridable).
+  Otherwise both conditions are calibrated by scrambles: p = (k + F + 1) / (N + 1), with k scrambles at or above
+  the observed TS and F failed ones, and the ledger records method-switched. Without scrambles the run is
+  incomplete (exit 3) and `p_value` is null. With no excess, n_s stops on its bound 0 (ledger item
+  `boundary-minimum`, a valid boundary minimum): TS = 0 and the asymptotic p is 1/2, the chi2_0 half of the mixture.
+- `stack --catalogue CSV --weighting equal|column`: one n_s for S_i = sum_k w_k R_k S_ik / sum_k w_k R_k, where R_k is
+  the relative exposure at source k (1 without a map) and the `weight` column is used with `column`. The p-value
+  follows the rules of `fit`; b_eff is a lower bound here. `catalogue-fixed` warns unless
+  `catalogue-fixed-before-unblinding` is declared. `acceptance-weighting` warns when no exposure map is given:
+  then R_k = 1 and the stacked signal is weighted by the declared weights alone, with no detector acceptance at each
+  source.
+- `scan --grid healpix --nside n | --grid radec --ra-range LO HI --dec-range LO HI --step-deg D [--scrambles N --seed S]
+  [--euler [--euler-levels U...]] [--out FILE]`: a TS map on the grid. HEALPix grids use only the exposed pixels when
+  a map is given. The output gives the hottest position, the top five, and the hottest spot's local p, which is for
+  reference only. The global p of the largest TS over the grid comes from scrambled skies scanned on the same grid
+  (`scrambled-trials`; without scrambles the run is incomplete). The output also gives the trial factor
+  p_global / p_local and N_eff = ln(1 - p_global) / ln(1 - p_local). `grid-resolution` warns when the spacing is above
+  the median PSF width. With `--grid radec`, `--euler` adds the Euler-characteristic expansion of
+  [2D look-elsewhere](#2d-look-elsewhere-look_elsewhere_2dpy-euler_characteristicpy). Its N1 and N2 are fitted from
+  the scrambled maps, and it comes with its toy check (`euler-toy-check`, not-checked when the scrambles cannot resolve
+  it). It is reported beside the scrambles, never instead of them. `--out` writes the map as `point-source-ts-map/1`.
+- `bayesian-blocks --events CSV [--time-column t] | --bins CSV (start, stop, counts) --p0 P [--start T0 --stop T1]
+  [--toys N --seed S]`: Scargle et al. (2013) blocks with the eq. 21 prior ncp = 4 - ln(73.53 p0 N^-0.478). The prior
+  is an empirical calibration for event data. Each block gives its counts, rate and Poisson error. With `--toys`,
+  constant-rate data sets with the same counts and span give the false-positive fraction and the p of variability
+  (k + F + 1) / (N + 1). `prior-simulated` warns without toys. `--start` and `--stop` apply to event times only
+  (rejected with `--bins`). A change point alone is not a significant flare.
+
+Scrambling (`fit`, `stack`, `scan`) draws new right ascensions and keeps declinations, energies and PSF widths. Scramble
+i uses toy_seed(S, i). With a map, `scramble-symmetry` refuses (exit 1) when the per-ring spread of the exposure in right
+ascension is above 0.01 `[Proposal]`. Without a map, `ra-uniform-acceptance` must be declared; otherwise the run is
+refused. A failed scramble, scrambled scan or constant-rate toy counts as exceeding (`toy-failure-rate`): a failed
+fraction above 0.01 `[Proposal]` warns, above 0.05 `[Proposal]` the run is incomplete (exit 3, reason `toy-failures`).
+Caps (rejected outside): 200000 events, 20000 grid positions (a radec grid is checked before it is built, and spans at
+most 360 deg in right ascension), 100000 scrambles or toys (partition beyond), 1000 sources, 20000 block cells, 64 gamma
+rows, PSF width in [0.01, 30] deg. Exit codes: 0 ok; 1 refused or failed (also an arithmetic error, as JSON with
+`failure` `arithmetic-error`); 2 rejected input (also an `--out` file that cannot be written); 3 incomplete (a p-value
+that needs scrambles, more than 5% failed scrambles or toys, NumPy missing, or the applicability declaration missing). Tool contract: `contracts/tool_contracts/point_source.json`.

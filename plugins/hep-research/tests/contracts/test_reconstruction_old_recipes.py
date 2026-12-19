@@ -71,6 +71,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"rare_event_limits.json"}  # hep-statistics
 LATER_CONTRACTS = LATER_CONTRACTS | {"amplitude_and_angular.json"}  # hep-statistics DOM-9 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"build_covariance.json"}  # hep-statistics T3 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"resonance_search.json"}  # hep-statistics DOM-8 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"point_source.json"}  # hep-statistics DOM-7 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

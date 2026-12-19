@@ -6309,3 +6309,129 @@ The sections above stay as written; these entries correct or complete them.
     (`cls-single-crossing`).
   - A CLs row whose toy MC range contains alpha is now flagged (`cls-mc-resolved`).
 - User decision on the step-8 review finding B1 (2026-12-18, about 20:50Z): the adjusted criterion "no disagreement detected at the preregistered bound; power short at A_p130" is accepted for HEPSTATS-DOM8-INTERVALS. `interference-interval` stays demonstrated-on-synthetic-data, and no new study is run.
+## HEPSTATS-DOM7 (2026-12-18, login node and Slurm E6): point sources and variability (task hep-statistics DOM-7)
+
+Tool: `skills/hep-statistics/scripts/point_source.py`, with the operations `fit`, `stack`, `scan` and
+`bayesian-blocks`, under tool contract `contracts/tool_contracts/point_source.json` (1.2.0). It uses DOM-1's
+`sky-exposure-map/1` format and HEALPix utilities. SYNTHETIC inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6): `tests/skills/hep_statistics/
+  test_point_source.py`, 25 tests OK in 15–19 s at b15babc0f.
+  - Oracles:
+    - the vMF PSF is normalized and is Gaussian at small angles;
+    - int S^2 / B = kappa coth kappa on a uniform sky;
+    - the closed-form MLE;
+    - the INF-1 fit equals the vectorized TS map;
+    - Bayesian blocks equal an exhaustive search, and Scargle's eq. 21 holds;
+    - the declination profile is normalized and keeps every scrambled event at a positive density.
+  - Negative benchmarks:
+    - free gamma and low b_eff without scrambles are incomplete, with no p-value;
+    - scrambling without the right-ascension symmetry is refused;
+    - malformed inputs are rejected;
+    - NumPy missing and a missing declaration give incomplete;
+    - an arithmetic error is reported as JSON.
+  - The ledger passes through `result_artifact.py` to the publication gate, and the contract equals the
+    applicability table.
+- Static checks (Slurm, hpa-wn05): FORK 30259f662 gives 30 pass, 1 fail, 2 skip; HEAD b15babc0f gives 31 pass and
+  2 skip. The only difference is `reference_inventory`, which is stale at FORK and regenerated at HEAD.
+  `test_batch_privacy` is OK on both sides.
+- Preregistered study fixed_ts (sha256 5f6ed9f5…8329, approved as written), acceptance 1 of Part B section 6.8 DOM-7.
+  - Setting:
+    - TS at a fixed position and spectral index: Sommers exposure at nside 16, used as a declination profile;
+    - 20000 background events, PSF 4 deg, 6-bin energy PDF at gamma 2.5, b_eff about 105;
+    - 360000 toys on seed 202682001 (Slurm job 8534650 and the pilot 8533129, 18 chunks, hpa-wn05), 0 failed.
+  - Rule: compared with 1/2 chi2_0 + 1/2 chi2_1 by the R1 approximation rule (m = 3, alpha = 0.05, z = 2.394).
+  - P(TS >= u): 0.094425 against 0.1 (tau 0.15, bound 0.0153); 0.0092056 against 0.01 (tau 0.2, bound 0.00222);
+    0.00086944 against 0.001 (tau 0.2, bound 0.000291). All agree.
+  - The Wilks chi2_1 negative control (0.2, 0.02, 0.002) is rejected at every threshold. The power condition holds.
+    **Verdict: pass.**
+  - Reported, not tested: P(TS > 0) = 0.4863.
+- Preregistered study scan_null (sha256 ac14f197…ff66, approved as written), acceptance 2.
+  - Setting:
+    - the largest TS over a 651-position grid (PSF 3 deg, 10000 events);
+    - 80000 right-ascension scrambles of one sky against 80000 toy skies (seeds 202682101, 202682102, 202682103);
+    - Slurm job 8534898 and the pilot 8533324, 40 chunks on hpa-wn05 and hpa-wn19, 0 failed.
+  - P(max TS >= u), scrambles against toys: 0.081 against 0.077875 at u 10.799 (tau 0.15, bound 0.0149); 0.024325
+    against 0.0222625 at 13.378 (tau 0.176, bound 0.00573); 0.0091125 against 0.0092 at 15.322 (tau 0.196, bound
+    0.00294). All agree.
+  - The fixed-position mixture used as the global p is rejected at every threshold. The trial factors are 153, 175
+    and 203. The power condition holds. **Verdict: pass.**
+- The targeted units comparison FORK against HEAD is pending (campaigns units-fork2 and units-head2). The c0000 pilots
+  of the first campaigns are 20/20 OK on both sides.
+- Grade: `point_source.py` tested (fast tier and both acceptance studies). Passing checks show software consistency
+  and the stated null calibrations on synthetic skies, not physical validity. No published point-source analysis is
+  reproduced.
+- Targeted units (Slurm E6; campaigns units-fork2 at 30259f662 and units-head2 at b15babc0f; jobs 8536875, 8538723,
+  8537197 and 8539376; 1 CPU, 2000 MB, 01:30:00; hpa-wn05, wn14, wn15, wn20, wn21 and wn22):
+  - 799 modules at FORK (14,118 tests) and 800 at HEAD (14,143 tests), 40 chunks each, with no NUL bytes and no
+    missing "Ran" line. Every module has the same status and test count on both sides, with these exceptions:
+    - the new test_point_source runs only at HEAD (25 OK);
+    - test_reference_inventory and test_reference_soft_budget fail at FORK only, because the committed reference
+      inventory is stale at FORK (the same cause as the static check). They pass at HEAD, where it is regenerated.
+  - `skills.hep-computing.assets.event-display.test_page` runs no tests on both sides.
+  - The race trio (test_constant_literals, test_check_layering, test_g4sim_digi_packaging_scan) ran together in
+    c0001 and passed on both sides.
+- Final grade: `point_source.py` (fit, stack, scan, bayesian-blocks) is tested-in-declared-environment. The four-part
+  test set, the applicability declaration and the ledger are in place, and both acceptance studies passed.
+- Corrections and additions after the independent review (step 9, 2026-12-18). The bullets above are unchanged; these
+  supersede them where they differ.
+  - The line "The targeted units comparison FORK against HEAD is pending" is superseded by the targeted-units bullet
+    above: the comparison is complete.
+  - Run provenance of the two studies (A9.6):
+    - preregistrations `docs/dev/hep-statistics-plan/studies/DOM-7/fixed_ts.prereg.json` and `scan_null.prereg.json`,
+      committed in b15babc0f with `ps_studies.py`, before any run on their seeds;
+    - run commit b15babc0f for both campaigns, partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:00:00;
+    - fixed-ts: config sha256 2fa09eea…467f, bundle aa238a53…e247, manifest 129c9663…960c;
+    - scan-null: config sha256 6db7e153…48c4, bundle bb5ce450…2dea, manifest 7b989989…882b;
+    - worker environment: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (installed; `point_source.py` and
+      `ps_studies.py` do not import it);
+    - merged counts: fixed_ts 360000 items, exceedances 33993, 3314 and 313, TS > 0 in 175061, 0 failed;
+      scan_null 80000 items per side, scrambles 6480, 1946 and 729, toys 6230, 1781 and 736, 0 failed. The
+      orchestrator's merged files are complete (18/18 and 40/40 chunks, no problems);
+    - failures by outcome: none on any side (the studies count any toy or scramble that raises as failed, and
+      every chunk ended COMPLETED with exit 0 after one attempt).
+  - Campaign seed (disclosure): the campaigns ran with the batch manifest seed 1 (chunk seeds 100003 and up), not
+    the preregistered bases. `ps_studies.py` does not read the chunk seed: every toy, scramble and observed sky is drawn
+    from default_rng(toy_seed(base, i)) with the preregistered bases 202682001, 202682101, 202682102 and 202682103.
+    The outcome does not depend on the manifest seed.
+  - Finding (fixed_ts, from the reported numbers): the toy tails are below the mixture by 5.6%, 7.9% and 13% at the
+    three thresholds, and P(TS > 0) = 0.4863 is 16 standard errors below 1/2. In this configuration (b_eff about 105)
+    the 1/2 chi2_0 + 1/2 chi2_1 reference is conservative. The preregistered rule passes because the differences are
+    within tau.
+  - Review finding B1: a reduceat segment bug in the TS map (`_solve_segments`) dropped the last near event of the
+    last non-empty position of a block when the block ended in positions with no event within KAPPA_CUT. The TS and
+    n_s there were wrong with status ok. Fixed after the studies.
+    - Impact on the studies, counted deterministically with the b15babc0f code on the study inputs (login node, at
+      most about 2 CPU-min per process; script and counts in `$HUB/.hepstats/DOM-7/b1-impact/`): fixed_ts never
+      calls the TS map (its statistic is the `fit` path, `best_over_gamma` and `fit_ns`). In scan_null, 0 of 80000
+      toy skies, 0 of 80000 scrambles and 0 of 1 observed sky have the affected block pattern. Every grid position
+      had at least 665 events within KAPPA_CUT. Both verdicts stand unchanged.
+  - Review finding B2: a map with spread in right ascension in (1e-6, 0.01] was looked up pixel by pixel, so
+    scrambles fell into unexposed pixels and failed without a warning. Now every map that passes scramble-symmetry
+    is used as a declination profile, and the new condition toy-failure-rate warns above 1% failed and makes the
+    run incomplete above 5% (both `[Proposal]`). The studies used the analytic Sommers map (ra_symmetry exactly 0),
+    so the profile was used and B2 did not affect them (0 failed).
+  - Step-9 fast tier (login node, Python 3.13.18, NumPy 2.4.6): `test_point_source.py` has 38 tests, OK in 6–14 s.
+    New tests:
+    - the TS map with void positions inside and at the end of a block equals the INF-1 fit (B1);
+    - a ground map with 0.1% noise in right ascension loses no scramble in fit and scan (B2);
+    - failed scrambles, scrambled scans and block toys are counted as exceeding, warned above 1% and incomplete above
+      5%;
+    - formula assertions for the half-chi2 p of fit and scan, the trial factor, N_eff, the energy ratio and the
+      relative exposure of stacking;
+    - fit-converged fail, and euler-toy-check holds and fails;
+    - the boundary-minimum item with TS = 0 and p = 1/2;
+    - the grid, `--out`, PSF-width, right-ascension-span and `--start`/`--stop` guards;
+    - the PSF mass on the exposed sky and its warning.
+    The new tests kill each of the reviewer's surviving mutants (M1, M2, M3, M4, M5, M10, M11, M13 and M15), and
+    also the old B1 code, the old PROFILE_TOL and the removal of the incomplete limit and of the boundary item.
+  - The step-9 code is checked again by the Slurm campaigns static-head2 and units-head3. Their results are recorded
+    in the development record.
+  - Step-9 Slurm checks at f3fc539c9 (2026-12-19):
+    - static-head2 (job 8547943, hpa-wn05): 31 pass, 0 fail and 2 skip, check by check equal to static-head.
+    - units-head3 (jobs 8548825 and 8549588, 40 chunks, 1 CPU, 2000 MB, 01:00:00): 800 modules and 14,156 tests.
+      Module by module it equals units-fork2, apart from test_point_source (HEAD only, 38 OK) and the FORK-only
+      stale-inventory failures (test_reference_inventory, test_reference_soft_budget). The race trio is OK in
+      c0001.
+    - batch-privacy-head2 (job 8550555): test_batch_privacy OK, 4 tests, as at FORK.
+    - The grade tested-in-declared-environment holds at the step-9 code.

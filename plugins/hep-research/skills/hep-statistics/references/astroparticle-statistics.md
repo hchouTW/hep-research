@@ -141,6 +141,29 @@ function, energy dispersion, effective area) belongs to hep-detector.
   simulations of a constant source). A change point is not by itself a significant flare: report the rate change and
   its significance with the trials of the segmentation.
 
+**Tool: `point_source.py`** ([command reference](core-stats-commands.md#point-sources-and-variability-point_sourcepy);
+NumPy). It implements the likelihood above with a von Mises-Fisher point-spread function and an optional energy PDF per
+spectral index (`point-source-energy-pdf/1`), with the background from a `sky-exposure-map/1` map or from the data's
+declination density. Both the PSF and the exposure are inputs from hep-detector. The rules it enforces:
+
+- **Which reference.** `fit` gives the `1/2 chi2_0 + 1/2 chi2_1` p-value only with the position and the spectral
+  index fixed and enough background under the PSF (b_eff = N / (E_B[(S/B)^2] - 1) of at least 100 `[Proposal]`). With
+  the index free, or fewer background events, the p-value comes from scrambles, and without them the run is incomplete.
+- **Scramble only in a symmetric coordinate.** Scrambling in right ascension keeps each event's declination, energy and
+  PSF width. It is refused when the map is not uniform in right ascension ring by ring, or, without a map, when the
+  symmetry is not declared. A detector whose acceptance depends on azimuth in local coordinates needs scrambles in time
+  instead, which this tool does not do.
+  A scramble that fails counts as exceeding the observed TS; above 1% failed the run warns, above 5% it is incomplete
+  (both `[Proposal]`), since the test has then lost its power.
+- **A scan is always calibrated.** `scan` computes the TS map on a HEALPix or rectangular grid. The global p of the
+  hottest spot comes from scrambled skies scanned on the same grid; it reports the trial factor and the effective
+  number of trials. `--euler` adds the Euler-characteristic expansion ([look-elsewhere](#the-look-elsewhere-effect-in-its-astroparticle-forms), above)
+  beside the scrambles, never instead of them.
+- **Stacking needs its weights declared.** `stack` uses one n_s for a catalogue, with equal or column weights times
+  the exposure at each source. Fix the catalogue and the weights before looking at the data, and declare that you did.
+- **Bayesian blocks need their prior checked.** `bayesian-blocks` uses the prior of Scargle's eq. 21. With `--toys`,
+  constant-rate data sets check the false-positive rate and give the p of variability.
+
 These tests are for event times. A **binned** series (a flux per time bin, with time-correlated systematics and a
 red-noise background) needs other methods: time-bin covariance, an AR(1) red-noise null, trials across periods and
 energy bins, and joint fits of several periods are in [time-series inference](time-series-inference.md).

@@ -44,6 +44,35 @@ Software checks establish contract consistency only, not physical validity.
   `tests/core/test_mcmc_shared_kernel.py`, `tests/core/test_asimov_shared.py`,
   `tests/core/test_r5b_other_skill_merges.py` (golden references copied from the code before the merge).
 
+- hep-statistics DOM-7 (task spec Part B section 6.8): new skill script **`skills/hep-statistics/scripts/point_source.py`**
+  (NumPy, imported when used; tool contract **`contracts/tool_contracts/point_source.json`** 1.2.0, applicability
+  declared for `fit`, `stack`, `scan` and `bayesian-blocks`) for point sources in astroparticle event data. `fit`: the
+  unbinned point-source likelihood (von Mises-Fisher PSF, energy PDF in the new `point-source-energy-pdf/1` format,
+  background from a `sky-exposure-map/1` map or the data's declination density), n_s >= 0 fitted and tested with the
+  `core/stats/intervals.py` engine; the asymptotic 1/2 chi2_0 + 1/2 chi2_1 p-value only with the position and spectral
+  index fixed and at least 100 effective background events under the PSF `[Proposal]`, otherwise right-ascension
+  scrambles (without them: incomplete, exit 3, no p-value). Scrambling is refused on a map that is not uniform in right
+  ascension, or without a map unless the symmetry is declared. `stack`: a catalogue with declared weights (equal or a
+  column) and the exposure at each source. `scan`: a TS map on a HEALPix or rectangular grid, the global p of the
+  hottest spot from scrambled scans (trial factor, effective trials), and with `--euler` the TST-5 Euler-characteristic
+  expansion beside the scrambles with its toy check. `bayesian-blocks`: Scargle's optimal segmentation of event times
+  or binned counts with the eq. 21 prior and constant-rate toys for the p of variability. The astroparticle reference
+  gains a point-source section; `core/stats/applicability_table.json` regenerated.
+- hep-statistics DOM-7 review fixes for `point_source.py`:
+  - the TS map no longer drops the last near event of a position that is followed by positions with no event within
+    the PSF cut (a reduceat segment bug that gave a low TS with status ok); the preregistered studies did not take
+    that path;
+  - a map whose spread in right ascension passes `scramble-symmetry` (0.01) is always used as a declination profile,
+    so scrambled events never land in unexposed pixels;
+  - new condition `toy-failure-rate` on `fit`, `stack`, `scan` and `bayesian-blocks`: failed scrambles or toys warn
+    above 1% and make the run incomplete (exit 3, reason `toy-failures`) above 5%, both `[Proposal]`;
+  - a `boundary-minimum` ledger item when n_s stops at 0, where TS = 0 and the asymptotic p is 1/2;
+  - a warning when less than 0.99 of the PSF lies on the exposed sky;
+  - PSF widths below 0.01 deg are rejected;
+  - a radec grid is checked against the position cap before it is built, and spans at most 360 deg in right
+    ascension;
+  - an `--out` file that cannot be written is rejected (exit 2);
+  - `bayesian-blocks` rejects `--start` and `--stop` with `--bins`.
 - hep-statistics DOM-6 (task spec Part B section 6.8): **`skills/hep-statistics/scripts/oscillation_stats.py`**,
   statistics of neutrino oscillations on hep-theory's `neutrino_oscillation.py` probabilities (loaded by path, never
   imported as a skill; the closed two-flavour formula for two-flavour channels) with the `core/stats/intervals.py`

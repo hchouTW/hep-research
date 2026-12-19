@@ -10534,6 +10534,349 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/point_source.py": {
+   "fit": {
+    "method": "point-source-likelihood",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of n_s on the data must converge (core/stats/intervals.py bounded fit; a stop on n_s = 0 is judged as a boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "gamma-identified",
+      "check": {
+       "computed": "gamma_fixed",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "reason": "with the spectral index free, gamma is not identified at n_s = 0 (the Davies problem): neither 1/2 chi2_0 + 1/2 chi2_1 nor a mixture with more degrees of freedom holds, so the p-value comes only from right-ascension scrambles (--scrambles, --seed)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "b_eff",
+       "op": ">="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "threshold": {
+       "value": 100.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "1/2 chi2_0 + 1/2 chi2_1 (Chernoff) holds for the TS at a fixed position and spectral index only when the background under the PSF is large: b_eff = N / (E_B[(S / B)^2] - 1) (the background-only Gaussian-limit variance of n_s_hat at n_s = 0 as a count; for a stack a lower bound) of at least 100 [Proposal]; below it the p-value comes from scrambles"
+     },
+     {
+      "id": "scramble-symmetry",
+      "check": {
+       "computed": "exposure_ra_spread_per_ring",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "right-ascension scrambling is valid only for an acceptance uniform in right ascension (the detector symmetry: scramble only in azimuthally symmetric coordinates); with an exposure map the largest relative spread (max - min) / max of the exposure within a HEALPix ring above 0.01 [Proposal] refuses the scrambles: simulate background skies with the map instead"
+     },
+     {
+      "id": "ra-uniform-acceptance",
+      "check": {
+       "declared": "ra-uniform-acceptance"
+      },
+      "on_fail": "refuse",
+      "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the free spectral index (undefined at n_s = 0) is handled by gamma-identified, which calibrates with scrambles; the position is fixed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "scrambles are not a model ensemble: each keeps the data's declinations, energies and PSF widths and draws new right ascensions (a conditional resampling, run as a plug-in stream of toy_ensemble.run)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   },
+   "stack": {
+    "method": "point-source-stacking",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of n_s on the data must converge (core/stats/intervals.py bounded fit; a stop on n_s = 0 is judged as a boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "gamma-identified",
+      "check": {
+       "computed": "gamma_fixed",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "reason": "with the spectral index free, gamma is not identified at n_s = 0 (the Davies problem): neither 1/2 chi2_0 + 1/2 chi2_1 nor a mixture with more degrees of freedom holds, so the p-value comes only from right-ascension scrambles (--scrambles, --seed)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "b_eff",
+       "op": ">="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "threshold": {
+       "value": 100.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "1/2 chi2_0 + 1/2 chi2_1 (Chernoff) holds for the TS at a fixed position and spectral index only when the background under the PSF is large: b_eff = N / (E_B[(S / B)^2] - 1) (the background-only Gaussian-limit variance of n_s_hat at n_s = 0 as a count; for a stack a lower bound) of at least 100 [Proposal]; below it the p-value comes from scrambles"
+     },
+     {
+      "id": "scramble-symmetry",
+      "check": {
+       "computed": "exposure_ra_spread_per_ring",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "right-ascension scrambling is valid only for an acceptance uniform in right ascension (the detector symmetry: scramble only in azimuthally symmetric coordinates); with an exposure map the largest relative spread (max - min) / max of the exposure within a HEALPix ring above 0.01 [Proposal] refuses the scrambles: simulate background skies with the map instead"
+     },
+     {
+      "id": "ra-uniform-acceptance",
+      "check": {
+       "declared": "ra-uniform-acceptance"
+      },
+      "on_fail": "refuse",
+      "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambles (a fit that does not converge, a scrambled event where the background density is 0) are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     },
+     {
+      "id": "catalogue-fixed",
+      "check": {
+       "declared": "catalogue-fixed-before-unblinding"
+      },
+      "on_fail": "warn",
+      "reason": "a stacking test needs no trials correction across its sources only if the catalogue and the weighting scheme were fixed before looking at the data; declare it, otherwise the choice of sources is a hidden trial"
+     },
+     {
+      "id": "acceptance-weighting",
+      "check": {
+       "computed": "exposure_map_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without an exposure map the weights carry no detector acceptance at each source position (R_k = 1): the stacked signal is weighted by the declared weights only"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the free spectral index (undefined at n_s = 0) is handled by gamma-identified, which calibrates with scrambles; the position is fixed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "scrambles are not a model ensemble: each keeps the data's declinations, energies and PSF widths and draws new right ascensions (a conditional resampling, run as a plug-in stream of toy_ensemble.run)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   },
+   "scan": {
+    "method": "point-source-scan",
+    "conditions": [
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "grid_spacing_over_median_psf",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a grid coarser than the PSF (spacing above 1.0 [Proposal] times the median PSF width) misses the maximum of the TS field between positions: the hottest TS is low, and the scrambles (on the same grid) answer the question for this grid only"
+     },
+     {
+      "id": "scrambled-trials",
+      "check": {
+       "computed": "global_p_asymptotic_valid",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "scrambles",
+      "reason": "the largest TS over the grid has no asymptotic reference (the position is undefined at n_s = 0, the Davies problem): the global p always comes from scrambled scans of the same grid (--scrambles, --seed)"
+     },
+     {
+      "id": "euler-toy-check",
+      "check": {
+       "computed": "euler_toy_check_holds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with --euler the Euler-characteristic expansion (q0 local null, N1 and N2 from the scrambled maps) is compared with the scrambled maxima by the R1 approximation rule at the observed TS or the highest resolved level (core/stats/euler_characteristic.py toy_check); a failure is warned, and the scrambles stay the p_global used"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed scrambled scans are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     },
+     {
+      "id": "scramble-symmetry",
+      "check": {
+       "computed": "exposure_ra_spread_per_ring",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "right-ascension scrambling is valid only for an acceptance uniform in right ascension (the detector symmetry: scramble only in azimuthally symmetric coordinates); with an exposure map the largest relative spread (max - min) / max of the exposure within a HEALPix ring above 0.01 [Proposal] refuses the scrambles: simulate background skies with the map instead"
+     },
+     {
+      "id": "ra-uniform-acceptance",
+      "check": {
+       "declared": "ra-uniform-acceptance"
+      },
+      "on_fail": "refuse",
+      "reason": "without an exposure map the data-driven background (the events' declination density, uniform in right ascension) and the scrambles both assume an acceptance uniform in right ascension (for example a detector at a pole, or full days of a fixed ground array); declare it with a justification, or give an exposure map"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the position (and a free spectral index) is undefined at n_s = 0: the scan's global p is never asymptotic, it always comes from scrambled scans of the same grid (scrambled-trials); the hottest position's asymptotic p is reported only as local"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "scrambles are not a model ensemble: each keeps the data's declinations, energies and PSF widths and draws new right ascensions (a conditional resampling, run as a plug-in stream of toy_ensemble.run)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   },
+   "bayesian-blocks": {
+    "method": "bayesian-blocks",
+    "conditions": [
+     {
+      "id": "prior-simulated",
+      "check": {
+       "computed": "constant_rate_toys_run",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the prior on the number of change points comes from Scargle et al. (2013) eq. 21, an empirical calibration for event data; check the false-positive rate with simulations of a constant source (--toys, --seed), which also give the p of variability"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed constant-rate toys are counted as exceeding, never dropped, so the p-value stays conservative; above 1% [Proposal] that costs power (warned), and above 5% [Proposal] (TOY_FAIL_LIMIT) the run is incomplete (exit 3, reason toy-failures): the p is then mostly failures"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no scan over a parameter undefined under H0; the p of variability (any change point) is calibrated with constant-rate toys"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the constant-rate toys are drawn directly (uniform times or multinomial counts), not from a model ensemble with nuisance parameters"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval: a test of n_s = 0"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_point_source.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/project_uncertainty.py": {
    "projection": {
     "method": "exposure-projection",
