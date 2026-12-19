@@ -276,6 +276,8 @@ class StackFromMixPeriodResponses(unittest.TestCase):
     """The stacked response of hep-detector's mix_period_responses.py (on the multi-era example's per-era responses)
     is consumed as it is; A_e T_e from the stack's --weights equals the same exposure given to this tool."""
 
+    @unittest.skipUnless((ROOT / "examples" / "multi-era-fit" / "output" / "artifacts").is_dir(),
+                         "no examples/multi-era-fit/output in this copy (the AMS-optional check builds its copy without output/)")
     def test_weights_in_the_stack_equal_the_exposure_here(self):
         art = ROOT / "examples" / "multi-era-fit" / "output" / "artifacts"
         mix = ROOT / "skills" / "hep-detector" / "scripts" / "mix_period_responses.py"

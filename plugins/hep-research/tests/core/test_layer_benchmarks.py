@@ -138,6 +138,7 @@ class L0Benchmark(unittest.TestCase):
         for v, h in ((0.052, 5e-4), (0.00224, 5e-6), (5e-05, 5e-6), (2.5e-05, 5e-7), (12.0, 0.05), (3.0, 0.05)):
             self.assertAlmostEqual(half_unit(v), h, delta=1e-6 * h)
 
+    @unittest.skipUnless(DATASETS.is_dir(), "the AMS-02 profile is not in this copy (the AMS-optional check removes it)")
     def test_t3_b_l0_at_least_one_record_passes(self):
         res = run_l0()
         self.assertEqual([r["record"] for r in res["records"]], list(L0_RECORDS))
@@ -150,6 +151,7 @@ class L0Benchmark(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_NP, "NumPy/SciPy missing")
+@unittest.skipUnless(DATASETS.is_dir(), "the AMS-02 profile is not in this copy (the AMS-optional check removes it)")
 class L1Benchmark(unittest.TestCase):
     def test_t3_b_l1_all_eight_crflux_r3_rows_pass(self):
         res = run_l1()
