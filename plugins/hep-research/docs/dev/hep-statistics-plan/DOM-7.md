@@ -4,7 +4,8 @@
   (applicability, ledger and guards), §4 R1 (the R1 approximation rule), §5 and §7.1. A6.2 allows the import of DOM-1's
   `sky-exposure-map/1` format and sky utilities.
 - Branch / FORK: hepstats/dom-7 / 30259f66274d1d9fac6c60d7e68b56c733abbae0.
-- Status (step 9, 2026-12-19): review fixes committed at f3fc539c9. static-head2 equals static-head, and the
+- Status (2026-12-19, after step 9): done-ready-for-merge. Steps 8 and 9 are done, and every step-9 campaign is
+  collected and matches (Step-9 final comparison). Earlier step-9 status: review fixes committed at f3fc539c9. static-head2 equals static-head, and the
   units-head3 pilot is 20/20 OK. WAITING_JOBS: the units-head3 full (request 31) and the batch-privacy-head2 pilot
   (request 33). Earlier status: done-ready-for-review (step 8 next, from the orchestrator). All campaigns are collected. Both studies
   passed. Units HEAD equals units FORK apart from the HEAD-only test_point_source and the FORK-only stale reference
@@ -474,6 +475,37 @@ Prepared with block 5 and `add_exclude_wn11.sh` (8-node exclude list, check-conf
   - DOM-7-batch-privacy-head2-33: a single-chunk pilot of tests.adapters.test_batch_privacy at f3fc539c9. The
     approver asked for it because the step-9 commit changes files this whole-tree scanner reads. It was prepared
     with block 5 and `add_exclude_wn11.sh` (block 5's own request 32 is superseded); 1 CPU, 2000 MB, 01:00:00.
+
+### Step-9 final comparison (2026-12-19)
+- Approved and completed:
+  - units-head3 full (request 31): job 8549588, 39/39 chunks on hpa-wn05, wn14, wn15, wn17, wn18, wn19, wn20, wn21
+    and wn22, last end 01:15:38Z.
+  - batch-privacy-head2 (request 33): job 8550555 on hpa-wn18, end 01:22:16Z.
+  - All 41 chunks are COMPLETED with exit 0 after one attempt each, with no NUL byte in the records, outputs or
+    submissions.
+  - The slowest units chunk is c0006 at 900 s, under the 3600 s limit. MaxRSS is at most 1247 MB (units) and 390 MB
+    (batch privacy).
+- units-head3 (f3fc539c9, all 40 chunks) against units-fork2 (30259f662), module by module:
+  - HEAD has 800 modules and 14,156 tests, 799 OK. FORK has 799 modules and 14,118 tests, 796 OK. Every module has
+    a "Ran" line, and there is no font error.
+  - The only differences are the expected ones:
+    - test_point_source exists only at HEAD (c0018, 38 OK);
+    - test_reference_inventory and test_reference_soft_budget FAIL at FORK only (stale inventory) and are OK at HEAD.
+  - skills.hep-computing.assets.event-display.test_page runs 0 tests on both sides (known).
+  - The race trio is in c0001 and OK: test_constant_literals 3, test_check_layering 28,
+    test_g4sim_digi_packaging_scan 3.
+  - HEAD has 13 more tests than units-head2 (14,143), all of them the new ReviewFindings tests.
+- batch-privacy-head2 (f3fc539c9): tests.adapters.test_batch_privacy ran 4 tests, OK, in 289 s. It equals
+  batch-privacy-fork (4 OK, 227 s) and batch-privacy-head (4 OK, 227 s).
+- Drain windows (2-h rule):
+  - units-head3 c0000 (hpa-wn18) closes at 02:37:11Z. The approver's condition: if hpa-wn18 is drained before then,
+    c0000 is suspect. At 01:25Z, `sinfo` showed hpa-wn18 "mixed" with no drain reason. The orchestrator rechecks
+    at merge.
+  - static-head2 closes at 02:23:34Z, the units-head3 full at 03:15:38Z, and batch-privacy-head2 (hpa-wn18) at
+    03:22:16Z.
+- Step-9 campaigns to close (complete): static-head2, units-head3 and batch-privacy-head2. Their run worktrees,
+  $HUB/run-DOM-7-{static-head2, units-head3, batch-privacy-head2}, can be removed at the orchestrator's choice, in
+  addition to the earlier list below (Campaigns to close).
 
 ## Study results (2026-12-18)
 - Collection:

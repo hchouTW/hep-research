@@ -6112,3 +6112,11 @@ Tool: `skills/hep-statistics/scripts/point_source.py`, with the operations `fit`
     also the old B1 code, the old PROFILE_TOL and the removal of the incomplete limit and of the boundary item.
   - The step-9 code is checked again by the Slurm campaigns static-head2 and units-head3. Their results are recorded
     in the development record.
+  - Step-9 Slurm checks at f3fc539c9 (2026-12-19):
+    - static-head2 (job 8547943, hpa-wn05): 31 pass, 0 fail and 2 skip, check by check equal to static-head.
+    - units-head3 (jobs 8548825 and 8549588, 40 chunks, 1 CPU, 2000 MB, 01:00:00): 800 modules and 14,156 tests.
+      Module by module it equals units-fork2, apart from test_point_source (HEAD only, 38 OK) and the FORK-only
+      stale-inventory failures (test_reference_inventory, test_reference_soft_budget). The race trio is OK in
+      c0001.
+    - batch-privacy-head2 (job 8550555): test_batch_privacy OK, 4 tests, as at FORK.
+    - The grade tested-in-declared-environment holds at the step-9 code.
