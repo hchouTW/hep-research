@@ -2205,6 +2205,46 @@ def _c90_jac(t, r0, c, th, dt):
                      -r0 * c * dl * DELTA_80 * (t - th) / dt ** 2], axis=-1)
 
 
+def _c90_hess(t, r0, c, th, dt):
+    """Second derivatives of R at times t in (r0, c, t_half, dt): shape (len(t), 4, 4). With u = Delta_80 (t - t_half)
+    / dt, l = 1 / (1 + exp(-u)), g = l (1 - l) and g' = g (1 - 2 l): u_th = -Delta_80 / dt, u_dt = -u / dt,
+    u_th,dt = Delta_80 / dt^2, u_dt,dt = 2 u / dt^2, u_th,th = 0."""
+    t = np.asarray(t, dtype=float)
+    ell = logistic_fraction(t, th, dt)
+    g = ell * (1.0 - ell)
+    gp = g * (1.0 - 2.0 * ell)
+    u = DELTA_80 * (t - th) / dt
+    u_th = np.full_like(t, -DELTA_80 / dt)
+    u_dt = -u / dt
+    H = np.zeros(t.shape + (4, 4))
+    H[:, 0, 1] = ell
+    H[:, 0, 2] = c * g * u_th
+    H[:, 0, 3] = c * g * u_dt
+    H[:, 1, 2] = r0 * g * u_th
+    H[:, 1, 3] = r0 * g * u_dt
+    H[:, 2, 2] = r0 * c * gp * u_th ** 2
+    H[:, 2, 3] = r0 * c * (gp * u_th * u_dt + g * DELTA_80 / dt ** 2)
+    H[:, 3, 3] = r0 * c * (gp * u_dt ** 2 + g * 2.0 * u / dt ** 2)
+    iu = np.triu_indices(4, 1)
+    H[:, iu[1], iu[0]] = H[:, iu[0], iu[1]]
+    return H
+
+
+def c90_first_order_bias(t, s_low, q, dt, cov1, J1) -> np.ndarray:
+    """First-order (O(1/n)) bias of the joint stage-1 least-squares estimate (Box 1971, J. R. Stat. Soc. B 33, 171;
+    the nonlinear-regression bias b = -1/2 V F^T d, d_n = tr(V H_n), F the whitened model Jacobian, H_n the whitened
+    Hessian of point n, V = (F^T F)^-1), evaluated at the estimate. t: times; s_low: (len(t), nl) errors of the low
+    bins; q: (nl, 3) per-bin (R0, C, t_half); cov1 = V in the stage-1 order (Delta t, then R0_k, C_k, t_half_k);
+    J1 the Jacobian of the whitened residuals (-F), rows ordered as (time, bin)."""
+    nl = q.shape[0]
+    d = np.zeros((t.size, nl))
+    for k in range(nl):
+        H = _c90_hess(t, q[k, 0], q[k, 1], q[k, 2], dt) / s_low[:, k][:, None, None]
+        idx = [1 + 3 * k, 2 + 3 * k, 3 + 3 * k, 0]
+        d[:, k] = np.einsum("ab,nab->n", cov1[np.ix_(idx, idx)], H)
+    return 0.5 * cov1 @ (J1.T @ d.ravel())       # -1/2 V F^T d with F = -J1
+
+
 class RatioData:
     """A per-rotation ratio record (one binned payload per Bartels rotation, in energy) as arrays: times (days after
     t_rev, rotation midpoints), the bins fully inside the range split at C90_SPLIT_GEV, values and errors
@@ -2373,11 +2413,24 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None, stage1: str = "
         out["reason"] = "stage-1-not-converged"
         out["chi2_total"] = float(chi2_low.sum())
         return out
+    # FUP4-BENCH (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS): the reported Delta t is the maximum-likelihood estimate minus
+    # its first-order bias (Box 1971; about -2.0 d, -0.088 sigma, at the T2-4 truth, where the closure measured
+    # -0.075 and -0.134 sigma); stages 2 and 3 stay the maximum-likelihood chain (they use transition_days_mle)
+    bias = c90_first_order_bias(t, s[:, lo_idx], q1, dt_hat, cov1, J1)
+    dt_rep = float(dt_hat - bias[0])
+    out["stage1"].update(transition_days=dt_rep, transition_days_mle=float(dt_hat),
+                         transition_days_first_order_bias=float(bias[0]),
+                         bias_correction="first order (Box 1971), Delta t only; stages 2 and 3 use the "
+                                         "maximum-likelihood Delta t")
     # stage 2: Eq. (18) by GLS on the stage-1 t_half
     th_idx = np.array([1 + 3 * k + 2 for k in range(nl)])
     dt_row = np.zeros(cov1.shape[0])
     dt_row[0] = 1.0
-    return _c90_stages_2_3(table, y, out, bins, cov1, th_idx, q1[:, 2], dt_hat, dt_row)
+    res = _c90_stages_2_3(table, y, out, bins, cov1, th_idx, q1[:, 2], dt_hat, dt_row)
+    if "shared" in res:
+        res["shared"]["values"][0] = dt_rep
+        res["shared"]["transition_days_mle"] = float(dt_hat)
+    return res
 
 
 def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dict:
@@ -2753,6 +2806,8 @@ def run_c90_closure(cfg: dict, base: Path) -> dict:
                        transition_days_sigma=f["stage1"]["transition_days_sigma"],
                        tau_days=f["stage2"]["tau_days"], rho=f["stage2"]["rho"], tau_rho_sigma=f["stage2"]["sigma"],
                        pulls=pulls.tolist(), stage1_edm=f["stage1"]["edm"])
+            if "transition_days_mle" in f["stage1"]:      # joint form (FUP4-BENCH): the uncorrected estimate too
+                row["transition_days_mle"] = f["stage1"]["transition_days_mle"]
             if form == "per-bin":
                 row["constant_fit_chi2"] = f["stage1"]["constant_fit"]["chi2"]
                 row["transition_days_per_bin"] = [b["transition_days"] for b in f["bins"] if b["stage"] == 1]
