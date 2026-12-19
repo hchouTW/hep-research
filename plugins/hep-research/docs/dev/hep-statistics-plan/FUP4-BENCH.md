@@ -125,6 +125,7 @@ None.
 |---|---|---|---|---|---|---|---|---|---|
 | FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | requested | | | | | |
 | FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | requested (-3 superseded) | | | | | |
+| FUP4-BENCH-static-head-6 | full | c4a82ecb2 | static-head (check) | requested (-5 superseded) | | | | | |
 
 ## Open issues
 - Approvals (orchestrator, 2026-12-19, standing rule, recorded in the progress Notes): both preregistrations APPROVED
