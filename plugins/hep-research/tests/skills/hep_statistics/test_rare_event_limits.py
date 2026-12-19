@@ -11,6 +11,7 @@ import io
 import json
 import math
 import random
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -338,20 +339,7 @@ class Rolke(unittest.TestCase):
         for end in ("lower", "upper"):
             self.assertAlmostEqual(half["interval"][end], one["interval"][end] / 0.5, delta=1e-5)
 
-    # FUP4-REUSE (gate-4 G4-1): the interval ends come from the shared engine's profile interval, not own code
-    def test_ends_come_from_the_engine_profile_interval(self):
-        """intervals.profile_interval (two-sided, unified) is called once on the Rolke model, its ends are the printed
-        interval and z^2 is its 2 x level_delta_nll."""
-        real = R.iv.profile_interval
-        with mock.patch.object(R.iv, "profile_interval", side_effect=real) as spy:
-            out, _ = R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0, eff=0.8, sigma_eff=0.08), 0.9, None)
-        self.assertEqual(spy.call_count, 1)
-        args = spy.call_args.args
-        self.assertEqual((args[2], args[3]), (0.9, "unified"))
-        ref = real(*args)   # the same call again: the fits are deterministic
-        self.assertEqual((out["interval"]["lower"], out["interval"]["upper"]), (ref["lower"], ref["upper"]))
-        self.assertAlmostEqual(out["rolke"]["threshold"], 2.0 * ref["level_delta_nll"], places=12)
-
+    # FUP4-REUSE (gate-4 G4-1 kept): own bracketing, strict conditional fits
     def test_lower_end_on_the_bound_is_zero(self):
         """n below the background: the profile at s = 0 stays under the level, so the lower end is the bound 0."""
         out, _ = R.rolke(R.RolkeSetup(30, b=30.0), 0.9, None)
@@ -359,8 +347,7 @@ class Rolke(unittest.TestCase):
         self.assertGreater(out["interval"]["upper"], 0.0)
 
     def test_failed_profile_fit_fails_the_run(self):
-        """Negative: a conditional fit that does not converge stops the run (failed, exit 1) with the POI value, as
-        before; the engine alone would only mark the end unbracketed."""
+        """Negative: a conditional fit that does not converge stops the run (failed, exit 1) with the POI value."""
         real = R.iv.Problem.profile
 
         def flaky(prob, dataset, mu, glob, start=None):
@@ -370,16 +357,6 @@ class Rolke(unittest.TestCase):
             code, out = main_in_process("rolke", "--n", "50", "--b", "10")
         self.assertEqual((code, out["status"]), (1, "failed"), out)
         self.assertIn("a profile fit failed at s = ", out["error"])
-
-    def test_unbracketed_end_fails_the_run(self):
-        """Negative: an end the engine does not bracket stops the run (failed, exit 1)."""
-        with mock.patch.object(R.iv, "profile_interval",
-                               return_value={"upper": None, "upper_bracketed": False, "lower": 1.0,
-                                             "lower_bracketed": True, "lower_at_bound": False,
-                                             "level_delta_nll": 1.35, "z": 1.64}):
-            code, out = main_in_process("rolke", "--n", "50", "--b", "10")
-        self.assertEqual((code, out["status"]), (1, "failed"), out)
-        self.assertIn("not bracketed", out["error"])
 
     def test_low_counts_need_calibration(self):
         code, out = cli("rolke", "--n", "3", "--off", "4", "--tau", "2", "--eff-trials", "50", "--eff-passed", "40")
