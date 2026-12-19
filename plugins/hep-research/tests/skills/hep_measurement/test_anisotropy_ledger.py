@@ -3,7 +3,9 @@ A4 #2): tool contract contracts/tool_contracts/anisotropy.json declares the oper
 script writes their assumption_ledger; its other outputs, warnings, statuses and exit codes are unchanged.
 
 - identity: the 16 fixed cases of anisotropy_cases.py give, at this commit, the exit code, stderr and stdout of
-  anisotropy_golden.json (written at FORK bf9f6f7c6 before the edit) byte for byte once assumption_ledger is removed;
+  anisotropy_golden.json (written at FORK bf9f6f7c6 before the edit) once assumption_ledger is removed: exit code
+  and stderr byte for byte, stdout as equal JSON with the same key order and floats to 1e-9 relative or 1e-8
+  absolute (platform last digits);
 - declarations: the contract equals the generated table and passes tool_contract.check;
 - conditions: each fires on an input outside it (gaussian-limit with few events, exposure-map-given without a map,
   spurious-modulation on an anti-sidereal modulation, field-of-view-model always) and the shared flip-flopping
@@ -16,6 +18,7 @@ All inputs SYNTHETIC.
 """
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -46,6 +49,26 @@ def items(out):
     return {i["name"]: i for i in out["assumption_ledger"]}
 
 
+def same(case, got, want, where):
+    """Equal JSON, keys in the same order; floats agree to 1e-9 relative or 1e-8 absolute, so the last digits that
+    differ between platforms (macOS arm64; a CL-50 expected limit of about 1e-9, which is root-finder noise) do not
+    count."""
+    if isinstance(want, dict):
+        case.assertIsInstance(got, dict, where)
+        case.assertEqual(list(got), list(want), where)
+        for k in want:
+            same(case, got[k], want[k], f"{where}.{k}")
+    elif isinstance(want, list):
+        case.assertIsInstance(got, list, where)
+        case.assertEqual(len(got), len(want), where)
+        for i, (g, w) in enumerate(zip(got, want)):
+            same(case, g, w, f"{where}[{i}]")
+    elif isinstance(want, float) and not isinstance(got, bool) and isinstance(got, (int, float)):
+        case.assertTrue(math.isclose(got, want, rel_tol=1e-9, abs_tol=1e-8), f"{where}: {got!r} != {want!r}")
+    else:
+        case.assertEqual(got, want, where)
+
+
 class Identity(unittest.TestCase):
     def test_outputs_equal_the_fork_golden_without_the_ledger(self):
         golden = json.loads((HERE / "anisotropy_golden.json").read_text(encoding="utf-8"))
@@ -62,7 +85,7 @@ class Identity(unittest.TestCase):
                 if doc.get("status") in ("ok", "failed"):
                     self.assertIn("assumption_ledger", doc)
                 doc.pop("assumption_ledger", None)
-                self.assertEqual(json.dumps(doc, indent=1) + "\n", want["stdout"])
+                same(self, doc, json.loads(want["stdout"]), "stdout")
 
 
 class Conditions(unittest.TestCase):

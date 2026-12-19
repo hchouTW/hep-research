@@ -390,11 +390,16 @@ class MultipoleCli(unittest.TestCase):
         self.assertAlmostEqual(g["evidence"]["value"]["monopole_relative_sd"], 1 / math.sqrt(20000), delta=1e-4)
 
     def test_coupling_conditioning_warns(self):
-        """SF3: a polar cap (z > 0.5, nside 8) at lmax 3 has condition number about 1.6e6, still regular."""
+        """SF3: a polar cap (z > 0.5, nside 8) at lmax 3 has condition number about 1.6e6, still regular.
+
+        The events sit at the exposed pixel centres, 16 each: on this cap a sampled isotropic sky of 3000 events fits
+        a_00 only about 0.3 sigma from zero, so the sign of a_00 (and the exit code) would turn on which events fall
+        near the cap edge, which differs between CPUs (CI hostile-paths leg, PR #484)."""
         doc = uniform_map(8)
-        v, _, _ = self.tool.pixel_vectors(8)
+        v, th, ph = self.tool.pixel_vectors(8)
         doc["exposure"] = [1.0 if z > 0.5 else 0.0 for z in v[:, 2]]
-        ev = self.iso_events(doc, 3000, 20)
+        cap = v[:, 2] > 0.5
+        ev = self.sky.events_file(np.repeat(th[cap], 16), np.repeat(ph[cap], 16))
         code, out = self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events", ev, "--lmax", "3")
         self.assertEqual(code, 3, out)  # no toys on a partial sky: incomplete; the conditioning warn is recorded
         item = names(out)["coupling-conditioning"]

@@ -84,6 +84,12 @@ def cases(d: Path) -> dict:
     }
 
 
+def _redact(text: str, td: str) -> str:
+    """Replace the temporary folder by <TMP>, also where JSON output escapes it (a folder name with non-ASCII
+    characters or backslashes, as in CI's hostile-paths leg)."""
+    return text.replace(json.dumps(td)[1:-1], "<TMP>").replace(td, "<TMP>")
+
+
 def run_cases(script: Path) -> dict:
     out = {}
     with tempfile.TemporaryDirectory() as td:
@@ -91,8 +97,7 @@ def run_cases(script: Path) -> dict:
         for name, argv in cases(d).items():
             p = subprocess.run([sys.executable, "-B", str(script), *argv], capture_output=True, text=True,
                                timeout=600)
-            out[name] = {"exit": p.returncode, "stdout": p.stdout.replace(td, "<TMP>"),
-                         "stderr": p.stderr.replace(td, "<TMP>")}
+            out[name] = {"exit": p.returncode, "stdout": _redact(p.stdout, td), "stderr": _redact(p.stderr, td)}
     return out
 
 
