@@ -87,6 +87,27 @@ contract tests named.
   test_fault_injection_step0, test_applicability_step0, test_step0_robust, test_python_api: OK.
 - Parent records (FORK cb5eef14f in a detached worktree, test file copied in): Oracle synthetic FAIL (830.0 vs
   832.21), Oracle T2-4 FAIL (830.0 vs 831.99), Invariants ERROR (new key), ToySmoke OK, ToyClosure skipped (slow).
+- Benchmarks (after the registry approval, at 8c83590c0, login node through lrun, deterministic):
+  `python3 -m tests.core.test_layer_benchmarks_l4_l5 --report` -> `studies/FUP4-BENCH/layer_benchmarks_l4_l5.result.json`.
+  FUP4-B-L4 PASS: m 174.2946 GeV (174.30 +- 0.03), sigma 0.6468 (0.65 +- 0.01), chi2 10.803 (10.8 +- 0.3), ndf 11;
+  weights within 0.0044 of Table IV; Table II covariance instead: 174.311 / 0.645 / 10.80 (reported only).
+  FUP4-B-L5 rows PASS: Delta t 839.97 d (MLE 836.35), sigma 30.54, rho -0.3343, tau 581.70, bins outside [21, 24],
+  sum chi2 2571.6; FUP4-B-L5 verdict waits for c90_closure_fob.
+  Disclosure: the registry says the category quadrature matches the totals within 0.006 GeV; the largest difference
+  is 0.0067 (CDF-II all-jets; found by the fixture test written after the registration, whose check uses 0.01 with
+  the rounding bound in a comment). The registry is not edited; L4's gated rows do not depend on it.
+- unittest tests.core.test_layer_benchmarks_l4_l5: 3 OK, 2 s.
+- Sci-fix ledger: entry C90-FIT-DT-FIRST-ORDER-BIAS (S1, C2/D2, below the S1 minimum C3: stated in its gaps; no
+  review), source scifix:S2523, claim scifix:C2537 (index rows added), advisory SFA-2026-086 (`scifix_advisories.py
+  check` passed). Harness updates (disclosed): SFA-2026-086 added to the two shipped-advisory sets of
+  tests/tools/test_scifix_advisories.py and to tests/tools/fixtures/advisory_matrix.json (outputs_only); the fixed
+  "today" of the source-ledger check in tests/tools/test_scifix_ledger.py moved from 2026-11-30 to 2026-12-19 (the
+  first source read after that date; the check otherwise flags it as a future access date).
+- Targeted run (lrun, after all edits): test_c90_bias, test_layer_benchmarks_l4_l5, test_modulation_series_fit_t2,
+  test_properties_step0, test_metamorphic, test_fault_injection_step0, test_applicability_step0, test_step0_robust,
+  test_python_api, test_capability_map, test_validation_volumes, test_scifix_schemas, test_advisory_signals: 217 OK
+  (1 skipped, slow), 163 s; test_scifix_ledger, test_scifix_advisories OK. check_naming: no new findings; ruff core
+  contracts clean; mypy: no issues (226 files).
 
 ## Independent review
 
@@ -94,7 +115,7 @@ contract tests named.
 c90-fit (Step 0, pending since T2): reported Delta t corrected (sci-fix). Grade pending on c90_closure_fob.
 
 ## Test timings and optional modules
-tests.core.test_c90_bias 6.5 s (fast tier; the slow class about 260 s estimated, 13 ms per fit).
+tests.core.test_c90_bias 6.5 s; tests.core.test_layer_benchmarks_l4_l5 2 s (fast tier; the slow class about 260 s estimated, 13 ms per fit).
 
 ## Deferred metamorphic tests
 None.
@@ -103,6 +124,7 @@ None.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | requested | | | | | |
+| FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | requested (-3 superseded) | | | | | |
 
 ## Open issues
 - Approvals (orchestrator, 2026-12-19, standing rule, recorded in the progress Notes): both preregistrations APPROVED
@@ -122,3 +144,5 @@ None.
   on a public cosmic-ray flux time series (§7.7 lists it), only if a published consistency statistic exists for the
   same split, which needs its own search; (c) keep L3 an open gate item (A4 #11). Recommendation: (a) if the user
   knows a record, else (c). Not substituted silently.
+  DECIDED (user, 2026-12-19, relayed by the orchestrator): "Keep L3 as open item", option (c). L3 stays a recorded
+  open gate item; no further search, nothing fetched or registered for L3.

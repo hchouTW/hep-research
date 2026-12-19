@@ -6467,3 +6467,49 @@ software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.82.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-FUP4-BENCH (2026-12-19, login node E6): L4 and L5 benchmarks, c90-fit first-order bias (task hep-statistics FUP4-BENCH)
+
+Gate-4 follow-up (phase-4 condition "each layer has at least one benchmarked item"; user decisions 2026-12-19).
+Registry `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/layer_benchmarks_l4_l5.prereg.json` and closure prereg
+`c90_closure_fob.prereg.json` (development records; source repository only), committed in 538e8cefe and approved by
+the orchestrator before any run. Deterministic benchmarks at 8c83590c0 on the login node through lrun (Python 3.13.18,
+NumPy 2.4.6, SciPy 1.17.1); result file `studies/FUP4-BENCH/layer_benchmarks_l4_l5.result.json`.
+
+**FUP4-B-L4 (combine_measurements.py, PASS).** Record: CDF and D0, arXiv:1608.01881v1 (FERMILAB-CONF-16-298-E,
+INSPIRE 1479761; not refereed), the Tevatron average of 12 top-quark mass inputs by BLUE. Downloaded 2026-12-19 from
+the arXiv e-print (generic client), SHA-256 94ea4e7b7a43c976d934948904e56cfd76798f039150ce189b332a08dbb65489;
+Tables I, II and IV transcribed by parsing the TeX cells into `tests/core/fixtures/tevatron_mtop_2016.json`. Covariance:
+stat plus 15 categories with the note's correlation rules (0 or 100%); the CDF-II Lxy backgrounds read in the l+jets
+channel, with which the model reproduces Table II within 0.0054.
+
+| Quantity | Tool | Published | Window | Verdict |
+|---|---|---|---|---|
+| m_t (GeV) | 174.2946 | 174.30 | 0.03 | pass |
+| sigma (GeV) | 0.6468 | 0.65 | 0.01 | pass |
+| chi2 / ndf | 10.803 / 11 | 10.8 / 11 | 0.3, ndf exact | pass |
+
+Reported, not gated: GLS weights within 0.0044 of Table IV; with the Table II correlations times the Table I totals
+instead, m_t 174.311, sigma 0.645, chi2 10.80. The stat/syst split is not reproduced. Correction to the registry's
+disclosure (the registry is not edited): the category quadrature reproduces the printed totals within 0.0067 GeV
+(CDF-II all-jets), not 0.006.
+
+**FUP4-B-L5 (c90-fit, rows PASS, verdict pending the closure).** The CRFLUX-R4 rows, unchanged, on
+`profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json`, joint form, start 600/0/0.5:
+Delta t 839.97 d (bias-corrected; MLE 836.35 d) within 830 +- 15; sigma(Delta t) 30.54 d within 21-42; rho -0.3343
+within -0.33 +- 0.04; tau 581.70 d within 580 +- 19; 2 of 32 bins outside their central 95% chi2 interval (at most 5);
+summed chi2 2571.6 within [2272.49, 2633.03]. FUP4-B-L5 passes only with a pass of the closure study c90_closure_fob.
+
+**Sci-fix C90-FIT-DT-FIRST-ORDER-BIAS (S1, C2, D2; advisory SFA-2026-086).** Diagnosis: the T2-4 noise-free truth
+returns Delta t 830.000; the first-order bias -1.992 d (-0.088 sigma) explains the closures (-0.075 T2-4, -0.134 T2).
+Fix 63b11abc0, parent cb5eef14f (detached worktree, evidence test file copied in).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias | independent implementation (located formula) | fail (assertion: 830.0 vs 832.21) | pass | no | E6 |
+| tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias | independent implementation (located formula) | fail (assertion: 830.0 vs 831.99) | pass | no | E6 |
+| tests/core/test_c90_bias.py::Invariants::test_time_shift_and_scale_leave_the_correction_unchanged | invariant | error (new output key; not counted) | pass | no | E6 |
+| tests/core/test_c90_bias.py::ToyClosure::test_reported_transition_is_unbiased_and_the_mle_is_not | toy closure with negative control (slow tier) | not run | pending (slow campaign) | slow tier | E6 |
+
+Cross-cutting layer: not benchmarkable (user ruling 2026-12-19); the capability-matrix row names its contract tests.
+L3: open gate item (user decision 2026-12-19, no fitting public record found).

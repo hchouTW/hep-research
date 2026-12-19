@@ -191,9 +191,12 @@ class L4Benchmark(unittest.TestCase):
         fx = fixture()
         self.assertEqual(fx["source"]["download"]["sha256"], FIXTURE_SOURCE_SHA256)
         self.assertEqual(len(fx["inputs"]), 12)
-        for x in fx["inputs"]:        # quadrature of the printed categories gives the printed totals
+        # quadrature of the printed categories gives the printed totals: 16 terms each rounded by up to 0.005 move it
+        # by at most sum(u_i) 0.005 / total plus the total's own 0.005 (0.013-0.019 for these inputs, a worst case);
+        # 0.01 is the check (largest difference 0.0067, CDF-II all-jets)
+        for x in fx["inputs"]:
             quad = math.sqrt(x["stat_gev"] ** 2 + sum(_u(v) ** 2 for v in x["categories_gev"].values()))
-            self.assertAlmostEqual(quad, x["total_gev"], delta=0.0065, msg=x["id"])
+            self.assertAlmostEqual(quad, x["total_gev"], delta=0.01, msg=x["id"])
 
     def test_fup4_b_l4_tevatron_average(self):
         res = run_l4()

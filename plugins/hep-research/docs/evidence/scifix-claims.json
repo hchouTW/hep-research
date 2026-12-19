@@ -3080,5 +3080,24 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-12-05"
+ },
+ {
+  "id": "scifix:C2537",
+  "claim": "For the univariate nonlinear regression y = mu(beta) + e with Sigma = sigma^2 I, the n^-1 bias of the maximum-likelihood estimate of beta is B(beta_hat) = (D^T D)^-1 D^T xi_1 with xi_1 = -(sigma^2/2) G'' vec{(D^T D)^-1}, D the matrix of first derivatives of mu and G'' the second derivatives of each mu_i; this agrees with Cook, Tsai and Wei (1986, Eq. (3)).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2523"
+  ],
+  "location": "arXiv:0812.3612v3 sec. 4 'Special models', first example (univariate nonlinear model with Sigma = sigma^2 I), the displays of xi and B(theta_hat) and the sentence 'agrees with the result due to Cook et al. (1986, Equation (3))'",
+  "scope": {
+   "text": "modulation_series_fit.py c90-fit joint form, first-order bias of Delta t (C90-FIT-DT-FIRST-ORDER-BIAS); applied with known heteroscedastic errors after whitening (sigma = 1)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-19"
  }
 ]

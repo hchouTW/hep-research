@@ -14234,6 +14234,111 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "C90-FIT-DT-FIRST-ORDER-BIAS",
+   "title": "modulation_series_fit.py c90-fit (joint stage-1 form) reported the maximum-likelihood Delta t, whose first-order (O(1/n)) bias is -1.99 d = -0.088 sigma at the T2-4 truth (positron-to-electron-ratio-br-2018 grid and errors), so the preregistered T2 closure failed (bias -0.134 > 0.1; T2-4 had -0.075); the reported Delta t is now the MLE minus its first-order bias (Box 1971), the MLE kept as transition_days_mle (hep-statistics FUP4-BENCH)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP4-BENCH"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias",
+    "tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (the located first-order bias formula evaluated by an independent finite-difference implementation, expected_from transcribed-formula); the toy closure (ToyClosure, slow tier, 20000 synthetic toys; the general result that an unbiased estimator recovers the truth, RPP 2024 sec. 40.2) has no parent record (a parent run exceeds the login-node budget of A9.3), so it is not counted as an independence record",
+    "the invariant (tests/core/test_c90_bias.py::Invariants, time shift and scale) and the toy closure are regression tests of the fix, not listed in evidence_tests: the invariant errors on the parent (new output key) and the toy closure has no parent record",
+    "the correction is first order: the residual O(1/n^2) bias is not bounded analytically; the preregistered closure c90_closure_fob (600 toys, |bias| <= 0.1) and ToyClosure are the empirical checks",
+    "only Delta t is corrected; R0, C, t_half, tau, rho and the stage-3 parameters stay maximum-likelihood (their first-order biases at the T2-4 truth are at most 0.007 sigma for t_half and 0.025 sigma for C); sigma(Delta t) stays the Hessian value",
+    "the per-bin stage-1 form (stage1 per-bin, outside the validated domain) is not corrected",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup4-bench branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Diagnosis: the noise-free truth table returns Delta t = 830.000 exactly (no coding error); the analytic first-order bias -1.992 d agrees with a central finite-difference evaluation to 1e-6 d, and with the two 600-toy closures (pooled about -0.10 +- 0.03). On the observed S42 record the reported Delta t moves from 836.35 d to 839.97 d (+3.62 d, 0.12 sigma; FUP4-B-L5, CRFLUX-R4 rows still pass). Parent cb5eef14f in a detached worktree with the evidence test file copied in: both Oracle tests fail by assertion (830.0 against 832.21 and 831.99), the Invariants test errors (new output key, not counted), ToySmoke passes.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias",
+     "basis": "locator",
+     "detail": "the first-order bias B(beta_hat) = (D^T D)^-1 D^T xi_1, xi_1 = -(sigma^2/2) G'' vec{(D^T D)^-1} of Patriota and Lemonte, arXiv:0812.3612v3, sec. 4 (univariate nonlinear model, Sigma = sigma^2 I; agrees with Cook, Tsai and Wei 1986 Eq. 3), evaluated whitened with the C90 model rewritten in exp form and every derivative by central finite differences (no tool helper); the tool's reported Delta t must be 830 - B to 1e-3 d on a synthetic 7-bin, 80-rotation series with 6% errors",
+     "source_id": "scifix:S2523",
+     "locator_id": "scifix:C2537",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias",
+     "basis": "locator",
+     "detail": "the same oracle on the T2-4 truth table (positron-to-electron-ratio-br-2018 grid, errors scaled to the truth): B = -1.99 d, -0.088 of the Fisher sigma 22.61 d",
+     "source_id": "scifix:S2523",
+     "locator_id": "scifix:C2537",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "cb5eef14fbe6e877205a038f02656956565a0c34",
+    "fix": "63b11abc0c26e2648eadbfbde1d73465f2f365de",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-BENCH",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-BENCH",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

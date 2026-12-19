@@ -1,0 +1,114 @@
+{
+ "registry": "docs/dev/hep-statistics-plan/studies/FUP4-BENCH/layer_benchmarks_l4_l5.prereg.json",
+ "L4": {
+  "id": "FUP4-B-L4",
+  "exit_code": 0,
+  "status": "combined",
+  "rows": {
+   "mt_gev": {
+    "value": 174.2946049869711,
+    "published": 174.3,
+    "window": 0.03,
+    "pass": true
+   },
+   "sigma_gev": {
+    "value": 0.6468224468067156,
+    "published": 0.65,
+    "window": 0.01,
+    "pass": true
+   },
+   "chi2": {
+    "value": 10.80266730408203,
+    "published": 10.8,
+    "window": 0.3,
+    "pass": true
+   },
+   "ndf": {
+    "value": 11,
+    "published": 11,
+    "pass": true
+   }
+  },
+  "passed": true,
+  "reported": {
+   "weights": [
+    -0.02665729185640956,
+    -0.00680890690928411,
+    -0.004340389595586509,
+    -0.0010329507824851732,
+    -0.001494756937115924,
+    0.2864563492118847,
+    0.0006102773933733552,
+    0.05428763836690895,
+    -0.007942797182178931,
+    0.059506537967803357,
+    0.6306747383064146,
+    0.016741552016675234
+   ],
+   "weights_published": [
+    -0.03,
+    -0.01,
+    -0.0,
+    -0.0,
+    -0.0,
+    0.29,
+    0.0,
+    0.05,
+    -0.01,
+    0.06,
+    0.63,
+    0.02
+   ],
+   "max_abs_weight_difference": 0.004340389595586509,
+   "published_table_covariance": {
+    "exit_code": 0,
+    "status": "combined",
+    "mt_gev": 174.31083835525604,
+    "sigma_gev": 0.6449672104077275,
+    "chi2": 10.803557313517642
+   }
+  }
+ },
+ "L5": {
+  "id": "FUP4-B-L5",
+  "converged": true,
+  "rows": {
+   "transition_days": {
+    "value": 839.9743787473573,
+    "mle": 836.3512286431102,
+    "pass": true
+   },
+   "transition_days_sigma": {
+    "value": 30.542753408727997,
+    "pass": true
+   },
+   "rho": {
+    "value": -0.3343126597660755,
+    "pass": true
+   },
+   "tau_days": {
+    "value": 581.6983065387776,
+    "pass": true
+   },
+   "bins_outside_95": {
+    "value": [
+     21,
+     24
+    ],
+    "pass": true
+   },
+   "chi2_total": {
+    "value": 2571.6020046924464,
+    "ndf": null,
+    "pass": true
+   }
+  },
+  "passed": true
+ },
+ "run": {
+  "commit": "8c83590c0 (clean tree)",
+  "date": "2026-12-19",
+  "host": "login node, lrun",
+  "command": "python3 -m tests.core.test_layer_benchmarks_l4_l5 --report OUT"
+ }
+}

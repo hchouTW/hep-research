@@ -1526,5 +1526,25 @@
   "superseded_by": [],
   "attribution": "D. E. Groom, N. V. Mokhov, S. I. Striganov",
   "notes": "Cached as $WORK/sources/doi_10.1006_adnd.2001.0861 (LBNL-44742 preprint plus the PDG 2025 muE tables for iron and standard rock, retrieved 2026-11-17; INSPIRE 555489; metadata checked by the lead 2026-11-16/17); the table pdg_muE_iron_Fe.txt (header and rows T = 10 MeV - 3 GeV: T, p, beta) read at page level by H-DRMS-1 on 2026-11-30 (read.json)"
+ },
+ {
+  "id": "scifix:S2523",
+  "title": "Bias correction in a multivariate normal regression model with general parameterization",
+  "authors": "A. G. Patriota, A. J. Lemonte",
+  "year": 2009,
+  "url": "https://arxiv.org/abs/0812.3612v3",
+  "dois": [
+   "10.1016/j.spl.2009.04.018"
+  ],
+  "journal_ref": "Stat. Probab. Lett. 79 (2009) 1655 (DOI as listed on the arXiv page)",
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-12-19",
+  "publication_date": "2009",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "A. G. Patriota, A. J. Lemonte",
+  "notes": "arXiv e-print source of v3 (2009-01-16) downloaded 2026-12-19 (sha256 70cf2fccfd7095b30964f40cc3e8526e28597c8e88d5e470c8d45f7f932a556d) and read in full text (TeX) for C90-FIT-DT-FIRST-ORDER-BIAS; cites Box (1971), J. R. Stat. Soc. B, and Cook, Tsai and Wei (1986), Biometrika"
  }
 ]
