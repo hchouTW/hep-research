@@ -4,8 +4,9 @@
   (applicability, ledger and guards), §4 R1 (the R1 approximation rule), §5 and §7.1. A6.2 allows the import of DOM-1's
   `sky-exposure-map/1` format and sky utilities.
 - Branch / FORK: hepstats/dom-7 / 30259f66274d1d9fac6c60d7e68b56c733abbae0.
-- Status (step 9, 2026-12-18): review fixes committed; WAITING_JOBS for static-head2 and the units-head3 pilot at
-  the step-9 code commit. Earlier status: done-ready-for-review (step 8 next, from the orchestrator). All campaigns are collected. Both studies
+- Status (step 9, 2026-12-19): review fixes committed at f3fc539c9. static-head2 equals static-head, and the
+  units-head3 pilot is 20/20 OK. WAITING_JOBS: the units-head3 full (request 31) and the batch-privacy-head2 pilot
+  (request 33). Earlier status: done-ready-for-review (step 8 next, from the orchestrator). All campaigns are collected. Both studies
   passed. Units HEAD equals units FORK apart from the HEAD-only test_point_source and the FORK-only stale reference
   inventory. The drain windows close by 22:36:20Z; the orchestrator rechecks.
 - Decisions:
@@ -446,6 +447,33 @@ Prepared with block 5 and `add_exclude_wn11.sh` (8-node exclude list, check-conf
 - units-fork2 stays the FORK side of the comparison. No FORK campaign is rerun.
 - After the pilot: a full request for c0001–c0039 through `b5_request_part.sh` (KIND=full), with block 5 not rerun
   on the submitted campaign.
+
+### Step-9 collection and new requests (2026-12-19)
+- Approved and completed:
+  - static-head2 (request 28): job 8547943 on hpa-wn05, 10:27, ended 00:23:34Z. COMPLETED, exit 0, one attempt,
+    MaxRSS 2648 MB.
+  - units-head3 c0000 (request 30): job 8548825 on hpa-wn18, 8:52, ended 00:37:11Z. COMPLETED, exit 0, one
+    attempt, MaxRSS 350 MB.
+  - No NUL byte in the records, outputs or submissions of either campaign.
+  - Drain windows (2-h rule) close at 02:23:34Z and 02:37:11Z.
+- static-head2 (f3fc539c9): 31 pass, 0 fail, 2 skip.
+  - It is check by check equal to static-head (b15babc0f).
+  - Against static-fork (30259f662), the only difference is `reference_inventory`: it fails at FORK, where the
+    inventory is stale, and passes at HEAD, where it is regenerated. The two skips are the same on all three.
+- units-head3 c0000: 20/20 modules OK. Each module has the same test count and status as in units-fork2 (the FORK
+  side) and in units-head2. No module failed or lacked a "Ran" line, and there was no font error.
+  - The slowest module, test_momentum_scale_fit (61 tests), took 509 s on hpa-wn18. Its earlier runs took 237–314 s,
+    so this is node speed.
+  - Resized with these times and the units-fork2 full logs added (`own_times4.py`, `tmax-own4.json`): the worst chunk
+    is c0000 at 509 s, × 2.1 = 1070 s, × 1.2 = 1284 s. The worst full chunk is c0002 at 310 s. The 01:00:00 limit
+    holds. As the approver said, adding the fork2 logs changes nothing.
+- New requests:
+  - DOM-7-units-head3-31: the full c0001–c0039, written through `b5_request_part.sh` (KIND=full) on the existing
+    freeze. Config d3c8cda7…, the same as the pilot's; bundle 738184b5…; 1 CPU, 2000 MB, 01:00:00; 81 core-hours.
+    Block 5 was not rerun.
+  - DOM-7-batch-privacy-head2-33: a single-chunk pilot of tests.adapters.test_batch_privacy at f3fc539c9. The
+    approver asked for it because the step-9 commit changes files this whole-tree scanner reads. It was prepared
+    with block 5 and `add_exclude_wn11.sh` (block 5's own request 32 is superseded); 1 CPU, 2000 MB, 01:00:00.
 
 ## Study results (2026-12-18)
 - Collection:
