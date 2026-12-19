@@ -152,3 +152,29 @@ None (T1 is integrated; no P1 item).
   (b) add the argument in a later package (about 25 fits instead of 52, ends within 1e-3 sigma).
 - O2 (G4-11, note): domain scripts use private `intervals._bounded_fit`, `_hessian` and `_Verdict`; public names
   would also be a core API addition (A4 #3).
+- O3 (2026-12-19, review r1 B1; A4 #8 STOP, waiting for a decision). The G4-1 claims above ("0 structural", "no
+  status changes", "same failure messages", "no released number or verdict changes") do not hold outside the
+  record's grid. On the reviewer's grid (3465 inputs: n to 1e5, b to 5000, sigma_eff/eff to 0.6, binomial 1/1 and
+  1/100, CL 0.5 to 0.9999999; scripts `.hepstats/tmp/review-fup4-reuse/scripts/`), commit 3f6347fa5 gives 29 status
+  flips against FORK, 7 of them FORK-printed results that now crash. Root cause, present at FORK:
+  `rare_event_limits.py` binomial term `math.log1p(-e)` at e = 1 (the e bound) raises; the engine's other probe
+  points change which inputs reach it. Work done, NOT committed (in the worktree; evidence in
+  `.hepstats/tmp/FUP4-REUSE/r2/`):
+  - sci-fix candidate: NLL = +inf at e >= 1 when m > k; the e upper bound 1 - 1e-9 when m > k (1 when k = m);
+    a ModelEvaluationError in the fit on the data or in a profile fit becomes RareFailed (failed JSON, exit 1);
+    a conditional fit that fails is refitted once from the nearest converged conditional fit
+    (`Problem.profile(start=...)`), fits that converge at once are untouched; 3 new tests (e = 1 oracle, large n with
+    binomial efficiency and CL 0.9999, ModelEvaluationError negative), module 52 tests OK.
+  - with the engine route (G4-1 as committed) plus that fix: crashes 0; still 4 ok -> failed flips, all binomial
+    1/1 (e on its bound, the e*s direction flat): [n 5, OFF 0/tau 1, CL 0.95] (profile at s = 0 starts at b = 0:
+    invalid_domain), [n 20 and 100, OFF 0/tau 1, CL 0.999], [n 1e5, OFF 200/tau 0.5, CL 0.9999999]
+    (boundary_not_a_minimum at the engine's probe points); 125 failed -> ok (not yet verified against a profile scan).
+  - option B evaluated (scratch copy only): FORK's own bracketing (`_profile_crossing`) plus the same fix: 0 ok ->
+    failed flips, all 2975 FORK-ok results byte-identical, 120 failed -> ok, 5 crash -> ok; failure messages change
+    in 228 failing cases (the retry).
+  - Options: (A) engine route plus fix, accept the 4 degenerate flips (A4 #8, needs the user), verify the 125
+    recoveries; (B) recommended: keep the own bracketing for G4-1 (record G4-1 as a kept exception like G4-3: the
+    engine's probe sequence has no growth or tolerance argument, adding one is A4 #3), commit only the sci-fix, verify
+    the 120 recoveries against a fine profile scan, register the sci-fix (maintenance.md; advisory only if a released
+    printed result changes: FORK-ok outputs are byte-identical under B); (C) add a probe-growth/tolerance argument to
+    `intervals.profile_interval` (core API, CORE_VERSION minor, A4 #3).
