@@ -4,8 +4,8 @@
   condition 1 "MET WITH NOTES" (orchestrator evaluation `gate4-conditions-0f4aa6111.md`, section 1 and "Notes for the
   orchestrator"; development notes outside the repository). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-layer / cb5eef14f (hepstats/integration = main 0.82.0)
-- Status: in progress (step-8 review r1 ACCEPT conditional on B1, B2; step-9 fixes done, ready for r2; FORK static
-  campaign with the approver; HEAD campaigns after r2)
+- Status: in progress (step-8 review r2 ACCEPT at f3b7435bb; step-10 HEAD campaigns requested; FORK static campaign
+  with the approver)
 
 ## Current state check
 - Search commands (worktree, plugins/hep-research):
@@ -180,6 +180,10 @@ As specified, with three narrowings recorded here:
     Limitations. N3 same-adapter loads: exemption rule (Design). N5 look_elsewhere_2d citation fixed; pyhf 3.2 vs
     Appendix A noted. N4, N6, N7: no change needed (N4: the gate-4 owner should accept the N1 exception explicitly).
   - Step 9: CHANGELOG Unreleased entry (check_layering rules, tools/layering_handoffs.json, matrix_element).
+- r2 (2026-12-19, fresh-context reviewer, `$HUB/.hepstats/FUP4-LAYER/review-r2.md`, range 63a631376..f3b7435bb):
+  ACCEPT. B1, B2 and N3 resolved (synthetic cases, real-tree oracle: 23 pairs found with an empty handoff list, equal
+  to the declared set within the supported patterns). Non-blocking R2-N1 and R2-N2 are recorded under Limitations,
+  R2-N3 under Open issues.
 
 ## Step 0 default tools
 
@@ -202,6 +206,9 @@ None (not a P1 item).
   hep-measurement solar_modulation_models, profile heliospheric-modulation). They are pre-existing subprocess runs
   across components; declaring them changes no behaviour. Recommendation: keep them declared; each owner may later
   replace a load by a core helper.
+- Gate-4 owner acceptance (review r1 N4, r2 R2-N3): like N1 (state_space -> change_point), the declared exceptions
+  covariance_fit -> degeneracy (upward-layer, L0-L1 -> L3) and modulation_series_fit -> propagation_fit
+  (domain-reuse, L5 -> L5) should be accepted explicitly at the gate.
 - Follow-ups recommended (hep-statistics, not gate-4 items): MOD-5 nonparametric.py and UNC-1 sample_covariance.py
   depend on core/simcal (L4) from L0/L1, as N4 did; the same kind of fix (move the helper below L4 with bit-identity
   evidence) would remove two declarations.
@@ -210,7 +217,11 @@ None (not a P1 item).
   folder) are not resolved; nor are path roots bound only inside functions, a bare `join(...)` imported from
   os.path, string concatenation (`str(root) + "/x.py"`) and subprocess `args=` given as a keyword (review r1 N2; none
   occurs in the tree today per the reviewer's scan); imported path roots are followed 3 modules deep; layers are
-  checked only for mapped files and only at the L0-L3 / L4 / L5 resolution. Until step 9, imported path roots
+  checked only for mapped files and only at the L0-L3 / L4 / L5 resolution. Two parts over-approximate and err
+  on the side of failing (review r2 R2-N1; no false positive in the tree today): a file's own folder always counts
+  as on sys.path (true for a script run directly, not for a module imported as a package), and sys.path changes
+  inside functions apply to the whole file. Module._cache is keyed by root and file, not by depth (R2-N2): a module
+  first parsed at depth 3 keeps truncated imported roots for later lookups; this does not matter today. Until step 9, imported path roots
   (B2, geant4_run.py) and bare imports through sys.path (B1) were limitations too; both are resolved now.
 - Layer table note (review r1 N5): spec 3.2 puts the pyhf adapter in L1, Appendix A puts adapters/pyhf-combine/assets
   in L5 except model_card.py and pyhf_nuisance_diagnostics.py; the table follows Appendix A (the mapping table of
