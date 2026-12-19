@@ -11,7 +11,6 @@ import io
 import json
 import math
 import random
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -357,6 +356,50 @@ class Rolke(unittest.TestCase):
             code, out = main_in_process("rolke", "--n", "50", "--b", "10")
         self.assertEqual((code, out["status"]), (1, "failed"), out)
         self.assertIn("a profile fit failed at s = ", out["error"])
+
+    def test_binomial_efficiency_at_one_is_infinite_nll(self):
+        """Oracle: with m > k the binomial term -(m - k) ln(1 - e) tends to +inf as e -> 1, so e = 1 (the bound) is an
+        infinite NLL; with k = m it is finite (the term vanishes)."""
+        setup = R.RolkeSetup(30, b=3.0, eff_trials=10, eff_passed=8)
+        self.assertEqual(setup.nll_parts([20.0, 3.0, 1.0], 30, setup.aux0), math.inf)
+        full = R.RolkeSetup(30, b=3.0, eff_trials=10, eff_passed=10)
+        self.assertTrue(math.isfinite(full.nll_parts([20.0, 3.0, 1.0], 30, full.aux0)))
+
+    def test_large_n_binomial_efficiency_and_high_cl(self):
+        """The review's repros: n 30000 and 100000 with a binomial efficiency, CL 0.9 and 0.9999, give JSON with an
+        interval whose ends solve the profile equation (no traceback); the ends bracket s-hat."""
+        for n, k, m, cl in ((100000, 40, 50, 0.9999), (30000, 8, 10, 0.9), (1000, 40, 50, 0.999)):
+            out, _ = R.rolke(R.RolkeSetup(n, b=3.0, eff_trials=m, eff_passed=k), cl, None)
+            self.assertNotIn("error", out, out)
+            ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+            self.assertLess(ends["lower"], ends["s_hat_bounded"])
+            self.assertGreater(ends["upper"], ends["s_hat_bounded"])
+            prob = R.iv.Problem(R.RolkeSetup(n, b=3.0, eff_trials=m, eff_passed=k).model(), "s")
+            glob = prob.fit(None, None)
+            for end in ("lower", "upper"):
+                c = prob.profile(None, ends[end], glob)
+                self.assertAlmostEqual(2 * (c.nll - glob.nll), ends["threshold"], delta=1e-3 * ends["threshold"],
+                                       msg=(n, k, m, cl, end))
+
+    def test_large_n_edge_case_is_json_not_a_traceback(self):
+        """Negative (CLI): n 100000, b 3, 8 of 10 trials at CL 0.99 drove a conditional fit to e = 1, where ln(1 - e)
+        raised (a traceback, no JSON); now the run ends as failed JSON with exit 1 or gives an interval."""
+        code, out = cli("rolke", "--n", "100000", "--b", "3", "--eff-trials", "10", "--eff-passed", "8", "--cl", "0.99")
+        self.assertIn(out["status"], ("ok", "failed", "incomplete"), out)
+        self.assertEqual(code, {"ok": 0, "failed": 1, "incomplete": 3}[out["status"]], out)
+
+    def test_model_evaluation_error_is_a_structured_failure(self):
+        """Negative: an NLL that raises during the profile gives failed JSON (exit 1), never a traceback."""
+        real = R.iv.Problem.profile
+
+        def boom(prob, dataset, mu, glob, start=None):
+            if mu > 45.0:
+                raise R.ms.ModelEvaluationError("the NLL raised ValueError: math domain error")
+            return real(prob, dataset, mu, glob, start)
+        with mock.patch.object(R.iv.Problem, "profile", boom):
+            code, out = main_in_process("rolke", "--n", "50", "--b", "10", "--cl", "0.999")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("the NLL could not be evaluated", out["error"])
 
     def test_low_counts_need_calibration(self):
         code, out = cli("rolke", "--n", "3", "--off", "4", "--tau", "2", "--eff-trials", "50", "--eff-passed", "40")

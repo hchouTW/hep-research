@@ -537,8 +537,10 @@ class RolkeSetup:
             e0 = e
         rows = [{"name": "s", "role": "poi", "init": max(0.5, n - b0), "lower": 0.0}]
         rows.append({"name": "b", "role": "fixed" if self.bkg[0] == "known" else "nuisance", "init": b0, "lower": 0.0})
+        # with failed trials (m > k) the binomial NLL is +inf at e = 1, so the bound stays 1e-9 inside, as the lower one
+        e_top = 1.0 - 1e-9 if self.eff[0] == "binomial" and self.eff[2] > self.eff[1] else 1.0
         rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": e0,
-                     "lower": 1e-9, "upper": 1.0})
+                     "lower": 1e-9, "upper": e_top})
         self.rows = rows
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
@@ -554,7 +556,7 @@ class RolkeSetup:
         kind, _v, w = self.eff
         if kind == "binomial":
             k, m = aux[1], w
-            if not 0 < e <= 1:
+            if not 0 < e <= 1 or (e >= 1 and m > k):   # -(m - k) ln(1 - e) -> +inf as e -> 1 when m > k
                 return math.inf
             t.append(-(k * math.log(e) + ((m - k) * math.log1p(-e) if m > k else 0.0)))
         elif kind == "gaussian":
@@ -648,13 +650,31 @@ class _DomainRun(iv.Run):
         self.ensemble_sample = []
 
 
-def _profile_crossing(prob: iv.Problem, glob: iv.Fit, level: float, start: float, step: float, direction: int):
+class _Profile:
+    """Conditional fits of the Rolke model (intervals.Problem.profile): one that does not converge stops the run
+    (RareFailed with the POI value), as does an NLL that cannot be evaluated (robust-fix ROLKE-BINOMIAL-EDGE)."""
+
+    def __init__(self, prob: iv.Problem) -> None:   # noqa: D107
+        self.prob = prob
+
+    def _fit(self, dataset, mu, glob, start):
+        try:
+            return self.prob.profile(dataset, mu, glob, start)
+        except ms.ModelEvaluationError as exc:
+            raise RareFailed(f"the NLL could not be evaluated in the profile fit at s = {mu:g}: {exc}") from exc
+
+    def profile(self, dataset, mu: float, glob: iv.Fit, start=None) -> iv.Fit:
+        c = self._fit(dataset, mu, glob, start)
+        if not c.ok:
+            raise RareFailed(f"a profile fit failed at s = {mu:g}: {c.reasons}")
+        return c
+
+
+def _profile_crossing(prof: _Profile, glob: iv.Fit, level: float, start: float, step: float, direction: int):
     """The POI value beyond start (direction +1 up, -1 down) where 2 (NLL_p - NLL_min) reaches level, or None when the
     lower bound 0 is reached first."""
     def t(mu):
-        c = prob.profile(None, mu, glob)
-        if not c.ok:
-            raise RareFailed(f"a profile fit failed at s = {mu:g}: {c.reasons}")
+        c = prof.profile(None, mu, glob)
         return 2.0 * (c.nll - glob.nll) - level
     a, b = start, start + direction * step
     for _ in range(200):
@@ -688,7 +708,10 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     model = setup.model()
     prob = iv.Problem(model, "s")
     own = applicability.Context(applicability.load(ENTRY, "rolke"), options, error=RareError)
-    glob = prob.fit(None, None)
+    try:
+        glob = prob.fit(None, None)
+    except ms.ModelEvaluationError as exc:
+        raise RareFailed(f"the NLL could not be evaluated in the fit on the data: {exc}") from exc
     own.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons} if not glob.ok else None)
     out: dict = {"label": LABEL, "operation": "rolke", "cl": cl, "n": setup.n,
                  "background": {"kind": setup.bkg[0], "value": setup.bkg[1], "width_or_tau": setup.bkg[2]},
@@ -701,8 +724,9 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     level = z * z
     s_hat = glob.x[0]
     scale = max(0.5, math.sqrt(max(setup.n, 1)))
-    upper = _profile_crossing(prob, glob, level, s_hat, scale, +1)
-    lower = _profile_crossing(prob, glob, level, s_hat, scale, -1) if s_hat > 0 else None
+    prof = _Profile(prob)
+    upper = _profile_crossing(prof, glob, level, s_hat, scale, +1)
+    lower = _profile_crossing(prof, glob, level, s_hat, scale, -1) if s_hat > 0 else None
     asym = {"lower": 0.0 if lower is None else lower, "upper": upper, "s_hat_bounded": s_hat,
             "threshold": level, "theta_hat": dict(zip(model.names, glob.x)),
             "method": ("Rolke-Lopez-Conrad profile likelihood: {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, "
