@@ -1,0 +1,490 @@
+{
+ "description": "Declared layers and handoffs read by tools/check_layering.py (FUP4-LAYER). layers: the spec's layer table (hep-statistics task, Part B 3.1, Appendix A and C) for the files it maps; the longest path or folder prefix wins and files without an entry get no layer check. handoffs: every load by file path outside the component import rules (path-load), every load of a higher layer (upward-layer) and every L5 file loading another L5 file (domain-reuse), with its justification. A new entry needs a review; an entry that no longer matches a load fails as stale.",
+ "layers": [
+  {
+   "path": "core/stats/",
+   "layer": "L0-L3",
+   "source": "spec Appendix A: every core/stats module is in L0-L3 or the cross-cutting layer, except the entries below"
+  },
+  {
+   "path": "core/stats/change_point.py",
+   "layer": "L5",
+   "source": "spec Appendix A row L5"
+  },
+  {
+   "path": "core/stats/unfolding_diagnostics.py",
+   "layer": "L4",
+   "source": "spec Appendix A row L4"
+  },
+  {
+   "path": "core/stats/poisson_bootstrap.py",
+   "layer": "L0-L4",
+   "source": "spec Appendix C (UNC-2: L0, L4)"
+  },
+  {
+   "path": "core/simcal/",
+   "layer": "L4",
+   "source": "spec Appendix A row L4 (core/simcal/)"
+  },
+  {
+   "path": "core/simulator_inference/",
+   "layer": "L4",
+   "source": "spec Appendix C (R3)"
+  },
+  {
+   "path": "contracts/comparison/combination.py",
+   "layer": "L4",
+   "source": "spec Appendix A row L4"
+  },
+  {
+   "path": "adapters/unfolding/",
+   "layer": "L4",
+   "source": "spec Appendix A row L4 (the unfolding adapter)"
+  },
+  {
+   "path": "adapters/unbinned-fit/",
+   "layer": "L1",
+   "source": "spec 3.2 row L1 (the unbinned adapter; MOD-1)"
+  },
+  {
+   "path": "adapters/cr-propagation/",
+   "layer": "L5",
+   "source": "spec Appendix A row L5"
+  },
+  {
+   "path": "adapters/pyhf-combine/assets/",
+   "layer": "L5",
+   "source": "spec Appendix A row L5"
+  },
+  {
+   "path": "adapters/pyhf-combine/assets/model_card.py",
+   "layer": "L1-L3",
+   "source": "spec 3.2 rows L1 and L3"
+  },
+  {
+   "path": "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py",
+   "layer": "L3",
+   "source": "spec 3.2 row L3"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/build_covariance.py",
+   "layer": "L0",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/covariance_fit.py",
+   "layer": "L0-L1",
+   "source": "spec Appendix A (L1 model part); spec Appendix C (UNC-1: L0)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/sweighted_fit.py",
+   "layer": "L1",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/bayes_diagnostics.py",
+   "layer": "L2",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/discrete_profile.py",
+   "layer": "L2",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/pcl_efficiency_ratio.py",
+   "layer": "L2",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/ratio_estimation.py",
+   "layer": "L2",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/look_elsewhere.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/global_significance.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/sensitivity_and_gof.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/degeneracy.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/bayes_calibration.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/split_consistency.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/roofit_fit_check.py",
+   "layer": "L3",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/two_sample.py",
+   "layer": "L3",
+   "source": "spec Appendix C (TST-1)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/multiple_testing.py",
+   "layer": "L3",
+   "source": "spec Appendix C (TST-2)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/combine_pvalues.py",
+   "layer": "L3",
+   "source": "spec Appendix C (TST-4)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/look_elsewhere_2d.py",
+   "layer": "L3",
+   "source": "spec Appendix C (TST-5)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/syst_templates.py",
+   "layer": "L1",
+   "source": "spec Appendix C (MOD-2)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/background_functions.py",
+   "layer": "L1-L3",
+   "source": "spec Appendix C (MOD-3: L1, L3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/nonparametric_background.py",
+   "layer": "L1",
+   "source": "spec Appendix C (MOD-5)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/robust_fit.py",
+   "layer": "L1",
+   "source": "spec Appendix C (MOD-6)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/data_driven_background.py",
+   "layer": "L1-L2",
+   "source": "spec Appendix C (MOD-7: L1, L2)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/partial_pooling.py",
+   "layer": "L1-L2",
+   "source": "spec Appendix C (INF-5: L1, L2)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/model_comparison.py",
+   "layer": "L3",
+   "source": "spec Appendix C (INF-4)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+   "layer": "L3",
+   "source": "spec Appendix C (UNC-3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/expected_bands.py",
+   "layer": "L3",
+   "source": "spec Appendix C (UNC-4)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/fisher_forecast.py",
+   "layer": "L3-L5",
+   "source": "spec Appendix C (UNC-5: L3, L5)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/efficiency.py",
+   "layer": "L2",
+   "source": "spec Appendix C (SEL-1)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/cutflow_stats.py",
+   "layer": "L2-L3",
+   "source": "spec Appendix C (SEL-2 to SEL-6: L2, L3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/cutflow_factorization.py",
+   "layer": "L2-L3",
+   "source": "spec Appendix C (SEL-2 to SEL-6: L2, L3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/cutflow_optimize.py",
+   "layer": "L2-L3",
+   "source": "spec Appendix C (SEL-2 to SEL-6: L2, L3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/cutflow_compare.py",
+   "layer": "L2-L3",
+   "source": "spec Appendix C (SEL-2 to SEL-6: L2, L3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/combine_measurements.py",
+   "layer": "L4",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/combine_asymmetric.py",
+   "layer": "L4",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/combine_likelihoods.py",
+   "layer": "L4",
+   "source": "spec Appendix C (CMB-1)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/unfolding_coverage_gate.py",
+   "layer": "L4",
+   "source": "spec Appendix C (CMB-2)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/li_ma_significance.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/periodicity_scan.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/time_structure.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/tail_extrapolation.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/project_uncertainty.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/pdf_reweighting.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/hessian_profiling.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/eft_scan.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/propagation_fit.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/modulation_series_fit.py",
+   "layer": "L5",
+   "source": "spec Appendix A"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/sky_anisotropy.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-1)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/multi_era_fit.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-2)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/state_space.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-3)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/rare_event_limits.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-5)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/oscillation_stats.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-6)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/point_source.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-7)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/resonance_search.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-8)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/amplitude_and_angular.py",
+   "layer": "L5",
+   "source": "spec Appendix C (DOM-9)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/matrix_element_likelihood.py",
+   "layer": "L5",
+   "source": "spec Appendix C (MOD-8: L1, L5; the L1 part is core/stats/matrix_element.py)"
+  },
+  {
+   "path": "skills/hep-statistics/scripts/simcal_",
+   "layer": "L4",
+   "source": "spec Appendix A row L4 (simcal_*)"
+  }
+ ],
+ "handoffs": [
+  {
+   "loader": "skills/hep-statistics/scripts/state_space.py",
+   "loaded": "core/stats/change_point.py",
+   "rule": "domain-reuse",
+   "owner": "hep-statistics",
+   "justification": "Spec Part B DOM-3 Deliverables: state_space.py reuses change_point.py (weighted_fit as the zero-noise reference). Appendix A puts change_point.py in L5, so this is an allowed, spec-required L5 reuse (gate-4 note N1; reclassifying the weighted fits as L2 is left to a spec revision)."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/time_structure.py",
+   "loaded": "core/stats/change_point.py",
+   "rule": "domain-reuse",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-statistics; change_point.py is time_structure.py's own core module (Appendix A lists both in L5; the module also serves hep-detector's stability_monitor.py)."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/point_source.py",
+   "loaded": "skills/hep-statistics/scripts/sky_anisotropy.py",
+   "rule": "domain-reuse",
+   "owner": "hep-statistics",
+   "justification": "Spec Part B DOM-7 Dependencies include DOM-1, and the gate-4 condition (A6.2) allows DOM-7's data-format import of DOM-1: the HEALPix RING pixelization and the sky-exposure-map/1 reader (gate-4 flag F1)."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/oscillation_stats.py",
+   "loaded": "skills/hep-theory/scripts/neutrino_oscillation.py",
+   "rule": "path-load",
+   "owner": "hep-statistics",
+   "justification": "Spec Part B DOM-6 Handoff: the oscillation probabilities are provided by hep-theory. A skill script may not import another skill, so the hep-theory script is loaded by file (gate-4 note N2)."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/amplitude_and_angular.py",
+   "loaded": "adapters/unbinned-fit/assets/unbinned_fit.py",
+   "rule": "path-load",
+   "owner": "hep-statistics",
+   "justification": "DOM-9 record: sWeights and the stacked sWeight covariance (Langenbruch) come from MOD-1's unbinned-fit adapter (owner hep-statistics; spec 3.2 row L1), so the layer direction L5 -> L1 is allowed; the component direction skills -> adapters is outside the import rule (skills import only core and contracts), hence declared (gate-4 note N3). Moving the sPlot helpers into core/stats would remove the load."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/propagation_fit.py",
+   "loaded": "skills/hep-measurement/scripts/solar_modulation_models.py",
+   "rule": "path-load",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing in propagation_fit.py (cr-flux-fits G1 fit-side modulation, before DOM-4; gate-4 flag F5, note only): it runs the modulation model library (tool contract solar_modulation_models.json) as a subprocess of hep-measurement, which owns the modulation models."
+  },
+  {
+   "loader": "skills/hep-statistics/scripts/propagation_fit.py",
+   "loaded": "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+   "rule": "path-load",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing in propagation_fit.py (cr-flux-fits G1 fit-side modulation, before DOM-4; gate-4 flag F5, note only): it loads the force-field tool contract's implementation by file of hep-measurement, which owns the modulation models."
+  },
+  {
+   "loader": "core/stats/nonparametric.py",
+   "loaded": "core/simcal/vmodel_infer.py",
+   "rule": "upward-layer",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-statistics; the MOD-5 GP background engine (L1) reuses the simulator-calibration GP objective and its Hessian (L4). Not a gate-4 flag (MOD-5 is phase 2); a follow-up can move the GP objective below L4. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "core/stats/sample_covariance.py",
+   "loaded": "core/simcal/likelihood.py",
+   "rule": "upward-layer",
+   "owner": "hep-statistics",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-statistics; UNC-1 (L0) takes the bootstrap report factor of an estimated mean from the simulator-calibration likelihood (L4). Not a gate-4 flag (UNC-1 is phase 2); a follow-up can move the factor below L4. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "adapters/cr-propagation/assets/dragon2_run.py",
+   "loaded": "skills/hep-theory/scripts/transport_conventions.py",
+   "rule": "path-load",
+   "owner": "hep-computing (adapter cr-propagation)",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-computing (adapter cr-propagation); runs hep-theory's transport conventions tool (reacceleration conversion) as a subprocess, as an adapter may not import a skill. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "adapters/cr-propagation/assets/usine_translate.py",
+   "loaded": "skills/hep-theory/scripts/transport_conventions.py",
+   "rule": "path-load",
+   "owner": "hep-computing (adapter cr-propagation)",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-computing (adapter cr-propagation); runs hep-theory's transport conventions tool (reacceleration conversion) as a subprocess, as an adapter may not import a skill. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "adapters/detector-simulation/assets/detsim_backend_allpix.py",
+   "loaded": "adapters/geant4/assets/geant4_build.py",
+   "rule": "path-load",
+   "owner": "hep-detector (adapter detector-simulation)",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-detector (adapter detector-simulation); runs the geant4 adapter's build tool (register, check) as a subprocess. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "adapters/detector-simulation/assets/detsim_run.py",
+   "loaded": "skills/hep-computing/scripts/environment_manifest.py",
+   "rule": "path-load",
+   "owner": "hep-detector (adapter detector-simulation)",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-detector (adapter detector-simulation); runs hep-computing's environment manifest as a subprocess (its docstring: adapters may not import skills). Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "adapters/geomagnetic-backtracing/assets/otso_cutoff.py",
+   "loaded": "skills/hep-measurement/scripts/geomagnetic_cutoff.py",
+   "rule": "path-load",
+   "owner": "hep-detector (adapter geomagnetic-backtracing)",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-detector (adapter geomagnetic-backtracing); runs hep-measurement's Stormer cutoff tool as a subprocess. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "profiles/theory/heliospheric-modulation/scripts/predict.py",
+   "loaded": "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+   "rule": "path-load",
+   "owner": "profile theory:heliospheric-modulation",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner profile theory:heliospheric-modulation; runs hep-measurement's force-field tool as a subprocess. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "skills/hep-authoring/scripts/spectrum_plot.py",
+   "loaded": "skills/hep-measurement/scripts/spectrum_transform.py",
+   "rule": "path-load",
+   "owner": "hep-authoring",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-authoring; runs hep-measurement's spectrum transform as a subprocess. Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "skills/hep-detector/scripts/design_search_lib/geant4_values.py",
+   "loaded": "adapters/geant4/assets/geant4_run.py",
+   "rule": "path-load",
+   "owner": "hep-detector",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-detector; runs the geant4 adapter's run tool as a subprocess (design search). Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "skills/hep-detector/scripts/design_search_lib/kit_values.py",
+   "loaded": "adapters/geant4/assets/geant4_run.py",
+   "rule": "path-load",
+   "owner": "hep-detector",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-detector; runs the geant4 adapter's run tool as a subprocess (design search kit). Owner review open (FUP4-LAYER record, Open issues)."
+  },
+  {
+   "loader": "skills/hep-measurement/scripts/solar_modulation_models.py",
+   "loaded": "skills/hep-theory/scripts/bartels_rotation.py",
+   "rule": "path-load",
+   "owner": "hep-measurement",
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-measurement; runs hep-theory's Bartels rotation tool as a subprocess. Owner review open (FUP4-LAYER record, Open issues)."
+  }
+ ]
+}
