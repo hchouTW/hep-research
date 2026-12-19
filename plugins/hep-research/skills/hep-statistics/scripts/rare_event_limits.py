@@ -131,6 +131,7 @@ C0_ABS_TOL = 1e-10              # absolute rounding allowed in the double-precis
 MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rolke (the contract's default)
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
+REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
 _ND = NormalDist()
 _LOADED: dict = {}
 
@@ -651,11 +652,15 @@ class _DomainRun(iv.Run):
 
 
 class _Profile:
-    """Conditional fits of the Rolke model (intervals.Problem.profile): one that does not converge stops the run
-    (RareFailed with the POI value), as does an NLL that cannot be evaluated (robust-fix ROLKE-BINOMIAL-EDGE)."""
+    """Conditional fits of the Rolke model (intervals.Problem.profile): a fit that does not converge from the global
+    fit is refitted from the two converged conditional fits nearest in s (Problem.profile's start) and used only when
+    both refits converge and their NLLs agree to REFIT_AGREE (relative), so the minimum does not depend on the start;
+    otherwise the run stops (RareFailed with the POI value), as it does for an NLL that cannot be evaluated. A fit
+    that converges at once is never refitted (sci-fix ROLKE-PROFILE-REFIT)."""
 
     def __init__(self, prob: iv.Problem) -> None:   # noqa: D107
         self.prob = prob
+        self.done: list = []   # (s, x) of converged conditional fits
 
     def _fit(self, dataset, mu, glob, start):
         try:
@@ -665,8 +670,14 @@ class _Profile:
 
     def profile(self, dataset, mu: float, glob: iv.Fit, start=None) -> iv.Fit:
         c = self._fit(dataset, mu, glob, start)
+        if not c.ok and len(self.done) >= 2:
+            near = sorted(self.done, key=lambda d: abs(d[0] - mu))[:2]
+            again = [self._fit(dataset, mu, glob, x) for _, x in near]
+            if all(r.ok for r in again) and abs(again[0].nll - again[1].nll) <= REFIT_AGREE * max(1.0, abs(c.nll)):
+                c = min(again, key=lambda r: r.nll)
         if not c.ok:
             raise RareFailed(f"a profile fit failed at s = {mu:g}: {c.reasons}")
+        self.done.append((mu, list(c.x)))
         return c
 
 

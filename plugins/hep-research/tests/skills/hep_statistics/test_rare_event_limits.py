@@ -11,6 +11,7 @@ import io
 import json
 import math
 import random
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -346,7 +347,8 @@ class Rolke(unittest.TestCase):
         self.assertGreater(out["interval"]["upper"], 0.0)
 
     def test_failed_profile_fit_fails_the_run(self):
-        """Negative: a conditional fit that does not converge stops the run (failed, exit 1) with the POI value."""
+        """Negative: a conditional fit that does not converge, also when refitted from the nearest converged one, stops
+        the run (failed, exit 1) with the POI value."""
         real = R.iv.Problem.profile
 
         def flaky(prob, dataset, mu, glob, start=None):
@@ -357,6 +359,35 @@ class Rolke(unittest.TestCase):
         self.assertEqual((code, out["status"]), (1, "failed"), out)
         self.assertIn("a profile fit failed at s = ", out["error"])
 
+    # sci-fix ROLKE-PROFILE-REFIT: a failed conditional fit is refitted from the two nearest converged ones
+    def test_failed_conditional_fit_is_refitted_from_the_nearest(self):
+        """A conditional fit that fails from the global fit but converges from the nearest converged conditional fit
+        is used (one refit), and the interval equals the run without the failure; a fit that converges at once is
+        never refitted."""
+        base, _ = R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0), 0.9, None)
+        real = R.iv.Problem.profile
+        starts = []
+
+        def first_try_fails(prob, dataset, mu, glob, start=None):
+            fit = real(prob, dataset, mu, glob, start)
+            starts.append(start)
+            if start is None and mu < 31.0:   # the lower side, after the upper side converged
+                return SimpleNamespace(ok=False, reasons=["mocked"], x=fit.x, nll=fit.nll)
+            return fit
+        with mock.patch.object(R.iv.Problem, "profile", first_try_fails):
+            out, _ = R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0), 0.9, None)
+        self.assertNotIn("error", out)
+        refits = [st for st in starts if st is not None]
+        self.assertGreater(len(refits), 0)
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(out["interval"][end], base["interval"][end], delta=1e-5 * base["interval"][end])
+        calls = []
+        with mock.patch.object(R.iv.Problem, "profile", lambda *a, **k: calls.append(a[4] if len(a) > 4 else
+                                                                                     k.get("start")) or real(*a, **k)):
+            R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0), 0.9, None)
+        self.assertTrue(all(st is None for st in calls))
+
+    # FUP4-REUSE review r1 B1 (robust-fix ROLKE-BINOMIAL-EDGE): e = 1 with failed trials is an infinite NLL, not a crash
     def test_binomial_efficiency_at_one_is_infinite_nll(self):
         """Oracle: with m > k the binomial term -(m - k) ln(1 - e) tends to +inf as e -> 1, so e = 1 (the bound) is an
         infinite NLL; with k = m it is finite (the term vanishes)."""
@@ -387,6 +418,31 @@ class Rolke(unittest.TestCase):
         code, out = cli("rolke", "--n", "100000", "--b", "3", "--eff-trials", "10", "--eff-passed", "8", "--cl", "0.99")
         self.assertIn(out["status"], ("ok", "failed", "incomplete"), out)
         self.assertEqual(code, {"ok": 0, "failed": 1, "incomplete": 3}[out["status"]], out)
+
+    def test_refitted_ends_match_the_closed_form_profile(self):
+        """Oracle (analytic): known b, efficiency from 1 of 1 trials, n 1000 at CL 0.999 (a run that failed before the
+        refit). For fixed s the profiled e solves s^2 e^2 + (s b - n s - s) e - b = 0 (the score of
+        (e s + b) - n ln(e s + b) - ln e), clipped at 1; the global fit is e = 1, s = n - b. At both printed ends the
+        closed-form 2 Delta NLL equals z^2 to 1e-5 (the conditional fits' NLL precision is about 1e-6; the upper end
+        lies where the profile is flat, d(2 Delta NLL)/ds about 9e-6, so the end itself is checked in this variable,
+        not in s), and the profile is below z^2 at 200 points inside."""
+        n, b, cl = 1000, 3.0, 0.999
+        out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=1, eff_passed=1), cl, None)
+        self.assertNotIn("error", out, out)
+        ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+
+        def nll(s):
+            q = s * b - n * s - s
+            e = min(1.0, (-q + math.sqrt(q * q + 4 * s * s * b)) / (2 * s * s))
+            mu = e * s + b
+            return mu - n * math.log(mu) - math.log(e)
+        z2 = statistics.NormalDist().inv_cdf((1 + cl) / 2) ** 2
+        t = lambda s: 2 * (nll(s) - nll(n - b)) - z2  # noqa: E731
+        for end in ("lower", "upper"):
+            self.assertLess(abs(t(ends[end])), 1e-5, (end, ends[end], t(ends[end])))
+        lo, hi = ends["lower"], ends["upper"]
+        for i in range(1, 200):
+            self.assertLess(t(lo + (hi - lo) * i / 200), 0.0, i)
 
     def test_model_evaluation_error_is_a_structured_failure(self):
         """Negative: an NLL that raises during the profile gives failed JSON (exit 1), never a traceback."""
