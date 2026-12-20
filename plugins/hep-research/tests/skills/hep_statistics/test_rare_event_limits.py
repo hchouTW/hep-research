@@ -451,6 +451,19 @@ class Rolke(unittest.TestCase):
         self.assertIn(out["status"], ("ok", "failed", "incomplete"), out)
         self.assertEqual(code, {"ok": 0, "failed": 1, "incomplete": 3}[out["status"]], out)
 
+    def test_passed_fraction_above_the_bound_is_not_rejected(self):
+        """Negative (CLI; review r2 S3): k of m trials with k / m above 1 - 1e-9 (the bound of e when m > k) started the
+        fit outside its bounds and was rejected (exit 2) as invalid input. The start is now clipped to the bound: 50
+        events, b 2, 9999999999 of 1e10 trials gives the result for e = 1 (the known-efficiency ends to 1e-6; one
+        failed trial is below the asymptotic-counts screen, so incomplete, exit 3)."""
+        code, out = cli("rolke", "--n", "50", "--b", "2", "--eff-trials", "10000000000", "--eff-passed", "9999999999",
+                        "--cl", "0.9")
+        self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+        ends = out["not_used"]["rolke_asymptotic"]
+        ref, _ = R.rolke(R.RolkeSetup(50, b=2.0), 0.9, None)
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(ends[end] / ref["rolke"][end], 1.0, delta=1e-6)
+
     def test_refitted_ends_match_the_closed_form_profile(self):
         """Oracle (analytic): known b, efficiency from 1 of 1 trials, n 1000 at CL 0.999 (a run that failed before the
         refit). For fixed s the profiled e solves s^2 e^2 + (s b - n s - s) e - b = 0 (the score of

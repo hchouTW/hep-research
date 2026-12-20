@@ -540,7 +540,8 @@ class RolkeSetup:
         rows.append({"name": "b", "role": "fixed" if self.bkg[0] == "known" else "nuisance", "init": b0, "lower": 0.0})
         # with failed trials (m > k) the binomial NLL is +inf at e = 1, so the bound stays 1e-9 inside, as the lower one
         e_top = 1.0 - 1e-9 if self.eff[0] == "binomial" and self.eff[2] > self.eff[1] else 1.0
-        rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": e0,
+        # k / m above 1 - 1e-9 (more than 1e9 trials): the fit starts on the bound, not outside it (review r2 S3)
+        rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": min(e0, e_top),
                      "lower": 1e-9, "upper": e_top})
         self.rows = rows
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
