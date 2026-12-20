@@ -572,7 +572,10 @@ class RolkeSetup:
         kind, value, width = self.bkg
         bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
         fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
-        fit = iv.Problem(fixed.model(), "s").fit(None, None)
+        try:
+            fit = iv.Problem(fixed.model(), "s").fit(None, None)
+        except ms.ModelEvaluationError:   # the limit cannot be evaluated: rolke reports limit_not_evaluated
+            return math.nan
         return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else math.nan
 
     def nll_parts(self, th, n, aux) -> float:

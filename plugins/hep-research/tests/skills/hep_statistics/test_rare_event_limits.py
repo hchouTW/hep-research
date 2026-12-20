@@ -594,6 +594,59 @@ class Rolke(unittest.TestCase):
         self.assertIsNone(out["rolke"]["upper"])
         self.assertIn("limit_not_evaluated", out["rolke"])
 
+    def test_limit_fit_evaluation_error_is_not_evaluated(self):
+        """A model-evaluation error in the fit with e fixed at its mean gives NaN (limit_not_evaluated), not a
+        traceback (review r4 nit)."""
+        setup = R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3)
+        with mock.patch.object(R.iv.Problem, "fit", side_effect=R.ms.ModelEvaluationError("the NLL raised")):
+            self.assertTrue(math.isnan(setup.limit_at_infinite_s()))
+
+    # sci-fix ROLKE-BINOMIAL-TOYS (S2, orchestrator ruling 2026-12-20): toy fits of a binomial efficiency near e = 1
+    def test_binomial_toy_fit_near_one_against_sympy_stats(self):
+        """Oracle (symbolic, sympy.stats densities): the toy dataset n' = 1 with 19 of 20 trials and b = 1 (known), the
+        global fit. sympy.stats' Poisson(e s + 1) at 1 and Binomial(20, e) at 19: the score in e at s = 0 gives e = 19/20,
+        and the derivative in s at s = 0 is e (1 - n' / b) = 0, with the Hessian positive in s >= 0: the minimum is
+        (s, e) = (0, 19/20). The fit must converge there and reach that NLL (the constant offset of the two NLLs is
+        taken at an unrelated point). FORK's fit stepped to e = 1, where -(m - k) ln(1 - e) raised (a failed toy)."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        s_, e_ = sympy.symbols("s e", nonnegative=True)
+        nll = -sympy.log(density(Poisson("N", e_ * s_ + 1))(1)) - sympy.log(density(Binomial("K", 20, e_))(19))
+        nll = sympy.expand_log(sympy.simplify(nll), force=True)
+        e_hat = sympy.solve(sympy.diff(nll.subs(s_, 0), e_), e_)
+        self.assertEqual(e_hat, [sympy.Rational(19, 20)])
+        self.assertEqual(sympy.simplify(sympy.diff(nll, s_).subs({s_: 0, e_: e_hat[0]})), 0)
+        self.assertGreater(sympy.diff(nll, s_, 2).subs({s_: 0, e_: e_hat[0]}), 0)
+        setup = R.RolkeSetup(3, b=1.0, eff_trials=20, eff_passed=19)
+        prob = R.iv.Problem(setup.model(), "s")
+        data = {"observed": [1.0], "aux": [0.0, 19.0]}
+        try:
+            fit = prob.fit(data, None)
+        except R.ms.ModelEvaluationError as exc:
+            self.fail(f"the toy fit raised: {exc}")
+        self.assertTrue(fit.ok, fit.reasons)
+        self.assertAlmostEqual(fit.x[0], 0.0, delta=1e-6)
+        self.assertAlmostEqual(fit.x[2], 0.95, delta=1e-6)
+        ref = (3.0, 1.0, 0.5)    # offset point: the module's NLL minus sympy's there
+        offset = setup.nll_parts(ref, 1.0, [0.0, 19.0]) - float(nll.subs({s_: ref[0], e_: ref[2]}))
+        expected = float(nll.subs({s_: 0, e_: e_hat[0]})) + offset
+        self.assertAlmostEqual(fit.nll, expected, delta=1e-9 * abs(expected))
+
+    def test_binomial_toys_near_one_have_no_failed_toys(self):
+        """Behavioral (review r4 C1 repro): n 3, b 1, 19 of 20, CL 90 %, 100 toys at seed 880079, conditional-fixed-aux,
+        0..20 in 11 points. FORK: incomplete [0, 6] with 67 failed toys (fits that reached e = 1), so mu = 0 was
+        accepted with p = 0.10 from 59 toys; now ok [2, 6] with no failed toy (mu = 0: p = 0.06 from 100)."""
+        code, out = cli("rolke", "--n", "3", "--b", "1", "--eff-trials", "20", "--eff-passed", "19", "--cl", "0.9",
+                        "--toys", "100", "--seed", "880079", "--ensemble", "conditional-fixed-aux", "--poi-range", "0",
+                        "20", "--points", "11")
+        self.assertEqual((code, out["status"], out["interval"]), (0, "ok", {"lower": 2.0, "upper": 6.0}), out)
+        rows = out["engine"]["construction"]["rows"]
+        self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in rows), rows)
+        self.assertEqual(rows[0]["tests"]["two-sided"]["n"], 100)
+
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
         asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
