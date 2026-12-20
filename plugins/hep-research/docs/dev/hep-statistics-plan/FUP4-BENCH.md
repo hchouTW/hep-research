@@ -4,7 +4,7 @@
   item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
   section 2). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
-- Status: in progress (waiting for approval of the registry and the closure prereg, and for jobs)
+- Status: in progress (waiting for the c90-closure-fob full run, request FUP4-BENCH-c90-closure-fob-7)
 
 ## Current state check
 - Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
@@ -80,7 +80,12 @@ A row in the matrix section "Benchmarked items per layer": not benchmarkable (us
 contract tests named.
 
 ## Verification
-- Baseline: static-fork campaign (request FUP4-BENCH-static-fork-2; -1 superseded), pending.
+- Baseline: static-fork campaign (request FUP4-BENCH-static-fork-2; -1 superseded) at cb5eef14f, job 8601476_0,
+  COMPLETED, 587 s, MaxRSS 2627 MB: 31 checks pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail.
+- After (HEAD): static-head campaign (request FUP4-BENCH-static-head-6; -5 superseded) at c4a82ecb2, job 8602352_0,
+  COMPLETED, 618 s, MaxRSS 2683 MB: 31 pass, 2 skip (the same two), 0 fail. Per-check statuses identical at FORK and
+  HEAD. Content scan: check-run JSON parses, no NUL bytes, no "Failed to find font" in either log. Both campaigns
+  merged and closed by the orchestrator (block 7, 2026-12-19 23:07Z).
 - Tests (login node, lrun, working tree on cb5eef14f): test_c90_bias 5 tests OK (1 slow skipped);
   test_modulation_series_fit_t2, test_properties_step0, test_metamorphic: 116 OK after the test updates (3 failed
   before them, as expected: the reported Delta t pinned to the MLE in two oracle checks and the golden key set);
@@ -123,9 +128,31 @@ None.
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | requested | | | | | |
-| FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | requested (-3 superseded) | | | | | |
-| FUP4-BENCH-static-head-6 | full | c4a82ecb2 | static-head (check) | requested (-5 superseded) | | | | | |
+| FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | submitted s001 | 8601476_0 | done (COMPLETED) | 1.30 | yes, closed | 31 pass / 2 skip / 0 fail |
+| FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | submitted s001 (-3 superseded) | 8602145_0 (hpa-wn12) | c0000 done (COMPLETED, 11 s) | <0.01 | | pilot only, results not read |
+| FUP4-BENCH-static-head-6 | full | c4a82ecb2 | static-head (check) | submitted s001 (-5 superseded) | 8602352_0 | done (COMPLETED) | 1.37 | yes, closed | 31 pass / 2 skip / 0 fail, same as FORK |
+| FUP4-BENCH-c90-closure-fob-7 | full (c0001-c0023) | 538e8cefe | c90-closure-fob (existing freeze, config 4d360ecf, bundle ad1cccb4, throttle 10, wn11 exclude list) | requested | | | | | |
+
+Sizing of the c90-closure-fob full request (FUP4-BENCH-c90-closure-fob-7, 2026-12-20; written with b5_request_part.sh
+KIND=full from the existing freeze; nothing re-frozen):
+- Pilot c0000 (sacct accounting in the campaign state only; no result file read): 11 s elapsed, MaxRSS 1.2 MB
+  (under the 15 s sampling interval, so not a usable memory figure).
+- Approver condition (pilot -4, item 5) and the 2026-12-17 short-pilot ruling: login-node peak RSS of one full chunk
+  (25 toys) on a seed outside the study stream. Seed 999003 (not a study base: no occurrence in the repository or in
+  any studies/ file; the study base is 202695001), on a temporary prereg copy
+  `$HUB/.hepstats/tmp/FUP4-BENCH/mem/prereg-seed999003.json` (the committed prereg with only `seed` changed), from the
+  detached run worktree `$HUB/run-FUP4-BENCH-c90-closure-fob` at 538e8cefe (PYTHONDONTWRITEBYTECODE=1; it stayed
+  clean). hepstats_job.py refuses a prereg outside the run worktree's studies/, so the study script was run directly,
+  as hepstats_job.py's study mode does in its subprocess:
+  `lrun python3 $M/peak.py python3 <run>/docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.py run
+  --prereg $M/prereg-seed999003.json --start 0 --stop 25 --out $M/out/c.json` (peak.py: subprocess plus
+  getrusage(RUSAGE_CHILDREN)). Result: exit 0, wall 28.6 s, peak RSS 106.7 MB. The output was deleted unread.
+- Time: worst of the pilot (11 s) and the login run (28.6 s) times 2.1 = 60 s, far below 01:00:00. Memory: 107 MB
+  peak, well under the frozen 2000 MB, so the frozen resources (1 CPU, 2000 MB, 01:00:00) are kept unchanged.
+  Core-hours: 23 chunks x 2 attempts x 1 h = 46 within the frozen max_core_hours 49. Nodes (sinfo -R, 01:14Z):
+  hpa-wn13 to wn22 drained (ceph_write_problem, 12-19 ~04:10Z); with the frozen exclude list only hpa-wn05 and
+  hpa-wn12 are schedulable; a fast failure there is a site fault.
+- Failed-toy rule: decided at the verdict from the pilot's failure count (`verdict --pilot`), read only then.
 
 ## Open issues
 - Approvals (orchestrator, 2026-12-19, standing rule, recorded in the progress Notes): both preregistrations APPROVED
