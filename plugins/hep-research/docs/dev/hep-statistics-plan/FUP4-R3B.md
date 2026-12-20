@@ -8,9 +8,10 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 7, STOPPED before the full requests (A4 #14, sizing; Open issues). Static campaigns static-fork2 and
-  static-head2 and the units c0000 pilots are collected and compared (code 00ea9687b). First stopped at step 3 (A4 #6,
-  record f9c17192e); resumed after the user decisions of 2026-12-20 below.
+- Status: step 7, WAITING_APPROVAL FUP4-R3B-units-fork2-16 and FUP4-R3B-units-head2-18 (pilots c0000 of the new
+  campaigns; code 00ea9687b). static-fork2/static-head2 and the units-fork/units-head c0000 pilots are collected and
+  compared. Full sizing settled by the coordinator ruling of 2026-12-20 (option b, Open issues). First stopped at step 3
+  (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
 1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
@@ -257,8 +258,37 @@ Calibration on c0000: tmax.json (60 s for missing) estimates 1495 s, R3b's measu
 <= 372.8 s, x 2.1 = 783 s.
 The frozen time limit cannot change in the existing campaigns (lesson 2026-12-18), so no full request is written.
 
+### Ruling and new units campaigns (2026-12-20 ~23:35Z)
+Coordinator ruling: option (b). Only this package's own times replace tmax.json (rulings 2026-12-18, R3b and DOM-7;
+DOM-7's request for (a) was refused). So:
+- units-fork and units-head are finished after c0000 (32/32 identical, evidence valid). The coordinator appends their
+  ledger close rows; this package does not write the ledger. Their c0001-c0028 never run.
+- New campaigns units-fork2 (FORK faaeaa614) and units-head2 (00ea9687b), frozen through block 5 (`prep-all2.sh`,
+  `prep2.sh`: block 5, then `add_exclude_v3.sh` with THROTTLE=12). Module set: the 876 modules of units.list after its
+  first 32 (i.e. c0001-c0028 of the old campaigns; the c0000 modules are already compared, so the freeze does not need
+  them). Same set at FORK and HEAD; checked equal to the frozen `--list` of both spec.json files and disjoint from the
+  old c0000.
+- Re-chunked by `mkchunks2.py` (`units2.list`, `units2.estimates.json`) under the 2026-12-18 rule: own time (none of
+  the 876 has one) else tmax.json, else 60 s (63 modules), fuzz floors 181/132 s; R3b's times not used; race trio in
+  the last slice. 44 contiguous slices of 20 (the last has 16). Worst slice 1211 s x 2.1 = 2543 s, under 01:00:00
+  with 1.42x margin (>= 1.2x), total 52,523 s. Chunk sizes tried: 16 (worst x2.1 2081 s), 18 (2295), 20 (2543), 22
+  (2783), 24 (3016, within 1.2x); 20 chosen for the fewest chunks with margin.
+- Resources: the S6 pilot values (1 CPU, 2000 MB, 01:00:00, edr1-al9_short_serial), the same config for the pilot and
+  the later full, so the full needs no other frozen setting. Memory: the old c0000 peaked at 346 MB. Throttle 12;
+  exclude_nodes [hpa-wn07, hpa-wn23]; max_attempts 2; max_total_jobs 89, max_core_hours 89 per campaign (package
+  total 310 + 178 = 488 of 2000).
+- The fulls (c0001-c0043) are sized later from the new pilots' own times, through b5_request_part.sh KIND=full from
+  these freezes.
+
+| request | kind | commit | campaign | config | bundle | max core-h | state |
+|---|---|---|---|---|---|---|---|
+| FUP4-R3B-units-fork2-15 | pilot c0000 | faaeaa614 | units-fork2 | | | | superseded by -16 (exclude list) |
+| FUP4-R3B-units-fork2-16 | pilot c0000 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-head2-17 | pilot c0000 | 00ea9687b | units-head2 | | | | superseded by -18 (exclude list) |
+| FUP4-R3B-units-head2-18 | pilot c0000 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | WAITING_APPROVAL |
+
 ## Open issues
-- (OPEN, A4 #14, 2026-12-20) Full sizing of units-fork/units-head c0001-c0028. Under the 2026-12-18 ruling the worst
+- (Decided, A4 #14, 2026-12-20) Full sizing of units-fork/units-head c0001-c0028. Under the 2026-12-18 ruling the worst
   chunk needs 6934 s against the frozen 01:00:00 (Full sizing above). Options:
   (a) RECOMMENDED: allow R3b's measured times (r3b-times.json: the same 908 modules on R3b's units campaigns,
       2026-12-17; they balanced the approved freeze) for modules without an own time, as a recorded exception for this
@@ -270,6 +300,7 @@ The frozen time limit cannot change in the existing campaigns (lesson 2026-12-18
       02:00:00/1.2) at 02:00:00, pilot then full. About 2 more approval rounds, and the requested core-hours roughly
       double.
   (c) Full at 01:00:00 against the tmax-based estimate: not allowed (the worst chunk does not fit).
+  DECIDED 2026-12-20 by the coordinator: option (b) (Ruling and new units campaigns, above).
 - (Recorded, user decision 1) Remaining spec deviation: §4 R3 asks to extract all six components. design, emulator
   and pooling stay in `core/simcal/`, because they depend on simcal workflow modules (Current state check).
 - (Recorded) The simcal harnesses `tests/core/simcal_phase*.py` keep the old import paths. They print the
@@ -282,7 +313,9 @@ The frozen time limit cannot change in the existing campaigns (lesson 2026-12-18
   keeps both CHANGELOG bullets.
 
 ## Resume
-- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b); static-fork2/static-head2 and the units c0000
-  pilots collected, scanned and compared (no difference beyond the diff's expected effects).
-- Next: after the sizing decision (Open issues), (a) write the two full requests from the existing freezes, or (b)
-  freeze new units campaigns; then collect, scan and compare c0001-c0028, record, and return READY_FOR_REVIEW.
+- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b); static-fork2/static-head2 and the units-fork/units-head
+  c0000 pilots collected, scanned and compared; units-fork2/units-head2 frozen (44 x 20, 876 modules).
+- Waiting: approval of FUP4-R3B-units-fork2-16 and FUP4-R3B-units-head2-18 (pilots c0000).
+- Next: collect and scan both pilots (content scan, 2-h drain rule), compare c0000 module by module, size the fulls
+  c0001-c0043 from own times (tmax for the rest), write them with b5_request_part.sh KIND=full from these freezes, then
+  compare everything, record, and return READY_FOR_REVIEW.
