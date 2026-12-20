@@ -14239,7 +14239,8 @@
    "id": "ROLKE-BINOMIAL-EDGE",
    "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: with a binomial efficiency (k of m trials, m > k) the term -(m - k) ln(1 - e) raised ValueError at e = 1, the efficiency's upper bound, so a conditional fit that reached it ended the run with a traceback (no JSON, exit 1), for example rolke --n 100000 --b 3 --eff-trials 10 --eff-passed 8 --cl 0.99; the NLL is now +inf at e >= 1 when m > k (its limit), the bound is 1 - 1e-9 when m > k, and a ModelEvaluationError in the fit on the data or a profile fit ends the run as failed JSON (hep-statistics FUP4-REUSE, review r1 B1); follow-up (review r2 S3): with k / m above 1 - 1e-9 the start of e lay above that bound and the input was rejected (exit 2) as invalid; the start is now clipped to the bound",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.83.0",
     "detail": "hep-statistics FUP4-REUSE"
    },
    "severity": "S4",
@@ -14343,7 +14344,8 @@
    "id": "ROLKE-PROFILE-REFIT",
    "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: one conditional fit of the profile scan that did not converge from the global fit stopped the run (failed, exit 1) also where the profile likelihood is well defined (a binomial efficiency from 1 of 1 trials, e on its bound 1); a failed conditional fit is now refitted from the two converged conditional fits nearest in s and used only when both converge and agree in NLL to 1e-10 relative to their own NLL, and a run that needed a refit stays failed when e sits on its internal bound at an end: on the 3465-input review grid 14 runs go from failed to incomplete with the Rolke ends in not_used (none printed on the grid; on the 486-input probe 1 run goes from failed to a printed interval), each within 1.5e-5 of an independent scan (hep-statistics FUP4-REUSE, review r1 B1, r2 B1 and S2)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.83.0",
     "detail": "hep-statistics FUP4-REUSE"
    },
    "severity": "S2",
@@ -14475,7 +14477,8 @@
    "id": "ROLKE-UNBOUNDED-END",
    "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: with a Gaussian efficiency the profile likelihood can stay below z^2 for every s (as s -> infinity e -> 0 costs only (efficiency / sigma_eff)^2 / 2), and rolke printed a finite upper end set by the fit's bound e >= 1e-9 (it grows 1000-fold when the bound moves to 1e-12), e.g. --n 0 --b 50 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 -> [0, 5.32e8]; rolke now computes the s -> infinity limit and, when it is below z^2, fails (exit 1) as 'unbounded on the upper side' with a structured unbounded block, or with --toys keeps the calibrated interval and replaces rolke.upper by null and that block; an end with e on its lower bound is not printed either (not bracketed, end_beyond_bound), nor is the upper end when the limit fit cannot be evaluated (does not converge or its NLL cannot be computed) (hep-statistics FUP4-REUSE, review r2 B1, r3 B1 and S4, user decision 2026-12-20)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.83.0",
     "detail": "hep-statistics FUP4-REUSE"
    },
    "severity": "S1",
@@ -14683,7 +14686,8 @@
    "id": "ROLKE-BINOMIAL-TOYS",
    "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke --toys: with a binomial efficiency close to 1 (k of m, k < m, e.g. 19 of 20) toy fits that stepped onto e = 1 raised (math domain error in -(m - k) log1p(-e)) and were counted as failed toys, so Feldman-Cousins rows used fewer toys, the run ended incomplete and the accepted set could shift (--n 3 --b 1 --eff-trials 20 --eff-passed 19 --cl 0.9 --toys 100 --seed 880079 --ensemble conditional-fixed-aux --poi-range 0 20 --points 11: incomplete [0, 6] with 67 failed toys); with the NLL +inf at e >= 1 and the bound 1 - 1e-9 (ROLKE-BINOMIAL-EDGE) those fits converge in the repro (ok [2, 6], no failed toy); at k / m of 0.98 and above fewer fail and the rest stop at the internal bound, flagged (hep-statistics FUP4-REUSE, review r4 C1, orchestrator ruling 2026-12-20)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.83.0",
     "detail": "hep-statistics FUP4-REUSE"
    },
    "severity": "S2",
