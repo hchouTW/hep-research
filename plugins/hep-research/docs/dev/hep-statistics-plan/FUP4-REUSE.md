@@ -294,7 +294,9 @@ None (T1 is integrated; no P1 item).
 | FUP4-REUSE-static-head5-11 | full | 670e4832d | static-head5 | superseded by -12 | - | - | 0 | - | - |
 | FUP4-REUSE-static-head5-12 | full | 670e4832d | static-head5 | superseded before submission (review r4 C1) | - | - | 0 | - | - |
 | FUP4-REUSE-static-head6-13 | full | 6782f7075 | static-head6 | superseded by -14 | - | - | 0 | - | - |
-| FUP4-REUSE-static-head6-14 | full | 6782f7075 | static-head6 | waiting approval (config fedad1e9, bundle b605610a, max 48 core-h) | | | | | |
+| FUP4-REUSE-static-head6-14 | full | 6782f7075 | static-head6 | superseded before submission (review r5 C1) | - | - | 0 | - | - |
+| FUP4-REUSE-static-head7-15 | full | 09ad26342 | static-head7 | superseded by -16 (plain block-5 request, replaced by the add_exclude_wn11 request) | - | - | 0 | - | - |
+| FUP4-REUSE-static-head7-16 | full (check) | 09ad26342 | static-head7 | s001 (config e60fe399, bundle 26d3e786) | 8624196_0 | done (hpa-wn05, 781 s, COMPLETED) | 1.74 | complete, 1/1 (closed 2026-12-20T07:10:43Z) | 31 pass, 0 fail, 2 skip; check by check equal to FUP4-LAYER-static-fork-2 (33 of 33: the same 31 pass, the same 2 skip, claude-plugin-validate and codex-plugin-load); content scan of the 19 campaign files: no NUL byte, no truncated log, no font error, all JSON parse, stderr empty; record git_commit 09ad26342 |
 
 ## Open issues
 - O1 (G4-3, recommendation, not blocking): to make `matrix_element.profile_interval` a thin wrapper of the shared
