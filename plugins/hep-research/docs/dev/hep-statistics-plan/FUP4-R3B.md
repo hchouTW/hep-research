@@ -8,8 +8,9 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 7, WAITING_APPROVAL FUP4-R3B-static-fork-2, -static-head-4, -units-fork-6, -units-head-8 (code
-  00ea9687b). First stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
+- Status: step 7, STOPPED before the full requests (A4 #14, sizing; Open issues). Static campaigns static-fork2 and
+  static-head2 and the units c0000 pilots are collected and compared (code 00ea9687b). First stopped at step 3 (A4 #6,
+  record f9c17192e); resumed after the user decisions of 2026-12-20 below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
 1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
@@ -208,8 +209,67 @@ units 59 + 59 = 214 (package share 2000). The fulls (c0001-c0028) are written on
 | FUP4-R3B-units-fork-6 | pilot c0000 | faaeaa614 | units-fork | 8150009baa8a | 0459d5a5248f | 59 (campaign) | WAITING_APPROVAL |
 | FUP4-R3B-units-head-7 | pilot c0000 | 00ea9687b | units-head | | | | superseded by -8 |
 | FUP4-R3B-units-head-8 | pilot c0000 | 00ea9687b | units-head | 40736e473014 | 48ad4f6b7620 | 59 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-fork-9 | pilot c0000 | faaeaa614 | units-fork | 18e0f4ac9a8a | 0459d5a5248f | 59 (campaign) | approved, ran 8637055, compared |
+| FUP4-R3B-units-head-10 | pilot c0000 | 00ea9687b | units-head | 6b222443eabf | 48ad4f6b7620 | 59 (campaign) | approved, ran 8637110, compared |
+| FUP4-R3B-static-fork2-11 | full | faaeaa614 | static-fork2 | | | | superseded by -12 |
+| FUP4-R3B-static-fork2-12 | full | faaeaa614 | static-fork2 | 34b6c3c2318b | 261448e3cd9a | 48 | approved, ran 8636998, compared |
+| FUP4-R3B-static-head2-13 | full | 00ea9687b | static-head2 | | | | superseded by -14 |
+| FUP4-R3B-static-head2-14 | full | 00ea9687b | static-head2 | 961c1fc23adc | cddf096ce6b5 | 48 | approved, ran 8637028, compared |
+
+Re-freeze (2026-12-20 ~20:00Z). static-fork-2 failed on hpa-wn12 (site fault), and static-fork-2/static-head-4 (submitted,
+then cancelled or failed) have attempt records, so they were replaced by the new campaigns static-fork2 and static-head2
+(A9.8; same commit, items, chunk size, seed, resources and limits) and closed in the ledger. units-fork and units-head
+(never submitted) were re-frozen in place (-6 -> -9, -8 -> -10). The only config change is
+`slurm.exclude_nodes [hpa-wn07, hpa-wn23]` (`add_exclude_v3.sh`, user's node probes nodeprobe-20261220T1949). Approvals:
+`$HUB/.hepstats/jobs/FUP4-R3B/approvals/`.
+Correction: the units chunks are 28 slices of 32 and a last slice c0028 of **12** modules (908 = 28 x 32 + 12), not
+"the last has 28" as written above and in resume.json; the manifest (n_items 908, chunk_size 32, 29 chunks) is right.
+
+### Collection and comparison (2026-12-20 23:30Z)
+- All four ran on hpa-wn06, exit 0, sacct COMPLETED: static-fork2 8636998 (629 s, MaxRSS 2059 MB of 16000), static-head2
+  8637028 (584 s, 2005 MB), units-fork c0000 8637055 (326 s, 335 MB of 2000), units-head c0000 8637110 (288 s, 346 MB).
+- Content scan (every file under records/, outputs/ and the Slurm logs of the four campaigns): no NUL bytes, no
+  "Failed to find font", every JSON parses, every module log ends with its unittest status line (no truncation); Slurm
+  stdout/stderr empty. Script: `$HUB/.hepstats/tmp/FUP4-R3B/cmp/` (units_c0000.py, static.py).
+- Drain rule: at 23:30:49Z hpa-wn06 is idle, `sinfo -R` has no reason for it and `sacctmgr show event` has no event for
+  it since 2026-12-20 00:00. The 2-h window of the last chunk (ended 22:29:45Z) closes at 00:29:45Z; recheck at the
+  next collection.
+- static-fork2 vs static-head2: 33 checks, 31 pass and 2 skip (claude-plugin-validate, codex-plugin-load) on both
+  sides; every check has the same status. The details differ in three checks, all explained by the diff:
+  reference_inventory (one existing size warning: core-stats-commands.md 238926 B -> 238952 B, the two re-pointed
+  closure paths), packaging_scan (6438 -> 6442 files: the 3 moved modules plus this record; 0 findings both sides),
+  naming (N1 entities 289656 -> 289691, satisfied +151, not_applicable +59; violated 985 = known gaps 985 on both
+  sides). check_layering, ownership, wiring, retired_names, instruction_text and the 15 profile-tests checks: pass on
+  both sides with identical details.
+- units c0000, module by module (32 modules, same set and same manifest slices on both sides): 32/32 identical in
+  test count and status line (e.g. test_momentum_scale_fit 61 OK, test_simcal_design_noise 11 OK, test_simcal_toy 13
+  OK; skips identical). 0 differences.
+
+### Full sizing (rulings 2026-12-17 and 2026-12-18) -- does not fit the frozen limit
+Script `$HUB/.hepstats/tmp/FUP4-R3B/cmp/size_full.py`. Per module: own time (max "Ran ... in" of units-fork and
+units-head c0000) replaces tmax.json; tmax.json for modules without an own time; 60 s for the 63 modules with neither;
+fuzz floors 181/132 s. Own times exist only for c0000's 32 modules, so c0001-c0028 are sized from tmax.json alone.
+Result: worst full chunk c0004 3302 s x 2.1 = 6934 s, against the frozen 01:00:00 (3600 s); 27 of the 28 full chunks
+exceed 3600 s after the factor (range 2491-6934 s), total 52,523 s. 6934 s is also within 1.2x of 02:00:00.
+Calibration on c0000: tmax.json (60 s for missing) estimates 1495 s, R3b's measured times (used for the balancing)
+372.8 s, own measured 311.4 s (FORK 316 s wall 326 s; HEAD wall 288 s). tmax.json overestimates c0000 4.8x
+(test_momentum_scale_fit tmax 610 s, own 287 s); R3b's times overestimate it by 1.2x. With R3b's times every slice is
+<= 372.8 s, x 2.1 = 783 s.
+The frozen time limit cannot change in the existing campaigns (lesson 2026-12-18), so no full request is written.
 
 ## Open issues
+- (OPEN, A4 #14, 2026-12-20) Full sizing of units-fork/units-head c0001-c0028. Under the 2026-12-18 ruling the worst
+  chunk needs 6934 s against the frozen 01:00:00 (Full sizing above). Options:
+  (a) RECOMMENDED: allow R3b's measured times (r3b-times.json: the same 908 modules on R3b's units campaigns,
+      2026-12-17; they balanced the approved freeze) for modules without an own time, as a recorded exception for this
+      package. c0000 calibrates them (own 311.4 s vs 372.8 s estimated); worst slice 372.8 x 2.1 = 783 s, 4.6x margin
+      under 01:00:00. Then write FUP4-R3B-units-fork-15 and -units-head-16 (KIND=full, c0001-c0028) with
+      b5_request_part.sh from the existing freezes; resources and max_core_hours (59 each) as frozen.
+  (b) Follow the ruling as written: close units-fork/units-head after c0000 (its evidence stays valid), freeze new
+      campaigns with a re-chunked list (about 2x the chunks, so that the tmax-based worst chunk x 2.1 is under
+      02:00:00/1.2) at 02:00:00, pilot then full. About 2 more approval rounds, and the requested core-hours roughly
+      double.
+  (c) Full at 01:00:00 against the tmax-based estimate: not allowed (the worst chunk does not fit).
 - (Recorded, user decision 1) Remaining spec deviation: §4 R3 asks to extract all six components. design, emulator
   and pooling stay in `core/simcal/`, because they depend on simcal workflow modules (Current state check).
 - (Recorded) The simcal harnesses `tests/core/simcal_phase*.py` keep the old import paths. They print the
@@ -222,8 +282,7 @@ units 59 + 59 = 214 (package share 2000). The fulls (c0001-c0028) are written on
   keeps both CHANGELOG bullets.
 
 ## Resume
-- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b; tests, probe, login checks). Waiting: approval of
-  static-fork-2, static-head-4, units-fork-6, units-head-8.
-- Next: collect and scan the pilots (NUL bytes, "Failed to find font", "Ran" lines, drain windows), compare c0000 FORK
-  vs HEAD module by module, then write the fulls c0001-c0028 into the existing campaigns (b5_request_part.sh,
-  KIND=full), compare everything, record, and return READY_FOR_REVIEW.
+- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b); static-fork2/static-head2 and the units c0000
+  pilots collected, scanned and compared (no difference beyond the diff's expected effects).
+- Next: after the sizing decision (Open issues), (a) write the two full requests from the existing freezes, or (b)
+  freeze new units campaigns; then collect, scan and compare c0001-c0028, record, and return READY_FOR_REVIEW.
