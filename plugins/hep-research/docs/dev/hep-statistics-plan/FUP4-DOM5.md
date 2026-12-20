@@ -272,3 +272,25 @@ FUP4-DOM5-static-head2-4, d7760845f. Same Python 3.13.18, platform, executable, 
     record, `docs/dev/hep-statistics-plan/FUP4-DOM5.md`, the only file the diff adds (`git diff --name-status
     cb5eef14f d7760845f`: M CHANGELOG.md, M VALIDATION.md, M docs/capability-matrix.md, A this record). Expected.
 - Only `seconds` differ otherwise (load on the node). No regression; static acceptance holds at d7760845f.
+
+## Review at 919712243 and user decision 2026-12-20 (relayed by the orchestrator)
+- Fresh review (`$HUB/.hepstats/tmp/review-fup4-dom5/findings.md`): ACCEPT-COND.
+- **Finding 1 (MEDIUM), resolved, USER 2026-12-20:** the allowance tau = one MU_GRID step (0.05) in the bound of the
+  F optimum-interval agreement (`yellin_coverage2.py` `agreement_bound`, prereg criteria.agreement, DOM-5.md note 5)
+  is accepted. The tool reports limits rounded up to its 0.05 mu grid, and tau is that quantization. Numbers from
+  `$HUB/.hepstats/DOM-5/yellin-coverage2.verdict.json`, F agreement:oi: Yellin 2.35, reference 2.2880,
+  |delta| 0.0620; z sigma_comb = 2.865 x 0.02136 = 0.0612 (fails without tau, passes with it, bound 0.1112). The F
+  maximum-gap agreement has allowance 0 and |delta| 0.0145 (no tau needed). Changes: a dated addendum appended at
+  the end of VALIDATION HEPSTATS-DOM5-GRADE; the capability row names the allowance, the numbers and the decision.
+- **Finding 2 (LOW), fixed:** the reason given above for keeping the superseded first CHANGELOG bullet was wrong.
+  The append-only check is numstat against FORK, and that bullet was added after FORK, so removing it deletes no
+  FORK line. The two Unreleased bullets are merged into one that states the final grade and both user-accepted
+  allowances.
+- **Finding 3 (LOW), fixed:** in HEPSTATS-DOM5-GRADE (this package's section, added after FORK), "FAIL 10 of 12" now
+  reads "FAIL: 10 of 12 tests passed". The older section HEPSTATS-DOM5 is not edited.
+- Findings 4 (progress row, orchestrator's) and 5 (pre-existing; `te` waiver = DOM-5 open issue 8) need no change here.
+- Verification (login node, lrun, unittest): test_doc_consistency, test_validation_volumes, test_capability_map,
+  test_documented_output_claims, test_applicability_contracts: 66 OK (`$HUB/.hepstats/FUP4-DOM5/review-fix/units.txt`).
+  check_naming `--base BASE_COMMIT`: pass, 0 new, baseline not grown, 985 known gaps, 5 stale (`review-fix/naming.json`).
+  Numstat against FORK: CHANGELOG 9/0, VALIDATION 24/0. Docs only, so no new campaign: static-head2 at d7760845f
+  stands (the static layout's Markdown checks are covered by the readers above).

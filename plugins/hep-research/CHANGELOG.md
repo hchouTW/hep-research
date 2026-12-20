@@ -6,17 +6,13 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - hep-statistics (FUP4-DOM5): the capability-matrix row of `rare_event_limits.py` (DOM-5) is graded
-  demonstrated-on-synthetic-data, replacing "pending for gate 4". No tool, test, study or number changed. The
-  follow-up study `yellin_coverage2` passed 12 of 12, but its two agreement tests at negligible background (b = 0.01)
-  meet the power condition only under the preregistered 10 % power tolerance, an override of the spec's 0.02 relative
-  default; under 0.02 they are underpowered. The first study's FAIL stands. The row becomes
-  tested-in-declared-environment if the user accepts that override.
-
-- hep-statistics (FUP4-DOM5), superseding the grade in the bullet above: the user accepted on 2026-12-20 the
-  preregistered 10 % power tolerance of the DOM-5 median agreement at negligible background, as a recorded override
-  of the 0.02 relative default. The `rare_event_limits.py` row is therefore graded tested-in-declared-environment,
-  scoped to the six synthetic configurations A-F at CL 0.9. It names both studies: `yellin_coverage` FAIL and
-  `yellin_coverage2` PASS under the 10 % tolerance (VALIDATION HEPSTATS-DOM5-GRADE). No tool, test or number changed.
+  tested-in-declared-environment, replacing "pending for gate 4", scoped to the six synthetic configurations A-F at
+  CL 0.9. It names both studies: `yellin_coverage` FAIL and `yellin_coverage2` PASS 12 of 12. The PASS rests on two
+  allowances the user accepted on 2026-12-20: the preregistered 10 % power tolerance of the median agreement at
+  negligible background, as a recorded override of the 0.02 relative default (under 0.02 the two agreement tests are
+  underpowered), and one 0.05 mu grid step added to the bound of the optimum-interval agreement at F, the
+  quantization of the tool's rounded-up limits (|delta| 0.0620 against 0.0612 without it). VALIDATION
+  HEPSTATS-DOM5-GRADE. No tool, test, study or number changed.
 
 ## 0.82.0 (2026-12-19)
 

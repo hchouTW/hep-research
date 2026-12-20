@@ -6473,7 +6473,7 @@ the release branch after this section, and verified on that export.
 This section adds no evidence. It records the basis of the grade of the `rare_event_limits.py` row in
 `docs/capability-matrix.md`, which was "pending for gate 4".
 
-- Evidence used, unchanged: HEPSTATS-DOM5 (`yellin_coverage`, FAIL 10 of 12; the two agreement tests at b = 0.01
+- Evidence used, unchanged: HEPSTATS-DOM5 (`yellin_coverage`, FAIL: 10 of 12 tests passed; the two agreement tests at b = 0.01
   failed through a preregistration defect, the reference's shared calibration error left out of sigma_comb) and
   HEPSTATS-DOM5-FOLLOWUP (`yellin_coverage2`, PASS 12 of 12). Both FAIL and PASS stand as recorded.
 - User decision, 2026-12-20: the preregistered power tolerance of the median agreement at negligible background,
@@ -6485,3 +6485,9 @@ This section adds no evidence. It records the basis of the grade of the `rare_ev
   override, negative benchmarks, label and ledger. Applicability is declared for all six operations. Robust is
   not claimed.
 - The grade shows software consistency and coverage on synthetic inputs, not physical validity.
+- Addendum, USER decision 2026-12-20: the optimum-interval agreement at F (b = 0.01) of `yellin_coverage2` passes
+  only with the preregistered allowance of one mu grid step (tau = 0.05) added to the R1 bound,
+  |delta| <= tau + z sigma_comb (`yellin_coverage2.py`, `agreement_bound`). The tool reports limits rounded up to its
+  0.05 mu grid, so tau is that quantization. Numbers: Yellin 2.35, reference 2.2880, |delta| = 0.0620;
+  z sigma_comb = 2.865 x 0.02136 = 0.0612, so the test fails without tau and passes with it (bound 0.1112). The user
+  accepted this allowance on 2026-12-20; the grade above uses it. The maximum-gap agreement at F needs no tau.
