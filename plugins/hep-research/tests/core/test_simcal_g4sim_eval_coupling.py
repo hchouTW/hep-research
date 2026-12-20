@@ -23,8 +23,8 @@ from contracts.schema import validate  # noqa: E402
 from core.simcal import design_g4sim as DG  # noqa: E402
 from core.simcal import evaluator, model_identity  # noqa: E402
 from core.simcal import evaluator_problem as EP  # noqa: E402
-from core.simcal import fit as F  # noqa: E402
-from core.simcal import likelihood as L  # noqa: E402
+from core.simulator_inference import fit as F  # noqa: E402
+from core.simulator_inference import likelihood as L  # noqa: E402
 from core.simulation import digitize  # noqa: E402
 
 JOB = {"schema": digitize.SCHEMA, "run_seed": 11, "replica": 0, "readout": "bar", "channels": ["a", "b", "c"],

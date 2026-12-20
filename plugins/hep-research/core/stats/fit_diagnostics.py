@@ -43,7 +43,7 @@ Numerical guards shared by every engine (hep-statistics R7a; the numerical-guard
   estimated with one-sided differences from the feasible side (the likelihood need not exist beyond the bound).
   Checking the two blocks separately, or several bounds one at a time, is not enough. A zero eigenvalue is not
   decided here: reason boundary_hessian_singular, and the identifiability profile scan decides.
-- Multistart (multistart, start_points, n_starts). The standard-library form of the multistart of core/simcal/fit.py
+- Multistart (multistart, start_points, n_starts). The standard-library form of the multistart of core/simulator_inference/fit.py
   (section 7.4 there): max(2d, 16) low-discrepancy starts in a box, the converged endpoints grouped into basins by a
   barrier on the straight segment between them (MULTISTART_BARRIER in NLL units, simcal's tau_bar = 0.1 in -2 ln L
   without noise), the lowest basin reported with ties within MULTISTART_TIE broken in the lexicographic order of x,
@@ -95,7 +95,7 @@ ZERO_EIG_REL = 1e-9     # [Proposal] an eigenvalue within this fraction of the l
 FLAT_DELTA_NLL = 0.5         # [Proposal] profile rise below which a parameter is not identified over its declared range
 MULTISTART_BARRIER = 0.05   # NLL rise on the segment between two endpoints that separates basins (simcal: 0.1 in -2lnL)
 MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (simcal tau_tie 0.01 in -2 ln L)
-SEGMENT_POINTS = 19         # interior points of the segment test (as core/simcal/fit.py)
+SEGMENT_POINTS = 19         # interior points of the segment test (as core/simulator_inference/fit.py)
 NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a finite-difference Hessian that counts as 0
 NOISE_FLOOR = 1.0           # [Proposal] floor of that noise, in units of eps max(1, |f|) / (h_i h_j) (one evaluation)
 COPOSITIVE_MAX = 12         # [Proposal] weakly active bounds above which copositivity (2^k subsets) is not decided
@@ -581,7 +581,7 @@ def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21
 
 # ----------------------------------------------------------------------------- multistart
 def n_starts(d: int) -> int:
-    """Number of starts for d free parameters: max(2d, 16), as core/simcal/fit.py."""
+    """Number of starts for d free parameters: max(2d, 16), as core/simulator_inference/fit.py."""
     return max(2 * d, 16)
 
 

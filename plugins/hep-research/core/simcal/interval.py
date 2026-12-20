@@ -26,7 +26,7 @@ import math
 import numpy as np
 from scipy import optimize, stats
 
-from . import fit as F
+from core.simulator_inference import fit as F
 from . import identify as I
 
 LEVELS = {0.68: 1.0, 0.95: 3.841458820694124}

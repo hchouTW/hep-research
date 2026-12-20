@@ -105,7 +105,7 @@ class ClosureStudy(unittest.TestCase):
         return engine.closure_study(mk, fc, ["a", "b"], sigma, BOUNDS, CENTER, seed, level, which=0)
 
     def test_oracle_record(self):
-        from core.simcal import closure as C
+        from core.simulator_inference import closure as C
         from core.stats.toy_ensemble import toy_seed
         rec = self.run_study()
         nc = C.n_c(2, "standard")
@@ -189,6 +189,112 @@ class ClosureStudy(unittest.TestCase):
                 with self.assertRaises(engine.EngineError) as cm:
                     engine.closure_study(mk, fc, **args)
                 self.assertEqual(cm.exception.code, "closure-input")
+
+
+MOVED = ("likelihood", "fit", "closure")          # FUP4-R3B (user decision 2026-12-20, option A)
+STAYED = ("design", "emulator", "pooling")         # simcal workflow modules (the recorded remaining deviation)
+# Importers left on the old paths on purpose: the simcal task's gate and study harnesses (tests/core/simcal_phase*.py;
+# the phase-1..4 gates are protected by tests/core/simcal_phase5_gates.py PROTECTED, the others are the records of
+# finished simcal studies), which may change only with the simcal author's approval. The aliases serve them.
+OLD_PATH_IMPORTERS_KEPT = "tests/core/simcal_phase"
+
+
+def _fresh(code: str) -> dict:
+    """Run `code` in a fresh interpreter (empty module cache) and return the JSON it prints."""
+    res = subprocess.run([sys.executable, "-I", "-B", "-c", f"import sys; sys.path.insert(0, {str(ROOT)!r})\n" + code],
+                         capture_output=True, text=True, timeout=120)
+    if res.returncode != 0:
+        raise AssertionError(res.stderr[-800:])
+    return json.loads(res.stdout)
+
+
+@unittest.skipIf(np is None, "the moved components need NumPy and SciPy")
+class ComponentsMoved(unittest.TestCase):
+    """FUP4-R3B: likelihood, fit and closure live in core/simulator_inference; each old core/simcal path is the same
+    module object and warns once (DeprecationWarning naming the new path); the new paths and every in-tree caller
+    give no warning."""
+
+    WATCH = ("import json, warnings\nwarnings.simplefilter('always')\n"
+             "with warnings.catch_warnings(record=True) as caught:\n"
+             "    warnings.simplefilter('always')\n")
+
+    def test_old_paths_are_the_same_module_and_warn_once(self):
+        for name in MOVED:
+            with self.subTest(component=name):
+                out = _fresh(self.WATCH
+                             + f"    import core.simcal.{name} as a\n"
+                             + f"    import core.simcal.{name} as b\n"
+                             + f"    from core.simcal import {name} as c\n"
+                             + f"    import core.simulator_inference.{name} as n\n"
+                             + "    import core.simcal as pkg\n"
+                             + "print(json.dumps({'same': a is b is c is n and getattr(pkg, %r) is n, 'name': n.__name__,"
+                               " 'file': n.__file__, 'dep': [str(w.message) for w in caught"
+                               " if issubclass(w.category, DeprecationWarning)]}))" % name)
+                self.assertTrue(out["same"])
+                self.assertEqual(out["name"], f"core.simulator_inference.{name}")
+                self.assertTrue(out["file"].endswith(f"core/simulator_inference/{name}.py"))
+                old = [m for m in out["dep"] if f"core.simcal.{name}" in m]
+                self.assertEqual(len(old), 1, out["dep"])
+                self.assertIn(f"core.simulator_inference.{name}", old[0])
+
+    def test_new_paths_and_in_tree_callers_do_not_warn(self):
+        out = _fresh(self.WATCH
+                     + "    from core.simulator_inference import likelihood, fit, closure, engine\n"
+                     + "    from core.simcal import pooling, design, emulator, identify, validate, shift, interval\n"
+                     + "    from core.simcal import vmodel_infer, toys_linear, data_checks, design_noise, problems\n"
+                     + "    from core.simcal import toy_problem, evaluator_problem, cherenkov_standin\n"
+                     + "    from core.stats import sample_covariance\n"
+                     + "    [getattr(engine, c) for c in engine.COMPONENTS]\n"
+                     + "print(json.dumps([str(w.message) for w in caught if 'core.simcal.' in str(w.message)]))")
+        self.assertEqual(out, [])
+
+    def test_engine_components(self):
+        for name in MOVED:
+            self.assertEqual(getattr(engine, name).__name__, f"core.simulator_inference.{name}")
+        for name in STAYED:
+            self.assertEqual(getattr(engine, name).__name__, f"core.simcal.{name}")
+
+    def test_no_in_tree_import_of_an_old_path(self):
+        """Every .py file of the plugin imports the moved components by their new path, except the aliases
+        themselves, the alias tests and the simcal harnesses named in OLD_PATH_IMPORTERS_KEPT."""
+        import ast
+        aliases = {f"core/simcal/{n}.py" for n in MOVED}
+        bad = []
+        for path in sorted(ROOT.rglob("*.py")):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel in aliases or rel == "tests/core/test_simulator_inference.py" or \
+                    rel.startswith(OLD_PATH_IMPORTERS_KEPT) or "/." in "/" + rel:
+                continue
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+            except (SyntaxError, UnicodeDecodeError):
+                continue
+            in_simcal = rel.startswith("core/simcal/")
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    hit = [a.name for a in node.names if a.name in {f"core.simcal.{n}" for n in MOVED}]
+                elif isinstance(node, ast.ImportFrom):
+                    mod = node.module or ""
+                    names = {a.name for a in node.names}
+                    hit = []
+                    if mod in {f"core.simcal.{n}" for n in MOVED}:
+                        hit = [mod]
+                    elif mod == "core.simcal" or (in_simcal and node.level == 1 and not mod):
+                        hit = sorted(names & set(MOVED))
+                    elif in_simcal and node.level == 1 and mod in MOVED:
+                        hit = [mod]
+                else:
+                    continue
+                if hit:
+                    bad.append(f"{rel}:{node.lineno} {hit}")
+        self.assertEqual(bad, [])
+
+    def test_steward_files(self):
+        owners = json.loads((ROOT / "core" / "OWNERS.json").read_text("utf-8"))["modules"]
+        for name in MOVED:
+            self.assertIn(name, owners["simulator_inference"]["files"])
+            self.assertIn(name, owners["simcal"]["files"])    # the alias stays a file of core/simcal
+            self.assertTrue((ROOT / "core" / "simulator_inference" / f"{name}.py").is_file())
 
 
 if __name__ == "__main__":

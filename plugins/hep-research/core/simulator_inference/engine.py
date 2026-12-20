@@ -5,8 +5,11 @@ Part B section 4 R3; core/simcal/engine.py is a compatibility alias of this modu
 The domain-independent components of simulator parameter calibration, reached through this one module: the Sobol
 design (`design`), the emulator with its error V_emu (`emulator`), the joint likelihood V_G = V_data + V_MC + V_emu +
 V_learn (`likelihood`), the multistart fit with the section 7.3 iteration and the gates G1, G2, G6, G7 (`fit`),
-closure G8 (`closure`) and partial pooling (`pooling`). `engine.fit` is the module `core.simcal.fit` itself
-(imported on first use, PEP 562), so the simcal scripts and any second client share one implementation.
+closure G8 (`closure`) and partial pooling (`pooling`). `engine.fit` is the module `core.simulator_inference.fit` itself
+(imported on first use, PEP 562), so the simcal scripts and any second client share one implementation. likelihood,
+fit and closure live in this package (moved from core/simcal in FUP4-R3B; their core/simcal paths are deprecated
+aliases); design, emulator and pooling stay in core/simcal, because they depend on simcal workflow modules (chain,
+linear, identify, validate, use, toys_linear).
 
 Response models (moved verbatim from propagation_fit.py, which keeps thin subclasses with its own messages and
 records): a response model replaces an expensive simulator `simulate(t) -> {target name: channels x bins array}` on a
@@ -143,11 +146,15 @@ CLIENTS = {
                                     "response_surface(_truncated) since hep-statistics R7c"},
 }
 
+# Where each component is implemented (FUP4-R3B, user decision 2026-12-20, option A).
+COMPONENT_PACKAGE = {name: ("core.simulator_inference" if name in ("likelihood", "fit", "closure") else "core.simcal")
+                     for name in COMPONENTS}
+
 
 def __getattr__(name):
-    """engine.<component>: the core.simcal module of that component, imported on first use (PEP 562)."""
+    """engine.<component>: the module of that component (COMPONENT_PACKAGE), imported on first use (PEP 562)."""
     if name in COMPONENTS:
-        mod = importlib.import_module(f"core.simcal.{name}")
+        mod = importlib.import_module(f"{COMPONENT_PACKAGE[name]}.{name}")
         globals()[name] = mod
         return mod
     raise AttributeError(f"module 'core.simulator_inference.engine' has no attribute {name!r}")
@@ -252,7 +259,7 @@ def _ensemble_counts(run: dict, names: list, reasons: dict | None = None) -> dic
 
 def closure_study(make_pseudo, fit_and_cover, names, sigma_design, bounds, center, seed: int,
                   level: str = "standard", which: int = 0) -> dict:
-    """The closure test G8 (core.simcal.closure, Part B of the simcal task section 8.4) for a client of the engine.
+    """The closure test G8 (core.simulator_inference.closure, Part B of the simcal task section 8.4) for a client of the engine.
 
     make_pseudo(point, seed) -> pseudo-data at the injected point (truth); fit_and_cover(point, pseudo, seed) ->
     (converged, error = estimate - truth per parameter, cover68 and cover95 per parameter, interval toys {n, X},

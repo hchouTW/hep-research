@@ -25,8 +25,8 @@ from contracts.schema import validate  # noqa: E402
 from core.simcal import design_g4sim as DG  # noqa: E402
 from core.simcal import design_map as DM  # noqa: E402
 from core.simcal import emulator as EM  # noqa: E402
-from core.simcal import fit as FIT  # noqa: E402
-from core.simcal import likelihood as L  # noqa: E402
+from core.simulator_inference import fit as FIT  # noqa: E402
+from core.simulator_inference import likelihood as L  # noqa: E402
 from core.simcal import map_basis as MB  # noqa: E402
 from core.simcal import map_term as MT  # noqa: E402
 from core.simulation import digitize, efficiency_map as em, response, rng  # noqa: E402

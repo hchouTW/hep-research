@@ -105,7 +105,7 @@ def new_box_sampler(chi2, z_hat, L, lo, hi, chains_n, steps, burn, seed):
 @unittest.skipUnless(HAVE, "needs NumPy and SciPy")
 class SimcalPosterior(unittest.TestCase):
     def test_draws_and_summary_unchanged(self):
-        from core.simcal import fit as F
+        from core.simulator_inference import fit as F
         from core.simcal import interval as Iv
         cases = [(lambda x: -0.5 * float(x @ x), np.zeros(2), np.ones(2), 400, 3, 4),
                  (lambda x: -0.5 * float(((x - 1.0) / 0.3) @ ((x - 1.0) / 0.3)), np.array([0.5]), np.array([0.2]),

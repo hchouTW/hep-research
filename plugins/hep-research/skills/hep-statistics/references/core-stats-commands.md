@@ -635,7 +635,7 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   (`core/simulator_inference/engine.py` `closure_study`; `core/simcal/engine.py` is its alias): an interior point at the
   truth (moved 2 sigma inside the domain if needed) and a boundary point 0.5 sigma inside the lower domain bound of
   `boundary`, sigma the Fisher sigma at the truth; per point a response model, N_c pseudo-data sets (N_c from
-  `core/simcal/closure.py`: 93 at level `standard`, 483 at `full` for two parameters) fitted from the point, profile
+  `core/simulator_inference/closure.py`: 93 at level `standard`, 483 at `full` for two parameters) fitted from the point, profile
   intervals at 68% and 95%; Holm over the bias and the undercoverage, alpha 0.05. G8 failed or incomplete makes the run
   `failed` (`closure-failed`); `engine_closure` in the result holds the decision, the count of replaced (non-converged)
   pseudo-data sets per reason (`not_converged_reasons`), and `statistical-result.json` its seed and outcome
@@ -867,7 +867,7 @@ what the ledger items mean, and how the publication gate reads them: [applicabil
 procedures: adjusted p-values and step-rule rejections of Bonferroni, Holm, Sidak, Benjamini-Hochberg and
 Benjamini-Yekutieli, the Bonferroni, Sidak and intersection-union per-test levels, and the familywise rate of n tests
 (1 - (1 - alpha)^n for independent tests, min(1, n alpha) otherwise). Its users: `multiple_testing.py`, the G8 Holm
-decision of `core/simcal/closure.py`, and hep-computing's `check_definitions.py` (per-bin levels, cross-round cap).
+decision of `core/simulator_inference/closure.py`, and hep-computing's `check_definitions.py` (per-bin levels, cross-round cap).
 
 `multiple_testing.py {bonferroni,holm,sidak,bh,by} --input FILE [--level L] [--applicability FILE]` (skill script,
 standard library) applies one procedure to a family of p-values. `--input`: `pvalues` (list or object), `dependence`

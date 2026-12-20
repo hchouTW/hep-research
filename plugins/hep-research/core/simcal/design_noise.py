@@ -11,9 +11,9 @@ from typing import Any
 import numpy as np
 from scipy import linalg
 
-from . import fit as F
+from core.simulator_inference import fit as F
 from . import identify as I
-from . import likelihood as L
+from core.simulator_inference import likelihood as L
 from . import linear
 from . import validate as V
 

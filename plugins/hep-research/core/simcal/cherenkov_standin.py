@@ -104,7 +104,7 @@ def reseeding_stability(problem_of_toy, n_toys: int, n_reseed: int, beta0_of, se
     """The fraction of toys whose classification is unchanged under `n_reseed` reseedings of the section 7.4 starts
     (section 8.7 note 6; the calibration needs >= 10^3 toys and 10 reseedings, rule >= 99%).
     problem_of_toy(j) -> a problem with its pseudo-data; beta0_of(problem) -> the nominal beta."""
-    from . import fit as F
+    from core.simulator_inference import fit as F
     same, per = 0, []
     kinds: dict[str, int] = {}
     for j in range(n_toys):

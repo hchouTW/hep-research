@@ -380,7 +380,7 @@ class SharedCode(unittest.TestCase):
     @unittest.skipIf(np is None, "core/simcal needs NumPy and SciPy")
     def test_closure_uses_the_shared_holm(self):
         try:
-            from core.simcal import closure
+            from core.simulator_inference import closure
         except ImportError:  # pragma: no cover
             self.skipTest("SciPy needed")
         p = {"a": 0.001, "b": 0.02, "c": 0.04}

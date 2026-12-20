@@ -101,7 +101,7 @@ class EngineClosure(unittest.TestCase):
         return pf.run(cfg, cls.work, str(cls.registry), cache_dir=cls.work / "cache")
 
     def test_record_follows_the_engine(self):
-        from core.simcal import closure as C
+        from core.simulator_inference import closure as C
         ec = self.base["engine_closure"]
         self.assertEqual(ec["engine"], "core/simulator_inference/engine.py closure_study (the closure component, G8)")
         self.assertEqual((ec["gate"], ec["level"], ec["family"]), ("G8", "standard", self.base["fits"][0]["family"]))

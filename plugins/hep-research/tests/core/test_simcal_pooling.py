@@ -25,9 +25,9 @@ sys.path.insert(0, str(HERE))
 import simcal_fixtures as CF  # noqa: E402
 
 from contracts.schema import validate  # noqa: E402
-from core.simcal import closure as CL  # noqa: E402
+from core.simulator_inference import closure as CL  # noqa: E402
 from core.simcal import contract as CC  # noqa: E402
-from core.simcal import fit as F  # noqa: E402
+from core.simulator_inference import fit as F  # noqa: E402
 from core.simcal import pooling as PL  # noqa: E402
 from core.simcal import toys_linear as TL  # noqa: E402
 from core.simcal import use as U  # noqa: E402
