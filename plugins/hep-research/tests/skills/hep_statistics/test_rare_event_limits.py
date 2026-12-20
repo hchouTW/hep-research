@@ -480,17 +480,82 @@ class Rolke(unittest.TestCase):
             self.assertAlmostEqual(ends[end] / ref["rolke"][end], 1.0, delta=1e-6)
 
     def test_refit_with_a_nuisance_on_an_internal_bound_stays_failed(self):
-        """Negative (CLI; review r2 B1): n 1, b 50, efficiency 0.5 +- 0.3 at CL 95 %. The profile has no upper end
-        (e -> 0 costs at most (0.5 / 0.3)^2 / 2 = 1.39 in NLL, below z^2 / 2), and the refitted run printed the end
-        where e reached its internal bound 1e-9 ([0, 5.4e8], exit 0). It now fails, as before the refit, and names
-        the bound; the end the bound set is not printed."""
+        """Negative (CLI; review r2 B1): n 1, b 50, efficiency 0.5 +- 0.3 at CL 95 %. The refitted run printed the end
+        where e reached its internal bound 1e-9 ([0, 5.4e8], exit 0). It fails (exit 1, no interval), and the error
+        names the bound or the unbounded side (ROLKE-PROFILE-REFIT follow-up; ROLKE-UNBOUNDED-END)."""
         code, out = cli("rolke", "--n", "1", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
         self.assertEqual((code, out["status"]), (1, "failed"), out)
-        self.assertIn("a profile fit failed at s = ", out["error"])
-        self.assertIn("sits on an internal bound", out["error"])
         self.assertIsNone(out.get("interval"), out)
-        self.assertEqual(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 1e-9]), "e = 1e-09")
-        self.assertIsNone(R.RolkeSetup(1, b=50.0, eff_trials=1, eff_passed=1).internal_bound([10.0, 50.0, 1.0]))
+        self.assertTrue("internal bound" in out["error"] or "unbounded" in out["error"], out["error"])
+
+    # sci-fix ROLKE-UNBOUNDED-END (S1, user decision 2026-12-20): an upper end the likelihood does not have
+    def test_unbounded_upper_end_fails_with_the_analytic_limit(self):
+        """Oracle (analytic): n 1 below b 50 (known), efficiency 0.5 +- 0.3, CL 95 %. The fit is s = 0 with e at its
+        mean; as s -> infinity e -> 0 with e s -> 0 again, so 2 Delta NLL tends to (0.5 / 0.3)^2 = 2.777..., below
+        z^2 = 3.841: no finite upper end. FORK printed [0, 5.4e8], an end set by the bound e >= 1e-9."""
+        code, out = cli("rolke", "--n", "1", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("unbounded on the upper side", out["error"])
+        u = out["unbounded"]
+        self.assertEqual((u["side"], u["parameter"]), ("upper", "e"))
+        self.assertAlmostEqual(u["limit_2_delta_nll"], (0.5 / 0.3) ** 2, delta=1e-9)
+        self.assertAlmostEqual(u["threshold"], statistics.NormalDist().inv_cdf(0.975) ** 2, delta=1e-12)
+
+    def test_unbounded_upper_end_against_an_independent_profile(self):
+        """Oracle (independent implementation, SciPy): for n 0, b 50 (known), efficiency 0.5 +- 0.3 at CL 95 % (FORK
+        printed [0, 5.32e8]) the profile min_e [e s + b - n ln(e s + b) + (e - 0.5)^2 / 0.18] over e in (0, 1], by
+        scipy.optimize.minimize_scalar (bounded, down to e = 1e-18), stays below z^2 from s = 1 to s = 1e13 (where
+        e s <= 1e-5 even at that bound) and tends to 2.777...; the run fails as unbounded on the upper side."""
+        from scipy.optimize import minimize_scalar
+        n, b, e0, w = 0, 50.0, 0.5, 0.3
+        def nll(s, e):
+            mu = e * s + b
+            return mu - n * math.log(mu) + 0.5 * ((e - e0) / w) ** 2
+        def prof(s):
+            r = minimize_scalar(lambda e: nll(s, e), bounds=(1e-18, 1.0), method="bounded", options={"xatol": 1e-16})
+            return min(r.fun, nll(s, 1e-18), nll(s, 1.0))
+        z2, base = statistics.NormalDist().inv_cdf(0.975) ** 2, nll(0.0, e0)
+        values = [2 * (prof(10.0 ** k) - base) for k in range(14)]
+        self.assertTrue(all(v < z2 for v in values), values)
+        self.assertAlmostEqual(values[-1], (e0 / w) ** 2, delta=1e-3)
+        code, out = cli("rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"], out["unbounded"]["side"]), (1, "failed", "upper"), out)
+
+    def test_unbounded_verdict_does_not_depend_on_the_internal_bound(self):
+        """Invariant: moving the fit's bound of e from 1e-9 to 1e-12 must not change the verdict. FORK's upper end grew
+        with the bound (5.32e8 -> 5.32e11, it was the bound's); now both give the same unbounded failure and limit."""
+        verdicts = []
+        for lower in (1e-9, 1e-12):
+            setup = R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3)
+            setup.rows[2]["lower"] = lower
+            with self.assertRaises(R.RareFailed) as ctx:
+                R.rolke(setup, 0.95, None)
+            verdicts.append((ctx.exception.fields["unbounded"]["side"],
+                             round(ctx.exception.fields["unbounded"]["limit_2_delta_nll"], 9)))
+        self.assertEqual(verdicts[0], verdicts[1])
+
+    def test_bounded_gaussian_efficiency_interval_is_unchanged(self):
+        """Negative control: the same input at CL 50 % (z^2 = 0.455 below the limit 2.78) has a finite end and prints
+        the FORK interval [0, 0.48494279384613037] unchanged; at CL 90 % (z^2 = 2.706, just below) it stays finite."""
+        out, _ = R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.5, None)
+        self.assertEqual(out["interval"], {"lower": 0.0, "upper": 0.48494279384613037})
+        out, _ = R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.9, None)
+        self.assertTrue(math.isfinite(out["interval"]["upper"]) and out["interval"]["upper"] < 10.0, out["interval"])
+
+    def test_end_with_the_efficiency_on_its_lower_bound_fails(self):
+        """Second guard: with the limit check out of the way (mocked), an end where e sits on its lower bound 1e-9 is
+        not printed (unbounded, the value and the bound named); e on the upper bound 1 - 1e-9 (m > k) is no internal
+        end (the binomial NLL tends to +inf there), nor e = 1 with k = m."""
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None):
+            with self.assertRaises(R.RareFailed) as ctx:
+                R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.95, None)
+        u = ctx.exception.fields["unbounded"]
+        self.assertEqual((u["side"], u["parameter"], u["bound"]), ("upper", "e", 1e-9))
+        self.assertIn("sits on its internal bound", str(ctx.exception))
+        self.assertEqual(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 1.5e-9]), ("e", 1.5e-9, 1e-9))
+        self.assertIsNone(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 3e-9]))
+        self.assertIsNone(R.RolkeSetup(5, b=3.0, eff_trials=50, eff_passed=40).internal_bound([5.0, 3.0, 1 - 1e-9]))
+        self.assertIsNone(R.RolkeSetup(5, b=3.0, eff_trials=1, eff_passed=1).internal_bound([5.0, 3.0, 1.0]))
 
     def test_refit_agreement_is_relative_to_the_refits_nll(self):
         """Negative (review r2 S2): a failed conditional fit with NLL +inf (invalid_domain) made the agreement test

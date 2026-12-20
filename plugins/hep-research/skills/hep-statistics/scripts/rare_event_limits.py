@@ -132,7 +132,7 @@ MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rol
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
-ON_BOUND = 1e-8                 # a nuisance within this of an internal bound (e 1e-9, e 1 - 1e-9, b 0) sits on it
+ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
 
@@ -142,7 +142,12 @@ class RareError(ValueError):
 
 
 class RareFailed(RuntimeError):
-    """A fit on the data failed, a limit was not bracketed or the calibration is wrong (exit 1)."""
+    """A fit on the data failed, a limit was not bracketed or the calibration is wrong (exit 1); `fields` (optional)
+    go into the failed JSON next to the error."""
+
+    def __init__(self, message: str, fields: dict | None = None) -> None:   # noqa: D107
+        super().__init__(message)
+        self.fields = fields or {}
 
 
 class RareIncomplete(RuntimeError):
@@ -548,16 +553,27 @@ class RolkeSetup:
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
 
-    def internal_bound(self, th) -> str | None:
-        """The nuisance of th = (s, b, e) that sits on a bound of the fit rather than of the likelihood (e at 1e-9, e at
-        1 - 1e-9 when m > k, b at its floor 0), as 'name = value', or None. e = 1 with k = m is the likelihood's own end."""
-        _s, b, e = th
-        if self.eff[0] != "known":
-            if e <= self.rows[2]["lower"] + ON_BOUND or (self.rows[2]["upper"] < 1.0 and e >= self.rows[2]["upper"] - ON_BOUND):
-                return f"e = {e:g}"
-        if self.bkg[0] != "known" and b <= ON_BOUND:
-            return f"b = {b:g}"
-        return None
+    def internal_bound(self, th) -> tuple | None:
+        """(name, value, bound) when the nuisance e of th = (s, b, e) sits on its lower bound 1e-9, a bound of the fit,
+        not of the likelihood (whose limit is e -> 0): within ON_BOUND x 1e-9, relative to the bound. Else None. The
+        upper bound 1 - 1e-9 (m > k) is left out: there the binomial NLL tends to +inf, so it moves e by at most 1e-9
+        and never sets an end; e = 1 (k = m, Gaussian) and b = 0 are the likelihood's own bounds."""
+        if self.eff[0] == "known":
+            return None
+        e, lo = th[2], self.rows[2]["lower"]
+        return ("e", e, lo) if e - lo <= ON_BOUND * lo else None
+
+    def limit_at_infinite_s(self):
+        """With a Gaussian efficiency, the limit of the profile NLL as s -> infinity (then e -> 0 with e s finite): the
+        fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2, the efficiency term at e = 0; None when
+        that fit does not converge or the efficiency is not Gaussian (binomial or known: the limit is +inf)."""
+        if self.eff[0] != "gaussian":
+            return None
+        kind, value, width = self.bkg
+        bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
+        fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
+        fit = iv.Problem(fixed.model(), "s").fit(None, None)
+        return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else None
 
     def nll_parts(self, th, n, aux) -> float:
         s, b, e = th
@@ -757,17 +773,29 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     level = z * z
     s_hat = glob.x[0]
     scale = max(0.5, math.sqrt(max(setup.n, 1)))
+    inf_nll = setup.limit_at_infinite_s()
+    if inf_nll is not None and 2.0 * (inf_nll - glob.nll) < level:
+        # the profile stays below z^2 as s -> infinity: no finite upper end (sci-fix ROLKE-UNBOUNDED-END, user 2026-12-20)
+        limit = 2.0 * (inf_nll - glob.nll)
+        raise RareFailed(f"the Rolke interval end was not bracketed: the interval is unbounded on the upper side (as s -> "
+                         f"infinity e -> 0, which costs only (efficiency / sigma_eff)^2 / 2, and 2 Delta NLL tends to "
+                         f"{limit:.6g} < z^2 = {level:.6g})",
+                         {"unbounded": {"side": "upper", "parameter": "e", "limit_2_delta_nll": limit, "threshold": level}})
     prof = _Profile(prob)
     upper = _profile_crossing(prof, glob, level, s_hat, scale, +1)
     lower = _profile_crossing(prof, glob, level, s_hat, scale, -1) if s_hat > 0 else None
-    if prof.first_failure is not None:
-        # a refit was used (the run stopped here before ROLKE-PROFILE-REFIT): with a nuisance on an internal bound at an
-        # end, that end is set by the bound, not by the likelihood (review r2 B1), so the run stays failed
-        for name, end in (("upper", upper), ("lower", lower)):
-            pinned = None if end is None else setup.internal_bound(prof.at.get(end) or prof.profile(None, end, glob).x)
-            if pinned:
-                raise RareFailed(f"{prof.first_failure}; refitted, but at the {name} end s = {end:g} the nuisance "
-                                 f"{pinned} sits on an internal bound, so the end is not the likelihood's")
+    for side, end in (("upper", upper), ("lower", lower)):
+        # an end where e sits on its lower bound is set by that bound, not by the likelihood (a second guard after the
+        # limit above): the run fails rather than print it (sci-fix ROLKE-UNBOUNDED-END, user 2026-12-20)
+        pinned = None if end is None else setup.internal_bound(prof.at.get(end) or prof.profile(None, end, glob).x)
+        if pinned:
+            name, value, bound = pinned
+            after = "" if prof.first_failure is None else f" (after a refit; before it: {prof.first_failure})"
+            raise RareFailed(f"the Rolke interval end was not bracketed: the interval is unbounded on the {side} side "
+                             f"(at the {side} end s = {end:g} the nuisance {name} = {value:g} sits on its internal "
+                             f"bound {bound:g}, so that end is set by the bound, not by the likelihood){after}",
+                             {"unbounded": {"side": side, "parameter": name, "value": value, "bound": bound,
+                                            "end_set_by_bound": end}})
     asym = {"lower": 0.0 if lower is None else lower, "upper": upper, "s_hat_bounded": s_hat,
             "threshold": level, "theta_hat": dict(zip(model.names, glob.x)),
             "method": ("Rolke-Lopez-Conrad profile likelihood: {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, "
@@ -1115,7 +1143,7 @@ def main(argv=None) -> int:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=1))
         return 2
     except RareFailed as exc:
-        print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc)}, indent=1))
+        print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc), **_clean(exc.fields)}, indent=1))
         return 1
     print(json.dumps({**_clean(result), "trace": trace.provenance()}, indent=1, default=str))
     return {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}.get(result["status"], 1)
