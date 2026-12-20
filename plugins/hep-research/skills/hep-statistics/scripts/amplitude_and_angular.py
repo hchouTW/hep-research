@@ -9,7 +9,7 @@ labelled [General method]):
   amplitude-fit  coherent amplitude fit, P(x) = |sum_k c_k A_k(x)|^2 / I(c) (the efficiency and phase-space density
                  of the data events cancel in -ln L: they are theta-free). Input {"components": [names], "data":
                  {"re": [[...] events x K], "im": [...]}, "mc": {"re", "im", "weights"?}, "weights"?, "start"?,
-                 "multistart"?, "start_box"?, "seed"?}. The amplitudes A_k(x_i) are supplied per event (computed by
+                 "multistart"?, "start_box"?, "seed"?, "bias_correction"?}. The amplitudes A_k(x_i) are supplied per event (computed by
                  the user, for example from a Dalitz or angular model); the MC events must follow the selected
                  phase-space density (generated flat in phase space and passed through the detector simulation and
                  the selection), "weights" of the MC events (positive) correct a generation density g that is not
@@ -22,6 +22,21 @@ labelled [General method]):
                  event on the estimate through the normalization (the ratio-estimator variance of grad ln I, mapped
                  through H^-1). Total = statistical + MC. Fit fractions FF_k = |c_k|^2 M_kk / I with statistical, MC
                  (the per-MC-event influence on c and on M together) and total errors; magnitudes and phases (rad).
+                 Bias correction (default; "bias_correction": false reports the MLE): the maximum-likelihood
+                 estimate of these ratio coefficients has an O(1/N) bias (curvature of the likelihood) and an
+                 O(1/N_MC) bias (the MC normalization enters through a ratio of sums); in the DOM-9 recovery
+                 configuration (N = 2000) up to 0.05 of the error, and sqrt(N) b / sigma between -5 and +4 for
+                 other true values. "parameters" is theta^ - b(theta^), b the first-order bias of the second-order
+                 expansion of the score equation with the data and the MC events as two independent samples and
+                 plug-in moments at theta^ (data part: in expectation Cox and Snell's 1968 formula; with known
+                 weights the sandwich form); the covariances, magnitudes, phases, fit fractions and normalization
+                 are those of the corrected estimate (covariance J V J^T, J = 1 - db/dtheta by central
+                 differences). "parameters_mle", "uncertainty_mle" and "nll" are the MLE's; "bias_correction"
+                 gives b, its data and MC parts, max |b| / sigma and J. Not applied with weights kind sweights (the
+                 sWeights' own estimation is not in the expansion). A max |b| / sigma above about 0.3 means the
+                 sample is too small for a 1/N expansion: check the bias with toys. The correction does not centre
+                 the Wald pull (theta - truth) / sigma: its O(N^-1/2) part from the correlation of sigma with the
+                 estimate remains (about +0.03 for re_NR in the recovery configuration).
   moments        method of moments: weighted means of products of orthogonal basis functions (Legendre P_l of
                  cosine variables on [-1, 1]; cos(m phi) and sin(m phi) of angles on [-pi, pi]), the coefficients
                  of the density f = sum_j c_j g_j (c_j = <g_j> / int g_j^2, the constant term 1 / volume) and their
@@ -410,6 +425,10 @@ def op_amplitude_fit(doc: dict, options=None) -> dict:
         if not (isinstance(v, list) and len(v) == 2 and all(_finite(u) for u in v)):
             raise FlavourError(f"start.{c} must be [re, im]")
         x0 += [float(v[0]), float(v[1])]
+    correct = doc.get("bias_correction", True)
+    if not isinstance(correct, bool):
+        raise FlavourError("bias_correction is true (default: report the first-order bias-corrected estimate) or "
+                           "false (report the maximum-likelihood estimate)")
     nst = doc.get("multistart", 0)
     if not (isinstance(nst, int) and not isinstance(nst, bool) and 0 <= nst <= 256):
         raise FlavourError("multistart is an integer from 0 (one start) to 256")
@@ -430,16 +449,40 @@ def op_amplitude_fit(doc: dict, options=None) -> dict:
         out["multistart"] = msd
     if not r.ok:
         return ctx.finish(out)
-    th = np.asarray(r.x)
-    res = amplitude_uncertainties(model, wts, th)
+    th_mle = np.asarray(r.x)
     names = [f"{part}_{c}" for c in comps[1:] for part in ("re", "im")]
-    share = float(np.max(np.diag(res["mc"]) / np.diag(res["stat"])))
+    res = amplitude_uncertainties(model, wts, th_mle)
+    if correct and wts.kind != "sweights":
+        bias = amplitude_bias(model, th_mle)
+        sig = np.sqrt(np.clip(np.diag(res["total"]), 0, None))
+        if not (np.all(np.isfinite(bias["total"])) and np.all(sig > 0)):
+            raise ArithmeticError("the bias terms or the errors at the estimate are not finite")
+        J = bias_jacobian(model, th_mle, 0.05 * sig)
+        th = th_mle - bias["total"]
+        res = amplitude_uncertainties(model, wts, th_mle, at=th, jacobian=J)
+        corr = {"applied": True, "method": BIAS_METHOD,
+                "bias": dict(zip(names, map(float, bias["total"]))),
+                "bias_data": dict(zip(names, map(float, bias["data"]))),
+                "bias_mc_normalization": dict(zip(names, map(float, bias["mc"]))),
+                "max_abs_bias_over_error": float(np.max(np.abs(bias["total"]) / sig)),
+                "jacobian": _matrix(J)}
+    else:
+        th = th_mle
+        corr = {"applied": False, "reason": ("disabled by the input (bias_correction false)" if not correct else
+                                             "weights kind sweights: the sWeights' own estimation is not part of the "
+                                             "expansion, so no first-order correction is made")}
+    names_err = {"statistical": _errors(res["stat_mle"]), "mc_integration": _errors(res["mc_mle"]),
+                 "total": _errors(res["stat_mle"] + res["mc_mle"])}
+    share = float(np.max(np.diag(res["mc_mle"]) / np.diag(res["stat_mle"])))
     ctx.check("mc-integration-share", share, evidence={"max_mc_over_stat_variance": share},
               message=f"the MC-integration variance reaches {share:.3g} of the statistical variance of a parameter "
                       "(threshold above): it is included in the total uncertainty; a larger MC sample reduces it")
     c = model.coeffs(th)
     out.update({
         "parameters": dict(zip(names, map(float, th))),
+        "parameters_mle": dict(zip(names, map(float, th_mle))),
+        "uncertainty_mle": {k: dict(zip(names, v)) for k, v in names_err.items()},
+        "bias_correction": corr,
         "uncertainty": {"statistical": dict(zip(names, _errors(res["stat"]))),
                         "mc_integration": dict(zip(names, _errors(res["mc"]))),
                         "total": dict(zip(names, _errors(res["total"])))},
@@ -455,8 +498,113 @@ def op_amplitude_fit(doc: dict, options=None) -> dict:
     return ctx.finish(out)
 
 
-def amplitude_uncertainties(model: AmplitudeModel, wts: Weights, th) -> dict:
-    """Statistical, MC-integration and total covariances of theta, polar forms and fit fractions (module docstring)."""
+BIAS_CHUNK = 4096   # events per block of the bias sums (memory: block x p x p floats)
+BIAS_METHOD = ("first-order bias of the maximum-likelihood estimate from the data sample and from the MC "
+               "normalization sample (second-order expansion of the score equation, plug-in moments at the estimate), "
+               "subtracted; covariance J V J^T with J = 1 - db/dtheta")
+
+
+def _expand(np, amp, K: int):
+    """events x p complex derivative columns of a = A c in theta: A_k (re_k) and i A_k (im_k), k = 1..K-1."""
+    return np.repeat(amp[:, 1:], 2, axis=1) * np.tile(np.array([1.0, 1j]), K - 1)
+
+
+def _sym3(np, X, y):
+    """X_rs y_t + X_rt y_s + X_st y_r."""
+    T = X[:, :, None] * y[None, None, :]
+    return T + T.transpose(0, 2, 1) + T.transpose(2, 0, 1)
+
+
+def amplitude_bias(model: AmplitudeModel, th) -> dict:
+    """First-order (O(1/N) and O(1/N_MC)) bias of the amplitude-fit estimate at theta (module docstring, "Bias
+    correction"): the second-order expansion of the estimating equation g(theta) = grad F = 0, F = -sum_i w_i ln t_i
+    + W ln S0 (S0 = sum_j mw_j t_j over the MC events), with data events and MC events as two independent samples:
+    E[theta^ - theta] = -H^-1 E[g] + H^-1 E[V H^-1 g] - 1/2 H^-1 F'''[H^-1 Cov(g) H^-1], V = grad g - H. Every
+    expectation is the plug-in sample moment at theta (per-event contributions, centred), so known event weights are
+    covered (sandwich form); without weights and with an exact normalization the data part reduces in expectation to
+    Cox and Snell's (1968) b = K^-1 (kappa_rs,t + kappa_rst / 2) K^-1 / N. The MC part is the ratio-estimator mean of
+    grad ln S0 (E[g]) and the MC terms of the other two. Returns {"data", "mc", "total"} (p-vectors)."""
+    np = _np()
+    th = np.asarray(th, float)
+    K, p = model.K, th.size
+    c = model.coeffs(th)
+    eps = np.zeros((K, p), complex)
+    for k in range(1, K):
+        eps[k, 2 * k - 2], eps[k, 2 * k - 1] = 1.0, 1j
+    Mf = model.M * float(model.mw.sum())
+    Mc = (Mf * c[None, :]).sum(axis=1)                     # Mf c without BLAS
+    S0 = float((c.conj() * Mc).sum().real)
+    S1 = 2 * (Mc.conj()[:, None] * eps).sum(axis=0).real   # 2 Re(c^H Mf eps_r)
+    S2 = 2 * np.einsum("kr,kl,ls->rs", eps.conj(), Mf, eps).real
+    R, G = S1 / S0, S2 / S0
+    W = model.W
+    sum_psi, sum_dpsi, spp = np.zeros(p), np.zeros((p, p)), np.zeros((p, p))
+    t3, l3 = np.zeros((p, p, p)), np.zeros((p, p, p))
+    nd = model.A.shape[0]
+    for i0 in range(0, nd, BIAS_CHUNK):
+        amp, w = model.A[i0:i0 + BIAS_CHUNK], model.w[i0:i0 + BIAS_CHUNK]
+        a = (amp * c).sum(axis=1)
+        Fd = _expand(np, amp, K)
+        t = np.abs(a) ** 2
+        q = 2 * (a.conj()[:, None] * Fd).real / t[:, None]
+        Tn = 2 * (Fd.conj()[:, :, None] * Fd[:, None, :]).real / t[:, None, None]
+        lr = q - R
+        lrs = Tn - q[:, :, None] * q[:, None, :] - (G - np.outer(R, R))[None]
+        psi, dpsi = w[:, None] * lr, w[:, None, None] * lrs
+        sum_psi += psi.sum(axis=0)
+        sum_dpsi += dpsi.sum(axis=0)
+        spp += np.einsum("ir,is->rs", psi, psi)
+        t3 += np.einsum("irs,it->rst", dpsi, psi)
+        X = np.einsum("irs,it->rst", w[:, None, None] * Tn, q)
+        l3 += -(X + X.transpose(0, 2, 1) + X.transpose(2, 0, 1)) + 2 * np.einsum("i,ir,is,it->rst", w, q, q, q)
+    H = -sum_dpsi
+    Hi = np.linalg.inv(H)
+    Q = -l3 + W * (-_sym3(np, G, R) + 2 * R[:, None, None] * R[None, :, None] * R[None, None, :])
+    sd = spp - np.outer(sum_psi, sum_psi) / nd
+    cd = np.einsum("rst,st->r", t3 - sum_dpsi[:, :, None] * sum_psi[None, None, :] / nd, Hi)
+    nm = model.B.shape[0]
+    em, sm, tm = np.zeros(p), np.zeros((p, p)), np.zeros((p, p, p))
+    for j0 in range(0, nm, BIAS_CHUNK):
+        amp, m = model.B[j0:j0 + BIAS_CHUNK], model.mw[j0:j0 + BIAS_CHUNK]
+        a = (amp * c).sum(axis=1)
+        Fb = _expand(np, amp, K)
+        tb = np.abs(a) ** 2
+        trb = 2 * (a.conj()[:, None] * Fb).real
+        Tb = 2 * (Fb.conj()[:, :, None] * Fb[:, None, :]).real
+        phi = (m / S0)[:, None] * (trb - tb[:, None] * R[None, :])   # influence on R = grad ln S0
+        d0 = (m * tb - S0 / nm) / S0                                 # relative influence on S0
+        em += -W * (phi * d0[:, None]).sum(axis=0)
+        gm = W * phi
+        sm += np.einsum("ir,is->rs", gm, gm)
+        nu = W * ((m[:, None, None] * Tb - S2[None] / nm) / S0 - G[None] * d0[:, None, None]
+                  - phi[:, :, None] * R[None, None, :] - R[None, :, None] * phi[:, None, :])
+        tm += np.einsum("irs,it->rst", nu, gm)
+    cm = np.einsum("rst,st->r", tm, Hi)
+
+    def quad(S):
+        return np.einsum("rst,st->r", Q, Hi @ S @ Hi)
+    b_data = Hi @ cd - 0.5 * Hi @ quad(sd)
+    b_mc = -Hi @ em + Hi @ cm - 0.5 * Hi @ quad(sm)
+    return {"data": b_data, "mc": b_mc, "total": b_data + b_mc}
+
+
+def bias_jacobian(model: AmplitudeModel, th, steps):
+    """J = 1 - d b / d theta by central differences (steps: one per parameter): the covariance of the corrected
+    estimate theta^ - b(theta^) is J V J^T."""
+    np = _np()
+    th = np.asarray(th, float)
+    J = np.eye(th.size)
+    for k in range(th.size):
+        e = np.zeros(th.size)
+        e[k] = steps[k]
+        J[:, k] -= (amplitude_bias(model, th + e)["total"] - amplitude_bias(model, th - e)["total"]) / (2 * steps[k])
+    return J
+
+
+def amplitude_uncertainties(model: AmplitudeModel, wts: Weights, th, at=None, jacobian=None) -> dict:
+    """Statistical, MC-integration and total covariances of theta, polar forms and fit fractions (module docstring).
+    The covariances are those of the estimate theta (the MLE); with a jacobian J (bias_jacobian) they are mapped to
+    the corrected estimate `at` (J V J^T, MC influence d J^T), where the polar forms and fit fractions are evaluated."""
     np = _np()
     f = model.nll
     h = _steps(f, th)
@@ -470,6 +618,12 @@ def amplitude_uncertainties(model: AmplitudeModel, wts: Weights, th) -> dict:
     R = (mw[:, None] * gt).sum(axis=0) / S1
     phi = (mw / S1)[:, None] * (gt - t[:, None] * R[None, :])
     d = -(model.W * phi) @ Hinv.T                           # per-MC-event influence on theta (events x p)
+    stat_mle, mc_mle = stat, d.T @ d
+    if jacobian is not None:
+        stat, d = jacobian @ stat @ jacobian.T, d @ jacobian.T
+        th = np.asarray(at, float)
+        t, _ = model.mc_terms(th)
+        S1 = float(np.sum(mw * t))
     mc = d.T @ d
     total = stat + mc
     norm_rel = float(np.sqrt(np.sum((mw * t - mw * S1 / mw.sum()) ** 2)) / S1)
@@ -512,7 +666,7 @@ def amplitude_uncertainties(model: AmplitudeModel, wts: Weights, th) -> dict:
             "mc_integration": float(math.sqrt(max(ff_mc[k, k], 0))),
             "total": float(math.sqrt(max(ff_stat[k, k] + ff_mc[k, k], 0)))} for k in range(K)]
     return {"stat": stat, "mc": mc, "total": total, "method": method, "polar": comps_out, "fit_fractions": ffs,
-            "norm_rel_error": norm_rel, "hessian": H, "influence": d}
+            "norm_rel_error": norm_rel, "hessian": H, "influence": d, "stat_mle": stat_mle, "mc_mle": mc_mle}
 
 
 def doc_amplitude_parts(comps, A, B, mw, w) -> dict:
