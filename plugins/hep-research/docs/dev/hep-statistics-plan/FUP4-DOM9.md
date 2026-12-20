@@ -3,7 +3,8 @@
 - Spec: Part B §6.8 DOM-9, §7.1 (four-part set), A9.6 (outcome-motivated study); user 2026-12-19 "fix Open items
   recorded at gate 4", decision "DOM-9: further bias study"; brief-common "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom9 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL (study pilot c0000 of FUP4-DOM9-recovery3, units and static-head campaigns). Grade of
+- Status: WAITING_APPROVAL (full requests: study c0001-c0024, units-fork and units-head c0001-c0049); pilots and
+  static-head done. Grade of
   amplitude_and_angular.py: experimental until the study verdict.
 
 ## Current state check
@@ -111,10 +112,13 @@
 
 | Request | Kind | Commit | Campaign | Throttle | Reserved core-h | Status |
 |---|---|---|---|---|---|---|
-| FUP4-DOM9-study-recovery3-2 | pilot (c0000) | 39bc42e41 | study-recovery3 (25 x 100 toys, 1 CPU, 1:00:00) | 10 | ≤ 51 | waiting for approval |
-| FUP4-DOM9-units-fork-4 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 x 16) | 12 | ≤ 101 | waiting for approval |
-| FUP4-DOM9-units-head-6 | pilot (c0000) | 39bc42e41 | units-head (792 modules, 50 x 16) | 12 | ≤ 101 | waiting for approval |
-| FUP4-DOM9-static-head-8 | full | 39bc42e41 | static-head (8 CPU, 2:00:00) | 1 | ≤ 48 | waiting for approval |
+| FUP4-DOM9-study-recovery3-2 | pilot (c0000) | 39bc42e41 | study-recovery3 (25 x 100 toys, 1 CPU, 1:00:00) | 10 | ≤ 51 | done: job 8609438, hpa-wn05, 2:39, MaxRSS 151 MB (only sacct read) |
+| FUP4-DOM9-units-fork-4 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 x 16) | 12 | ≤ 101 | done: job 8609935, hpa-wn05, 8:02, 381 MB; 16/16 ok |
+| FUP4-DOM9-units-head-6 | pilot (c0000) | 39bc42e41 | units-head (792 modules, 50 x 16) | 12 | ≤ 101 | done: job 8610950, hpa-wn12, 9:08, 376 MB; 16/16 ok |
+| FUP4-DOM9-static-head-8 | full | 39bc42e41 | static-head (8 CPU, 2:00:00) | 1 | ≤ 48 | merged: 31 pass, 2 skip, 0 fail, equal to FUP4-LAYER-static-fork-2 |
+| FUP4-DOM9-study-recovery3-9 | full (c0001-c0024) | 39bc42e41 | study-recovery3 (same freeze) | 10 | ≤ 51 (shared) | waiting for approval |
+| FUP4-DOM9-units-fork-10 | full (c0001-c0049) | cb5eef14f | units-fork (same freeze) | 12 | ≤ 101 (shared) | waiting for approval |
+| FUP4-DOM9-units-head-11 | full (c0001-c0049) | 39bc42e41 | units-head (same freeze) | 12 | ≤ 101 (shared) | waiting for approval |
 
 - Targeted-modules list: modlist2.py (FUP4-LAYER copy) at 39bc42e41 against FORK: 792 modules (class1 45, class2 693
   (396 through core/stats/fit_diagnostics.py, 265 through examples/bc-usine-reproduction/run.py), class3 45,
@@ -124,6 +128,13 @@
   test_doc_consistency, test_reference_links, test_run_required_backends); the FORK list omits only the new
   test_amplitude_bias_correction. Chunks by order3.py (R5b v3) with tmax-full.json: 50 x 16, race trio in c0049,
   estimated worst chunk 294 s (c0000), total about 8,166 s per side. Files under `$HUB/.hepstats/FUP4-DOM9/`.
+- Sizing of the full requests (own pilot times replace tmax): units worst chunk is c0000 (test_momentum_scale_fit
+  457 s fork / 447 s head, against tmax 294 s), 457 x 2.1 = 959 s; study c0000 159 s x 2.1 = 334 s; both inside
+  1:00:00, so the existing freezes (throttle 10 / 12, 8-node exclude list already set) are reused through
+  b5_request_part.sh KIND=full; no re-freeze (the R7c rule: never re-freeze a submitted campaign), so
+  add_exclude_wn11.sh was not re-run. Config hashes equal the pilots'.
+- Context 2026-12-20: hepstats/integration is at 8dc32d3e1 (FUP4-LAYER merged); FORK stays cb5eef14f;
+  SFA-2026-088/089 are taken by hepstats/fup4-reuse (this package uses 087).
 - Study cost: about 6 core-hours (prereg `cost`); package total reserved ≤ 301 core-hours of 2000.
 
 ## Open issues
@@ -131,6 +142,8 @@
   test has a few-percent false-fail probability. A remedy would be a different interval (profile or score),
   a design decision (A4 #6), not taken.
 - The MC part of the correction has no independent oracle (toys only).
-- Ledger entry below the S1 minimum (C2) and without sign-off.
+- For the maintainer (open item): AMPLITUDE-FIT-FINITE-SAMPLE-BIAS is S1 at C2 D2, below the S1 minimum C3 (the
+  Cox and Snell 1968 citation could not be verified offline, so its oracle has no locator; only the exhaustive
+  oracle counts). The user is to be asked to sign off before release.
 
 ## Independent review

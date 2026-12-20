@@ -14266,7 +14266,7 @@
     "the coverage of the corrected estimate is judged by the preregistered study FUP4-DOM9-recovery3 (not yet run at this entry)",
     "no revert mutant recorded (D3 not claimed)",
     "the fix commits are on the hepstats/fup4-dom9 branch; their hashes hold only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "no maintainer sign-off (review): open item for the maintainer, S1 at C2 D2 is below the S1 minimum C3 (the Cox and Snell 1968 citation could not be verified offline, so the formula oracle has no locator); the user is to be asked to sign off before release"
    ],
    "note": "hep-statistics FUP4-DOM9 (user decision 2026-12-19, 'DOM-9: further bias study'), after DOM-9-recovery2 failed on two pull-bias tests (amplitude-small-mc re_NR +0.071, amplitude-large-mc re_P -0.077). Fix ef5053957 (code and the first tests), follow-up 0b7b7b436 (the exhaustive test only; no code change), parent cb5eef14f: the parent tree (full checkout by temporary index) with the final test module added; the exhaustive, Cox-Snell and closed-form tests fail by assertion there (the subtracted bias, parameters with bias_correction false minus parameters by default, is 0: the parent ignores the unknown input key) and pass at the fix. The invariant test passes at the parent (the property holds for the MLE too); the equivariance test errors at the parent on the new bias_correction field. The negative control (bias_correction false reproduces the parent's output) is tests/skills/hep_statistics/test_amplitude_bias_correction.py::NegativeAndLedger::test_disabled_correction_reports_the_mle (correctness evidence, not a parent record).",
    "independence": [
