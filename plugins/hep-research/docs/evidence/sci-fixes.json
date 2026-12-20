@@ -14341,7 +14341,7 @@
   },
   {
    "id": "ROLKE-PROFILE-REFIT",
-   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: one conditional fit of the profile scan that did not converge from the global fit stopped the run (failed, exit 1) also where the profile likelihood is well defined (a binomial efficiency from 1 of 1 trials, e on its bound 1); a failed conditional fit is now refitted from the two converged conditional fits nearest in s and used only when both converge and agree in NLL to 1e-10 relative to their own NLL, and a run that needed a refit stays failed when e sits on its internal bound at an end: on the 3465-input review grid 14 runs go from failed to incomplete with the Rolke ends in not_used (none printed), each within 1.5e-5 of an independent scan (hep-statistics FUP4-REUSE, review r1 B1, r2 B1 and S2)",
+   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: one conditional fit of the profile scan that did not converge from the global fit stopped the run (failed, exit 1) also where the profile likelihood is well defined (a binomial efficiency from 1 of 1 trials, e on its bound 1); a failed conditional fit is now refitted from the two converged conditional fits nearest in s and used only when both converge and agree in NLL to 1e-10 relative to their own NLL, and a run that needed a refit stays failed when e sits on its internal bound at an end: on the 3465-input review grid 14 runs go from failed to incomplete with the Rolke ends in not_used (none printed on the grid; on the 486-input probe 1 run goes from failed to a printed interval), each within 1.5e-5 of an independent scan (hep-statistics FUP4-REUSE, review r1 B1, r2 B1 and S2)",
    "changelog": {
     "kind": "unreleased",
     "detail": "hep-statistics FUP4-REUSE"
@@ -14362,8 +14362,8 @@
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "advisory_waiver": {
-    "reason": "no printed interval appears or changes: the 14 runs that the refit recovers on the 3465-input review grid go from failed (exit 1) to incomplete (exit 3) with the asymptotic Rolke ends under not_used, and every result printed before is byte-identical; the 74 recoveries of the first fix that printed or carried an end set by the bound e >= 1e-9 (review r2 B1) were never released and are failures again (35 of them had printed with exit 0 on the branch)",
-    "decided": "2026-12-20, hep-statistics FUP4-REUSE (proposed by the package agent after review r2; for the maintainer's confirmation)"
+    "reason": "only runs that produced no result before change status: on the 3465-input review grid the 14 runs the refit recovers go from failed (exit 1) to incomplete (exit 3) with the asymptotic Rolke ends under not_used, and on the 486-input probe 1 run goes from failed to a printed interval (--n 50 --b 10 --sigma-b 5 --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9 -> [0, 146.96], first failure at s = 158.862, within 5.9e-8 of the reviewer's independent scan, not bound-set); every result printed before is byte-identical on the grid and the probe; the 74 recoveries of the first fix that printed or carried an end set by the bound e >= 1e-9 (review r2 B1) were never released and are failures again (35 of them had printed with exit 0 on the branch)",
+    "decided": "2026-12-20, hep-statistics FUP4-REUSE (proposed by the package agent after review r2, reworded after review r3 S2; for the maintainer's confirmation)"
    },
    "gaps": [
     "test_refitted_ends_match_the_closed_form_profile uses a closed form the assistant derived (the score of the profile in e), not a located source: counted as behavioral; the counted oracle is the sympy.stats one",
@@ -14374,7 +14374,7 @@
     "the fix commit is on the hepstats/fup4-reuse branch; its hash holds only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
-   "note": "Found by the FUP4-REUSE step-8 review r1 (B1); corrected after review r2 (B1, S2). Parent 0e5a9b658 (the robust-fix ROLKE-BINOMIAL-EDGE), fix 8ecafc14c; follow-up 05a43881f (no refit accepted with e on its internal bound at an end; agreement scaled by the refits' own NLL, which was the failed fit's NLL, +inf for invalid_domain) and d06353993 (test-only: the oracle tests move from n 1000, b 3 (now failed) to b 0.1 and check the ends in s). Parent records: the evidence test file at the head copied into trees exported (git archive) from the parents, with their tests folder; the three first tests error at 0e5a9b658 (RareFailed, no interval), the two follow-up tests fail at e6443bd54 (assertion: exit 0 with [0, 5.4e8]; RareFailed not raised) and pass at 05a43881f. Review grid (3465 inputs) at the package head against FORK: 14 failed -> incomplete (recovered, ends in not_used), 0 ok outputs changed by this entry; the first fix's 110 recoveries were 36 runs with 1 of 1 trials (e on the likelihood's own bound 1) and 74 with efficiency 0.5 +- 0.3 whose upper end was set by the bound e >= 1e-9 (the likelihood has none), 35 of them printed with exit 0 on the branch; those are failures again (ROLKE-UNBOUNDED-END and this follow-up). Not released.",
+   "note": "Found by the FUP4-REUSE step-8 review r1 (B1); corrected after review r2 (B1, S2). Parent 0e5a9b658 (the robust-fix ROLKE-BINOMIAL-EDGE), fix 8ecafc14c; follow-up 05a43881f (no refit accepted with e on its internal bound at an end; agreement scaled by the refits' own NLL, which was the failed fit's NLL, +inf for invalid_domain) and d06353993 (test-only: the oracle tests move from n 1000, b 3 (now failed) to b 0.1 and check the ends in s). Parent records: the evidence test file at the head copied into trees exported (git archive) from the parents, with their tests folder; the three first tests error at 0e5a9b658 (RareFailed, no interval), the two follow-up tests fail at e6443bd54 (assertion: exit 0 with [0, 5.4e8]; RareFailed not raised) and pass at 05a43881f. Review grid (3465 inputs) at the package head against FORK: 14 failed -> incomplete (recovered, ends in not_used), 0 ok outputs changed by this entry; probe (486): 1 failed -> printed interval (n 50, b 10 +- 5, efficiency 1.0 +- 0.1, CL 1 - 1e-9: [0, 146.96], verified to 5.9e-8, VALIDATION HEPSTATS-FUP4-REUSE-R3); the first fix's 110 recoveries were 36 runs with 1 of 1 trials (e on the likelihood's own bound 1) and 74 with efficiency 0.5 +- 0.3 whose upper end was set by the bound e >= 1e-9 (the likelihood has none), 35 of them printed with exit 0 on the branch; those are failures again (ROLKE-UNBOUNDED-END and this follow-up). Not released.",
    "independence": [
     {
      "kind": "symbolic",
@@ -14473,7 +14473,7 @@
   },
   {
    "id": "ROLKE-UNBOUNDED-END",
-   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: with a Gaussian efficiency the profile likelihood can stay below z^2 for every s (as s -> infinity e -> 0 costs only (efficiency / sigma_eff)^2 / 2), and rolke printed a finite upper end set by the fit's bound e >= 1e-9 (it grows 1000-fold when the bound moves to 1e-12), e.g. --n 0 --b 50 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 -> [0, 5.32e8]; rolke now computes the s -> infinity limit and fails (exit 1) as 'unbounded on the upper side' with a structured unbounded block when it is below z^2, and fails an end where e sits on its lower bound (hep-statistics FUP4-REUSE, review r2 B1, user decision 2026-12-20)",
+   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: with a Gaussian efficiency the profile likelihood can stay below z^2 for every s (as s -> infinity e -> 0 costs only (efficiency / sigma_eff)^2 / 2), and rolke printed a finite upper end set by the fit's bound e >= 1e-9 (it grows 1000-fold when the bound moves to 1e-12), e.g. --n 0 --b 50 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 -> [0, 5.32e8]; rolke now computes the s -> infinity limit and, when it is below z^2, fails (exit 1) as 'unbounded on the upper side' with a structured unbounded block, or with --toys keeps the calibrated interval and replaces rolke.upper by null and that block; an end with e on its lower bound is not printed either (not bracketed, end_beyond_bound), nor is the upper end when the limit fit does not converge (hep-statistics FUP4-REUSE, review r2 B1, r3 B1 and S4, user decision 2026-12-20)",
    "changelog": {
     "kind": "unreleased",
     "detail": "hep-statistics FUP4-REUSE"
@@ -14486,26 +14486,30 @@
     "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_pre_fix_emulation_prints_an_end_set_by_the_bound",
     "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_upper_end_fails_with_the_analytic_limit",
     "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_end_with_the_efficiency_on_its_lower_bound_fails",
-    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_bounded_gaussian_efficiency_interval_is_unchanged"
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_bounded_gaussian_efficiency_interval_is_unchanged",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_withhold_an_end_beyond_the_bound",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_fit_failure_fails_closed"
    ],
    "oracle_kinds": [
     "symbolic",
-    "independent-implementation",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C3",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "the SciPy oracle's NLL is written in the test (expected_from transcribed-formula); the counted non-transcribed oracle is the sympy.stats one",
+    "BELOW THE S1 MINIMUM (C3 D2): graded C2 D2 after review r3 S1. One independent oracle kind only (the sympy.stats densities). The SciPy test test_unbounded_upper_end_against_an_independent_profile minimises an NLL written in the test (transcribed formula; a library evaluating our formula is not third-party), so it is counted as behavioral, not as an independent implementation. A published oracle (Rolke, Lopez, Conrad 2005, Nucl. Instrum. Meth. A551 493, hepstats:S30) is not used: the repository holds its abstract and metadata only and the body could not be read offline, so no formula or locator from it is cited. Open item for the maintainer's sign-off: accept C2 or add a second independent kind (e.g. a located equation of that paper, or a third-party profile-likelihood implementation)",
     "test_unbounded_upper_end_fails_with_the_analytic_limit uses a limit derived by the assistant ((0.5 / 0.3)^2 for n below b): counted as behavioral",
     "the limit check covers a Gaussian efficiency only; a binomial or known efficiency has an infinite limit (finite end). The grid and probe ends set by the core fitter's tolerance on very flat profiles (2 FORK-ok inputs with 1 of 1 trials, OFF 200 / tau 0.5, CL 0.9999999: not_used ends about 500 times below an independent scan's) are not bound-set and not changed here (record, open issues)",
+    "the toys path is checked on the reviewer's three runs and an own 80-run grid (VALIDATION HEPSTATS-FUP4-REUSE-R3), not on the 3465-input grid; the fail-closed branch (limit fit not converged) and the toys end_beyond_bound branch have no live input on the grid, the probe or the toys runs and are tested with the limit mocked",
+    "test_end_with_the_efficiency_on_its_lower_bound_fails, test_limit_fit_failure_fails_closed and test_toys_withhold_an_end_beyond_the_bound error on the parent (they mock limit_at_infinite_s, new in the fix): they do not count for D; the counted records are the sympy (oracle), invariant, analytic, SciPy and toys tests, which fail by assertion",
     "no mutant records (D2, not D3)",
     "the fix commits are on the hepstats/fup4-reuse branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review); an S1 entry is to be signed off before the next minor release"
    ],
-   "note": "Found by the FUP4-REUSE step-8 review r2 (B1: 23 FORK-printed intervals on the grid); fixed in this package on the user's decision of 2026-12-20 (option (a): fail with an explicit unbounded failure). Present since DOM-5 (33dc21362, released 0.82.0). Advisory SFA-2026-088. The limit: the profile NLL tends, as s -> infinity, to the fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2; when 2 (limit - NLL_min) < z^2 the set {s >= 0 : 2 Delta NLL <= z^2} reaches infinity. A second guard fails an end where e is within 1e-9 of its lower bound 1e-9 (relative to the bound). The upper bound 1 - 1e-9 (m > k) is not an internal end: the binomial NLL tends to +inf there, and flagging it failed 45 finite probe intervals that an independent scan confirms to 9.1e-8. Review grid (3465) and probe (486) at the head against FORK: 34 + 2 FORK-ok -> failed (unbounded), 25 of them printed at FORK (23 grid, 2 probe: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); for every one the reviewer's independent scan (no core fitter) gives an upper end that grows 1000-fold between e bounds 1e-9 and 1e-12, i.e. set by the bound; no other FORK-ok output changes, 0 tracebacks. Parent records: the evidence test file at the head copied into a tree exported (git archive) from the parent d06353993 with its tests folder; the sympy, analytic and invariant tests fail (assertion: the parent prints [0, 5.32e8] or fails without the unbounded block), the SciPy and guard tests error (no unbounded block; no limit_at_infinite_s), the two negative controls pass on both.",
+   "note": "Found by the FUP4-REUSE step-8 review r2 (B1: 23 FORK-printed intervals on the grid); fixed in this package on the user's decision of 2026-12-20 (option (a): fail with an explicit unbounded failure). Present since DOM-5 (33dc21362, released 0.82.0). Advisory SFA-2026-088. The limit: the profile NLL tends, as s -> infinity, to the fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2; when 2 (limit - NLL_min) < z^2 the set {s >= 0 : 2 Delta NLL <= z^2} reaches infinity. A second guard fails an end where e is within 1e-9 of its lower bound 1e-9 (relative to the bound). The upper bound 1 - 1e-9 (m > k) is not an internal end: the binomial NLL tends to +inf there, and flagging it failed 45 finite probe intervals that an independent scan confirms to 9.1e-8. Review grid (3465) and probe (486) at the head against FORK: 34 + 2 FORK-ok -> failed (unbounded), 25 of them printed at FORK (23 grid, 2 probe: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); for every one the reviewer's independent scan (no core fitter) gives an upper end that grows 1000-fold between e bounds 1e-9 and 1e-12, i.e. set by the bound; no other FORK-ok output without toys changes, 0 tracebacks. Review r3 B1: the first version (6aa804626) also failed --toys runs, whose printed interval is the calibrated Feldman-Cousins construction (FORK ok [0, 0] became failed); fixed in a456cc3fd (orchestrator ruling 2026-12-20: option (a) concerns the asymptotic interval). With --toys the construction and its status are kept, rolke.upper is null with the unbounded block, and the upper end is not scanned; toys arguments reach the engine as before (plug-in without --theta-gen exit 2). On the reviewer's 3 toys runs and an own grid of 80 (seeds 918273 + i) against FORK: 65 byte-identical, 7 FORK-ok/incomplete differ only by the marker in rolke, 10 FORK failed (a profile fit in the upper scan at s 1.1e4 to 1e9, for an end that does not exist; the same inputs without toys are unbounded) now give the calibrated result (3 ok, 3 incomplete) or the engine's input error (4 plug-in, exit 2), and 1 (binomial 40 of 50, unconditional-prior) differs only in engine.fit_diagnostics.toy (4 more toy fits, 4 failed, same rows), from ROLKE-BINOMIAL-EDGE (0e5a9b658), not this entry. Review r3 S4: the second guard no longer says 'unbounded' (end_beyond_bound, not bracketed), and a Gaussian-efficiency run whose limit fit does not converge fails (limit_not_evaluated) rather than fall back to the scan; neither fires on the grid or probe (byte-identical to the r5 head). Parent records: the evidence test file at the head copied into a tree exported (git archive) from the parent d06353993 with its tests folder; the sympy, analytic and invariant tests fail (assertion: the parent prints [0, 5.32e8] or fails without the unbounded block), the SciPy test fails by assertion (after review r3 S1 it checks exit code and status first: the parent exits 0), the guard test errors (no limit_at_infinite_s), the two negative controls pass on both.",
    "independence": [
     {
      "kind": "symbolic",
@@ -14520,27 +14524,14 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
-    },
-    {
-     "kind": "independent-implementation",
-     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_upper_end_against_an_independent_profile",
-     "basis": "third-party",
-     "detail": "scipy.optimize.minimize_scalar (bounded, e in [1e-18, 1]) on min_e [e s + 50 + (e - 0.5)^2 / 0.18] written in the test, not the module's NLL: 2 Delta NLL < z^2 at s = 1 to 1e13 and tends to 2.778 (to 1e-3); the run fails as unbounded on the upper side",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     },
-     "expected_from": "transcribed-formula"
     }
    ],
    "commits": {
     "parent": "d06353993a949765df0f1fdc8aaba6754a22a7a2",
     "fix": "6aa804626c5e58dc2c1d40c0da24deb6983a8db2",
     "follow_up": [
-     "64a87f2d48a9b66d8c291902b8e39bc0a135e2a7"
+     "64a87f2d48a9b66d8c291902b8e39bc0a135e2a7",
+     "a456cc3fd8211b62037a7f182915eb2a97fdc920"
     ]
    },
    "parent_records": [
@@ -14564,10 +14555,10 @@
      "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_upper_end_against_an_independent_profile",
      "parent": "fail",
      "fix": "pass",
-     "failure": "error",
+     "failure": "assertion",
      "env": "S3-login",
      "adapted_parent": false,
-     "validation": "HEPSTATS-FUP4-REUSE-R2",
+     "validation": "HEPSTATS-FUP4-REUSE-R3",
      "requires": {
       "core": [
        "numpy",
@@ -14636,6 +14627,45 @@
      "env": "S3-login",
      "adapted_parent": false,
      "validation": "HEPSTATS-FUP4-REUSE-R2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_withhold_an_end_beyond_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_fit_failure_fails_closed",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R3",
      "requires": {
       "core": [],
       "backend": []

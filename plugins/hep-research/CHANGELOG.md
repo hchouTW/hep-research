@@ -17,10 +17,15 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix ROLKE-UNBOUNDED-END (S1, advisory SFA-2026-088): `rare_event_limits.py rolke` with a Gaussian
   efficiency (`--efficiency E --sigma-eff W`) printed a finite upper end where the profile likelihood has none (zero
   efficiency costs less than z^2 / 2), set by the fit's internal bound e >= 1e-9, for example `rolke --n 0 --b 50
-  --efficiency 0.5 --sigma-eff 0.3 --cl 0.95` gave [0, 5.32e8]. Such runs now fail (exit 1) as "unbounded on the
-  upper side" with an `unbounded` block (side, parameter, the limit of 2 Delta NLL, the threshold). On a grid of 3465
-  inputs and a probe of 486, 36 earlier results become this failure (25 printed intervals), each confirmed by an
-  independent scan; no other earlier result changes.
+  --efficiency 0.5 --sigma-eff 0.3 --cl 0.95` gave [0, 5.32e8]. Without `--toys` such runs now fail (exit 1) as
+  "unbounded on the upper side" with an `unbounded` block (side, parameter, the limit of 2 Delta NLL, the threshold).
+  On a grid of 3465 inputs and a probe of 486, 36 earlier results become this failure (25 printed intervals), each
+  confirmed by an independent scan, and no other result without `--toys` changes. With `--toys` the calibrated
+  (Feldman-Cousins) interval and its status are kept; only `rolke.upper`, which carried the bound's number, becomes
+  null with the same `unbounded` block. Toys runs that failed only while scanning for that end (10 of 83 checked) now
+  give the calibrated result, or for `--ensemble plug-in` the toy engine's input error (exit 2). An end where e sits
+  on its internal bound 1e-9 is not printed either (failed as not bracketed, `end_beyond_bound`), nor is the upper
+  end when the fit giving the s -> infinity limit does not converge (`limit_not_evaluated`).
 - robust-fix ROLKE-BINOMIAL-EDGE (S4): `rolke` with a binomial efficiency (`--eff-trials M --eff-passed K`, K < M) no
   longer stops with a traceback (no JSON, exit 1) when a fit reaches e = 1, for example `rolke --n 100000 --b 3
   --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the interval. A
@@ -29,9 +34,10 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix ROLKE-PROFILE-REFIT (S2): a run that failed because one conditional fit of its profile scan did not
   converge from the global fit (exit 1) now refits that fit from the two converged conditional fits nearest in s and
   continues when both refits agree to 1e-10 relative and e is not on its internal bound at an end. On the grid, 14
-  such runs (efficiency from 1 of 1 trials) become incomplete with the asymptotic ends under `not_used` (none is
-  printed), within 1.5e-5 of an independent scan. No advisory (no printed number changes; `advisory_waiver` in the
-  ledger).
+  such runs (efficiency from 1 of 1 trials) become incomplete with the asymptotic ends under `not_used`, within
+  1.5e-5 of an independent scan; on the probe of 486, 1 failed run now prints an interval (`--n 50 --b 10 --sigma-b 5
+  --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9` gives [0, 146.96], within 5.9e-8 of an independent scan). No advisory
+  (only runs that gave no result before change; no printed number changes; `advisory_waiver` in the ledger).
 
 ## 0.82.0 (2026-12-19)
 

@@ -6582,3 +6582,47 @@ Further results:
 - **Not changed (pre-existing, recorded).** A known b = 0 is fixed at 1e-3 (`b0 = max(b, 1e-3)`).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-REUSE-R3 (2026-12-20, login node): correction after step-8 review r3, the toys path of the unbounded-end fix (task hep-statistics FUP4-REUSE)
+
+Corrections to HEPSTATS-FUP4-REUSE-R2, which stays as written:
+- **Grid failed -> failed.** "261 grid messages now say unbounded" should read 227. 261 is the total of unbounded failures on the grid (227 failed -> failed plus the 34 ok -> failed). On the probe, 18 of the 24 failed -> failed runs now say unbounded (20 unbounded failures in all, with the 2 ok -> failed).
+- **Probe failed -> incomplete 1.** This is failed -> printed interval (exit 0): `--n 50 --b 10 --sigma-b 5 --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9` gives [0, 146.96]. It is a refit (first failure at s = 158.862), within 5.9e-8 of the reviewer's independent scan, and not bound-set. So the ROLKE-PROFILE-REFIT statements "none printed" and "no printed interval appears" hold on the grid only. The waiver is reworded ("only runs that produced no result before change status"), and it still holds.
+- **"No other FORK-ok output changes."** This holds without `--toys` only. The grid and the probe never used `--toys`, and the first version of ROLKE-UNBOUNDED-END (6aa804626) also failed toys runs (review r3 B1, below).
+- **SciPy oracle.** Its basis was recorded as third-party, but its NLL is written in the test (transcribed formula). It is now counted as behavioral, so ROLKE-UNBOUNDED-END is graded **C2 D2, below the S1 minimum C3 D2**. This is an open item for the maintainer's sign-off (ledger gaps). The paper's formula (Rolke, Lopez, Conrad 2005, hepstats:S30) could not be checked offline: the repository holds its abstract and metadata only, so no equation of it is cited. The SciPy parent record was an error on the new output key (it did not count). The test now asserts exit code and status first, and the parent fails by assertion (exit 0).
+
+Changes (commit a456cc3fd):
+- **Toys path (review r3 B1; orchestrator ruling 2026-12-20: option (a) concerns the asymptotic interval).**
+  - Without `--toys` the run fails as unbounded, as before.
+  - With `--toys` the Feldman-Cousins construction and its status are kept. `rolke.upper` is null, with the same `unbounded` block, and that end is not scanned.
+  - The toys arguments reach the toy engine as before: plug-in without `--theta-gen` is rejected (exit 2) again.
+- **Second guard (review r3 S4).** An end where e sits on its lower bound 1e-9 fails as not bracketed with an `end_beyond_bound` block, and is no longer called unbounded: with a binomial efficiency the likelihood's end is finite. With toys that end is null with the block.
+- **Limit fit not converged (review r3 S4).** With a Gaussian efficiency, a run whose fit with e fixed at its mean does not converge, while the global fit does, fails (`limit_not_evaluated`) instead of falling back to the scan. With toys the upper end is null with that block.
+
+Grid (3465) and probe (486) at a456cc3fd (runner `.../r4/margin_grid.py`, outputs `$HUB/.hepstats/tmp/FUP4-REUSE/r6/`): byte-identical to the R2 head outputs (`.../r5/`), 3465 of 3465 and 486 of 486. So the R2 table against FORK stands with the corrections above. Neither S4 branch fires on any input.
+
+Toys (runner `.../r6/toys_cmp.py`, outputs `.../r6/toys.json`, `toys.log`, `failed_cases.json`): FORK `cb5eef14` against a456cc3fd, comparing the JSON without the trace.
+- **Inputs.** The reviewer's 3 runs: n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys, seed 202666999, 0..50 in 6 points, one per ensemble.
+- **Own grid (80 runs).** A third of n {0, 1, 5, 20} x background {b 3, b 50, b 3 +- 1, OFF 4 / tau 2} x efficiency {0.5 +- 0.3, 0.8 +- 0.08, 1 of 1, 40 of 50, known 1} x ensemble {conditional-fixed-aux, unconditional-prior, plug-in}, with the ensemble rotating. 40 toys, seeds 918273 + i (not study seeds), 0..max(10, 3 n + 10) in 5 points, CL 95 %.
+
+| FORK -> head (toys) | Runs | Check |
+|---|---|---|
+| byte-identical | 65 | |
+| same status and result, `rolke.upper` -> null + `unbounded` only | 7 | the reviewer's conditional-fixed-aux (ok [0, 0]) and unconditional-prior (incomplete [0, 50]); 5 own runs; FORK `rolke.upper` 5.3e8 to 8.8e8 |
+| failed -> calibrated result | 6 (3 ok, 3 incomplete) | FORK failed in the upper scan (a profile fit at s 1.1e4 to 1e9) for an end that does not exist: each input without toys is unbounded at the head |
+| failed -> rejected (plug-in, exit 2) | 4 | same FORK failure; plug-in without `--theta-gen` is now rejected as an input error, as for the reviewer's plug-in run, which stays rejected (rc 2 -> rc 2) |
+| `engine.fit_diagnostics.toy` only | 1 | binomial 40 of 50, n 0, b 50, unconditional-prior: 4 more toy fits (4 failed), rows and interval identical. Bisected to ROLKE-BINOMIAL-EDGE (0e5a9b658, the bound e <= 1 - 1e-9), not this change; recorded |
+| anything -> traceback | 0 | |
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_upper_end_against_an_independent_profile | behavioral (SciPy, transcribed NLL) | fail (assertion: exit 0, d06353993) | pass (a456cc3fd) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end | behavioral | fail (assertion: rolke.upper 531840529.16) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_withhold_an_end_beyond_the_bound | behavioral | error (no limit_at_infinite_s) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_fit_failure_fails_closed | behavioral | error (no limit_at_infinite_s) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_end_with_the_efficiency_on_its_lower_bound_fails (end_beyond_bound) | behavioral | error (no limit_at_infinite_s) | pass | no | S3-login |
+
+- **Parent runs.** The test file at the head was copied into the tree exported from d06353993 (log `.../r6/parent-r3.txt`).
+- **Not changed.** Toys-mode toy fits with a binomial efficiency use the bound of the observed k of m (the row above).
+
+Passing checks show software consistency, not physical validity.

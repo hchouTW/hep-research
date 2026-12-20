@@ -4,8 +4,9 @@
   `.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`, sections "G4 findings" and "Notes for the orchestrator"
   (user 2026-12-19: "fix Open items recorded at gate 4").
 - Branch / FORK: hepstats/fup4-reuse / cb5eef14fbe6e877205a038f02656956565a0c34 (hepstats/integration = main 0.82.0).
-- Status: done-ready-for-review r3 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
-  the user's decision, 2026-12-20; step 8 is the orchestrator's).
+- Status: done-ready-for-review r4 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
+  the user's decision, 2026-12-20; review r3 B1 (toys path) and S1-S4 handled, 2026-12-20; step 8 is the
+  orchestrator's). ROLKE-UNBOUNDED-END is graded C2 D2, below the S1 minimum C3 D2: open item O8 for the maintainer.
 
 ## Current state check
 - Ownership: `core/OWNERS.json` `modules.stats` (steward hep-statistics) lists `intervals`, `tail_estimation` and
@@ -172,10 +173,12 @@ Narrowed per item (A3 step 4 (b)):
 - Verification r3 (after review r2, 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R2; scripts and outputs in
   `$HUB/.hepstats/tmp/FUP4-REUSE/r3/`, `r4/`, `r5/`; the reviewer's scripts in `$HUB/.hepstats/tmp/review-fup4-reuse-r2/scripts/`):
   - grid 3465 against FORK: ok -> ok 2941 byte-identical; ok -> failed 34 (unbounded; 23 printed at FORK, 11
-    not_used); failed -> failed 471; failed -> incomplete 14 (refit; ends in not_used, none printed); traceback ->
+    not_used); failed -> failed 471 (227 now say unbounded; r3 S2 correction); failed -> incomplete 14 (refit; ends in not_used, none printed on the grid); traceback ->
     failed JSON 5; 0 tracebacks. Probe 486: ok -> ok 243 byte-identical; ok -> failed 2 (unbounded, both printed at
     FORK: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); traceback -> result 45 (k / m >
-    1 - 1e-9; reviewer's scan to 9.1e-8); traceback -> failed JSON 90; failed -> incomplete 1.
+    1 - 1e-9; reviewer's scan to 9.1e-8); traceback -> failed JSON 90; failed -> printed interval 1 (r3 S2
+    correction, it was recorded as incomplete: n 50, b 10 +- 5, efficiency 1.0 +- 0.1, CL 1 - 1e-9 -> [0, 146.96], a
+    refit, within 5.9e-8 of the reviewer's scan, not bound-set); failed -> failed 24 (18 now say unbounded).
   - Every one of the 36 FORK-ok -> failed flips is set by the bound: the reviewer's independent scan
     (`r5/verify_emin.py`, its e bound as a parameter) gives an upper end that grows 1000-fold between e bounds 1e-9
     and 1e-12 (`r5/vscale_*.json`); 6 of them were not even at the bound's value at FORK (the fitter stopped short),
@@ -190,7 +193,8 @@ Narrowed per item (A3 step 4 (b)):
     the flat upper profile, review r2 S4). 22 recoveries of the first fix with 1 of 1 trials stay failed (their
     refits agree to about 1e-5, not 1e-10; `r3/lost_gaps.txt`); their ends were up to 1.4e-3 off in s.
   - Ledger: ROLKE-BINOMIAL-EDGE follow-up e6443bd54; ROLKE-PROFILE-REFIT follow-ups 05a43881f, d06353993 (counts,
-    title, note and advisory_waiver corrected: no printed number changes, 14 runs failed -> incomplete); new
+    title, note and advisory_waiver corrected: no printed number changes on the grid, 14 runs failed -> incomplete;
+    reworded after r3 S2, see Verification r4); new
     ROLKE-UNBOUNDED-END (S1, C3 D2: sympy.stats symbolic and SciPy independent implementation, invariant, a negative
     control emulating the pre-fix code; parent d06353993, fix 6aa804626, follow-up 64a87f2d4; unsigned, needs the
     maintainer's sign-off before the next minor release). Advisory SFA-2026-088 (S1, introduced 0.82.0 at 33dc21362,
@@ -209,6 +213,36 @@ Narrowed per item (A3 step 4 (b)):
     files) clean; mypy no issues in 226 files; check_wiring --since FORK, check_layering, skill_scripts --check,
     reference_inventory --check, capability_map --check rc 0; scifix_advisories check passed; check_naming --base FORK rc 0;
     CHANGELOG and VALIDATION: no line removed against FORK; sci-fixes.json: no FORK entry changed, 3 new, none signed.
+- Verification r4 (after review r3, 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R3; scripts and outputs in
+  `$HUB/.hepstats/tmp/FUP4-REUSE/r6/`; fix a456cc3fd):
+  - B1-r3 (orchestrator ruling: option (a) concerns the asymptotic interval). Without toys the run fails as
+    unbounded, as at r3. With toys the Feldman-Cousins result and its status are kept; `rolke.upper` is null with
+    the `unbounded` block (or `end_beyond_bound` / `limit_not_evaluated`), and that end is not scanned. Toys
+    arguments reach the engine, so plug-in without `--theta-gen` is rc 2 again. The reviewer's three runs at head:
+    conditional-fixed-aux rc 0 ok [0, 0], unconditional-prior rc 3 incomplete [0, 50], plug-in rc 2 rejected, as
+    at FORK, plus the marker.
+  - Toys against FORK (`r6/toys_cmp.py`, the reviewer's 3 runs plus an own grid of 80 at seeds 918273 + i): 65
+    byte-identical; 7 same status and result with only the marker; 10 FORK failed in the upper scan (a profile fit
+    at s 1.1e4 to 1e9, for an end that does not exist, each unbounded without toys) and now give the calibrated
+    result (3 ok, 3 incomplete) or the engine's input error (4 plug-in, rc 2); 1 differs only in
+    `engine.fit_diagnostics.toy` (binomial 40 of 50: 4 more failed toy fits, same rows), bisected to
+    ROLKE-BINOMIAL-EDGE 0e5a9b658 (O9). The 10 FORK-failed toys runs that now give a result are a status change
+    outside "FORK-ok unchanged": flagged for the orchestrator.
+  - S4-r3: the second guard reports `end_beyond_bound` (not bracketed), not "unbounded"; a Gaussian-efficiency run
+    whose limit fit does not converge fails (`limit_not_evaluated`). Grid 3465 and probe 486 at a456cc3fd are
+    byte-identical to the r5 head outputs: neither branch fires, and the r3 table against FORK stands.
+  - S1-r3: the SciPy test asserts exit code and status first (parent: assertion, exit 0) and is counted as
+    behavioral (transcribed NLL). ROLKE-UNBOUNDED-END: C2 D2 (O8). S2-r3 and S3-r3: VALIDATION R3 corrections; the
+    ROLKE-PROFILE-REFIT waiver and title reworded; the advisory's trigger, bias backgrounds and observables (toys
+    `rolke.upper`) corrected.
+  - Checks at the r4 head (login node, lrun; `$HUB/.hepstats/FUP4-REUSE/after-r4/units.txt`): the twelve targeted
+    modules OK (test_rare_event_limits 67, sky 35, point_source 40, matrix_element 17, scifix_ledger 23,
+    scifix_advisories 32, scifix_schemas 3, documented_output_claims 5, doc_consistency 10, reference_links 6,
+    shipped_links 5, run_required_backends 6); ruff clean; mypy no issues in 226 files; check_naming --base FORK rc 0;
+    check_wiring --since FORK, check_layering, skill_scripts, reference_inventory, capability_map rc 0;
+    scifix_advisories check passed (80); scifix_ledger report passed, ROLKE-UNBOUNDED-END listed below the minimum
+    (C2D2 < C3D2) and unsigned; CHANGELOG and VALIDATION: no line removed against FORK; sci-fixes.json: no FORK entry
+    changed, 3 new, none signed.
 - Targeted-module rule: class 1 = modules naming a changed file (grep for the four script/module names: the ten
   modules above, plus tests.skills.test_cli_robustness); docs readers of CHANGELOG/VALIDATION (the four doc tests
   above). Not run here: tests.skills.test_cli_robustness (176 s; reads the scripts' file names only, the changed
@@ -221,7 +255,7 @@ Narrowed per item (A3 step 4 (b)):
 ## Step 0 default tools
 
 ## Test timings and optional modules
-No new test module. Modules changed: test_rare_event_limits (64 tests at r3, about 78 s under load; the sympy.stats limit
+No new test module. Modules changed: test_rare_event_limits (67 tests at r4, about 71 s under load; the sympy.stats limit
 oracle about 20 s, the other sympy oracle about 2 s), tests.tools.test_scifix_advisories (fixture entry for SFA-2026-088), test_sky_anisotropy (+1), test_point_source
 (+2, about 2.4 s), tests.core.test_matrix_element (+1, about 7 s). None needs pyhf or ROOT.
 
@@ -303,6 +337,16 @@ None (T1 is integrated; no P1 item).
   0.9999999) (full list with
   the 11 not_used ones:
   `$HUB/.hepstats/tmp/FUP4-REUSE/r5/flips.json`, with FORK outputs in `flips_fork.json`).
+- O8 (open, for the maintainer's sign-off; review r3 S1): ROLKE-UNBOUNDED-END (S1) is graded C2 D2, below the S1
+  minimum C3 D2. The only independent oracle kind is the sympy.stats densities; the SciPy test minimises an NLL
+  written in the test (transcribed formula) and is counted as behavioral. The Rolke, Lopez, Conrad 2005 paper
+  (hepstats:S30) is held as abstract and metadata only and could not be read offline, so no equation of it is cited.
+  To reach C3: a located equation of that paper, or a third-party profile-likelihood implementation, as a second
+  independent kind.
+- O9 (note, review r3 toys check): with toys and a binomial efficiency (k < m), the toy fits use the row bound
+  e <= 1 - 1e-9 of the observed k of m (ROLKE-BINOMIAL-EDGE). 1 of 83 toys runs shows 4 more toy fits, all failed
+  at a boundary (boundary_not_a_minimum), in `engine.fit_diagnostics.toy`, with identical rows and interval; the
+  likely cause is a toy with k' = m fitted against that bound (not traced further). Not changed here.
 - O6 (open, pre-existing, not this package): the core fitter's tolerance on very flat profiles. Two FORK-ok inputs (1
   of 1 trials, OFF 200 / tau 0.5, n 30000 and 100000, CL 0.9999999) carry not_used ends about 500 times below an
   independent scan's (finite: e about 7e-7 there, not bound-set); FORK-ok printed ends differ from an independent scan
