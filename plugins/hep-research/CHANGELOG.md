@@ -71,7 +71,8 @@ Software checks establish contract consistency only, not physical validity.
   `engine.fit`, `engine.closure`) and every in-tree caller use the new paths; `design`, `emulator` and `pooling` stay
   in `core/simcal/` (they depend on simcal workflow modules). New rule "Moved core modules" in `docs/maintenance.md`.
   `CORE_VERSION` 2.5.0 -> 2.6.0 (additive: new import paths, old ones kept; shared with FUP4-DOM1's 2.6.0); the only
-  output change is the core version that `simcal_propagate.py map-basis` records as its sampler (`core 2.6.0`).
+  output change is the core version that `simcal_propagate.py map-basis` records as its sampler (`core 2.6.0`), and
+  with it the map's `id` (a hash over the record; a map built under 2.5.0 keeps its id and is not rewritten).
   Script and component outputs are otherwise byte-identical to those before the move (FUP4-R3B record).
 
 ## 0.82.0 (2026-12-19)
