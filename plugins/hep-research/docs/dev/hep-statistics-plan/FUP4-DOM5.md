@@ -216,3 +216,20 @@ test_capability_map 18, test_validation_volumes 12, test_shipped_links 5, test_r
     below.
 - FUP4-DOM5-static-head-2 (8a9291bbc) is superseded and was not submitted. A new static-head request goes at the
   commit of this section (see Batch runs addendum).
+
+### Readers at d7760845f (login node, lrun, unittest, 2026-12-20)
+The 24 modules above plus `docs.dev.cr-propagation.test_workflow_check` (a VALIDATION path reader, brief), all OK
+(`$HUB/.hepstats/FUP4-DOM5/readers2/summary.txt`). That includes test_applicability_contracts 21 (the requirement for
+a tested row), test_validation_volumes 12, test_doc_consistency 10, test_scifix_ledger 23, test_reference_inventory
+2, test_shipped_links 5, test_ci_plan 26 and test_workflow_check 3. The append-only numstat against FORK shows
+CHANGELOG 13/0 and VALIDATION 18/0.
+
+### Batch runs (addendum)
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FUP4-DOM5-static-head-2 | full (check) | 8a9291bbc | static-head | superseded 2026-12-20 (user decisions; new HEAD), not submitted | | | | | |
+| FUP4-DOM5-static-head2-4 | full (check) | d7760845f | static-head2 (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 71fad10e9d29, bundle 586c9c87e484; cap 48 core-hours | requested 2026-12-20 06:06Z, awaiting approval | | | | | |
+
+- The plain block-5 request FUP4-DOM5-static-head2-3 is superseded (same bundle). This addendum is a docs-only
+  append after d7760845f; the request stays at d7760845f.
+- `sinfo -R` at 06:07Z: hp-rtx6kp01, and hpa-wn01, wn13-wn22 drained. Only hpa-wn05 and hpa-wn12 are schedulable.
