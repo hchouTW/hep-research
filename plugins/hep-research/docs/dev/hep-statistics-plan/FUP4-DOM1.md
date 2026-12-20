@@ -1,0 +1,160 @@
+# FUP4-DOM1 DOM-1 full-sky amplitude upper limit: INF-1 extension with a vector-norm construction
+
+- Spec: Part B §6.8 DOM-1 (correctness condition "amplitude upper limits must not use symmetric Wald intervals"),
+  §6.2 INF-1, §2.1 G4, §7.1, A9.6. Source of the item: gate-4 evaluation `gate4-eval-9a53e877a.md`, "Open items"
+  (line 121: "DOM-1: no full-sky amplitude upper limit; extending INF-1 with a vector-norm construction is an open
+  item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
+  development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
+- Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
+- Status: waiting for the orchestrator (A4 #3: CORE_VERSION minor for an additive INF-1 function), with the
+  static-fork baseline request FUP4-DOM1-static-fork-2 prepared. Nothing is implemented yet.
+
+## Current state check
+- Premise checked at FORK (sibling packages found their items already resolved; this one is not):
+  - `git log 9a53e877a..8dc32d3e1 -- skills/hep-statistics/scripts/sky_anisotropy.py core/stats/intervals.py
+    docs/dev/hep-statistics-plan/DOM-1.md skills/hep-measurement/scripts/anisotropy.py`: no commits. The 13 commits
+    after 9a53e877a are the 0.82.0 release and FUP4-LAYER (check_layering, matrix_element).
+  - `sky_anisotropy.py:767-769` still writes `"upper_limit": {"computed": false, "note": "no amplitude upper limit
+    here ..."}`; `core-stats-commands.md` §"Full-sky anisotropy" line 50 says the general engine has no such
+    construction; DOM-1.md Open issues 1 keeps it open.
+  - `grep -n -i -E 'norm|vector|rice' core/stats/intervals.py`: no construction for the norm of a vector parameter.
+    INF-1's constructions (wald, profile, neyman, cls, pcl, lrt) all take one scalar POI of a model-spec model; the
+    toy Neyman construction treats nuisances by the declared ensemble (plug-in), not by a supremum, so it cannot
+    give a limit valid for every dipole direction.
+- Existing related code:
+  - `skills/hep-measurement/scripts/anisotropy.py:201-403`: the 2-component case (right-ascension first harmonic):
+    `rice_cdf` (isotropic null, Poisson mixture of chi-square CDFs), `AnisotropicNull` (bivariate normal over the
+    disk, closed-form radial integral, periodic trapezoid in the polar angle, supremum over a 72-point phase grid
+    aligned with the eigen-axes), `amplitude_upper_limit` (Neyman, power-constrained at the expected limit = the
+    limit at the median isotropic amplitude; cl in [0.5, 1)). It is L5 code of another skill; it stays untouched.
+  - `sky_anisotropy.py` `multipole`: dipole vector d = sqrt(3) (a_11, a_1-1, a_10) / a_00 with Gaussian-limit
+    covariances (`covariance_isotropic`, `covariance_fitted`), the `gaussian-limit` condition (warn above
+    sigma(a_00)/a_00 = 0.03).
+- Literature basis checkable offline (repo evidence ledger `docs/evidence/statistics/`):
+  - hepstats:S02 / claim C05 (Cowan, Cranmer, Gross, Vitells 2011, "Power-Constrained Limits", abstract+metadata):
+    the power constraint. Usable as "general method" only, no numeric quotation.
+  - hepstats:S13 (PDG Statistics review 2026, page): the Neyman construction in general (claim C03 is about CLs; no
+    ledger claim covers the supremum over a nuisance).
+  - Feldman and Cousins 1998 (`docs/evidence/scifix-sources.json`): not needed for a one-sided construction.
+  - Not in the ledger, so not cited: Rice (1944), the noncentral chi distribution, Anderson's theorem (1955), Imhof
+    (1961), Linsley (1975), Sommers (2001), Billoir and Deligny (2008). The mathematical facts used are instead
+    verified by the oracle tests (closed forms checked against independent quadrature and seeded Monte Carlo).
+- Feasibility (login-node micro-benchmark, stdlib only, no study seed, nothing coverage-related computed;
+  `$HUB/.hepstats/tmp/FUP4-DOM1/proto.py`): the 3-component ball probability P(|x| <= R), x ~ N(mu, C), computed
+  as Gauss-Legendre in cos(theta) x periodic trapezoid in phi with the radial integral in closed form, agrees with
+  the isotropic closed form Phi(R - s) - Phi(-R - s) - [phi(R - s) - phi(R + s)] / s (sigma = 1) to 1e-15 at four
+  (R, s) points, and with 4e5 seeded Monte Carlo draws (seed 12345, outside every study stream) for C =
+  diag(1, 0.3, 0.05) within 0.14 binomial sd; it converges by n = 16 nodes; about 7 ms per evaluation at n = 32.
+
+## Scope
+- In (pending the decision below): a one-sided Neyman upper limit on the norm s = |a| of a 1- to 3-component
+  Gaussian estimate a-hat ~ N(a, C) with a known covariance C, the direction a / |a| a nuisance handled by the
+  supremum over directions, power-constrained at the expected limit (as `anisotropy.py`, so never empty); its use in
+  `sky_anisotropy.py multipole` for the full-sky dipole amplitude |d| behind a new opt-in flag and a new output key.
+- Out: higher multipole amplitudes with an anisotropic covariance (k = 2l + 1 >= 5 components; the direction
+  supremum over S^(k-1) is not tractable on a grid; they stay "not computed"); any change of `anisotropy.py`
+  (hep-measurement; a later R5-style consolidation could route it to the core function); no change of released
+  outputs (A4 #8): without the new flag every DOM-1 output is byte-identical to FORK.
+
+### Where it lives (decision needed, A4 #3)
+- Option A (recommended): additive importable functions in `core/stats/intervals.py` (INF-1):
+  `norm_cdf(radius, mean, covariance)` and `norm_upper_limit(estimate, covariance, cl=0.95, power_constrained=True)`.
+  No new subcommand, so `contracts/tool_contracts/intervals.json` and `applicability_table.json` are unchanged;
+  standard library only (as the module says); added to the module's "Importable" list. Core API addition:
+  CORE_VERSION 2.5.0 -> 2.6.0 (minor) in the CHANGELOG Unreleased entry (A4 #3). Purely additive: no existing
+  function changes, no other skill's file is touched. Reasons: the gate-4 item names INF-1; G4 forbids inference
+  code in L5; one place for the construction that DOM-7 (point sources) and a later `anisotropy.py` consolidation can
+  reuse; the fewest registry changes.
+- Option B: a new core module `core/stats/norm_limits.py` (helper without CLI). Same CORE_VERSION minor, plus
+  `core/OWNERS.json` `modules.stats.files`, `HELPERS` and `NO_CLI` entries and a guide section (A3.1). Cleaner file,
+  more registry churn and a new module name in the load budget.
+- Option C: a DOM-1-local construction in `sky_anisotropy.py`. No core change, but it is inference code in L5
+  (G4); the gate-4 G4 audit already lists sky_anisotropy's own Clopper-Pearson and chi2 code (G4-6, G4-7). Not
+  recommended.
+- Option D: the existing toy Neyman construction on a model-spec Gaussian-vector model. It profiles or plugs in the
+  direction instead of taking the supremum, so the limit is not valid for every direction, and it needs toys per
+  limit. Not recommended.
+
+## Design (for option A; applies to B with the module name changed)
+- Construction. For true s and unit direction u, P_s,u(R) = P(|a-hat| <= R | a = s u, C). A value s is excluded at
+  level cl when P_s,u(r_obs) < 1 - cl for every u (supremum over the nuisance). P_s,u(R) is non-increasing in s for
+  each u (the density is centrally symmetric and unimodal and the ball is convex and symmetric; the same argument
+  `AnisotropicNull.neyman` uses), so the allowed set is an interval [0, s_up] found by bisection. Neyman limit
+  s_up(r_obs); expected limit s_exp = s_up(median of |a-hat| at s = 0); reported limit max(s_up, s_exp), with
+  `neyman_limit`, `expected_limit`, `power_constrained` (S02 / C05: the power constraint). cl in [0.5, 1) as in
+  `anisotropy.py` (below 0.5 the expected limit is empty).
+- Probabilities: isotropic C = sigma^2 I (relative tolerance 1e-12, as ISOTROPY_RTOL): closed forms, no direction
+  dependence (k = 1 folded normal Phi((R - s)/sigma) - Phi((-R - s)/sigma); k = 2 the Poisson mixture of chi-square
+  CDFs; k = 3 the closed form above). Otherwise in the eigenbasis of C: k = 2 the disk integral of `AnisotropicNull`
+  (re-implemented in core, not imported from hep-measurement); k = 3 Gauss-Legendre in cos(theta) x trapezoid in
+  phi with the closed-form radial integral, node counts scaled with sqrt(lambda_max / lambda_min) and s /
+  sqrt(lambda_min) and capped; the supremum over u on a declared grid in one octant (quadrant) of the eigenbasis
+  (the law of |a-hat| is invariant under reflections about the eigen-axes), then refined by golden-section around
+  the best grid point; the grid step is reported (`direction_grid_deg`). Far from the noise (s above 40 sigma) the
+  second-order Gaussian form, as `AnisotropicNull`.
+- `sky_anisotropy.py multipole --upper-limit-cl CL` (new, optional; method joint only; inverse-exposure has no
+  Gaussian-limit covariance and is refused with exit 2): the new key `amplitude_upper_limit` {statistic "dipole
+  amplitude |d|", confidence_level, upper_limit, neyman_limit, expected_limit, power_constrained,
+  median_isotropic_amplitude, covariance "covariance_isotropic", direction_grid_deg, construction text}. The
+  covariance is the isotropic-null Gaussian-limit covariance of d (as `anisotropy.py` uses the null covariance);
+  this is valid in the Gaussian limit (existing `gaussian-limit` condition) and for small amplitudes, which the
+  coverage study checks end to end on multinomial skies. The existing `upper_limit` key is not changed (A4 #8);
+  its note gains nothing. Tool contract `sky_anisotropy.json` 1.2.0 -> 1.3.0 (an optional input and output, Q6);
+  no new applicability condition (so `applicability_table.json` is not regenerated and the ~270-module class-1
+  closure of the 2026-12-08 rule (a) is avoided).
+- Tests first (four-part set, §7.1), fast tier, in `tests/core/test_intervals_norm_limit.py` and
+  `tests/skills/hep_statistics/test_sky_anisotropy.py` (appended):
+  - oracles: k = 1 isotropic equals the folded-normal Neyman limit and tends to the one-sided bounded limit
+    x + z_cl sigma for |x| / sigma >= 8 (1e-9 relative); k = 2 isotropic equals `anisotropy.amplitude_upper_limit`
+    (Rice) to 1e-9 and k = 2 anisotropic agrees with `AnisotropicNull.neyman` within its grid error (read-only use
+    of the hep-measurement script in a test); k = 3 isotropic CDF equals the closed form to 1e-12; k = 3 anisotropic
+    CDF agrees with seeded Monte Carlo (seed outside every study stream) within z = 4 binomial sd;
+  - negatives: non-symmetric, singular or non-positive-definite C, k > 3 with anisotropic C, cl outside [0.5, 1),
+    NaN or infinite input, `--upper-limit-cl` with `--method inverse-exposure`;
+  - invariants: rotation (a-hat -> Q a-hat, C -> Q C Q^T gives the same limit), scale equivariance (x c), monotone
+    non-decreasing in |a-hat|, limit >= expected limit, isotropic limit independent of the direction of a-hat;
+  - boundary: a-hat = 0 gives the expected limit with power_constrained true; cl = 0.5 gives expected limit 0;
+    far-from-noise continuity at the 40-sigma switch;
+  - DOM-1 output byte-compare: `multipole` outputs without the flag identical at FORK and HEAD on the test module's
+    synthetic skies (A4 #8).
+- Coverage study (A9.6 tier "study"), preregistered and committed before the first request, pilot first:
+  `docs/dev/hep-statistics-plan/studies/FUP4-DOM1/norm_limit_coverage.{py,prereg.json}`. Draft: a partial-sky
+  exposure map (Sommers ground exposure, nside 8, lmax 1), a fixed event count chosen so sigma(a_00)/a_00 < 0.03;
+  true dipoles s in {0, s_exp, 2 s_exp} (s_exp from the isotropic covariance, fixed in the prereg before any toy)
+  along the poorest-exposed axis; multinomial skies p_p proportional to omega_p (1 + d . u_p); cl 0.95; criterion
+  per point coverage >= 0.95 - z_{1-0.05/3} sigma_binom, 3000 toys each (sigma_binom about 0.004); denominator rule
+  (a) of the 2026-12-14 ruling (a toy without a limit counts as not covering); seed block from 202666201 up,
+  checked disjoint through the toy_seed streams; the 2-component and isotropic k = 3 cases are covered by the exact
+  oracles. Estimated cost about 15 core-hours with the pilot (micro-benchmark to be redone at step 5).
+- Records at step 9: CHANGELOG Unreleased (CORE_VERSION 2.6.0, the new functions, the new flag and key),
+  VALIDATION section, core-stats-commands.md §"Full-sky anisotropy" (append; the line-50 sentence corrected in place
+  only with approval, as DOM-1 decision 3), capability-matrix row note, DOM-1 Open issues 1 closed by reference
+  (append-only note in this record, DOM-1.md untouched).
+
+## Verification
+- Baseline: static-fork campaign requested (FUP4-DOM1-static-fork-2, below); units baseline after the targeted
+  module list is built at step 5.
+- Tests: none yet (tests first after the decision).
+- Full checks: not yet.
+
+## Independent review
+
+## Test timings and optional modules
+
+## Deferred metamorphic tests
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FUP4-DOM1-static-fork-2 | full (check) | 8dc32d3e1 | static-fork | | | waiting approval | max 48 (expected about 1.5) | | |
+
+Superseded plain block-5 request: static-fork-1 (replaced by the add_exclude_wn11 request). Nodes (`sinfo -R`
+2026-12-20 07:19Z): hpa-wn01, wn13-wn20 drained ceph_write_problem since 2026-12-19; wn05 and wn12 schedulable.
+
+## Open issues
+1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
+   where the construction lives. Options A-D under Scope. Recommendation: A, additive `norm_cdf` and
+   `norm_upper_limit` in `core/stats/intervals.py`, CORE_VERSION 2.5.0 -> 2.6.0 in Unreleased, no contract or
+   applicability-table change in INF-1, `sky_anisotropy.json` 1.2.0 -> 1.3.0 (additive), `anisotropy.py` untouched.
+2. A4 #5 (prereg, approvable by the orchestrator under the standing instruction): the coverage-study draft above
+   will be committed as a prereg before its pilot request.
