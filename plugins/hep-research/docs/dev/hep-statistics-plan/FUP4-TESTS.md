@@ -135,8 +135,15 @@ No new test module. Measured one-thread login times are above. No module needs p
 None (test-only and harness change).
 
 ## Batch runs
+The module list is the whole suite: the central pin in run_all_checks.py changes the environment of every module, so a
+targeted list cannot bound the change. The layout is the same as gate-4 g2, which makes FORK the "before" timing.
+Total cap 416 core-h, within the 2000 share.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| FUP4-TESTS-suite-fork-1 | full (check) | faaeaa614 | suite-fork | superseded by -2 (plain block-5 request) | - | - | 0 | - | - |
+| FUP4-TESTS-suite-fork-2 | full (check, gate layout: 4 unit shards + static + ams-optional, 8 CPU, 16 GB, 2 h, --jobs 8; exclude list add_exclude_wn11, throttle 6) | faaeaa614 | suite-fork | requested (config 617e9058, bundle 6366cc43); cap 208 core-h, 13 jobs | | | | | |
+| FUP4-TESTS-suite-head-3 | full (check) | fae41e8d8 | suite-head | superseded by -4 (plain block-5 request) | - | - | 0 | - | - |
+| FUP4-TESTS-suite-head-4 | full (check, same layout and resources) | fae41e8d8 | suite-head | requested (config 3d422a48, bundle 14f6a7e8); cap 208 core-h, 13 jobs | | | | | |
 
 ## Open issues
 - 2026-12-20, orchestrator relaying the USER DECISION:
