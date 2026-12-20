@@ -4,7 +4,7 @@
   item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
   section 2). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
-- Status: in progress (closure passed; L5 benchmarked; step-7/10 units and static-final campaigns pending)
+- Status: in progress (closure passed; L5 benchmarked; step-7/10 redo campaigns units-fork2/units-head2/slow-head2/static-final2 requested)
 
 ## Current state check
 - Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
@@ -170,10 +170,33 @@ None.
 | FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | submitted s001 (-3 superseded) | 8602145_0 (hpa-wn12) | c0000 done (COMPLETED, 11 s) | <0.01 | | pilot only, results not read |
 | FUP4-BENCH-static-head-6 | full | c4a82ecb2 | static-head (check) | submitted s001 (-5 superseded) | 8602352_0 | done (COMPLETED) | 1.37 | yes, closed | 31 pass / 2 skip / 0 fail, same as FORK |
 | FUP4-BENCH-c90-closure-fob-7 | full (c0001-c0023) | 538e8cefe | c90-closure-fob (existing freeze, config 4d360ecf, bundle ad1cccb4, throttle 10, wn11 exclude list) | submitted s002 | 8610133 (wn05, wn12) | 23 done (COMPLETED, 6-29 s) | 0.09 (campaign) | yes, closed 01:35:51Z | closure PASS |
-| FUP4-BENCH-units-fork-9 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 chunks of 16, throttle 12; -8 superseded) | requested | | | | | |
-| FUP4-BENCH-units-head-11 | pilot (c0000) | 35476f15e | units-head (793 modules, 50 chunks of 16, throttle 12; -10 superseded) | requested | | | | | |
-| FUP4-BENCH-slow-head-13 | pilot (single chunk = own pilot) | 35476f15e | slow-head (tests.core.test_c90_bias --slow: ToyClosure; -12 superseded) | requested | | | | | |
-| FUP4-BENCH-static-final-15 | full | 35476f15e | static-final (check; -14 superseded) | requested | | | | | |
+| FUP4-BENCH-units-fork-9 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 chunks of 16, throttle 12; -8 superseded) | submitted s001 | 8625776_0 (hpa-wn05) | c0000 FAILED (exit 0, signal 53, 170 s, ended 07:32:10Z; wn05 drained ceph_write_problem 07:32:55Z) | <0.05 | no (site fault; to be closed) | site fault, redo units-fork2 |
+| FUP4-BENCH-units-head-11 | pilot (c0000) | 35476f15e | units-head (793 modules, 50 chunks of 16, throttle 12; -10 superseded) | submitted s001 | 8626207_0 (hpa-wn12) | c0000 done (COMPLETED, 365 s, MaxRSS 335 MB, ended 07:46:49Z) | 0.10 | collected (to be closed) | SUSPECT (2-h rule: wn12 drain 09:45:28Z); 16/16 ok, not used; redo units-head2 |
+| FUP4-BENCH-slow-head-13 | pilot (single chunk = own pilot) | 35476f15e | slow-head (tests.core.test_c90_bias --slow: ToyClosure; -12 superseded) | submitted s001 | 8626759_0 (hpa-wn12) | done (COMPLETED, 137 s, MaxRSS 113 MB, ended 07:53:33Z) | 0.04 | yes, closed 07:55:17Z | SUSPECT (2-h rule); 5 tests OK in 124 s, not used; redo slow-head2 |
+| FUP4-BENCH-static-final-15 | full | 35476f15e | static-final (check; -14 superseded) | submitted s001 | 8626881_0 (hpa-wn12) | done (COMPLETED, 497 s, MaxRSS 1910 MB, ended 08:07:52Z) | 1.10 | yes, closed 08:09:50Z | SUSPECT (2-h rule); 31 pass / 2 skip / 0 fail, same as FORK/HEAD, not used; redo static-final2 |
+| FUP4-BENCH-units-fork2-17 | pilot (c0000) | cb5eef14f | units-fork2 (redo of units-fork: same list, chunks, resources, throttle 12, wn11 exclude list; config 84936ce5, bundle 68272926; -16 superseded) | requested | | | | | |
+| FUP4-BENCH-units-head2-19 | pilot (c0000) | 35476f15e | units-head2 (redo of units-head, same; config 02e7ac4b, bundle 545e765b; -18 superseded) | requested | | | | | |
+| FUP4-BENCH-slow-head2-21 | pilot (single chunk = own pilot) | 35476f15e | slow-head2 (redo of slow-head, same; config 54ad3c90, bundle b6de3a35; -20 superseded) | requested | | | | | |
+| FUP4-BENCH-static-final2-23 | full | 35476f15e | static-final2 (redo of static-final, same; config 69ae39e6, bundle 31588d75; -22 superseded) | requested | | | | | |
+
+Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
+for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
+time; the event table records wn12 at 09:49:32Z and has no wn05 entry; the earlier time is used, so the cutoff is
+07:45:28Z). No other drain of either node since 12-18.
+- static-fork 8601476_0 (wn12, ended 12-19 22:37:58Z) and static-head 8602352_0 (wn12, 23:00:59Z): about 10.8 h before
+  the drain, clean. Their FORK/HEAD comparison stands.
+- units-head c0000 8626207_0 (wn12, 07:46:49Z, 1 h 58 min before the drain), slow-head 8626759_0 (07:53:33Z) and
+  static-final 8626881_0 (08:07:52Z): SUSPECT under (a). Content scans are clean (no NUL, JSON parses, no truncated log,
+  no "Failed to find font"); their results (16/16 modules ok; ToyClosure 5 tests OK in 124 s; static-final 31/2/0 per
+  check identical to FORK and HEAD) are informational only and are not used as evidence.
+- units-fork c0000 8625776_0 (wn05) FAILED after 170 s, ended 07:32:10Z, 45 s before the wn05 drain, no logs or records:
+  site fault (2026-12-08 and 2026-12-09 rulings).
+Redo campaigns (same lists, chunking, resources, throttle, commits and the add_exclude_wn11.sh list; `prep-redo.sh`):
+units-fork2 and units-head2 pilots (c0000), slow-head2 (single chunk, own pilot), static-final2 (check, full). The
+units full requests (c0001-c0049) are written only after both units pilots are clean. The old campaigns units-fork,
+units-head (failed or suspect) are left for the orchestrator to close. The commits after 35476f15e change only this
+record. Site at 19:30Z: with the exclude list, no node is schedulable (wn01, wn05, wn12-wn22, wn31 drained); the
+requests wait for the drains to clear (user decision).
 
 Sizing of the c90-closure-fob full request (FUP4-BENCH-c90-closure-fob-7, 2026-12-20; written with b5_request_part.sh
 KIND=full from the existing freeze; nothing re-frozen):
