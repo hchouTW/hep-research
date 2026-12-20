@@ -15,6 +15,10 @@ Four-part test set (spec section 7.1); tolerances fixed before running:
   * analytic: a saturated 3-point model with A = (1, 0), (0, 1), (1, 1) has t = 1, |c|^2, |1 + c|^2, so
     re c = (rho_3 - rho_2 - 1) / 2 with count ratios rho_a = (n_a / mw_a) / (n_1 / mw_1); the multinomial ratio bias
     E[rho^_a] - rho_a = rho_a / (N p_1) + O(N^-2) gives b(re c) = (rho_3 - rho_2) / (2 N p_1): relative 2e-3;
+  * exhaustive: the same 3-point model at N = 4000 (counts 1200, 800, 2000): the exact sampling mean of the MLE's
+    re c over every multinomial outcome (n_1 = 0 and outcomes without a real im c excluded, total excluded mass
+    below 1e-9; the MLE per outcome from the closed form above) minus re c0 equals the tool's first-order data part
+    within relative 1e-2 (the second-order term is about 1e-3 here);
 - coverage: judged by the preregistered FUP4-DOM9 recovery3 study (docs/dev/hep-statistics-plan/studies/FUP4-DOM9;
   development record), not by a committed test;
 - property (metamorphic): scaling component k's amplitudes by s maps its corrected coefficient to c_k / s (the
@@ -142,6 +146,37 @@ class AnalyticRatio(unittest.TestCase):
         rho2, rho3 = abs(c) ** 2, abs(1 + c) ** 2
         ref = (rho3 - rho2) / (2 * counts.sum() * counts[0] / counts.sum())
         self.assertAlmostEqual(b[0], ref, delta=2e-3 * abs(ref))
+
+
+class ExhaustiveEnumeration(unittest.TestCase):
+    def test_saturated_three_point_model_matches_the_exact_sampling_mean(self):
+        from scipy.special import gammaln
+        points = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], dtype=complex)
+        counts = np.array([1200, 800, 2000])
+        theta0 = np.array([0.6, 0.8])
+        b, _ = data_part(points, counts, theta0)
+        N = int(counts.sum())
+        p = counts / N
+        t = np.array([1.0, abs(0.6 + 0.8j) ** 2, abs(1.6 + 0.8j) ** 2])
+        mw = counts / t
+        mean, mass, excluded = 0.0, 0.0, 0.0
+        for n1 in range(N + 1):
+            n2 = np.arange(N - n1 + 1)
+            n3 = N - n1 - n2
+            w = np.exp(gammaln(N + 1) - gammaln(n1 + 1) - gammaln(n2 + 1) - gammaln(n3 + 1)
+                       + n1 * math.log(p[0]) + n2 * math.log(p[1]) + n3 * math.log(p[2]))
+            if n1 == 0:
+                excluded += w.sum()
+                continue
+            r2, r3 = (n2 / mw[1]) / (n1 / mw[0]), (n3 / mw[2]) / (n1 / mw[0])
+            re = (r3 - r2 - 1) / 2
+            ok = r2 - re ** 2 > 0
+            mean += (w[ok] * re[ok]).sum()
+            mass += w[ok].sum()
+            excluded += w[~ok].sum()
+        self.assertLess(excluded, 1e-9)
+        exact = mean / mass - theta0[0]
+        self.assertAlmostEqual(b[0], exact, delta=1e-2 * abs(exact))
 
 
 class Properties(unittest.TestCase):
