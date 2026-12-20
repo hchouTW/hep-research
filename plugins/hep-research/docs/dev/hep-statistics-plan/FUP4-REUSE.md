@@ -288,7 +288,9 @@ None (T1 is integrated; no P1 item).
 | FUP4-REUSE-static-head4-9 | full | 7d8525dbb | static-head4 | superseded by -10 | - | - | 0 | - | - |
 | FUP4-REUSE-static-head4-10 | full | 7d8525dbb | static-head4 | superseded before submission (docs changed: accepted toys status change) | - | - | 0 | - | - |
 | FUP4-REUSE-static-head5-11 | full | 670e4832d | static-head5 | superseded by -12 | - | - | 0 | - | - |
-| FUP4-REUSE-static-head5-12 | full | 670e4832d | static-head5 | waiting approval (config 22847ee7, bundle 4a1a49d0, max 48 core-h) | | | | | |
+| FUP4-REUSE-static-head5-12 | full | 670e4832d | static-head5 | superseded before submission (review r4 C1) | - | - | 0 | - | - |
+| FUP4-REUSE-static-head6-13 | full | 6782f7075 | static-head6 | superseded by -14 | - | - | 0 | - | - |
+| FUP4-REUSE-static-head6-14 | full | 6782f7075 | static-head6 | waiting approval (config fedad1e9, bundle b605610a, max 48 core-h) | | | | | |
 
 ## Open issues
 - O1 (G4-3, recommendation, not blocking): to make `matrix_element.profile_interval` a thin wrapper of the shared
