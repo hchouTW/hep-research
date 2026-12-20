@@ -104,5 +104,18 @@
 - None (no executable plugin behaviour changes).
 
 ## Batch runs
+Study campaign `limit-coverage` at the prereg commit 1ff38ea36, by block 5 (MODE=study, ITEMS 33792, CHUNK 96,
+SEED 202691101, KIND=pilot) and then `add_exclude_wn11.sh` with THROTTLE=10 (check-config and re-freeze; bundle
+unchanged). `sinfo -R` at freezing (03:11Z): hpa-wn01 and wn13-wn22 drained (ceph_write_problem, 2026-12-19); the
+exclude list removes wn06-09, wn10, wn11, wn23, wn24, so hpa-wn05 and hpa-wn12 remain.
+
+| request | kind | commit | campaign | config | bundle | resources | state |
+|---|---|---|---|---|---|---|---|
+| FUP4-DOM8-limit-coverage-1 | pilot (plain block 5) | 1ff38ea36 | limit-coverage | 40fc450b91f7 | 463ee2404318 | 1 CPU, 2000 MB, 01:00:00 | superseded (no exclude list, throttle default) |
+| FUP4-DOM8-limit-coverage-2 | pilot c0000 (items 0-95) | 1ff38ea36 | limit-coverage | e14062bf8246 | 463ee2404318 | 1 CPU, 2000 MB, 01:00:00, throttle 10, edr1-al9_short_serial, max 705 core-hours | waiting for approval |
+
+The full request (c0001-c0351) is written only after c0000 has completed (phase-4 lesson), from the existing freeze
+with `b5_request_part.sh`, sized from c0000's sacct elapsed time (x 2.1 against 01:00:00). Only sacct timing and
+memory of c0000 are read before the verdict.
 
 ## Open issues
