@@ -4,8 +4,9 @@
   condition 1 "MET WITH NOTES" (orchestrator evaluation `gate4-conditions-0f4aa6111.md`, section 1 and "Notes for the
   orchestrator"; development notes outside the repository). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-layer / cb5eef14f (hepstats/integration = main 0.82.0)
-- Status: in progress (step-8 review r2 ACCEPT at f3b7435bb; step-7/10 campaigns requested: static-head, units-fork
-  and units-head pilots; FORK static campaign with the approver)
+- Status: in progress (step-8 review r2 ACCEPT at f3b7435bb; static-fork and static-head done and equal; units
+  pilots c0000 done and equal at FORK and HEAD; units fulls c0001-c0023 requested: FUP4-LAYER-units-fork-9,
+  FUP4-LAYER-units-head-10)
 
 ## Current state check
 - Search commands (worktree, plugins/hep-research):
@@ -116,8 +117,10 @@ As specified, with three narrowings recorded here:
 
 ## Verification
 - Baseline:
-  - static: FORK campaign `static-fork` requested (FUP4-LAYER-static-fork-2, block 5 plus add_exclude_wn11.sh;
-    -1 superseded), waiting for approval; `$HUB/.hepstats/FUP4-LAYER/baseline`.
+  - static: FORK campaign `static-fork` (FUP4-LAYER-static-fork-2, block 5 plus add_exclude_wn11.sh; -1
+    superseded): job 8600439_0 on hpa-wn12, done in 788 s, MaxRSS 2.6 GB; merged complete, 31 pass, 0 fail,
+    2 skip (claude-plugin-validate, codex-plugin-load: CLIs absent on the node, as in earlier campaigns), no NUL
+    bytes. Also reused as the FORK static side by FUP4-REUSE and FUP4-DOM9.
   - units (login node, lrun): tests.tools.test_check_layering, tests.core.test_matrix_element,
     tests.skills.hep_statistics.test_matrix_element_likelihood: 57 tests OK in 140.9 s
     (`$HUB/.hepstats/FUP4-LAYER/baseline/units.txt`).
@@ -150,6 +153,9 @@ As specified, with three narrowings recorded here:
     closure on the test fixtures; FORK (run twice, identical) and HEAD outputs are byte-identical (file sha256
     366124400c30... for both me_digest_fork_1.json and me_digest_head.json).
   - `python3 tools/check_layering.py`: exit 0, no violations, at HEAD.
+- Full checks, Slurm (step 7/10): static-head at 57c25dd63 (FUP4-LAYER-static-head-4): 31 pass, 0 fail, 2 skip, the
+  same 33 checks with the same status as static-fork (no check differs; no NUL bytes). Targeted units: pilots c0000
+  equal (16 modules OK on both sides); fulls c0001-c0023 requested (Batch runs).
 - Full checks (login node, before review; the step-7 static and targeted-modules campaigns follow the review):
   - `tools/check_layering.py`: exit 0; `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"`: pass, no new
     finding (5 stale known-gap entries, all from other files, unchanged by this package); a first version of the new
@@ -198,10 +204,12 @@ None (not a P1 item).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| FUP4-LAYER-static-fork-2 | full (check) | cb5eef14f | static-fork | waiting for approval | | | ≤ 48 reserved | | |
-| FUP4-LAYER-static-head-4 | full (check) | 57c25dd63 | static-head | waiting for approval | | | ≤ 48 reserved | | |
-| FUP4-LAYER-units-fork-6 | pilot (c0000) | cb5eef14f | units-fork | waiting for approval | | | ≤ 49 reserved | | |
-| FUP4-LAYER-units-head-8 | pilot (c0000) | 57c25dd63 | units-head | waiting for approval | | | ≤ 49 reserved | | |
+| FUP4-LAYER-static-fork-2 | full (check) | cb5eef14f | static-fork | s001 | 8600439_0 | done (hpa-wn12, 788 s) | 1.75 | complete, 1/1 | 31 pass, 0 fail, 2 skip |
+| FUP4-LAYER-static-head-4 | full (check) | 57c25dd63 | static-head | s001 | 8601312_0 | done (hpa-wn12, 633 s) | 1.41 | complete, 1/1 | 31 pass, 0 fail, 2 skip; same as FORK |
+| FUP4-LAYER-units-fork-6 | pilot (c0000) | cb5eef14f | units-fork | s001 | 8601982_0 | done (hpa-wn12, 495 s, MaxRSS 176 MB) | 0.14 | c0000 | 16 modules OK |
+| FUP4-LAYER-units-head-8 | pilot (c0000) | 57c25dd63 | units-head | s001 | 8602676_0 | done (hpa-wn12, 313 s, MaxRSS 136 MB) | 0.09 | c0000 | 16 modules OK; same as FORK |
+| FUP4-LAYER-units-fork-9 | full (c0001-c0023) | cb5eef14f | units-fork | waiting for approval | | | ≤ 49 reserved (campaign) | | |
+| FUP4-LAYER-units-head-10 | full (c0001-c0023) | 57c25dd63 | units-head | waiting for approval | | | ≤ 49 reserved (campaign) | | |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7 (replaced by the
 add_exclude_wn11 requests; throttle 12 for the units campaigns).
@@ -215,6 +223,24 @@ tests are covered by the static campaigns' profile-tests checks, ruling 2026-12-
 R5b's order3.py with tmax-full.json (5 untimed modules at 60 s); the race trio test_constant_literals,
 test_check_layering and test_g4sim_digi_packaging_scan shares c0023; estimated worst chunk 242 s x 2.1 well under
 the 01:00:00 limit; total about 5,300 s per side. tests.adapters.test_batch_privacy (152 s in tmax) runs in its chunk.
+
+Pilot results and full sizing (2026-12-20). Both pilots ran on hpa-wn12, which shows no ceph_write_problem drain in
+`sinfo -R` at the time of writing. Content scan of both c0000 record sets: 16 logs each, no NUL bytes, no "Failed to
+find font", every log ends in OK; FORK and HEAD give the same test counts and skip counts per module (skips are the
+modules' own optional-backend skips, identical on both sides). test_propagation_fit_m1 dominated: 472.6 s at FORK,
+297.0 s at HEAD, against 242.1 s in tmax-full.json (ratio 1.95, consistent with the 2.1 node factor); it stays under
+the 600 s module timeout. The fulls are written with b5_request_part.sh (KIND=full, CHUNKS c0001-c0023) from the
+existing freezes, no re-freeze: units-fork-9 has config hash 9c752bab4555 and bundle b012e8251378, units-head-10 has
+8e8855f4e38e and d3068ed88c7e, the same as the approved pilots -6 and -8. Sizing per the 2026-12-18 ruling: own pilot
+times (max FORK/HEAD) replace tmax for the 16 c0000 modules; tmax-full.json for the rest; fuzz floors 181 s and 132 s;
+the 5 modules without any time (test_resonance_search c0017, test_point_source c0018,
+test_matrix_element_likelihood c0019, test_matrix_element c0020, test_build_covariance_robust c0021) at 60 s. Worst
+full chunk c0001 221.3 s x 2.1 = 465 s; all of c0001-c0022 are 221.3 s (465 s) and c0023 213.8 s (449 s); total
+5,082 s per side. 1-h limit check: the slowest chunk needs 465 s of 3,600 s (7.7x margin). With a bound of 141 s for
+an untimed module (the login-node baseline of test_matrix_element_likelihood together with two other modules was
+140.9 s) its chunk is 302 s x 2.1 = 635 s; even one module of a chunk running into the 600 s module timeout gives at
+most (221 + 600) x 2.1 = 1,724 s. The 01:00:00 limit is enough; no 1:30:00 step needed. Core-hours: at most
+23 x 1 h = 23 per side at the time limit, expected about 3 per side (5,082 s x 2.1); within the campaign limit 49.
 
 ## Open issues
 - Owner review of the 10 declared other-owner path loads (hep-computing cr-propagation adapter, hep-detector
