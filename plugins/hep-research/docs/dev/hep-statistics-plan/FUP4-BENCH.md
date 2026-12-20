@@ -124,6 +124,21 @@ contract tests named.
   test_validation_volumes, test_capability_map, test_scifix_schemas, test_layer_benchmarks, test_layer_benchmarks_l4_l5
   (OK); test_shipped_links, test_modulation_series_fit_t2, test_c90_bias, test_applicability_step0 (62 OK, 1 skipped:
   the slow ToyClosure).
+- Step-7/10 targeted modules (2026-12-20): list by `$HUB/.hepstats/FUP4-BENCH/modlist2.py` (FUP4-DOM9's copy of the
+  R10b/INF-3 v2 rule, unchanged: class 1 names a changed file; class 2 import closure, string-literal and folder-loader
+  edges reach a changed .py or a reader; class 3 whole-tree scanners, globs, --help runners, the brief's fixed list
+  `fixed.list`), FORK cb5eef14f to HEAD 35476f15e, every file of `git diff --name-only`: 793 modules at HEAD (50 class
+  1, 689 class 2, 41 class-3 globs, 9 help runners, 4 fixed), 791 at FORK (test_c90_bias and
+  test_layer_benchmarks_l4_l5 do not exist there). Excluded 185 (`modlist2.excluded.tsv`): 68 test modules of
+  registered profiles (covered by the static campaigns' profile-tests checks, ruling 2026-12-07) and 117 "no edge".
+  The 117 are the same set FUP4-DOM9 excluded as "no edge"; by hand, none of their files names any stem of the changed
+  files (grep -wF over the 24 stems), and their dynamic imports and subprocess calls (40 files with import_module,
+  sys.path.insert, run_path or subprocess) go to adapters, geometry, simulation and computing modules none of which is
+  changed or reads a changed file. Included as required: test_coupled_backgrounds_m4 (JSON scanner),
+  test_reconstruction_old_recipes, test_batch_privacy, test_intervals_studies, test_step0_robust and the step-10 reader
+  set. Chunks by `order3.py` with FUP4-DOM9's `tmax-full.json` (absent: 60 s; the three racing modules pinned in
+  c0049): worst chunk 294 s (c0000), x 2.1 = 617 s within 01:00:00. Slow tier: `slow-head`, a single chunk of
+  tests.core.test_c90_bias with --slow (ToyClosure, about 260 s estimated). static-final at 35476f15e.
 - Sci-fix ledger: entry C90-FIT-DT-FIRST-ORDER-BIAS (S1, C2/D2, below the S1 minimum C3: stated in its gaps; no
   review), source scifix:S2523, claim scifix:C2537 (index rows added), advisory SFA-2026-086 (`scifix_advisories.py
   check` passed). Harness updates (disclosed): SFA-2026-086 added to the two shipped-advisory sets of
@@ -155,6 +170,10 @@ None.
 | FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | submitted s001 (-3 superseded) | 8602145_0 (hpa-wn12) | c0000 done (COMPLETED, 11 s) | <0.01 | | pilot only, results not read |
 | FUP4-BENCH-static-head-6 | full | c4a82ecb2 | static-head (check) | submitted s001 (-5 superseded) | 8602352_0 | done (COMPLETED) | 1.37 | yes, closed | 31 pass / 2 skip / 0 fail, same as FORK |
 | FUP4-BENCH-c90-closure-fob-7 | full (c0001-c0023) | 538e8cefe | c90-closure-fob (existing freeze, config 4d360ecf, bundle ad1cccb4, throttle 10, wn11 exclude list) | submitted s002 | 8610133 (wn05, wn12) | 23 done (COMPLETED, 6-29 s) | 0.09 (campaign) | yes, closed 01:35:51Z | closure PASS |
+| FUP4-BENCH-units-fork-9 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 chunks of 16, throttle 12; -8 superseded) | requested | | | | | |
+| FUP4-BENCH-units-head-11 | pilot (c0000) | 35476f15e | units-head (793 modules, 50 chunks of 16, throttle 12; -10 superseded) | requested | | | | | |
+| FUP4-BENCH-slow-head-13 | pilot (single chunk = own pilot) | 35476f15e | slow-head (tests.core.test_c90_bias --slow: ToyClosure; -12 superseded) | requested | | | | | |
+| FUP4-BENCH-static-final-15 | full | 35476f15e | static-final (check; -14 superseded) | requested | | | | | |
 
 Sizing of the c90-closure-fob full request (FUP4-BENCH-c90-closure-fob-7, 2026-12-20; written with b5_request_part.sh
 KIND=full from the existing freeze; nothing re-frozen):
