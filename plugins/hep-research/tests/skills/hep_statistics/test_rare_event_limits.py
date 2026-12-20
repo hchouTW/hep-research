@@ -587,7 +587,9 @@ class Rolke(unittest.TestCase):
             with self.assertRaises(R.RareFailed) as ctx:
                 R.rolke(R.RolkeSetup(1, b=3.0, eff=0.8, sigma_eff=0.08), 0.9, None)
             self.assertIn("not bracketed", str(ctx.exception))
+            self.assertIn("could not be evaluated", str(ctx.exception))
             self.assertEqual(ctx.exception.fields["limit_not_evaluated"]["side"], "upper")
+            self.assertIn("could not be evaluated", ctx.exception.fields["limit_not_evaluated"]["reason"])
             out, _ = R.rolke(R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3), 0.95,
                              None, (100, 202666999, "conditional-fixed-aux", 0.0, 50.0, 6))
         self.assertEqual((out.get("status", "ok"), out["interval"]), ("ok", {"lower": 0.0, "upper": 0.0}))

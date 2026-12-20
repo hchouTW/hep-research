@@ -6717,3 +6717,32 @@ Notes:
 - **Parent runs.** The test file at the head was copied into the trees exported from 71aaea907 and 0e5a9b658 (logs `$HUB/.hepstats/tmp/FUP4-REUSE/r7/parent-*.txt`).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-REUSE-R6 (2026-12-20, login node): addendum after step-8 review r5, ROLKE-BINOMIAL-TOYS is a partial fix (task hep-statistics FUP4-REUSE)
+
+Correction to HEPSTATS-FUP4-REUSE-R5, which stays as written:
+- **"Remaining failed toys ... they are not the e = 1 defect and are not changed here."** This is wrong (review r5 C1). Every remaining failure at k / m of 0.98 and above is a toy fit that raised at FORK, in the same region: n' <= b and k' near m.
+  - At the head these fits end at e = 1 - 1e-9 and report `boundary_not_a_minimum` / `boundary_kkt_violated`, although the minimum is interior. For n' 1, 49 of 50, b 1 it is (s, e) = (0, 0.98), by the argument of the sympy test.
+  - FORK's `fit_diagnostics.toy` showed 0 failed fits there because those toys raised instead of failing.
+  - So the fix is partial. Fewer toys fail than at FORK; the rest are a fitter limitation of the same origin. They are flagged, the run stays incomplete, and no wrong number is printed.
+
+The reviewer's evidence (`$HUB/.hepstats/tmp/review-fup4-reuse-r5/`). Direct toy fits with model n 3, b 1 (and b 2), aux k' in m - 5..m, n' 0..7 (`.` ok, `X` raised, `B` failed fit):
+
+```
+           FORK                                  head
+20/19 b1   1:....X.                              all ok
+50/49 b1   0:XXXXX. 1:...XX.                     0:...BB. 1:...BB.
+100/99 b1  0:XXXXX. 1:XXXXX.                     0:.BBBB. 1:.BBBB.
+50/49 b2   0:XXXXX. 1:XXXXX. 2:...XX.            0:...BB. 1:...BB. 2:...BB.
+```
+
+| Run (rolke --toys) | FORK failed toys | Head failed toys |
+|---|---|---|
+| `--n 3 --b 1 --eff-trials 50 --eff-passed 49 --seed 123457 --ensemble conditional-fluctuated-aux` | 68 | 60 (all `boundary_not_a_minimum`) |
+| `--n 5 --b 2 --eff-trials 200 --eff-passed 197 --seed 55501 --ensemble unconditional-prior` | 97 | 94 |
+
+- **Ruling (orchestrator, 2026-12-20).** Documentation fix only in this package, with no fitter change. The fitter remedy (start or refit e at k' / m for binomial toys) is record O10, for a later package. The ROLKE-BINOMIAL-TOYS gaps, SFA-2026-089 (summary, remedy), the CHANGELOG entry and O9 are reworded.
+- **CHANGELOG count.** The 54-run sentence now includes the 6 traceback -> failed JSON runs, so the counts add up.
+- **Message (review r5 nit).** The `limit_not_evaluated` reason and the error now say "could not be evaluated" (the limit fit did not converge, or its NLL could not be computed), instead of "did not converge". `test_limit_fit_failure_fails_closed` checks the new text.
+
+Passing checks show software consistency, not physical validity.

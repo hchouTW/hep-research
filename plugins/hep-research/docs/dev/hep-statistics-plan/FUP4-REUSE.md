@@ -4,9 +4,9 @@
   `.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`, sections "G4 findings" and "Notes for the orchestrator"
   (user 2026-12-19: "fix Open items recorded at gate 4").
 - Branch / FORK: hepstats/fup4-reuse / cb5eef14fbe6e877205a038f02656956565a0c34 (hepstats/integration = main 0.82.0).
-- Status: done-ready-for-review r5 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
+- Status: done-ready-for-integration r6 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
   the user's decision, 2026-12-20; review r3 B1 (toys path) and S1-S4 handled, 2026-12-20; step 8 is the
-  orchestrator's; review r4 ACCEPT-COND, condition C1-r4 handled 2026-12-20). ROLKE-UNBOUNDED-END is graded C2 D2,
+  orchestrator's; review r4 ACCEPT-COND, condition C1-r4 handled 2026-12-20; review r5 ACCEPT-COND, C1-r5 documentation handled 2026-12-20). ROLKE-UNBOUNDED-END is graded C2 D2,
   below the S1 minimum C3 D2: open item O8 for the maintainer.
 
 ## Current state check
@@ -255,6 +255,10 @@ Narrowed per item (A3 step 4 (b)):
     reviewer's 54-run table and the repro are in VALIDATION R5. The R3/R4 wording ("Only ... reaches the toy fits",
     "Not changed") is corrected there and in the ROLKE-UNBOUNDED-END and ROLKE-BINOMIAL-EDGE notes and O9.
   - Nit: a ModelEvaluationError in `limit_at_infinite_s` gives NaN (`limit_not_evaluated`), with a test (b3a5067c7).
+- Verification r6 (after review r5 ACCEPT-COND, 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R6): C1-r5
+  documentation only (ROLKE-BINOMIAL-TOYS gaps and title, SFA-2026-089 summary and remedy, CHANGELOG, O9, new O10);
+  the CHANGELOG count includes the 6 traceback -> failed JSON runs; the `limit_not_evaluated` reason and message say
+  "could not be evaluated" (test adjusted). No other code change.
 - Targeted-module rule: class 1 = modules naming a changed file (grep for the four script/module names: the ten
   modules above, plus tests.skills.test_cli_robustness); docs readers of CHANGELOG/VALIDATION (the four doc tests
   above). Not run here: tests.skills.test_cli_robustness (176 s; reads the scripts' file names only, the changed
@@ -368,9 +372,16 @@ None (T1 is integrated; no P1 item).
   "Not changed" held for that run only. For k / m close to 1 the same change of the model changes toys results.
   At FORK toy fits that stepped onto e = 1 raised and were counted as failed toys; they now converge, so rows,
   status and, in one run, the interval change. This is now sci-fix ROLKE-BINOMIAL-TOYS (S2, SFA-2026-089; accepted
-  by the orchestrator 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R5). Still open (note): at k / m of 0.98 and
-  above, toy fits still fail often (40 to 117 failed toys in the reviewer's 50 of 49 and 100 of 99 runs), as at
-  FORK; not the e = 1 defect, not changed.
+  by the orchestrator 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R5). Corrected after review r5 C1 (VALIDATION
+  R6): the fix is partial. At k / m of 0.98 and above, the toy fits with n' <= b and k' near m that raised at FORK
+  partly still fail. They stop at the internal bound e = 1 - 1e-9 (boundary_not_a_minimum) although the minimum is
+  interior (n' 1, 49 of 50, b 1: (0, 0.98)), so the earlier "not the e = 1 defect" was wrong: it is a fitter
+  limitation of the same origin. Fewer fail than at FORK (50 of 49 seed 123457: 68 -> 60; 200 of 197 seed 55501:
+  97 -> 94). The failures are flagged and the runs stay incomplete. Remedy: O10.
+- O10 (open, for a later package; orchestrator ruling 2026-12-20): binomial toy fits with k' near m and n' <= b stop
+  at the internal bound e = 1 - 1e-9 although the minimum is interior. A start or refit of e at k' / m for binomial
+  toys (rolke's model or toy generator) would remove these failed toys. That would change toys results (fewer
+  failed toys, statuses), so it is a sci-fix for its own package. Not done here.
 - O6 (open, pre-existing, not this package): the core fitter's tolerance on very flat profiles. Two FORK-ok inputs (1
   of 1 trials, OFF 200 / tau 0.5, n 30000 and 100000, CL 0.9999999) carry not_used ends about 500 times below an
   independent scan's (finite: e about 7e-7 there, not bound-set); FORK-ok printed ends differ from an independent scan

@@ -7,7 +7,7 @@
  "ledger": [
   "ROLKE-BINOMIAL-TOYS"
  ],
- "summary": "rare_event_limits.py rolke --toys with a binomial efficiency close to 1 (--eff-trials M --eff-passed K, K < M, e.g. 19 of 20) counted toy fits that stepped onto e = 1 as failed toys: there -(M - K) ln(1 - e) raised (math domain error), so the Feldman-Cousins rows were computed from fewer toys and the run ended incomplete, and in some runs the accepted set and the printed interval shifted (e.g. [0, 6] instead of [2, 6]); those toy fits now converge.",
+ "summary": "rare_event_limits.py rolke --toys with a binomial efficiency close to 1 (--eff-trials M --eff-passed K, K < M, e.g. 19 of 20) counted toy fits that stepped onto e = 1 as failed toys: there -(M - K) ln(1 - e) raised (math domain error), so the Feldman-Cousins rows were computed from fewer toys and the run ended incomplete, and in some runs the accepted set and the printed interval shifted (e.g. [0, 6] instead of [2, 6]); fewer of those toy fits fail now (none in the repro); at k / m of 0.98 and above the remaining failures in the same region (n' <= b, k' near m) are the fitter stopping at the internal bound e = 1 - 1e-9 although the minimum is interior; they are flagged as failed toys and the run stays incomplete.",
  "affected": [
   {
    "paths": [
@@ -48,7 +48,7 @@
    "how_to_recognize": "a rolke JSON output with efficiency.kind binomial (width_or_trials > value), an engine block (toys) and failed toys in engine.construction (failed_toys > 0, status incomplete); a rerun with the fixed version shows whether they were the e = 1 failures"
   }
  },
- "remedy": "rerun rolke --toys with the fixed version and use its interval and status; runs whose toys did not reach e = 1 are byte-identical",
+ "remedy": "rerun rolke --toys with the fixed version and use its interval and status; runs whose toys did not reach e = 1 are byte-identical; an incomplete run with many failed toys at k / m of 0.98 and above stays incomplete (a fitter limitation, open item O10): do not use its interval as calibrated",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5"
  ]

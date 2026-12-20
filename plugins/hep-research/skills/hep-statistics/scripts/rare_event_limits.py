@@ -783,9 +783,10 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     marker: dict = {}
     if inf_nll is not None and math.isnan(inf_nll):
         marker = {"limit_not_evaluated": {"side": "upper", "parameter": "e", "reason": "the fit with e fixed at its "
-                                          "mean (the s -> infinity limit of the profile) did not converge"}}
+                                          "mean (the s -> infinity limit of the profile) could not be evaluated (it "
+                                          "did not converge or its NLL could not be computed)"}}
         text = ("the Rolke interval end was not bracketed: the fit with e fixed at its mean, which gives the profile's "
-                "limit as s -> infinity, did not converge, so an unbounded upper side cannot be excluded")
+                "limit as s -> infinity, could not be evaluated, so an unbounded upper side cannot be excluded")
     elif inf_nll is not None and 2.0 * (inf_nll - glob.nll) < level:
         limit = 2.0 * (inf_nll - glob.nll)
         marker = {"unbounded": {"side": "upper", "parameter": "e", "limit_2_delta_nll": limit, "threshold": level}}
