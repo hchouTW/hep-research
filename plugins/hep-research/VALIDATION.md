@@ -6770,3 +6770,37 @@ This section adds no evidence. It records the basis of the grade of the `rare_ev
   0.05 mu grid, so tau is that quantization. Numbers: Yellin 2.35, reference 2.2880, |delta| = 0.0620;
   z sigma_comb = 2.865 x 0.02136 = 0.0612, so the test fails without tau and passes with it (bound 0.1112). The user
   accepted this allowance on 2026-12-20; the grade above uses it. The maximum-gap agreement at F needs no tau.
+
+## 0.83.0 release check (2026-12-20, CI)
+
+Release commit `e05cf186` on `release/0.83.0`, based on main `a07022d5` (PR #488 merged). Minor release (maintainer,
+standing approval for the hep-statistics task, 2026-12-16: "auto continue push, merge, and release"):
+- PR #488 (the first batch of the hep-statistics task's gate-4 follow-ups: the packages FUP4-LAYER, FUP4-REUSE and
+  FUP4-DOM5; head `f1f8a51c`, which records the maintainer's sign-off of ROLKE-UNBOUNDED-END);
+- PR #486 (`12cb387b`, an eval README names a current skill) and PR #487 (`921c7ad6`, `tools/check_retired_names.py`
+  also scans the repository's `evals/` folder), merged into `hepstats/integration` before PR #488;
+- contracts 3.36.0 and `CORE_VERSION` 2.5.0 (both unchanged; `core/stats/matrix_element.py` computes its Sobol points
+  with `scipy.stats.qmc`, bit-identical outputs); adapter and profile versions unchanged; sci-fix advisories
+  SFA-2026-088 and SFA-2026-089 came with PR #488.
+
+What changed on the release branch: version 0.83.0 in the same 15 files as 0.82.0; a CHANGELOG `0.83.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-088 and SFA-2026-089 get their `fixed` 0.83.0 event and their
+released `fixed_basis` (`modified` stays 2026-12-20, the release date) and the ledger entries ROLKE-UNBOUNDED-END,
+ROLKE-BINOMIAL-TOYS, ROLKE-BINOMIAL-EDGE and ROLKE-PROFILE-REFIT name release 0.83.0; the manifest window of the
+plugin's `.gitattributes` moves to 0.57.0..0.83.0 (0.56.0 dropped); reference inventory and skill scripts
+regenerated, both unchanged. The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml`, `platforms.yml` and `guard.yml` on PR #488 at the head that was merged (`f1f8a51c`) | success (33 pass, 3 skipped; the macOS shards ran) |
+| local checks at `e05cf186` (login host, Python 3.13.18): `check_packaging.py` (manifest window included), `capability_map.py --check`, `check_wiring.py`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` (81 advisories, no problems), `check_layering.py`, `check_retired_names.py` | pass |
+| local lint at `e05cf186` with the CI pins (ruff 0.16.10, mypy 2.4.0): `ruff check core contracts`, `mypy` | pass (mypy: no issues in 226 source files) |
+| local checks at `e05cf186`: the 113 test modules of the 0.82.0 release check that read versions, the registry or the manifests, with `test_scifix_ledger` and `test_shipped_links` (115 modules, 2,179 tests, 44 skipped) | OK |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. `release_manifest.py check-published` was not run locally
+(over 40 minutes on this file system); the release PR relies on CI's run of it. Passing checks show software
+consistency, not physical validity.
+
+Release manifest: `release-manifests/0.83.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
