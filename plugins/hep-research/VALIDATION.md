@@ -6529,3 +6529,56 @@ waiver: only runs without a result change status). The G4-6, G4-5 and G4-3 rows 
 N1 (review r1): `tail_estimation.clopper_pearson` raises TailError for n = 0 or CL outside (0, 1); `sky_anisotropy` calls it
 only with n = --toys, checked to [1, MAX_TOYS], and CL 0.95, so that error is unreachable from the CLI.
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-REUSE-R2 (2026-12-20, login node): correction after step-8 review r2, the Rolke follow-ups and the unbounded-end fix (task hep-statistics FUP4-REUSE)
+
+Corrections to HEPSTATS-FUP4-REUSE-R1, which stays as written:
+- **Check of the 110 recoveries.** Its "110 of 110 agree" used the core fitter and its bound e >= 1e-9, so it reproduced that bound's ends. The reviewer's independent scan (own nested 1-D minimisation, e bounds 1e-12 and 1 - 1e-13) agreed for 36 of them (1 of 1 trials). The other 74 (efficiency 0.5 +- 0.3) had an upper end set by the bound: the likelihood has none there. 35 of those 74 had printed an interval with exit 0.
+- **Recovery count.** They were not "mostly 1 of 1" (36 of 110 were), and only 35 printed an interval.
+- **End precision.** "2 Delta NLL equals z^2 to 1e-4 relative" holds. The figure in s is up to 1.4e-3 relative (n 30000, 1 of 1, CL 0.999, the core fitter's tolerance on a flat profile); FORK-ok outputs show up to 1.2e-2 (review r2 S4).
+
+Changes (commits e6443bd54, 05a43881f, d06353993, 6aa804626, 64a87f2d4):
+- **ROLKE-BINOMIAL-EDGE follow-up (S3).** With k / m > 1 - 1e-9 the fit starts on the bound and is no longer rejected (exit 2).
+- **ROLKE-PROFILE-REFIT follow-up (B1, S2).** A run that needed a refit stays failed when e sits on its internal bound at an end. The refits' NLL agreement is scaled by their own NLL; before, it was scaled by the failed fit's NLL, which is +inf for invalid_domain.
+- **ROLKE-UNBOUNDED-END (S1, user decision 2026-12-20, advisory SFA-2026-088).** With a Gaussian efficiency, rolke computes the profile's limit as s -> infinity: the fit with e fixed at its mean plus (mean / width)^2 / 2. When 2 (limit - NLL_min) < z^2 the run fails as unbounded on the upper side.
+  - A second guard fails an end where e is within 1e-9 of its lower bound 1e-9.
+  - The upper bound 1 - 1e-9 (m > k) is not treated as an internal end, because the binomial NLL tends to +inf there. Flagging it had failed 45 finite probe intervals.
+
+Grid (3465 inputs) and probe (486), package head against FORK `cb5eef14` (runner `$HUB/.hepstats/tmp/FUP4-REUSE/r4/margin_grid.py`, the reviewer's grid and probe inputs; outputs `.../r5/`):
+
+| FORK -> head | Grid | Probe | Check |
+|---|---|---|---|
+| ok -> ok | 2941 | 243 | byte-identical (0 changed) |
+| ok -> failed (unbounded) | 34 (23 printed, 11 not_used) | 2 (printed) | each upper end in the independent scan grows 1000-fold between e bounds 1e-9 and 1e-12 (set by the bound; 36 of 36) |
+| failed -> failed | 471 | 24 | 261 grid messages now say unbounded |
+| failed -> incomplete (refit; ends in not_used) | 14 | 1 | independent scan: lower ends to 1.1e-6, upper to 1.5e-5 relative (2 of 14 above 1e-5, n 1000, b 0 and 0.1, CL 0.999) |
+| traceback -> failed JSON | 5 | 90 | |
+| traceback -> result (k / m > 1 - 1e-9) | 0 | 45 | independent scan to 9.1e-8 |
+| ok -> traceback, anything -> traceback | 0 | 0 | |
+
+Further results:
+- **Analytic criterion against the independent scan.** On the grid it flags the 34 Gaussian inputs the reviewer's scan marks as bound-set, and none of the 664 Gaussian-efficiency inputs with a finite end (none within 0.05 of z^2).
+- **Not changed: 2 FORK-ok not_used ends.** These are 1 of 1 trials, OFF 200 / tau 0.5, CL 0.9999999, which the reviewer's scan puts about 500 times higher. They are finite (e about 7e-7 > 1e-9) and core-fitter precision on a very flat log e profile, not bound-set; they are recorded as an open issue.
+- **22 runs the first refit recovered stay failed.** They have 1 of 1 trials, mostly n 30000 and 100000 at CL 0.999. Their two refits agree to only about 1e-5 relative, so they stay failed as at FORK.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_passed_fraction_above_the_bound_is_not_rejected | behavioral | fail (exit 2, c91a98c37) | pass (e6443bd54) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refit_with_a_nuisance_on_an_internal_bound_stays_failed | behavioral | fail (exit 0, e6443bd54) | pass (05a43881f) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refit_agreement_is_relative_to_the_refits_nll | behavioral | fail (RareFailed not raised) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_against_sympy_stats_likelihood (b 0.1, in s) | symbolic | fail (RareFailed, 0e5a9b658) | pass (head) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_match_the_closed_form_profile (b 0.1, in s) | behavioral | fail (RareFailed) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_conditional_fit_is_refitted_from_the_nearest | behavioral | fail (RareFailed) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_limit_against_sympy_stats_densities | symbolic (sympy.stats) | fail (exit 0, d06353993) | pass (6aa804626, 64a87f2d4) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_upper_end_against_an_independent_profile | independent implementation (SciPy) | error (no unbounded block) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_verdict_does_not_depend_on_the_internal_bound | invariant | fail (RareFailed not raised) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_upper_end_fails_with_the_analytic_limit | behavioral | fail (no unbounded message) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_end_with_the_efficiency_on_its_lower_bound_fails | behavioral | error (no limit_at_infinite_s) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_pre_fix_emulation_prints_an_end_set_by_the_bound | negative control (emulates pre-fix) | pass | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_bounded_gaussian_efficiency_interval_is_unchanged | negative control | pass | pass | no | S3-login |
+
+- **Parent runs.** The evidence test file at the head was copied into trees exported (`git archive`) from each parent, with that parent's tests folder.
+- **Tolerances.** The oracle tests check ends in s: 1e-6 lower, 1e-4 upper relative; measured 3.6e-8 and 1.37e-5. The first R1 formulation (2 Delta NLL to 1e-5) failed at b 0.1 by 2.7e-5 on the flat upper profile, and it was restated in s, as review r2 S4 asked, not widened.
+- **Not changed (pre-existing, recorded).** A known b = 0 is fixed at 1e-3 (`b0 = max(b, 1e-3)`).
+
+Passing checks show software consistency, not physical validity.

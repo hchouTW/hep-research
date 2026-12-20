@@ -10,20 +10,28 @@ Software checks establish contract consistency only, not physical validity.
   `clopper_pearson` (the own incomplete beta `_cp_large` is removed); the ends change by at most 1e-14 (188 grid
   points, both within 2.1e-13 of SciPy). `rare_event_limits.py rolke` keeps its own bracketing of the interval ends
   (routing them through `intervals.profile_interval` changed which conditional fits run: 29 of 3465 review inputs
-  changed status, and 4 results stayed failures even with the refit below). `point_source.py` keeps its vectorized TS map solver (about 50 times faster
+  changed status, and 4 results stayed failures even with a refit). `point_source.py` keeps its vectorized TS map solver (about 50 times faster
   than one engine fit per position) and gains a grid test against the engine fit; `core/stats/matrix_element.py`
   keeps its Brent profile interval (a fifth of the conditional fits; the test asserts at most a third) and gains a
   test over confidence levels.
-- robust-fix ROLKE-BINOMIAL-EDGE (S4): `rare_event_limits.py rolke` with a binomial efficiency (`--eff-trials M
-  --eff-passed K`, K < M) no longer stops with a traceback (no JSON, exit 1) when a fit reaches e = 1, for example
-  `rolke --n 100000 --b 3 --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the
-  interval. A model-evaluation error in a fit is failed JSON as well.
-- sci-fix ROLKE-PROFILE-REFIT (S2): `rolke` no longer fails when one conditional fit of its profile scan does not
-  converge from the global fit: it is refitted from the two converged conditional fits nearest in s and used when
-  both agree. On a grid of 3465 inputs (n 0 to 100000, CL 0.5 to 0.9999999) 110 runs that failed (exit 1, no
-  interval), mostly with an efficiency from 1 of 1 trials, now give the interval, each checked against a fine
-  profile scan; every interval printed before is unchanged (2975 of 2975 byte-identical). No advisory (only runs
-  without a result change status; `advisory_waiver` in the ledger).
+- sci-fix ROLKE-UNBOUNDED-END (S1, advisory SFA-2026-088): `rare_event_limits.py rolke` with a Gaussian
+  efficiency (`--efficiency E --sigma-eff W`) printed a finite upper end where the profile likelihood has none (zero
+  efficiency costs less than z^2 / 2), set by the fit's internal bound e >= 1e-9, for example `rolke --n 0 --b 50
+  --efficiency 0.5 --sigma-eff 0.3 --cl 0.95` gave [0, 5.32e8]. Such runs now fail (exit 1) as "unbounded on the
+  upper side" with an `unbounded` block (side, parameter, the limit of 2 Delta NLL, the threshold). On a grid of 3465
+  inputs and a probe of 486, 36 earlier results become this failure (25 printed intervals), each confirmed by an
+  independent scan; no other earlier result changes.
+- robust-fix ROLKE-BINOMIAL-EDGE (S4): `rolke` with a binomial efficiency (`--eff-trials M --eff-passed K`, K < M) no
+  longer stops with a traceback (no JSON, exit 1) when a fit reaches e = 1, for example `rolke --n 100000 --b 3
+  --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the interval. A
+  model-evaluation error in a fit is failed JSON as well. Inputs with K / M above 1 - 1e-9 (more than 1e9 trials) are
+  no longer rejected as invalid (exit 2): the fit starts on the bound and gives the e = 1 result.
+- sci-fix ROLKE-PROFILE-REFIT (S2): a run that failed because one conditional fit of its profile scan did not
+  converge from the global fit (exit 1) now refits that fit from the two converged conditional fits nearest in s and
+  continues when both refits agree to 1e-10 relative and e is not on its internal bound at an end. On the grid, 14
+  such runs (efficiency from 1 of 1 trials) become incomplete with the asymptotic ends under `not_used` (none is
+  printed), within 1.5e-5 of an independent scan. No advisory (no printed number changes; `advisory_waiver` in the
+  ledger).
 
 ## 0.82.0 (2026-12-19)
 

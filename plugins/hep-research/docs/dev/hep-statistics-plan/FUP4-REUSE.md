@@ -4,7 +4,8 @@
   `.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`, sections "G4 findings" and "Notes for the orchestrator"
   (user 2026-12-19: "fix Open items recorded at gate 4").
 - Branch / FORK: hepstats/fup4-reuse / cb5eef14fbe6e877205a038f02656956565a0c34 (hepstats/integration = main 0.82.0).
-- Status: done-ready-for-review r2 (review r1 B1 handled with option B, 2026-12-19; step 8 is the orchestrator's).
+- Status: done-ready-for-review r3 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
+  the user's decision, 2026-12-20; step 8 is the orchestrator's).
 
 ## Current state check
 - Ownership: `core/OWNERS.json` `modules.stats` (steward hep-statistics) lists `intervals`, `tail_estimation` and
@@ -36,8 +37,9 @@
 Narrowed per item (A3 step 4 (b)):
 - G4-1: kept exception (decision option B after review r1 B1): rolke keeps its own bracketing; routing the ends
   through `intervals.profile_interval` changed which conditional fits run and turned results into failures (O3).
-  Two defects found on the way are fixed as ledger entries: robust-fix ROLKE-BINOMIAL-EDGE (S4) and sci-fix
-  ROLKE-PROFILE-REFIT (S2).
+  Three defects found on the way are fixed as ledger entries: robust-fix ROLKE-BINOMIAL-EDGE (S4), sci-fix
+  ROLKE-PROFILE-REFIT (S2) and, on the user's decision of 2026-12-20, sci-fix ROLKE-UNBOUNDED-END (S1, advisory
+  SFA-2026-088; O5).
 - G4-6: change (route through `tail_estimation.clopper_pearson`).
 - G4-5: no code change; the speed path is needed (measured below); added grid equivalence tests against `fit_ns`.
 - G4-3: no code change in `matrix_element.py` (so the FUP4-LAYER import change merges cleanly); fewer fits shown to
@@ -58,21 +60,32 @@ Narrowed per item (A3 step 4 (b)):
 | G4-12 `eft_scan.py` toy loop | keep; note | pre-existing, not a phase-4 addition; DOM-11 acceptance forbids rewriting methods |
 
 ## Design
-- `rare_event_limits.py` (commits 71aaea907, 0e5a9b658, 8ecafc14c): `_profile_crossing` stays (x1.6 growth,
+- `rare_event_limits.py` (commits 71aaea907, 0e5a9b658, 8ecafc14c; r2: e6443bd54, 05a43881f, 6aa804626): `_profile_crossing` stays (x1.6 growth,
   bisection, the outer bracket end; FORK code). New `_Profile` wraps `Problem.profile` for both ends:
   - robust-fix ROLKE-BINOMIAL-EDGE: with a binomial efficiency and m > k the NLL is +inf at e >= 1 (its limit; FORK
     raised ValueError in `log1p(-1)`), the e bound is 1 - 1e-9 when m > k (1 when k = m; at 1 the fits reported
-    invalid_domain), and a `ModelEvaluationError` in the fit on the data or a profile fit is `RareFailed` (failed
-    JSON, exit 1), never a traceback;
+    invalid_domain), its start is min(k / m, bound) (r2 S3: k / m > 1 - 1e-9 was rejected, exit 2), and a
+    `ModelEvaluationError` in the fit on the data or a profile fit is `RareFailed` (failed JSON, exit 1), never a
+    traceback;
   - sci-fix ROLKE-PROFILE-REFIT: a conditional fit that fails from the global fit is refitted from the two converged
     conditional fits nearest in s; it is used only when both refits converge and agree in NLL to `REFIT_AGREE` =
-    1e-10 relative, else the run fails as before ("a profile fit failed at s = ..."). A fit that converges at once is
-    never refitted, so every result FORK printed is unchanged.
+    1e-10 relative to the refits' own NLL (r2 S2; it was the failed fit's NLL, +inf for invalid_domain), else the
+    run fails as before ("a profile fit failed at s = ..."). A fit that converges at once is never refitted;
+  - sci-fix ROLKE-UNBOUNDED-END (S1): `RolkeSetup.limit_at_infinite_s` gives, for a Gaussian efficiency, the limit
+    of the profile NLL as s -> infinity (the fit with e fixed at its mean, s and b free, plus (mean / width)^2 / 2);
+    when 2 (limit - NLL_min) < z^2 rolke raises `RareFailed` "the Rolke interval end was not bracketed: the
+    interval is unbounded on the upper side" with `fields` {"unbounded": {side, parameter, limit_2_delta_nll,
+    threshold}}, printed in the failed JSON. A second guard after the crossings (`RolkeSetup.internal_bound`,
+    `ON_BOUND` = 1) fails an end where e is within 1e-9 of its lower bound 1e-9 (side, parameter, value, bound). The
+    upper bound 1 - 1e-9 and b = 0 are not internal ends (the binomial NLL tends to +inf at e -> 1; b >= 0 is the
+    likelihood's own bound; flagging e at 1 - 1e-9 failed 45 finite probe intervals). The contract's failure state
+    "an interval end was not bracketed" (exit 1) covers it; no contract change.
   `z` and `_ND = NormalDist()` as at FORK. Output fields unchanged.
 - `sky_anisotropy.py`: `_clopper_pearson(k, n, cl=0.95)` keeps its name and list return (a test patches it) and calls
   `core.stats.tail_estimation.clopper_pearson`; `_cp_large` removed.
-- No applicability condition, label, contract, schema, vocabulary or version change. No new file. Two sci-fix
-  ledger entries (unsigned, changelog unreleased), see Verification.
+- No applicability condition, label, contract, schema, vocabulary or version change. New file: advisory
+  `docs/evidence/advisories/SFA-2026-088.json`. Three sci-fix ledger entries (unsigned, changelog unreleased), see
+  Verification.
 - Tests (four-part set where behaviour changed):
   - oracle: the existing closed-form Rolke tests (known, OFF and Gaussian backgrounds, efficiency scaling) unchanged
     and passing; `test_refitted_ends_against_sympy_stats_likelihood` (sympy.stats densities, symbolic),
@@ -107,9 +120,10 @@ Narrowed per item (A3 step 4 (b)):
     scripts `$HUB/.hepstats/tmp/FUP4-REUSE/r2/rolke_grid.py`, `cmp.py`; outputs FORK
     `$HUB/.hepstats/tmp/review-fup4-reuse/before.json`, head `r2/final.json` (= `r2/headC.json`)): ok -> ok 2975,
     all byte-identical; failed -> failed 375; failed -> ok 110; traceback -> failed JSON 5; ok -> failed 0;
-    anything -> traceback 0. Each of the 110 recoveries was checked against a fine profile scan with warm-started
-    conditional fits (`r2/verify_recoveries.py`, `r2/recoveriesC.json`): 2 Delta NLL at each end equals z^2 to 1e-4
-    relative (an end on the bound 0: below), below z^2 at 399 points per side inside; 110 of 110 agree. The
+    anything -> traceback 0. [Corrected in r2, see Verification r3: this check of the 110 recoveries
+    (`r2/verify_recoveries.py`) used the core fitter and its bound e >= 1e-9, so it reproduced the bound's ends;
+    74 of the 110 were set by the bound.] Each of the 110 recoveries was checked against a fine profile scan with
+    warm-started conditional fits (`r2/recoveriesC.json`): 2 Delta NLL at each end equals z^2 to 1e-4 relative. The
     single-refit variant (120 recoveries, `r2/recoveries.json`) had one that disagreed (n 30000, OFF 4/tau 2, 1 of
     1, CL 0.9999999: 28.3819 against 28.3740); the committed two-refit rule keeps it failed. The engine route with
     the edge fix (`$HUB/.hepstats/tmp/FUP4-REUSE/engine-route-plus-fix.py`) left 4 ok -> failed (O3).
@@ -122,7 +136,8 @@ Narrowed per item (A3 step 4 (b)):
   - G4-3 MEM at the CLI default integration (32 points, 8 replicas; models AFB with and without the profiled
     transfer function, TOP): Brent 7-10 conditional fits, 3.0-3.2 s; `intervals.profile_interval` 52 fits, 15.9-21.4 s;
     ends agree within 1.9e-4 sigma (Brent's xtol is 1e-3 sigma). A `fit` run would take about 5-7 times longer.
-  - No released number changes: every interval printed at FORK is byte-identical. Released status changes in two
+  - [r1 text; superseded by Verification r3 for the counts and the S1 entry.] No released number changes: every
+    interval printed at FORK is byte-identical. Released status changes in two
     entries (docs/evidence/sci-fixes.json, VALIDATION HEPSTATS-FUP4-REUSE-R1): ROLKE-BINOMIAL-EDGE (S4, C1 D2;
     traceback -> failed JSON; S4 needs no advisory) and ROLKE-PROFILE-REFIT (S2, C2 D2; failed -> interval). Per
     docs/maintenance.md an S2 entry needs an advisory or an `advisory_waiver`; it carries a waiver, reason "changes
@@ -154,6 +169,46 @@ Narrowed per item (A3 step 4 (b)):
   `skill_scripts.py --check`, `reference_inventory.py --check` rc 0; CHANGELOG and VALIDATION: no line removed
   against FORK; sci-fixes.json: no FORK entry changed, 2 new entries, neither signed. Static part at the new head:
   campaign static-head2 (Batch runs).
+- Verification r3 (after review r2, 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R2; scripts and outputs in
+  `$HUB/.hepstats/tmp/FUP4-REUSE/r3/`, `r4/`, `r5/`; the reviewer's scripts in `$HUB/.hepstats/tmp/review-fup4-reuse-r2/scripts/`):
+  - grid 3465 against FORK: ok -> ok 2941 byte-identical; ok -> failed 34 (unbounded; 23 printed at FORK, 11
+    not_used); failed -> failed 471; failed -> incomplete 14 (refit; ends in not_used, none printed); traceback ->
+    failed JSON 5; 0 tracebacks. Probe 486: ok -> ok 243 byte-identical; ok -> failed 2 (unbounded, both printed at
+    FORK: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); traceback -> result 45 (k / m >
+    1 - 1e-9; reviewer's scan to 9.1e-8); traceback -> failed JSON 90; failed -> incomplete 1.
+  - Every one of the 36 FORK-ok -> failed flips is set by the bound: the reviewer's independent scan
+    (`r5/verify_emin.py`, its e bound as a parameter) gives an upper end that grows 1000-fold between e bounds 1e-9
+    and 1e-12 (`r5/vscale_*.json`); 6 of them were not even at the bound's value at FORK (the fitter stopped short),
+    so only the s -> infinity limit, not a bound test, catches them. No flip that is not bound-set: no blocker.
+  - The analytic limit criterion against the reviewer's scan over all grid inputs with a Gaussian efficiency
+    (`r4/sinf.py`, `r4/sinf.json`): flags the 34 bound-set ones and none of the 664 with a finite end; none within
+    0.05 of z^2. For efficiency means >= 0.5 the profile is at most its limit for every s >= s-hat, so a flagged run
+    has no finite crossing; for smaller means a finite first crossing could exist while the set {2 Delta NLL <= z^2}
+    still reaches infinity, and failing is then the honest answer (none on the grid or probe).
+  - The 14 refit recoveries against the reviewer's independent scan (`r5/verify.json`): lower ends to 1.1e-6, upper
+    ends to 1.5e-5 relative in s (2 of 14 above 1e-5: n 1000, b 0 and 0.1, 1 of 1, CL 0.999; core fitter tolerance on
+    the flat upper profile, review r2 S4). 22 recoveries of the first fix with 1 of 1 trials stay failed (their
+    refits agree to about 1e-5, not 1e-10; `r3/lost_gaps.txt`); their ends were up to 1.4e-3 off in s.
+  - Ledger: ROLKE-BINOMIAL-EDGE follow-up e6443bd54; ROLKE-PROFILE-REFIT follow-ups 05a43881f, d06353993 (counts,
+    title, note and advisory_waiver corrected: no printed number changes, 14 runs failed -> incomplete); new
+    ROLKE-UNBOUNDED-END (S1, C3 D2: sympy.stats symbolic and SciPy independent implementation, invariant, a negative
+    control emulating the pre-fix code; parent d06353993, fix 6aa804626, follow-up 64a87f2d4; unsigned, needs the
+    maintainer's sign-off before the next minor release). Advisory SFA-2026-088 (S1, introduced 0.82.0 at 33dc21362,
+    open range, fixed_commit 6aa804626; SFA-2026-086/-087 are taken by fup4-bench and fup4-dom9, 088 is unused on
+    every branch and worktree). `tools/scifix_advisories.py check` passed (80 advisories); `scifix_ledger.py
+    report` passed, no ROLKE entry below the minimum, ROLKE-UNBOUNDED-END listed as unsigned S1.
+  - Parent records (D2) on `git archive` exports with the head test file: see VALIDATION HEPSTATS-FUP4-REUSE-R2 and
+    `$HUB/.hepstats/tmp/FUP4-REUSE/r3/*-parent.txt`, `r5/*-parent.txt`.
+  - Units at the head (login node, lrun; `$HUB/.hepstats/FUP4-REUSE/after-r3/units.txt`): test_rare_event_limits 64
+    OK, test_sky_anisotropy 35 OK, test_point_source 40 OK, tests.core.test_matrix_element 17 OK,
+    tests.tools.test_scifix_ledger 23 OK, tests.tools.test_scifix_advisories 32 OK (after registering SFA-2026-088 in
+    `tests/tools/fixtures/advisory_matrix.json` and the outputs-only sets of the test, as fup4-bench did for 086;
+    these lines will need a union with 086/087 at integration), test_scifix_schemas 3 OK,
+    test_documented_output_claims 5 OK, test_doc_consistency 10 OK, test_reference_links 6 OK,
+    tests.tools.test_shipped_links 5 OK, tests.tools.test_run_required_backends 6 OK. ruff (core, contracts, changed
+    files) clean; mypy no issues in 226 files; check_wiring --since FORK, check_layering, skill_scripts --check,
+    reference_inventory --check, capability_map --check rc 0; scifix_advisories check passed; check_naming --base FORK rc 0;
+    CHANGELOG and VALIDATION: no line removed against FORK; sci-fixes.json: no FORK entry changed, 3 new, none signed.
 - Targeted-module rule: class 1 = modules naming a changed file (grep for the four script/module names: the ten
   modules above, plus tests.skills.test_cli_robustness); docs readers of CHANGELOG/VALIDATION (the four doc tests
   above). Not run here: tests.skills.test_cli_robustness (176 s; reads the scripts' file names only, the changed
@@ -166,7 +221,8 @@ Narrowed per item (A3 step 4 (b)):
 ## Step 0 default tools
 
 ## Test timings and optional modules
-No new test module. Modules changed: test_rare_event_limits (+9 tests net at r2, 54; the sympy oracle about 0.6 s), test_sky_anisotropy (+1), test_point_source
+No new test module. Modules changed: test_rare_event_limits (64 tests at r3, about 78 s under load; the sympy.stats limit
+oracle about 20 s, the other sympy oracle about 2 s), tests.tools.test_scifix_advisories (fixture entry for SFA-2026-088), test_sky_anisotropy (+1), test_point_source
 (+2, about 2.4 s), tests.core.test_matrix_element (+1, about 7 s). None needs pyhf or ROOT.
 
 ## Deferred metamorphic tests
@@ -180,7 +236,7 @@ None (T1 is integrated; no P1 item).
 | FUP4-REUSE-static-head-3 | full | 3f6347fa5 | static-head | superseded by -4 | - | - | 0 | - | - |
 | FUP4-REUSE-static-head-4 | full | 3f6347fa5 | static-head | approved and submitted; superseded evidence (head moved for review r1 B1) (config 31c115de, bundle 55549728) | | | | - | - |
 | FUP4-REUSE-static-head2-5 | full | 2b97117d0 | static-head2 | superseded by -6 | - | - | 0 | - | - |
-| FUP4-REUSE-static-head2-6 | full | 2b97117d0 | static-head2 | waiting approval (config 71fad10e, bundle 2819d0c4, max 48 core-h) | | | | | |
+| FUP4-REUSE-static-head2-6 | full | 2b97117d0 | static-head2 | superseded before submission (head moved for review r2) | - | - | 0 | - | - |
 
 ## Open issues
 - O1 (G4-3, recommendation, not blocking): to make `matrix_element.profile_interval` a thin wrapper of the shared
@@ -229,3 +285,29 @@ None (T1 is integrated; no P1 item).
 - N1 (review r1, note): `tail_estimation.clopper_pearson` raises TailError for n = 0 or CL outside (0, 1);
   `sky_anisotropy._clopper_pearson(k, toys)` is reached only under `if toys:` with `--toys` checked to [1, MAX_TOYS]
   (SkyError otherwise) and the default CL 0.95, so the error is unreachable from the CLI.
+- O5 (2026-12-20, review r2 B1; resolved by user decision "fix it", option (a)): with a Gaussian efficiency rolke
+  printed an upper end set by the fit's bound e >= 1e-9 where the likelihood has none (23 printed intervals and 11
+  not_used ends on the review grid, at FORK and release 0.82.0; e.g. `--n 0 --b 50 --efficiency 0.5 --sigma-eff 0.3
+  --cl 0.95` -> [0, 5.32e8]). Cause: e -> 0 costs only (mean / width)^2 / 2 in NLL, so 2 Delta NLL may stay below
+  z^2 for every s, and the crossing search then stops where e reaches its bound. Options were (a) fail / flag
+  unbounded with an S1 sci-fix and advisory, (b) report the upper end as +inf, (c) keep and document; the user chose
+  (a): sci-fix ROLKE-UNBOUNDED-END, advisory SFA-2026-088 (Design, Verification r3). The 23 inputs printed at FORK,
+  all with efficiency 0.5 +- 0.3: (n 0, b 50, CL 0.95); (n 0, b 5000, CL 0.95); (n 0, OFF 200/tau 0.5, CL 0.95); (n 1,
+  b 5000, CL 0.95); (n 1, OFF 200/tau 0.5, CL 0.95); (n 2, b 50, CL 0.95); (n 2, b 5000, CL 0.95); (n 2, OFF 200/tau
+  0.5, CL 0.95); (n 5, b 50, CL 0.95); (n 5, b 5000, CL 0.95); (n 5, OFF 200/tau 0.5, CL 0.95); (n 20, b 50, CL 0.95);
+  (n 20, b 5000, CL 0.95); (n 20, OFF 200/tau 0.5, CL 0.95); (n 100, b 5000, CL 0.95); (n 100, OFF 200/tau 0.5, CL
+  0.95); (n 1000, b 5000, CL 0.95); (n 30000, OFF 200/tau 0.5, CL 0.95); (n 100, b 5000, CL 0.999); (n 100, OFF
+  200/tau 0.5, CL 0.999); (n 1000, b 5000, CL 0.999); (n 100, b 5000, CL 0.9999999); (n 1000, b 5000, CL
+  0.9999999) (full list with
+  the 11 not_used ones:
+  `$HUB/.hepstats/tmp/FUP4-REUSE/r5/flips.json`, with FORK outputs in `flips_fork.json`).
+- O6 (open, pre-existing, not this package): the core fitter's tolerance on very flat profiles. Two FORK-ok inputs (1
+  of 1 trials, OFF 200 / tau 0.5, n 30000 and 100000, CL 0.9999999) carry not_used ends about 500 times below an
+  independent scan's (finite: e about 7e-7 there, not bound-set); FORK-ok printed ends differ from an independent scan
+  by up to 1.2e-2 relative (n 1000, OFF 200 / tau 0.5, 1 of 100, CL 95 %; review r2 S4). A tighter conditional-fit
+  tolerance in rolke or in `intervals.Problem.profile` would change released numbers (A4 #8) and is for the
+  orchestrator to decide. Also pre-existing: a known b = 0 is fixed at 1e-3 (`b0 = max(b, 1e-3)`), which shifts
+  lower ends near 0 slightly (review r2 note).
+- O7 (note, review r2 S3): inputs such as 9999 of 10000 trials at n 3 end as "the fit on the data failed
+  (boundary_not_a_minimum)" (failed JSON; FORK: a traceback): a limit of the core fitter at e near 1, not a wrong
+  number.
