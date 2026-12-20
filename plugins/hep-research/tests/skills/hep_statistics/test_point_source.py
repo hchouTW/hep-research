@@ -634,6 +634,49 @@ class ReviewFindings(unittest.TestCase):
         np.testing.assert_allclose(n2, [ns, 0.0], atol=1e-8)
         np.testing.assert_allclose(t2, [ts, 0.0], atol=1e-8)
 
+    # FUP4-REUSE (gate-4 G4-5): the vectorized segment solver of the TS map is kept for speed; it is checked against
+    # the core-engine fit (fit_ns: intervals.Problem and likelihood_ratio_test) at every position of a sky grid
+    def assert_map_equals_fit(self, ev, bkg, gammas, rows, nside=4):
+        th, ph = self.sky.pix2ang_ring(nside, np.arange(12 * nside * nside))
+        pos = self.tool.unit_vector(np.degrees(ph), 90.0 - np.degrees(th))
+        m = self.tool.ts_map(ev, bkg, pos, gammas, rows)
+        positive = 0
+        for j in range(pos.shape[0]):
+            r = self.tool.best_over_gamma(ev, bkg, pos[j:j + 1], np.array([1.0]), gammas, rows)
+            self.assertAlmostEqual(float(m["ts"][j]), r["ts"], delta=1e-6 * max(1.0, r["ts"]), msg=j)
+            self.assertAlmostEqual(float(m["n_s"][j]), r["n_s"], delta=1e-4 * max(1.0, r["n_s"]), msg=j)
+            positive += r["ts"] > 1e-9
+        return m, positive
+
+    def test_map_equals_the_engine_fit_on_a_sky_grid(self):
+        """192 HEALPix positions (nside 4) on a sky with an injected source and per-event PSF widths, data-driven
+        background: TS within 1e-6 and n_s within 1e-4 (relative above 1) of fit_ns at every position, which covers
+        positions with no excess (TS = 0 on the bound), small and large TS."""
+        rng = np.random.default_rng(51)
+        ra, dec = iso_sky(2000, 52)
+        ra = np.concatenate([ra, 120 + rng.normal(0, 3, 40)])
+        dec = np.concatenate([dec, -20 + rng.normal(0, 3, 40)])
+        ev = self.tool.Events(ra, dec, rng.uniform(2.0, 6.0, ra.size))
+        m, positive = self.assert_map_equals_fit(ev, self.tool.Background(ev, None, 20), [None], [None])
+        self.assertGreater(float(m["ts"].max()), 25.0)
+        self.assertGreater(positive, 10)
+        self.assertLess(positive, 182)   # both regimes occur
+
+    def test_map_equals_the_engine_fit_with_energy_rows(self):
+        """The same on a uniform exposure map with the energy PDF and a free spectral index (two gamma rows): the map's
+        TS and n_s are the larger-TS row's, as best_over_gamma over fit_ns."""
+        en = self.tool.read_energy_pdf(ENERGY)
+        rng = np.random.default_rng(53)
+        ra, dec = iso_sky(1500, 54)
+        ra = np.concatenate([ra, 300 + rng.normal(0, 2, 30)])
+        dec = np.concatenate([dec, 40 + rng.normal(0, 2, 30)])
+        loge = np.concatenate([rng.uniform(2.0, 5.0, 1500), rng.uniform(3.5, 5.0, 30)])
+        ev = self.tool.Events(ra, dec, 2.5, loge)
+        bkg = self.tool.Background(ev, self.sky.read_exposure_map(uniform_map(8)), 20, en)
+        gammas, rows = self.tool.gamma_rows(en, "free")
+        m, _ = self.assert_map_equals_fit(ev, bkg, gammas, rows)
+        self.assertGreater(float(m["ts"].max()), 25.0)
+
     # B2: a map with a small spread in right ascension uses the profile, so no scramble fails
     def test_noisy_ground_map_scrambles_do_not_fail(self):
         doc = self.sky.sommers_ground_exposure(8, -35.0, 60.0)

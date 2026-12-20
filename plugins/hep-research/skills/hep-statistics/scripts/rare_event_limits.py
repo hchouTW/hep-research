@@ -131,6 +131,8 @@ C0_ABS_TOL = 1e-10              # absolute rounding allowed in the double-precis
 MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rolke (the contract's default)
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
+REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
+ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
 
@@ -140,7 +142,12 @@ class RareError(ValueError):
 
 
 class RareFailed(RuntimeError):
-    """A fit on the data failed, a limit was not bracketed or the calibration is wrong (exit 1)."""
+    """A fit on the data failed, a limit was not bracketed or the calibration is wrong (exit 1); `fields` (optional)
+    go into the failed JSON next to the error."""
+
+    def __init__(self, message: str, fields: dict | None = None) -> None:   # noqa: D107
+        super().__init__(message)
+        self.fields = fields or {}
 
 
 class RareIncomplete(RuntimeError):
@@ -537,11 +544,39 @@ class RolkeSetup:
             e0 = e
         rows = [{"name": "s", "role": "poi", "init": max(0.5, n - b0), "lower": 0.0}]
         rows.append({"name": "b", "role": "fixed" if self.bkg[0] == "known" else "nuisance", "init": b0, "lower": 0.0})
-        rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": e0,
-                     "lower": 1e-9, "upper": 1.0})
+        # with failed trials (m > k) the binomial NLL is +inf at e = 1, so the bound stays 1e-9 inside, as the lower one
+        e_top = 1.0 - 1e-9 if self.eff[0] == "binomial" and self.eff[2] > self.eff[1] else 1.0
+        # k / m above 1 - 1e-9 (more than 1e9 trials): the fit starts on the bound, not outside it (review r2 S3)
+        rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": min(e0, e_top),
+                     "lower": 1e-9, "upper": e_top})
         self.rows = rows
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
+
+    def internal_bound(self, th) -> tuple | None:
+        """(name, value, bound) when the nuisance e of th = (s, b, e) sits on its lower bound 1e-9, a bound of the fit,
+        not of the likelihood (whose limit is e -> 0): within ON_BOUND x 1e-9, relative to the bound. Else None. The
+        upper bound 1 - 1e-9 (m > k) is left out: there the binomial NLL tends to +inf, so it moves e by at most 1e-9
+        and never sets an end; e = 1 (k = m, Gaussian) and b = 0 are the likelihood's own bounds."""
+        if self.eff[0] == "known":
+            return None
+        e, lo = th[2], self.rows[2]["lower"]
+        return ("e", e, lo) if e - lo <= ON_BOUND * lo else None
+
+    def limit_at_infinite_s(self):
+        """With a Gaussian efficiency, the limit of the profile NLL as s -> infinity (then e -> 0 with e s finite): the
+        fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2, the efficiency term at e = 0; None when
+        efficiency is not Gaussian (binomial or known: the limit is +inf) and NaN when that fit does not converge."""
+        if self.eff[0] != "gaussian":
+            return None
+        kind, value, width = self.bkg
+        bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
+        fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
+        try:
+            fit = iv.Problem(fixed.model(), "s").fit(None, None)
+        except ms.ModelEvaluationError:   # the limit cannot be evaluated: rolke reports limit_not_evaluated
+            return math.nan
+        return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else math.nan
 
     def nll_parts(self, th, n, aux) -> float:
         s, b, e = th
@@ -554,7 +589,7 @@ class RolkeSetup:
         kind, _v, w = self.eff
         if kind == "binomial":
             k, m = aux[1], w
-            if not 0 < e <= 1:
+            if not 0 < e <= 1 or (e >= 1 and m > k):   # -(m - k) ln(1 - e) -> +inf as e -> 1 when m > k
                 return math.inf
             t.append(-(k * math.log(e) + ((m - k) * math.log1p(-e) if m > k else 0.0)))
         elif kind == "gaussian":
@@ -648,13 +683,50 @@ class _DomainRun(iv.Run):
         self.ensemble_sample = []
 
 
-def _profile_crossing(prob: iv.Problem, glob: iv.Fit, level: float, start: float, step: float, direction: int):
+class _Profile:
+    """Conditional fits of the Rolke model (intervals.Problem.profile): a fit that does not converge from the global
+    fit is refitted from the two converged conditional fits nearest in s (Problem.profile's start) and used only when
+    both refits converge and their NLLs agree to REFIT_AGREE relative to their own NLL, so the minimum does not
+    depend on the start; otherwise the run stops (RareFailed with the POI value), as it does for an NLL that cannot be
+    evaluated. A fit that converges at once is never refitted. A run that used a refit keeps its ends only when no
+    nuisance sits on an internal bound there (rolke; sci-fix ROLKE-PROFILE-REFIT)."""
+
+    def __init__(self, prob: iv.Problem) -> None:   # noqa: D107
+        self.prob = prob
+        self.done: list = []   # (s, x) of converged conditional fits, in order
+        self.at: dict = {}   # s -> x of the last converged conditional fit there
+        self.first_failure: str | None = None   # the message the run stopped with before the refit
+
+    def _fit(self, dataset, mu, glob, start):
+        try:
+            return self.prob.profile(dataset, mu, glob, start)
+        except ms.ModelEvaluationError as exc:
+            raise RareFailed(f"the NLL could not be evaluated in the profile fit at s = {mu:g}: {exc}") from exc
+
+    def profile(self, dataset, mu: float, glob: iv.Fit, start=None) -> iv.Fit:
+        c = self._fit(dataset, mu, glob, start)
+        if not c.ok:
+            failure = f"a profile fit failed at s = {mu:g}: {c.reasons}"
+            if len(self.done) >= 2:
+                near = sorted(self.done, key=lambda d: abs(d[0] - mu))[:2]
+                again = [self._fit(dataset, mu, glob, x) for _, x in near]
+                if all(r.ok and math.isfinite(r.nll) for r in again) and abs(again[0].nll - again[1].nll) <= (
+                        REFIT_AGREE * max(1.0, min(abs(r.nll) for r in again))):
+                    c = min(again, key=lambda r: r.nll)
+            if not c.ok:
+                raise RareFailed(failure)
+            if self.first_failure is None:
+                self.first_failure = failure
+        self.done.append((mu, list(c.x)))
+        self.at[mu] = list(c.x)
+        return c
+
+
+def _profile_crossing(prof: _Profile, glob: iv.Fit, level: float, start: float, step: float, direction: int):
     """The POI value beyond start (direction +1 up, -1 down) where 2 (NLL_p - NLL_min) reaches level, or None when the
     lower bound 0 is reached first."""
     def t(mu):
-        c = prob.profile(None, mu, glob)
-        if not c.ok:
-            raise RareFailed(f"a profile fit failed at s = {mu:g}: {c.reasons}")
+        c = prof.profile(None, mu, glob)
         return 2.0 * (c.nll - glob.nll) - level
     a, b = start, start + direction * step
     for _ in range(200):
@@ -688,7 +760,10 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     model = setup.model()
     prob = iv.Problem(model, "s")
     own = applicability.Context(applicability.load(ENTRY, "rolke"), options, error=RareError)
-    glob = prob.fit(None, None)
+    try:
+        glob = prob.fit(None, None)
+    except ms.ModelEvaluationError as exc:
+        raise RareFailed(f"the NLL could not be evaluated in the fit on the data: {exc}") from exc
     own.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons} if not glob.ok else None)
     out: dict = {"label": LABEL, "operation": "rolke", "cl": cl, "n": setup.n,
                  "background": {"kind": setup.bkg[0], "value": setup.bkg[1], "width_or_tau": setup.bkg[2]},
@@ -701,12 +776,50 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     level = z * z
     s_hat = glob.x[0]
     scale = max(0.5, math.sqrt(max(setup.n, 1)))
-    upper = _profile_crossing(prob, glob, level, s_hat, scale, +1)
-    lower = _profile_crossing(prob, glob, level, s_hat, scale, -1) if s_hat > 0 else None
+    # sci-fix ROLKE-UNBOUNDED-END (user 2026-12-20): an asymptotic upper end the likelihood does not have is never
+    # printed. Without toys the run fails; with toys the calibrated construction is kept and only that end of the rolke
+    # block is replaced by null and a marker (review r3, orchestrator ruling 2026-12-20)
+    inf_nll = setup.limit_at_infinite_s()
+    marker: dict = {}
+    if inf_nll is not None and math.isnan(inf_nll):
+        marker = {"limit_not_evaluated": {"side": "upper", "parameter": "e", "reason": "the fit with e fixed at its "
+                                          "mean (the s -> infinity limit of the profile) could not be evaluated (it "
+                                          "did not converge or its NLL could not be computed)"}}
+        text = ("the Rolke interval end was not bracketed: the fit with e fixed at its mean, which gives the profile's "
+                "limit as s -> infinity, could not be evaluated, so an unbounded upper side cannot be excluded")
+    elif inf_nll is not None and 2.0 * (inf_nll - glob.nll) < level:
+        limit = 2.0 * (inf_nll - glob.nll)
+        marker = {"unbounded": {"side": "upper", "parameter": "e", "limit_2_delta_nll": limit, "threshold": level}}
+        text = (f"the Rolke interval end was not bracketed: the interval is unbounded on the upper side (as s -> "
+                f"infinity e -> 0, which costs only (efficiency / sigma_eff)^2 / 2, and 2 Delta NLL tends to "
+                f"{limit:.6g} < z^2 = {level:.6g})")
+    if marker and toys is None:
+        raise RareFailed(text, marker)
+    prof = _Profile(prob)
+    # toys with the upper end withheld: no scan for it (its fits run in the region e -> 0 the end is not in)
+    upper = None if marker else _profile_crossing(prof, glob, level, s_hat, scale, +1)
+    lower = _profile_crossing(prof, glob, level, s_hat, scale, -1) if s_hat > 0 else None
+    for side, end in (("upper", upper), ("lower", lower)):
+        # second guard: an end where e sits on its lower bound 1e-9 lies beyond the fit's range (the likelihood's end is
+        # further out; with a binomial efficiency it is finite), so it is not printed either
+        pinned = None if end is None or marker else setup.internal_bound(prof.at.get(end) or prof.profile(None, end, glob).x)
+        if pinned:
+            name, value, bound = pinned
+            beyond = {"end_beyond_bound": {"side": side, "parameter": name, "value": value, "bound": bound,
+                                           "end_at_bound": end}}
+            if toys is None:
+                after = "" if prof.first_failure is None else f" (after a refit; before it: {prof.first_failure})"
+                raise RareFailed(f"the Rolke interval end was not bracketed: at the {side} end s = {end:g} the nuisance "
+                                 f"{name} = {value:g} sits on its internal bound {bound:g}, so the likelihood's end lies "
+                                 f"beyond the fit's range{after}", beyond)
+            marker = beyond
+            break
     asym = {"lower": 0.0 if lower is None else lower, "upper": upper, "s_hat_bounded": s_hat,
-            "threshold": level, "theta_hat": dict(zip(model.names, glob.x)),
+            "threshold": level, "theta_hat": dict(zip(model.names, glob.x)), **marker,
             "method": ("Rolke-Lopez-Conrad profile likelihood: {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, "
                        "s-hat bounded at 0, z = Phi^-1((1 + CL)/2)")}
+    if marker:   # toys path only (the asymptotic path raised): the end is not printed
+        asym["lower" if marker.get("end_beyond_bound", {}).get("side") == "lower" else "upper"] = None
     mexp = setup.min_expected(glob.x)
     parts: list = [own]
     if toys is None:
@@ -1050,7 +1163,7 @@ def main(argv=None) -> int:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=1))
         return 2
     except RareFailed as exc:
-        print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc)}, indent=1))
+        print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc), **_clean(exc.fields)}, indent=1))
         return 1
     print(json.dumps({**_clean(result), "trace": trace.provenance()}, indent=1, default=str))
     return {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}.get(result["status"], 1)

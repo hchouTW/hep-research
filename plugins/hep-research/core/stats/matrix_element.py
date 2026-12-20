@@ -31,8 +31,9 @@ Efficiency: eps(y) = 1 + e (2 (y - y_lo) / (y_hi - y_lo) - 1), |e| < 1 (input "e
 The families are synthetic closed forms for testing and for simple analyses; matrix elements of real processes come
 from hep-theory and transfer functions from hep-detector (the handoff of spec MOD-8).
 
-Per-event integration (randomized quasi Monte Carlo through the simulator-inference engine's Sobol design,
-core/simcal/engine.py design.sobol_points). For event i the parton value is drawn from the transfer function inverted
+Per-event integration (randomized quasi Monte Carlo with the simulator-inference engine's scrambled Sobol points,
+the numbers of core/simcal/design.py sobol_points, computed here by scipy.stats.qmc so that this module does not
+import the engine). For event i the parton value is drawn from the transfer function inverted
 at the event and truncated to the parton range: y = c_i + h_i z, c_i = x_i - delta, h_i = s sigma0(c_i), z the
 standard-normal quantile of a point u of [Phi(alpha_i), Phi(beta_i)] (alpha_i, beta_i the range edges in units of h_i
 around c_i). With q the density of that truncated proposal, I_k = mean over points of |M_k|^2 eps W / q. The points
@@ -460,11 +461,22 @@ class Likelihood:
                 "normalization": [float(v) for v in b]}
 
 
+def _sobol_unit(points: int, seed: int):
+    """points scrambled 1-D Sobol points in [0, 1): the same numbers as the engine's
+    core/simcal/design.sobol_points({"u": [0.0, 1.0]}, points, seed) (random_base2 for a power of two, else random;
+    0 + u * 1 is u exactly), kept here so that this L1 module does not depend on the L4 engine (FUP4-LAYER N4)."""
+    from scipy.stats import qmc
+    s = qmc.Sobol(1, scramble=True, seed=int(seed))
+    m = int(round(math.log2(points))) if points > 0 else 0
+    u = s.random_base2(m) if 2 ** m == points else s.random(points)
+    return u[:, 0]
+
+
 def integration_points(n_events: int, points: int, replicas: int, seed: int):
-    """(n_events, replicas, points) uniforms: the engine's scrambled Sobol points rotated per event and replica."""
+    """(n_events, replicas, points) uniforms: scrambled Sobol points (the engine's, _sobol_unit) rotated per event and
+    replica."""
     import numpy as np
-    from core.simcal import design  # the engine's design component (engine.design is the same module, PEP 562)
-    base = np.array([p["u"] for p in design.sobol_points({"u": [0.0, 1.0]}, points, seed)])
+    base = _sobol_unit(points, seed)
     shifts = np.random.default_rng(seed).random((n_events, replicas))
     u = (base[None, None, :] + shifts[:, :, None]) % 1.0
     return np.clip(u, 1e-15, 1.0 - 1e-15)

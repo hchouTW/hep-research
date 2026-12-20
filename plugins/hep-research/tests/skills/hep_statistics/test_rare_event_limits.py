@@ -11,6 +11,7 @@ import io
 import json
 import math
 import random
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -65,6 +66,18 @@ def cli(*args, doc=None, applicability=None):
 
 def ledger(out):
     return {i["name"]: i for i in out["assumption_ledger"]}
+
+
+def _root(t, near):
+    """The root of t (a 2 Delta NLL - z^2 profile that changes sign once near `near`) by bisection over [near / 2,
+    2 near], to 1e-12 relative."""
+    lo, hi = 0.5 * near, 2.0 * near
+    sign = t(lo) < 0
+    assert sign != (t(hi) < 0), (near, t(lo), t(hi))
+    while hi - lo > 1e-12 * hi:
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if (t(mid) < 0) == sign else (lo, mid)
+    return 0.5 * (lo + hi)
 
 
 def main_in_process(*argv):
@@ -337,6 +350,419 @@ class Rolke(unittest.TestCase):
         half, _ = R.rolke(R.RolkeSetup(50, b=10.0, eff=0.5), 0.9, None)
         for end in ("lower", "upper"):
             self.assertAlmostEqual(half["interval"][end], one["interval"][end] / 0.5, delta=1e-5)
+
+    # FUP4-REUSE (gate-4 G4-1 kept): own bracketing, strict conditional fits
+    def test_lower_end_on_the_bound_is_zero(self):
+        """n below the background: the profile at s = 0 stays under the level, so the lower end is the bound 0."""
+        out, _ = R.rolke(R.RolkeSetup(30, b=30.0), 0.9, None)
+        self.assertEqual(out["interval"]["lower"], 0.0)
+        self.assertGreater(out["interval"]["upper"], 0.0)
+
+    def test_failed_profile_fit_fails_the_run(self):
+        """Negative: a conditional fit that does not converge, also when refitted from the nearest converged one, stops
+        the run (failed, exit 1) with the POI value."""
+        real = R.iv.Problem.profile
+
+        def flaky(prob, dataset, mu, glob, start=None):
+            fit = real(prob, dataset, mu, glob, start)
+            return SimpleNamespace(ok=False, reasons=["mocked"], x=fit.x, nll=fit.nll) if mu > 41.0 else fit
+        with mock.patch.object(R.iv.Problem, "profile", flaky):
+            code, out = main_in_process("rolke", "--n", "50", "--b", "10")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("a profile fit failed at s = ", out["error"])
+
+    # sci-fix ROLKE-PROFILE-REFIT: a failed conditional fit is refitted from the two nearest converged ones
+    def test_failed_conditional_fit_is_refitted_from_the_nearest(self):
+        """A conditional fit that fails from the global fit but converges from the nearest converged conditional fit
+        is used (one refit), and the interval equals the run without the failure; a fit that converges at once is
+        never refitted."""
+        base, _ = R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0), 0.9, None)
+        real = R.iv.Problem.profile
+        starts = []
+
+        def first_try_fails(prob, dataset, mu, glob, start=None):
+            fit = real(prob, dataset, mu, glob, start)
+            starts.append(start)
+            if start is None and mu < 31.0:   # the lower side, after the upper side converged
+                return SimpleNamespace(ok=False, reasons=["mocked"], x=fit.x, nll=fit.nll)
+            return fit
+        with mock.patch.object(R.iv.Problem, "profile", first_try_fails):
+            out, _ = R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0), 0.9, None)
+        self.assertNotIn("error", out)
+        refits = [st for st in starts if st is not None]
+        self.assertGreater(len(refits), 0)
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(out["interval"][end], base["interval"][end], delta=1e-5 * base["interval"][end])
+        calls = []
+        with mock.patch.object(R.iv.Problem, "profile", lambda *a, **k: calls.append(a[4] if len(a) > 4 else
+                                                                                     k.get("start")) or real(*a, **k)):
+            R.rolke(R.RolkeSetup(50, b=10.0, sigma_b=3.0), 0.9, None)
+        self.assertTrue(all(st is None for st in calls))
+
+    # FUP4-REUSE review r1 B1 (robust-fix ROLKE-BINOMIAL-EDGE): e = 1 with failed trials is an infinite NLL, not a crash
+    def test_binomial_efficiency_at_one_is_infinite_nll(self):
+        """Oracle: with m > k the binomial term -(m - k) ln(1 - e) tends to +inf as e -> 1, so e = 1 (the bound) is an
+        infinite NLL; with k = m it is finite (the term vanishes)."""
+        setup = R.RolkeSetup(30, b=3.0, eff_trials=10, eff_passed=8)
+        self.assertEqual(setup.nll_parts([20.0, 3.0, 1.0], 30, setup.aux0), math.inf)
+        full = R.RolkeSetup(30, b=3.0, eff_trials=10, eff_passed=10)
+        self.assertTrue(math.isfinite(full.nll_parts([20.0, 3.0, 1.0], 30, full.aux0)))
+
+    def test_refitted_ends_against_sympy_stats_likelihood(self):
+        """Oracle (symbolic, third-party definitions): the likelihood built from sympy.stats' own Poisson(e s + b) and
+        Binomial(1, e) densities for the same run (n 1000, b 0.1, 1 of 1, CL 0.999). For fixed s, sympy solves the
+        score in e (clipped at the bound 1); the global fit at e = 1 solves the score in s. The ends of
+        {s : 2 Delta NLL <= z^2}, found by bisection on that profile, agree with the printed ends to 1e-6 (lower) and
+        1e-4 (upper) relative in s: the upper end lies where the profile is flat, so the core conditional fits' NLL
+        tolerance moves it by about 1.4e-5 (review r2 S4)."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        n, b, cl = 1000, 0.1, 0.999
+        out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=1, eff_passed=1), cl, None)
+        self.assertNotIn("error", out, out)
+        ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+        s_, e_ = sympy.symbols("s e", positive=True)
+        log_pois = sympy.expand_log(sympy.log(density(Poisson("N", e_ * s_ + sympy.Rational(1, 10)))(n)), force=True)
+        log_binom = sympy.expand_log(sympy.log(density(Binomial("K", 1, e_))(1)), force=True)
+        nll = -(log_pois + log_binom)
+        s_hat = [r for r in sympy.solve(sympy.diff(nll.subs(e_, 1), s_), s_) if r > 0]
+        self.assertEqual(len(s_hat), 1)
+        nll_min = nll.subs({e_: 1, s_: s_hat[0]})
+
+        def profiled(s0):
+            s0 = sympy.Rational(s0)   # the printed end, exactly
+            num = sympy.numer(sympy.together(sympy.diff(nll.subs(s_, s0), e_)))
+            roots = [r for r in sympy.Poly(num, e_).nroots(n=30) if r.is_real and r > 0]
+            e0 = min([sympy.Integer(1)] + roots)
+            return 2 * (nll.subs({s_: s0, e_: e0}) - nll_min)
+        z2 = statistics.NormalDist().inv_cdf((1 + cl) / 2) ** 2
+        t = lambda s0: float(sympy.N(profiled(s0), 30)) - z2  # noqa: E731
+        for end, tol in (("lower", 1e-6), ("upper", 1e-4)):
+            self.assertLess(abs(_root(t, ends[end]) / ends[end] - 1.0), tol, end)
+
+    def test_large_n_binomial_efficiency_and_high_cl(self):
+        """The review's repros: n 30000 and 100000 with a binomial efficiency, CL 0.9 and 0.9999, give JSON with an
+        interval whose ends solve the profile equation (no traceback); the ends bracket s-hat."""
+        for n, k, m, cl in ((100000, 40, 50, 0.9999), (30000, 8, 10, 0.9), (1000, 40, 50, 0.999)):
+            out, _ = R.rolke(R.RolkeSetup(n, b=3.0, eff_trials=m, eff_passed=k), cl, None)
+            self.assertNotIn("error", out, out)
+            ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+            self.assertLess(ends["lower"], ends["s_hat_bounded"])
+            self.assertGreater(ends["upper"], ends["s_hat_bounded"])
+            prob = R.iv.Problem(R.RolkeSetup(n, b=3.0, eff_trials=m, eff_passed=k).model(), "s")
+            glob = prob.fit(None, None)
+            for end in ("lower", "upper"):
+                c = prob.profile(None, ends[end], glob)
+                self.assertAlmostEqual(2 * (c.nll - glob.nll), ends["threshold"], delta=1e-3 * ends["threshold"],
+                                       msg=(n, k, m, cl, end))
+
+    def test_large_n_edge_case_is_json_not_a_traceback(self):
+        """Negative (CLI): n 100000, b 3, 8 of 10 trials at CL 0.99 drove a conditional fit to e = 1, where ln(1 - e)
+        raised (a traceback, no JSON); now the run ends as failed JSON with exit 1 or gives an interval."""
+        code, out = cli("rolke", "--n", "100000", "--b", "3", "--eff-trials", "10", "--eff-passed", "8", "--cl", "0.99")
+        self.assertIn(out["status"], ("ok", "failed", "incomplete"), out)
+        self.assertEqual(code, {"ok": 0, "failed": 1, "incomplete": 3}[out["status"]], out)
+
+    def test_passed_fraction_above_the_bound_is_not_rejected(self):
+        """Negative (CLI; review r2 S3): k of m trials with k / m above 1 - 1e-9 (the bound of e when m > k) started the
+        fit outside its bounds and was rejected (exit 2) as invalid input. The start is now clipped to the bound: 50
+        events, b 2, 9999999999 of 1e10 trials gives the result for e = 1 (the known-efficiency ends to 1e-6; one
+        failed trial is below the asymptotic-counts screen, so incomplete, exit 3)."""
+        code, out = cli("rolke", "--n", "50", "--b", "2", "--eff-trials", "10000000000", "--eff-passed", "9999999999",
+                        "--cl", "0.9")
+        self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+        ends = out["not_used"]["rolke_asymptotic"]
+        ref, _ = R.rolke(R.RolkeSetup(50, b=2.0), 0.9, None)
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(ends[end] / ref["rolke"][end], 1.0, delta=1e-6)
+
+    def test_refit_with_a_nuisance_on_an_internal_bound_stays_failed(self):
+        """Negative (CLI; review r2 B1): n 1, b 50, efficiency 0.5 +- 0.3 at CL 95 %. The refitted run printed the end
+        where e reached its internal bound 1e-9 ([0, 5.4e8], exit 0). It fails (exit 1, no interval), and the error
+        names the bound or the unbounded side (ROLKE-PROFILE-REFIT follow-up; ROLKE-UNBOUNDED-END)."""
+        code, out = cli("rolke", "--n", "1", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIsNone(out.get("interval"), out)
+        self.assertTrue("internal bound" in out["error"] or "unbounded" in out["error"], out["error"])
+
+    # sci-fix ROLKE-UNBOUNDED-END (S1, user decision 2026-12-20): an upper end the likelihood does not have
+    def test_unbounded_upper_end_fails_with_the_analytic_limit(self):
+        """Oracle (analytic): n 1 below b 50 (known), efficiency 0.5 +- 0.3, CL 95 %. The fit is s = 0 with e at its
+        mean; as s -> infinity e -> 0 with e s -> 0 again, so 2 Delta NLL tends to (0.5 / 0.3)^2 = 2.777..., below
+        z^2 = 3.841: no finite upper end. FORK printed [0, 5.4e8], an end set by the bound e >= 1e-9."""
+        code, out = cli("rolke", "--n", "1", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("unbounded on the upper side", out["error"])
+        u = out["unbounded"]
+        self.assertEqual((u["side"], u["parameter"]), ("upper", "e"))
+        self.assertAlmostEqual(u["limit_2_delta_nll"], (0.5 / 0.3) ** 2, delta=1e-9)
+        self.assertAlmostEqual(u["threshold"], statistics.NormalDist().inv_cdf(0.975) ** 2, delta=1e-12)
+
+    def test_unbounded_upper_end_against_an_independent_profile(self):
+        """Oracle (independent implementation, SciPy): for n 0, b 50 (known), efficiency 0.5 +- 0.3 at CL 95 % (FORK
+        printed [0, 5.32e8]) the profile min_e [e s + b - n ln(e s + b) + (e - 0.5)^2 / 0.18] over e in (0, 1], by
+        scipy.optimize.minimize_scalar (bounded, down to e = 1e-18), stays below z^2 from s = 1 to s = 1e13 (where
+        e s <= 1e-5 even at that bound) and tends to 2.777...; the run fails as unbounded on the upper side."""
+        from scipy.optimize import minimize_scalar
+        n, b, e0, w = 0, 50.0, 0.5, 0.3
+        def nll(s, e):
+            mu = e * s + b
+            return mu - n * math.log(mu) + 0.5 * ((e - e0) / w) ** 2
+        def prof(s):
+            r = minimize_scalar(lambda e: nll(s, e), bounds=(1e-18, 1.0), method="bounded", options={"xatol": 1e-16})
+            return min(r.fun, nll(s, 1e-18), nll(s, 1.0))
+        z2, base = statistics.NormalDist().inv_cdf(0.975) ** 2, nll(0.0, e0)
+        values = [2 * (prof(10.0 ** k) - base) for k in range(14)]
+        self.assertTrue(all(v < z2 for v in values), values)
+        self.assertAlmostEqual(values[-1], (e0 / w) ** 2, delta=1e-3)
+        code, out = cli("rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertEqual(out["unbounded"]["side"], "upper", out)
+
+    def test_unbounded_limit_against_sympy_stats_densities(self):
+        """Oracle (symbolic, third-party definitions): n 0, b 50 (known), efficiency 0.5 +- 0.3 (FORK printed [0, 5.32e8]
+        at CL 95 %). With sympy.stats' Poisson(e s + b) and Normal(e, 0.3) densities (the efficiency's measurement 0.5),
+        the conditional minimum in e is e = 0.5 - 0.09 s, clipped at 0 for s >= 50 / 9; beyond it the profile no longer
+        depends on s, so 2 Delta NLL tends to exactly 25 / 9, below z^2: the run fails as unbounded with that limit."""
+        try:
+            import sympy
+            from sympy.stats import Normal, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        s_, e_ = sympy.symbols("s e", nonnegative=True)
+        e0, w, b = sympy.Rational(1, 2), sympy.Rational(3, 10), sympy.Integer(50)
+        nll = -sympy.log(density(Poisson("N", e_ * s_ + b))(0)) - sympy.log(density(Normal("A", e_, w))(e0))
+        nll = sympy.simplify(sympy.expand_log(nll, force=True))
+        e_star = sympy.solve(sympy.diff(nll, e_), e_)
+        self.assertEqual(e_star, [e0 - w ** 2 * s_])
+        s_clip = sympy.solve(e_star[0], s_)[0]
+        beyond = nll.subs(e_, 0)
+        self.assertEqual(sympy.diff(beyond, s_), 0)
+        limit = sympy.nsimplify(2 * (beyond - nll.subs({e_: e0, s_: 0})))
+        self.assertEqual(limit, sympy.Rational(25, 9))
+        before = sympy.simplify(2 * (nll.subs(e_, e_star[0]) - nll.subs({e_: e0, s_: 0})))
+        self.assertEqual(sympy.simplify(before.subs(s_, s_clip) - limit), 0)   # continuous at the clip, rising to it
+        code, out = cli("rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertAlmostEqual(out["unbounded"]["limit_2_delta_nll"], float(limit), delta=1e-9)
+        self.assertGreater(out["unbounded"]["threshold"], float(limit))
+
+    def test_pre_fix_emulation_prints_an_end_set_by_the_bound(self):
+        """Negative control emulating the pre-fix code (both checks of ROLKE-UNBOUNDED-END switched off inside the
+        test): n 0, b 50, efficiency 0.5 +- 0.3 at CL 95 % prints a finite upper end, and that end grows 1000-fold when
+        the fit's bound of e moves from 1e-9 to 1e-12: it is the bound's, not the likelihood's."""
+        ends = []
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None, create=True), \
+                mock.patch.object(R.RolkeSetup, "internal_bound", lambda self, th: None, create=True):
+            for lower in (1e-9, 1e-12):
+                setup = R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3)
+                setup.rows[2]["lower"] = lower
+                out, _ = R.rolke(setup, 0.95, None)
+                ends.append(out["interval"]["upper"])
+        self.assertAlmostEqual(ends[1] / ends[0], 1000.0, delta=1.0)
+
+    def test_unbounded_verdict_does_not_depend_on_the_internal_bound(self):
+        """Invariant: moving the fit's bound of e from 1e-9 to 1e-12 must not change the verdict. FORK's upper end grew
+        with the bound (5.32e8 -> 5.32e11, it was the bound's); now both give the same unbounded failure and limit."""
+        verdicts = []
+        for lower in (1e-9, 1e-12):
+            setup = R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3)
+            setup.rows[2]["lower"] = lower
+            with self.assertRaises(R.RareFailed) as ctx:
+                R.rolke(setup, 0.95, None)
+            verdicts.append((ctx.exception.fields["unbounded"]["side"],
+                             round(ctx.exception.fields["unbounded"]["limit_2_delta_nll"], 9)))
+        self.assertEqual(verdicts[0], verdicts[1])
+
+    def test_limit_fit_failure_fails_closed(self):
+        """S4 hardening: when the fit with e fixed at its mean (the s -> infinity limit) does not converge while the
+        global fit does, the run fails (not bracketed) rather than fall back to the scan, which can stop at a spurious
+        finite end; with toys only the asymptotic upper end is withheld (marker limit_not_evaluated)."""
+        self.assertFalse(math.isnan(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).limit_at_infinite_s()))
+        self.assertIsNone(R.RolkeSetup(1, b=50.0, eff_trials=50, eff_passed=40).limit_at_infinite_s())
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: math.nan):
+            with self.assertRaises(R.RareFailed) as ctx:
+                R.rolke(R.RolkeSetup(1, b=3.0, eff=0.8, sigma_eff=0.08), 0.9, None)
+            self.assertIn("not bracketed", str(ctx.exception))
+            self.assertIn("could not be evaluated", str(ctx.exception))
+            self.assertEqual(ctx.exception.fields["limit_not_evaluated"]["side"], "upper")
+            self.assertIn("could not be evaluated", ctx.exception.fields["limit_not_evaluated"]["reason"])
+            out, _ = R.rolke(R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3), 0.95,
+                             None, (100, 202666999, "conditional-fixed-aux", 0.0, 50.0, 6))
+        self.assertEqual((out.get("status", "ok"), out["interval"]), ("ok", {"lower": 0.0, "upper": 0.0}))
+        self.assertIsNone(out["rolke"]["upper"])
+        self.assertIn("limit_not_evaluated", out["rolke"])
+
+    def test_limit_fit_evaluation_error_is_not_evaluated(self):
+        """A model-evaluation error in the fit with e fixed at its mean gives NaN (limit_not_evaluated), not a
+        traceback (review r4 nit)."""
+        setup = R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3)
+        with mock.patch.object(R.iv.Problem, "fit", side_effect=R.ms.ModelEvaluationError("the NLL raised")):
+            self.assertTrue(math.isnan(setup.limit_at_infinite_s()))
+
+    # sci-fix ROLKE-BINOMIAL-TOYS (S2, orchestrator ruling 2026-12-20): toy fits of a binomial efficiency near e = 1
+    def test_binomial_toy_fit_near_one_against_sympy_stats(self):
+        """Oracle (symbolic, sympy.stats densities): the toy dataset n' = 1 with 19 of 20 trials and b = 1 (known), the
+        global fit. sympy.stats' Poisson(e s + 1) at 1 and Binomial(20, e) at 19: the score in e at s = 0 gives e = 19/20,
+        and the derivative in s at s = 0 is e (1 - n' / b) = 0, with the Hessian positive in s >= 0: the minimum is
+        (s, e) = (0, 19/20). The fit must converge there and reach that NLL (the constant offset of the two NLLs is
+        taken at an unrelated point). FORK's fit stepped to e = 1, where -(m - k) ln(1 - e) raised (a failed toy)."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        s_, e_ = sympy.symbols("s e", nonnegative=True)
+        nll = -sympy.log(density(Poisson("N", e_ * s_ + 1))(1)) - sympy.log(density(Binomial("K", 20, e_))(19))
+        nll = sympy.expand_log(sympy.simplify(nll), force=True)
+        e_hat = sympy.solve(sympy.diff(nll.subs(s_, 0), e_), e_)
+        self.assertEqual(e_hat, [sympy.Rational(19, 20)])
+        self.assertEqual(sympy.simplify(sympy.diff(nll, s_).subs({s_: 0, e_: e_hat[0]})), 0)
+        self.assertGreater(sympy.diff(nll, s_, 2).subs({s_: 0, e_: e_hat[0]}), 0)
+        setup = R.RolkeSetup(3, b=1.0, eff_trials=20, eff_passed=19)
+        prob = R.iv.Problem(setup.model(), "s")
+        toy = {"observed": [1.0], "aux": [0.0, 19.0]}
+        try:
+            fit = prob.fit(toy, None)
+        except R.ms.ModelEvaluationError as exc:
+            self.fail(f"the toy fit raised: {exc}")
+        self.assertTrue(fit.ok, fit.reasons)
+        self.assertAlmostEqual(fit.x[0], 0.0, delta=1e-6)
+        self.assertAlmostEqual(fit.x[2], 0.95, delta=1e-6)
+        ref = (3.0, 1.0, 0.5)    # offset point: the module's NLL minus sympy's there
+        offset = setup.nll_parts(ref, 1.0, [0.0, 19.0]) - float(nll.subs({s_: ref[0], e_: ref[2]}))
+        expected = float(nll.subs({s_: 0, e_: e_hat[0]})) + offset
+        self.assertAlmostEqual(fit.nll, expected, delta=1e-9 * abs(expected))
+
+    def test_binomial_toys_near_one_have_no_failed_toys(self):
+        """Behavioral (review r4 C1 repro): n 3, b 1, 19 of 20, CL 90 %, 100 toys at seed 880079, conditional-fixed-aux,
+        0..20 in 11 points. FORK: incomplete [0, 6] with 67 failed toys (fits that reached e = 1), so mu = 0 was
+        accepted with p = 0.10 from 59 toys; now ok [2, 6] with no failed toy (mu = 0: p = 0.06 from 100)."""
+        code, out = cli("rolke", "--n", "3", "--b", "1", "--eff-trials", "20", "--eff-passed", "19", "--cl", "0.9",
+                        "--toys", "100", "--seed", "880079", "--ensemble", "conditional-fixed-aux", "--poi-range", "0",
+                        "20", "--points", "11")
+        self.assertEqual((code, out["status"], out["interval"]), (0, "ok", {"lower": 2.0, "upper": 6.0}), out)
+        rows = out["engine"]["construction"]["rows"]
+        self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in rows), rows)
+        self.assertEqual(rows[0]["tests"]["two-sided"]["n"], 100)
+
+    def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
+        """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
+        asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
+        at seed 202666999 on 0..50 (6 points) FORK gave: conditional-fixed-aux ok [0, 0]; unconditional-prior
+        incomplete [0, 50]; plug-in without --theta-gen rejected (exit 2). These stay; only rolke.upper (FORK
+        5.32e8, the bound's) is replaced by null and the unbounded marker of the asymptotic failure."""
+        base = ["rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95",
+                "--toys", "100", "--seed", "202666999", "--poi-range", "0", "50", "--points", "6", "--ensemble"]
+        expected = {"conditional-fixed-aux": (0, "ok", {"lower": 0.0, "upper": 0.0}),
+                    "unconditional-prior": (3, "incomplete", {"lower": 0.0, "upper": 50.0})}
+        for ensemble, (rc, status, interval) in expected.items():
+            code, out = cli(*base, ensemble)
+            self.assertEqual((code, out["status"], out["interval"]), (rc, status, interval), (ensemble, out))
+            self.assertEqual(out["engine"]["ordering"], "feldman-cousins")
+            self.assertEqual(out["rolke"]["lower"], 0.0)
+            self.assertIsNone(out["rolke"]["upper"])
+            u = out["rolke"]["unbounded"]
+            self.assertEqual((u["side"], u["parameter"]), ("upper", "e"))
+            self.assertAlmostEqual(u["limit_2_delta_nll"], (0.5 / 0.3) ** 2, delta=1e-9)
+            self.assertNotIn("5318", json.dumps(out))
+        code, out = cli(*base, "plug-in")
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertIn("--theta-gen", out["error"])
+
+    def test_toys_withhold_an_end_beyond_the_bound(self):
+        """Toys with the second guard firing (limit check mocked out): the calibrated result stays and the asymptotic
+        end set by e's bound is replaced by null and an end_beyond_bound marker."""
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None):
+            out, _ = R.rolke(R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3), 0.95,
+                             None, (100, 202666999, "conditional-fixed-aux", 0.0, 50.0, 6))
+        self.assertEqual((out.get("status", "ok"), out["interval"]), ("ok", {"lower": 0.0, "upper": 0.0}))
+        self.assertIsNone(out["rolke"]["upper"])
+        self.assertEqual(out["rolke"]["end_beyond_bound"]["side"], "upper")
+
+    def test_bounded_gaussian_efficiency_interval_is_unchanged(self):
+        """Negative control: the same input at CL 50 % (z^2 = 0.455 below the limit 2.78) has a finite end and prints
+        the FORK interval [0, 0.48494279384613037] unchanged; at CL 90 % (z^2 = 2.706, just below) it stays finite."""
+        out, _ = R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.5, None)
+        self.assertEqual(out["interval"], {"lower": 0.0, "upper": 0.48494279384613037})
+        out, _ = R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.9, None)
+        self.assertTrue(math.isfinite(out["interval"]["upper"]) and out["interval"]["upper"] < 10.0, out["interval"])
+
+    def test_end_with_the_efficiency_on_its_lower_bound_fails(self):
+        """Second guard: with the limit check out of the way (mocked), an end where e sits on its lower bound 1e-9 is
+        not printed. It is not called unbounded (with a binomial efficiency the likelihood's end is finite, only beyond
+        the fit's range): the run fails as not bracketed, with the value and the bound named. e on the upper bound
+        1 - 1e-9 (m > k) is no internal end (the binomial NLL tends to +inf there), nor e = 1 with k = m."""
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None):
+            with self.assertRaises(R.RareFailed) as ctx:
+                R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.95, None)
+        self.assertNotIn("unbounded", ctx.exception.fields)
+        u = ctx.exception.fields["end_beyond_bound"]
+        self.assertEqual((u["side"], u["parameter"], u["bound"]), ("upper", "e", 1e-9))
+        self.assertIn("not bracketed", str(ctx.exception))
+        self.assertIn("sits on its internal bound", str(ctx.exception))
+        self.assertNotIn("unbounded", str(ctx.exception))
+        self.assertEqual(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 1.5e-9]), ("e", 1.5e-9, 1e-9))
+        self.assertIsNone(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 3e-9]))
+        self.assertIsNone(R.RolkeSetup(5, b=3.0, eff_trials=50, eff_passed=40).internal_bound([5.0, 3.0, 1 - 1e-9]))
+        self.assertIsNone(R.RolkeSetup(5, b=3.0, eff_trials=1, eff_passed=1).internal_bound([5.0, 3.0, 1.0]))
+
+    def test_refit_agreement_is_relative_to_the_refits_nll(self):
+        """Negative (review r2 S2): a failed conditional fit with NLL +inf (invalid_domain) made the agreement test
+        REFIT_AGREE max(1, |inf|) accept any two converged refits. Two refits 1e-6 apart at NLL 100 (1e-8 relative)
+        now stop the run; two that agree to 1e-12 are used."""
+        def fit(ok, nll):
+            return SimpleNamespace(ok=ok, nll=nll, x=[5.0, 1.0, 0.5], reasons=[] if ok else ["invalid_domain"])
+        for second, accepted in ((100.0 + 1e-6, False), (100.0 + 1e-12, True)):
+            calls = iter([fit(False, math.inf), fit(True, 100.0), fit(True, second)])
+            prof = R._Profile(SimpleNamespace(profile=lambda dataset, mu, glob, start=None: next(calls)))
+            prof.done = [(4.0, [4.0, 1.0, 0.5]), (6.0, [6.0, 1.0, 0.5])]
+            if accepted:
+                self.assertEqual(prof.profile(None, 5.0, None).nll, 100.0)
+            else:
+                with self.assertRaisesRegex(R.RareFailed, "a profile fit failed at s = 5"):
+                    prof.profile(None, 5.0, None)
+
+    def test_refitted_ends_match_the_closed_form_profile(self):
+        """Oracle (analytic): known b, efficiency from 1 of 1 trials, n 1000 at CL 0.999 (a run that failed before the
+        refit). For fixed s the profiled e solves s^2 e^2 + (s b - n s - s) e - b = 0 (the score of
+        (e s + b) - n ln(e s + b) - ln e), clipped at 1; the global fit is e = 1, s = n - b. At both printed ends the
+        closed-form ends (bisection) agree to 1e-6 (lower) and 1e-4 (upper) relative in s: the upper end lies where
+        the profile is flat (d(2 Delta NLL)/ds about 9e-6), so the core conditional fits' NLL tolerance moves it by
+        about 1.4e-5 (review r2 S4); the profile is below z^2 at 200 points inside."""
+        n, b, cl = 1000, 0.1, 0.999
+        out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=1, eff_passed=1), cl, None)
+        self.assertNotIn("error", out, out)
+        ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+
+        def nll(s):
+            q = s * b - n * s - s
+            e = min(1.0, (-q + math.sqrt(q * q + 4 * s * s * b)) / (2 * s * s))
+            mu = e * s + b
+            return mu - n * math.log(mu) - math.log(e)
+        z2 = statistics.NormalDist().inv_cdf((1 + cl) / 2) ** 2
+        t = lambda s: 2 * (nll(s) - nll(n - b)) - z2  # noqa: E731
+        for end, tol in (("lower", 1e-6), ("upper", 1e-4)):
+            self.assertLess(abs(_root(t, ends[end]) / ends[end] - 1.0), tol, (end, ends[end], t(ends[end])))
+        lo, hi = ends["lower"], ends["upper"]
+        for i in range(1, 200):
+            self.assertLess(t(lo + (hi - lo) * i / 200), 0.0, i)
+
+    def test_model_evaluation_error_is_a_structured_failure(self):
+        """Negative: an NLL that raises during the profile gives failed JSON (exit 1), never a traceback."""
+        real = R.iv.Problem.profile
+
+        def boom(prob, dataset, mu, glob, start=None):
+            if mu > 45.0:
+                raise R.ms.ModelEvaluationError("the NLL raised ValueError: math domain error")
+            return real(prob, dataset, mu, glob, start)
+        with mock.patch.object(R.iv.Problem, "profile", boom):
+            code, out = main_in_process("rolke", "--n", "50", "--b", "10", "--cl", "0.999")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("the NLL could not be evaluated", out["error"])
 
     def test_low_counts_need_calibration(self):
         code, out = cli("rolke", "--n", "3", "--off", "4", "--tau", "2", "--eff-trials", "50", "--eff-passed", "40")

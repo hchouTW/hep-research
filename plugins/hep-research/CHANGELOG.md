@@ -5,6 +5,73 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `tools/check_layering.py` (hep-statistics task FUP4-LAYER, gate-4 follow-up): loads by file path are now checked
+  (`importlib.util.spec_from_file_location`, `runpy.run_path`, subprocess runs of another component's script, path
+  roots imported from another module, and bare imports through the file's own folder or a `sys.path.insert`
+  folder), together with two layer rules of the hep-statistics layer table: `upward-layer` (a file loads a file of
+  a higher layer) and `domain-reuse` (an L5 file loads another L5 file). A load outside the component import rules
+  (`path-load`) or under a layer rule fails unless it is declared in the new file `tools/layering_handoffs.json`
+  (the layer table and 23 justified handoffs; 11 pre-existing loads in other skills', adapters' and a profile's code
+  are declared with their owner's review open). A declared entry that matches no load fails (`stale-handoff`), and
+  a malformed one fails (`handoff-entry`). Import-helper calls (`_import("core.stats.x")`) are now scanned like
+  `importlib.import_module`. No script behaviour changes.
+- `core/stats/matrix_element.py` (MOD-8) no longer imports `core.simcal.design` (L4) for its Sobol points. It computes
+  the same scrambled Sobol points with `scipy.stats.qmc` (`_sobol_unit`). The integration points and the
+  `matrix_element_likelihood.py` fit and closure outputs are bit-identical.
+
+- hep-statistics FUP4-REUSE (gate-4 open items G4-1 to G4-12: inference code in domain scripts and the shared
+  layers). `sky_anisotropy.py multipole`: `interval_fraction_exceed` is `core/stats/tail_estimation.py`
+  `clopper_pearson` (the own incomplete beta `_cp_large` is removed); the ends change by at most 1e-14 (188 grid
+  points, both within 2.1e-13 of SciPy). `rare_event_limits.py rolke` keeps its own bracketing of the interval ends
+  (routing them through `intervals.profile_interval` changed which conditional fits run: 29 of 3465 review inputs
+  changed status, and 4 results stayed failures even with a refit). `point_source.py` keeps its vectorized TS map solver (about 50 times faster
+  than one engine fit per position) and gains a grid test against the engine fit; `core/stats/matrix_element.py`
+  keeps its Brent profile interval (a fifth of the conditional fits; the test asserts at most a third) and gains a
+  test over confidence levels.
+- sci-fix ROLKE-UNBOUNDED-END (S1, advisory SFA-2026-088): `rare_event_limits.py rolke` with a Gaussian
+  efficiency (`--efficiency E --sigma-eff W`) printed a finite upper end where the profile likelihood has none (zero
+  efficiency costs less than z^2 / 2), set by the fit's internal bound e >= 1e-9, for example `rolke --n 0 --b 50
+  --efficiency 0.5 --sigma-eff 0.3 --cl 0.95` gave [0, 5.32e8]. Without `--toys` such runs now fail (exit 1) as
+  "unbounded on the upper side" with an `unbounded` block (side, parameter, the limit of 2 Delta NLL, the threshold).
+  On a grid of 3465 inputs and a probe of 486, 36 earlier results become this failure (25 printed intervals), each
+  confirmed by an independent scan, and no other result without `--toys` changes. With `--toys` the calibrated
+  (Feldman-Cousins) interval and its status are kept; only `rolke.upper`, which carried the bound's number, becomes
+  null with the same `unbounded` block. Status change: toys runs that failed (exit 1) only while scanning for that
+  end now give the calibrated result (ok or incomplete), or for `--ensemble plug-in` the toy engine's input error
+  (exit 2); 10 of 83 checked toys runs, listed in VALIDATION. The Feldman-Cousins construction code is unchanged. An end where e sits
+  on its internal bound 1e-9 is not printed either (failed as not bracketed, `end_beyond_bound`), nor is the upper
+  end when the fit giving the s -> infinity limit cannot be evaluated (`limit_not_evaluated`).
+- robust-fix ROLKE-BINOMIAL-EDGE (S4): `rolke` with a binomial efficiency (`--eff-trials M --eff-passed K`, K < M) no
+  longer stops with a traceback (no JSON, exit 1) when a fit reaches e = 1, for example `rolke --n 100000 --b 3
+  --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the interval. A
+  model-evaluation error in a fit is failed JSON as well. Inputs with K / M above 1 - 1e-9 (more than 1e9 trials) are
+  no longer rejected as invalid (exit 2): the fit starts on the bound and gives the e = 1 result.
+- sci-fix ROLKE-BINOMIAL-TOYS (S2, advisory SFA-2026-089): with `--toys` and a binomial efficiency close to 1
+  (for example 19 of 20 trials), toy fits that stepped onto e = 1 raised in the old version and were counted as failed
+  toys. The Feldman-Cousins rows then used fewer toys, the run ended incomplete, and the accepted set could shift.
+  The robust-fix above makes those fits converge: `rolke --n 3 --b 1 --eff-trials 20 --eff-passed 19 --cl 0.9 --toys
+  100 --seed 880079 --ensemble conditional-fixed-aux --poi-range 0 20 --points 11` gave incomplete [0, 6] with 67
+  failed toys and now gives ok [2, 6] with none. In a sample of 54 such toys runs: 6 incomplete -> ok (1 with a changed
+  interval), 6 incomplete with fewer failed toys and the same accepted set, 6 other fields changed, 6 traceback ->
+  failed JSON (the robust-fix above), 30 identical. The fix is partial: at k / m of 0.98 and above, some of those toy
+  fits still fail, stopping at the internal bound e = 1 - 1e-9 although the minimum is interior. They are flagged as
+  failed toys and the run stays incomplete.
+- sci-fix ROLKE-PROFILE-REFIT (S2): a run that failed because one conditional fit of its profile scan did not
+  converge from the global fit (exit 1) now refits that fit from the two converged conditional fits nearest in s and
+  continues when both refits agree to 1e-10 relative and e is not on its internal bound at an end. On the grid, 14
+  such runs (efficiency from 1 of 1 trials) become incomplete with the asymptotic ends under `not_used`, within
+  1.5e-5 of an independent scan; on the probe of 486, 1 failed run now prints an interval (`--n 50 --b 10 --sigma-b 5
+  --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9` gives [0, 146.96], within 5.9e-8 of an independent scan). No advisory
+  (only runs that gave no result before change; no printed number changes; `advisory_waiver` in the ledger).
+
+- hep-statistics (FUP4-DOM5): the capability-matrix row of `rare_event_limits.py` (DOM-5) is graded
+  tested-in-declared-environment, replacing "pending for gate 4", scoped to the six synthetic configurations A-F at
+  CL 0.9. It names both studies: `yellin_coverage` FAIL and `yellin_coverage2` PASS 12 of 12. The PASS rests on two
+  allowances the user accepted on 2026-12-20: the preregistered 10 % power tolerance of the median agreement at
+  negligible background, as a recorded override of the 0.02 relative default (under 0.02 the two agreement tests are
+  underpowered), and one 0.05 mu grid step added to the bound of the optimum-interval agreement at F, the
+  quantization of the tool's rounded-up limits (|delta| 0.0620 against 0.0612 without it). VALIDATION
+  HEPSTATS-DOM5-GRADE. No tool, test, study or number changed.
 - `tools/check_retired_names.py` also scans the repository's `evals/` folder when the plugin sits in its checkout
   (`--evals DIR` names another; an upload package or relocated copy has none and is unaffected). Dated run records are
   history and are not scanned: `results/` and `outputs/` folders, a Markdown file's "Runs so far" section and the dated

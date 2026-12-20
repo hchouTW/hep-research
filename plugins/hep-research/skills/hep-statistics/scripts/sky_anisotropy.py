@@ -665,60 +665,12 @@ def _toy_settings(args, required: bool):
 
 
 def _clopper_pearson(k: int, n: int, cl: float = 0.95) -> list:
-    """Exact binomial (Clopper-Pearson) interval of k / n through the beta-quantile identity, for every n: the
-    regularized incomplete beta function in log space (_cp_large). The binomial sums in float overflowed for n above
-    about 1030 (review of DOM-1, B1)."""
-    return _cp_large(k, n, cl)
-
-
-def _cp_large(k: int, n: int, cl: float) -> list:
-    """Clopper-Pearson through the regularized incomplete beta function: the prefactor x^a (1 - x)^b / B(a, b) in log
-    space (lgamma) and the continued fraction (Lentz), so no factor overflows for any n <= MAX_TOYS."""
-    def betacf(a, b, x):
-        qab, qap, qam = a + b, a + 1.0, a - 1.0
-        c, d = 1.0, 1.0 - qab * x / qap
-        d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
-        h = d
-        for m in range(1, 400):
-            m2 = 2 * m
-            aa = m * (b - m) * x / ((qam + m2) * (a + m2))
-            d = 1.0 + aa * d
-            d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
-            c = 1.0 + aa / c if abs(1.0 + aa / c) > 1e-300 else 1e-300
-            h *= d * c
-            aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
-            d = 1.0 + aa * d
-            d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
-            c = 1.0 + aa / c if abs(1.0 + aa / c) > 1e-300 else 1e-300
-            de = d * c
-            h *= de
-            if abs(de - 1.0) < 1e-14:
-                break
-        return h
-
-    def ibeta(a, b, x):
-        if x <= 0:
-            return 0.0
-        if x >= 1:
-            return 1.0
-        lbt = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log(1 - x)
-        if x < (a + 1) / (a + b + 2):
-            return math.exp(lbt) * betacf(a, b, x) / a
-        return 1.0 - math.exp(lbt) * betacf(b, a, 1 - x) / b
-
-    def quantile(q, a, b):
-        lo, hi = 0.0, 1.0
-        for _ in range(100):
-            mid = 0.5 * (lo + hi)
-            if ibeta(a, b, mid) < q:
-                lo = mid
-            else:
-                hi = mid
-        return 0.5 * (lo + hi)
-    al = (1.0 - cl) / 2.0
-    low = 0.0 if k == 0 else quantile(al, k, n - k + 1)
-    high = 1.0 if k == n else quantile(1 - al, k + 1, n - k)
-    return [low, high]
+    """Exact binomial (Clopper-Pearson) interval of k / n: core/stats/tail_estimation.clopper_pearson (the regularized
+    incomplete beta in log space, so it holds for every n <= MAX_TOYS; review of DOM-1, B1), as a list."""
+    if _PLUGIN_ROOT not in sys.path:
+        sys.path.insert(0, _PLUGIN_ROOT)
+    from core.stats.tail_estimation import clopper_pearson
+    return list(clopper_pearson(k, n, cl))
 
 
 # ------------------------------------------------------------------------------------------- operations

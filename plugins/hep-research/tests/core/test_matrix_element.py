@@ -316,6 +316,33 @@ class ProfileInterval(unittest.TestCase):
         self.assertLess(ours["lower"], glob.x[prob.p])
         self.assertGreater(ours["upper"], glob.x[prob.p])
 
+    def test_brent_interval_equals_the_shared_engine_over_levels(self):
+        """FUP4-REUSE (gate-4 G4-3): the same oracle over confidence levels (68.27, 90, 95 %) and with and without a
+        profiled nuisance; the reason for keeping Brent is the count of conditional fits, at most a third of the
+        shared engine's (each is a full MEM fit: about 10 against 52 measured at the CLI default integration)."""
+        from core.stats import intervals
+        tf = dict(AFB["transfer_function"], scale_uncertainty=0.1, shift_uncertainty=0.02)
+        for model, cls in ((doc(AFB), (0.6827, 0.9, 0.95)), (doc(AFB, transfer_function=tf), (0.95,))):
+            spec = me.Spec(model)
+            ev = me.generate(spec, spec.init(), 300, np.random.default_rng(21))
+            prob = me.problem(me.Likelihood(spec, ev, points=8, replicas=4, seed=6))
+            glob = prob.fit(None, None, [spec.init()])
+            self.assertTrue(glob.ok, glob.reasons)
+            sigma = intervals.wald_interval(prob, glob, 0.6827, "unified")["sigma"]
+            for cl in cls:
+                ours = me.profile_interval(prob, glob, cl, sigma)
+                calls = []
+                real = prob.profile
+                prob.profile = lambda *a, _r=real, **k: calls.append(1) or _r(*a, **k)
+                try:
+                    ref = intervals.profile_interval(prob, glob, cl, "unified", sigma)
+                finally:
+                    del prob.profile
+                for key in ("lower", "upper"):
+                    self.assertTrue(ours[f"{key}_bracketed"] and ref[f"{key}_bracketed"], (cl, ours, ref))
+                    self.assertLess(abs(ours[key] - ref[key]), 2 * me.PROFILE_XTOL * sigma, (cl, key, ours, ref))
+                self.assertLessEqual(3 * ours["conditional_fits"], len(calls), (cl, ours["conditional_fits"], len(calls)))
+
     def test_same_seed_same_likelihood(self):
         spec = me.Spec(TOP)
         ev = me.generate(spec, spec.init(), 50, np.random.default_rng(1))
@@ -324,6 +351,40 @@ class ProfileInterval(unittest.TestCase):
         c = me.Likelihood(spec, ev, points=8, replicas=2, seed=5).nll(spec.init())
         self.assertEqual(a, b)
         self.assertNotEqual(a, c)
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class SobolPointsWithoutTheEngine(unittest.TestCase):
+    """FUP4-LAYER N4: integration_points no longer imports core.simcal.design (L4); its own scrambled Sobol points
+    are the engine's numbers bit for bit (oracle: design.sobol_points on the unit box), so no fit changes."""
+
+    def test_unit_points_equal_the_engine_design_bitwise(self):
+        import warnings
+        from core.simcal import design
+        from core.stats import matrix_element as me
+        for points, seed in [(1, 0), (8, 1), (32, 1), (64, 20261219), (100, 12345), (33, 2**31 - 1), (0, 7), (256, 99)]:
+            with self.subTest(points=points, seed=seed), warnings.catch_warnings():
+                warnings.simplefilter("ignore")   # scipy warns for a point count that is not a power of two
+                engine = np.array([p["u"] for p in design.sobol_points({"u": [0.0, 1.0]}, points, seed)])
+                mine = me._sobol_unit(points, seed)
+                self.assertEqual(mine.shape, (points,))
+                self.assertEqual(mine.tobytes(), engine.astype(float).tobytes())
+
+    def test_integration_points_shape_and_rotation(self):
+        from core.stats import matrix_element as me
+        u = me.integration_points(5, 8, 4, 1)
+        base = me._sobol_unit(8, 1)
+        shifts = np.random.default_rng(1).random((5, 4))
+        self.assertEqual(u.shape, (5, 4, 8))
+        self.assertEqual(u.tobytes(), np.clip((base[None, None, :] + shifts[:, :, None]) % 1.0, 1e-15,
+                                              1.0 - 1e-15).tobytes())
+
+    def test_module_does_not_import_the_engine(self):
+        import ast
+        tree = ast.parse((ROOT / "core" / "stats" / "matrix_element.py").read_text(encoding="utf-8"))
+        mods = [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module] + \
+               [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
+        self.assertFalse([m for m in mods if m.startswith(("core.simcal", "core.simulator_inference"))], mods)
 
 
 if __name__ == "__main__":
