@@ -396,6 +396,38 @@ class Rolke(unittest.TestCase):
         full = R.RolkeSetup(30, b=3.0, eff_trials=10, eff_passed=10)
         self.assertTrue(math.isfinite(full.nll_parts([20.0, 3.0, 1.0], 30, full.aux0)))
 
+    def test_refitted_ends_against_sympy_stats_likelihood(self):
+        """Oracle (symbolic, third-party definitions): the likelihood built from sympy.stats' own Poisson(e s + b) and
+        Binomial(1, e) densities for the same run (n 1000, b 3, 1 of 1, CL 0.999). For fixed s, sympy solves the
+        score in e (clipped at the bound 1); the global fit at e = 1 solves the score in s. At both printed ends the
+        profiled 2 Delta NLL equals z^2 to 1e-5 (the conditional fits' NLL precision is about 1e-6)."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        n, b, cl = 1000, 3.0, 0.999
+        out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=1, eff_passed=1), cl, None)
+        self.assertNotIn("error", out, out)
+        ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+        s_, e_ = sympy.symbols("s e", positive=True)
+        log_pois = sympy.expand_log(sympy.log(density(Poisson("N", e_ * s_ + 3))(n)), force=True)
+        log_binom = sympy.expand_log(sympy.log(density(Binomial("K", 1, e_))(1)), force=True)
+        nll = -(log_pois + log_binom)
+        s_hat = [r for r in sympy.solve(sympy.diff(nll.subs(e_, 1), s_), s_) if r > 0]
+        self.assertEqual(len(s_hat), 1)
+        nll_min = nll.subs({e_: 1, s_: s_hat[0]})
+
+        def profiled(s0):
+            s0 = sympy.Rational(s0)   # the printed end, exactly
+            num = sympy.numer(sympy.together(sympy.diff(nll.subs(s_, s0), e_)))
+            roots = [r for r in sympy.Poly(num, e_).nroots(n=30) if r.is_real and r > 0]
+            e0 = min([sympy.Integer(1)] + roots)
+            return 2 * (nll.subs({s_: s0, e_: e0}) - nll_min)
+        z2 = statistics.NormalDist().inv_cdf((1 + cl) / 2) ** 2
+        for end in ("lower", "upper"):
+            self.assertLess(abs(float(sympy.N(profiled(ends[end]), 30)) - z2), 1e-5, end)
+
     def test_large_n_binomial_efficiency_and_high_cl(self):
         """The review's repros: n 30000 and 100000 with a binomial efficiency, CL 0.9 and 0.9999, give JSON with an
         interval whose ends solve the profile equation (no traceback); the ends bracket s-hat."""

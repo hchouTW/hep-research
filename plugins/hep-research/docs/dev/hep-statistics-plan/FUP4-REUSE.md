@@ -4,7 +4,7 @@
   `.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`, sections "G4 findings" and "Notes for the orchestrator"
   (user 2026-12-19: "fix Open items recorded at gate 4").
 - Branch / FORK: hepstats/fup4-reuse / cb5eef14fbe6e877205a038f02656956565a0c34 (hepstats/integration = main 0.82.0).
-- Status: done-ready-for-review (steps 2-7; step 8 is the orchestrator's).
+- Status: done-ready-for-review r2 (review r1 B1 handled with option B, 2026-12-19; step 8 is the orchestrator's).
 
 ## Current state check
 - Ownership: `core/OWNERS.json` `modules.stats` (steward hep-statistics) lists `intervals`, `tail_estimation` and
@@ -34,7 +34,10 @@
 
 ## Scope
 Narrowed per item (A3 step 4 (b)):
-- G4-1: change (route through `intervals.profile_interval`).
+- G4-1: kept exception (decision option B after review r1 B1): rolke keeps its own bracketing; routing the ends
+  through `intervals.profile_interval` changed which conditional fits run and turned results into failures (O3).
+  Two defects found on the way are fixed as ledger entries: robust-fix ROLKE-BINOMIAL-EDGE (S4) and sci-fix
+  ROLKE-PROFILE-REFIT (S2).
 - G4-6: change (route through `tail_estimation.clopper_pearson`).
 - G4-5: no code change; the speed path is needed (measured below); added grid equivalence tests against `fit_ns`.
 - G4-3: no code change in `matrix_element.py` (so the FUP4-LAYER import change merges cleanly); fewer fits shown to
@@ -55,22 +58,32 @@ Narrowed per item (A3 step 4 (b)):
 | G4-12 `eft_scan.py` toy loop | keep; note | pre-existing, not a phase-4 addition; DOM-11 acceptance forbids rewriting methods |
 
 ## Design
-- `rare_event_limits.py`: `_profile_crossing` removed; new `_StrictProfile` (the Problem as `profile_interval` sees
-  it: `p`, `poi_bounds`, `profile`; a non-converged conditional fit raises `RareFailed("a profile fit failed at s =
-  ...")` as before, where the engine alone would only mark the end unbracketed) and `_rolke_ends` (calls
-  `iv.profile_interval(..., "unified", scale)` with the old first step `max(0.5, sqrt(n))`; an unbracketed end raises
-  `RareFailed("the Rolke interval end was not bracketed")` as before). `z` from `iv.z_level`; the unused
-  `statistics.NormalDist` import and `_ND` are removed. Output fields unchanged (`rolke.threshold` is still z^2).
+- `rare_event_limits.py` (commits 71aaea907, 0e5a9b658, 8ecafc14c): `_profile_crossing` stays (x1.6 growth,
+  bisection, the outer bracket end; FORK code). New `_Profile` wraps `Problem.profile` for both ends:
+  - robust-fix ROLKE-BINOMIAL-EDGE: with a binomial efficiency and m > k the NLL is +inf at e >= 1 (its limit; FORK
+    raised ValueError in `log1p(-1)`), the e bound is 1 - 1e-9 when m > k (1 when k = m; at 1 the fits reported
+    invalid_domain), and a `ModelEvaluationError` in the fit on the data or a profile fit is `RareFailed` (failed
+    JSON, exit 1), never a traceback;
+  - sci-fix ROLKE-PROFILE-REFIT: a conditional fit that fails from the global fit is refitted from the two converged
+    conditional fits nearest in s; it is used only when both refits converge and agree in NLL to `REFIT_AGREE` =
+    1e-10 relative, else the run fails as before ("a profile fit failed at s = ..."). A fit that converges at once is
+    never refitted, so every result FORK printed is unchanged.
+  `z` and `_ND = NormalDist()` as at FORK. Output fields unchanged.
 - `sky_anisotropy.py`: `_clopper_pearson(k, n, cl=0.95)` keeps its name and list return (a test patches it) and calls
   `core.stats.tail_estimation.clopper_pearson`; `_cp_large` removed.
-- No applicability condition, ledger item, label, contract, schema, vocabulary or version change. No new file.
+- No applicability condition, label, contract, schema, vocabulary or version change. No new file. Two sci-fix
+  ledger entries (unsigned, changelog unreleased), see Verification.
 - Tests (four-part set where behaviour changed):
   - oracle: the existing closed-form Rolke tests (known, OFF and Gaussian backgrounds, efficiency scaling) unchanged
-    and passing; new `test_ends_come_from_the_engine_profile_interval` (one call, unified, ends equal);
-    `test_clopper_pearson_is_the_core_interval`; the existing SciPy CP test;
+    and passing; `test_refitted_ends_against_sympy_stats_likelihood` (sympy.stats densities, symbolic),
+    `test_refitted_ends_match_the_closed_form_profile` (closed form, ends and 200 inside points),
+    `test_binomial_efficiency_at_one_is_infinite_nll`, `test_large_n_binomial_efficiency_and_high_cl` (n up to 1e5,
+    40 of 50 and 8 of 10, CL up to 0.9999); `test_clopper_pearson_is_the_core_interval`; the existing SciPy CP test;
   - coverage: the existing FC-with-toys switch test (`test_toys_switch_to_the_engine_construction`);
-  - negative: `test_failed_profile_fit_fails_the_run`, `test_unbracketed_end_fails_the_run` (exit 1, failed); the
-    existing fit-failure and rejection tests;
+  - negative: `test_failed_profile_fit_fails_the_run` (refits fail too: still failed, exit 1),
+    `test_large_n_edge_case_is_json_not_a_traceback` (CLI), `test_model_evaluation_error_is_a_structured_failure`,
+    `test_lower_end_on_the_bound_is_zero`, `test_failed_conditional_fit_is_refitted_from_the_nearest` (refit path
+    used, ends equal the unmocked run, no refit in a normal run); the existing fit-failure and rejection tests;
   - label and ledger: unchanged paths, covered by the existing ledger tests (`test_rolke_fit_failure_fails_with_the_ledger`,
     `test_arithmetic_error_is_reported_as_json`);
   - G4-5: `test_map_equals_the_engine_fit_on_a_sky_grid` (192 positions, per-event PSF widths, injected source) and
@@ -89,12 +102,17 @@ Narrowed per item (A3 step 4 (b)):
     test_matrix_element_likelihood 13 OK, tests.core.test_asimov_shared 6 OK, hep_measurement.test_anisotropy_ledger 6 OK.
 - Equivalence evidence (scripts and outputs in `$HUB/.hepstats/tmp/FUP4-REUSE/`: `grid_evidence.py`, `before.json`
   at FORK, `after.json` at HEAD, `compare.py`, `ps_equiv.py`/`ps_equiv.txt`, `mem_cost*.py`):
-  - G4-1 Rolke, 672 inputs (n in {0, 1, 3, 10, 30, 100, 1000}; backgrounds known 0.5, 3, 10, Gaussian 3 +- 1 and
-    10 +- 3, OFF 4/tau 2, 40/tau 2, 0/tau 1; efficiencies none, 0.8, 0.8 +- 0.08, 40 of 50; CL 0.6827, 0.9, 0.95):
-    7 identical, 665 numeric changes, 0 structural (no interval appears or disappears, no error changes). Max
-    absolute 1.19e-4 at an end of 1536.07 (7.7e-8 relative); max relative 1.86e-6 at an end of 0.0725 (absolute
-    1.3e-7); 16 of 1344 ends above 1e-7 relative. Against the exact root of the 108 known-background upper ends the
-    max relative error is 9.6e-8 before and 4.0e-8 after. Bisection-tolerance level: not an A4 #8 change.
+  - G4-1 Rolke, corrected after review r1 B1 (the 672-input grid of commit 3f6347fa5 was too narrow: n <= 1000,
+    CL <= 0.95). Reviewer's grid, 3465 inputs (n up to 100000, CL 0.5 to 0.9999999, binomial 1 of 1 and 1 of 100;
+    scripts `$HUB/.hepstats/tmp/FUP4-REUSE/r2/rolke_grid.py`, `cmp.py`; outputs FORK
+    `$HUB/.hepstats/tmp/review-fup4-reuse/before.json`, head `r2/final.json` (= `r2/headC.json`)): ok -> ok 2975,
+    all byte-identical; failed -> failed 375; failed -> ok 110; traceback -> failed JSON 5; ok -> failed 0;
+    anything -> traceback 0. Each of the 110 recoveries was checked against a fine profile scan with warm-started
+    conditional fits (`r2/verify_recoveries.py`, `r2/recoveriesC.json`): 2 Delta NLL at each end equals z^2 to 1e-4
+    relative (an end on the bound 0: below), below z^2 at 399 points per side inside; 110 of 110 agree. The
+    single-refit variant (120 recoveries, `r2/recoveries.json`) had one that disagreed (n 30000, OFF 4/tau 2, 1 of
+    1, CL 0.9999999: 28.3819 against 28.3740); the committed two-refit rule keeps it failed. The engine route with
+    the edge fix (`$HUB/.hepstats/tmp/FUP4-REUSE/engine-route-plus-fix.py`) left 4 ok -> failed (O3).
   - G4-6 CP, 188 points (n 1 to 100000; CL 0.6827 to 0.99): 24 identical, max change 9.8e-15 absolute
     (1.4e-11 relative at 4.6e-5); both versions within 2.1e-13 of `scipy.stats.beta.ppf`.
   - G4-5 TS map vs `fit_ns` (HEALPix nside 8 and 16, 768 and 3072 positions, 3030 events with PSF widths 1.5-4 deg and
@@ -104,9 +122,18 @@ Narrowed per item (A3 step 4 (b)):
   - G4-3 MEM at the CLI default integration (32 points, 8 replicas; models AFB with and without the profiled
     transfer function, TOP): Brent 7-10 conditional fits, 3.0-3.2 s; `intervals.profile_interval` 52 fits, 15.9-21.4 s;
     ends agree within 1.9e-4 sigma (Brent's xtol is 1e-3 sigma). A `fit` run would take about 5-7 times longer.
-  - No released number or verdict changes (Current state check); no sci-fix entry (no wrong behaviour fixed); no
-    advisory.
-- Tests (login node, lrun; `$HUB/.hepstats/FUP4-REUSE/after/units.txt`): test_rare_event_limits 49 OK (45 + 4),
+  - No released number changes: every interval printed at FORK is byte-identical. Released status changes in two
+    entries (docs/evidence/sci-fixes.json, VALIDATION HEPSTATS-FUP4-REUSE-R1): ROLKE-BINOMIAL-EDGE (S4, C1 D2;
+    traceback -> failed JSON; S4 needs no advisory) and ROLKE-PROFILE-REFIT (S2, C2 D2; failed -> interval). Per
+    docs/maintenance.md an S2 entry needs an advisory or an `advisory_waiver`; it carries a waiver, reason "changes
+    only the status of rolke runs that ended failed with no interval", like earlier entries whose only change was the
+    status of input that produced no result. The waiver is unsigned, for the maintainer's confirmation.
+  - Parent records (D2): the evidence test file at the fix copied into a `git archive` export of the parent with the
+    parent's tests folder. Edge, parent 71aaea907: 3 of 4 tests error with the defect (ValueError, traceback without
+    JSON, uncaught ModelEvaluationError), 1 passes on both; refit, parent 0e5a9b658: 3 of 3 error (RareFailed, no
+    interval). All pass at the fix. Logs: `$HUB/.hepstats/tmp/FUP4-REUSE/split/{edge,refit}-{parent,fix}*.txt`.
+- Tests (login node, lrun; `$HUB/.hepstats/FUP4-REUSE/after/units.txt`, r1 head; the r2 rerun: Verification r2
+  below): test_rare_event_limits 49 OK (45 + 4),
   test_sky_anisotropy 35 OK (34 + 1), test_point_source 40 OK (38 + 2), tests.core.test_matrix_element 17 OK (16 + 1),
   test_matrix_element_likelihood 13 OK, test_asimov_shared 6 OK, test_anisotropy_ledger 6 OK,
   tests.contracts.test_reconstruction_old_recipes 4 OK, test_core_stats_guide 15 OK, test_cli_input_fuzz 5 OK,
@@ -118,6 +145,15 @@ Narrowed per item (A3 step 4 (b)):
   `capability_map.py --check`, `check_layering.py`, `check_routing_static.py`, `insert_interpreter_guard.py --check`
   rc 0; append-only CHANGELOG/VALIDATION ok; signed-off sci-fix entries changed since FORK: none; no path join into a
   left-out folder. The static part at HEAD runs as campaign static-head (block 5; Batch runs).
+- Verification r2 (after review r1 B1, at the head of the ledger commit; `$HUB/.hepstats/FUP4-REUSE/after-r2/units.txt`):
+  test_rare_event_limits 54 OK, test_sky_anisotropy 35 OK, test_point_source 40 OK, tests.core.test_matrix_element
+  17 OK, tests.tools.test_scifix_ledger 23 OK, test_documented_output_claims 5 OK, tests.tools.test_shipped_links 5 OK,
+  tests.tools.test_run_required_backends 6 OK, test_doc_consistency 10 OK, test_reference_links 6 OK;
+  `tools/scifix_ledger.py report` passed (no ROLKE entry below the minimum); ruff (core, contracts, changed files)
+  clean; mypy no issues in 226 files; `check_naming.py` rc 0; `check_wiring.py --since FORK`, `check_layering.py`,
+  `skill_scripts.py --check`, `reference_inventory.py --check` rc 0; CHANGELOG and VALIDATION: no line removed
+  against FORK; sci-fixes.json: no FORK entry changed, 2 new entries, neither signed. Static part at the new head:
+  campaign static-head2 (Batch runs).
 - Targeted-module rule: class 1 = modules naming a changed file (grep for the four script/module names: the ten
   modules above, plus tests.skills.test_cli_robustness); docs readers of CHANGELOG/VALIDATION (the four doc tests
   above). Not run here: tests.skills.test_cli_robustness (176 s; reads the scripts' file names only, the changed
@@ -130,7 +166,7 @@ Narrowed per item (A3 step 4 (b)):
 ## Step 0 default tools
 
 ## Test timings and optional modules
-No new test module. Modules changed: test_rare_event_limits (+4 tests), test_sky_anisotropy (+1), test_point_source
+No new test module. Modules changed: test_rare_event_limits (+9 tests net at r2, 54; the sympy oracle about 0.6 s), test_sky_anisotropy (+1), test_point_source
 (+2, about 2.4 s), tests.core.test_matrix_element (+1, about 7 s). None needs pyhf or ROOT.
 
 ## Deferred metamorphic tests
@@ -142,7 +178,7 @@ None (T1 is integrated; no P1 item).
 | FUP4-REUSE-static-fork-1 | full | cb5eef14f | static-fork | superseded by -2 | - | - | 0 | - | - |
 | FUP4-REUSE-static-fork-2 | full | cb5eef14f | static-fork | withdrawn (reuse FUP4-LAYER-static-fork-2) | - | - | 0 | - | - |
 | FUP4-REUSE-static-head-3 | full | 3f6347fa5 | static-head | superseded by -4 | - | - | 0 | - | - |
-| FUP4-REUSE-static-head-4 | full | 3f6347fa5 | static-head | waiting approval (config 31c115de, bundle 55549728, max 48 core-h) | | | | | |
+| FUP4-REUSE-static-head-4 | full | 3f6347fa5 | static-head | approved and submitted; superseded evidence (head moved for review r1 B1) (config 31c115de, bundle 55549728) | | | | - | - |
 
 ## Open issues
 - O1 (G4-3, recommendation, not blocking): to make `matrix_element.profile_interval` a thin wrapper of the shared
@@ -178,3 +214,16 @@ None (T1 is integrated; no P1 item).
     the 120 recoveries against a fine profile scan, register the sci-fix (maintenance.md; advisory only if a released
     printed result changes: FORK-ok outputs are byte-identical under B); (C) add a probe-growth/tolerance argument to
     `intervals.profile_interval` (core API, CORE_VERSION minor, A4 #3).
+  - Resolution (orchestrator, 2026-12-19): option B. G4-1 is a kept exception (reason: the engine route turns 4
+    degenerate binomial 1-of-1 results into failures; `intervals.profile_interval` has no growth or tolerance
+    argument). The root-cause fix is committed as robust-fix ROLKE-BINOMIAL-EDGE (0e5a9b658) and sci-fix
+    ROLKE-PROFILE-REFIT (8ecafc14c, tightened to two agreeing refits after the recovery check); claims corrected in
+    the Scope, Design and Verification sections, CHANGELOG (own Unreleased entry rewritten) and VALIDATION (appended
+    section HEPSTATS-FUP4-REUSE-R1; the earlier section is unchanged, as append-only requires).
+- O4 (open, with O1; core API addition, A4 #3, not this package): option C of O3 = a growth or tolerance argument in
+  `intervals.profile_interval` / `_crossing` (CORE_VERSION minor). With it, G4-1 (rolke) and G4-3
+  (`matrix_element.profile_interval`) could become thin wrappers of the shared engine; rolke would still need the
+  refit rule of ROLKE-PROFILE-REFIT and its own failure messages. Re-check on the 3465-input grid before any switch.
+- N1 (review r1, note): `tail_estimation.clopper_pearson` raises TailError for n = 0 or CL outside (0, 1);
+  `sky_anisotropy._clopper_pearson(k, toys)` is reached only under `if toys:` with `--toys` checked to [1, MAX_TOYS]
+  (SkyError otherwise) and the default CL 0.95, so the error is unreachable from the CLI.

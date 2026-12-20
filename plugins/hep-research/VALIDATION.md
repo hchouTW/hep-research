@@ -6484,3 +6484,48 @@ package record (`docs/dev/hep-statistics-plan/FUP4-REUSE.md`, development record
 Unit tests: `tests.skills.hep_statistics.test_rare_event_limits` (4 new), `test_sky_anisotropy` (1 new),
 `test_point_source` (2 new), `tests.core.test_matrix_element` (1 new): OK. No released number or verdict changes; no
 sci-fix entry (no wrong behaviour was fixed). Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-REUSE-R1 (2026-12-19, login node): correction after step-8 review r1, and the Rolke fixes (task hep-statistics FUP4-REUSE)
+
+Correction to HEPSTATS-FUP4-REUSE above: its G4-1 row holds only on its own grid (672 inputs, n <= 1000, CL <= 0.95).
+On the reviewer's grid of 3465 inputs (n in {0, 1, 2, 5, 20, 100, 1000, 30000, 100000}; 11 backgrounds from b 0 to
+5000, Gaussian and OFF; 7 efficiencies including 0.5 +- 0.3, 1 of 1 and 1 of 100 trials; CL 0.5, 0.6827, 0.95,
+0.999, 0.9999999) the engine route of commit 3f6347fa5 changed 29 statuses against FORK `cb5eef14`: 7 FORK results
+became tracebacks, 16 ok runs failed, 6 failed runs gave intervals; and the failure message's s value changed in
+about 470 failing runs. The cause, present at FORK: `ln(1 - e)` at the efficiency bound e = 1. With the fixes below
+and the engine route, 4 ok runs still failed (binomial 1 of 1, e on its bound), so G4-1 keeps rolke's own bracketing
+(commit 71aaea907, byte-identical to FORK), a recorded G4 exception.
+
+Grid outcome at the package head, against FORK (scripts and outputs: package record, Verification):
+
+| FORK -> head | Runs | Check |
+|---|---|---|
+| ok -> ok | 2975 | all byte-identical (both ends, threshold, interval presence) |
+| failed -> failed | 375 | unchanged status; the message's s value may differ (refits) |
+| failed -> ok | 110 | each against a fine profile scan with warm-started conditional fits: 2 Delta NLL at each end equals z^2 to 1e-4 relative (an end on the bound 0: below z^2), and below z^2 at 399 points per side inside; 110 of 110 agree |
+| traceback -> failed JSON | 5 | n 100000, OFF 0/tau 1, 40 of 50, every CL: "the fit on the data failed", exit 1 |
+| ok -> failed, or anything -> traceback | 0 | |
+
+A first refit rule (one refit from the nearest converged fit) recovered 120 runs; one disagreed with the scan (n 30000,
+OFF 4/tau 2, 1 of 1, CL 0.9999999: 2 Delta NLL 28.3819 at the printed upper end against z^2 28.3740) and stays failed
+under the rule committed (two refits from the two nearest converged fits, used only when both converge and agree in
+NLL to 1e-10 relative). In the closed-form oracle below, the first formulation checked the ends in s to 1e-6 relative
+and failed at 1.17e-6 on the upper end: there the profile is flat (d(2 Delta NLL)/ds = 8.9e-6), so the conditional
+fits' NLL precision (about 1e-6) allows about 0.26 in s; the committed check is 2 Delta NLL = z^2 to 1e-5 at the ends.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_at_one_is_infinite_nll | behavioral | fail (ValueError, 71aaea907) | pass (0e5a9b658) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_large_n_edge_case_is_json_not_a_traceback | behavioral | fail (traceback, no JSON) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_model_evaluation_error_is_a_structured_failure | behavioral | fail (uncaught ModelEvaluationError) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_large_n_binomial_efficiency_and_high_cl | behavioral | pass | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_against_sympy_stats_likelihood | symbolic (sympy.stats densities) | fail (RareFailed, no interval, 0e5a9b658) | pass (8ecafc14c) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_match_the_closed_form_profile | behavioral (closed form derived here) | fail (RareFailed) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_conditional_fit_is_refitted_from_the_nearest | behavioral | fail (RareFailed) | pass | no | S3-login |
+
+Parent runs: the evidence test file at the fix copied into a tree exported (git archive) from each parent, with the
+parent's tests folder. Ledger entries ROLKE-BINOMIAL-EDGE (S4, C1 D2) and ROLKE-PROFILE-REFIT (S2, C2 D2, advisory
+waiver: only runs without a result change status). The G4-6, G4-5 and G4-3 rows above stand (review r1 N1-N3).
+N1 (review r1): `tail_estimation.clopper_pearson` raises TailError for n = 0 or CL outside (0, 1); `sky_anisotropy` calls it
+only with n = --toys, checked to [1, MAX_TOYS], and CL 0.95, so that error is unreachable from the CLI.
+Passing checks show software consistency, not physical validity.

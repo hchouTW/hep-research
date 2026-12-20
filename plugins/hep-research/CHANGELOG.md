@@ -5,18 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- hep-statistics FUP4-REUSE (gate-4 open items G4-1 to G4-12: inference code in domain scripts reuses the shared
-  layers). `rare_event_limits.py rolke`: the interval ends now come from `core/stats/intervals.py` `profile_interval`
-  (two-sided; same definition {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, same first step, same failure messages)
-  instead of an own bracketing and bisection. The ends move at the bisection tolerance only: on a grid of 672 inputs
-  (n 0 to 1000, known, Gaussian and OFF-count backgrounds, known, Gaussian and binomial efficiencies, CL 68.27, 90
-  and 95 %) the largest change is 1.2e-4 at an end of 1536 (7.7e-8 relative) and 1.9e-6 relative at an end of 0.0725;
-  no interval appears or disappears and no status changes. `sky_anisotropy.py multipole`: `interval_fraction_exceed`
-  is `core/stats/tail_estimation.py` `clopper_pearson` (the own incomplete beta `_cp_large` is removed); the ends
-  change by at most 1e-14 (188 grid points, both within 2.1e-13 of SciPy). `point_source.py` keeps its vectorized TS
-  map solver for speed (about 50 times faster than one engine fit per position) and gains a grid test against the
-  engine fit; `core/stats/matrix_element.py` keeps its Brent profile interval (a fifth of the conditional fits) and
-  gains a test over confidence levels. No released number or verdict changes.
+- hep-statistics FUP4-REUSE (gate-4 open items G4-1 to G4-12: inference code in domain scripts and the shared
+  layers). `sky_anisotropy.py multipole`: `interval_fraction_exceed` is `core/stats/tail_estimation.py`
+  `clopper_pearson` (the own incomplete beta `_cp_large` is removed); the ends change by at most 1e-14 (188 grid
+  points, both within 2.1e-13 of SciPy). `rare_event_limits.py rolke` keeps its own bracketing of the interval ends
+  (routing them through `intervals.profile_interval` changed which conditional fits run: 29 of 3465 review inputs
+  changed status, and 4 results stayed failures even with the refit below). `point_source.py` keeps its vectorized TS map solver (about 50 times faster
+  than one engine fit per position) and gains a grid test against the engine fit; `core/stats/matrix_element.py`
+  keeps its Brent profile interval (a fifth of the conditional fits; the test asserts at most a third) and gains a
+  test over confidence levels.
+- robust-fix ROLKE-BINOMIAL-EDGE (S4): `rare_event_limits.py rolke` with a binomial efficiency (`--eff-trials M
+  --eff-passed K`, K < M) no longer stops with a traceback (no JSON, exit 1) when a fit reaches e = 1, for example
+  `rolke --n 100000 --b 3 --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the
+  interval. A model-evaluation error in a fit is failed JSON as well.
+- sci-fix ROLKE-PROFILE-REFIT (S2): `rolke` no longer fails when one conditional fit of its profile scan does not
+  converge from the global fit: it is refitted from the two converged conditional fits nearest in s and used when
+  both agree. On a grid of 3465 inputs (n 0 to 100000, CL 0.5 to 0.9999999) 110 runs that failed (exit 1, no
+  interval), mostly with an efficiency from 1 of 1 trials, now give the interval, each checked against a fine
+  profile scan; every interval printed before is unchanged (2975 of 2975 byte-identical). No advisory (only runs
+  without a result change status; `advisory_waiver` in the ledger).
 
 ## 0.82.0 (2026-12-19)
 

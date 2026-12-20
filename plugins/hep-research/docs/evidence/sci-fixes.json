@@ -14234,6 +14234,194 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "ROLKE-BINOMIAL-EDGE",
+   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: with a binomial efficiency (k of m trials, m > k) the term -(m - k) ln(1 - e) raised ValueError at e = 1, the efficiency's upper bound, so a conditional fit that reached it ended the run with a traceback (no JSON, exit 1), for example rolke --n 100000 --b 3 --eff-trials 10 --eff-passed 8 --cl 0.99; the NLL is now +inf at e >= 1 when m > k (its limit), the bound is 1 - 1e-9 when m > k, and a ModelEvaluationError in the fit on the data or a profile fit ends the run as failed JSON (hep-statistics FUP4-REUSE, review r1 B1)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP4-REUSE"
+   },
+   "severity": "S4",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_at_one_is_infinite_nll",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_large_n_edge_case_is_json_not_a_traceback",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_model_evaluation_error_is_a_structured_failure",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_large_n_binomial_efficiency_and_high_cl"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1: behavioral assertions only (an infinite NLL at the bound, failed JSON with exit 1, the profile equation at the printed ends)",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup4-reuse branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "robust-fix, found by the FUP4-REUSE step-8 review r1 (B1) on a grid of 3465 rolke inputs; present since DOM-5 (released 0.82.0). Parent 71aaea907 has rare_event_limits.py byte-identical to release 0.82.0 (FORK cb5eef14f). Parent records: the evidence test file at the fix copied into a tree exported (git archive) from the parent, with the parent's tests folder; 3 tests error there with the defect itself (ValueError math domain error, the CLI's traceback without JSON, an uncaught ModelEvaluationError) and pass at the fix; test_large_n_binomial_efficiency_and_high_cl passes on both (a regression check). On the review grid the 5 inputs that crashed at FORK (n 100000, OFF 0/tau 1, 40 of 50, every CL) now give failed JSON (the fit on the data does not converge); no FORK result changes (all 2975 byte-identical). The status recoveries of the same grid are the separate entry ROLKE-PROFILE-REFIT.",
+   "independence": [],
+   "commits": {
+    "parent": "71aaea90717ce8d41461efdae9d38af351fa5ad7",
+    "fix": "0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_at_one_is_infinite_nll",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_large_n_edge_case_is_json_not_a_traceback",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_model_evaluation_error_is_a_structured_failure",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_large_n_binomial_efficiency_and_high_cl",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "ROLKE-PROFILE-REFIT",
+   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke: one conditional fit of the profile scan that did not converge from the global fit stopped the run (failed, exit 1, no interval) also where the profile likelihood is well defined, mostly with a binomial efficiency from 1 of 1 trials (e on its bound): 110 of 3465 review-grid inputs; a failed conditional fit is now refitted from the two converged conditional fits nearest in s and used only when both converge and agree in NLL to 1e-10 relative (hep-statistics FUP4-REUSE, review r1 B1)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP4-REUSE"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_against_sympy_stats_likelihood",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_match_the_closed_form_profile",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_conditional_fit_is_refitted_from_the_nearest"
+   ],
+   "oracle_kinds": [
+    "symbolic",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "advisory_waiver": {
+    "reason": "changes only the status of rolke runs that ended failed with no interval (exit 1); every result printed before the fix is unchanged (all 2975 FORK-ok runs of the 3465-input review grid byte-identical), so no released number or printed interval changes",
+    "decided": "2026-12-19, hep-statistics FUP4-REUSE (proposed by the package agent under the orchestrator's option-B decision; for the maintainer's confirmation)"
+   },
+   "gaps": [
+    "test_refitted_ends_match_the_closed_form_profile uses a closed form the assistant derived (the score of the profile in e), not a located source: counted as behavioral; the counted oracle is the sympy.stats one",
+    "the sympy oracle evaluates sympy.stats' own Poisson and Binomial densities, but the model (Poisson(e s + b) with Binomial(1, e)) is set up in the test (expected_from third-party-definition for the densities; the composition is transcribed)",
+    "the 110 recoveries were checked against a fine profile scan with the same core fitter (a consistency check, VALIDATION HEPSTATS-FUP4-REUSE-R1), not by an independent fitter",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup4-reuse branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Found by the FUP4-REUSE step-8 review r1 (B1). Parent 0e5a9b658 (the robust-fix ROLKE-BINOMIAL-EDGE), fix 8ecafc14c. Parent records: the evidence test file (with the sympy oracle added in the ledger commit) copied into a tree exported (git archive) from the parent, with the parent's tests folder; all 3 tests error there with the defect itself (RareFailed: a profile fit failed, no interval) and pass at the fix. Review grid (3465 inputs, n 0 to 100000, CL 0.5 to 0.9999999): 110 failed -> ok, 0 ok -> failed, all 2975 FORK-ok results byte-identical; each recovered interval agrees with a fine profile scan (2 Delta NLL at the ends equals z^2 to 1e-4, below z^2 at 2 x 399 points inside). A single-refit variant recovered 120 inputs, one of which disagreed with the scan (n 30000, OFF 4/tau 2, 1 of 1, CL 0.9999999); the two-agreeing-refits rule keeps it failed.",
+   "independence": [
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_against_sympy_stats_likelihood",
+     "basis": "third-party",
+     "detail": "sympy.stats Poisson(e s + 3) and Binomial(1, e) densities (n 1000, 1 of 1, CL 0.999): the score in e solved by sympy (Poly.nroots, clipped at 1), the global fit at e = 1 by sympy.solve; 2 Delta NLL at both printed ends equals z^2 to 1e-5",
+     "requires": {
+      "core": [
+       "mpmath",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5",
+    "fix": "8ecafc14c099c699e8dfa24beaa56012f0f4077f",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_against_sympy_stats_likelihood",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [
+       "mpmath",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_refitted_ends_match_the_closed_form_profile",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_conditional_fit_is_refitted_from_the_nearest",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R1",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [
