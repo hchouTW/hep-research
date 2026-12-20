@@ -233,3 +233,42 @@ CHANGELOG 13/0 and VALIDATION 18/0.
 - The plain block-5 request FUP4-DOM5-static-head2-3 is superseded (same bundle). This addendum is a docs-only
   append after d7760845f; the request stays at d7760845f.
 - `sinfo -R` at 06:07Z: hp-rtx6kp01, and hpa-wn01, wn13-wn22 drained. Only hpa-wn05 and hpa-wn12 are schedulable.
+
+### Batch runs (collected 2026-12-20)
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| FUP4-DOM5-static-head2-4 | full (check) | d7760845f | static-head2 (config 71fad10e9d29, bundle 586c9c87e484, manifest f80901c602fd) | s001 2026-12-20 07:17:23Z | 8625288_0 (hpa-wn12, 07:17:34Z-07:28:19Z, 649 s, MaxRSS 2683 MB) | c0000 done, COMPLETED, exit 0; 1/1 chunk | 1.44 | complete (orchestrator block 7, 07:30Z): 1/1 merged, no problems, no provenance warnings | 31 pass, 0 fail, 2 skip; equal to static-fork |
+
+- Block 7's "pilot ended: resume the package to size the campaign" is the generic text of its `pilot_only` branch
+  (`blocks/b7.sh` line 64, printed while the chunk had not yet been merged). It has no meaning here: the campaign is
+  one chunk by construction (static layout), its run report says `campaign_status: complete`, and the merged file
+  says 1 of 1 chunk. There is nothing to size and no further campaign.
+- Content scan (both sides, every file under records/, outputs/, chunks/, submissions/): 0 NUL bytes; no
+  "Failed to find font"; the check-run JSON, chunk and output JSON parse; stderr logs empty (0 B); stdout.log is
+  the complete check-run JSON (ends with the closing brace; 6221 B head, 6220 B fork).
+- Node rule (A4 #14, 2-h window): `sacctmgr show event` for hpa-wn12 from 2026-12-19T20:00Z lists one event, DRAIN
+  ceph_write_problem at 2026-12-20T09:49:32Z (`sinfo -R` reason time 09:45:28Z). The head chunk ended 07:28:19Z, so
+  the drain came 2 h 17 min later, outside the window; the fork chunk (ended 2026-12-19 22:18Z) is also clear. Not
+  suspect. (hpa-wn05 drained 07:32:55Z, but no chunk of either side ran there.)
+
+### static-head2 vs static-fork, item by item
+Fork side: FUP4-LAYER-static-fork-2, cb5eef14f, job 8600439_0 (`.hepstats/jobs/FUP4-LAYER/static-fork`). Head side:
+FUP4-DOM5-static-head2-4, d7760845f. Same Python 3.13.18, platform, executable, plugin 0.82.0, part static.
+
+- Totals: 31 pass, 0 fail, 2 skip on both sides. Same 33 checks, same order.
+- All 33 checks: equal status, exit code, command and counts. The detail is equal for 32 of them (fields other than
+  `seconds` compared):
+  - 15 profile-tests (experiment: ams-02, eic, synthetic-collider; theory: qed-benchmark, qcd-r-ratio,
+    higgs-bb-width, cr-secondary-ratio, cr-secondary-antiprotons, heliospheric-modulation,
+    cr-positron-phenomenology, dis-parton-model, drell-yan-lo, tmd-gaussian-lo; reference: detector-atlas,
+    geometry-cases): pass/pass, detail equal.
+  - check_layering, stanza_consistency, registry, routing_static, ownership, retired_names, reference_inventory,
+    wiring, host_neutral, instruction_text, host_manifests, measure_entrypoints, rule_registry, naming_registry:
+    pass/pass, detail equal.
+  - naming: pass/pass, detail identical (N1 289085, N5 4894, N16 582; 985 known gaps applied, 5 stale, none in DOM-5
+    files; 0 new findings, baseline not grown).
+  - claude-plugin-validate, codex-plugin-load: skip/skip (no host CLI on the node), equal.
+  - packaging_scan: pass/pass, 0 findings on both sides; files_scanned 6433 (fork) vs 6434 (head). The +1 is this
+    record, `docs/dev/hep-statistics-plan/FUP4-DOM5.md`, the only file the diff adds (`git diff --name-status
+    cb5eef14f d7760845f`: M CHANGELOG.md, M VALIDATION.md, M docs/capability-matrix.md, A this record). Expected.
+- Only `seconds` differ otherwise (load on the node). No regression; static acceptance holds at d7760845f.
