@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics (FUP4-DOM5): the capability-matrix row of `rare_event_limits.py` (DOM-5) is graded
+  demonstrated-on-synthetic-data, replacing "pending for gate 4". No tool, test, study or number changed. The
+  follow-up study `yellin_coverage2` passed 12 of 12, but its two agreement tests at negligible background (b = 0.01)
+  meet the power condition only under the preregistered 10 % power tolerance, an override of the spec's 0.02 relative
+  default; under 0.02 they are underpowered. The first study's FAIL stands. The row becomes
+  tested-in-declared-environment if the user accepts that override.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,
