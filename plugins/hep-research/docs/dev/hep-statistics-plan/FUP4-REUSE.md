@@ -227,7 +227,9 @@ Narrowed per item (A3 step 4 (b)):
     result (3 ok, 3 incomplete) or the engine's input error (4 plug-in, rc 2); 1 differs only in
     `engine.fit_diagnostics.toy` (binomial 40 of 50: 4 more failed toy fits, same rows), bisected to
     ROLKE-BINOMIAL-EDGE 0e5a9b658 (O9). The 10 FORK-failed toys runs that now give a result are a status change
-    outside "FORK-ok unchanged": flagged for the orchestrator.
+    outside "FORK-ok unchanged". The orchestrator accepted it (2026-12-20, do not reproduce FORK's failure). It is
+    recorded in the ledger note, SFA-2026-088 (observables, remedy), CHANGELOG and VALIDATION HEPSTATS-FUP4-REUSE-R4,
+    with the 10 inputs. The FC construction code is unchanged.
   - S4-r3: the second guard reports `end_beyond_bound` (not bracketed), not "unbounded"; a Gaussian-efficiency run
     whose limit fit does not converge fails (`limit_not_evaluated`). Grid 3465 and probe 486 at a456cc3fd are
     byte-identical to the r5 head outputs: neither branch fires, and the r3 table against FORK stands.

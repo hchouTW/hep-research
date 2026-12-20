@@ -6626,3 +6626,25 @@ Toys (runner `.../r6/toys_cmp.py`, outputs `.../r6/toys.json`, `toys.log`, `fail
 - **Not changed.** Toys-mode toy fits with a binomial efficiency use the bound of the observed k of m (the row above).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-REUSE-R4 (2026-12-20, login node): accepted toys status change of ROLKE-UNBOUNDED-END (task hep-statistics FUP4-REUSE)
+
+Addendum to HEPSTATS-FUP4-REUSE-R3, which stays as written. The orchestrator accepted the new behaviour of the 10 toys runs there (2026-12-20): FORK's failure is not reproduced. At FORK these runs failed only in the asymptotic upper scan of an end that does not exist (each input without toys fails as unbounded at the head). They now give the calibrated Feldman-Cousins result or the toy engine's input error. Outputs: `$HUB/.hepstats/tmp/FUP4-REUSE/r6/failed_cases.json`; heads a456cc3fd and later.
+
+| Input (rolke) | FORK `cb5eef14` | Head |
+|---|---|---|
+| `--n 1 --b 3 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918334 --ensemble unconditional-prior --poi-range 0 13 --points 5` | failed (exit 1; profile fit failed at s = 9.97718e8) | incomplete (exit 3) [0, 13] |
+| `--n 1 --b 50 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918350 --ensemble plug-in --poi-range 0 13 --points 5` | failed (exit 1; profile fit failed at s = 5.41365e8) | rejected (exit 2, needs --theta-gen) |
+| `--n 1 --b 3 --sigma-b 1 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918363 --ensemble conditional-fixed-aux --poi-range 0 13 --points 5` | failed (exit 1; profile fit failed at s = 8.3403e8) | ok (exit 0) [0, 13] |
+| `--n 1 --off 4 --tau 2 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918379 --ensemble unconditional-prior --poi-range 0 13 --points 5` | failed (exit 1; profile fit failed at s = 9.97718e8) | incomplete (exit 3) [0, 13] |
+| `--n 5 --b 3 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918395 --ensemble plug-in --poi-range 0 25 --points 5` | failed (exit 1; profile fit failed at s = 11002) | rejected (exit 2, needs --theta-gen) |
+| `--n 5 --b 3 --sigma-b 1 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918424 --ensemble unconditional-prior --poi-range 0 25 --points 5` | failed (exit 1; profile fit failed at s = 11002) | incomplete (exit 3) [0, 25] |
+| `--n 5 --off 4 --tau 2 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918440 --ensemble plug-in --poi-range 0 25 --points 5` | failed (exit 1; profile fit failed at s = 11004) | rejected (exit 2, needs --theta-gen) |
+| `--n 20 --b 3 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918453 --ensemble conditional-fixed-aux --poi-range 0 70 --points 5` | failed (exit 1; profile fit failed at s = 35229.5) | ok (exit 0) [17.5, 70] |
+| `--n 20 --b 3 --sigma-b 1 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918485 --ensemble plug-in --poi-range 0 70 --points 5` | failed (exit 1; profile fit failed at s = 35229.5) | rejected (exit 2, needs --theta-gen) |
+| `--n 20 --off 4 --tau 2 --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --seed 918498 --ensemble conditional-fixed-aux --poi-range 0 70 --points 5` | failed (exit 1; profile fit failed at s = 90141) | ok (exit 0) [17.5, 70] |
+
+- **Construction code.** The Feldman-Cousins construction code is unchanged: `core/` has no diff against FORK, and `_DomainRun` and the toys branch of `rolke` are unchanged. Only the rolke model's e bound from ROLKE-BINOMIAL-EDGE reaches the toy fits (record O9). The plug-in runs are rejected because rolke has no `--theta-gen`, as for the reviewer's plug-in run, which FORK also rejected.
+- **Open items.** O8 (ROLKE-UNBOUNDED-END graded C2 D2, below the S1 minimum C3 D2) and O9 stay open as recorded.
+
+Passing checks show software consistency, not physical validity.

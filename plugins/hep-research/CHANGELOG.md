@@ -22,8 +22,9 @@ Software checks establish contract consistency only, not physical validity.
   On a grid of 3465 inputs and a probe of 486, 36 earlier results become this failure (25 printed intervals), each
   confirmed by an independent scan, and no other result without `--toys` changes. With `--toys` the calibrated
   (Feldman-Cousins) interval and its status are kept; only `rolke.upper`, which carried the bound's number, becomes
-  null with the same `unbounded` block. Toys runs that failed only while scanning for that end (10 of 83 checked) now
-  give the calibrated result, or for `--ensemble plug-in` the toy engine's input error (exit 2). An end where e sits
+  null with the same `unbounded` block. Status change: toys runs that failed (exit 1) only while scanning for that
+  end now give the calibrated result (ok or incomplete), or for `--ensemble plug-in` the toy engine's input error
+  (exit 2); 10 of 83 checked toys runs, listed in VALIDATION. The Feldman-Cousins construction code is unchanged. An end where e sits
   on its internal bound 1e-9 is not printed either (failed as not bracketed, `end_beyond_bound`), nor is the upper
   end when the fit giving the s -> infinity limit does not converge (`limit_not_evaluated`).
 - robust-fix ROLKE-BINOMIAL-EDGE (S4): `rolke` with a binomial efficiency (`--eff-trials M --eff-passed K`, K < M) no
