@@ -4,9 +4,8 @@
   condition 1 "MET WITH NOTES" (orchestrator evaluation `gate4-conditions-0f4aa6111.md`, section 1 and "Notes for the
   orchestrator"; development notes outside the repository). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-layer / cb5eef14f (hepstats/integration = main 0.82.0)
-- Status: in progress (step-8 review r2 ACCEPT at f3b7435bb; static-fork and static-head done and equal; units
-  pilots c0000 done and equal at FORK and HEAD; units fulls c0001-c0023 requested: FUP4-LAYER-units-fork-9,
-  FUP4-LAYER-units-head-10)
+- Status: ready for integration (step-8 review r2 ACCEPT at f3b7435bb; step-7/10 campaigns done: static-fork and
+  static-head equal, units-fork and units-head 379/379 modules OK on both sides, no regression)
 
 ## Current state check
 - Search commands (worktree, plugins/hep-research):
@@ -155,7 +154,17 @@ As specified, with three narrowings recorded here:
   - `python3 tools/check_layering.py`: exit 0, no violations, at HEAD.
 - Full checks, Slurm (step 7/10): static-head at 57c25dd63 (FUP4-LAYER-static-head-4): 31 pass, 0 fail, 2 skip, the
   same 33 checks with the same status as static-fork (no check differs; no NUL bytes). Targeted units: pilots c0000
-  equal (16 modules OK on both sides); fulls c0001-c0023 requested (Batch runs).
+  equal (16 modules OK on both sides). Fulls c0001-c0023 (units-fork-9, units-head-10): both merged complete,
+  24/24 chunks, 379 modules, 379 OK, 0 failed, 0 timed out, every chunk done on its first attempt. Content scan of
+  all 379 logs per side: no NUL bytes, no truncated log (each has its "Ran" and OK/FAILED line), no "Failed to find
+  font". Nodes: FORK hpa-wn12 16 / hpa-wn05 8 chunks, HEAD wn12 20 / wn05 4; `sinfo -R` and `sacctmgr show event`
+  show no drain of wn05 or wn12 since 2026-12-19 20:00Z, so no chunk is suspect (2026-12-09 ruling). FORK vs HEAD:
+  the same 379 modules with the same status; test counts differ only in the two modules this package extends,
+  tests.tools.test_check_layering 28 -> 47 and tests.core.test_matrix_element 16 -> 19 (the new tests in Tests); skip
+  counts equal. No module reached the 600 s module timeout (slowest test_propagation_fit_m1 472.6 s FORK, 297.0 s
+  HEAD); the race trio (test_constant_literals, test_check_layering, test_g4sim_digi_packaging_scan, c0023) is OK
+  on both sides, so no login-node rerun was needed. Slowest chunk 474 s (HEAD c0001), 2 % above the 465 s
+  sizing estimate and far under 01:00:00.
 - Full checks (login node, before review; the step-7 static and targeted-modules campaigns follow the review):
   - `tools/check_layering.py`: exit 0; `tools/check_naming.py --base "$(cat $HUB/BASE_COMMIT)"`: pass, no new
     finding (5 stale known-gap entries, all from other files, unchanged by this package); a first version of the new
@@ -208,8 +217,8 @@ None (not a P1 item).
 | FUP4-LAYER-static-head-4 | full (check) | 57c25dd63 | static-head | s001 | 8601312_0 | done (hpa-wn12, 633 s) | 1.41 | complete, 1/1 | 31 pass, 0 fail, 2 skip; same as FORK |
 | FUP4-LAYER-units-fork-6 | pilot (c0000) | cb5eef14f | units-fork | s001 | 8601982_0 | done (hpa-wn12, 495 s, MaxRSS 176 MB) | 0.14 | c0000 | 16 modules OK |
 | FUP4-LAYER-units-head-8 | pilot (c0000) | 57c25dd63 | units-head | s001 | 8602676_0 | done (hpa-wn12, 313 s, MaxRSS 136 MB) | 0.09 | c0000 | 16 modules OK; same as FORK |
-| FUP4-LAYER-units-fork-9 | full (c0001-c0023) | cb5eef14f | units-fork | waiting for approval | | | ≤ 49 reserved (campaign) | | |
-| FUP4-LAYER-units-head-10 | full (c0001-c0023) | 57c25dd63 | units-head | waiting for approval | | | ≤ 49 reserved (campaign) | | |
+| FUP4-LAYER-units-fork-9 | full (c0001-c0023) | cb5eef14f | units-fork | s002 | 8611200_1-23 | 23 done (wn12/wn05; max 436 s, MaxRSS 788 MB) | 2.08 | complete, 24/24 | 379/379 modules OK; closed 2026-12-20T02:09:52Z |
+| FUP4-LAYER-units-head-10 | full (c0001-c0023) | 57c25dd63 | units-head | s002 | 8612388_1-23 | 23 done (wn12/wn05; max 474 s, MaxRSS 1000 MB) | 2.42 | complete, 24/24 | 379/379 modules OK, equal to FORK; closed 2026-12-20T02:38:25Z |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7 (replaced by the
 add_exclude_wn11 requests; throttle 12 for the units campaigns).
@@ -248,7 +257,7 @@ most (221 + 600) x 2.1 = 1,724 s. The 01:00:00 limit is enough; no 1:30:00 step 
   hep-measurement solar_modulation_models, profile heliospheric-modulation). They are pre-existing subprocess runs
   across components; declaring them changes no behaviour. Recommendation: keep them declared; each owner may later
   replace a load by a core helper.
-- Gate-4 owner acceptance (review r1 N4, r2 R2-N3): like N1 (state_space -> change_point), the declared exceptions
+- Gate-4 owner acceptance (review r1 N4, r2 R2-N3), needed explicitly at the gate: N1 (state_space -> change_point) and, like it, the declared exceptions
   covariance_fit -> degeneracy (upward-layer, L0-L1 -> L3) and modulation_series_fit -> propagation_fit
   (domain-reuse, L5 -> L5) should be accepted explicitly at the gate.
 - Follow-ups recommended (hep-statistics, not gate-4 items): MOD-5 nonparametric.py and UNC-1 sample_covariance.py
