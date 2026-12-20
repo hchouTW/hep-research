@@ -132,6 +132,7 @@ MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rol
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
+ON_BOUND = 1e-8                 # a nuisance within this of an internal bound (e 1e-9, e 1 - 1e-9, b 0) sits on it
 _ND = NormalDist()
 _LOADED: dict = {}
 
@@ -547,6 +548,17 @@ class RolkeSetup:
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
 
+    def internal_bound(self, th) -> str | None:
+        """The nuisance of th = (s, b, e) that sits on a bound of the fit rather than of the likelihood (e at 1e-9, e at
+        1 - 1e-9 when m > k, b at its floor 0), as 'name = value', or None. e = 1 with k = m is the likelihood's own end."""
+        _s, b, e = th
+        if self.eff[0] != "known":
+            if e <= self.rows[2]["lower"] + ON_BOUND or (self.rows[2]["upper"] < 1.0 and e >= self.rows[2]["upper"] - ON_BOUND):
+                return f"e = {e:g}"
+        if self.bkg[0] != "known" and b <= ON_BOUND:
+            return f"b = {b:g}"
+        return None
+
     def nll_parts(self, th, n, aux) -> float:
         s, b, e = th
         t = [_pois_nll(n, e * s + b)]
@@ -655,13 +667,16 @@ class _DomainRun(iv.Run):
 class _Profile:
     """Conditional fits of the Rolke model (intervals.Problem.profile): a fit that does not converge from the global
     fit is refitted from the two converged conditional fits nearest in s (Problem.profile's start) and used only when
-    both refits converge and their NLLs agree to REFIT_AGREE (relative), so the minimum does not depend on the start;
-    otherwise the run stops (RareFailed with the POI value), as it does for an NLL that cannot be evaluated. A fit
-    that converges at once is never refitted (sci-fix ROLKE-PROFILE-REFIT)."""
+    both refits converge and their NLLs agree to REFIT_AGREE relative to their own NLL, so the minimum does not
+    depend on the start; otherwise the run stops (RareFailed with the POI value), as it does for an NLL that cannot be
+    evaluated. A fit that converges at once is never refitted. A run that used a refit keeps its ends only when no
+    nuisance sits on an internal bound there (rolke; sci-fix ROLKE-PROFILE-REFIT)."""
 
     def __init__(self, prob: iv.Problem) -> None:   # noqa: D107
         self.prob = prob
-        self.done: list = []   # (s, x) of converged conditional fits
+        self.done: list = []   # (s, x) of converged conditional fits, in order
+        self.at: dict = {}   # s -> x of the last converged conditional fit there
+        self.first_failure: str | None = None   # the message the run stopped with before the refit
 
     def _fit(self, dataset, mu, glob, start):
         try:
@@ -671,14 +686,20 @@ class _Profile:
 
     def profile(self, dataset, mu: float, glob: iv.Fit, start=None) -> iv.Fit:
         c = self._fit(dataset, mu, glob, start)
-        if not c.ok and len(self.done) >= 2:
-            near = sorted(self.done, key=lambda d: abs(d[0] - mu))[:2]
-            again = [self._fit(dataset, mu, glob, x) for _, x in near]
-            if all(r.ok for r in again) and abs(again[0].nll - again[1].nll) <= REFIT_AGREE * max(1.0, abs(c.nll)):
-                c = min(again, key=lambda r: r.nll)
         if not c.ok:
-            raise RareFailed(f"a profile fit failed at s = {mu:g}: {c.reasons}")
+            failure = f"a profile fit failed at s = {mu:g}: {c.reasons}"
+            if len(self.done) >= 2:
+                near = sorted(self.done, key=lambda d: abs(d[0] - mu))[:2]
+                again = [self._fit(dataset, mu, glob, x) for _, x in near]
+                if all(r.ok and math.isfinite(r.nll) for r in again) and abs(again[0].nll - again[1].nll) <= (
+                        REFIT_AGREE * max(1.0, min(abs(r.nll) for r in again))):
+                    c = min(again, key=lambda r: r.nll)
+            if not c.ok:
+                raise RareFailed(failure)
+            if self.first_failure is None:
+                self.first_failure = failure
         self.done.append((mu, list(c.x)))
+        self.at[mu] = list(c.x)
         return c
 
 
@@ -739,6 +760,14 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     prof = _Profile(prob)
     upper = _profile_crossing(prof, glob, level, s_hat, scale, +1)
     lower = _profile_crossing(prof, glob, level, s_hat, scale, -1) if s_hat > 0 else None
+    if prof.first_failure is not None:
+        # a refit was used (the run stopped here before ROLKE-PROFILE-REFIT): with a nuisance on an internal bound at an
+        # end, that end is set by the bound, not by the likelihood (review r2 B1), so the run stays failed
+        for name, end in (("upper", upper), ("lower", lower)):
+            pinned = None if end is None else setup.internal_bound(prof.at.get(end) or prof.profile(None, end, glob).x)
+            if pinned:
+                raise RareFailed(f"{prof.first_failure}; refitted, but at the {name} end s = {end:g} the nuisance "
+                                 f"{pinned} sits on an internal bound, so the end is not the likelihood's")
     asym = {"lower": 0.0 if lower is None else lower, "upper": upper, "s_hat_bounded": s_hat,
             "threshold": level, "theta_hat": dict(zip(model.names, glob.x)),
             "method": ("Rolke-Lopez-Conrad profile likelihood: {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, "

@@ -464,6 +464,35 @@ class Rolke(unittest.TestCase):
         for end in ("lower", "upper"):
             self.assertAlmostEqual(ends[end] / ref["rolke"][end], 1.0, delta=1e-6)
 
+    def test_refit_with_a_nuisance_on_an_internal_bound_stays_failed(self):
+        """Negative (CLI; review r2 B1): n 1, b 50, efficiency 0.5 +- 0.3 at CL 95 %. The profile has no upper end
+        (e -> 0 costs at most (0.5 / 0.3)^2 / 2 = 1.39 in NLL, below z^2 / 2), and the refitted run printed the end
+        where e reached its internal bound 1e-9 ([0, 5.4e8], exit 0). It now fails, as before the refit, and names
+        the bound; the end the bound set is not printed."""
+        code, out = cli("rolke", "--n", "1", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("a profile fit failed at s = ", out["error"])
+        self.assertIn("sits on an internal bound", out["error"])
+        self.assertIsNone(out.get("interval"), out)
+        self.assertEqual(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 1e-9]), "e = 1e-09")
+        self.assertIsNone(R.RolkeSetup(1, b=50.0, eff_trials=1, eff_passed=1).internal_bound([10.0, 50.0, 1.0]))
+
+    def test_refit_agreement_is_relative_to_the_refits_nll(self):
+        """Negative (review r2 S2): a failed conditional fit with NLL +inf (invalid_domain) made the agreement test
+        REFIT_AGREE max(1, |inf|) accept any two converged refits. Two refits 1e-6 apart at NLL 100 (1e-8 relative)
+        now stop the run; two that agree to 1e-12 are used."""
+        def fit(ok, nll):
+            return SimpleNamespace(ok=ok, nll=nll, x=[5.0, 1.0, 0.5], reasons=[] if ok else ["invalid_domain"])
+        for second, accepted in ((100.0 + 1e-6, False), (100.0 + 1e-12, True)):
+            calls = iter([fit(False, math.inf), fit(True, 100.0), fit(True, second)])
+            prof = R._Profile(SimpleNamespace(profile=lambda dataset, mu, glob, start=None: next(calls)))
+            prof.done = [(4.0, [4.0, 1.0, 0.5]), (6.0, [6.0, 1.0, 0.5])]
+            if accepted:
+                self.assertEqual(prof.profile(None, 5.0, None).nll, 100.0)
+            else:
+                with self.assertRaisesRegex(R.RareFailed, "a profile fit failed at s = 5"):
+                    prof.profile(None, 5.0, None)
+
     def test_refitted_ends_match_the_closed_form_profile(self):
         """Oracle (analytic): known b, efficiency from 1 of 1 trials, n 1000 at CL 0.999 (a run that failed before the
         refit). For fixed s the profiled e solves s^2 e^2 + (s b - n s - s) e - b = 0 (the score of
