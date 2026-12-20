@@ -519,7 +519,8 @@ class Rolke(unittest.TestCase):
         self.assertTrue(all(v < z2 for v in values), values)
         self.assertAlmostEqual(values[-1], (e0 / w) ** 2, delta=1e-3)
         code, out = cli("rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
-        self.assertEqual((code, out["status"], out["unbounded"]["side"]), (1, "failed", "upper"), out)
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertEqual(out["unbounded"]["side"], "upper", out)
 
     def test_unbounded_limit_against_sympy_stats_densities(self):
         """Oracle (symbolic, third-party definitions): n 0, b 50 (known), efficiency 0.5 +- 0.3 (FORK printed [0, 5.32e8]
@@ -576,6 +577,57 @@ class Rolke(unittest.TestCase):
                              round(ctx.exception.fields["unbounded"]["limit_2_delta_nll"], 9)))
         self.assertEqual(verdicts[0], verdicts[1])
 
+    def test_limit_fit_failure_fails_closed(self):
+        """S4 hardening: when the fit with e fixed at its mean (the s -> infinity limit) does not converge while the
+        global fit does, the run fails (not bracketed) rather than fall back to the scan, which can stop at a spurious
+        finite end; with toys only the asymptotic upper end is withheld (marker limit_not_evaluated)."""
+        self.assertFalse(math.isnan(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).limit_at_infinite_s()))
+        self.assertIsNone(R.RolkeSetup(1, b=50.0, eff_trials=50, eff_passed=40).limit_at_infinite_s())
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: math.nan):
+            with self.assertRaises(R.RareFailed) as ctx:
+                R.rolke(R.RolkeSetup(1, b=3.0, eff=0.8, sigma_eff=0.08), 0.9, None)
+            self.assertIn("not bracketed", str(ctx.exception))
+            self.assertEqual(ctx.exception.fields["limit_not_evaluated"]["side"], "upper")
+            out, _ = R.rolke(R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3), 0.95,
+                             None, (100, 202666999, "conditional-fixed-aux", 0.0, 50.0, 6))
+        self.assertEqual((out.get("status", "ok"), out["interval"]), ("ok", {"lower": 0.0, "upper": 0.0}))
+        self.assertIsNone(out["rolke"]["upper"])
+        self.assertIn("limit_not_evaluated", out["rolke"])
+
+    def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
+        """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
+        asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
+        at seed 202666999 on 0..50 (6 points) FORK gave: conditional-fixed-aux ok [0, 0]; unconditional-prior
+        incomplete [0, 50]; plug-in without --theta-gen rejected (exit 2). These stay; only rolke.upper (FORK
+        5.32e8, the bound's) is replaced by null and the unbounded marker of the asymptotic failure."""
+        base = ["rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95",
+                "--toys", "100", "--seed", "202666999", "--poi-range", "0", "50", "--points", "6", "--ensemble"]
+        expected = {"conditional-fixed-aux": (0, "ok", {"lower": 0.0, "upper": 0.0}),
+                    "unconditional-prior": (3, "incomplete", {"lower": 0.0, "upper": 50.0})}
+        for ensemble, (rc, status, interval) in expected.items():
+            code, out = cli(*base, ensemble)
+            self.assertEqual((code, out["status"], out["interval"]), (rc, status, interval), (ensemble, out))
+            self.assertEqual(out["engine"]["ordering"], "feldman-cousins")
+            self.assertEqual(out["rolke"]["lower"], 0.0)
+            self.assertIsNone(out["rolke"]["upper"])
+            u = out["rolke"]["unbounded"]
+            self.assertEqual((u["side"], u["parameter"]), ("upper", "e"))
+            self.assertAlmostEqual(u["limit_2_delta_nll"], (0.5 / 0.3) ** 2, delta=1e-9)
+            self.assertNotIn("5318", json.dumps(out))
+        code, out = cli(*base, "plug-in")
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertIn("--theta-gen", out["error"])
+
+    def test_toys_withhold_an_end_beyond_the_bound(self):
+        """Toys with the second guard firing (limit check mocked out): the calibrated result stays and the asymptotic
+        end set by e's bound is replaced by null and an end_beyond_bound marker."""
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None):
+            out, _ = R.rolke(R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3), 0.95,
+                             None, (100, 202666999, "conditional-fixed-aux", 0.0, 50.0, 6))
+        self.assertEqual((out.get("status", "ok"), out["interval"]), ("ok", {"lower": 0.0, "upper": 0.0}))
+        self.assertIsNone(out["rolke"]["upper"])
+        self.assertEqual(out["rolke"]["end_beyond_bound"]["side"], "upper")
+
     def test_bounded_gaussian_efficiency_interval_is_unchanged(self):
         """Negative control: the same input at CL 50 % (z^2 = 0.455 below the limit 2.78) has a finite end and prints
         the FORK interval [0, 0.48494279384613037] unchanged; at CL 90 % (z^2 = 2.706, just below) it stays finite."""
@@ -586,14 +638,18 @@ class Rolke(unittest.TestCase):
 
     def test_end_with_the_efficiency_on_its_lower_bound_fails(self):
         """Second guard: with the limit check out of the way (mocked), an end where e sits on its lower bound 1e-9 is
-        not printed (unbounded, the value and the bound named); e on the upper bound 1 - 1e-9 (m > k) is no internal
-        end (the binomial NLL tends to +inf there), nor e = 1 with k = m."""
+        not printed. It is not called unbounded (with a binomial efficiency the likelihood's end is finite, only beyond
+        the fit's range): the run fails as not bracketed, with the value and the bound named. e on the upper bound
+        1 - 1e-9 (m > k) is no internal end (the binomial NLL tends to +inf there), nor e = 1 with k = m."""
         with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None):
             with self.assertRaises(R.RareFailed) as ctx:
                 R.rolke(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3), 0.95, None)
-        u = ctx.exception.fields["unbounded"]
+        self.assertNotIn("unbounded", ctx.exception.fields)
+        u = ctx.exception.fields["end_beyond_bound"]
         self.assertEqual((u["side"], u["parameter"], u["bound"]), ("upper", "e", 1e-9))
+        self.assertIn("not bracketed", str(ctx.exception))
         self.assertIn("sits on its internal bound", str(ctx.exception))
+        self.assertNotIn("unbounded", str(ctx.exception))
         self.assertEqual(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 1.5e-9]), ("e", 1.5e-9, 1e-9))
         self.assertIsNone(R.RolkeSetup(1, b=50.0, eff=0.5, sigma_eff=0.3).internal_bound([1e8, 50.0, 3e-9]))
         self.assertIsNone(R.RolkeSetup(5, b=3.0, eff_trials=50, eff_passed=40).internal_bound([5.0, 3.0, 1 - 1e-9]))

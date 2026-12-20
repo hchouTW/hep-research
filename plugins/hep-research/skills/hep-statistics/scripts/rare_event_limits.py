@@ -566,14 +566,14 @@ class RolkeSetup:
     def limit_at_infinite_s(self):
         """With a Gaussian efficiency, the limit of the profile NLL as s -> infinity (then e -> 0 with e s finite): the
         fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2, the efficiency term at e = 0; None when
-        that fit does not converge or the efficiency is not Gaussian (binomial or known: the limit is +inf)."""
+        efficiency is not Gaussian (binomial or known: the limit is +inf) and NaN when that fit does not converge."""
         if self.eff[0] != "gaussian":
             return None
         kind, value, width = self.bkg
         bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
         fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
         fit = iv.Problem(fixed.model(), "s").fit(None, None)
-        return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else None
+        return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else math.nan
 
     def nll_parts(self, th, n, aux) -> float:
         s, b, e = th
@@ -773,33 +773,49 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     level = z * z
     s_hat = glob.x[0]
     scale = max(0.5, math.sqrt(max(setup.n, 1)))
+    # sci-fix ROLKE-UNBOUNDED-END (user 2026-12-20): an asymptotic upper end the likelihood does not have is never
+    # printed. Without toys the run fails; with toys the calibrated construction is kept and only that end of the rolke
+    # block is replaced by null and a marker (review r3, orchestrator ruling 2026-12-20)
     inf_nll = setup.limit_at_infinite_s()
-    if inf_nll is not None and 2.0 * (inf_nll - glob.nll) < level:
-        # the profile stays below z^2 as s -> infinity: no finite upper end (sci-fix ROLKE-UNBOUNDED-END, user 2026-12-20)
+    marker: dict = {}
+    if inf_nll is not None and math.isnan(inf_nll):
+        marker = {"limit_not_evaluated": {"side": "upper", "parameter": "e", "reason": "the fit with e fixed at its "
+                                          "mean (the s -> infinity limit of the profile) did not converge"}}
+        text = ("the Rolke interval end was not bracketed: the fit with e fixed at its mean, which gives the profile's "
+                "limit as s -> infinity, did not converge, so an unbounded upper side cannot be excluded")
+    elif inf_nll is not None and 2.0 * (inf_nll - glob.nll) < level:
         limit = 2.0 * (inf_nll - glob.nll)
-        raise RareFailed(f"the Rolke interval end was not bracketed: the interval is unbounded on the upper side (as s -> "
-                         f"infinity e -> 0, which costs only (efficiency / sigma_eff)^2 / 2, and 2 Delta NLL tends to "
-                         f"{limit:.6g} < z^2 = {level:.6g})",
-                         {"unbounded": {"side": "upper", "parameter": "e", "limit_2_delta_nll": limit, "threshold": level}})
+        marker = {"unbounded": {"side": "upper", "parameter": "e", "limit_2_delta_nll": limit, "threshold": level}}
+        text = (f"the Rolke interval end was not bracketed: the interval is unbounded on the upper side (as s -> "
+                f"infinity e -> 0, which costs only (efficiency / sigma_eff)^2 / 2, and 2 Delta NLL tends to "
+                f"{limit:.6g} < z^2 = {level:.6g})")
+    if marker and toys is None:
+        raise RareFailed(text, marker)
     prof = _Profile(prob)
-    upper = _profile_crossing(prof, glob, level, s_hat, scale, +1)
+    # toys with the upper end withheld: no scan for it (its fits run in the region e -> 0 the end is not in)
+    upper = None if marker else _profile_crossing(prof, glob, level, s_hat, scale, +1)
     lower = _profile_crossing(prof, glob, level, s_hat, scale, -1) if s_hat > 0 else None
     for side, end in (("upper", upper), ("lower", lower)):
-        # an end where e sits on its lower bound is set by that bound, not by the likelihood (a second guard after the
-        # limit above): the run fails rather than print it (sci-fix ROLKE-UNBOUNDED-END, user 2026-12-20)
-        pinned = None if end is None else setup.internal_bound(prof.at.get(end) or prof.profile(None, end, glob).x)
+        # second guard: an end where e sits on its lower bound 1e-9 lies beyond the fit's range (the likelihood's end is
+        # further out; with a binomial efficiency it is finite), so it is not printed either
+        pinned = None if end is None or marker else setup.internal_bound(prof.at.get(end) or prof.profile(None, end, glob).x)
         if pinned:
             name, value, bound = pinned
-            after = "" if prof.first_failure is None else f" (after a refit; before it: {prof.first_failure})"
-            raise RareFailed(f"the Rolke interval end was not bracketed: the interval is unbounded on the {side} side "
-                             f"(at the {side} end s = {end:g} the nuisance {name} = {value:g} sits on its internal "
-                             f"bound {bound:g}, so that end is set by the bound, not by the likelihood){after}",
-                             {"unbounded": {"side": side, "parameter": name, "value": value, "bound": bound,
-                                            "end_set_by_bound": end}})
+            beyond = {"end_beyond_bound": {"side": side, "parameter": name, "value": value, "bound": bound,
+                                           "end_at_bound": end}}
+            if toys is None:
+                after = "" if prof.first_failure is None else f" (after a refit; before it: {prof.first_failure})"
+                raise RareFailed(f"the Rolke interval end was not bracketed: at the {side} end s = {end:g} the nuisance "
+                                 f"{name} = {value:g} sits on its internal bound {bound:g}, so the likelihood's end lies "
+                                 f"beyond the fit's range{after}", beyond)
+            marker = beyond
+            break
     asym = {"lower": 0.0 if lower is None else lower, "upper": upper, "s_hat_bounded": s_hat,
-            "threshold": level, "theta_hat": dict(zip(model.names, glob.x)),
+            "threshold": level, "theta_hat": dict(zip(model.names, glob.x)), **marker,
             "method": ("Rolke-Lopez-Conrad profile likelihood: {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, "
                        "s-hat bounded at 0, z = Phi^-1((1 + CL)/2)")}
+    if marker:   # toys path only (the asymptotic path raised): the end is not printed
+        asym["lower" if marker.get("end_beyond_bound", {}).get("side") == "lower" else "upper"] = None
     mexp = setup.min_expected(glob.x)
     parts: list = [own]
     if toys is None:
