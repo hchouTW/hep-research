@@ -6,8 +6,8 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status: in progress. Option A was implemented and tested on the login node (see Verification). The coverage study
-  and the static and units campaigns are being prepared.
+- Status: WAITING_APPROVAL for FUP4-DOM1-static-fork-2, -static-head-4, -units-fork-6, -units-head-8 and
+  -study-coverage-10. Option A is implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -196,9 +196,27 @@
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | FUP4-DOM1-static-fork-2 | full (check) | 8dc32d3e1 | static-fork | | | waiting approval | max 48 (expected about 1.5) | | |
+| FUP4-DOM1-static-head-4 | full (check) | 367d80efa | static-head | | | waiting approval | max 48 (expected about 1.5) | | |
+| FUP4-DOM1-units-fork-6 | pilot (c0000) | 8dc32d3e1 | units-fork | | | waiting approval | max 115 for the campaign; pilot under 1 | | |
+| FUP4-DOM1-units-head-8 | pilot (c0000) | 367d80efa | units-head | | | waiting approval | max 115 for the campaign; pilot under 1 | | |
+| FUP4-DOM1-study-coverage-10 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | | | waiting approval | max 201 for the campaign; pilot under 1 | | |
 
-Superseded plain block-5 request: static-fork-1 (replaced by the add_exclude_wn11 request). Nodes (`sinfo -R`
-2026-12-20 07:19Z): hpa-wn01, wn13-wn20 drained ceph_write_problem since 2026-12-19; wn05 and wn12 schedulable.
+Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
+(replaced by the add_exclude_wn11 requests). Settings and costs:
+- Freezes and hashes: static-head config 31c115dee062, bundle d334e22b1920; units-fork 061c20a26eaa / bca4301e2bc3;
+  units-head 5cf1318da267 / 6b395d582fe2; study-coverage 46b9f60589c3 / 0e6b3fb8fb98.
+- Throttles: units 12, study 10 (rulings of 2026-12-10 and 2026-12-18). Resources: S6 defaults (1 CPU, 2000 MB,
+  01:00:00); static checks: 8 CPU, 16 GB, 02:00:00.
+- Units: 909 modules in 57 chunks of 16, list `--list` from `$HUB/.hepstats/FUP4-DOM1/units.order.txt`, the same at
+  both sides.
+- Study: 3000 items in 100 chunks of 30. A chunk takes about 15.5 min on the login node, about 33 min with the 2.1
+  node factor.
+- Expected core-hours: about 75 in all (static 3; units about 8.7 per side; study about 55), against the share of
+  2000.
+
+Nodes (`sinfo -R` 2026-12-20, about 10:40Z): hpa-wn05 is draining with ceph_write_problem since 07:32:55Z, and
+wn01 and wn13-wn20 have been drained since 2026-12-19. Only hpa-wn12 is schedulable. A fast failure on wn12 is a
+site fault (2026-12-09 ruling).
 
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
