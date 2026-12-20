@@ -1,0 +1,428 @@
+{
+ "study": "FUP4-DOM8-limit-coverage",
+ "package": "FUP4-DOM8",
+ "date": "2026-12-20",
+ "script": "limit_coverage.py",
+ "script_sha256": "94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40",
+ "code_commit": "the commit that adds this file; the tool and core/stats are unchanged from FORK cb5eef14f (main 0.82.0)",
+ "tool_sha256": {
+  "skills/hep-statistics/scripts/resonance_search.py": "d10862961c0481cc007487396da9efa4a2dbc78ae5bee816498879491eaeac7e",
+  "core/stats/intervals.py": "d7b867c3f976b7334b779dbf458423a98e66bb8553245614bf4d62748bf92f02",
+  "core/stats/model_spec.py": "0c38462733513c23a0fe6b348b7c8e124a96a18c2b817a1b54ee9897de73d18b",
+  "core/stats/toy_ensemble.py": "6294a3dbd6d0d4112592a1070cfac60d14875e2d47e147ac5897143b4f674ec0"
+ },
+ "decision": "user 2026-12-19 'fix Open items recorded at gate 4'; progress row FUP4-DOM8: 'DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study'. Gate-4 open item (gate4-eval-9a53e877a.md): 'DOM-8: the reading of \"limits agree with toys\" is tested through the asymptotic null. FC/CLs coverage is unstudied.' Approval of this preregistration: the orchestrator under the standing 'auto continue with recommendation' rule (brief-common, Post-phase-4 follow-ups).",
+ "acceptance_part_b_6_8_dom8_verbatim": "- Acceptance: on synthetic examples with negative interference, the limits agree with toys (by the R1 agreement rule when both are toy-based; asymptotic limits are allowed, by the R1 approximation rule, only in the regimes where the closed forms of the Correctness conditions hold, d → ∞ or constant I_k/S_k = r, and elsewhere they are a negative test); the global p of the bump scan agrees with brute-force toys (by the R1 approximation rule).",
+ "rule_verbatim_section_7_1": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is >= nominal - delta (delta = min(0.03, 0.3 (1 - C)) [Proposal], so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N >= z^2_(1-alpha/m) C(1-C)/delta^2 (alpha = 0.05) and the binomial error <= 0.01",
+ "reading": "The tool's limits on g (interference-interval --construction fc and cls) are toy constructions. This study measures their frequentist coverage at declared true points: the probability that the construction accepts g_true, for both constructions at the tool's default and nominal CL 0.95 (--cl default), with --toys 1000 inner toys and the conditional-fluctuated-aux ensemble. The earlier DOM-8 interference_intervals study measured FC coverage at g_true = +-1 (cases with r = -0.6, nuisance at theta = -2, 0, +2) and at 2.7 sigma_g below the positivity bound; it did not measure CLs coverage, g = 0, the interference-dominated small-|g| region, a signal-dominated case or points closer to the positivity bound. Those are this study's truths. Out of scope (stated, not tested): the grid interpolation of the reported interval ends (coverage is evaluated at g_true by the test at that grid value, which is what the interval contains when g_true is a grid value: the toys of one grid value do not depend on the others, checked by the fast tier), the plug-in ensemble, nuisance pulls away from nominal at the truth (every theta_true = 0), and the expected-limit bands.",
+ "cl": 0.95,
+ "family_alpha": 0.05,
+ "beta": "not used: the CMB-2 point test sizes N by the false-fail bound at the nominal coverage, with no power condition",
+ "binomial_error_max": 0.01,
+ "cases": {
+  "I": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "constant",
+   "r": -5.0,
+   "g_range": [
+    -2.0,
+    5.0
+   ]
+  },
+  "J": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "tilted",
+   "r": -5.0,
+   "slope": 0.6,
+   "g_range": [
+    -2.0,
+    5.0
+   ]
+  },
+  "S": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "tilted",
+   "r": -0.1,
+   "slope": 0.6,
+   "g_range": [
+    -3.0,
+    3.0
+   ]
+  },
+  "A": {
+   "bins": 10,
+   "background": 100.0,
+   "signal_peak": 20.0,
+   "signal_width_bins": 1.5,
+   "interference": "constant",
+   "r": -0.6,
+   "nuisance_width": 0.1,
+   "g_range": [
+    -4.0,
+    4.0
+   ]
+  }
+ },
+ "case_rule": "10 bins, background 100 per bin, S_k = 20 exp(-(k - 4.5)^2 / (2 x 1.5^2)) (the DOM-8 study shapes). I: I_k = -5 S_k (constant ratio, interference-dominated: kappa = 3 sigma_g^2 / sigma_h = 0.037 <= 0.05; exact symmetry g -> -g + 5), positivity excludes g in (1.518, 3.482). J: I_k = -5 S_k (1 + 0.6 (k - 4.5) / 4.5) (non-constant shapes, no exact symmetry, interference-dominated, kappa 0.036), positivity excludes (1.316, 4.018). S: I_k = -0.1 S_k (1 + 0.6 (k - 4.5) / 4.5) (signal-dominated: kappa 90, sigma_g 3.04 against sigma_h 0.31; no positivity exclusion in [-3, 3]). A: I_k = -0.6 S_k with a background normalization nuisance of width 0.1 (the DOM-8 case A; kappa 3.55). No case has a declared physical_region.",
+ "configurations": [
+  {
+   "name": "I_g0",
+   "case": "I",
+   "regime": "interference-dominated, constant ratio r = -5; g = 0 (no signal)",
+   "rule": {
+    "kind": "zero"
+   },
+   "g_true": 0.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "I_gp2",
+   "case": "I",
+   "regime": "interference-dominated, constant ratio r = -5; g = +2 sigma_g",
+   "rule": {
+    "kind": "sigma_g",
+    "multiple": 2.0
+   },
+   "g_true": 0.12265835499446301,
+   "theta_true": 0.0
+  },
+  {
+   "name": "I_gm2",
+   "case": "I",
+   "regime": "interference-dominated, constant ratio r = -5; g = -2 sigma_g",
+   "rule": {
+    "kind": "sigma_g",
+    "multiple": -2.0
+   },
+   "g_true": -0.12265835499446301,
+   "theta_true": 0.0
+  },
+  {
+   "name": "I_nb3",
+   "case": "I",
+   "regime": "interference-dominated, constant ratio r = -5; 3 sigma_g below the positivity bound",
+   "rule": {
+    "kind": "bound_minus_sigma_g",
+    "multiple": 3.0
+   },
+   "g_true": 1.3339934879570863,
+   "theta_true": 0.0
+  },
+  {
+   "name": "I_nb1",
+   "case": "I",
+   "regime": "interference-dominated, constant ratio r = -5; 1 sigma_g below the positivity bound",
+   "rule": {
+    "kind": "bound_minus_sigma_g",
+    "multiple": 1.0
+   },
+   "g_true": 1.4566518429515494,
+   "theta_true": 0.0
+  },
+  {
+   "name": "J_g0",
+   "case": "J",
+   "regime": "interference-dominated, non-constant shapes (tilted, r = -5); g = 0 (no signal)",
+   "rule": {
+    "kind": "zero"
+   },
+   "g_true": 0.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "J_gp2",
+   "case": "J",
+   "regime": "interference-dominated, non-constant shapes (tilted, r = -5); g = +2 sigma_g",
+   "rule": {
+    "kind": "sigma_g",
+    "multiple": 2.0
+   },
+   "g_true": 0.12144990263581042,
+   "theta_true": 0.0
+  },
+  {
+   "name": "J_gm2",
+   "case": "J",
+   "regime": "interference-dominated, non-constant shapes (tilted, r = -5); g = -2 sigma_g",
+   "rule": {
+    "kind": "sigma_g",
+    "multiple": -2.0
+   },
+   "g_true": -0.12144990263581042,
+   "theta_true": 0.0
+  },
+  {
+   "name": "J_nb3",
+   "case": "J",
+   "regime": "interference-dominated, non-constant shapes (tilted, r = -5); 3 sigma_g below the positivity bound",
+   "rule": {
+    "kind": "bound_minus_sigma_g",
+    "multiple": 3.0
+   },
+   "g_true": 1.1333913770273103,
+   "theta_true": 0.0
+  },
+  {
+   "name": "J_nb1",
+   "case": "J",
+   "regime": "interference-dominated, non-constant shapes (tilted, r = -5); 1 sigma_g below the positivity bound",
+   "rule": {
+    "kind": "bound_minus_sigma_g",
+    "multiple": 1.0
+   },
+   "g_true": 1.2548412796631208,
+   "theta_true": 0.0
+  },
+  {
+   "name": "S_g0",
+   "case": "S",
+   "regime": "signal-dominated, non-constant shapes (tilted, r = -0.1); g = 0 (no signal)",
+   "rule": {
+    "kind": "zero"
+   },
+   "g_true": 0.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "S_gp05",
+   "case": "S",
+   "regime": "signal-dominated, non-constant shapes (tilted, r = -0.1); g = +0.5",
+   "rule": {
+    "kind": "fixed",
+    "value": 0.5
+   },
+   "g_true": 0.5,
+   "theta_true": 0.0
+  },
+  {
+   "name": "S_gm05",
+   "case": "S",
+   "regime": "signal-dominated, non-constant shapes (tilted, r = -0.1); g = -0.5",
+   "rule": {
+    "kind": "fixed",
+    "value": -0.5
+   },
+   "g_true": -0.5,
+   "theta_true": 0.0
+  },
+  {
+   "name": "S_gp10",
+   "case": "S",
+   "regime": "signal-dominated, non-constant shapes (tilted, r = -0.1); g = +1.0",
+   "rule": {
+    "kind": "fixed",
+    "value": 1.0
+   },
+   "g_true": 1.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "S_gm10",
+   "case": "S",
+   "regime": "signal-dominated, non-constant shapes (tilted, r = -0.1); g = -1.0",
+   "rule": {
+    "kind": "fixed",
+    "value": -1.0
+   },
+   "g_true": -1.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "A_g0",
+   "case": "A",
+   "regime": "intermediate (constant ratio r = -0.6) with a background normalization nuisance of width 0.1; g = 0",
+   "rule": {
+    "kind": "zero"
+   },
+   "g_true": 0.0,
+   "theta_true": 0.0
+  }
+ ],
+ "configuration_rule": "Truths span the physical boundary of the parameter space, the positivity bound b + g^2 S + g I > 0 (section 3.7), and the g = 0 null: for I and J (interference-dominated, both signs) g = 0, +-2 sigma_g, and 3 and 1 sigma_g below the lower end of the positivity-excluded interval (the excluded interval lies at g > 0 for negative I, so the bound is approached from g = 0); for S (signal-dominated) g = 0, +-0.5 (h = g^2 + r g about 0.8 sigma_h) and +-1.0 (about 3.3 sigma_h); for A (with a nuisance) g = 0. sigma_g, sigma_h and kappa are the tool's regime values at g = 0 (resonance_search.regime, profiled Fisher information on the b-only Asimov data set); the rule values are recomputed by limit_coverage.py truth_rule_values and equal g_true to 1e-9 (fast tier). The point above the excluded interval of I is not a separate truth: by the exact symmetry it is the same hypothesis as I_nb1 or I_nb3. Every theta_true is 0.",
+ "inner_toys": 1000,
+ "ensemble": "conditional-fluctuated-aux",
+ "procedure": "limit_coverage.py docstring: item i is configuration k = i % 16, pseudo-experiment j = i // 16; outer draw from numpy default_rng(toy_seed(seed_outer + k, j)) (Poisson main counts at nu(g_true, 0), then the auxiliary value N(0, 1) for case A, written as the equivalent tool input); the tool's load_interference and _bind; the global fit; fc: intervals.neyman_grid(prob, 'feldman-cousins', 0.95, [g_true], 1000, toy_seed(seed_fc + k, j), ensemble), covered when the row is accepted (p > 0.05) and no inner toy failed; cls: intervals.cls_scan(prob, resonance_search._TwoSided(), 0.95, [g_true], 1000, toy_seed(seed_cls + k, j), ensemble), covered when CLs is resolved, >= 0.05 and no inner toy failed. These are the calls interference_interval makes (it runs cls_scan on the two half-grids with the same seed; the row at g_true does not depend on the rest of the grid).",
+ "tests": "m = 32 point tests on the all-run coverage C_hat = covered / N per configuration and method (denominator ruling (a)). FC (16 tests, two-sided): pass when 0.95 - 0.015 = 0.935 <= C_hat <= 0.965; C_hat < 0.935 is under-coverage, C_hat > 0.965 is over-coverage. CLs (16 tests, one-sided, under-coverage only): pass when C_hat >= 0.935; no upper bound is tested, because CLs over-covers by construction (below). The binomial error and the complete-run coverage are reported, not tested.",
+ "cls_expected_over_coverage": "Stated before any run. CLs = CLs+b / CLb >= CLs+b, and CLs+b at g_true is the toy p-value of the same two-sided t_g that the FC test uses (other toys), so the CLs set contains the FC acceptance up to the toy error and its coverage is expected >= the FC coverage, i.e. in about [0.95, 1]. At g_true = 0 the s+b and b-only ensembles are the same (both generated at g = 0), so CLs is about 1 and the coverage is expected about 1. Where the s+b and b-only t_g distributions at g_true overlap strongly (|g_true| small against the sensitivity: I and J at +-2 sigma_g, S at +-0.5, near the I/J symmetry partner) CLb is often well below 1 and the coverage is expected close to 1; it approaches 0.95 only where CLb is near 1 for typical data (well separated hypotheses: S at +-1.0, I/J near the bound). Only under-coverage is tested.",
+ "under_coverage_cause": "An under-coverage is classed 'incompleteness' when some runs gave no estimate (observed fit failed, toy positivity exclusion, any failed inner toy, an IntervalsError, an unresolved CLs) and the coverage of the complete runs, covered / (N - no-estimate runs), is >= 0.935; otherwise 'coverage'. The class is a diagnostic of the cause; the all-run test result stands either way.",
+ "boundary_incompleteness_expected": "Stated before any run, from the timing micro-benchmark's failure counters (disclosure): within about 1-2 sigma_g of the positivity bound the expected count of the peak bins is 2-5, toys with no event there have their minimum on the bound, which the tool does not handle as a boundary minimum (documented: the failed toy fits make the run incomplete, exit 3), so a large share of the I_nb1 and J_nb1 runs is expected to end incomplete and those four tests are expected to fail the all-run test by incompleteness. I_nb3 and J_nb3 (expected counts 7.5 and 9.9) may lose a few per cent the same way.",
+ "failure_policy": "denominator ruling (a) of 2026-12-14: every preregistered item is in the denominator of both methods; an observed fit failure, g_true inside the toy's positivity-excluded interval, any failed inner toy (the tool's run is incomplete, toy-fits-failed), an IntervalsError, or an unresolved CLs (cls-unresolved, incomplete) counts as not covering, each counted on its own. The tool's contract defines no rate-controlled refusal for interference-interval, so ruling (b) does not apply and no test is conditioned on the complete runs.",
+ "verdict_rule": "limit_coverage.py verdict on the merged counts: 'inconclusive' when a configuration has fewer than N items in the merge; otherwise 'FAIL-coverage' when any under-coverage is classed 'coverage'; otherwise 'FAIL-incomplete' when any under-coverage is classed 'incompleteness'; otherwise 'PASS-FC-over-covers' when some FC test over-covers; otherwise 'PASS'. Every row, the classes and the report-only counts are printed.",
+ "decision_rule": "Stated before any run. FAIL-coverage: a coverage defect of the tool; the package stops and reports (a fix is a sci-fix decision, A4 #8); no tool change in this package. FAIL-incomplete: no coverage defect is shown where the tool returns an estimate; the record, VALIDATION and the capability row state the configurations where the limits are incomplete near the positivity bound, with the no-estimate shares, and the all-run failure stands. PASS or PASS-FC-over-covers: the coverage claim holds at these truths; over-coverage is stated. In every case the result is recorded in the record, VALIDATION (appended) and the DOM-8 interference-interval capability row; a grade change of that row is not decided by this study (the user decision of 2026-12-18 kept it demonstrated-on-synthetic-data for the CLs agreement power) and is left to the orchestrator.",
+ "negative_control": "none tested: the point test is against nominal for both methods. Report only: the chi2_1 (Wilks) acceptance t_obs < 3.841 at g_true and the CLs+b acceptance, from the same toys.",
+ "more_toys": "none: N is fixed; a failed or inconclusive verdict is a result.",
+ "toy_count": "m = 32 (16 configurations x 2 methods), family alpha 0.05, Bonferroni. FC two-sided, each side at alpha / (2 m): z = z_(1 - 0.05/64) = 3.1628, N >= z^2 x 0.95 x 0.05 / 0.015^2 = 2112. CLs one-sided at alpha / m: z = z_(1 - 0.05/32) = 2.9552, N >= 1844. Binomial error at the nominal C <= 0.01: N >= 476. N = 2112 per configuration (a multiple of the 6 pseudo-experiments per configuration in a chunk); binomial error at the nominal C 0.00474; never reduced.",
+ "toys_per_configuration": 2112,
+ "items": 33792,
+ "chunk_size": 96,
+ "item_map": "toy-major: item i -> configuration k = i % 16, pseudo-experiment j = i // 16; a chunk of 96 items holds 6 pseudo-experiments of every configuration; 352 chunks",
+ "seed_outer": 202691101,
+ "seed_fc": 202691201,
+ "seed_cls": 202691301,
+ "seed_range": [
+  202691101,
+  202691316
+ ],
+ "seed_rule": "outer draws toy_seed(202691101 + k, j), k = 0..15 (bases 202691101-202691116); FC inner toys: neyman_grid seed toy_seed(202691201 + k, j) (bases 202691201-202691216); CLs inner toys: cls_scan seed toy_seed(202691301 + k, j) and that value + 1 for its b-only toys (bases 202691301-202691316); every base lies in 202691101-202691316. The inner seeds are 63-bit SHA-256 values, so they cannot meet another study's small integer base.",
+ "seed_disjointness": "Scanned 2026-12-20 (seedscan2.py in the package's tmp folder) for every 9-digit number in 202680000-202699999: studies/** at all 96 local and origin hepstats/* refs and at the HEAD commits of all 201 run worktrees (git grep), the studies folders on disk of all 85 package worktrees (uncommitted files included), 4723 JSON/JSONL files under .hepstats/jobs/<WP>/ (configs, plans, freezes, requests, resume files, run records) and the ledger, and the progress file. In 202691000-202691999 the only numbers are this preregistration's own (202691101-202691316). The nearest other numbers: 202690000 (text bound in FUP4-BENCH's scan statement), 202695000-202695999 (FUP4-BENCH's range, base 202695001), and 202689999 and below (DOM-7, DOM-8 and earlier). No in-study offset leaves 202691101-202691316.",
+ "pilot": "chunk c0000 (items 0-95) as the pilot request, part of the study; only sacct timing and memory are read before the full request has merged and the verdict is computed.",
+ "estimated_cost": "Login-node micro-benchmark (disclosure): per item I and J 12.9-15.4 s at g = 0 and +-2 sigma_g, 17.6-24 s near the bound, S 4.1-4.5 s, A 59.9 s; a cycle of the 16 configurations about 237 s, a chunk of 6 cycles about 1424 s (x 2.1 = 2991 s, under the 01:00:00 pilot limit). Total about 2112 x 237 s = 139 core-hours at login-node speed (the DOM-8 studies ran at about 0.67 of that on the batch nodes, so about 95 expected); reserved at most (352 x 2 + 1) x 1 core x 1 h = 705 core-hours (max_attempts 2), within wp_core_hours 2000. Peak memory: the DOM-8 interval study (same code path) 48 MB.",
+ "scope_within_budget": "No reduction needed: the estimate is far below wp_core_hours 2000.",
+ "disclosure": [
+  "No run of this script or of the tool used a seed of 202691101-202691316 before the commit that adds this file.",
+  "The agent read the DOM-8 record and its study results before designing this study: null_interference PASS, bump_global PASS, interference_intervals insufficient-power (FC coverage 13/13 pass at g_true = +-1 (r = -0.6, with a nuisance) and at C_near_bound, 2.7 sigma_g below the positivity bound; CLs agreement 8/8, power short at A_p130). No count of those studies is reused.",
+  "derive outputs (regimes, excluded intervals, truth values from the rules, expected counts at the truths) were read; they use no toys.",
+  "Timing micro-benchmark on the login node (lrun, 2026-12-20), study script on design copies outside every stream: (1) a 14-configuration draft (as here but with one near-bound point per case at 1 sigma_g), seeds seed_outer 993100, seed_fc 993200, seed_cls 993300, one pseudo-experiment (j = 0) of each of 14 configurations, one process each; (2) I and J at 1.5, 2.0 and 2.5 sigma_g below the bound, seeds 993400 / 993500 / 993600, 3 pseudo-experiments each. Read: wall time and the failure counters (toys, excluded_by_positivity, observed_fit_failed, fc_incomplete, cls_incomplete, cls_unresolved, fc_inner_failed, cls_inner_failed); the covered, clsb and wilks counts were not printed. Failure counters seen: every configuration at g = 0, +-2 sigma_g, S and A: 0. Near the bound, items with a failed inner toy (FC / CLs): I 1 sigma_g 1/1 (14 / 9 failed toys), J 1 sigma_g 1/1 (45 / 51); I 1.5 sigma_g 2/3 / 2/3, J 1.5 sigma_g 3/3 / 3/3; I 2.0 sigma_g 1/3 / 0/3, J 2.0 sigma_g 3/3 / 2/3; I 2.5 sigma_g 0/3 / 0/3, J 2.5 sigma_g 0/3 / 1/3. These counts set the design: the near-bound truths at 1 and 3 sigma_g (one inside the region where the tool is mostly incomplete, one outside it), and the boundary_incompleteness_expected statement.",
+  "Fast tier (tests/skills/hep_statistics/test_resonance_limit_coverage_study.py) on copies with seeds 999101, 999201, 999301 (configurations S_gp05, I_gm2, I_g0; 1-2 pseudo-experiments; 20 inner toys) and 999401 / 999402 (30 toys, the grid-independence test); read: pass or fail only."
+ ],
+ "derived": {
+  "sizing": {
+   "configurations": 16,
+   "m": 32,
+   "z_fc_two_sided": 3.1628179656213007,
+   "z_cls_one_sided": 2.9551668474978343,
+   "delta": 0.015000000000000013,
+   "n_fc": 2112,
+   "n_cls": 1844,
+   "n_binomial": 476,
+   "n_min": 2112,
+   "binomial_error_at_nominal": 0.004742418191495803,
+   "items": 33792
+  },
+  "cases": {
+   "I": {
+    "sigma_g": 0.061329177497231505,
+    "sigma_h": 0.30664588748615756,
+    "constant_ratio": true,
+    "kappa": 0.0367975064983389,
+    "interference_dominated": true,
+    "excluded_g": [
+     [
+      1.517981020448781,
+      3.4820189795512198
+     ]
+    ]
+   },
+   "J": {
+    "sigma_g": 0.06072495131790521,
+    "sigma_h": 0.30664588748615756,
+    "constant_ratio": false,
+    "kappa": 0.03607600685068784,
+    "interference_dominated": true,
+    "excluded_g": [
+     [
+      1.3155662309810259,
+      4.017767102352307
+     ]
+    ]
+   },
+   "S": {
+    "sigma_g": 3.036247565895261,
+    "sigma_h": 0.30664588748615756,
+    "constant_ratio": false,
+    "kappa": 90.19001712671961,
+    "interference_dominated": false,
+    "excluded_g": []
+   },
+   "A": {
+    "sigma_g": 0.7106936225914828,
+    "sigma_h": 0.42641617355488975,
+    "constant_ratio": true,
+    "kappa": 3.5534681129574133,
+    "interference_dominated": false,
+    "excluded_g": []
+   }
+  },
+  "configurations": {
+   "I_g0": {
+    "min_expected_count": 100.0,
+    "g_true_over_sigma_g": 0.0,
+    "bound_distance_sigma_g": 24.75136765884892
+   },
+   "I_gp2": {
+    "min_expected_count": 88.68165733256667,
+    "g_true_over_sigma_g": 2.0,
+    "bound_distance_sigma_g": 22.75136765884892
+   },
+   "I_gm2": {
+    "min_expected_count": 100.13960383716841,
+    "g_true_over_sigma_g": -2.0,
+    "bound_distance_sigma_g": 26.751367658848924
+   },
+   "I_nb3": {
+    "min_expected_count": 7.477051130037253,
+    "g_true_over_sigma_g": 21.75136765884892,
+    "bound_distance_sigma_g": 3.000000000000002
+   },
+   "I_nb1": {
+    "min_expected_count": 2.3500300930187734,
+    "g_true_over_sigma_g": 23.75136765884892,
+    "bound_distance_sigma_g": 1.0000000000000007
+   },
+   "J_g0": {
+    "min_expected_count": 100.0,
+    "g_true_over_sigma_g": 0.0,
+    "bound_distance_sigma_g": 21.664343938191372
+   },
+   "J_gp2": {
+    "min_expected_count": 88.02447975952097,
+    "g_true_over_sigma_g": 2.0,
+    "bound_distance_sigma_g": 19.664343938191372
+   },
+   "J_gm2": {
+    "min_expected_count": 100.05724463341578,
+    "g_true_over_sigma_g": -2.0,
+    "bound_distance_sigma_g": 23.664343938191372
+   },
+   "J_nb3": {
+    "min_expected_count": 9.941290995591103,
+    "g_true_over_sigma_g": 18.664343938191372,
+    "bound_distance_sigma_g": 2.999999999999999
+   },
+   "J_nb1": {
+    "min_expected_count": 3.174233897641898,
+    "g_true_over_sigma_g": 20.664343938191372,
+    "bound_distance_sigma_g": 0.9999999999999986
+   },
+   "S_g0": {
+    "min_expected_count": 100.0,
+    "g_true_over_sigma_g": 0.0,
+    "bound_distance_sigma_g": null
+   },
+   "S_gp05": {
+    "min_expected_count": 100.03777058823003,
+    "g_true_over_sigma_g": 0.164676953755769,
+    "bound_distance_sigma_g": null
+   },
+   "S_gm05": {
+    "min_expected_count": 100.05998858130651,
+    "g_true_over_sigma_g": -0.164676953755769,
+    "bound_distance_sigma_g": null
+   },
+   "S_gp10": {
+    "min_expected_count": 100.18663114184248,
+    "g_true_over_sigma_g": 0.329353907511538,
+    "bound_distance_sigma_g": null
+   },
+   "S_gm10": {
+    "min_expected_count": 100.23106712799544,
+    "g_true_over_sigma_g": -0.329353907511538,
+    "bound_distance_sigma_g": null
+   },
+   "A_g0": {
+    "min_expected_count": 100.0,
+    "g_true_over_sigma_g": 0.0,
+    "bound_distance_sigma_g": null
+   }
+  }
+ }
+}
