@@ -197,6 +197,41 @@
 - Superseded plain block-5 requests: FUP4-DOM9-study-recovery3-redo-12, -units-fork-redo-14, -units-head-redo-16
   (replaced by the add_exclude_wn11 requests -13, -15, -17).
 
+### Collection 2026-12-20 (resumed package agent, 23:2xZ): redo2 pilots
+- Re-freeze: the site drained every node outside the old exclude list; after the user's node probes
+  (nodeprobe-20261220T1949) the exclude list is [hpa-wn07, hpa-wn23] (add_exclude_v3.sh). The redo campaigns were
+  re-frozen as new campaigns (A9.8) study-recovery3-redo2, units-fork-redo2, units-head-redo2; pilots
+  FUP4-DOM9-study-recovery3-redo2-19, -units-fork-redo2-21, -units-head-redo2-23 approved (approvals/), each c0000.
+- Pilots (state.json, sacct evidence): all three done on hpa-wn06, exit 0, COMPLETED. study c0000 job 8636827_0,
+  21:54:57-21:57:04Z, 131 s, MaxRSS 159 MB; units-fork c0000 job 8636856_0, 21:58:22-22:01:38Z, 200 s, 170 MB;
+  units-head c0000 job 8636890_0, 22:01:43-22:05:04Z, 203 s, 134 MB.
+- Content scan (scan_campaign.py plus NUL / "Failed to find font" / empty / bad-JSON scan of outputs, chunks, logs,
+  records): no NUL, no font error, all JSON valid; Slurm stdout/stderr empty as in the original campaigns; both units
+  pilots have 16 module logs, all with a terminal status line. The one scanner flag (units-head-redo2 c0000
+  skills.hep-computing.assets.event-display.test_page, "Ran 0 tests ... NO TESTS RAN") is the known identical
+  FORK/HEAD result, not a truncation.
+- Two-hour drain rule (earlier of `sinfo -R` reason time and `sacctmgr show event` start): at 23:20Z hpa-wn06 has no
+  drain reason and no event since 18:00Z (state allocated). The window of the last pilot closes 00:05Z on 12-21, so
+  wn06 is checked again at the full collection.
+- Study pilot check (approval -19 condition (a)): sha256 of the canonical JSON (sorted keys, compact) of the "result"
+  block, redo2 c0000 = original study-recovery3 c0000 = a2cf725f902f534dffad12fc596ad16b7a5b0d250dcf5a745dac07ac7cbbac6c
+  (bitwise reproduction; the manifest hashes differ only through the campaign path).
+- Disclosure (prereg rule, before the verdict): while listing the pilot folders the agent printed the redo2 c0000
+  chunk file, which shows the c0000 result counts (the same counts as the clean original c0000, already covered by
+  the earlier disclosure of the merged counts). No verdict, pull, width or coverage was computed from them, and the
+  full chunk list, the verdict inputs and the verdict rule are fixed by the approval conditions, so nothing depends
+  on them. To be copied into VALIDATION.md with the earlier disclosure.
+- Full requests (b5_request_part.sh KIND=full from the existing freezes; block 5's config/freeze not re-run):
+  FUP4-DOM9-study-recovery3-redo2-24 (c0005-c0010, c0015-c0019, c0021; config a89717a653ea),
+  FUP4-DOM9-units-fork-redo2-25 (c0001-c0020; config 52e204ee6c98), FUP4-DOM9-units-head-redo2-26 (c0001-c0048;
+  config b2cdb7ea3468). Resources as frozen (1 CPU, 2000 MB, 01:00:00; sizing above: worst chunk x 2.1 inside the
+  limit); throttles 10/12/12; reserved core-hours 51 + 43 + 99 as in the pilots' approvals.
+- After the full: content scan and drain check of every chunk; study verdict from the 13 clean original chunks plus
+  the 12 redo2 chunks (items 0-2499 once each, checked by script before summing; per-chunk sha256 redo2 vs suspect
+  originals, hash equality only); units comparison through the map files on the clean set (fork c0000 + 28 clean
+  original chunks + units-fork-redo2; head c0000 + units-head-redo2); the wn05/wn12 disclosure into VALIDATION; the
+  7 sci-fixes.json readers rerun with lrun at the final HEAD before DONE_READY.
+
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such
   test has a few-percent false-fail probability. A remedy would be a different interval (profile or score),
@@ -205,5 +240,8 @@
 - For the maintainer (open item): AMPLITUDE-FIT-FINITE-SAMPLE-BIAS is S1 at C2 D2, below the S1 minimum C3 (the
   Cox and Snell 1968 citation could not be verified offline, so its oracle has no locator; only the exhaustive
   oracle counts). The user is to be asked to sign off before release.
+- 2026-12-20 19:39Z the user (maintainer) signed off AMPLITUDE-FIT-FINITE-SAMPLE-BIAS "accepted as recorded with
+  the stated gaps". The review field is written only after the recovery3 verdict passes and the entry is unchanged
+  in substance; if the verdict fails or the entry changes materially, the user is asked again.
 
 ## Independent review
