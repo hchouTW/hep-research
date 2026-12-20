@@ -68,6 +68,18 @@ def ledger(out):
     return {i["name"]: i for i in out["assumption_ledger"]}
 
 
+def _root(t, near):
+    """The root of t (a 2 Delta NLL - z^2 profile that changes sign once near `near`) by bisection over [near / 2,
+    2 near], to 1e-12 relative."""
+    lo, hi = 0.5 * near, 2.0 * near
+    sign = t(lo) < 0
+    assert sign != (t(hi) < 0), (near, t(lo), t(hi))
+    while hi - lo > 1e-12 * hi:
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if (t(mid) < 0) == sign else (lo, mid)
+    return 0.5 * (lo + hi)
+
+
 def main_in_process(*argv):
     """R.main in this process (so module constants can be patched): (exit code, the printed JSON)."""
     buf = io.StringIO()
@@ -398,20 +410,22 @@ class Rolke(unittest.TestCase):
 
     def test_refitted_ends_against_sympy_stats_likelihood(self):
         """Oracle (symbolic, third-party definitions): the likelihood built from sympy.stats' own Poisson(e s + b) and
-        Binomial(1, e) densities for the same run (n 1000, b 3, 1 of 1, CL 0.999). For fixed s, sympy solves the
-        score in e (clipped at the bound 1); the global fit at e = 1 solves the score in s. At both printed ends the
-        profiled 2 Delta NLL equals z^2 to 1e-5 (the conditional fits' NLL precision is about 1e-6)."""
+        Binomial(1, e) densities for the same run (n 1000, b 0.1, 1 of 1, CL 0.999). For fixed s, sympy solves the
+        score in e (clipped at the bound 1); the global fit at e = 1 solves the score in s. The ends of
+        {s : 2 Delta NLL <= z^2}, found by bisection on that profile, agree with the printed ends to 1e-6 (lower) and
+        1e-4 (upper) relative in s: the upper end lies where the profile is flat, so the core conditional fits' NLL
+        tolerance moves it by about 1.4e-5 (review r2 S4)."""
         try:
             import sympy
             from sympy.stats import Binomial, Poisson, density
         except ImportError:
             self.skipTest("SymPy is not installed")
-        n, b, cl = 1000, 3.0, 0.999
+        n, b, cl = 1000, 0.1, 0.999
         out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=1, eff_passed=1), cl, None)
         self.assertNotIn("error", out, out)
         ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
         s_, e_ = sympy.symbols("s e", positive=True)
-        log_pois = sympy.expand_log(sympy.log(density(Poisson("N", e_ * s_ + 3))(n)), force=True)
+        log_pois = sympy.expand_log(sympy.log(density(Poisson("N", e_ * s_ + sympy.Rational(1, 10)))(n)), force=True)
         log_binom = sympy.expand_log(sympy.log(density(Binomial("K", 1, e_))(1)), force=True)
         nll = -(log_pois + log_binom)
         s_hat = [r for r in sympy.solve(sympy.diff(nll.subs(e_, 1), s_), s_) if r > 0]
@@ -425,8 +439,9 @@ class Rolke(unittest.TestCase):
             e0 = min([sympy.Integer(1)] + roots)
             return 2 * (nll.subs({s_: s0, e_: e0}) - nll_min)
         z2 = statistics.NormalDist().inv_cdf((1 + cl) / 2) ** 2
-        for end in ("lower", "upper"):
-            self.assertLess(abs(float(sympy.N(profiled(ends[end]), 30)) - z2), 1e-5, end)
+        t = lambda s0: float(sympy.N(profiled(s0), 30)) - z2  # noqa: E731
+        for end, tol in (("lower", 1e-6), ("upper", 1e-4)):
+            self.assertLess(abs(_root(t, ends[end]) / ends[end] - 1.0), tol, end)
 
     def test_large_n_binomial_efficiency_and_high_cl(self):
         """The review's repros: n 30000 and 100000 with a binomial efficiency, CL 0.9 and 0.9999, give JSON with an
@@ -497,10 +512,10 @@ class Rolke(unittest.TestCase):
         """Oracle (analytic): known b, efficiency from 1 of 1 trials, n 1000 at CL 0.999 (a run that failed before the
         refit). For fixed s the profiled e solves s^2 e^2 + (s b - n s - s) e - b = 0 (the score of
         (e s + b) - n ln(e s + b) - ln e), clipped at 1; the global fit is e = 1, s = n - b. At both printed ends the
-        closed-form 2 Delta NLL equals z^2 to 1e-5 (the conditional fits' NLL precision is about 1e-6; the upper end
-        lies where the profile is flat, d(2 Delta NLL)/ds about 9e-6, so the end itself is checked in this variable,
-        not in s), and the profile is below z^2 at 200 points inside."""
-        n, b, cl = 1000, 3.0, 0.999
+        closed-form ends (bisection) agree to 1e-6 (lower) and 1e-4 (upper) relative in s: the upper end lies where
+        the profile is flat (d(2 Delta NLL)/ds about 9e-6), so the core conditional fits' NLL tolerance moves it by
+        about 1.4e-5 (review r2 S4); the profile is below z^2 at 200 points inside."""
+        n, b, cl = 1000, 0.1, 0.999
         out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=1, eff_passed=1), cl, None)
         self.assertNotIn("error", out, out)
         ends = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
@@ -512,8 +527,8 @@ class Rolke(unittest.TestCase):
             return mu - n * math.log(mu) - math.log(e)
         z2 = statistics.NormalDist().inv_cdf((1 + cl) / 2) ** 2
         t = lambda s: 2 * (nll(s) - nll(n - b)) - z2  # noqa: E731
-        for end in ("lower", "upper"):
-            self.assertLess(abs(t(ends[end])), 1e-5, (end, ends[end], t(ends[end])))
+        for end, tol in (("lower", 1e-6), ("upper", 1e-4)):
+            self.assertLess(abs(_root(t, ends[end]) / ends[end] - 1.0), tol, (end, ends[end], t(ends[end])))
         lo, hi = ends["lower"], ends["upper"]
         for i in range(1, 200):
             self.assertLess(t(lo + (hi - lo) * i / 200), 0.0, i)
