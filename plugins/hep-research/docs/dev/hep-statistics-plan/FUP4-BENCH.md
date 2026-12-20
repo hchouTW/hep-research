@@ -145,6 +145,17 @@ contract tests named.
   tests/tools/test_scifix_advisories.py and to tests/tools/fixtures/advisory_matrix.json (outputs_only); the fixed
   "today" of the source-ledger check in tests/tools/test_scifix_ledger.py moved from 2026-11-30 to 2026-12-19 (the
   first source read after that date; the check otherwise flags it as a future access date).
+- Sign-off (user = maintainer, 2026-12-20 19:39Z, relayed by the orchestrator): review field of
+  C90-FIT-DT-FIRST-ORDER-BIAS written as {by: maintainer (hchouTW), date: 2026-12-20, scope: whole entry; C2 D2,
+  below the S1 minimum (C3), accepted as recorded with the stated gaps}. The entry last changed in 35476f15e
+  (06:47Z), before the sign-off, so it is the entry as signed off. Nothing else in the entry changed; its gap "no
+  maintainer sign-off (review)" is left as is, as in ROLKE-UNBOUNDED-END on the integration branch (and earlier
+  signed entries). Login-node readers after the edit (lrun): test_scifix_ledger, test_scifix_schemas,
+  test_scifix_advisories, test_simulation_s1_evidence, test_simcal_chain_rule_oracle, test_g4sim_digi_scifix_oracles,
+  test_coupled_backgrounds_m4 (86 OK); test_run_required_backends, test_properties, test_shipped_links,
+  test_check_packaging_size, test_reference_inventory, test_reference_soft_budget (OK); tests.skills.test_doc_consistency,
+  test_documented_output_claims, test_reference_links, tests.integration.test_handoffs (37 OK). test_batch_privacy
+  (a whole-tree scanner, about 506 s) was not run: step 10 runs it as a single-chunk campaign.
 - Targeted run (lrun, after all edits): test_c90_bias, test_layer_benchmarks_l4_l5, test_modulation_series_fit_t2,
   test_properties_step0, test_metamorphic, test_fault_injection_step0, test_applicability_step0, test_step0_robust,
   test_python_api, test_capability_map, test_validation_volumes, test_scifix_schemas, test_advisory_signals: 217 OK
@@ -178,6 +189,10 @@ None.
 | FUP4-BENCH-units-head2-19 | pilot (c0000) | 35476f15e | units-head2 (redo of units-head, same; config 02e7ac4b, bundle 545e765b; -18 superseded) | requested | | | | | |
 | FUP4-BENCH-slow-head2-21 | pilot (single chunk = own pilot) | 35476f15e | slow-head2 (redo of slow-head, same; config 54ad3c90, bundle b6de3a35; -20 superseded) | requested | | | | | |
 | FUP4-BENCH-static-final2-23 | full | 35476f15e | static-final2 (redo of static-final, same; config 69ae39e6, bundle 31588d75; -22 superseded) | requested | | | | | |
+| FUP4-BENCH-units-fork2-24 | pilot (c0000) | cb5eef14f | units-fork2 (re-frozen with exclude_nodes [hpa-wn07, hpa-wn23]; config b5af338a, bundle 68272926; -17 superseded) | submitted s001 | 8637142_0 (hpa-wn06) | c0000 done (COMPLETED, 255 s, MaxRSS 360 MB, ended 22:32:41Z) | 0.07 | collected | 16/16 modules ok (168 tests) |
+| FUP4-BENCH-units-head2-25 | pilot (c0000) | 35476f15e | units-head2 (re-frozen, same list; config ae88e5a4, bundle 545e765b; -19 superseded) | submitted s001 | 8637175_0 (hpa-wn06) | c0000 done (COMPLETED, 263 s, MaxRSS 304 MB, ended 22:36:01Z) | 0.07 | collected | 16/16 modules ok (168 tests), same modules and test counts as FORK |
+| FUP4-BENCH-slow-head2-26 | pilot (single chunk = own pilot = whole campaign) | 35476f15e | slow-head2 (re-frozen; config ffd39879, bundle b6de3a35; -21 superseded) | submitted s001 | 8637212_0 (hpa-wn06) | done (COMPLETED, 132 s, MaxRSS 110 MB, ended 22:37:01Z) | 0.04 | yes (complete, 1/1) | test_c90_bias --slow: 5 tests OK in 128.4 s (ToyClosure ran) |
+| FUP4-BENCH-static-final2-27 | full | 35476f15e | static-final2 (re-frozen; config 3ce568c0, bundle 31588d75; -23 superseded) | submitted s001 | 8637244_0 (hpa-wn06) | done (COMPLETED, 631 s, MaxRSS 1928 MB, ended 22:48:37Z) | 1.40 | yes (complete, 1/1) | 31 pass / 2 skip / 0 fail, per check (status and counts) identical to static-fork and static-head |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -197,6 +212,41 @@ units full requests (c0001-c0049) are written only after both units pilots are c
 units-head (failed or suspect) are left for the orchestrator to close. The commits after 35476f15e change only this
 record. Site at 19:30Z: with the exclude list, no node is schedulable (wn01, wn05, wn12-wn22, wn31 drained); the
 requests wait for the drains to clear (user decision).
+
+Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
+- All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
+  the submission logs (`scan_campaign.py` plus a full pass): no NUL bytes, every JSON parses and none is empty, no
+  "Failed to find font", every units/slow log has its "Ran ... in" and OK line, quarantine empty, stderr logs empty.
+- Two-hour rule: at 23:24Z hpa-wn06 has no `sinfo -R` reason and no `sacctmgr show event` entry since 12-20 20:00Z.
+  The windows close at 00:32:41Z (units-fork2), 00:36:01Z (units-head2), 00:37:01Z (slow-head2) and 00:48:37Z
+  (static-final2) on 12-21, so the results below are PROVISIONAL until hpa-wn06 is rechecked after 00:49Z
+  (earlier of the sinfo reason time and the sacctmgr event start).
+- static-final2 vs static-head (and static-fork): 31 pass / 2 skip (claude-plugin-validate, codex-plugin-load) /
+  0 fail; every check's status and counts identical. The 68 test modules of registered profiles excluded from the
+  units lists are covered: they belong to 14 profiles whose profile-tests checks all pass (ams-02 8 modules, 238
+  tests; synthetic-collider 2/12; detector-atlas 1/5; geometry-cases 1/5; cr-positron-phenomenology 2/10;
+  cr-secondary-antiprotons 9/69, 6 skipped; cr-secondary-ratio 10/75; dis-parton-model 5/35; drell-yan-lo 6/40;
+  heliospheric-modulation 6/29; higgs-bb-width 4/25; qcd-r-ratio 4/21; qed-benchmark 4/18; tmd-gaussian-lo 6/37).
+- slow-head2: tests.core.test_c90_bias with --slow, 5 tests OK in 128.4 s (no skip: ToyClosure ran); this pilot is
+  the whole campaign. Same outcome as the suspect slow-head run (124 s), which stays unused.
+- units c0000: FORK and HEAD ran the same 16 modules, all ok, same test counts per module (168 tests).
+
+Sizing of the units full requests (c0001-c0049) - NOT WRITTEN (2026-12-20 23:40Z):
+- The 2026-12-18 rule: own times replace tmax; tmax for modules without an own time; fuzz floors; worst chunk x 2.1
+  within the frozen 01:00:00. Own times exist only for the 16 c0000 modules (units-fork2/units-head2 pilots; the
+  suspect units-head c0000 is not used; units-fork c0000 left no records), so c0001-c0049 are sized from tmax.
+- The chunking of units-fork/units-head (and so of the frozen -fork2/-head2 campaigns) used `tmax-full.json`, which is
+  FUP4-DOM9's table of its own measured times (all 789 entries "own (units-fork-13/units-head2-14 records ...)").
+  The orchestrator ruling of 2026-12-21 (brief, R3B): another package's measured times never replace tmax;
+  re-chunk into new campaigns, pilot first. With that table the worst full chunk is 242 s (x 2.1 = 509 s).
+- With the packages' tmax tables instead (max over every `$HUB/.hepstats/*/tmax.json`; R5b/tmax.json and
+  MOD-8/tmax.json give the same worst chunks) and the same frozen chunks: FORK worst c0027 1857 s (x 2.1 = 3900 s),
+  HEAD worst c0047 2040 s (x 2.1 = 4284 s). Both exceed the frozen 01:00:00; the time limit is a frozen setting, so
+  the fulls cannot be requested from the existing freezes (12-18 lesson: stop and ask, or a new campaign).
+- Prepared, not frozen: `$HUB/.hepstats/tmp/FUP4-BENCH/rechunk/` - `tmax-canon.json` (own pilot times for the 16
+  c0000 modules, else max over */tmax.json, fuzz floors; absent 60 s) and `order3.py` re-chunks of the same lists
+  (16 per chunk, pinned racing modules in c0049): FORK worst 1018 s (c0002), HEAD worst 1019 s (c0005); x 2.1 =
+  2140 s within 01:00:00 (below 1/1.2 of it). Totals 50332 s / 50452 s, about 14 core-hours each.
 
 Sizing of the c90-closure-fob full request (FUP4-BENCH-c90-closure-fob-7, 2026-12-20; written with b5_request_part.sh
 KIND=full from the existing freeze; nothing re-frozen):
@@ -239,3 +289,13 @@ KIND=full from the existing freeze; nothing re-frozen):
   knows a record, else (c). Not substituted silently.
   DECIDED (user, 2026-12-19, relayed by the orchestrator): "Keep L3 as open item", option (c). L3 stays a recorded
   open gate item; no further search, nothing fetched or registered for L3.
+- Q-FUP4-BENCH-2 (A4 #14, 2026-12-20 23:40Z): units full requests. The frozen units-fork2/units-head2 chunks were
+  balanced with FUP4-DOM9's measured times; under the 2026-12-21 ruling (another package's times never replace
+  tmax) their worst full chunk x 2.1 is 3900 s (FORK) and 4284 s (HEAD), over the frozen 01:00:00. Options:
+  (a) new campaigns units-fork3/units-head3 at the same commits with the prepared re-chunk
+  (`$HUB/.hepstats/tmp/FUP4-BENCH/rechunk/`, worst 1019 s x 2.1 = 2140 s), same lists, resources, throttle 12 and
+  the [hpa-wn07, hpa-wn23] exclude list, pilot c0000 each then full; close units-fork2/units-head2 after their
+  pilots' windows close (their c0000 results stay as recorded); (b) new campaigns with the old chunks at 01:30:00
+  (worst 4284 s, within 5400 s and just under 5400/1.2 = 4500 s; about 50 % more reserved core-hours);
+  (c) write the fulls from the existing freezes as instructed, sized with DOM9's table (509 s), against the
+  ruling. Recommendation: (a), the ruling's own remedy; nothing frozen or requested until decided.

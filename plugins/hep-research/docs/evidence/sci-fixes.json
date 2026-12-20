@@ -14338,7 +14338,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-20",
+    "scope": "whole entry; C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
