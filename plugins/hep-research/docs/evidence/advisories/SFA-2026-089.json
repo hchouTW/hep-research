@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-089",
+ "published": "2026-12-20T00:00:00Z",
+ "modified": "2026-12-20T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "ROLKE-BINOMIAL-TOYS"
+ ],
+ "summary": "rare_event_limits.py rolke --toys with a binomial efficiency close to 1 (--eff-trials M --eff-passed K, K < M, e.g. 19 of 20) counted toy fits that stepped onto e = 1 as failed toys: there -(M - K) ln(1 - e) raised (math domain error), so the Feldman-Cousins rows were computed from fewer toys and the run ended incomplete, and in some runs the accepted set and the printed interval shifted (e.g. [0, 6] instead of [2, 6]); those toy fits now converge.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "fixed_commit": "0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5",
+    "fixed_basis": "fixed in 0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5 on hepstats/fup4-reuse (unreleased; the robust-fix ROLKE-BINOMIAL-EDGE, whose toys-path result change is this entry)",
+    "introduced_basis": "rolke with the binomial term -(m - k) log1p(-e) evaluated at e = 1 first appears in 33dc21362 (hep-statistics DOM-5, rare_event_limits.py added), first released in 0.82.0 (git tag --contains)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval, status (incomplete -> ok), engine.construction.rows (n, k, p, failed) and failed_toys of rolke --toys with a binomial efficiency (k < m) close to 1",
+   "runs without --toys are unchanged by this entry (their e = 1 traceback is the robust-fix ROLKE-BINOMIAL-EDGE)"
+  ],
+  "bias": "toy fits that reached e = 1 were counted as failed instead of fitted, so each Feldman-Cousins row's p-value came from fewer toys and the run was incomplete. On the review r4 sample of 54 runs (m/k 20/19, 10/9, 50/49, 100/99, 4/3, 10/7; n/b 0/3, 3/1, 8/2; three ensembles; CL 90 %, 100 toys, seeds 880001 + 13 i, 0..20 in 11 points): 30 identical; 6 incomplete -> ok (all 19 of 20, 12 to 67 failed toys at FORK), one with a different printed interval ([0, 6] -> [2, 6], n 3, b 1, conditional-fixed-aux, seed 880079: mu = 0 accepted with p 0.10 from 59 toys at FORK, rejected with p 0.06 from 100 now); 6 incomplete -> incomplete with fewer failed toys and the same accepted set (50 of 49 and 100 of 99); 6 with the same rows and other fields changed; 6 FORK tracebacks -> failed JSON (the robust-fix part)",
+  "trigger": "rolke --toys with --eff-trials M --eff-passed K, K < M, where toy fits step to e = 1 (K / M close to 1)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke JSON output with efficiency.kind binomial (width_or_trials > value), an engine block (toys) and failed toys in engine.construction (failed_toys > 0, status incomplete); a rerun with the fixed version shows whether they were the e = 1 failures"
+  }
+ },
+ "remedy": "rerun rolke --toys with the fixed version and use its interval and status; runs whose toys did not reach e = 1 are byte-identical",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5"
+ ]
+}

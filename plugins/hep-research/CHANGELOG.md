@@ -32,6 +32,13 @@ Software checks establish contract consistency only, not physical validity.
   --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the interval. A
   model-evaluation error in a fit is failed JSON as well. Inputs with K / M above 1 - 1e-9 (more than 1e9 trials) are
   no longer rejected as invalid (exit 2): the fit starts on the bound and gives the e = 1 result.
+- sci-fix ROLKE-BINOMIAL-TOYS (S2, advisory SFA-2026-089): with `--toys` and a binomial efficiency close to 1
+  (for example 19 of 20 trials), toy fits that stepped onto e = 1 raised in the old version and were counted as failed
+  toys. The Feldman-Cousins rows then used fewer toys, the run ended incomplete, and the accepted set could shift.
+  The robust-fix above makes those fits converge: `rolke --n 3 --b 1 --eff-trials 20 --eff-passed 19 --cl 0.9 --toys
+  100 --seed 880079 --ensemble conditional-fixed-aux --poi-range 0 20 --points 11` gave incomplete [0, 6] with 67
+  failed toys and now gives ok [2, 6] with none. In a sample of 54 such toys runs: 6 incomplete -> ok (1 with a changed
+  interval), 6 incomplete with fewer failed toys and the same accepted set, 6 other fields changed, 30 identical.
 - sci-fix ROLKE-PROFILE-REFIT (S2): a run that failed because one conditional fit of its profile scan did not
   converge from the global fit (exit 1) now refits that fit from the two converged conditional fits nearest in s and
   continues when both refits agree to 1e-10 relative and e is not on its internal bound at an end. On the grid, 14

@@ -622,9 +622,9 @@ class Rolke(unittest.TestCase):
         self.assertGreater(sympy.diff(nll, s_, 2).subs({s_: 0, e_: e_hat[0]}), 0)
         setup = R.RolkeSetup(3, b=1.0, eff_trials=20, eff_passed=19)
         prob = R.iv.Problem(setup.model(), "s")
-        data = {"observed": [1.0], "aux": [0.0, 19.0]}
+        toy = {"observed": [1.0], "aux": [0.0, 19.0]}
         try:
-            fit = prob.fit(data, None)
+            fit = prob.fit(toy, None)
         except R.ms.ModelEvaluationError as exc:
             self.fail(f"the toy fit raised: {exc}")
         self.assertTrue(fit.ok, fit.reasons)

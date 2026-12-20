@@ -6648,3 +6648,72 @@ Addendum to HEPSTATS-FUP4-REUSE-R3, which stays as written. The orchestrator acc
 - **Open items.** O8 (ROLKE-UNBOUNDED-END graded C2 D2, below the S1 minimum C3 D2) and O9 stay open as recorded.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-REUSE-R5 (2026-12-20, login node): the toys-path result change of ROLKE-BINOMIAL-EDGE, now sci-fix ROLKE-BINOMIAL-TOYS (task hep-statistics FUP4-REUSE)
+
+Corrections to HEPSTATS-FUP4-REUSE-R3 and -R4, which stay as written:
+- **"Only the rolke model's e bound from ROLKE-BINOMIAL-EDGE reaches the toy fits" (R4) and "Not changed. Toys-mode toy fits with a binomial efficiency use the bound of the observed k of m" (R3).** These are wrong for k / m close to 1 (review r4 C1). The rolke model is shared with the toy fits. At FORK, toy fits that stepped onto e = 1 raised (-(m - k) log1p(-e), math domain error) and were counted as failed toys. With ROLKE-BINOMIAL-EDGE (0e5a9b658: NLL +inf at e >= 1, bound 1 - 1e-9) they converge, so Feldman-Cousins rows, status and in one case the printed interval change.
+- **R3's 1 "diagnostics only" run (40 of 50, record O9).** It is the mild end of the same effect: rows and interval identical.
+- **Unchanged.** The Feldman-Cousins construction code (`core/`, `_DomainRun`, the toys branch of `rolke`) is unchanged, as stated in R4.
+
+Classification (orchestrator ruling 2026-12-20): the new behaviour is accepted. FORK's toy failures at e = 1 were the log1p(-1) defect, not a property of the model. The toys-path result change is its own sci-fix, ROLKE-BINOMIAL-TOYS (S2, C2 D2, advisory SFA-2026-089, fix 0e5a9b658, tests b3a5067c7). ROLKE-BINOMIAL-EDGE (S4) keeps the traceback -> failed JSON part.
+
+Repro (the reviewer's bisection, 71aaea907 = FORK against 0e5a9b658 = head; outputs in `$HUB/.hepstats/tmp/review-fup4-reuse-r4/bt-*.json`):
+```
+rare_event_limits.py rolke --n 3 --b 1 --eff-trials 20 --eff-passed 19 --cl 0.9 --toys 100 --seed 880079 \
+    --ensemble conditional-fixed-aux --poi-range 0 20 --points 11
+FORK / 71aaea907: rc 3 incomplete [0, 6], 67 failed toys; mu 0: t_obs 2.5917, k 6, n 59, p 0.1017 -> accepted
+0e5a9b658 / head: rc 0 ok [2, 6], 0 failed toys; mu 0: k 6, n 100, p 0.06 -> rejected
+```
+
+The reviewer's sample (`.../review-fup4-reuse-r4/scripts/binom_toys.py`, `binom_toys.json`) has 54 runs: m/k {20/19, 10/9, 50/49, 100/99, 4/3, 10/7} x n/b {0/3, 3/1, 8/2} x ensemble {conditional-fluctuated-aux, unconditional-prior, conditional-fixed-aux}, CL 90 %, 100 toys, seeds 880001 + 13 i, 0..20 in 11 points. FORK `cb5eef14` against head 3e4ddb493:
+
+| Change | Runs |
+|---|---|
+| byte-identical (all 27 runs with 10/9, 4/3 and 10/7, and the 3 with 19 of 20 at n 8, b 2) | 30 |
+| incomplete -> ok (all 19 of 20; 5 with the same interval, 1 with [0, 6] -> [2, 6]) | 6 |
+| incomplete -> incomplete, rows changed (fewer failed toys), same accepted set | 6 |
+| same rows, other fields changed | 6 |
+| FORK traceback -> failed JSON (the robust-fix part) | 6 |
+
+The 24 runs that change (common arguments `--cl 0.9 --toys 100 --poi-range 0 20 --points 11`):
+
+| Input (rolke) | FORK | Head | Change |
+|---|---|---|---|
+| `--n 0 --b 3 --eff-trials 20 --eff-passed 19 --seed 880014 --ensemble conditional-fluctuated-aux` | 3 incomplete [0, 0], failed toys 18 | 0 ok [0, 0], failed toys 0 | incomplete -> ok |
+| `--n 0 --b 3 --eff-trials 20 --eff-passed 19 --seed 880027 --ensemble unconditional-prior` | 3 incomplete [0, 0], failed toys 12 | 0 ok [0, 0], failed toys 0 | incomplete -> ok |
+| `--n 0 --b 3 --eff-trials 20 --eff-passed 19 --seed 880040 --ensemble conditional-fixed-aux` | 3 incomplete [0, 0], failed toys 44 | 0 ok [0, 0], failed toys 0 | incomplete -> ok |
+| `--n 3 --b 1 --eff-trials 20 --eff-passed 19 --seed 880053 --ensemble conditional-fluctuated-aux` | 3 incomplete [0, 6], failed toys 16 | 0 ok [0, 6], failed toys 0 | incomplete -> ok |
+| `--n 3 --b 1 --eff-trials 20 --eff-passed 19 --seed 880066 --ensemble unconditional-prior` | 3 incomplete [0, 6], failed toys 12 | 0 ok [0, 6], failed toys 0 | incomplete -> ok |
+| `--n 3 --b 1 --eff-trials 20 --eff-passed 19 --seed 880079 --ensemble conditional-fixed-aux` | 3 incomplete [0, 6], failed toys 67 | 0 ok [2, 6], failed toys 0 | incomplete -> ok |
+| `--n 0 --b 3 --eff-trials 50 --eff-passed 49 --seed 880248 --ensemble conditional-fluctuated-aux` | 1 TRACEBACK -, failed toys None | 1 failed -, failed toys None | traceback -> failed JSON |
+| `--n 0 --b 3 --eff-trials 50 --eff-passed 49 --seed 880261 --ensemble unconditional-prior` | 1 TRACEBACK -, failed toys None | 1 failed -, failed toys None | traceback -> failed JSON |
+| `--n 0 --b 3 --eff-trials 50 --eff-passed 49 --seed 880274 --ensemble conditional-fixed-aux` | 1 TRACEBACK -, failed toys None | 1 failed -, failed toys None | traceback -> failed JSON |
+| `--n 3 --b 1 --eff-trials 50 --eff-passed 49 --seed 880287 --ensemble conditional-fluctuated-aux` | 3 incomplete [2, 4], failed toys 67 | 3 incomplete [2, 4], failed toys 63 | rows changed, same accepted set |
+| `--n 3 --b 1 --eff-trials 50 --eff-passed 49 --seed 880300 --ensemble unconditional-prior` | 3 incomplete [0, 4], failed toys 67 | 3 incomplete [0, 4], failed toys 59 | rows changed, same accepted set |
+| `--n 3 --b 1 --eff-trials 50 --eff-passed 49 --seed 880313 --ensemble conditional-fixed-aux` | 3 incomplete [0, 4], failed toys 94 | 3 incomplete [0, 4], failed toys 94 | same rows, other fields changed |
+| `--n 8 --b 2 --eff-trials 50 --eff-passed 49 --seed 880326 --ensemble conditional-fluctuated-aux` | 3 incomplete [4, 10], failed toys 53 | 3 incomplete [4, 10], failed toys 53 | same rows, other fields changed |
+| `--n 8 --b 2 --eff-trials 50 --eff-passed 49 --seed 880339 --ensemble unconditional-prior` | 3 incomplete [4, 10], failed toys 42 | 3 incomplete [4, 10], failed toys 40 | rows changed, same accepted set |
+| `--n 8 --b 2 --eff-trials 50 --eff-passed 49 --seed 880352 --ensemble conditional-fixed-aux` | 3 incomplete [4, 10], failed toys 117 | 3 incomplete [4, 10], failed toys 117 | same rows, other fields changed |
+| `--n 0 --b 3 --eff-trials 100 --eff-passed 99 --seed 880365 --ensemble conditional-fluctuated-aux` | 1 TRACEBACK -, failed toys None | 1 failed -, failed toys None | traceback -> failed JSON |
+| `--n 0 --b 3 --eff-trials 100 --eff-passed 99 --seed 880378 --ensemble unconditional-prior` | 1 TRACEBACK -, failed toys None | 1 failed -, failed toys None | traceback -> failed JSON |
+| `--n 0 --b 3 --eff-trials 100 --eff-passed 99 --seed 880391 --ensemble conditional-fixed-aux` | 1 TRACEBACK -, failed toys None | 1 failed -, failed toys None | traceback -> failed JSON |
+| `--n 3 --b 1 --eff-trials 100 --eff-passed 99 --seed 880404 --ensemble conditional-fluctuated-aux` | 3 incomplete [2, 4], failed toys 69 | 3 incomplete [2, 4], failed toys 67 | rows changed, same accepted set |
+| `--n 3 --b 1 --eff-trials 100 --eff-passed 99 --seed 880417 --ensemble unconditional-prior` | 3 incomplete [0, 6], failed toys 73 | 3 incomplete [0, 6], failed toys 66 | rows changed, same accepted set |
+| `--n 3 --b 1 --eff-trials 100 --eff-passed 99 --seed 880430 --ensemble conditional-fixed-aux` | 3 incomplete [0, 6], failed toys 90 | 3 incomplete [0, 6], failed toys 90 | same rows, other fields changed |
+| `--n 8 --b 2 --eff-trials 100 --eff-passed 99 --seed 880443 --ensemble conditional-fluctuated-aux` | 3 incomplete [4, 12], failed toys 72 | 3 incomplete [4, 12], failed toys 72 | same rows, other fields changed |
+| `--n 8 --b 2 --eff-trials 100 --eff-passed 99 --seed 880456 --ensemble unconditional-prior` | 3 incomplete [4, 10], failed toys 80 | 3 incomplete [4, 10], failed toys 72 | rows changed, same accepted set |
+| `--n 8 --b 2 --eff-trials 100 --eff-passed 99 --seed 880469 --ensemble conditional-fixed-aux` | 3 incomplete [4, 12], failed toys 102 | 3 incomplete [4, 12], failed toys 102 | same rows, other fields changed |
+
+Notes:
+- **Remaining failed toys.** At k / m of 0.98 and above (50 of 49, 100 of 99), toy fits still fail often (40 to 117 failed toys), as at FORK. They are not the e = 1 defect and are not changed here (record O9).
+- **Code (b3a5067c7).** A ModelEvaluationError in the fit with e fixed at its mean (ROLKE-UNBOUNDED-END's limit) now gives `limit_not_evaluated`, not a traceback (review r4 nit; test_limit_fit_evaluation_error_is_not_evaluated).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toy_fit_near_one_against_sympy_stats | symbolic (sympy.stats) | fail (assertion: the toy fit raises ModelEvaluationError from ValueError math domain error, 71aaea907) | pass (0e5a9b658, b3a5067c7) | no | S3-login |
+| tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_have_no_failed_toys | behavioral | fail (assertion: exit 3 incomplete [0, 6]) | pass | no | S3-login |
+
+- **Parent runs.** The test file at the head was copied into the trees exported from 71aaea907 and 0e5a9b658 (logs `$HUB/.hepstats/tmp/FUP4-REUSE/r7/parent-*.txt`).
+
+Passing checks show software consistency, not physical validity.

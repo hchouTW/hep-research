@@ -4,9 +4,10 @@
   `.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`, sections "G4 findings" and "Notes for the orchestrator"
   (user 2026-12-19: "fix Open items recorded at gate 4").
 - Branch / FORK: hepstats/fup4-reuse / cb5eef14fbe6e877205a038f02656956565a0c34 (hepstats/integration = main 0.82.0).
-- Status: done-ready-for-review r4 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
+- Status: done-ready-for-review r5 (review r1 B1: option B, 2026-12-19; review r2 B1/S2-S4 handled and O5 fixed on
   the user's decision, 2026-12-20; review r3 B1 (toys path) and S1-S4 handled, 2026-12-20; step 8 is the
-  orchestrator's). ROLKE-UNBOUNDED-END is graded C2 D2, below the S1 minimum C3 D2: open item O8 for the maintainer.
+  orchestrator's; review r4 ACCEPT-COND, condition C1-r4 handled 2026-12-20). ROLKE-UNBOUNDED-END is graded C2 D2,
+  below the S1 minimum C3 D2: open item O8 for the maintainer.
 
 ## Current state check
 - Ownership: `core/OWNERS.json` `modules.stats` (steward hep-statistics) lists `intervals`, `tail_estimation` and
@@ -245,6 +246,15 @@ Narrowed per item (A3 step 4 (b)):
     scifix_advisories check passed (80); scifix_ledger report passed, ROLKE-UNBOUNDED-END listed below the minimum
     (C2D2 < C3D2) and unsigned; CHANGELOG and VALIDATION: no line removed against FORK; sci-fixes.json: no FORK entry
     changed, 3 new, none signed.
+- Verification r5 (after review r4 ACCEPT-COND, 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R5; scripts and
+  outputs in `$HUB/.hepstats/tmp/FUP4-REUSE/r7/` and the reviewer's `.../review-fup4-reuse-r4/`):
+  - C1-r4: the toys-path result change of ROLKE-BINOMIAL-EDGE (0e5a9b658) is its own sci-fix, ROLKE-BINOMIAL-TOYS
+    (S2, C2 D2: a sympy.stats oracle for the toy fit n' 1, 19 of 20, b 1, which raised at FORK, and the reviewer's
+    repro as a behavioral test; both fail by assertion at 71aaea907 and pass at 0e5a9b658). Advisory SFA-2026-089
+    (S2, introduced 0.82.0 at 33dc21362, fixed_commit 0e5a9b658; 089 is unused on every branch and worktree). The
+    reviewer's 54-run table and the repro are in VALIDATION R5. The R3/R4 wording ("Only ... reaches the toy fits",
+    "Not changed") is corrected there and in the ROLKE-UNBOUNDED-END and ROLKE-BINOMIAL-EDGE notes and O9.
+  - Nit: a ModelEvaluationError in `limit_at_infinite_s` gives NaN (`limit_not_evaluated`), with a test (b3a5067c7).
 - Targeted-module rule: class 1 = modules naming a changed file (grep for the four script/module names: the ten
   modules above, plus tests.skills.test_cli_robustness); docs readers of CHANGELOG/VALIDATION (the four doc tests
   above). Not run here: tests.skills.test_cli_robustness (176 s; reads the scripts' file names only, the changed
@@ -257,7 +267,7 @@ Narrowed per item (A3 step 4 (b)):
 ## Step 0 default tools
 
 ## Test timings and optional modules
-No new test module. Modules changed: test_rare_event_limits (67 tests at r4, about 71 s under load; the sympy.stats limit
+No new test module. Modules changed: test_rare_event_limits (70 tests at r5, about 75 s under load; the sympy.stats limit
 oracle about 20 s, the other sympy oracle about 2 s), tests.tools.test_scifix_advisories (fixture entry for SFA-2026-088), test_sky_anisotropy (+1), test_point_source
 (+2, about 2.4 s), tests.core.test_matrix_element (+1, about 7 s). None needs pyhf or ROOT.
 
@@ -352,7 +362,13 @@ None (T1 is integrated; no P1 item).
 - O9 (note, review r3 toys check): with toys and a binomial efficiency (k < m), the toy fits use the row bound
   e <= 1 - 1e-9 of the observed k of m (ROLKE-BINOMIAL-EDGE). 1 of 83 toys runs shows 4 more toy fits, all failed
   at a boundary (boundary_not_a_minimum), in `engine.fit_diagnostics.toy`, with identical rows and interval; the
-  likely cause is a toy with k' = m fitted against that bound (not traced further). Not changed here.
+  likely cause is a toy with k' = m fitted against that bound (not traced further). Corrected after review r4 C1:
+  "Not changed" held for that run only. For k / m close to 1 the same change of the model changes toys results.
+  At FORK toy fits that stepped onto e = 1 raised and were counted as failed toys; they now converge, so rows,
+  status and, in one run, the interval change. This is now sci-fix ROLKE-BINOMIAL-TOYS (S2, SFA-2026-089; accepted
+  by the orchestrator 2026-12-20; VALIDATION HEPSTATS-FUP4-REUSE-R5). Still open (note): at k / m of 0.98 and
+  above, toy fits still fail often (40 to 117 failed toys in the reviewer's 50 of 49 and 100 of 99 runs), as at
+  FORK; not the e = 1 defect, not changed.
 - O6 (open, pre-existing, not this package): the core fitter's tolerance on very flat profiles. Two FORK-ok inputs (1
   of 1 trials, OFF 200 / tau 0.5, n 30000 and 100000, CL 0.9999999) carry not_used ends about 500 times below an
   independent scan's (finite: e about 7e-7 there, not bound-set); FORK-ok printed ends differ from an independent scan

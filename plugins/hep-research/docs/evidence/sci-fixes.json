@@ -14261,7 +14261,7 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the hepstats/fup4-reuse branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "robust-fix, found by the FUP4-REUSE step-8 review r1 (B1) on a grid of 3465 rolke inputs; present since DOM-5 (released 0.82.0). Parent 71aaea907 has rare_event_limits.py byte-identical to release 0.82.0 (FORK cb5eef14f). Parent records: the evidence test file at the fix copied into a tree exported (git archive) from the parent, with the parent's tests folder; 3 tests error there with the defect itself (ValueError math domain error, the CLI's traceback without JSON, an uncaught ModelEvaluationError) and pass at the fix; test_large_n_binomial_efficiency_and_high_cl passes on both (a regression check). On the review grid the 5 inputs that crashed at FORK (n 100000, OFF 0/tau 1, 40 of 50, every CL) now give failed JSON (the fit on the data does not converge); no FORK result changes (all 2975 byte-identical). The status recoveries of the same grid are the separate entry ROLKE-PROFILE-REFIT. Follow-up e6443bd54 (review r2 S3): k of m trials with k / m > 1 - 1e-9 (more than 1e9 trials) started e above its bound and the model was rejected (exit 2, 'init lies outside its bounds'; FORK: a traceback); the start is clipped to the bound. test_passed_fraction_above_the_bound_is_not_rejected fails at c91a98c37 (exit 2, assertion) and passes at e6443bd54; on the review's 486-input probe the 45 such inputs give the ends of e = 1 (exit 0 or 3) and agree with an independent scan (no core fitter, bound 1 - 1e-13) to 9.1e-8. Inputs such as 9999 of 10000 at n = 3 end as 'the fit on the data failed (boundary_not_a_minimum)' (failed JSON; FORK: a traceback): a fitter limitation, not a wrong number.",
+   "note": "robust-fix, found by the FUP4-REUSE step-8 review r1 (B1) on a grid of 3465 rolke inputs; present since DOM-5 (released 0.82.0). Parent 71aaea907 has rare_event_limits.py byte-identical to release 0.82.0 (FORK cb5eef14f). Parent records: the evidence test file at the fix copied into a tree exported (git archive) from the parent, with the parent's tests folder; 3 tests error there with the defect itself (ValueError math domain error, the CLI's traceback without JSON, an uncaught ModelEvaluationError) and pass at the fix; test_large_n_binomial_efficiency_and_high_cl passes on both (a regression check). On the review grid the 5 inputs that crashed at FORK (n 100000, OFF 0/tau 1, 40 of 50, every CL) now give failed JSON (the fit on the data does not converge); no FORK result without --toys changes (all 2975 byte-identical). With --toys the fix does change results: toy fits that reached e = 1 failed at FORK (counted as failed toys) and now converge, so rows, status and in one case the interval change (review r4 C1); that part is the separate sci-fix ROLKE-BINOMIAL-TOYS (S2, advisory SFA-2026-089), and this robust-fix covers the traceback -> failed JSON part only. The status recoveries of the same grid are the separate entry ROLKE-PROFILE-REFIT. Follow-up e6443bd54 (review r2 S3): k of m trials with k / m > 1 - 1e-9 (more than 1e9 trials) started e above its bound and the model was rejected (exit 2, 'init lies outside its bounds'; FORK: a traceback); the start is clipped to the bound. test_passed_fraction_above_the_bound_is_not_rejected fails at c91a98c37 (exit 2, assertion) and passes at e6443bd54; on the review's 486-input probe the 45 such inputs give the ends of e = 1 (exit 0 or 3) and agree with an independent scan (no core fitter, bound 1 - 1e-13) to 9.1e-8. Inputs such as 9999 of 10000 at n = 3 end as 'the fit on the data failed (boundary_not_a_minimum)' (failed JSON; FORK: a traceback): a fitter limitation, not a wrong number.",
    "independence": [],
    "commits": {
     "parent": "71aaea90717ce8d41461efdae9d38af351fa5ad7",
@@ -14509,7 +14509,7 @@
     "the fix commits are on the hepstats/fup4-reuse branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review); an S1 entry is to be signed off before the next minor release"
    ],
-   "note": "Found by the FUP4-REUSE step-8 review r2 (B1: 23 FORK-printed intervals on the grid); fixed in this package on the user's decision of 2026-12-20 (option (a): fail with an explicit unbounded failure). Present since DOM-5 (33dc21362, released 0.82.0). Advisory SFA-2026-088. The limit: the profile NLL tends, as s -> infinity, to the fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2; when 2 (limit - NLL_min) < z^2 the set {s >= 0 : 2 Delta NLL <= z^2} reaches infinity. A second guard fails an end where e is within 1e-9 of its lower bound 1e-9 (relative to the bound). The upper bound 1 - 1e-9 (m > k) is not an internal end: the binomial NLL tends to +inf there, and flagging it failed 45 finite probe intervals that an independent scan confirms to 9.1e-8. Review grid (3465) and probe (486) at the head against FORK: 34 + 2 FORK-ok -> failed (unbounded), 25 of them printed at FORK (23 grid, 2 probe: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); for every one the reviewer's independent scan (no core fitter) gives an upper end that grows 1000-fold between e bounds 1e-9 and 1e-12, i.e. set by the bound; no other FORK-ok output without toys changes, 0 tracebacks. Review r3 B1: the first version (6aa804626) also failed --toys runs, whose printed interval is the calibrated Feldman-Cousins construction (FORK ok [0, 0] became failed); fixed in a456cc3fd (orchestrator ruling 2026-12-20: option (a) concerns the asymptotic interval). With --toys the construction and its status are kept, rolke.upper is null with the unbounded block, and the upper end is not scanned; toys arguments reach the engine as before (plug-in without --theta-gen exit 2). On the reviewer's 3 toys runs and an own grid of 80 (seeds 918273 + i) against FORK: 65 byte-identical, 7 FORK-ok/incomplete differ only by the marker in rolke, 10 FORK failed (a profile fit in the upper scan at s 1.1e4 to 1e9, for an end that does not exist; the same inputs without toys are unbounded) now give the calibrated result (3 ok, 3 incomplete) or the engine's input error (4 plug-in, exit 2), and 1 (binomial 40 of 50, unconditional-prior) differs only in engine.fit_diagnostics.toy (4 more toy fits, 4 failed, same rows), from ROLKE-BINOMIAL-EDGE (0e5a9b658), not this entry. Review r3 S4: the second guard no longer says 'unbounded' (end_beyond_bound, not bracketed), and a Gaussian-efficiency run whose limit fit does not converge fails (limit_not_evaluated) rather than fall back to the scan; neither fires on the grid or probe (byte-identical to the r5 head). Parent records: the evidence test file at the head copied into a tree exported (git archive) from the parent d06353993 with its tests folder; the sympy, analytic and invariant tests fail (assertion: the parent prints [0, 5.32e8] or fails without the unbounded block), the SciPy test fails by assertion (after review r3 S1 it checks exit code and status first: the parent exits 0), the guard test errors (no limit_at_infinite_s), the two negative controls pass on both. Status change accepted by the orchestrator (2026-12-20, not reproducing FORK's failure): 10 toys runs that FORK failed (exit 1) only in the asymptotic upper scan of an end that does not exist now give the calibrated result or the toy engine's input error. Common arguments --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --points 5, --poi-range 0 max(10, 3 n + 10): --n 1 --b 3 --seed 918334 --ensemble unconditional-prior: incomplete; --n 1 --b 50 --seed 918350 --ensemble plug-in: rejected; --n 1 --b 3 --sigma-b 1 --seed 918363 --ensemble conditional-fixed-aux: ok; --n 1 --off 4 --tau 2 --seed 918379 --ensemble unconditional-prior: incomplete; --n 5 --b 3 --seed 918395 --ensemble plug-in: rejected; --n 5 --b 3 --sigma-b 1 --seed 918424 --ensemble unconditional-prior: incomplete; --n 5 --off 4 --tau 2 --seed 918440 --ensemble plug-in: rejected; --n 20 --b 3 --seed 918453 --ensemble conditional-fixed-aux: ok; --n 20 --b 3 --sigma-b 1 --seed 918485 --ensemble plug-in: rejected; --n 20 --off 4 --tau 2 --seed 918498 --ensemble conditional-fixed-aux: ok (FORK: failed, 'a profile fit failed' at s 1.1e4 to 1e9; VALIDATION HEPSTATS-FUP4-REUSE-R4). The Feldman-Cousins construction code is unchanged (core/ has no diff against FORK; rare_event_limits.py's _DomainRun and its toys branch are unchanged); only the rolke model's e bound from ROLKE-BINOMIAL-EDGE reaches the toy fits (open item O9).",
+   "note": "Found by the FUP4-REUSE step-8 review r2 (B1: 23 FORK-printed intervals on the grid); fixed in this package on the user's decision of 2026-12-20 (option (a): fail with an explicit unbounded failure). Present since DOM-5 (33dc21362, released 0.82.0). Advisory SFA-2026-088. The limit: the profile NLL tends, as s -> infinity, to the fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2; when 2 (limit - NLL_min) < z^2 the set {s >= 0 : 2 Delta NLL <= z^2} reaches infinity. A second guard fails an end where e is within 1e-9 of its lower bound 1e-9 (relative to the bound). The upper bound 1 - 1e-9 (m > k) is not an internal end: the binomial NLL tends to +inf there, and flagging it failed 45 finite probe intervals that an independent scan confirms to 9.1e-8. Review grid (3465) and probe (486) at the head against FORK: 34 + 2 FORK-ok -> failed (unbounded), 25 of them printed at FORK (23 grid, 2 probe: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); for every one the reviewer's independent scan (no core fitter) gives an upper end that grows 1000-fold between e bounds 1e-9 and 1e-12, i.e. set by the bound; no other FORK-ok output without toys changes, 0 tracebacks. Review r3 B1: the first version (6aa804626) also failed --toys runs, whose printed interval is the calibrated Feldman-Cousins construction (FORK ok [0, 0] became failed); fixed in a456cc3fd (orchestrator ruling 2026-12-20: option (a) concerns the asymptotic interval). With --toys the construction and its status are kept, rolke.upper is null with the unbounded block, and the upper end is not scanned; toys arguments reach the engine as before (plug-in without --theta-gen exit 2). On the reviewer's 3 toys runs and an own grid of 80 (seeds 918273 + i) against FORK: 65 byte-identical, 7 FORK-ok/incomplete differ only by the marker in rolke, 10 FORK failed (a profile fit in the upper scan at s 1.1e4 to 1e9, for an end that does not exist; the same inputs without toys are unbounded) now give the calibrated result (3 ok, 3 incomplete) or the engine's input error (4 plug-in, exit 2), and 1 (binomial 40 of 50, unconditional-prior) differs only in engine.fit_diagnostics.toy (4 more toy fits, 4 failed, same rows), from ROLKE-BINOMIAL-EDGE (0e5a9b658), not this entry. Review r3 S4: the second guard no longer says 'unbounded' (end_beyond_bound, not bracketed), and a Gaussian-efficiency run whose limit fit does not converge fails (limit_not_evaluated) rather than fall back to the scan; neither fires on the grid or probe (byte-identical to the r5 head). Parent records: the evidence test file at the head copied into a tree exported (git archive) from the parent d06353993 with its tests folder; the sympy, analytic and invariant tests fail (assertion: the parent prints [0, 5.32e8] or fails without the unbounded block), the SciPy test fails by assertion (after review r3 S1 it checks exit code and status first: the parent exits 0), the guard test errors (no limit_at_infinite_s), the two negative controls pass on both. Status change accepted by the orchestrator (2026-12-20, not reproducing FORK's failure): 10 toys runs that FORK failed (exit 1) only in the asymptotic upper scan of an end that does not exist now give the calibrated result or the toy engine's input error. Common arguments --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --points 5, --poi-range 0 max(10, 3 n + 10): --n 1 --b 3 --seed 918334 --ensemble unconditional-prior: incomplete; --n 1 --b 50 --seed 918350 --ensemble plug-in: rejected; --n 1 --b 3 --sigma-b 1 --seed 918363 --ensemble conditional-fixed-aux: ok; --n 1 --off 4 --tau 2 --seed 918379 --ensemble unconditional-prior: incomplete; --n 5 --b 3 --seed 918395 --ensemble plug-in: rejected; --n 5 --b 3 --sigma-b 1 --seed 918424 --ensemble unconditional-prior: incomplete; --n 5 --off 4 --tau 2 --seed 918440 --ensemble plug-in: rejected; --n 20 --b 3 --seed 918453 --ensemble conditional-fixed-aux: ok; --n 20 --b 3 --sigma-b 1 --seed 918485 --ensemble plug-in: rejected; --n 20 --off 4 --tau 2 --seed 918498 --ensemble conditional-fixed-aux: ok (FORK: failed, 'a profile fit failed' at s 1.1e4 to 1e9; VALIDATION HEPSTATS-FUP4-REUSE-R4). The Feldman-Cousins construction code is unchanged (core/ has no diff against FORK; rare_event_limits.py's _DomainRun and its toys branch are unchanged); the rolke model itself is shared with the toy fits, and its binomial changes from ROLKE-BINOMIAL-EDGE change toys results for k / m close to 1 (sci-fix ROLKE-BINOMIAL-TOYS, review r4 C1; corrected wording, VALIDATION HEPSTATS-FUP4-REUSE-R5).",
    "independence": [
     {
      "kind": "symbolic",
@@ -14666,6 +14666,91 @@
      "env": "S3-login",
      "adapted_parent": false,
      "validation": "HEPSTATS-FUP4-REUSE-R3",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "ROLKE-BINOMIAL-TOYS",
+   "title": "skills/hep-statistics/scripts/rare_event_limits.py rolke --toys: with a binomial efficiency close to 1 (k of m, k < m, e.g. 19 of 20) toy fits that stepped onto e = 1 raised (math domain error in -(m - k) log1p(-e)) and were counted as failed toys, so Feldman-Cousins rows used fewer toys, the run ended incomplete and the accepted set could shift (--n 3 --b 1 --eff-trials 20 --eff-passed 19 --cl 0.9 --toys 100 --seed 880079 --ensemble conditional-fixed-aux --poi-range 0 20 --points 11: incomplete [0, 6] with 67 failed toys); with the NLL +inf at e >= 1 and the bound 1 - 1e-9 (ROLKE-BINOMIAL-EDGE) those fits converge: ok [2, 6], no failed toy (hep-statistics FUP4-REUSE, review r4 C1, orchestrator ruling 2026-12-20)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP4-REUSE"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toy_fit_near_one_against_sympy_stats",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_have_no_failed_toys"
+   ],
+   "oracle_kinds": [
+    "symbolic",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "one toy dataset (n' 1, 19 of 20, b 1, the global fit) is checked against the oracle; the run-level change is checked by the reviewer's repro (behavioral, its FORK and head values from the bisection) and the reviewer's 54-run sample, not by a test over runs",
+    "the sympy oracle evaluates sympy.stats' own Poisson and Binomial densities; the model composition and the constant offset (taken at an unrelated point from the module's NLL, which omits the binomial coefficient) are set up in the test",
+    "toy fits with k / m of 0.98 and above still fail often (40 to 117 failed toys in the 50 of 49 and 100 of 99 runs, as at FORK); they are not this defect and not changed (record O9)",
+    "the code change is the robust-fix commit 0e5a9b658 (ROLKE-BINOMIAL-EDGE); this entry reclassifies its toys-path result change as a sci-fix (maintenance.md: a change of a status or a number of a valid input is a sci-fix)",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup4-reuse branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Advisory SFA-2026-089. Found by the FUP4-REUSE step-8 review r4 (C1-r4) while checking O9; the orchestrator accepted the new behaviour (2026-12-20): FORK's toy failures at e = 1 were the log1p(-1) defect, not a property of the model. Present since DOM-5 (33dc21362, released 0.82.0). Bisection by the reviewer: 71aaea907 (the parent, = FORK) against 0e5a9b658 (= head). Reviewer's sample of 54 binomial toys runs, FORK against head: 30 identical; 6 incomplete -> ok (all 19 of 20; 1 with the interval [0, 6] -> [2, 6]); 6 incomplete -> incomplete with fewer failed toys and the same accepted set; 6 same rows, other fields changed; 6 traceback -> failed JSON (the robust-fix part, ROLKE-BINOMIAL-EDGE). The 40 of 50 diagnostics effect (O9: up to 4 more failed toy fits, rows identical) is the same bound. Parent records: the evidence test file at the head copied into the tree exported (git archive) from 71aaea907; both tests fail by assertion there (the toy fit raises ModelEvaluationError from ValueError math domain error; the repro exits 3 incomplete [0, 6]) and pass at 0e5a9b658 and the head. The tests were added in follow-up b3a5067c7 (no code change for this entry).",
+   "independence": [
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toy_fit_near_one_against_sympy_stats",
+     "basis": "third-party",
+     "detail": "sympy.stats Poisson(e s + 1) at 1 and Binomial(20, e) at 19 (the toy dataset n' 1 of the 19 of 20 repro model): sympy solves the score in e at s = 0 (e = 19/20), shows the derivative in s vanishes there with a positive second derivative, so the minimum is (0, 19/20); the fit converges there (to 1e-6) and its NLL equals sympy's minimum to 1e-9 relative (after the constant offset)",
+     "requires": {
+      "core": [
+       "mpmath",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "71aaea90717ce8d41461efdae9d38af351fa5ad7",
+    "fix": "0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5",
+    "follow_up": [
+     "b3a5067c79aa32aaa436b65cfe44346cc6d91ab5"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toy_fit_near_one_against_sympy_stats",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R5",
+     "requires": {
+      "core": [
+       "mpmath",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_have_no_failed_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-REUSE-R5",
      "requires": {
       "core": [],
       "backend": []

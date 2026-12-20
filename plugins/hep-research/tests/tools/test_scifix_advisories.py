@@ -274,7 +274,7 @@ class StricterCheck(unittest.TestCase):
                           "SFA-2026-083",
                           "SFA-2026-084",
                           "SFA-2026-085",
-                          "SFA-2026-088"})
+                          "SFA-2026-088", "SFA-2026-089"})
         self.assertEqual({a["id"] for a in advisories if not a["applies_to"]["artifact_types"]},
                          {"SFA-2026-001", "SFA-2026-014", "SFA-2026-015", "SFA-2026-016", "SFA-2026-017",
                           "SFA-2026-018", "SFA-2026-019", "SFA-2026-030", "SFA-2026-036", "SFA-2026-037",
@@ -293,7 +293,7 @@ class StricterCheck(unittest.TestCase):
                           "SFA-2026-083",
                           "SFA-2026-084",
                           "SFA-2026-085",
-                          "SFA-2026-088"})
+                          "SFA-2026-088", "SFA-2026-089"})
 
 
 class PredicateEngine(unittest.TestCase):
