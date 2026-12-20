@@ -193,6 +193,8 @@ None.
 | FUP4-BENCH-units-head2-25 | pilot (c0000) | 35476f15e | units-head2 (re-frozen, same list; config ae88e5a4, bundle 545e765b; -19 superseded) | submitted s001 | 8637175_0 (hpa-wn06) | c0000 done (COMPLETED, 263 s, MaxRSS 304 MB, ended 22:36:01Z) | 0.07 | collected | 16/16 modules ok (168 tests), same modules and test counts as FORK |
 | FUP4-BENCH-slow-head2-26 | pilot (single chunk = own pilot = whole campaign) | 35476f15e | slow-head2 (re-frozen; config ffd39879, bundle b6de3a35; -21 superseded) | submitted s001 | 8637212_0 (hpa-wn06) | done (COMPLETED, 132 s, MaxRSS 110 MB, ended 22:37:01Z) | 0.04 | yes (complete, 1/1) | test_c90_bias --slow: 5 tests OK in 128.4 s (ToyClosure ran) |
 | FUP4-BENCH-static-final2-27 | full | 35476f15e | static-final2 (re-frozen; config 3ce568c0, bundle 31588d75; -23 superseded) | submitted s001 | 8637244_0 (hpa-wn06) | done (COMPLETED, 631 s, MaxRSS 1928 MB, ended 22:48:37Z) | 1.40 | yes (complete, 1/1) | 31 pass / 2 skip / 0 fail, per check (status and counts) identical to static-fork and static-head |
+| FUP4-BENCH-units-fork3-29 | pilot (c0000) | cb5eef14f | units-fork3 (the 775 c0001-c0049 modules of units-fork2, re-chunked with tmax-canon.json: 49 chunks of 16, last 7; throttle 12; exclude [hpa-wn07, hpa-wn23]; config f0107b82, bundle e7b960dd; -28 superseded by the exclude-list re-freeze) | requested | | | | | |
+| FUP4-BENCH-units-head3-31 | pilot (c0000) | 35476f15e | units-head3 (the 777 c0001-c0049 modules of units-head2, same rule; config 91a2f8d2, bundle ed888eaa; -30 superseded) | requested | | | | | |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -212,6 +214,25 @@ units full requests (c0001-c0049) are written only after both units pilots are c
 units-head (failed or suspect) are left for the orchestrator to close. The commits after 35476f15e change only this
 record. Site at 19:30Z: with the exclude list, no node is schedulable (wn01, wn05, wn12-wn22, wn31 drained); the
 requests wait for the drains to clear (user decision).
+
+units-fork3/units-head3 (coordinator ruling on Q-FUP4-BENCH-2: option (a), 2026-12-20 ~23:41Z):
+- Module set: the c0001-c0049 modules of the frozen units-fork2/units-head2 chunks, i.e. the units lists minus the
+  16 c0000 modules already compared (pilots -24/-25, 16/16 equal; the coordinator appended their ledger close rows).
+  FORK 791 = 16 + 775, HEAD 793 = 16 + 777; checked: no duplicates, c0000 and the new sets are disjoint and together
+  give each list exactly once (`$HUB/.hepstats/FUP4-BENCH/units3.{fork,head}.list`). Same commits (cb5eef14f,
+  35476f15e) and the same module-list rule as before.
+- Chunking: `order3.py` with `tmax-canon.json` (max over every `$HUB/.hepstats/*/tmax.json`, fuzz floors, absent
+  60 s; no package's own-times table; the 16 own pilot times it holds are for modules no longer in the set). 49
+  chunks of 16 (c0048 holds 7, incl. the three racing modules); at most one module over 300 s per chunk. Worst chunk
+  1060 s (c0000, both sides) x 2.1 = 2226 s against 01:00:00 = 3600 s (below 3600/1.2 = 3000 s), so 01:00:00 is kept.
+  Totals 50083 s (FORK) and 50203 s (HEAD).
+- Block 5 (`prep3.sh`), then `add_exclude_v3.sh`: resources 1 CPU / 2000 MB / 01:00:00, partition
+  edr1-al9_short_serial, throttle 12, exclude_nodes [hpa-wn07, hpa-wn23], max_attempts 2, max_total_jobs 99,
+  max_core_hours 99 per campaign (198 for the pair, within the 2000 package share). Run worktrees
+  run-FUP4-BENCH-units-fork3/-head3 at the commits, clean (`status --porcelain --ignored` empty); the spec's --list
+  equals the order file. Pilot requests: c0000 of each (FUP4-BENCH-units-fork3-29, FUP4-BENCH-units-head3-31);
+  fulls (c0001-c0048) only after the pilots, from these freezes.
+- Q-FUP4-BENCH-2 is DECIDED: option (a).
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
@@ -289,7 +310,7 @@ KIND=full from the existing freeze; nothing re-frozen):
   knows a record, else (c). Not substituted silently.
   DECIDED (user, 2026-12-19, relayed by the orchestrator): "Keep L3 as open item", option (c). L3 stays a recorded
   open gate item; no further search, nothing fetched or registered for L3.
-- Q-FUP4-BENCH-2 (A4 #14, 2026-12-20 23:40Z): units full requests. The frozen units-fork2/units-head2 chunks were
+- Q-FUP4-BENCH-2 (A4 #14, 2026-12-20 23:40Z; DECIDED by the coordinator: option (a), units-fork3/units-head3 requested): units full requests. The frozen units-fork2/units-head2 chunks were
   balanced with FUP4-DOM9's measured times; under the 2026-12-21 ruling (another package's times never replace
   tmax) their worst full chunk x 2.1 is 3900 s (FORK) and 4284 s (HEAD), over the frozen 01:00:00. Options:
   (a) new campaigns units-fork3/units-head3 at the same commits with the prepared re-chunk
