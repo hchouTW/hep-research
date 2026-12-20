@@ -19,6 +19,51 @@ Software checks establish contract consistency only, not physical validity.
   the same scrambled Sobol points with `scipy.stats.qmc` (`_sobol_unit`). The integration points and the
   `matrix_element_likelihood.py` fit and closure outputs are bit-identical.
 
+- hep-statistics FUP4-REUSE (gate-4 open items G4-1 to G4-12: inference code in domain scripts and the shared
+  layers). `sky_anisotropy.py multipole`: `interval_fraction_exceed` is `core/stats/tail_estimation.py`
+  `clopper_pearson` (the own incomplete beta `_cp_large` is removed); the ends change by at most 1e-14 (188 grid
+  points, both within 2.1e-13 of SciPy). `rare_event_limits.py rolke` keeps its own bracketing of the interval ends
+  (routing them through `intervals.profile_interval` changed which conditional fits run: 29 of 3465 review inputs
+  changed status, and 4 results stayed failures even with a refit). `point_source.py` keeps its vectorized TS map solver (about 50 times faster
+  than one engine fit per position) and gains a grid test against the engine fit; `core/stats/matrix_element.py`
+  keeps its Brent profile interval (a fifth of the conditional fits; the test asserts at most a third) and gains a
+  test over confidence levels.
+- sci-fix ROLKE-UNBOUNDED-END (S1, advisory SFA-2026-088): `rare_event_limits.py rolke` with a Gaussian
+  efficiency (`--efficiency E --sigma-eff W`) printed a finite upper end where the profile likelihood has none (zero
+  efficiency costs less than z^2 / 2), set by the fit's internal bound e >= 1e-9, for example `rolke --n 0 --b 50
+  --efficiency 0.5 --sigma-eff 0.3 --cl 0.95` gave [0, 5.32e8]. Without `--toys` such runs now fail (exit 1) as
+  "unbounded on the upper side" with an `unbounded` block (side, parameter, the limit of 2 Delta NLL, the threshold).
+  On a grid of 3465 inputs and a probe of 486, 36 earlier results become this failure (25 printed intervals), each
+  confirmed by an independent scan, and no other result without `--toys` changes. With `--toys` the calibrated
+  (Feldman-Cousins) interval and its status are kept; only `rolke.upper`, which carried the bound's number, becomes
+  null with the same `unbounded` block. Status change: toys runs that failed (exit 1) only while scanning for that
+  end now give the calibrated result (ok or incomplete), or for `--ensemble plug-in` the toy engine's input error
+  (exit 2); 10 of 83 checked toys runs, listed in VALIDATION. The Feldman-Cousins construction code is unchanged. An end where e sits
+  on its internal bound 1e-9 is not printed either (failed as not bracketed, `end_beyond_bound`), nor is the upper
+  end when the fit giving the s -> infinity limit cannot be evaluated (`limit_not_evaluated`).
+- robust-fix ROLKE-BINOMIAL-EDGE (S4): `rolke` with a binomial efficiency (`--eff-trials M --eff-passed K`, K < M) no
+  longer stops with a traceback (no JSON, exit 1) when a fit reaches e = 1, for example `rolke --n 100000 --b 3
+  --eff-trials 10 --eff-passed 8 --cl 0.99`; such runs now print failed JSON (exit 1) or the interval. A
+  model-evaluation error in a fit is failed JSON as well. Inputs with K / M above 1 - 1e-9 (more than 1e9 trials) are
+  no longer rejected as invalid (exit 2): the fit starts on the bound and gives the e = 1 result.
+- sci-fix ROLKE-BINOMIAL-TOYS (S2, advisory SFA-2026-089): with `--toys` and a binomial efficiency close to 1
+  (for example 19 of 20 trials), toy fits that stepped onto e = 1 raised in the old version and were counted as failed
+  toys. The Feldman-Cousins rows then used fewer toys, the run ended incomplete, and the accepted set could shift.
+  The robust-fix above makes those fits converge: `rolke --n 3 --b 1 --eff-trials 20 --eff-passed 19 --cl 0.9 --toys
+  100 --seed 880079 --ensemble conditional-fixed-aux --poi-range 0 20 --points 11` gave incomplete [0, 6] with 67
+  failed toys and now gives ok [2, 6] with none. In a sample of 54 such toys runs: 6 incomplete -> ok (1 with a changed
+  interval), 6 incomplete with fewer failed toys and the same accepted set, 6 other fields changed, 6 traceback ->
+  failed JSON (the robust-fix above), 30 identical. The fix is partial: at k / m of 0.98 and above, some of those toy
+  fits still fail, stopping at the internal bound e = 1 - 1e-9 although the minimum is interior. They are flagged as
+  failed toys and the run stays incomplete.
+- sci-fix ROLKE-PROFILE-REFIT (S2): a run that failed because one conditional fit of its profile scan did not
+  converge from the global fit (exit 1) now refits that fit from the two converged conditional fits nearest in s and
+  continues when both refits agree to 1e-10 relative and e is not on its internal bound at an end. On the grid, 14
+  such runs (efficiency from 1 of 1 trials) become incomplete with the asymptotic ends under `not_used`, within
+  1.5e-5 of an independent scan; on the probe of 486, 1 failed run now prints an interval (`--n 50 --b 10 --sigma-b 5
+  --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9` gives [0, 146.96], within 5.9e-8 of an independent scan). No advisory
+  (only runs that gave no result before change; no printed number changes; `advisory_waiver` in the ledger).
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,

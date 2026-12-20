@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-088",
+ "published": "2026-12-20T00:00:00Z",
+ "modified": "2026-12-20T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "ROLKE-UNBOUNDED-END"
+ ],
+ "summary": "rare_event_limits.py rolke with a Gaussian efficiency (--efficiency with --sigma-eff) printed a finite upper end where the profile likelihood has none: when e -> 0 costs less than z^2 / 2 in NLL ((efficiency / sigma_eff)^2 / 2 for a small signal), 2 Delta NLL never reaches z^2 and the printed end was set by the fit's internal bound e >= 1e-9 (it grows 1000-fold when that bound moves to 1e-12); without --toys the run now fails as unbounded on the upper side, with --toys the calibrated interval is kept and the rolke block's upper end is null with an unbounded marker.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "fixed_commit": "6aa804626c5e58dc2c1d40c0da24deb6983a8db2",
+    "fixed_basis": "fixed in 6aa804626c5e58dc2c1d40c0da24deb6983a8db2 on hepstats/fup4-reuse (unreleased); the toys path (which 6aa804626 failed as well) in a456cc3fd8211b62037a7f182915eb2a97fdc920",
+    "introduced_basis": "rolke with the bound e >= 1e-9 and no check of the profile's limit first appears in 33dc21362 (hep-statistics DOM-5, rare_event_limits.py added), first released in 0.82.0 (git tag --contains)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval.upper and rolke.upper of rolke without --toys (and not_used.rolke_asymptotic.upper) with a Gaussian efficiency",
+   "rolke.upper of rolke with --toys (the asymptotic end carried next to the calibrated Feldman-Cousins interval; the interval itself is not affected)",
+   "status of rolke with --toys: runs that failed (exit 1) only while scanning for the nonexistent asymptotic upper end now report the calibrated interval (ok or incomplete) or the toy engine's input error (exit 2, e.g. --ensemble plug-in without --theta-gen); 10 of 83 checked toys runs (VALIDATION HEPSTATS-FUP4-REUSE-R4). The Feldman-Cousins construction code is unchanged",
+   "the lower end and every run with a known or binomial efficiency are unchanged"
+  ],
+  "bias": "the printed upper limit is finite where the confidence set {s >= 0 : 2 Delta NLL <= z^2} is unbounded: it understates the limit without bound (about 4e7 to 2e10 events on the review grid, set by the bound, not the data). On the 3465-input review grid 23 printed intervals and 11 not_used ends were affected, all with efficiency 0.5 +- 0.3. Printed: at CL 95 % with b 50 (n 0 to 20), b 5000 (n 0 to 1000) or OFF 200 / tau 0.5 (n 0 to 100 and 30000); at CL 0.999 with b 5000 (n 100, 1000) or OFF 200 / tau 0.5 (n 100); at CL 1 - 1e-7 with b 5000 (n 100, 1000). not_used: n 0 at CL 95 % with b 0, 0.1, 3, 3 +- 1, 50 +- 20, 0.5 +- 2, OFF 0 / tau 1 or OFF 4 / tau 2; OFF 4 / tau 2 with n 1000 at CL 95 % and n 30000 at CL 0.999 and 1 - 1e-7. On the 486-input probe 2 printed intervals (efficiency 0.99 +- 0.5, n 100000, b 10 +- 5, CL 1 - 1e-6 and 1 - 1e-9). With --toys only rolke.upper carried the bound's number (e.g. 5.32e8 next to the Feldman-Cousins interval [0, 0] for n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %)",
+  "trigger": "a rolke run with --efficiency E --sigma-eff W where the fit with e fixed at E (s and b free) plus (E / W)^2 / 2 lies within z^2 / 2 of the best fit, i.e. a relative efficiency uncertainty large enough that zero efficiency is allowed at the chosen CL"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke JSON output with efficiency.kind gaussian whose interval (or rolke / not_used.rolke_asymptotic) has an upper end; it is affected when 2 (NLL of the fit with e fixed at its mean + (value / width_or_trials)^2 / 2 - NLL at theta_hat) < threshold, which the fixed version checks"
+  }
+ },
+ "remedy": "rerun rolke with the fixed version. Without --toys an affected run fails with an 'unbounded' block (no finite upper limit at that CL): report the limit as unbounded, reduce the efficiency uncertainty, or use a lower CL. With --toys the calibrated interval is reported as before and rolke.upper is null with the same 'unbounded' block; toys runs that failed in the old version only while scanning for that end now report the calibrated result (or the toy engine's input error, exit 2): rerun such a failed toys run to obtain it. Runs without --toys whose end is finite are byte-identical on the review grid and probe.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/6aa804626c5e58dc2c1d40c0da24deb6983a8db2",
+  "https://github.com/hchouTW/hep-research/commit/a456cc3fd8211b62037a7f182915eb2a97fdc920"
+ ]
+}

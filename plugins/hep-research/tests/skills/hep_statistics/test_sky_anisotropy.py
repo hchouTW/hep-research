@@ -241,6 +241,18 @@ class MultipoleOracles(unittest.TestCase):
             self.assertAlmostEqual(lo, want_lo, delta=1e-10, msg=(k, n))
             self.assertAlmostEqual(hi, want_hi, delta=1e-10, msg=(k, n))
 
+    def test_clopper_pearson_is_the_core_interval(self):
+        """FUP4-REUSE (gate-4 G4-6): the toy-fraction interval is core/stats/tail_estimation.clopper_pearson (no own
+        incomplete beta), at the default 95 % and at other levels, as a list."""
+        from core.stats import tail_estimation
+        for k, n in ((0, 1), (1, 1), (3, 10), (1000, 2000), (0, 100000), (7, 100000), (99999, 100000)):
+            for cl in (0.6827, 0.95):
+                got = self.tool._clopper_pearson(k, n, cl)
+                self.assertIsInstance(got, list)
+                self.assertEqual(got, list(tail_estimation.clopper_pearson(k, n, cl)), (k, n, cl))
+        self.assertEqual(self.tool._clopper_pearson(5, 50), list(tail_estimation.clopper_pearson(5, 50, 0.95)))
+        self.assertFalse(hasattr(self.tool, "_cp_large"))
+
     def test_chi2_3_tail(self):
         for x, p in ((0.0, 1.0), (7.814727903251178, 0.05), (11.344866730144373, 0.01)):
             self.assertAlmostEqual(self.tool.chi2_3_sf(x), p, places=12)
