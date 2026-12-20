@@ -3,9 +3,10 @@
 - Spec: Part B §6.8 DOM-9, §7.1 (four-part set), A9.6 (outcome-motivated study); user 2026-12-19 "fix Open items
   recorded at gate 4", decision "DOM-9: further bias study"; brief-common "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom9 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL (full requests: study c0001-c0024, units-fork and units-head c0001-c0049); pilots and
-  static-head done. Grade of
-  amplitude_and_angular.py: experimental until the study verdict.
+- Status: WAITING_APPROVAL (redo pilots FUP4-DOM9-study-recovery3-redo-13, -units-fork-redo-15,
+  -units-head-redo-17; 2026-12-20 collection: 12 of 25 study chunks and 49 of 50 units-head chunks are suspect under the
+  2026-12-09 two-hour rule, 21 units-fork chunks failed or are corrupt). Study verdict: not computed (evidence incomplete).
+  Grade of amplitude_and_angular.py: experimental until the study verdict.
 
 ## Current state check
 - DOM-9-recovery (FAIL) and DOM-9-recovery2 (FAIL: amplitude-small-mc re_NR +0.0710, amplitude-large-mc re_P
@@ -102,6 +103,12 @@
   changed), scifix_ledger report (this entry below_minimum C2D2 vs C3D2, unsigned_s1), scifix_advisories check
   (80, no problems), check_naming --base BASE_COMMIT (no growth). ruff core contracts and on the changed files:
   clean; mypy (lintenv): no issues in 226 files. Static and units campaigns: see Batch runs.
+- sci-fixes.json readers at f302217a2 (approver condition (a); the tip's gap-string edit), lrun on the login node,
+  2026-12-20 19:0xZ: tests.tools.test_scifix_ledger, tests.tools.test_scifix_schemas, tests.tools.test_scifix_advisories,
+  tests.skills.hep_measurement.test_coupled_backgrounds_m4, tests.core.test_properties,
+  tests.core.test_simulation_s1_evidence, tests.adapters.test_g4sim_digi_scifix_oracles: 103 tests OK (546 s wall
+  under login-node load; about 70 s in the units jobs). Output `$HUB/.hepstats/tmp/FUP4-DOM9/scifix-readers-f302217a2.txt`.
+  The record commit after it changes no JSON or code; the run is repeated at the final HEAD before done.
 
 ## Test timings and optional modules
 - test_amplitude_bias_correction 3.5 s; test_amplitude_and_angular 26 s (login node). NumPy/SciPy as before.
@@ -116,9 +123,12 @@
 | FUP4-DOM9-units-fork-4 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 x 16) | 12 | ≤ 101 | done: job 8609935, hpa-wn05, 8:02, 381 MB; 16/16 ok |
 | FUP4-DOM9-units-head-6 | pilot (c0000) | 39bc42e41 | units-head (792 modules, 50 x 16) | 12 | ≤ 101 | done: job 8610950, hpa-wn12, 9:08, 376 MB; 16/16 ok |
 | FUP4-DOM9-static-head-8 | full | 39bc42e41 | static-head (8 CPU, 2:00:00) | 1 | ≤ 48 | merged: 31 pass, 2 skip, 0 fail, equal to FUP4-LAYER-static-fork-2 |
-| FUP4-DOM9-study-recovery3-9 | full (c0001-c0024) | 39bc42e41 | study-recovery3 (same freeze) | 10 | ≤ 51 (shared) | waiting for approval |
-| FUP4-DOM9-units-fork-10 | full (c0001-c0049) | cb5eef14f | units-fork (same freeze) | 12 | ≤ 101 (shared) | waiting for approval |
-| FUP4-DOM9-units-head-11 | full (c0001-c0049) | 39bc42e41 | units-head (same freeze) | 12 | ≤ 101 (shared) | waiting for approval |
+| FUP4-DOM9-study-recovery3-9 | full (c0001-c0024) | 39bc42e41 | study-recovery3 (same freeze) | 10 | ≤ 51 (shared) | done: job 8625044, 24/24 exit 0; merged 25/25; 12 chunks suspect (see Collection); closed by the orchestrator |
+| FUP4-DOM9-units-fork-10 | full (c0001-c0049) | cb5eef14f | units-fork (same freeze) | 12 | ≤ 101 (shared) | job 8625596: 29 done, 20 FAILED on hpa-wn05 (site fault), c0045 NUL-padded; closed 18:57Z with the reason |
+| FUP4-DOM9-units-head-11 | full (c0001-c0049) | 39bc42e41 | units-head (same freeze) | 12 | ≤ 101 (shared) | done: 49/49 exit 0 on hpa-wn12, merged 50/50; c0001-c0049 suspect; closed by the orchestrator |
+| FUP4-DOM9-study-recovery3-redo-13 | pilot (c0000) | 39bc42e41 | study-recovery3-redo (new freeze, config 33f43d690f73, bundle eb6b4930cb92; same prereg, seed, items 2500 x 100, resources) | 10 | ≤ 51 | waiting for approval |
+| FUP4-DOM9-units-fork-redo-15 | pilot (c0000 = old c0013) | cb5eef14f | units-fork-redo (336 modules = old chunks c0013, c0022-c0040, c0045 in order, 21 x 16; config e2a745ac32a2, bundle 8ec2433b0b1f) | 12 | ≤ 43 | waiting for approval |
+| FUP4-DOM9-units-head-redo-17 | pilot (c0000 = old c0001) | 39bc42e41 | units-head-redo (776 modules = old chunks c0001-c0049 in order, 48 x 16 + 8, race trio in c0048; config 0d685bd4e7cc, bundle 32c2ad74fad8) | 12 | ≤ 99 | waiting for approval |
 
 - Targeted-modules list: modlist2.py (FUP4-LAYER copy) at 39bc42e41 against FORK: 792 modules (class1 45, class2 693
   (396 through core/stats/fit_diagnostics.py, 265 through examples/bc-usine-reproduction/run.py), class3 45,
@@ -136,6 +146,56 @@
 - Context 2026-12-20: hepstats/integration is at 8dc32d3e1 (FUP4-LAYER merged); FORK stays cb5eef14f;
   SFA-2026-088/089 are taken by hepstats/fup4-reuse (this package uses 087).
 - Study cost: about 6 core-hours (prereg `cost`); package total reserved ≤ 301 core-hours of 2000.
+
+### Collection 2026-12-20 (resumed package agent, 18:4xZ)
+- Node drains (`scontrol show node` Reason stamp and `sinfo -R`; `sacctmgr show event`): hpa-wn05 DRAIN
+  ceph_write_problem 2026-12-20T07:32:55Z (sacctmgr lists no 12-20 event for wn05; its last event is the 12-16/17
+  drain); hpa-wn12 DRAIN ceph_write_problem 09:45:28Z (sinfo -R), sacctmgr event 09:49:32Z. The earlier time is used.
+  At 18:47Z no node of edr1-al9_short_serial outside the 8-node exclude list is schedulable (only wn06-wn11, wn23,
+  wn24 are idle, mixed or allocated), so the redo requests will queue.
+- Two-hour rule (2026-12-09 ruling (a)), chunk end times from the attempt meta files and sacct:
+  - study-recovery3: c0005-c0010, c0015-c0019, c0021 ran on wn05 and ended 07:14:04-07:19:37Z, 13-19 min before the
+    wn05 drain: 12 suspect. c0000 (wn05, ended 01:19:14Z) and the 12 wn12 chunks (ended by 07:19:17Z, 2 h 26 min
+    before the wn12 drain) are clean.
+  - units-head: c0001-c0049 ran on wn12 and ended 07:47:26-07:57:25Z, within 2 h of 09:45:28Z: 49 suspect (with
+    the sacctmgr time 09:49:32Z, 12 of them would fall outside by under 2.1 min; the earlier time is used). c0000
+    (wn12, 01:57Z) is clean.
+  - units-fork: 29 done chunks on wn12 ended 07:28:54-07:38:38Z (at least 2 h 06 min before the wn12 drain); c0000
+    (wn05, 01:35Z) clean. 20 FAILED on wn05: c0013 exit 120 after 200 s (07:28:56-07:32:16Z, log cut inside
+    test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
+    faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
+- Content scan (NUL bytes, "Failed to find font", log without a "Ran"/status line, empty or bad JSON) of every chunk:
+  - study-recovery3: 134 files, no NUL, no font error, all JSON valid; logs empty (the study writes none); every chunk
+    exit 0 with items 100 per configuration.
+  - units-head: c0040 tests.skills.hep_authoring.test_review_expert_slot.log is 28 MiB with 29,360,005 NUL bytes after
+    a complete "Ran 23 tests ... OK" (ceph corruption; c0040 is in the suspect set anyway).
+  - units-fork: c0045 (wn12, ended 07:37:56Z) tests.tools.test_skill_scripts.log is 28 MiB of NUL padding after a
+    complete "OK": suspect under (b), redone. c0013 truncated (the failed chunk).
+  - Both sides: skills.hep-computing.assets.event-display.test_page reports "Ran 0 tests ... NO TESTS RAN" (the
+    merged "modules_failed 1"), identical at FORK and HEAD, not a scan failure.
+- Units comparison, provisional (head chunks c0001-c0049 are suspect, so this is not evidence): 472 modules are in both
+  the clean units-fork chunks and units-head; status and test counts are equal for all of them except
+  test_design_search_j16 (fork log truncated by the site fault, head OK 4 tests). Script and output:
+  `$HUB/.hepstats/tmp/FUP4-DOM9/units_compare.py`, `units-compare-provisional.txt`. The module-by-module comparison
+  is repeated on the clean set after the redo campaigns: units-fork (c0000 + 29 clean chunks + units-fork-redo) vs
+  units-head (c0000 + units-head-redo).
+- Study: the verdict is not computed. 13 clean chunks alone would be a post-hoc subset of the preregistered 2500 toys;
+  the 12 suspect chunks are redone in study-recovery3-redo (same prereg 39bc42e41, seed 202669301, toy_seed streams;
+  toys are deterministic, so the redo reproduces the same items). Its pilot is c0000 (items 0-99): a bitwise
+  reproduction check of the clean original c0000. The full request will name c0005-c0010, c0015-c0019, c0021; the
+  verdict then uses the 13 clean original chunks plus those 12 redo chunks (2500 toys per configuration, items
+  0-2499 once each).
+- Disclosure (prereg rule, before the verdict): in this collection the agent printed the merged study counts of
+  amplitude-small-mc and amplitude-large-mc (covered, sums of z and z^2, per parameter) and part of chunk c0003's
+  counts while checking the file structure, before the suspect chunks were found. No verdict, mean pull, width or
+  coverage was computed from them, and nothing in the prereg, the redo campaign or the verdict rule depends on them.
+- The 7 sci-fixes.json readers (approver condition (a) of requests -9, -10, -11): see Verification below; they are
+  rerun at the final HEAD before done.
+- Redo sizing (2026-12-18 ruling, own times replace tmax): worst units-head-redo chunk (old c0001) 505 s x 2.1 =
+  1061 s; worst units-fork-redo chunk 195 s x 2.1 = 410 s; study chunks 2:34-3:34 measured; all inside 1:00:00, the
+  original resources. Reserved core-hours: 51 + 43 + 99 = 193; package total ≤ 494 of 2000.
+- Superseded plain block-5 requests: FUP4-DOM9-study-recovery3-redo-12, -units-fork-redo-14, -units-head-redo-16
+  (replaced by the add_exclude_wn11 requests -13, -15, -17).
 
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such
