@@ -6746,3 +6746,27 @@ The reviewer's evidence (`$HUB/.hepstats/tmp/review-fup4-reuse-r5/`). Direct toy
 - **Message (review r5 nit).** The `limit_not_evaluated` reason and the error now say "could not be evaluated" (the limit fit did not converge, or its NLL could not be computed), instead of "did not converge". `test_limit_fit_failure_fails_closed` checks the new text.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-DOM5-GRADE (2026-12-20, no new run): capability grade of the rare-event tool after a user tolerance override (task hep-statistics FUP4-DOM5)
+
+This section adds no evidence. It records the basis of the grade of the `rare_event_limits.py` row in
+`docs/capability-matrix.md`, which was "pending for gate 4".
+
+- Evidence used, unchanged: HEPSTATS-DOM5 (`yellin_coverage`, FAIL: 10 of 12 tests passed; the two agreement tests at b = 0.01
+  failed through a preregistration defect, the reference's shared calibration error left out of sigma_comb) and
+  HEPSTATS-DOM5-FOLLOWUP (`yellin_coverage2`, PASS 12 of 12). Both FAIL and PASS stand as recorded.
+- User decision, 2026-12-20: the preregistered power tolerance of the median agreement at negligible background,
+  10 % of the reference median, is accepted as a recorded override of the task's 0.02 relative `[Proposal]`
+  default. Under 0.02 the two agreement tests of `yellin_coverage2` would be underpowered
+  ((2.865 + 1.2816) x 0.021 = 0.088 > 0.02 x 2.29 = 0.046) and the follow-up INCONCLUSIVE.
+- Grade: tested-in-declared-environment, scoped to the six synthetic configurations A-F at CL 0.9 (Python 3.13,
+  NumPy 2.4.6, Slurm E6). The four-part test set passes: oracles, coverage with medians and agreement under the
+  override, negative benchmarks, label and ledger. Applicability is declared for all six operations. Robust is
+  not claimed.
+- The grade shows software consistency and coverage on synthetic inputs, not physical validity.
+- Addendum, USER decision 2026-12-20: the optimum-interval agreement at F (b = 0.01) of `yellin_coverage2` passes
+  only with the preregistered allowance of one mu grid step (tau = 0.05) added to the R1 bound,
+  |delta| <= tau + z sigma_comb (`yellin_coverage2.py`, `agreement_bound`). The tool reports limits rounded up to its
+  0.05 mu grid, so tau is that quantization. Numbers: Yellin 2.35, reference 2.2880, |delta| = 0.0620;
+  z sigma_comb = 2.865 x 0.02136 = 0.0612, so the test fails without tau and passes with it (bound 0.1112). The user
+  accepted this allowance on 2026-12-20; the grade above uses it. The maximum-gap agreement at F needs no tau.

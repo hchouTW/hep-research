@@ -64,6 +64,15 @@ Software checks establish contract consistency only, not physical validity.
   --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9` gives [0, 146.96], within 5.9e-8 of an independent scan). No advisory
   (only runs that gave no result before change; no printed number changes; `advisory_waiver` in the ledger).
 
+- hep-statistics (FUP4-DOM5): the capability-matrix row of `rare_event_limits.py` (DOM-5) is graded
+  tested-in-declared-environment, replacing "pending for gate 4", scoped to the six synthetic configurations A-F at
+  CL 0.9. It names both studies: `yellin_coverage` FAIL and `yellin_coverage2` PASS 12 of 12. The PASS rests on two
+  allowances the user accepted on 2026-12-20: the preregistered 10 % power tolerance of the median agreement at
+  negligible background, as a recorded override of the 0.02 relative default (under 0.02 the two agreement tests are
+  underpowered), and one 0.05 mu grid step added to the bound of the optimum-interval agreement at F, the
+  quantization of the tool's rounded-up limits (|delta| 0.0620 against 0.0612 without it). VALIDATION
+  HEPSTATS-DOM5-GRADE. No tool, test, study or number changed.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,
