@@ -65,7 +65,11 @@ covariance_isotropic, covariance_fitted, sigma_component_rms_isotropic (sqrt(tr 
 not the sd of the amplitude)}, coupling {condition_number, sky_fraction}, lmax_sensitivity (per refit: shift,
 chi2_shift, p_gaussian_limit valid only in the Gaussian limit, and with --toys p_toys from the same toys),
 null {p_value, method, n_toys, k_exceed, interval}, upper_limit (not computed: see the command
-reference); assumption_ledger, warnings. Applicability conditions are declared in the tool contract (through
+reference); with --upper-limit-cl CL (method joint) also amplitude_upper_limit {upper_limit, neyman_limit,
+expected_limit, power_constrained, median_isotropic_amplitude, direction_search}: the Neyman upper limit on |d| with
+the dipole direction a nuisance (supremum over directions), power-constrained at the expected limit, from the
+isotropic-null Gaussian-limit covariance of d (core/stats/intervals.py norm_upper_limit); assumption_ledger, warnings.
+Applicability conditions are declared in the tool contract (through
 core/stats/applicability_table.json); --applicability FILE gives overrides and declarations
 (skills/hep-statistics/references/applicability.md).
 Importable (sky utilities for other tools): read_exposure_map, check_nside, npix_of, pix2ang_ring, ang2pix_ring,
@@ -753,6 +757,12 @@ def run_multipole(args) -> dict:
     toys = _toy_settings(args, required=False)
     if args.lmax is None:
         raise SkyError("--lmax is required (no default): declare the largest multipole before looking at the data")
+    ul_cl = getattr(args, "upper_limit_cl", None)
+    if ul_cl is not None:
+        if args.method != "joint":
+            raise SkyError("--upper-limit-cl needs --method joint (the inverse-exposure estimator has no covariance)")
+        if not 0.5 <= ul_cl < 1.0:
+            raise SkyError(f"--upper-limit-cl must lie in [0.5, 1), got {ul_cl} (below 0.5 the expected limit is empty)")
     if isinstance(args.lmax, bool) or not 1 <= args.lmax <= MAX_LMAX:
         raise SkyError(f"--lmax must be in [1, {MAX_LMAX}] (not overridable)")
     emap = read_exposure_map(_read_json(args.exposure_map, "exposure map"))
@@ -859,11 +869,37 @@ def run_multipole(args) -> dict:
                         note="non-uniform or partial exposure (or few events): the analytic Rayleigh law is not used; "
                              "give --toys N --seed S")
     out["null"] = null
+    if ul_cl is not None and out.get("dipole") is not None:
+        out["amplitude_upper_limit"] = _amplitude_upper_limit(out["dipole"], ul_cl)
+        out["upper_limit"]["note"] = ("not a limit of this key: the dipole amplitude limit is amplitude_upper_limit "
+                                      "(--upper-limit-cl); never a symmetric Wald interval on the amplitude")
     if "lmax_sensitivity" in out:
         key = "p_toys" if toys else "p_gaussian_limit"
         worst = min((r[key] for r in out["lmax_sensitivity"] if r.get(key) is not None), default=None)
         ctx.check("lmax-sensitivity", worst, evidence={"smallest_p": worst, "p": key})
     return ctx.finish(out)
+
+
+def _amplitude_upper_limit(dipole: dict, cl: float) -> dict:
+    """The upper limit on the dipole amplitude |d| from core/stats/intervals.py norm_upper_limit (hep-statistics
+    INF-1): Neyman, the dipole direction a nuisance (supremum over directions), power-constrained at the expected
+    limit, with the isotropic-null Gaussian-limit covariance of d."""
+    if _PLUGIN_ROOT not in sys.path:
+        sys.path.insert(0, _PLUGIN_ROOT)
+    from core.stats import intervals
+    try:
+        res = intervals.norm_upper_limit(dipole["vector"], dipole["covariance_isotropic"], cl)
+    except intervals.IntervalsError as exc:
+        raise SkyError(f"amplitude upper limit: {exc}") from None
+    return {"statistic": "dipole amplitude |d|", "confidence_level": res["confidence_level"],
+            "upper_limit": res["upper_limit"], "neyman_limit": res["neyman_limit"],
+            "expected_limit": res["expected_limit"], "power_constrained": res["power_constrained"],
+            "median_isotropic_amplitude": res["median_null_norm"], "covariance": "covariance_isotropic",
+            "direction_search": res["direction_search"],
+            "construction": res["construction"] + " (core/stats/intervals.py norm_upper_limit)",
+            "note": "Gaussian limit (gaussian-limit) with the isotropic-null covariance of d, the same at every true "
+                    "amplitude; conditional on lmax; declare before looking that this limit is reported whatever the "
+                    "isotropy p-value (flip-flopping); never a symmetric Wald interval"}
 
 
 def _lmax_sensitivity(emap, counts, lmax, fit) -> list:
@@ -1060,6 +1096,8 @@ def build_parser() -> argparse.ArgumentParser:
     mp.add_argument("--lmax", type=int, required=True, help="largest multipole of the joint fit (no default)")
     mp.add_argument("--method", choices=["joint", "inverse-exposure"], default="joint",
                     help="joint (default) or Sommers' inverse-exposure estimator (full sky only)")
+    mp.add_argument("--upper-limit-cl", type=float,
+                    help="optional: also the upper limit on the dipole amplitude at this CL in [0.5, 1) (joint only)")
     cr.add_argument("--scales-deg", type=float, nargs="+", required=True, help="declared angular scales (deg)")
     for s in (m, mp, cr):
         s.add_argument("--applicability", help="overrides and declarations (references/applicability.md)")

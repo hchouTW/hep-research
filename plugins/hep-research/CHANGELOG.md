@@ -5,6 +5,20 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `CORE_VERSION` 2.6.0 (from 2.5.0; additive): `core/stats/intervals.py` (INF-1) gains `norm_upper_limit` and
+  `norm_cdf` (hep-statistics task FUP4-DOM1, gate-4 follow-up). They are Python functions, not a subcommand, and use
+  the standard library only. `norm_upper_limit` is the Neyman upper limit on the norm |a| of a Gaussian estimate of 1
+  to 3 components with a known covariance. The direction is a nuisance, handled by the supremum over directions
+  (exact for an isotropic covariance; otherwise a grid over the eigenbasis refined by a pattern search). The limit is
+  power-constrained at the expected limit. No existing function, subcommand, tool contract of `intervals.py` or
+  applicability entry changes. New test module `tests/core/test_intervals_norm_limit.py`.
+- `sky_anisotropy.py multipole` (DOM-1) has a new optional flag `--upper-limit-cl CL` (`--method joint` only). It
+  adds the output key `amplitude_upper_limit`: the upper limit on the dipole amplitude |d| from `norm_upper_limit`
+  with the isotropic-null covariance of d. With the flag, the note of the existing `upper_limit` key points to the
+  new key. Without the flag, every output is byte-identical to before; only `--help` and the usage line show the new
+  flag. The tool contract `sky_anisotropy.json` declares the new input and output; its applicability declarations are
+  unchanged.
+
 - `tools/check_layering.py` (hep-statistics task FUP4-LAYER, gate-4 follow-up): loads by file path are now checked
   (`importlib.util.spec_from_file_location`, `runpy.run_path`, subprocess runs of another component's script, path
   roots imported from another module, and bare imports through the file's own folder or a `sys.path.insert`

@@ -6,8 +6,8 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status: waiting for the orchestrator (A4 #3: CORE_VERSION minor for an additive INF-1 function), with the
-  static-fork baseline request FUP4-DOM1-static-fork-2 prepared. Nothing is implemented yet.
+- Status: in progress. Option A was implemented and tested on the login node (see Verification). The coverage study
+  and the static and units campaigns are being prepared.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -158,3 +158,24 @@ Superseded plain block-5 request: static-fork-1 (replaced by the add_exclude_wn1
    applicability-table change in INF-1, `sky_anisotropy.json` 1.2.0 -> 1.3.0 (additive), `anisotropy.py` untouched.
 2. A4 #5 (prereg, approvable by the orchestrator under the standing instruction): the coverage-study draft above
    will be committed as a prereg before its pilot request.
+3. Answers, dated:
+   - 2026-12-20, orchestrator: chose option A under the standing auto-continue. Later the same day the orchestrator
+     withdrew this: "Post-phase-4 follow-ups" says auto-continue does not cover a CORE_VERSION change. The decision
+     went to the user, and no prereg or Slurm request was to be written until the user answered.
+   - 2026-12-20, USER DECISION (relayed by the orchestrator): option A APPROVED as proposed. `norm_cdf` and
+     `norm_upper_limit` go in `core/stats/intervals.py`, standard library only. `multipole --upper-limit-cl` is opt-in
+     and its output additive. CORE_VERSION gets one minor bump, 2.5.0 -> 2.6.0, for the next release, shared with
+     FUP4-R3B: whichever merges second keeps 2.6.0 and only adds its CHANGELOG entry. Prereg and Slurm requests may
+     now be written, the prereg after a full seed-disjointness scan.
+   - Correction to my proposal (found while implementing): `contract_version` in `sky_anisotropy.json` is the
+     version of the tool-contract schema. The schema allows only 1.0.0, 1.1.0 and 1.2.0, and `tool_contract.check`
+     fails on 1.3.0. Tool contracts have no version of their own. So the contract stays at `contract_version` 1.2.0
+     and gets only the new input, option and output entries. A 1.3.0 would be a schema change (A4 #3), which nobody
+     asked for.
+4. The shared `flip-flopping` reason of `multipole` ("no interval or limit is constructed") is now out of date: the
+   opt-in limit exists. It was left unchanged on purpose. Changing the declaration regenerates
+   `applicability_table.json`, which makes about 270 modules class 1 (2026-12-08 rule (a)). The user decision covers
+   only an additive change, and `applicability_table.json` is to stay unchanged. Instead, the new output's `note`
+   and the command reference ask the user to declare before looking that the limit is reported whatever the
+   isotropy p-value. Whether to update the reason later (with the class-1 campaign) is for the orchestrator or the
+   user.

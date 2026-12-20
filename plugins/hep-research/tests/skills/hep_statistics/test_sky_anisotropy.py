@@ -24,7 +24,10 @@ Four-part set (spec Part B section 7.1):
   incomplete (exit 3); malformed maps and events, an event without
   exposure, lmax missing or above the cap, toys without a seed are rejected (exit 2); NumPy missing is incomplete;
 - label and ledger: the ledger reaches result_artifact.py and the publication gate summary; the contract equals the
-  generated table and passes tool_contract.check.
+  generated table and passes tool_contract.check;
+- amplitude upper limit (FUP4-DOM1): --upper-limit-cl gives core/stats/intervals.py norm_upper_limit on the reported
+  dipole and its isotropic covariance (the construction's oracles are in tests/core/test_intervals_norm_limit.py);
+  without the flag no key is added; out-of-range CLs and the inverse-exposure method are rejected.
 All inputs SYNTHETIC.
 """
 import contextlib
@@ -618,6 +621,54 @@ class MapAndLedger(unittest.TestCase):
         from contracts.tool_contract import check
         res = check(contract, help_check=False)
         self.assertEqual(res["status"], "pass", res["findings"])
+
+
+@unittest.skipIf(np is None, "NumPy is needed")
+class AmplitudeUpperLimit(unittest.TestCase):
+    """--upper-limit-cl (hep-statistics FUP4-DOM1): the dipole amplitude limit is core/stats/intervals.py
+    norm_upper_limit on the reported dipole vector and isotropic covariance; without the flag the output has no new key
+    (released outputs unchanged); rejections."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_script("sky_anisotropy")
+        from core.stats import intervals
+        cls.iv = intervals
+
+    def setUp(self):
+        self.sky = Sky(self.tool)
+        self.addCleanup(self.sky.close)
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
+        emap = self.tool.read_exposure_map(doc)
+        th, ph = self.tool.isotropic_directions(emap, 20000, np.random.default_rng(77))
+        self.args = ["multipole", "--exposure-map", self.sky.map_file(doc), "--events", self.sky.events_file(th, ph),
+                     "--lmax", "1", "--toys", "20", "--seed", "8"]
+
+    def test_limit_is_the_core_construction_and_additive(self):
+        code, out = self.sky.run(*self.args, "--upper-limit-cl", "0.95")
+        self.assertEqual(code, 0, out)
+        ul = out["amplitude_upper_limit"]
+        ref = self.iv.norm_upper_limit(out["dipole"]["vector"], out["dipole"]["covariance_isotropic"], 0.95)
+        for key in ("upper_limit", "neyman_limit", "expected_limit", "power_constrained"):
+            self.assertEqual(ul[key], ref[key], key)
+        self.assertEqual(ul["median_isotropic_amplitude"], ref["median_null_norm"])
+        self.assertGreaterEqual(ul["upper_limit"], ul["expected_limit"])
+        self.assertGreater(ul["upper_limit"], out["dipole"]["amplitude"])
+        self.assertIsNotNone(ul["direction_search"])  # a partial sky: anisotropic covariance, supremum over directions
+        code, plain = self.sky.run(*self.args)
+        self.assertEqual(code, 0)
+        self.assertNotIn("amplitude_upper_limit", plain)
+        self.assertEqual(plain["upper_limit"]["computed"], False)
+        stripped = {k: v for k, v in out.items() if k not in ("amplitude_upper_limit", "upper_limit")}
+        self.assertEqual(json.dumps(stripped, sort_keys=True),
+                         json.dumps({k: v for k, v in plain.items() if k != "upper_limit"}, sort_keys=True))
+
+    def test_rejections(self):
+        for extra in (["--upper-limit-cl", "0.4"], ["--upper-limit-cl", "1.0"], ["--upper-limit-cl", "nan"],
+                      ["--upper-limit-cl", "0.95", "--method", "inverse-exposure"]):
+            code, out = self.sky.run(*self.args, *extra)
+            self.assertEqual(code, 2, (extra, out))
+            self.assertEqual(out["status"], "rejected")
 
 
 if __name__ == "__main__":
