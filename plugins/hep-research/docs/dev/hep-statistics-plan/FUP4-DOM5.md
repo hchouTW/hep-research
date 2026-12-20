@@ -5,7 +5,7 @@
   = overridable default). Source of the items: gate-4 open items (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md`
   lines 115 and 120; `gate4-conditions-0f4aa6111.md` line 45), USER 2026-12-19 "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom5 / cb5eef14fbe6e877205a038f02656956565a0c34 (main 0.82.0).
-- Status: done-ready-for-review, with one user question (Open issues 1). Docs only: no code, test, study, asset or
+- Status: WAITING_APPROVAL FUP4-DOM5-static-head-2 (step 7), with one user question (Open issues 1). Docs only: no code, test, study, asset or
   contract changed; no number changed.
 
 ## Current state check
@@ -165,6 +165,15 @@ test_capability_map 18, test_validation_volumes 12, test_shipped_links 5, test_r
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| FUP4-DOM5-static-head-2 | full (check) | 8a9291bbc | static-head (check, static layout; 8 CPU, 16000 MB, 2 h); 8-node exclusion (add_exclude_wn11); config 31c115dee062, bundle bf07f21027f9; cap 48 core-hours | requested 2026-12-20 04:11Z, awaiting approval | | | | | |
+
+- FORK side: FUP4-LAYER-static-fork-2 (cb5eef14f, job 8600439_0, hpa-wn12, 31 pass, 2 skip), reused.
+- The plain block-5 request FUP4-DOM5-static-head-1 is superseded (same bundle). Resume file:
+  `$HUB/.hepstats/jobs/FUP4-DOM5/resume.json`. This table row is a docs-only append after 8a9291bbc; the request
+  stays at 8a9291bbc.
+- Nodes: `sinfo -R` at 04:10Z lists hpa-wn01 and wn13-wn20 drained (ceph_write_problem, 2026-12-19 ~04:10Z) and
+  hp-rtx6kp01; with the exclusion list only hpa-wn05 and hpa-wn12 are schedulable. A fast failure there is a site
+  fault.
 
 ## Open issues
 1. **User (spec `[Proposal]` override; else A4 #5 for a new study):** the power tolerance of the DOM-5 agreement at
