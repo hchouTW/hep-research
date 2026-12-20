@@ -72,6 +72,11 @@ Software checks establish contract consistency only, not physical validity.
   underpowered), and one 0.05 mu grid step added to the bound of the optimum-interval agreement at F, the
   quantization of the tool's rounded-up limits (|delta| 0.0620 against 0.0612 without it). VALIDATION
   HEPSTATS-DOM5-GRADE. No tool, test, study or number changed.
+- `tools/check_retired_names.py` also scans the repository's `evals/` folder when the plugin sits in its checkout
+  (`--evals DIR` names another; an upload package or relocated copy has none and is unaffected). Dated run records are
+  history and are not scanned: `results/` and `outputs/` folders, a Markdown file's "Runs so far" section and the dated
+  `split-communication-eval-plan.md`. Hits are reported as `evals/<path>`. Two eval README introductions now say "the
+  former communication skill" instead of its retired name.
 
 ## 0.82.0 (2026-12-19)
 

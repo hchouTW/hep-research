@@ -1,8 +1,8 @@
 # Live routing evaluation
 
-The split of hep-communication into hep-citations and hep-authoring changes 40 expected owners and adds 10
-cases; the committed baseline keeps the old names. The rerun is prepared, not run: see
-[the split eval plan](../split-communication-eval-plan.md).
+The split of the former communication skill (a name retired in contracts 3.0.0) into hep-citations and
+hep-authoring changes 40 expected owners and adds 10 cases; the committed baseline keeps the old names. The rerun
+is prepared, not run: see [the split eval plan](../split-communication-eval-plan.md).
 
 `run_routing_eval.py` runs the routing cases of the plugin
 (`plugins/hep-research/tests/routing/cases.json`, written by `tests/routing/make_cases.py`) through a headless agent
