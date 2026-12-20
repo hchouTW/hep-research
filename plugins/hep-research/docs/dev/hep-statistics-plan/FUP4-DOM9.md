@@ -107,8 +107,24 @@
 
 ## Batch runs
 - Static baseline: FUP4-LAYER-static-fork-2 (cb5eef14f, config hash a26641e4f700), reused.
-- Requested (pending approval): study pilot FUP4-DOM9-recovery3 c0000; then the full study (24 chunks); units-fork /
-  units-head (modlist2 rule) and static-head.
+- Requests (block 5 + add_exclude_wn11.sh; 8-node exclude list; superseded plain requests -1, -3, -5, -7):
+
+| Request | Kind | Commit | Campaign | Throttle | Reserved core-h | Status |
+|---|---|---|---|---|---|---|
+| FUP4-DOM9-study-recovery3-2 | pilot (c0000) | 39bc42e41 | study-recovery3 (25 x 100 toys, 1 CPU, 1:00:00) | 10 | ≤ 51 | waiting for approval |
+| FUP4-DOM9-units-fork-4 | pilot (c0000) | cb5eef14f | units-fork (791 modules, 50 x 16) | 12 | ≤ 101 | waiting for approval |
+| FUP4-DOM9-units-head-6 | pilot (c0000) | 39bc42e41 | units-head (792 modules, 50 x 16) | 12 | ≤ 101 | waiting for approval |
+| FUP4-DOM9-static-head-8 | full | 39bc42e41 | static-head (8 CPU, 2:00:00) | 1 | ≤ 48 | waiting for approval |
+
+- Targeted-modules list: modlist2.py (FUP4-LAYER copy) at 39bc42e41 against FORK: 792 modules (class1 45, class2 693
+  (396 through core/stats/fit_diagnostics.py, 265 through examples/bc-usine-reproduction/run.py), class3 45,
+  help-runner 9), every brief-listed scanner included (test_coupled_backgrounds_m4, test_handoffs,
+  test_batch_privacy, test_check_packaging_size, test_reference_inventory, test_reference_soft_budget,
+  test_pyproject, test_subprocess_timeouts, test_documented_output_claims, test_shipped_links,
+  test_doc_consistency, test_reference_links, test_run_required_backends); the FORK list omits only the new
+  test_amplitude_bias_correction. Chunks by order3.py (R5b v3) with tmax-full.json: 50 x 16, race trio in c0049,
+  estimated worst chunk 294 s (c0000), total about 8,166 s per side. Files under `$HUB/.hepstats/FUP4-DOM9/`.
+- Study cost: about 6 core-hours (prereg `cost`); package total reserved ≤ 301 core-hours of 2000.
 
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such
