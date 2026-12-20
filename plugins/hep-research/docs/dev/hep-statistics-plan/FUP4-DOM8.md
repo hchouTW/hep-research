@@ -5,7 +5,7 @@
   row "DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study"; brief-common
   "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom8 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL (preregistration and the study pilot c0000)
+- Status: WAITING_APPROVAL (study full request FUP4-DOM8-limit-coverage-3, c0001-c0351)
 
 ## Current state check
 - Gate-4 item (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md` line 116): "DOM-8: the reading of 'limits
@@ -112,10 +112,19 @@ exclude list removes wn06-09, wn10, wn11, wn23, wn24, so hpa-wn05 and hpa-wn12 r
 | request | kind | commit | campaign | config | bundle | resources | state |
 |---|---|---|---|---|---|---|---|
 | FUP4-DOM8-limit-coverage-1 | pilot (plain block 5) | 1ff38ea36 | limit-coverage | 40fc450b91f7 | 463ee2404318 | 1 CPU, 2000 MB, 01:00:00 | superseded (no exclude list, throttle default) |
-| FUP4-DOM8-limit-coverage-2 | pilot c0000 (items 0-95) | 1ff38ea36 | limit-coverage | e14062bf8246 | 463ee2404318 | 1 CPU, 2000 MB, 01:00:00, throttle 10, edr1-al9_short_serial, max 705 core-hours | waiting for approval |
+| FUP4-DOM8-limit-coverage-2 | pilot c0000 (items 0-95) | 1ff38ea36 | limit-coverage | e14062bf8246 | 463ee2404318 | 1 CPU, 2000 MB, 01:00:00, throttle 10, edr1-al9_short_serial, max 705 core-hours | approved; job 8616292, COMPLETED 0:0 on hpa-wn05 (outcomes not read) |
+| FUP4-DOM8-limit-coverage-3 | full c0001-c0351 | 1ff38ea36 | limit-coverage | e14062bf8246 | 463ee2404318 | same freeze (b5_request_part.sh, no re-freeze) | waiting for approval |
 
 The full request (c0001-c0351) is written only after c0000 has completed (phase-4 lesson), from the existing freeze
 with `b5_request_part.sh`, sized from c0000's sacct elapsed time (x 2.1 against 01:00:00). Only sacct timing and
 memory of c0000 are read before the verdict.
+
+Pilot c0000 (sacct only, 2026-12-20): elapsed 00:13:51 (831 s for 96 items, 8.7 s per item; TotalCPU 12:56),
+MaxRSS 44 MB, hpa-wn05. Batch speed is 0.58 of the login-node estimate (1424 s). Sizing: 831 s x 2.1 = 1745 s,
+under 01:00:00 (factor 2.1 against 3600 s leaves 2.06x more headroom). The slowest configurations (A at 60 s,
+near-bound at 18-24 s per item on the login node) do not change this: the item map is toy-major, so every chunk
+holds the same 6 pseudo-experiments of each of the 16 configurations, the same mix as c0000; the only chunk-to-chunk
+variation is how many near-bound runs end early or late (a few seconds per item). Memory stays 2000 MB (44 MB peak;
+the run is longer than 15 s, so Slurm's sampling applies). Expected use about 352 x 831 s = 81 core-hours.
 
 ## Open issues
