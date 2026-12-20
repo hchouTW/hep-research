@@ -5,6 +5,22 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,
+  `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to 1 unless the caller
+  set them. Every test module and check it starts inherits the setting. Without it, OpenBLAS started one spinning
+  thread per CPU in every module process, so `--jobs` modules at once oversubscribed the CPUs. On the login node
+  (32 CPUs, 2026-12-20), `tests.core.test_simcal_vmodel_infer` used 2107 CPU-seconds in 71 s with the default
+  threads and 51 CPU-seconds in 52 s with one thread. Test results do not change. The same pin is now set before
+  NumPy loads in seven load-sensitive test modules. Three tests changed how they measure time:
+  - `tests.contracts.test_tool_contract` `test_cli_runs`: its 120 s limit is now CPU time of the checker's process
+    tree, with a 480 s wall-clock guard against hangs.
+  - `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete`: its minimum timeout is now 10 times a
+    start-up of the same interpreter measured just before the test, and at least 10 s. `run_script` in
+    `tests/adapters/t04_evaluation_tasks.py` now keeps the output a killed child wrote.
+  - `tests.tools.test_g4sim_digi_packaging_scan` writes its probe files under a temporary root, not into the tree.
+    Before, it raced tree scanners such as `test_constant_literals` and `test_check_layering`.
+  No test assertion was relaxed.
+
 - `tools/check_layering.py` (hep-statistics task FUP4-LAYER, gate-4 follow-up): loads by file path are now checked
   (`importlib.util.spec_from_file_location`, `runpy.run_path`, subprocess runs of another component's script, path
   roots imported from another module, and bare imports through the file's own folder or a `sys.path.insert`

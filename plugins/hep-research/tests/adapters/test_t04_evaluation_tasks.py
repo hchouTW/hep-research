@@ -643,19 +643,30 @@ class TimedOutIsIncomplete(unittest.TestCase):
     def test_a_script_past_the_deadline_is_stopped_and_incomplete(self):
         # FIX-T04-FLAKE: past the deadline a child gets MINIMUM_TIMEOUT_SECONDS (1 s). On loaded Slurm nodes the interpreter's start-up
         # alone took longer, so the child was stopped before it printed "started" (T2-F2, T2-F4, T2-F5). The minimum is raised for this
-        # test only, far above any start-up and far below the child's 60 s sleep; the past-deadline path itself is unchanged.
-        minimum, layout.MINIMUM_TIMEOUT_SECONDS = layout.MINIMUM_TIMEOUT_SECONDS, 10.0
-        self.addCleanup(setattr, layout, "MINIMUM_TIMEOUT_SECONDS", minimum)
+        # test only, far above any start-up and far below the child's sleep; the past-deadline path itself is unchanged.
+        # FUP4-TESTS: a fixed 10 s still failed on a loaded node (DOM-6 units-head2, 2026-12-17). The minimum is now 10 times a start-up
+        # of the same interpreter and flags measured here just before (at least 10 s), and the child's sleep and the "not waited for"
+        # bound scale with it; run_script also keeps what a killed child wrote. Every assertion is unchanged.
+        import math
+        import subprocess
+        import time
         with tempfile.TemporaryDirectory(dir=TEMPORARY_ROOT) as folder:
+            ready = Path(folder) / "start_up.py"
+            ready.write_text("print('started', flush=True)\n")
+            begun = time.monotonic()
+            subprocess.run([sys.executable, *layout.SCRIPT_FLAGS, str(ready)], capture_output=True, text=True, timeout=600, check=True)
+            allowed = float(max(10, math.ceil(10 * (time.monotonic() - begun))))
+            minimum, layout.MINIMUM_TIMEOUT_SECONDS = layout.MINIMUM_TIMEOUT_SECONDS, allowed
+            self.addCleanup(setattr, layout, "MINIMUM_TIMEOUT_SECONDS", minimum)
             script = Path(folder) / "t07_fake_rate.py"
-            script.write_text("import time\nprint('started', flush=True)\ntime.sleep(60)\nprint('RESULT ok: never')\n")
-            layout.start_task("t08-sample", now=__import__("time").monotonic() - 1800)   # the deadline has passed
+            script.write_text(f"import time\nprint('started', flush=True)\ntime.sleep({6 * allowed:.0f})\nprint('RESULT ok: never')\n")
+            layout.start_task("t08-sample", now=time.monotonic() - 1800)   # the deadline has passed
             self.assertEqual(layout.subprocess_timeout(), layout.MINIMUM_TIMEOUT_SECONDS)  # so the child gets only the minimum
-            started = __import__("time").monotonic()
+            started = time.monotonic()
             with self.assertRaises(tasks.Incomplete) as caught:
                 tasks.run_script(script, ["run"], Path(folder) / "run.log")
-            self.assertLess(__import__("time").monotonic() - started, 30)              # stopped, not waited for (60 s sleep)
-            self.assertIn("timed out after 10 s", str(caught.exception))
+            self.assertLess(time.monotonic() - started, 3 * allowed)                  # stopped, not waited for (sleep of 6x)
+            self.assertIn(f"timed out after {allowed:.0f} s", str(caught.exception))
             log = (Path(folder) / "run.log").read_text()
             self.assertIn("started", log)                                               # what it printed is kept
             self.assertNotIn("RESULT ok: never", log)                                   # and it never finished

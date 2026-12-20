@@ -17,8 +17,14 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-import numpy as np
-from scipy import optimize, special, stats
+# FUP4-TESTS: one BLAS/OpenMP thread, set before NumPy loads, also for the scripts this module starts. Otherwise OpenBLAS
+# starts a spinning thread per CPU of the affinity mask in every process, and modules run in parallel oversubscribe the
+# job's CPUs (gate-4 load timeouts). A caller's explicit setting is kept.
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
+import numpy as np  # noqa: E402
+from scipy import optimize, special, stats  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
