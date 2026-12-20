@@ -63,6 +63,16 @@ Software checks establish contract consistency only, not physical validity.
   1.5e-5 of an independent scan; on the probe of 486, 1 failed run now prints an interval (`--n 50 --b 10 --sigma-b 5
   --efficiency 1.0 --sigma-eff 0.1 --cl 1-1e-9` gives [0, 146.96], within 5.9e-8 of an independent scan). No advisory
   (only runs that gave no result before change; no printed number changes; `advisory_waiver` in the ledger).
+- hep-statistics FUP4-R3B (gate-4 follow-up, user decision 2026-12-20, option A): the simulator-inference components
+  `likelihood`, `fit` and `closure` moved from `core/simcal/` to `core/simulator_inference/` (code unchanged).
+  `core.simcal.likelihood`, `core.simcal.fit` and `core.simcal.closure` stay as deprecated aliases for at least one
+  release: importing an old path gives the new module itself (the same object) and issues one `DeprecationWarning`
+  that names the new path; import `core.simulator_inference.<name>` instead. The engine (`engine.likelihood`,
+  `engine.fit`, `engine.closure`) and every in-tree caller use the new paths; `design`, `emulator` and `pooling` stay
+  in `core/simcal/` (they depend on simcal workflow modules). New rule "Moved core modules" in `docs/maintenance.md`.
+  `CORE_VERSION` 2.5.0 -> 2.6.0 (additive: new import paths, old ones kept; shared with FUP4-DOM1's 2.6.0); the only
+  output change is the core version that `simcal_propagate.py map-basis` records as its sampler (`core 2.6.0`).
+  Script and component outputs are otherwise byte-identical to those before the move (FUP4-R3B record).
 
 ## 0.82.0 (2026-12-19)
 
