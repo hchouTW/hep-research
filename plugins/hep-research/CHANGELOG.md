@@ -12,6 +12,12 @@ Software checks establish contract consistency only, not physical validity.
   default; under 0.02 they are underpowered. The first study's FAIL stands. The row becomes
   tested-in-declared-environment if the user accepts that override.
 
+- hep-statistics (FUP4-DOM5), superseding the grade in the bullet above: the user accepted on 2026-12-20 the
+  preregistered 10 % power tolerance of the DOM-5 median agreement at negligible background, as a recorded override
+  of the 0.02 relative default. The `rare_event_limits.py` row is therefore graded tested-in-declared-environment,
+  scoped to the six synthetic configurations A-F at CL 0.9. It names both studies: `yellin_coverage` FAIL and
+  `yellin_coverage2` PASS under the 10 % tolerance (VALIDATION HEPSTATS-DOM5-GRADE). No tool, test or number changed.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,

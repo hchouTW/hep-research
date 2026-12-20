@@ -5,7 +5,8 @@
   = overridable default). Source of the items: gate-4 open items (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md`
   lines 115 and 120; `gate4-conditions-0f4aa6111.md` line 45), USER 2026-12-19 "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom5 / cb5eef14fbe6e877205a038f02656956565a0c34 (main 0.82.0).
-- Status: WAITING_APPROVAL FUP4-DOM5-static-head-2 (step 7), with one user question (Open issues 1). Docs only: no code, test, study, asset or
+- Status: WAITING_APPROVAL for the new static-head request (section "User decisions 2026-12-20"); Open issues 1 and 2
+  resolved by the user on 2026-12-20. Docs only: no code, test, study, asset or
   contract changed; no number changed.
 
 ## Current state check
@@ -194,3 +195,24 @@ test_capability_map 18, test_validation_volumes 12, test_shipped_links 5, test_r
      optimum-interval grid step (0.05).
 2. Spec wording (Edits A-C, D conditional) for the user; Edit A/B is independent of issue 1.
 3. Unchanged, for reference: DOM-5 open issue 8 (`te` waiver vs spec line 461; user and maintainer).
+
+## User decisions 2026-12-20 (relayed by the orchestrator) and the changes after them
+- **Open issue 1, resolved, USER 2026-12-20: option (a).** The preregistered 10 % power tolerance of the DOM-5 median
+  agreement at negligible background is accepted as a recorded user override of the 0.02 `[Proposal]` default.
+- **Open issue 2, resolved, USER 2026-12-20.** Spec Edits A, B, C and D were applied by the orchestrator to the task
+  spec, now v10.17, with a history line (`hep-statistics-task-en.md` line 2921).
+- Changes after 1ce0e98c5:
+  - Capability row: graded **tested-in-declared-environment**, scoped to configurations A-F at CL 0.9. It names both
+    studies (yellin_coverage FAIL, yellin_coverage2 PASS under 10 %) and the dated user override. The sentence
+    "the grade above is set for the orchestrator's review ..." now states the override as accepted. Robust is still
+    not claimed: the §7.4 classes are not mapped.
+  - CHANGELOG: a second Unreleased bullet that supersedes the first one's grade. The first bullet is not edited,
+    because CHANGELOG is append-only against FORK (A3.1 numstat check: no deleted lines).
+  - VALIDATION: new section HEPSTATS-DOM5-GRADE, without a new run. A3.1 asks for an evidence section, and spec line
+    1446 says overrides of `[Proposal]` defaults are written down. It records the override, the evidence used and
+    the scope.
+  - Requirement for a tested row (R6a §7, `test_applicability_contracts`): the row names
+    `contracts/tool_contracts/rare_event_limits.json`, and all six of its operations declare applicability. Rerun
+    below.
+- FUP4-DOM5-static-head-2 (8a9291bbc) is superseded and was not submitted. A new static-head request goes at the
+  commit of this section (see Batch runs addendum).
