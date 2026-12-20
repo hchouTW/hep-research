@@ -521,6 +521,48 @@ class Rolke(unittest.TestCase):
         code, out = cli("rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
         self.assertEqual((code, out["status"], out["unbounded"]["side"]), (1, "failed", "upper"), out)
 
+    def test_unbounded_limit_against_sympy_stats_densities(self):
+        """Oracle (symbolic, third-party definitions): n 0, b 50 (known), efficiency 0.5 +- 0.3 (FORK printed [0, 5.32e8]
+        at CL 95 %). With sympy.stats' Poisson(e s + b) and Normal(e, 0.3) densities (the efficiency's measurement 0.5),
+        the conditional minimum in e is e = 0.5 - 0.09 s, clipped at 0 for s >= 50 / 9; beyond it the profile no longer
+        depends on s, so 2 Delta NLL tends to exactly 25 / 9, below z^2: the run fails as unbounded with that limit."""
+        try:
+            import sympy
+            from sympy.stats import Normal, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        s_, e_ = sympy.symbols("s e", nonnegative=True)
+        e0, w, b = sympy.Rational(1, 2), sympy.Rational(3, 10), sympy.Integer(50)
+        nll = -sympy.log(density(Poisson("N", e_ * s_ + b))(0)) - sympy.log(density(Normal("A", e_, w))(e0))
+        nll = sympy.simplify(sympy.expand_log(nll, force=True))
+        e_star = sympy.solve(sympy.diff(nll, e_), e_)
+        self.assertEqual(e_star, [e0 - w ** 2 * s_])
+        s_clip = sympy.solve(e_star[0], s_)[0]
+        beyond = nll.subs(e_, 0)
+        self.assertEqual(sympy.diff(beyond, s_), 0)
+        limit = sympy.nsimplify(2 * (beyond - nll.subs({e_: e0, s_: 0})))
+        self.assertEqual(limit, sympy.Rational(25, 9))
+        before = sympy.simplify(2 * (nll.subs(e_, e_star[0]) - nll.subs({e_: e0, s_: 0})))
+        self.assertEqual(sympy.simplify(before.subs(s_, s_clip) - limit), 0)   # continuous at the clip, rising to it
+        code, out = cli("rolke", "--n", "0", "--b", "50", "--efficiency", "0.5", "--sigma-eff", "0.3", "--cl", "0.95")
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertAlmostEqual(out["unbounded"]["limit_2_delta_nll"], float(limit), delta=1e-9)
+        self.assertGreater(out["unbounded"]["threshold"], float(limit))
+
+    def test_pre_fix_emulation_prints_an_end_set_by_the_bound(self):
+        """Negative control emulating the pre-fix code (both checks of ROLKE-UNBOUNDED-END switched off inside the
+        test): n 0, b 50, efficiency 0.5 +- 0.3 at CL 95 % prints a finite upper end, and that end grows 1000-fold when
+        the fit's bound of e moves from 1e-9 to 1e-12: it is the bound's, not the likelihood's."""
+        ends = []
+        with mock.patch.object(R.RolkeSetup, "limit_at_infinite_s", lambda self: None, create=True), \
+                mock.patch.object(R.RolkeSetup, "internal_bound", lambda self, th: None, create=True):
+            for lower in (1e-9, 1e-12):
+                setup = R.RolkeSetup(0, b=50.0, eff=0.5, sigma_eff=0.3)
+                setup.rows[2]["lower"] = lower
+                out, _ = R.rolke(setup, 0.95, None)
+                ends.append(out["interval"]["upper"])
+        self.assertAlmostEqual(ends[1] / ends[0], 1000.0, delta=1.0)
+
     def test_unbounded_verdict_does_not_depend_on_the_internal_bound(self):
         """Invariant: moving the fit's bound of e from 1e-9 to 1e-12 must not change the verdict. FORK's upper end grew
         with the bound (5.32e8 -> 5.32e11, it was the bound's); now both give the same unbounded failure and limit."""
