@@ -4,7 +4,7 @@
   item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
   section 2). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
-- Status: in progress (waiting for the c90-closure-fob full run, request FUP4-BENCH-c90-closure-fob-7)
+- Status: in progress (closure passed; L5 benchmarked; step-7/10 units and static-final campaigns pending)
 
 ## Current state check
 - Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
@@ -102,6 +102,28 @@ contract tests named.
   is 0.0067 (CDF-II all-jets; found by the fixture test written after the registration, whose check uses 0.01 with
   the rounding bound in a comment). The registry is not edited; L4's gated rows do not depend on it.
 - unittest tests.core.test_layer_benchmarks_l4_l5: 3 OK, 2 s.
+- c90_closure_fob (2026-12-20, after block 7 merged and closed the full, ledger 01:35:51Z): content scan of all 24
+  chunks clean (no NUL, no empty or bad JSON, no font error, no Traceback in the submission logs); `sacctmgr show event`
+  for hpa-wn05 and hpa-wn12 from 2026-12-19 20:00Z to 06:31Z: no event (no ceph_write_problem within 2 h of any chunk
+  end). Verdict on the login node (lrun), script and prereg unchanged since 538e8cefe:
+  `c90_closure_fob.py verdict --prereg ... --merged $J/c90-closure-fob.merged.json --pilot <c0000 result>`.
+  The chunk file nests its sums under `result`, so the first call (with the whole chunk file) stopped with
+  KeyError 'failed' before computing anything; the `result` object was then passed as --pilot (T2's command used
+  "<c0000 result>" the same way). No rule or code changed.
+  Result (`studies/FUP4-BENCH/c90_closure_fob.result.json`): failed-toy rule judged (pilot 0 of 25, threshold 38,
+  failures 0); n_converged 600 of 600; bias -0.0199 (mean 829.551 d, sd 22.627 d); KS p 0.0427 (78 parameters);
+  VERDICT PASS. Supplementary: Delta t pull mean -0.045, width 1.003; MLE bias -0.108 (predicted -0.088).
+- FUP4-B-L5: PASS (rows pass, 8c83590c0; closure pass). L5 benchmarked. c90-fit (joint form) robust: new
+  Capabilities row, Step 0 table row 8 robust, test_step0_robust TESTED_ROWS (PENDING_STUDY empty), matrix per-layer
+  L5 row benchmarked; CHANGELOG bullet updated (own unreleased lines); VALIDATION section HEPSTATS-FUP4-BENCH-STUDY
+  appended; sci-fix ledger note of C90-FIT-DT-FIRST-ORDER-BIAS gains the closure result (entry unsigned; severity,
+  grades and evidence tests unchanged: C2/D2, below the S1 minimum C3 as stated in its gaps). Advisory SFA-2026-086
+  unchanged (`tools/scifix_advisories.py check`: passed, 80 advisories).
+- Login-node run after these edits (lrun): test_step0_robust, test_applicability_contracts, test_four_part_step0,
+  test_scifix_ledger, test_scifix_advisories, test_doc_consistency, test_documented_output_claims (102 OK);
+  test_validation_volumes, test_capability_map, test_scifix_schemas, test_layer_benchmarks, test_layer_benchmarks_l4_l5
+  (OK); test_shipped_links, test_modulation_series_fit_t2, test_c90_bias, test_applicability_step0 (62 OK, 1 skipped:
+  the slow ToyClosure).
 - Sci-fix ledger: entry C90-FIT-DT-FIRST-ORDER-BIAS (S1, C2/D2, below the S1 minimum C3: stated in its gaps; no
   review), source scifix:S2523, claim scifix:C2537 (index rows added), advisory SFA-2026-086 (`scifix_advisories.py
   check` passed). Harness updates (disclosed): SFA-2026-086 added to the two shipped-advisory sets of
@@ -118,6 +140,7 @@ contract tests named.
 
 ## Step 0 default tools
 c90-fit (Step 0, pending since T2): reported Delta t corrected (sci-fix). Grade pending on c90_closure_fob.
+c90-fit graded robust (joint form) on the c90_closure_fob pass, 2026-12-20; all 26 Step 0 tools robust.
 
 ## Test timings and optional modules
 tests.core.test_c90_bias 6.5 s; tests.core.test_layer_benchmarks_l4_l5 2 s (fast tier; the slow class about 260 s estimated, 13 ms per fit).
@@ -131,7 +154,7 @@ None.
 | FUP4-BENCH-static-fork-2 | full | cb5eef14f | static-fork | submitted s001 | 8601476_0 | done (COMPLETED) | 1.30 | yes, closed | 31 pass / 2 skip / 0 fail |
 | FUP4-BENCH-c90-closure-fob-4 | pilot | 538e8cefe | c90-closure-fob (study, throttle 10) | submitted s001 (-3 superseded) | 8602145_0 (hpa-wn12) | c0000 done (COMPLETED, 11 s) | <0.01 | | pilot only, results not read |
 | FUP4-BENCH-static-head-6 | full | c4a82ecb2 | static-head (check) | submitted s001 (-5 superseded) | 8602352_0 | done (COMPLETED) | 1.37 | yes, closed | 31 pass / 2 skip / 0 fail, same as FORK |
-| FUP4-BENCH-c90-closure-fob-7 | full (c0001-c0023) | 538e8cefe | c90-closure-fob (existing freeze, config 4d360ecf, bundle ad1cccb4, throttle 10, wn11 exclude list) | requested | | | | | |
+| FUP4-BENCH-c90-closure-fob-7 | full (c0001-c0023) | 538e8cefe | c90-closure-fob (existing freeze, config 4d360ecf, bundle ad1cccb4, throttle 10, wn11 exclude list) | submitted s002 | 8610133 (wn05, wn12) | 23 done (COMPLETED, 6-29 s) | 0.09 (campaign) | yes, closed 01:35:51Z | closure PASS |
 
 Sizing of the c90-closure-fob full request (FUP4-BENCH-c90-closure-fob-7, 2026-12-20; written with b5_request_part.sh
 KIND=full from the existing freeze; nothing re-frozen):

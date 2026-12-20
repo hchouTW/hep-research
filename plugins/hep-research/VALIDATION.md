@@ -6513,3 +6513,34 @@ Fix 63b11abc0, parent cb5eef14f (detached worktree, evidence test file copied in
 
 Cross-cutting layer: not benchmarkable (user ruling 2026-12-19); the capability-matrix row names its contract tests.
 L3: open gate item (user decision 2026-12-19, no fitting public record found).
+
+## HEPSTATS-FUP4-BENCH-STUDY (2026-12-20, Slurm E6): c90-fit closure after the first-order bias correction (task hep-statistics FUP4-BENCH)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.prereg.json` (development record;
+source repository only), committed and approved in 538e8cefe before any toy of its seed was run: the T2-4 c90 closure
+design unchanged (positron-to-electron-ratio-br-2018 grid, 79 rotations, 32 bins in 1-21 GeV; truth Delta t 830 d,
+tau 580 d, rho -0.33; start 600 d / 0 d / 0.5; 600 toys in 24 chunks of 25; seed base 202695001), on the
+bias-corrected joint form of `modulation_series_fit.py c90-fit` (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS, advisory
+SFA-2026-086). Slurm E6 (Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, partition
+edr1-al9_short_serial, 1 CPU and 2000 MB per chunk): pilot c0000 job 8602145, full c0001-c0023 job array 8610133,
+24 of 24 chunks done on the first attempt (6-29 s each). Content scan clean (no NUL bytes, no empty or bad JSON); no
+ceph_write_problem event on the two nodes used (hpa-wn05, hpa-wn12). Result file
+`studies/FUP4-BENCH/c90_closure_fob.result.json`.
+
+| Rule (preregistered) | Value | Threshold | Verdict |
+|---|---|---|---|
+| failed toys (pilot rule: 0 failures in 25, threshold 38) | 0 | <= 38 | judged |
+| n_converged | 600 of 600 | >= 500 | pass |
+| bias of Delta t, mean(Delta t_hat - 830) / sd(Delta t_hat) | -0.020 (mean 829.55 d, sd 22.63 d) | abs <= 0.1 | pass |
+| KS p of sqrt(n) m_k, 78 per-bin mean pulls against N(0, 1) | 0.043 | > 0.01 | pass |
+
+Verdict: **pass**. Supplementary, not gated: Delta t pull mean -0.045 and width 1.003; per-bin pull widths 0.943 to
+1.067; the largest abs(sqrt(n) m_k) 2.81; the uncorrected maximum-likelihood Delta t of the same toys has bias -0.108
+(mean 827.56 d, sd 22.60 d), in line with the predicted first-order bias -0.088 (T2 measured -0.134 at seed
+202640001, T2-4 -0.075 at seed 2611291). The KS p of the per-bin pulls uses the maximum-likelihood chain unchanged
+since T2 (T2: 0.106 at seed 202640001); it passes its rule here at 0.043.
+
+Consequences: `c90-fit`, joint stage-1 form, is graded tested-in-declared-environment and `robust` (capability-matrix
+"Robust Step 0 default tools", now 26 of 26); FUP4-B-L5 passes (the CRFLUX-R4 rows of HEPSTATS-FUP4-BENCH and this
+closure), so L5 is benchmarked. The per-bin form stays outside the validated domain (warn condition
+stage1-joint-form). L3 remains an open gate item.

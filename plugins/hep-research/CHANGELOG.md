@@ -19,8 +19,11 @@ Software checks establish contract consistency only, not physical validity.
     (arXiv:1608.01881v1; 12 inputs and their published correlation model) within registered windows: 174.295
     against 174.30 GeV, 0.647 against 0.65 GeV, chi2 10.80 against 10.8 for 11 dof. The `docs/capability-matrix.md`
     section "Benchmarked items per layer" grades L4 benchmarked.
-  - L5: the CRFLUX-R4 rows pass with the corrected c90-fit; L5 counts as benchmarked only after the preregistered
-    closure rerun passes (pending). L3 stays an open gate item (no fitting public record; user decision
+  - L5 benchmarked: the CRFLUX-R4 rows pass with the corrected c90-fit, and the preregistered closure rerun
+    (c90_closure_fob, the T2-4 design, 600 toys) passes: bias of Delta t -0.020 of its sd (rule |bias| <= 0.1),
+    600 of 600 converged, KS p 0.043 of the per-bin pulls (rule > 0.01). `c90-fit` (joint form) gains a Capabilities
+    row graded tested-in-declared-environment and is `robust`, so all 26 Step 0 default tools are robust. L3 stays an
+    open gate item (no fitting public record; user decision
     2026-12-19). The cross-cutting layer gets a row: not benchmarkable (user ruling), covered by its contract tests.
   - New files: `tests/core/test_c90_bias.py`, `tests/core/test_layer_benchmarks_l4_l5.py`,
     `tests/core/fixtures/tevatron_mtop_2016.json`, `docs/evidence/advisories/SFA-2026-086.json`, and the development

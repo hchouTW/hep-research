@@ -12,9 +12,9 @@ warning or refusal as well (review r1 N5). This module checks:
 - that the tools listed as robust are exactly TESTED_ROWS, each with a Capabilities row graded
   tested-in-declared-environment or higher that names its contract;
 - that every other tool is listed `pending` (below robust; review r2 B1).
-PENDING holds c90-fit (graded by the preregistered c90_closure study) and ROW_AUDIT_OPEN, the tools whose four-part
-evidence the T2 audit found incomplete (open gate-3 items of the T2 record). A pending tool that gains a tested row
-of its own fails until it is moved to TESTED_ROWS.
+PENDING holds PENDING_STUDY (empty since FUP4-BENCH graded c90-fit on its preregistered closure) and
+ROW_AUDIT_OPEN, the tools whose four-part evidence the T2 audit found incomplete (open gate-3 items of the T2
+record). A pending tool that gains a tested row of its own fails until it is moved to TESTED_ROWS.
 """
 import importlib
 import json
@@ -196,10 +196,13 @@ TESTED_ROWS = {
     S + "li_ma_significance.py": "ON/OFF significance (Li-Ma) and its p-values:",
     S + "sensitivity_and_gof.py gof": "Toy-calibrated goodness of fit of a template model:",
     S + "split_consistency.py": "Split-sample consistency in Gaussian mode:",
+    # row added by FUP4-BENCH: the preregistered closure studies/FUP4-BENCH/c90_closure_fob passed on the
+    # bias-corrected joint form (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS; VALIDATION HEPSTATS-FUP4-BENCH-STUDY)
+    S + "modulation_series_fit.py c90-fit": "C90 polarity-transition fit of a per-rotation ratio series:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
-PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "
-                                                         "stage-1 form failed its closure (VALIDATION-vol2)"}
+# c90-fit left it in FUP4-BENCH (studies/FUP4-BENCH/c90_closure_fob passed; the per-bin form stays warned)
+PENDING_STUDY: dict[str, str] = {}
 # pending: the T2 audit found a four-part part missing, not asserted, too few toys at the default tier
 # (tail_extrapolation, review r2 B2) or only in slow-tier tests (open gate-3 items of the T2 record, audit table)
 ROW_AUDIT_OPEN = [r[0] for r in REGISTRY if r[0] not in TESTED_ROWS and r[0] not in PENDING_STUDY]
