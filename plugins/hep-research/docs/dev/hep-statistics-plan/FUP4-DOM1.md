@@ -131,15 +131,64 @@
   only with approval, as DOM-1 decision 3), capability-matrix row note, DOM-1 Open issues 1 closed by reference
   (append-only note in this record, DOM-1.md untouched).
 
+## Implementation notes (step 6, as built at 5bdaadd11)
+- Departures from the Design above:
+  - quadrature: polar coordinates about the mean direction, with a Gauss-Legendre panel within 12 sqrt(lambda_max)
+    / |mean| of it and one beyond. Within 4 sigma_max of the origin the polar axis is the largest-variance axis
+    instead. The radial integral is in closed form, with no 40-sigma Gaussian switch. Node counts: max(20,
+    8 sqrt(ratio)) for 3 components and max(64, 40 sqrt(ratio)) for 2. Measured accuracy: at most 4.5e-8 against a
+    5x-refined reference over 175 cases (eigenvalue ratios 1 to 100, means 0 to 8 sigma, radii 0.2 to 7). At 40
+    sigma the second-order Gaussian law is off by 4e-3, while the quadrature agrees with Monte Carlo.
+  - direction search: grid of 5 deg (2 components) or 10 deg (3) in one quadrant or octant of the eigenbasis, at
+    0.6x nodes, then a pattern search at full nodes down to 0.1 deg.
+  - root finding: Illinois regula falsi with a bisection every fourth step, to 1e-11 relative.
+  - expected limits are cached per (covariance, cl).
+  - `NORM_MAX_ANISOTROPY` is 100 `[Proposal]`, the largest ratio checked.
+  - `sky_anisotropy.json` keeps `contract_version` 1.2.0 (Open issues 3).
+- Cost: about 6 s per 3-component anisotropic limit with the expected limit computed, and about 3.4 s with it
+  cached (login node).
+
 ## Verification
-- Baseline: static-fork campaign requested (FUP4-DOM1-static-fork-2, below); units baseline after the targeted
-  module list is built at step 5.
-- Tests: none yet (tests first after the decision).
-- Full checks: not yet.
+- Baseline: static-fork campaign (FUP4-DOM1-static-fork-2, held to be returned with the others); units at FORK
+  in the units-fork campaign (Batch runs).
+- Tests (login node, lrun, at 5bdaadd11):
+  - `tests.core.test_intervals_norm_limit`: 20 tests OK in 33 s.
+  - `tests.skills.hep_statistics.test_sky_anisotropy`: 36 OK in 39 s; 2 new tests in class AmplitudeUpperLimit.
+  - 12 related modules: 149 tests OK, 1 skip, 178 s. They are test_intervals_norm_limit, test_intervals,
+    test_intervals_ledger, test_intervals_studies (the 2026-12-10 rule), test_core_stats_guide,
+    test_documented_output_claims, test_reconstruction_old_recipes, test_shipped_links, test_reference_links,
+    test_doc_consistency, test_capability_map and test_anisotropy_ledger.
+- Released outputs unchanged (A4 #8): `sky_anisotropy.py` run from the FORK run worktree and from HEAD on 9
+  command lines without the new flag. The lines cover map (2), multipole joint with and without toys, lmax 2
+  incomplete, uniform full sky, inverse-exposure on a full and a partial sky (exit 1), the missing-lmax rejection,
+  and correlation. 8 are byte-identical in stdout, stderr and exit code. The missing-lmax case differs only in the
+  argparse usage line on stderr, which now lists `[--upper-limit-cl UPPER_LIMIT_CL]`. Inputs:
+  `$HUB/.hepstats/tmp/FUP4-DOM1/bc/`.
+- Step-7 checks at 5bdaadd11: all pass.
+  - Lint and naming: `ruff check core contracts`, mypy (lintenv; one annotation fixed before the commit),
+    `check_naming --base` (also with the study script staged).
+  - Tools: check_layering, check_wiring --since FORK, `build_applicability_table --check` (table unchanged),
+    capability_map --check, check_instruction_text, insert_interpreter_guard --check, and reference_inventory and
+    skill_scripts after regeneration.
+  - Records and paths: CHANGELOG append-only, VALIDATION untouched, no path join into left-out folders, and
+    `docs/evidence` untouched (the signed-off check needs no comparison).
+- Targeted-modules list (step 7/10, brief-common rule) at HEAD:
+  - built with modlist2.py (R5b v3 copy, unchanged), FORK 8dc32d3e1 vs HEAD, plus the two study files as extra
+    changed files, and fixed.list of 74 modules;
+  - 881 listed modules. CORE_VERSION in `core/__init__.py` makes 58 modules class 1 and most of the rest class 2,
+    because nearly every test imports core;
+  - plus the 28 "no edge" modules, added instead of being traced by hand: 909 modules;
+  - 68 excluded, all tests of registered profiles, covered by the static campaigns' profile-tests checks (ruling
+    2026-12-07). Reasons are in `$HUB/.hepstats/FUP4-DOM1/units.excluded.tsv`.
+  - Chunking: 57 chunks of 16 by R5b's order3.py with tmax-full.json (untimed modules at 60 s); the race trio
+    shares c0056. Worst chunk 294 s (c0000, the pilot), times 2.1 is 617 s, under the 01:00:00 limit; total 14,832
+    s per side. The same list is used at FORK and HEAD.
 
 ## Independent review
 
 ## Test timings and optional modules
+- New module `tests.core.test_intervals_norm_limit`: 33 s on the login node. `test_sky_anisotropy` with its 2 new
+  tests: 39 s. No new module needs pyhf or ROOT.
 
 ## Deferred metamorphic tests
 
