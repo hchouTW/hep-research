@@ -14234,6 +14234,147 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "AMPLITUDE-FIT-FINITE-SAMPLE-BIAS",
+   "title": "amplitude_and_angular.py amplitude-fit reported the maximum-likelihood estimate of the ratio coefficients c_k (c_0 = 1) without its O(1/N) finite-sample bias (likelihood curvature) and O(1/N_MC) bias (MC normalization, a ratio of sums): at the DOM-9 recovery truth with 2000 events the bias was -0.050 (re_P) and -0.041 (im_NR) of the error (sqrt(N) b / sigma -2.24 and -1.82; -5.2 to +3.7 for other true values), enough to fail the preregistered pull-bias tests; parameters is now the first-order bias-corrected estimate, with its covariance mapped through J = 1 - db/dtheta, and the MLE stays in parameters_mle (hep-statistics FUP4-DOM9)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP4-DOM9"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::ExhaustiveEnumeration::test_saturated_three_point_model_matches_the_exact_sampling_mean",
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::LiteratureFormula::test_correction_equals_cox_snell_on_a_discrete_population",
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::AnalyticRatio::test_saturated_three_point_model",
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_global_phase_and_event_order_leave_it_unchanged",
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_scaling_a_component_rescales_its_corrected_coefficient"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "below the S1 minimum C3: one qualifying independent kind (exhaustive). The Cox-Snell test (literature formula, Cox and Snell 1968, J. R. Stat. Soc. B 30, 248, transcribed from its usual statement b^s = kappa^sr kappa^tu (kappa_rt,u + kappa_rtu / 2) / N; the paper was not opened offline, so no locator) and the closed-form ratio-bias test were written by the same assistant as the fix and have no locator, third-party or person basis: they are consistency evidence (relative 6e-5 and 5e-7), not counted kinds",
+    "the exhaustive oracle covers the data part of re c in a saturated 3-point, two-component model (the MLE per outcome from its closed form re c = (rho_3 - rho_2 - 1) / 2); the MC part (two-sample expansion, derived in the FUP4-DOM9 record) has no independent oracle: the tests' 1/R extrapolation removes it exactly, and development toys at non-study seeds show the corrected estimator unbiased within 0.011 sd at N = 2000, N_MC = 4000",
+    "the correction is first order: at N = 300 the corrected re_P pull is still -0.03 to -0.09 (development toys), and the O(N^-1/2) Wald pull offset from the error-estimate correlation (about +0.03 for re_NR at N = 2000) is not removed",
+    "weights kind sweights is not corrected (the sWeights' own estimation is not in the expansion)",
+    "the coverage of the corrected estimate is judged by the preregistered study FUP4-DOM9-recovery3 (not yet run at this entry)",
+    "no revert mutant recorded (D3 not claimed)",
+    "the fix commits are on the hepstats/fup4-dom9 branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics FUP4-DOM9 (user decision 2026-12-19, 'DOM-9: further bias study'), after DOM-9-recovery2 failed on two pull-bias tests (amplitude-small-mc re_NR +0.071, amplitude-large-mc re_P -0.077). Fix ef5053957 (code and the first tests), follow-up 0b7b7b436 (the exhaustive test only; no code change), parent cb5eef14f: the parent tree (full checkout by temporary index) with the final test module added; the exhaustive, Cox-Snell and closed-form tests fail by assertion there (the subtracted bias, parameters with bias_correction false minus parameters by default, is 0: the parent ignores the unknown input key) and pass at the fix. The invariant test passes at the parent (the property holds for the MLE too); the equivariance test errors at the parent on the new bias_correction field. The negative control (bias_correction false reproduces the parent's output) is tests/skills/hep_statistics/test_amplitude_bias_correction.py::NegativeAndLedger::test_disabled_correction_reports_the_mle (correctness evidence, not a parent record).",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::ExhaustiveEnumeration::test_saturated_three_point_model_matches_the_exact_sampling_mean",
+     "basis": "exhaustive",
+     "detail": "every multinomial outcome (n_1, n_2, n_3) of N = 4000 events on the 3 points with p = (0.3, 0.2, 0.5) (n_1 = 0 and outcomes without a real im c excluded, total mass below 1e-9): the exact mean of the MLE re c = (rho_3 - rho_2 - 1) / 2 minus 0.6 is 9.1797e-4; the tool's first-order data part agrees within relative 1e-2 (observed 1.4e-3, the second-order term)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "cb5eef14fbe6e877205a038f02656956565a0c34",
+    "fix": "ef50539571c5b9ac0ac09235e4a72d409aee42aa",
+    "follow_up": [
+     "0b7b7b43657c72ff4854b80312db6c7010128a3f"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::ExhaustiveEnumeration::test_saturated_three_point_model_matches_the_exact_sampling_mean",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-DOM9",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::LiteratureFormula::test_correction_equals_cox_snell_on_a_discrete_population",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-DOM9",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::AnalyticRatio::test_saturated_three_point_model",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-DOM9",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_global_phase_and_event_order_leave_it_unchanged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-DOM9",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_scaling_a_component_rescales_its_corrected_coefficient",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP4-DOM9",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

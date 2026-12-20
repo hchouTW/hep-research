@@ -6467,3 +6467,48 @@ software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.82.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-FUP4-DOM9 (2026-12-20, login node E6): first-order bias correction of amplitude-fit (task hep-statistics FUP4-DOM9)
+
+- Cause of the DOM-9-recovery2 bias fails (HEPSTATS-DOM9-STUDY2), found with development toys at non-study seeds
+  (numbers from `docs/dev/hep-statistics-plan/FUP4-DOM9.md`, development record; source repository only). The
+  maximum-likelihood estimates of the ratio coefficients (c_0 = 1) of `amplitude_and_angular.py amplitude-fit`
+  have an O(1/N) bias. At the DOM-9 truth (three components), Cox-Snell first-order bias from expectations over
+  4e5 phase-space points gives sqrt(N) b / sigma = -2.24 (re_P), -0.49 (im_P), -0.08 (re_NR) and -1.82 (im_NR). At
+  N = 2000 that is -0.050, -0.011, -0.002 and -0.041 of the error. For other true values the factor ranges from
+  -5.2 to +3.7 (P or NR scaled by 0.5 or 2, NR rotated by 90 degrees). An O(1/N_MC) part comes from the MC
+  normalization. The re_NR pull offset is the correlation of the error estimate with the estimate (Wald pull,
+  O(N^-1/2)), not an estimator bias. Observed and expected information give the same pulls within 0.002.
+- Correction (ledger AMPLITUDE-FIT-FINITE-SAMPLE-BIAS, S1, C2, D2, below the S1 minimum C3: one qualifying independent kind; advisory SFA-2026-087): `parameters` =
+  theta^ - b(theta^). b is the second-order expansion of the score equation with the data and MC events as two
+  independent samples, using plug-in moments. The covariance is J V J^T with J = 1 - db/dtheta. The MLE is in
+  `parameters_mle`.
+- Development toys with the correction (fast analytic replica, equal to the tool; N = 2000):
+  - N_MC = 4000 (2500 toys, J-mapped error): mean pulls -0.027, -0.014, +0.029, -0.007, against -0.058, +0.003,
+    +0.031, -0.034 uncorrected (8000 toys). Widths 1.000, 1.022, 1.005, 1.005.
+  - N_MC = 1e5 (2490 toys): mean pulls -0.017, -0.013, +0.032, -0.002, against -0.068, -0.022, +0.032, -0.045.
+  - The estimator bias in units of the toy sd at N_MC = 4000 goes from -0.037 (re_P) and -0.041 (im_NR) to +0.001
+    and +0.003 (SE 0.011).
+  - At N = 300 and 1000 the corrected re_P pull is -0.086 / -0.029 and -0.057 / +0.015 (small / large MC).
+    Second-order and error-correlation terms remain there.
+- Evidence tests (`tests/skills/hep_statistics/test_amplitude_bias_correction.py`, 9 tests, about 3.5 s, 20 s under
+  login-node load; the exhaustive test came in the follow-up commit 0b7b7b436 without a code change). Parent records are from a full checkout of the parent cb5eef14f by temporary
+  index, with the test module added:
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::ExhaustiveEnumeration::test_saturated_three_point_model_matches_the_exact_sampling_mean | exhaustive (exact sampling mean over every multinomial outcome, N = 4000; relative 1.4e-3 observed, 1e-2 required) | fail (assertion: correction 0) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::LiteratureFormula::test_correction_equals_cox_snell_on_a_discrete_population | consistency, not a counted kind (Cox-Snell formula, transcribed without a read source; finite-difference cumulants; relative 6e-5 observed, 2e-3 required) | fail (assertion: correction 0) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::AnalyticRatio::test_saturated_three_point_model | consistency, not a counted kind (closed-form multinomial ratio bias, b(re c) = (rho_3 - rho_2) / (2 N p_1); relative 5e-7 observed, 2e-3 required) | fail (assertion: correction 0) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_global_phase_and_event_order_leave_it_unchanged | invariant | pass (property also holds for the MLE) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_scaling_a_component_rescales_its_corrected_coefficient | invariant (equivariance) | error (reads the new bias_correction field) | pass | no | E6 |
+
+- Negative and ledger tests (same module): `bias_correction` false and weights kind sweights give the MLE with the
+  stated reason; a non-boolean switch is rejected (exit 2); the assumption ledger is identical with and without the
+  correction; the reported covariances equal J V J^T (relative 1e-9). `test_amplitude_and_angular`: 35 OK. The
+  Asimov and MC-influence tests now read the MLE (`parameters_mle`, `bias_correction` false).
+- Grade: unchanged, experimental. The preregistered study FUP4-DOM9-recovery3 (third study, seeds
+  202669301-202669306, the DOM-9-recovery2 design) decides it; its result is appended in a later section. The
+  DOM-9-recovery and DOM-9-recovery2 fails stay.
+
+Passing checks show software consistency, not physical validity.
