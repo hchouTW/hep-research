@@ -8,8 +8,19 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: stopped at step 3, A4 #6 (the premise does not hold; the scope needs a design decision). No code changed, no
-  campaign prepared.
+- Status: step 7, WAITING_APPROVAL FUP4-R3B-static-fork-2, -static-head-4, -units-fork-6, -units-head-8 (code
+  00ea9687b). First stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
+
+## User decisions (2026-12-20, relayed by the orchestrator)
+1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
+   paths. design, emulator and pooling stay in `core/simcal`, recorded as the remaining spec deviation. The user
+   confirms the admission of `core/simulator_inference/` (recorded in `core/OWNERS.json`, below).
+2. Shim policy accepted: a `sys.modules` alias at each old path (the same module object), one `DeprecationWarning`
+   naming the new path, kept for at least one release. In-tree callers are re-pointed so that normal runs show no
+   warning. The rule is added to `docs/maintenance.md`.
+3. CORE_VERSION: one minor bump, 2.5.0 to 2.6.0, for the next release, shared with FUP4-DOM1 (which also bumps to
+   2.6.0; whichever merges second keeps 2.6.0 and adds only its CHANGELOG entry).
+4. Re-point the sample_covariance handoff in `tools/layering_handoffs.json`; the MOD-5 and UNC-1 follow-ups stay open.
 
 ## Current state check
 - Commands (plugin root, at FORK): `git log --oneline 9a53e877a..HEAD -- core/simcal core/simulator_inference`
@@ -52,43 +63,167 @@
   re-pointed. `core/stats/nonparametric.py` loads `core/simcal/vmodel_infer.py`, which is not one of the six. Both
   need the function moved below L4, which is a separate change.
 
+
+## Scope
+Option A (user decision 1): `core/simcal/{likelihood,fit,closure}.py` move to `core/simulator_inference/` with their
+code unchanged. Aliases stay at the old paths, all in-tree callers and registrations are updated, and CORE_VERSION goes
+to 2.6.0. Not in scope:
+- moving design, emulator or pooling (the remaining spec deviation: they depend on simcal workflow modules);
+- the MOD-5 and UNC-1 upward-layer follow-ups (decision 4);
+- editing the simcal task's gate and study harnesses `tests/core/simcal_phase*.py`. The phase-1..4 gates are protected
+  (`tests/core/simcal_phase5_gates.py` PROTECTED), and the others record finished simcal studies (A71: an edit there
+  needs the simcal author's approval). They keep their old import paths and their `FILES` provenance lists, and the
+  aliases serve them.
+
+## Design
+- Shim rule (decision 2; `docs/maintenance.md`, new paragraph "Moved core modules"). `core/simcal/<name>.py` issues
+  `warnings.warn(..., DeprecationWarning, stacklevel=2)` naming `core.simulator_inference.<name>`, then sets
+  `sys.modules[__name__]` to the new module. Every import form (`import core.simcal.fit`, `from core.simcal import
+  fit`, the package attribute) gives the same object. The warning comes once per interpreter, because the alias file
+  runs only once.
+- Moved files: `git mv`; the blobs are identical (FORK `core/simcal/X.py` = HEAD `core/simulator_inference/X.py`: likelihood
+  e8e01f02b, fit 609ec1195, closure 0ac8097dc). Their relative imports (`from . import likelihood as L` in fit,
+  `from . import fit as F` in closure) now resolve inside the new package. The package has no import back into
+  core/simcal.
+- Engine: `COMPONENT_PACKAGE` maps each component to its package; `__getattr__` imports from it; docstrings updated.
+  `COMPONENTS`, `CLIENTS` and the tool contract `simcal_engine.json` are unchanged.
+- Re-pointed importers:
+  - core/simcal: cherenkov_standin, data_checks, design_noise, evaluator_problem, identify, interval, pooling,
+    problems, shift, toy_problem, toys_linear, validate, vmodel_infer;
+  - `core/stats/sample_covariance.py` (import and docstring); `core/stats/fit_diagnostics.py` (comments);
+  - 20 test modules (tests/core/test_simcal_*, test_sample_covariance, test_mcmc_shared_kernel,
+    test_simulator_inference, tests/skills/hep_statistics/test_multiple_testing and test_propagation_fit_closure).
+  - `propagation_fit.py` is unchanged: it reaches the components through the engine, and its docstring mentions of
+    `core.simcal.closure` name a valid alias path. Leaving it alone keeps its `--help` output byte-identical.
+- Registrations:
+  - `core/OWNERS.json`: simulator_inference `files` gains likelihood, fit and closure; `consumers` gains the 13
+    core/simcal importers, the three aliases and `core/stats/sample_covariance.py`; `purpose` names the moved
+    components, and its admission clause now reads "the user confirmed the new package on 2026-12-20 (gate-4
+    follow-up FUP4-R3B; records R3b and FUP4-R3B)". This replaces "the user confirms the new package at gate 4"; the
+    entry is R3b's own record of admission. `source` is appended. The simcal `purpose` gets a sentence on the
+    aliases appended; simcal `files` keeps the three names (the aliases are core/simcal files).
+  - `tools/layering_handoffs.json`: the sample_covariance handoff's `loaded` is now
+    `core/simulator_inference/likelihood.py`, and a sentence is appended to its justification. check_layering still
+    sees an upward-layer load (L0 to L4).
+  - References: `skills/hep-statistics/references/simcal.md` (engine bullet) and `core-stats-commands.md` (two
+    closure paths); `docs/reference-inventory.{json,md}` regenerated.
+  - `tools/skill_scripts.json`, the capability map, the applicability table and the README counts are unchanged: their
+    `--check` tools pass, because no script, contract or capability row changed.
+- CORE_VERSION 2.6.0 (decision 3; additive). CHANGELOG Unreleased has one bullet. No LATER_CONTRACTS entry, since no
+  tool contract was added.
+- VALIDATION.md is not changed: no capability, grade or statistical claim changes. The bit-identity evidence is here.
+
+## Verification
+- Tests written first. `tests/core/test_simulator_inference.py` gains class ComponentsMoved (5 tests). At FORK, before
+  the move, they fail (7 failures). At HEAD they pass:
+  - alias identity in a fresh interpreter: `import`, `from` and the package attribute give the same object, with
+    `__name__` and `__file__` of the new module, and exactly one DeprecationWarning per old path naming the new path;
+  - no warning naming core.simcal from the new paths, the engine's six components and 15 core/simcal and core/stats
+    importers;
+  - the engine's components resolve to their packages;
+  - an AST scan of every plugin .py finds no import of an old path, outside the aliases, this test and
+    `tests/core/simcal_phase*`;
+  - the steward lists both packages' files.
+  `tests/core/test_simcal_engine.py` now expects the new module names (1 assertion).
+- Bit identity (A4 #8), probe `$HUB/.hepstats/tmp/FUP4-R3B/probe/bitid.py`. It runs on a FORK checkout and on the HEAD
+  worktree and records:
+  - every `simcal_*.py` call of `tests/skills/test_simcal_scripts.py` (37 tests, 175 script runs: arguments with the
+    temp dir and tree root replaced, exit code, stdout JSON);
+  - the R3b `engine_closure` study at seed 31, level standard (not a study seed; it runs propagation_fit's
+    engine_closure through `closure.run_point`, `g8`, `fit.run_estimation_ensemble` and `k_star`);
+  - `closure.n_c` (d 1-4, both levels), `fit.k_star`, `likelihood.bootstrap_report_factor`, and a pooled fit
+    (`pooling.fit_pooled` on 4 segments, seed 12), floats as repr.
+  Results:
+  - FORK vs the move commit 55e0394d0: **byte-identical** (normalized sha256 5da9d18e4681… both sides).
+  - FORK vs 00ea9687b (CORE_VERSION 2.6.0): two records differ, the `simcal_propagate.py map-basis` outputs: their
+    `sampler` "core 2.5.0" -> "core 2.6.0" and, with it, their `id` (a hash over the record). Nothing else differs.
+    This is the documented effect of the version bump (CHANGELOG).
+  - The alias files change no output: in the move commit every in-tree caller uses the new path. The HEAD probe's
+    stderr has no DeprecationWarning.
+- Login node (lrun):
+  - `$HUB/.hepstats/FUP4-R3B/dev/login1.txt`: test_simulator_inference, test_simcal_engine, test_simcal_fit,
+    test_simcal_likelihood, test_simcal_closure, test_sample_covariance and test_multiple_testing; 141 tests, 1
+    failure: the test_simcal_engine expectation, fixed. The test_check_ownership name was wrong in that run and is
+    rerun in login2.
+  - `$HUB/.hepstats/FUP4-R3B/dev/login2.txt`: test_simcal_engine, tests.tools.test_check_ownership,
+    test_check_layering, test_simcal_pooling, test_propagation_fit_closure and test_simulator_inference; 122 tests
+    OK.
+  - `$HUB/.hepstats/FUP4-R3B/dev/login3.txt` (readers of the changed data files, class 1 of modlist2, plus scanners):
+    25 modules (test_contracts, test_partition, test_anisotropy_weighted_covariance, test_claim_statements,
+    test_cap_override_s7, test_reference_links, test_check_instruction_text, test_check_retired_names,
+    test_check_wiring, test_ci_plan, test_pyproject, test_reference_overlap_error, test_scifix_ledger,
+    test_reference_inventory, test_skill_scripts, test_python_compat, test_subprocess_timeouts, test_doc_consistency,
+    test_documented_output_claims, test_shipped_links, test_identity_and_versions, test_registry_keys_and_semver,
+    test_simcal_g4sim_eval_base (the bit-for-bit g4sim evaluator check of §4 R3), test_simcal_phase3_gates,
+    test_sample_covariance): 281 tests OK (4 skipped), 1006 s.
+  - Expected warnings: modules that import the simcal harnesses (for example `tests/core/simcal_phase5_tv.py`) print
+    the DeprecationWarning of the old path they use (scope).
+- Login-node checks on the final code, all exit 0:
+  - `check_layering.py` (no violations);
+  - `check_naming.py --base $(cat $HUB/BASE_COMMIT)` (pass, no new finding);
+  - `check_wiring.py --since FORK` (pass);
+  - `skill_scripts.py --check`, `capability_map.py --check`, `build_applicability_table.py --check` (not stale),
+    `check_instruction_text.py`, `insert_interpreter_guard.py --check`;
+  - `reference_inventory.py --check` (pass after regeneration);
+  - lintenv `ruff check core contracts` (all checks passed) and mypy (no issues in 229 source files).
+- A3.1 step-7 checks: CHANGELOG append-only (one new Unreleased bullet), VALIDATION unchanged,
+  `docs/evidence/sci-fixes.json` unchanged (no sci-fix: no released output was wrong).
+- FUP4-LAYER follow-ups (MOD-5 nonparametric -> core/simcal/vmodel_infer.py; UNC-1 sample_covariance ->
+  likelihood): not resolved. The UNC-1 handoff is re-pointed to the new path and still declared (decision 4).
+
+## Batch runs
+Module-list rule (brief "Module lists"): the union of modlist2's classes, plus all remaining test modules, as R3b's
+all-modules rule. modlist2 is DOM-5's copy via FUP4-LAYER (`$HUB/.hepstats/FUP4-R3B/modlist2.py`, under lrun,
+FORK..582b9e952, earlier list empty, fixed list = FUP4-LAYER's fixed.list of 74 modules). It lists 880 modules,
+because `core/__init__.py` (CORE_VERSION) and the core/simcal modules reach almost every module. The 28 modules it
+marks "no edge" are added anyway. `units.list` has 908 modules. Left out: the 68 registered-profile test modules
+(`modlist2.excluded.tsv`), covered by the static campaigns' profile-tests checks (ruling 2026-12-07); the eic profile's
+5 modules are listed by modlist2 and kept. The last commit 00ea9687b changes only CHANGELOG.md, whose readers are
+listed.
+Chunks: built by `mkchunks.py`, 29 contiguous slices of 32 (the last has 28). The slices are balanced by R3b's
+measured "Ran ... in" times (`r3b-times.json`: 884 modules, R3b units-fork, -head, -head2 of 2026-12-17), then
+`$HUB/.hepstats/DOM-6/tmax.json`, then 60 s for the 24 untimed modules, with the fuzz floors 181 s and 132 s. The
+race trio (test_constant_literals, test_check_layering, test_g4sim_digi_packaging_scan) is in c0028. Estimate 372.8 s
+per slice (x 2.1 = 783 s, under 01:00:00), total 10,773 s per side.
+Resources:
+- pilots c0000 at the S6 pilot values (1 CPU, 2000 MB, 01:00:00), throttle 12;
+- static campaigns at the S6 check values (`--layout static --shards 1 --jobs 2`; 8 CPU, 16000 MB, 02:00:00, full,
+  1 chunk), throttle 1;
+- every config carries the 8-node exclude list (`add_exclude_wn11.sh`). The plain block-5 requests -1, -3, -5 and -7
+  are superseded.
+`sinfo -R` at freezing (2026-12-20 ~09:4xZ): hpa-wn05 drained with ceph_write_problem since 07:32:55Z (state drng), so
+only hpa-wn12 of the two schedulable nodes takes new work; also wn01 and wn13-19 (ceph, 12-19) and hp-rtx6kp01. A fast
+failure on a node drained within 2 h is a site fault (2026-12-09 ruling). Reserved core-hours (max): static 48 + 48,
+units 59 + 59 = 214 (package share 2000). The fulls (c0001-c0028) are written only after the pilots complete
+(phase-4 lesson), with b5_request_part.sh from the existing freezes, sized by the 2026-12-18 ruling. Resume file:
+`$HUB/.hepstats/jobs/FUP4-R3B/resume.json`.
+
+| request | kind | commit | campaign | config | bundle | max core-h | state |
+|---|---|---|---|---|---|---|---|
+| FUP4-R3B-static-fork-1 | full | faaeaa614 | static-fork | | | | superseded by -2 (exclude list) |
+| FUP4-R3B-static-fork-2 | full | faaeaa614 | static-fork | a26641e4f700 | 246e2e079d2e | 48 | WAITING_APPROVAL |
+| FUP4-R3B-static-head-3 | full | 00ea9687b | static-head | | | | superseded by -4 |
+| FUP4-R3B-static-head-4 | full | 00ea9687b | static-head | 31c115dee062 | 50646a065ee1 | 48 | WAITING_APPROVAL |
+| FUP4-R3B-units-fork-5 | pilot c0000 | faaeaa614 | units-fork | | | | superseded by -6 |
+| FUP4-R3B-units-fork-6 | pilot c0000 | faaeaa614 | units-fork | 8150009baa8a | 0459d5a5248f | 59 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-head-7 | pilot c0000 | 00ea9687b | units-head | | | | superseded by -8 |
+| FUP4-R3B-units-head-8 | pilot c0000 | 00ea9687b | units-head | 40736e473014 | 48ad4f6b7620 | 59 (campaign) | WAITING_APPROVAL |
+
 ## Open issues
-- **A4 #6 (and #8 for options C and D): which components move?** Options:
-  - **A. Move {likelihood, fit, closure}** to `core/simulator_inference/`, and keep a `sys.modules` alias at each
-    `core/simcal` path. design, emulator and pooling stay in core/simcal as workflow modules, which is recorded as the
-    remaining spec deviation (they are not domain-independent). This is the self-contained version of (b'): R3b.md's
-    (b') leaves the reverse import closure -> core/simcal/fit. Every importer keeps working. Internal callers would be
-    re-pointed (core/simcal/pooling.py, vmodel_infer.py, engine.py, sample_covariance.py, propagation_fit.py, tests
-    where useful). Bit identity is checkable: the code is unchanged and only the module path moves. **Recommended.**
-  - **B. Move all six unchanged.** `core/simulator_inference/{design,emulator,pooling}` would import
-    `core.simcal.{chain,linear,identify,validate,use,toys_linear}`, which is a two-way dependency between the packages
-    and contradicts the spec's "domain-independent". Not recommended.
-  - **C. Move all six and split** their simcal-workflow functions (design's contract/plan functions, emulator's
-    `design`/`_names`/`v_data_unc`, pooling's gate and segmented-linear helpers) into core/simcal modules. This
-    rewrites simcal module contents (A4 #8, large-scale rename) and needs per-function shims. Bit identity can be
-    shown, but the change and review are large (5145 lines across the six plus their 56+ readers).
-  - **D. Keep R3b's state** (option a): close the gate-4 item as a confirmed spec deviation with no code change.
-- **Shim policy (needed for A or C; there is no rule for module paths):** the proposal is a `sys.modules` alias, as
-  R3b's `engine.py`. It keeps module identity, so patches and `is` checks still work, and it emits one
-  `DeprecationWarning` naming the new path when imported by the old path. In-tree callers are re-pointed so normal
-  runs give no warning. The alias stays for at least one release, as the skill-name rule. The proposal would be added
-  to maintenance.md. The alternative, a plain re-export module, would break the old path's patch targets and identity.
-- **CORE_VERSION (needed for A or C):** with aliases every old import path keeps working and new paths are added, so
-  the change is additive: a minor bump (2.5.0 to 2.6.0, or the next free minor if FUP4-DOM1 takes 2.6.0 first)
-  under CHANGELOG Unreleased and LATER_CONTRACTS. The brief's post-phase-4 section says a CORE_VERSION change still
-  stops (A4), so this needs approval with the option. The tool contract `simcal_engine.json` is unchanged under A.
-- **Admission of `core/simulator_inference/`** (R3b.md Open issues): not confirmed in any record I found. Options A-C
-  enlarge the package, so confirm it with the option.
-- Other skills' files: under A, none. The importers are hep-statistics' (core/simcal, core/simulator_inference,
-  core/stats, skills/hep-statistics, tests). `tools/layering_handoffs.json` (FUP4-LAYER) would re-point the
-  sample_covariance handoff. Under C, `adapters/geant4/assets/g4sim_simcal_eval.py` and `g4sim_map_patterns.py`
-  (hep-computing adapter, core/simcal consumers) would need checking.
+- (Recorded, user decision 1) Remaining spec deviation: §4 R3 asks to extract all six components. design, emulator
+  and pooling stay in `core/simcal/`, because they depend on simcal workflow modules (Current state check).
+- (Recorded) The simcal harnesses `tests/core/simcal_phase*.py` keep the old import paths. They print the
+  DeprecationWarning when they run, and their `FILES` provenance lists hash the alias files, not the moved code. When
+  the aliases are removed (a later, announced change), they need the simcal author's approval for an edit (A71 kind).
+- (Recorded) MOD-5 (`core/stats/nonparametric.py` -> `core/simcal/vmodel_infer.py`) and UNC-1
+  (`core/stats/sample_covariance.py` -> `core/simulator_inference/likelihood.py`) upward-layer follow-ups stay open
+  (decision 4).
+- (Recorded) CORE_VERSION 2.6.0 is shared with FUP4-DOM1 (decision 3): at block 3, the second merge keeps 2.6.0 and
+  keeps both CHANGELOG bullets.
 
 ## Resume
-- After the decision: under A, write tests first that pin the alias identity, the warning and the moved modules'
-  symbols. Then do the git mv and aliases, re-point callers, and update OWNERS (both purposes), the layering handoff,
-  references/simcal.md, the generated inventories, skill_scripts.json, CHANGELOG, VALIDATION and CORE_VERSION.
-  Then run step 7: static-fork, units-fork, static-head and units-head in one WAITING_APPROVAL. The units list needs
-  every module whose import closure reaches the three moved files, plus the brief's whole-tree scanners. Bit-identity
-  evidence comes from the outputs of test_simcal_{fit,likelihood,closure,pooling,engine} and test_simulator_inference,
-  and from the simcal scripts' outputs, compared FORK vs HEAD.
+- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b; tests, probe, login checks). Waiting: approval of
+  static-fork-2, static-head-4, units-fork-6, units-head-8.
+- Next: collect and scan the pilots (NUL bytes, "Failed to find font", "Ran" lines, drain windows), compare c0000 FORK
+  vs HEAD module by module, then write the fulls c0001-c0028 into the existing campaigns (b5_request_part.sh,
+  KIND=full), compare everything, record, and return READY_FOR_REVIEW.
