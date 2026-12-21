@@ -6,10 +6,10 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status (2026-12-21 ~02:40Z): WAITING_APPROVAL for FUP4-DOM1-units-fork2-22 and FUP4-DOM1-units-head2-23 (units
-  fulls, c0001-c0055). The units2 pilots are collected and agree module by module at FORK and HEAD. The study full
-  FUP4-DOM1-study-coverage-17 is running (83 of 99 full chunks complete at 02:38Z); its verdict waits for the
-  collected full. Option A is implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
+- Status (2026-12-21 ~04:20Z): all batch evidence is collected. The study verdict is PASS (every point >= 0.94108,
+  and >= 0.935). Units at FORK and HEAD agree apart from the 2 expected differences. VALIDATION HEPSTATS-FUP4-DOM1 and
+  the DOM-1 capability-matrix row are written. Step-7 checks are under Verification. Option A is implemented at
+  5bdaadd11 and the coverage study preregistered at 367d80efa.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -185,6 +185,22 @@
   - Chunking: 57 chunks of 16 by R5b's order3.py with tmax-full.json (untimed modules at 60 s); the race trio
     shares c0056. Worst chunk 294 s (c0000, the pilot), times 2.1 is 617 s, under the 01:00:00 limit; total 14,832
     s per side. The same list is used at FORK and HEAD.
+- Step-7 checks after the VALIDATION and capability-matrix commit (2026-12-21, login node, worktree; logs in
+  `$HUB/.hepstats/FUP4-DOM1/step7-20261221/`): all pass.
+  - Block-0 CHECKS 0-8: check_wiring, measure_entrypoints --no-cli, check_routing_static, check_layering,
+    test_routing_tables, test_core_stats_guide, test_cap_override_s7, test_documented_output_claims and
+    test_shipped_links.
+  - Lint and naming: `ruff check core contracts`, mypy (lintenv) and `check_naming --base` FORK.
+  - Tools: `check_wiring --since` FORK, `build_applicability_table --check`, `capability_map --check`,
+    check_instruction_text, `insert_interpreter_guard --check`, `reference_inventory --check` and
+    `skill_scripts --check`.
+  - Append-only: CHANGELOG.md and VALIDATION.md have no removed line against FORK.
+  - Test modules, run with lrun: 298 tests plus 16, OK, 36 skipped. They are test_intervals_norm_limit,
+    test_sky_anisotropy, test_capability_map, test_reconstruction_old_recipes, test_intervals_studies,
+    test_core_stats_guide, the VALIDATION path readers (test_acts_tracking, test_calo_records,
+    test_photon_likelihood_records, docs/dev/cr-propagation test_workflow_check), test_reference_inventory,
+    test_skill_scripts, test_doc_consistency and test_reference_links. The first run named the last two with wrong
+    module paths, and they were rerun as tests.skills.*.
 
 ## Independent review
 
@@ -207,11 +223,11 @@
 | FUP4-DOM1-units-fork-12 | pilot (c0000) | 8dc32d3e1 | units-fork | s001 | 8637339 | done (hpa-wn06, 4:14) | 0.07 | c0000 | 16/16 OK |
 | FUP4-DOM1-units-head-13 | pilot (c0000) | 367d80efa | units-head | s001 | 8637381 | done (hpa-wn06, 4:12) | 0.07 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-study-coverage-14 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | s001 | 8637428 | done (hpa-wn24, 9:52) | 0.16 | not read (timing and MaxRSS only) | |
-| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | s002 | 8639340 | running (02:38Z: 83 done, 10 running, 1 pending) | max 201 for the campaign (expected about 16) | | |
+| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | s002 | 8639340 | done (hpa-wn24 98, hpa-wn15 1; 551-676 s) | 16.1 with the pilot | 100/100 | PASS (VALIDATION HEPSTATS-FUP4-DOM1) |
 | FUP4-DOM1-units-fork2-19 | pilot (c0000) | 8dc32d3e1 | units-fork2 | s001 | 8639391 | done (hpa-wn24, 4:03) | 0.07 | c0000 | 16/16 OK |
 | FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | s001 | 8639412 | done (hpa-wn24, 4:31) | 0.08 | c0000 | 16/16 OK; same as FORK |
-| FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | | | waiting approval | max 113 for the campaign (expected about 15) | | |
-| FUP4-DOM1-units-head2-23 | full (c0001-c0055) | 367d80efa | units-head2 | | | waiting approval | max 113 for the campaign (expected about 15) | | |
+| FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | s002 | 8641901 | done (hpa-wn24 26, hpa-wn05 28, hpa-wn06 1; c0053 one scheduler restart, then done) | 2.5 | 56/56; 891 OK, 2 failed | expected (see Units comparison) |
+| FUP4-DOM1-units-head2-23 | full (c0001-c0055) | 367d80efa | units-head2 | s002 | 8642856 | done (hpa-wn24 54, hpa-wn05 1) | 2.4 | 56/56; 892 OK, 1 failed | same as FORK apart from the expected differences |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
@@ -316,6 +332,40 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
   - Nodes: hpa-wn24 (82) and hpa-wn15 (1: c0070, 02:18:30-02:28:08Z).
   - hpa-wn15 was in DRAIN (ceph_write_problem) from 2026-12-19T07:34:09Z to 2026-12-21T02:10:00Z. c0070 ran after
     the drain ended. It becomes suspect only if wn15 is drained again before 04:28Z; recheck at collection.
+
+### Collection, units comparison and study verdict (2026-12-21 ~03:40Z)
+- Content scan (`content_scan.py`; truncation by `log_complete.py`): units-fork2, units-head2 and study-coverage have
+  1121, 1121 and 404 files. There are no NUL bytes, no "Failed to find font" and no empty or bad JSON. All 1786 module
+  logs hold a complete unittest summary. (21 module logs per side end with test output printed after the summary,
+  which the first tail heuristic flagged. That is not truncation.)
+- 2-h rule per chunk, with node and end time from sacct. The earlier of `sinfo -R` and `sacctmgr show event` was
+  checked at 03:38Z: no chunk is suspect.
+  - hpa-wn15 left a ceph_write_problem drain at 02:10:00Z. Study c0070 ran on it and ended at 02:28:08Z; its window
+    closes at 04:28:08Z.
+  - The windows of the units fulls (hpa-wn05, wn06, wn24) close by 05:18:11Z.
+  - Recheck at 04:30:59Z: no new `sinfo -R` reason and no `sacctmgr` event since 00:00Z on wn05, wn06, wn15 or wn24.
+    The wn15 window has closed, so c0070 is not suspect.
+  - PENDING: the units-full windows close at 05:18:11Z. Recheck once before merge.
+- Units comparison (`cmp_units.py`, output `$HUB/.hepstats/FUP4-DOM1/cmp-units2.json`): all 893 modules of
+  units-fork2 and units-head2 were compared by test count and unittest summary line. 891 agree. The 2 differences are
+  expected:
+  - `tests.core.test_intervals_norm_limit`: at FORK, ModuleNotFoundError (the module is new); at HEAD, 20 OK.
+  - `tests.skills.hep_statistics.test_sky_anisotropy`: 34 OK at FORK, 36 OK at HEAD (the 2 new tests).
+  - `skills.hep-computing.assets.event-display.test_page` reports NO TESTS RAN at both sides. It is the 1 failure
+    common to both.
+  - With the 16 c0000 modules of units-fork and units-head, 907 of 909 modules agree.
+- Study verdict (prereg final; `norm_limit_coverage.py verdict` of the run worktree at 367d80efa on the merged
+  counts; output `$HUB/.hepstats/FUP4-DOM1/study-verdict.json`): PASS. 0 failed runs at every point.
+  - p0: 3000/3000.
+  - p1: 2875/3000 = 0.9583.
+  - p2: 2862/3000 = 0.9540.
+  - p3: 2993/3000 = 0.9977.
+  - Every point passes the line 0.94108, and every point is also at least 0.935.
+  - Power-constrained shares: 0.479, 0.044, 0, 0.
+- Records: the VALIDATION section HEPSTATS-FUP4-DOM1 is appended. The DOM-1 capability-matrix row replaces this
+  package's own "coverage study is not yet run" clause with the result. CHANGELOG Unreleased is checked and needs no
+  change: `CORE_VERSION` 2.6.0 (from 2.5.0) is shared with FUP4-R3B, and whichever merges second keeps 2.6.0 and adds
+  only its entry. hepstats/integration is still at 2.5.0.
 
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
