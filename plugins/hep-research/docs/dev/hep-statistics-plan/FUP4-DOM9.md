@@ -3,8 +3,9 @@
 - Spec: Part B §6.8 DOM-9, §7.1 (four-part set), A9.6 (outcome-motivated study); user 2026-12-19 "fix Open items
   recorded at gate 4", decision "DOM-9: further bias study"; brief-common "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom9 / cb5eef14f (main 0.82.0)
-- Status: WAITING_JOBS FUP4-DOM9-readers-final-28 (job 8641085, submitted by the orchestrator; path readers at
-  e059b45cc done, 110 + 5 OK). Before: WAITING_APPROVAL (step 10, 2026-12-21; step-8 ACCEPT-COND, step-9 fixes in
+- Status: DONE_READY_FOR_REVIEW (2026-12-21 03:1xZ; step 10 complete: readers-final 45/45 equal to units-head; the
+  wn24 2-h recheck at 04:54:29Z is pending). Earlier: WAITING_JOBS FUP4-DOM9-readers-final-28 (job 8641085; path
+  readers at e059b45cc done, 110 + 5 OK). Before: WAITING_APPROVAL (step 10, 2026-12-21; step-8 ACCEPT-COND, step-9 fixes in
   e059b45cc). Earlier: DONE_READY_FOR_REVIEW (2026-12-21). Study FUP4-DOM9-recovery3 verdict pass (13 clean original + 12 redo2
   chunks, 2500 toys per configuration); units FORK vs HEAD on the clean set: 0 differences; amplitude_and_angular.py
   graded tested-in-declared-environment; review field of AMPLITUDE-FIT-FINITE-SAMPLE-BIAS written (user sign-off
@@ -424,6 +425,75 @@
   hpa-wn23], throttle 1, check-config, re-freeze). Request FUP4-DOM9-readers-final-28 (config e26985d07aa7, bundle
   683f1675a185, partition edr1-al9_short_serial, max_core_hours 3). The plain block-5 request
   FUP4-DOM9-readers-final-27 is superseded. Not submitted. The commit after e059b45cc changes only this record.
+
+### Step 10 completed (2026-12-21 03:1xZ): readers-final collected
+- Job 8641085_0 (request FUP4-DOM9-readers-final-28, bundle 683f1675a185, e059b45cc, 45 items, submitted by the
+  orchestrator) ran on hpa-wn24 from 02:36:59Z to 02:54:29Z: COMPLETED, exit 0, 1050 s, MaxRSS 386 MB, state done.
+  Chunk result: modules 45, ok 45, failed 0, timed out 0.
+- Two-hour drain rule (earlier of the sinfo -R reason time and the sacctmgr show event start): at 03:07:26Z hpa-wn24
+  had no sinfo -R reason and no sacctmgr event since 2026-12-20 00:00. The window closes at 04:54:29Z, so the
+  recheck at or after 04:54:29Z is PENDING; the result is provisional until then.
+- Content scan (, ): 52 files, 45 module logs, no NUL, no
+  "Failed to find font", no empty or bad JSON, every log has a status line, and the Slurm logs are empty.
+- Comparison with units-head c0000 / units-head-redo2 (status line and test count), output
+  : the module set equals readers-final.list, and there are
+  0 differences. The race trio (test_check_layering, test_g4sim_digi_packaging_scan; test_constant_literals is not
+  on the list) did not race. Modules, with status, test count and time:
+  - docs.dev.cr-propagation.test_workflow_check — OK 3 tests (0.4 s)
+  - tests.adapters.test_acts_tracking — OK (skipped=35) 142 tests (11.5 s)
+  - tests.adapters.test_batch_privacy — OK 4 tests (297.1 s)
+  - tests.adapters.test_calo_records — OK 17 tests (0.1 s)
+  - tests.adapters.test_cr_propagation — OK (skipped=17) 184 tests (88.2 s)
+  - tests.adapters.test_g4sim_digi_assess — OK 29 tests (22.1 s)
+  - tests.adapters.test_geant4_register — OK (skipped=3) 26 tests (8.6 s)
+  - tests.adapters.test_literature_lookup — OK (skipped=1) 21 tests (1.4 s)
+  - tests.adapters.test_photon_likelihood_records — OK 21 tests (0.1 s)
+  - tests.contracts.test_crprop_degeneracy — OK 14 tests (0.5 s)
+  - tests.contracts.test_crprop_transport_breaks — OK 9 tests (0.6 s)
+  - tests.contracts.test_g3_observables — OK 7 tests (0.5 s)
+  - tests.contracts.test_identity_and_versions — OK 23 tests (0.3 s)
+  - tests.contracts.test_skill_names — OK 9 tests (0.2 s)
+  - tests.core.test_resample_boundary_coverage — OK (skipped=1) 1 tests (0.0 s)
+  - tests.core.test_simulation_toys — OK (skipped=8) 8 tests (0.0 s)
+  - tests.examples.test_pbar_r2_setup1 — OK (skipped=2) 32 tests (0.9 s)
+  - tests.integration.test_handoffs — OK 16 tests (7.1 s)
+  - tests.skills.hep_detector.test_design_b2 — OK 7 tests (36.0 s)
+  - tests.skills.hep_detector.test_geant4_b2_benchmarks — OK 20 tests (23.0 s)
+  - tests.skills.hep_detector.test_hep_detector_audit — OK 51 tests (37.7 s)
+  - tests.skills.hep_detector.test_reference_links — OK 2 tests (1.2 s)
+  - tests.skills.hep_measurement.test_anisotropy_cl_range — OK 4 tests (1.3 s)
+  - tests.skills.hep_measurement.test_cosmic_ray_helpers — OK 36 tests (18.2 s)
+  - tests.skills.hep_measurement.test_reference_links — OK 3 tests (0.4 s)
+  - tests.skills.hep_review.test_store — OK (skipped=1) 25 tests (21.4 s)
+  - tests.skills.hep_statistics.test_modulation_series_fit_t2 — OK 37 tests (33.6 s)
+  - tests.skills.hep_statistics.test_p2_fit_driver — OK 43 tests (16.7 s)
+  - tests.skills.hep_statistics.test_p2_slim_fit — OK 23 tests (3.7 s)
+  - tests.skills.hep_statistics.test_periodicity_refit_null — OK (skipped=2) 5 tests (25.3 s)
+  - tests.skills.hep_statistics.test_propagation_fit — OK (skipped=3) 65 tests (102.0 s)
+  - tests.skills.hep_statistics.test_propagation_fit_n2 — OK 23 tests (118.3 s)
+  - tests.skills.hep_statistics.test_propagation_fit_n2_breaktoys — OK 8 tests (0.1 s)
+  - tests.skills.hep_theory.test_cosmic_ray_phenomenology_th13 — OK 9 tests (0.0 s)
+  - tests.skills.test_routing_tables — OK 4 tests (0.0 s)
+  - tests.tools.test_check_instruction_text — OK 3 tests (6.3 s)
+  - tests.tools.test_check_layering — OK 28 tests (6.4 s)
+  - tests.tools.test_check_packaging_rules — OK 12 tests (7.0 s)
+  - tests.tools.test_check_packaging_size — OK 28 tests (7.0 s)
+  - tests.tools.test_check_retired_names — OK 3 tests (3.9 s)
+  - tests.tools.test_check_wiring — OK 14 tests (2.4 s)
+  - tests.tools.test_g4sim_digi_packaging_scan — OK 3 tests (28.9 s)
+  - tests.tools.test_reference_inventory — OK 2 tests (11.7 s)
+  - tests.tools.test_reference_overlap_error — OK 3 tests (0.2 s)
+  - tests.tools.test_reference_soft_budget — OK 4 tests (11.6 s)
+- Step-10 reader coverage at the final code and docs commit e059b45cc:
+  - the 45 modules above (readers-final);
+  - the 9 approval-named path readers: tests.tools.test_scifix_ledger, tests.tools.test_validation_volumes,
+    tests.adapters.test_adapter_declarations, tests.adapters.test_calo_stated_text,
+    tests.adapters.test_photon_likelihood_stated_text, tests.core.test_step0_robust,
+    tests.tools.test_check_ownership, tests.tools.test_pyproject, tests.tools.test_ci_plan (110 tests OK), plus
+    tests.skills.hep_review.test_claim_statements (5 OK), on the login node with lrun;
+  - the 5 capability-matrix and VALIDATION readers (47 OK at e059b45cc).
+  The 7 sci-fixes.json readers ran at 4e9a8f502 (103 OK); sci-fixes.json and the code are unchanged since then.
+  Exclusion reasons: see Verification ("Step-10 reader rule").
 
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such
