@@ -6,10 +6,10 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status (2026-12-21 ~04:20Z): all batch evidence is collected. The study verdict is PASS (every point >= 0.94108,
-  and >= 0.935). Units at FORK and HEAD agree apart from the 2 expected differences. VALIDATION HEPSTATS-FUP4-DOM1 and
-  the DOM-1 capability-matrix row are written. Step-7 checks are under Verification. Option A is implemented at
-  5bdaadd11 and the coverage study preregistered at 367d80efa.
+- Status (2026-12-21 ~06:15Z): WAITING_APPROVAL for FUP4-DOM1-readers-final-25. The step-8 review at df1edeff3 was
+  ACCEPT-COND; F2, F3, F4, F5 and F6 are applied at f27a0fd53, and F1 is this campaign. The study verdict is PASS and
+  units agree at FORK and HEAD. Option A is implemented at 5bdaadd11 and the coverage study preregistered at
+  367d80efa.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -263,6 +263,7 @@
 | FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | s001 | 8639412 | done (hpa-wn24, 4:31) | 0.08 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | s002 | 8641901 | done (hpa-wn24 26, hpa-wn05 28, hpa-wn06 1; c0053 one scheduler restart, then done) | 2.5 | 56/56; 891 OK, 2 failed | expected (see Units comparison) |
 | FUP4-DOM1-units-head2-23 | full (c0001-c0055) | 367d80efa | units-head2 | s002 | 8642856 | done (hpa-wn24 54, hpa-wn05 1) | 2.4 | 56/56; 892 OK, 1 failed | same as FORK apart from the expected differences |
+| FUP4-DOM1-readers-final-25 | full (single chunk, 98 modules) | f27a0fd53 | readers-final | | | waiting approval | max 5 (expected about 0.9) | | |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
@@ -404,6 +405,41 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
   package's own "coverage study is not yet run" clause with the result. CHANGELOG Unreleased is checked and needs no
   change: `CORE_VERSION` 2.6.0 (from 2.5.0) is shared with FUP4-R3B, and whichever merges second keeps 2.6.0 and adds
   only its entry. hepstats/integration is still at 2.5.0.
+
+### Step-8 review r1 and readers-final (2026-12-21)
+- Review r1 at df1edeff3: ACCEPT-COND (`$HUB/.hepstats/tmp/review-fup4-dom1/findings.md`). The reviewer
+  independently recomputed the math, the verdict and the 907/909 count.
+  - F1 (readers at the final commit): this campaign.
+  - F2 (final node check) and F4 (core-hours 16.25 h with the pilot, 16.09 h without): fixed in VALIDATION
+    HEPSTATS-FUP4-DOM1 (unmerged, so the package's own section was edited; the append-only check against FORK
+    passes) and in this record.
+  - F3, F5 and F6: in Implementation notes. F5 is also in code and tests.
+  - F7: see Verification.
+- Readers-final campaign `readers-final` at f27a0fd53 (`$HUB/.hepstats/FUP4-DOM1/prep-readers.sh`):
+  - The list is `readers-final.list`, 98 modules, with a reason for each in `readers-final.sizing.txt`:
+    - UNC-4 valreaders.list, all 51; none excluded, so no exclusion reasons are needed. It includes
+      test_batch_privacy.
+    - The reviewer's F1 list: test_handoffs, test_check_packaging_size, test_reference_soft_budget; the VALIDATION
+      readers test_validation_volumes, test_noise_aware_verdicts, test_claim_statements and
+      test_cutflow_factorization; the capability-matrix readers test_applicability_contracts,
+      test_adapter_declarations, test_calo_stated_text, test_photon_likelihood_stated_text, test_step0_robust,
+      test_four_part_step0, test_check_wiring and test_check_ownership.
+    - The other class-1 capability-matrix readers of modlist2: test_acts_tracking, test_doc_consistency,
+      test_documented_output_claims and test_pyproject.
+    - The CHANGELOG.md class-1 readers, adding test_ci_plan.
+    - For F5, every test module that imports `core/stats/intervals.py` (12), and every test module that runs a
+      script or study that imports it (20; test_cli_input_fuzz, test_cli_robustness, test_point_source,
+      test_rare_event_limits, test_resonance_search, test_syst_templates and others).
+    - The whole-tree scanners of changed .py and test files: test_subprocess_timeouts, and the race trio
+      test_constant_literals, test_check_layering and test_g4sim_digi_packaging_scan, kept together in the one
+      chunk. Also test_anisotropy_ledger.
+  - Sizing: own times only (this package's units campaigns, max of FORK and HEAD; every module has one), 1522 s.
+    Times 2.1 that is 3197 s, above the 3000 s margin of 01:00:00, so 01:30:00 (12-18 rule).
+  - Freeze: block 5 with MODE=modules, KIND=full and one chunk, then add_exclude_v3.sh. 1 CPU, 2000 MB, 01:30:00 on
+    edr1-al9_short_serial; throttle 1; exclude_nodes [hpa-wn07, hpa-wn23]. Limits are 3 jobs and 5 core-hours.
+    Config 9310907e4501, bundle 5cf42bdffaed. The run worktree is clean at f27a0fd53. The plain block-5 request -24
+    is superseded by -25.
+  - The commit after f27a0fd53 changes only this record.
 
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
