@@ -7064,3 +7064,74 @@ Consequences: `c90-fit`, joint stage-1 form, is graded tested-in-declared-enviro
 "Robust Step 0 default tools", now 26 of 26); FUP4-B-L5 passes (the CRFLUX-R4 rows of HEPSTATS-FUP4-BENCH and this
 closure), so L5 is benchmarked. The per-bin form stays outside the validated domain (warn condition
 stage1-joint-form). L3 remains an open gate item.
+
+## HEPSTATS-FUP4-DOM1 (2026-12-21, Slurm E6 compute nodes and login node): coverage of the dipole amplitude upper limit (task hep-statistics FUP4-DOM1)
+
+Preregistered study `norm_limit_coverage`
+(`docs/dev/hep-statistics-plan/studies/FUP4-DOM1/norm_limit_coverage.prereg.json`, committed at 367d80efa, sha256
+b532e16612065471044de4cfd9e7e6e044795dd1c51e6b360341236b69c577c6; script `norm_limit_coverage.py`, sha256
+0d83233f4a370aba303b91146257f08b511915c4292ec262553fdd9d57d9580d; code commit 5bdaadd11). The prereg is final; neither
+file changed after it was committed.
+
+Setup:
+- Tool: `sky_anisotropy.py multipole` with the limit of `core/stats/intervals.py` `norm_upper_limit` at CL 0.95, on
+  the isotropic-null Gaussian-limit covariance of the dipole vector d.
+- Exposure: a Sommers ground exposure (latitude -35 deg, zenith up to 60 deg) at nside 8.
+- Skies: 20000 events, lmax 1, multinomial, from the plug-in generator of `sky_model`.
+- Expected limit: s_exp = 0.047959.
+- Denominator rule (a) of 2026-12-14: a run without a limit counts as not covering.
+- Pass line: per point, coverage >= 0.95 - z_(1-0.05/4) sqrt(0.95 x 0.05 / 3000) = 0.94108 (z = 2.2414). The study
+  passes when every point passes. Each point is also reported against 0.935, as the orchestrator's approval
+  requires.
+
+| Point | True dipole | Runs | Failed | Covered | Coverage | Binomial sd | >= 0.94108 | >= 0.935 | Power-constrained share |
+|---|---|---|---|---|---|---|---|---|---|
+| p0 | s = 0 | 3000 | 0 | 3000 | 1.0000 | 0.0000 | yes | yes | 0.479 |
+| p1 | s = s_exp along +z (largest-variance axis) | 3000 | 0 | 2875 | 0.9583 | 0.0036 | yes | yes | 0.044 |
+| p2 | s = 2 s_exp along +z | 3000 | 0 | 2862 | 0.9540 | 0.0038 | yes | yes | 0.000 |
+| p3 | s = 2 s_exp along +x (a smallest-variance axis) | 3000 | 0 | 2993 | 0.9977 | 0.0009 | yes | yes | 0.000 |
+
+Verdict by the preregistered rule: **pass**. No run failed.
+- p0 covers by construction: the reported limit is never below the expected limit.
+- p3 over-covers, as expected. The limit takes the supremum over directions, so along a small-variance axis it is
+  conservative. The construction claims coverage of at least CL, not equal to it.
+- The 2-component and isotropic 3-component cases are covered by the exact oracles of
+  `tests/core/test_intervals_norm_limit.py` (folded normal, the Rice limit of `anisotropy.py`, the 3-component closed
+  form, seeded Monte Carlo), not by this study.
+
+Run identification (A9.6):
+- Run commit 367d80efa, worktree `run-FUP4-DOM1-study-coverage`.
+- Config hash 7998ca7b098d (7998ca7b098d19f80aa48793e0746ad9c87950e68aca6caf8a33c50bd137fead); bundle 0e6b3fb8fb98
+  (0e6b3fb8fb983352dce35c0f63e1fc84fb05b6006306adef431bacf9ed6124d5).
+- Partition edr1-al9_short_serial, account ams; 1 CPU, 2000 MB, 01:00:00 per chunk; throttle 10; at most 2 attempts;
+  exclude_nodes [hpa-wn07, hpa-wn23].
+- 100 chunks of 30 items, seeds toy_seed(202673001..202673004, i).
+- Jobs: 8637428 (pilot c0000) and 8639340 (c0001-c0099).
+- Nodes (sacct NodeList): hpa-wn24 for 99 chunks, hpa-wn15 for c0070.
+- Elapsed 551-676 s per chunk, MaxRSS at most 132 MB; 16.25 core-hours with the pilot (16.09 for c0001-c0099 alone). All 100 chunks merged (100 of 100), with
+  no problems and no provenance warnings.
+- Environment (env.lock): Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+Site checks:
+- The content scan found nothing (no NUL bytes, no empty or bad JSON, no "Failed to find font").
+- The 2-h drain rule was applied per chunk, with node and end time from sacct and the earlier of `sinfo -R` and
+  `sacctmgr show event`. hpa-wn15 left a ceph_write_problem drain at 2026-12-21T02:10:00Z; study c0070 ran there after
+  it and ended at 02:28:08Z.
+- Final check, 2026-12-21T05:47:37Z, after every window had closed: the last study window (wn15, 04:28:08Z) and the
+  last units windows (wn05, wn06 and wn24, 05:18:11Z). None of the four nodes has a `sinfo -R` reason or a
+  `sacctmgr` event after the chunks ended; the step-8 reviewer read the same at 05:33:24Z. No chunk is suspect.
+
+Released outputs: unchanged without `--upper-limit-cl` (byte-compare on 9 command lines, record FUP4-DOM1).
+- Targeted modules: 909 at FORK 8dc32d3e1 and at HEAD 367d80efa, on Slurm. 16 ran in the campaigns units-fork and
+  units-head (c0000); the other 893 ran in units-fork2 and units-head2 (jobs 8639391/8641901 and 8639412/8642856;
+  nodes hpa-wn24, hpa-wn05, hpa-wn06).
+- Compared module by module (test count and unittest summary line), 907 modules agree (16 in c0000, 891 in the
+  rest).
+- The 2 differences are expected. `test_intervals_norm_limit` is new and does not exist at FORK. `test_sky_anisotropy`
+  runs 36 tests at HEAD against 34 at FORK, all OK (2 new tests).
+- 1 of the agreeing modules, `skills.hep-computing.assets.event-display.test_page`, reports NO TESTS RAN on both
+  sides.
+- Static checks: 31 pass and 2 skip on both sides.
+
+Passing checks show software consistency, not physical validity. The coverage claim is for this exposure map and
+event count in the Gaussian limit (the existing `gaussian-limit` condition).

@@ -1176,6 +1176,20 @@ Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop
 non-positive-definite Wald Hessian); 2 rejected input; 3 incomplete (a route or calibration needing toys not run,
 failed toy fits, a missing declaration). Standard library only.
 
+Norm of a vector parameter (Python only, no subcommand): `norm_upper_limit(estimate, covariance, cl=0.95,
+power_constrained=True)` is the Neyman upper limit on s = |a| from a Gaussian estimate of 1 to 3 components with a
+known covariance (an amplitude such as a dipole |d|). The direction of a is a nuisance: s is excluded only if
+P(|a-hat| <= |a-hat_obs| | a = s u) < 1 - cl for every unit vector u. For an isotropic covariance this needs no
+search (closed forms for 1 and 3 components); otherwise the supremum is searched on a grid over one quadrant or
+octant of the covariance's eigenbasis (5 deg for 2 components, 10 deg for 3) and refined by a pattern search to
+0.1 deg, and the probabilities come from a quadrature with the radial integral in closed form (accuracy about 1e-7).
+The limit is power-constrained at the expected limit (the limit at the median of |a-hat| for a = 0), so it is never
+empty; `power_constrained=False` gives the plain Neyman limit (None when empty). cl must lie in [0.5, 1).
+The result holds in the Gaussian limit with the covariance taken as the same at every s. `norm_cdf(radius, mean,
+covariance)` gives P(|x| <= radius). For 2 components this is the construction of hep-measurement's `anisotropy.py`
+right-ascension limit. Malformed input raises `IntervalsError`: a covariance that is not symmetric
+positive-definite, more than 3 components, or an eigenvalue ratio above 100 `[Proposal]`.
+
 ## Model comparison (`model_comparison.py`)
 
 `skills/hep-statistics/scripts/model_comparison.py` (hep-statistics INF-4; NumPy and SciPy) compares models given as
@@ -2170,9 +2184,12 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   mean and the local p of an excess, and the global p of the smallest local p over the scales from the same toys (the
   trials of the scale scan). `scale-above-pixel` warns when a scale is below the pixel size.
 
-No amplitude upper limit is computed: a limit on |d| needs a Neyman construction with the dipole direction as a
-nuisance (as the right-ascension limit of hep-measurement's `anisotropy.py`), which is not in the general engine yet;
-never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed (also an arithmetic error inside
+`multipole --upper-limit-cl CL` (optional, `--method joint` only) adds `amplitude_upper_limit`: the upper limit on
+|d| from `intervals.py` `norm_upper_limit` (above) with the isotropic-null covariance of d, the dipole direction a
+nuisance, power-constrained at the expected limit. It is a Gaussian-limit result (`gaussian-limit`) and is
+conditional on lmax. Declare before looking that the limit is reported whatever the isotropy p-value
+(flip-flopping). Without the flag no limit is computed, and the output is unchanged (`upper_limit` with `computed`
+false). Never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed (also an arithmetic error inside
 the computation, reported as JSON with `failure` `arithmetic-error`); 2 rejected input; 3 incomplete (the p-value
 needs toys, NumPy missing, or the applicability declaration missing). Tool contract: `contracts/tool_contracts/sky_anisotropy.json`.
 ## Low-background and rare-event searches (`rare_event_limits.py`)
