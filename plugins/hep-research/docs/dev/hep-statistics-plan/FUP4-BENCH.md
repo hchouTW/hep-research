@@ -4,9 +4,8 @@
   item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
   section 2). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
-- Status: DONE_READY_FOR_REVIEW (2026-12-21 ~05:40Z). Step 10 is complete: readers-final matches units-head on all 58 modules.
-  The readers-final 2-h window closes at 06:37:30Z and still has to be rechecked. Earlier: in progress (closure passed; L5
-  benchmarked; step-7/10 redo campaigns units-fork2/units-head2/slow-head2/static-final2 requested).
+- Status: step 8 ACCEPT-COND (05725a741). The F2 fix (SFA-2026-086 narrowed) is done; WAITING_APPROVAL for
+  readers-final2, a test_batch_privacy-only step-10 rerun after the advisory change.
 
 ## Current state check
 - Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
@@ -342,6 +341,52 @@ Step 10: readers-final (2026-12-21).
   087-089). It also edits docs/evidence/sci-fixes.json, tests/tools/fixtures/advisory_matrix.json and
   tests/tools/test_scifix_advisories.py, appending at the list ends; resolve conflicts there by union, as for
   FUP4-DOM9.
+
+Step-8 review r1 (05725a741, ACCEPT-COND; findings `$HUB/.hepstats/tmp/review-fup4-bench/findings.md`):
+- F1 (readers-final window on hpa-wn24, closes 06:37:30Z): the coordinator rechecks it.
+- F2 (fixed, orchestrator ruling). The `how_to_recognize` of SFA-2026-086 also matched unaffected outputs: per-bin
+  outputs, and non-converged joint fits of the fixed version, which return before the correction and so write no
+  transition_days_mle.
+  - It now covers only converged joint-form outputs written before the fix:
+    - a c90-fit JSON with status ok (fit.converged true), the top-level stage1 key absent or "joint", no
+      fit.stage1.form, and fit.stage1.transition_days without transition_days_mle;
+    - a c90-closure JSON with the top-level stage1 key absent or "joint", whose toy rows with converged true lack
+      transition_days_mle.
+    These markers are taken from `_c90_mark`, `c90_fit` and `_c90_fit_per_bin` in modulation_series_fit.py.
+  - impact.trigger is narrowed the same way ("any converged c90-fit run in the joint form ..."), and modified is set
+    to 2026-12-21.
+  - The machine-readable predicates do not over-match: artifact_types is empty, and the advisory-matrix entry is
+    {"outputs_only": true}. They are unchanged.
+  - Checks, login node, lrun, py313 interpreter: `tools/scifix_advisories.py check` passed (80 advisories, no problems
+    or warnings); tests.tools.test_scifix_advisories, test_scifix_ledger and test_scifix_schemas: 58 tests OK.
+- F3: L3 as an open item is the user's gate-4 decision of 2026-12-19 (A4 #11), recorded in the progress Notes
+  (progress.md, "2026-12-19 USER DECISIONS (gate 4, A4 #11): (1) benchmarks condition: accept L3, L4, L5 and
+  cross-cutting as open items"). The FUP4-BENCH-specific "Keep L3 as open item" (Q-FUP4-BENCH-1, option (c)) is
+  under Open issues.
+- F4: the registry's statement that the category quadrature matches the totals "within 0.006 GeV" is exceeded by
+  0.0067 GeV (CDF-II all-jets). This is disclosed under Verification, and the registry stays unedited. No gated L4
+  row depends on it.
+- F7: the L5 margin on Delta t shrinks from 8.65 d to 5.0 d. The corrected value is 839.97 d against 836.35 d
+  (MLE); the L5 rows still pass at the registered tolerance. The reported Delta t is about -0.02 sigma (about
+  1.3 SE) from the truth in c90_closure_fob, inside |bias| <= 0.1.
+- F5, F6, F8, F9 (INFO), noted:
+  - the C90 entry keeps its "no maintainer sign-off" gap beside the review field (as ROLKE and AMPLITUDE);
+  - tau, rho and the covariance come from the uncorrected chain (documented in the tool and the entry);
+  - merge with a merge commit so 63b11abc0 keeps its hash, and take the advisory test files by union.
+- F10: the stale "Earlier: ..." wording is removed from the Status line.
+- Step 10 after the advisory change:
+  - Readers of SFA-2026-086: the advisory tool and its tests (test_scifix_advisories, test_scifix_ledger,
+    test_scifix_schemas, run above), the JSON scanner test_coupled_backgrounds_m4, and the whole-tree
+    scanners/doc checkers of readers-final.
+  - Login-node run (py313, lrun) of test_coupled_backgrounds_m4, test_check_packaging_size, test_reference_inventory,
+    test_reference_soft_budget, test_check_instruction_text, test_check_retired_names, test_check_packaging_rules,
+    test_shipped_links, test_handoffs, test_doc_consistency, test_documented_output_claims, test_reference_links,
+    test_check_wiring and test_reference_overlap_error: 116 tests OK. The race pair was run one after the other:
+    test_check_layering 28 OK, test_g4sim_digi_packaging_scan 3 OK.
+  - The other readers-final modules do not read docs/evidence/advisories (path readers of VALIDATION, adapters and
+    fits), and their results at 1741cb8c2 stand.
+  - tests.adapters.test_batch_privacy is a whole-tree scanner that reads the changed file and takes about 200-340 s,
+    over the login-node budget. It goes into a single-chunk campaign, readers-final2, at the commit with the fix.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
