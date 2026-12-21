@@ -7135,3 +7135,66 @@ Released outputs: unchanged without `--upper-limit-cl` (byte-compare on 9 comman
 
 Passing checks show software consistency, not physical validity. The coverage claim is for this exposure map and
 event count in the Gaussian limit (the existing `gaussian-limit` condition).
+
+
+## HEPSTATS-FUP4-DOM8-COVERAGE (2026-12-21, Slurm E6): coverage of the interference-interval limits, FC and CLs (task hep-statistics FUP4-DOM8)
+
+Preregistered study `FUP4-DOM8-limit-coverage` (`docs/dev/hep-statistics-plan/studies/FUP4-DOM8/limit_coverage.prereg.json`, committed at 1ff38ea36 with sha256 f68b4f64c023b695d23ca01f0d8a29edc58e0c30af4106a762dae7533d30270e; script `limit_coverage.py` sha256 94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40; `resonance_search.py`, `intervals.py`, `model_spec.py` and `toy_ensemble.py` unchanged from 0.82.0). It measures the coverage of the accepted set of `resonance_search.py interference-interval` at the true coupling g_true: membership of g_true in the allowed branches when g_true is a grid value. It does not measure the end-to-end run status. The settings are CL 0.95 (the tool's default), 1000 inner toys and the conditional-fluctuated-aux ensemble. FC is `intervals.neyman_grid` with the Feldman-Cousins ordering; CLs is `intervals.cls_scan` with the two-sided t_g, and its result refers to the pointwise accepted set (the single-crossing `cls_limits` equal that set only when `cls-single-crossing` holds).
+
+Design: 16 truths in 4 synthetic cases, all on 10 bins with b = 100 and a Gaussian S with a peak of 20, every theta_true = 0:
+- I: I = -5 S, constant ratio, interference-dominated (kappa 0.037). Positivity excludes g in (1.518, 3.482).
+- J: I = -5 S tilted, non-constant shapes, interference-dominated. Positivity excludes g in (1.316, 4.018).
+- S: I = -0.1 S tilted, signal-dominated (kappa 90).
+- A: I = -0.6 S with a background normalization nuisance of width 0.1.
+Truths are g = 0 in every case, +-2 sigma_g and 3 and 1 sigma_g below the positivity bound for I and J, and +-0.5 and +-1.0 for S.
+
+Tests: 32 point tests, Bonferroni, family alpha 0.05, N = 2112 pseudo-experiments per configuration. FC is two-sided: it passes when 0.935 <= C_hat <= 0.965. CLs is one-sided (C_hat >= 0.935): it over-covers by construction, as the prereg stated before any run.
+
+Failure policy: denominator ruling (a). A run that gives no estimate counts as not covering. Such runs are a failed fit on the data, a failed inner toy, an IntervalsError, an unresolved CLs or a positivity exclusion. `observed_fit_failed` counts a failed global fit and a FitFailed of the data's conditional fit in `neyman_grid` together; either skips the CLs evaluation.
+
+The frozen classification: an under-coverage is "incompleteness" when the complete runs cover (>= 0.935), otherwise "coverage". A row with no complete run is classed "coverage".
+
+The no-estimate shares are measured at g_true only. They are lower bounds of the tool's run-level incomplete rate, which also depends on `--points` and `g_range`.
+
+Case A encodes the auxiliary value by rescaling the background and its width. Under the tool's code-4 response this is an approximation for |a| > 1; within +-1 sigma it is exact to 8e-4 relative.
+
+| Configuration | Regime | g_true | FC covered | FC coverage | FC no estimate | CLs covered | CLs coverage | CLs no estimate (unresolved) | Observed fit failed | Result |
+|---|---|---|---|---|---|---|---|---|---|---|
+| I_g0 | interference-dominated, constant ratio r = -5 | +0.0000 | 2001/2112 | 0.9474 | 0 | 2106/2112 | 0.9972 | 5 (5) | 0 | FC pass, CLs pass |
+| I_gp2 | interference-dominated, constant ratio r = -5 | +0.1227 | 1991/2112 | 0.9427 | 0 | 2075/2112 | 0.9825 | 0 (0) | 0 | FC pass, CLs pass |
+| I_gm2 | interference-dominated, constant ratio r = -5 | -0.1227 | 2010/2112 | 0.9517 | 0 | 2079/2112 | 0.9844 | 0 (0) | 0 | FC pass, CLs pass |
+| I_nb3 | interference-dominated, constant ratio r = -5 | +1.3340 | 1995/2112 | 0.9446 | 0 | 1992/2112 | 0.9432 | 1 (0) | 0 | FC pass, CLs pass |
+| I_nb1 | interference-dominated, constant ratio r = -5 | +1.4567 | 1/2112 | 0.0005 | 2111 | 0/2112 | 0.0000 | 2112 (0) | 27 | FC under (incompleteness), CLs under (coverage) |
+| J_g0 | interference-dominated, non-constant shapes (tilted, r = -5) | +0.0000 | 2010/2112 | 0.9517 | 0 | 2110/2112 | 0.9991 | 1 (1) | 0 | FC pass, CLs pass |
+| J_gp2 | interference-dominated, non-constant shapes (tilted, r = -5) | +0.1214 | 2011/2112 | 0.9522 | 0 | 2078/2112 | 0.9839 | 0 (0) | 0 | FC pass, CLs pass |
+| J_gm2 | interference-dominated, non-constant shapes (tilted, r = -5) | -0.1214 | 2008/2112 | 0.9508 | 0 | 2077/2112 | 0.9834 | 0 (0) | 0 | FC pass, CLs pass |
+| J_nb3 | interference-dominated, non-constant shapes (tilted, r = -5) | +1.1334 | 1941/2112 | 0.9190 | 82 | 1929/2112 | 0.9134 | 93 (0) | 0 | FC under (incompleteness), CLs under (incompleteness) |
+| J_nb1 | interference-dominated, non-constant shapes (tilted, r = -5) | +1.2548 | 0/2112 | 0.0000 | 2112 | 0/2112 | 0.0000 | 2112 (0) | 92 | FC under (coverage), CLs under (coverage) |
+| S_g0 | signal-dominated, non-constant shapes (tilted, r = -0.1) | +0.0000 | 1995/2112 | 0.9446 | 1 | 2106/2112 | 0.9972 | 6 (2) | 0 | FC pass, CLs pass |
+| S_gp05 | signal-dominated, non-constant shapes (tilted, r = -0.1) | +0.5000 | 1993/2112 | 0.9437 | 0 | 2090/2112 | 0.9896 | 22 (19) | 0 | FC pass, CLs pass |
+| S_gm05 | signal-dominated, non-constant shapes (tilted, r = -0.1) | -0.5000 | 2012/2112 | 0.9527 | 2 | 2093/2112 | 0.9910 | 19 (15) | 0 | FC pass, CLs pass |
+| S_gp10 | signal-dominated, non-constant shapes (tilted, r = -0.1) | +1.0000 | 1992/2112 | 0.9432 | 0 | 2024/2112 | 0.9583 | 1 (0) | 0 | FC pass, CLs pass |
+| S_gm10 | signal-dominated, non-constant shapes (tilted, r = -0.1) | -1.0000 | 2017/2112 | 0.9550 | 0 | 2029/2112 | 0.9607 | 0 (0) | 0 | FC pass, CLs pass |
+| A_g0 | intermediate (constant ratio r = -0.6) with a background normalization nuisance of width 0.1 | +0.0000 | 2013/2112 | 0.9531 | 0 | 2109/2112 | 0.9986 | 1 (1) | 0 | FC pass, CLs pass |
+
+Verdict by the frozen rule: **FAIL-coverage**. Under-coverage classed "coverage": I_nb1/cls, J_nb1/fc, J_nb1/cls. Classed "incompleteness": I_nb1/fc, J_nb3/fc, J_nb3/cls. No FC over-coverage. Recorded as produced, not reinterpreted.
+
+Facts beside the verdict:
+- Every under-coverage lies in I_nb1, J_nb1 and J_nb3.
+- In the three "coverage"-class results no run gave an estimate (2112 of 2112). This is the tool's documented exit-3 behaviour: toy fits whose minimum lies on the positivity bound fail and the run is incomplete.
+- Where the tool gives an estimate, coverage is at least 0.942 (smallest I_gp2 FC 0.9427, all runs complete; I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and CLs 0.9554 over complete runs; I_nb1 FC 1 of 1).
+- The other 13 configurations pass both tests: g = 0 and +-2 sigma_g for I and J, I_nb3, all of S and A.
+- CLs over-covers as stated in advance: 0.997-0.999 at g = 0, 0.983-0.991 at small |g|, 0.958-0.961 for S at +-1.0.
+- Report only: the chi2_1 (Wilks) acceptance is 0.930 for I_nb1 and J_nb1 and 0.942-0.976 elsewhere, and the CLs+b acceptance equals the FC coverage within the toy error.
+
+Consequence: the limits of `interference-interval` are not available within about 1-2 sigma_g of the positivity bound. There the tool returns incomplete (exit 3), not a limit. The failure depends on the scan grid: one grid value within about 2.5 sigma_g of the bound makes the whole run incomplete, whatever the data and the true g. The default 41-point grid over case I's range [-2, 5] includes g = 1.5, 0.30 sigma_g below the bound (46 and 55 of 200 failed toys on background-only data in two probes); for case J the nearest default grid value is 2.7 sigma_g away (0 of 200). Default runs on case-I-like inputs can therefore be incomplete for any data, and the no-estimate shares above, measured at g_true, are lower bounds of the run-level incomplete rate. The capability grade is unchanged. A sci-fix that handles a minimum on the bound as a boundary minimum, followed by a new preregistered study, is an open item for the user (development record FUP4-DOM8, Open issues; source repository only).
+
+Run identification (A9.6):
+- Run commit 1ff38ea36, partition edr1-al9_short_serial, account ams, 1 CPU, 2000 MB, 01:00:00, throttle 10.
+- Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock).
+- Campaign `limit-coverage` (config hash e14062bf8246, bundle 463ee2404318): c0000 from job 8616292 (hpa-wn05), and c0003-c0010 from job 8625442, array indices 2-9 (hpa-wn12, ended by 07:35:30Z on 2026-12-20).
+- Campaign `limit-coverage2` (config hash c8eec5995549, bundle aa80c96b5893, same commit, items and seeds): 343 chunks from job 8638310 on hpa-wn24 (315), hpa-wn05 (23), hpa-wn06 (4) and hpa-wn15 (1). Its pilot c0000 (job 8637475) reproduced the old c0000 result block exactly (hash d7e00df9a180f564...) and is not counted.
+- The 100 old chunks on hpa-wn12 that ended after 07:45:28Z were not used, by the 2-h rule against the drain at 09:45:28Z (sinfo; sacctmgr 09:49:32Z, the earlier one used).
+- The content scan (NUL bytes, JSON, logs, attempts, manifest) is clean, and items 0-33791 each occur exactly once.
+- Every chunk took 696-831 s, MaxRSS at most 116 MB, 70.3 core-hours in all.
+- Timing: the verdict was computed at 07:29Z on 2026-12-21, before the 2-h windows of hpa-wn05 (08:43:30Z) and hpa-wn24 (08:44:51Z) closed; the recheck at 08:45:16Z found no drain event, so no chunk is suspect and the verdict stands.
