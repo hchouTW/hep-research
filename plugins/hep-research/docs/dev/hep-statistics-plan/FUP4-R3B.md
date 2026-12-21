@@ -8,9 +8,9 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 7, WAITING_APPROVAL FUP4-R3B-units-fork2-19 and FUP4-R3B-units-head2-20 (fulls c0001-c0043; code
-  00ea9687b). The static campaigns and all four c0000 pilots are collected and compared, with no unexplained difference.
-  First stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
+- Status: step 7, WAITING_APPROVAL FUP4-R3B-units-head2-redo-22. This is a single-chunk redo of units-head2 c0041 and
+  c0043, which failed from a site fault on hpa-wn08 (code 00ea9687b). Everything else is collected and compared. First
+  stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
 1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
@@ -285,8 +285,47 @@ DOM-7's request for (a) was refused). So:
 | FUP4-R3B-units-fork2-16 | pilot c0000 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | approved, ran 8638405, compared |
 | FUP4-R3B-units-head2-17 | pilot c0000 | 00ea9687b | units-head2 | | | | superseded by -18 (exclude list) |
 | FUP4-R3B-units-head2-18 | pilot c0000 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | approved, ran 8638448, compared |
-| FUP4-R3B-units-fork2-19 | full c0001-c0043 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | WAITING_APPROVAL |
-| FUP4-R3B-units-head2-20 | full c0001-c0043 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-fork2-19 | full c0001-c0043 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | approved, ran 8641497, 44/44 done, compared |
+| FUP4-R3B-units-head2-20 | full c0001-c0043 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | approved, ran 8641669, 42 done, c0041/c0043 failed (site fault) |
+| FUP4-R3B-units-head2-redo-21 | pilot (1 chunk) | 00ea9687b | units-head2-redo | | | | superseded by -22 (exclude list) |
+| FUP4-R3B-units-head2-redo-22 | pilot (1 chunk) | 00ea9687b | units-head2-redo | 05a9a00f57a9 | 6d4a3f5c434f | 3 | WAITING_APPROVAL |
+
+### units-fork2/units-head2 fulls (collected 2026-12-21)
+- 8641497 (units-fork2) finished 44/44 chunks done. 8641669 (units-head2) finished 42 done; c0041 (8641669_40) and
+  c0043 (8641669_42) failed on hpa-wn08. They exited 1 after 4 s and 2 s with `PermissionError [Errno 13]` on
+  `os.stat('/ceph/sharedfs/work/AMS/hsinyichou/hep-research.project.json')`. The coordinator's probe at 03:23Z
+  (8643313 on wn08, 8643314 on wn24) got a normal ENOENT on both nodes, so this was a transient ceph fault on wn08: a
+  site fault. The exclude list is unchanged.
+- Nodes and end times come from sacct (`cmp/sacct-fulls.txt`). The last chunk ends were wn05 03:01:49Z, wn24
+  03:01:30Z, wn08 02:58:50Z and wn06 02:45:49Z. At 03:52Z there was no `sinfo -R` reason for wn05, wn06, wn08 or wn24,
+  and no `sacctmgr show event` after 2026-12-17; the query was checked to work on wn12's 12-20 event. The 2-h windows
+  close at 05:01:49Z at the latest: recheck at the redo's collection.
+- Content scan (`cmp/scan.py`: NUL bytes, "Failed to find font", JSON parse, every module log has a "Ran ... in" line
+  followed by its status line): 0 problems in units-fork2 (876 module logs), units-head2 (840), units-fork and
+  units-head. The first version of the scan flagged 22 logs on each side as truncated. These were false positives:
+  modules that print their own output after the status line, or that end "NO TESTS RAN" (the event-display test_page
+  has no tests). The check was corrected to look at the line after the last "Ran".
+- FORK vs HEAD, module by module (`cmp/compare_all.py`: test count, status line, failing test ids), over the 840
+  modules collected on both sides. The 36 modules of units-head2 c0041/c0043 are left out until the redo. 838 are
+  identical. Two differ:
+  - tests.core.test_simulator_inference: 12 OK at FORK, 17 OK at HEAD. These are the 5 new ComponentsMoved tests, as
+    expected.
+  - tests.contracts.test_tool_contract: FAILED (errors=1) at FORK (c0026 on hpa-wn24, module 568.6 s, chunk 770 s),
+    OK at HEAD (c0026 on hpa-wn05, 264.0 s). The error is `ShippedContractTests.test_cli_runs`: its subprocess
+    `contracts/tool_contract.py` passed the test's 120 s wall-clock timeout (TimeoutExpired). That is a load timeout
+    on the FORK side, not a HEAD regression; FUP4-TESTS (user 2026-12-20) changes this bound to CPU time. On the
+    login node (lrun, clean temporary checkouts of FORK and HEAD) the single test passed on both sides: FORK 99.4 s,
+    HEAD 80.2 s (`$HUB/.hepstats/FUP4-R3B/dev/tool_contract_cli_runs.txt`).
+- Redo (A9.8; resets are forbidden). New campaign units-head2-redo at 00ea9687b: ONE chunk of the 36 modules of
+  units-head2 c0041 (items 820-839) and c0043 (items 860-875), in their order (`units-head2-redo.list`). The map from
+  the redo's chunk to the original chunks is in `$HUB/.hepstats/FUP4-R3B/units-head2-redo.map.json` (c0000 ->
+  [c0041, c0043], with item ranges). Sizing: all 36 have own times (units-fork2), totalling 353.8 s; x 2.1 = 743 s,
+  under 01:00:00 with 4.85x margin (tmax-based it would be 2327 s, but own times replace tmax). So it is a single
+  chunk at the S6 pilot values (1 CPU, 2000 MB, 01:00:00), its own pilot under the 2026-12-07 ruling. Throttle 1,
+  exclude [hpa-wn07, hpa-wn23] (add_exclude_v3.sh), max_total_jobs 3 and max_core_hours 3. Frozen with
+  `prep-redo.sh`; the frozen `--list` equals the redo list. The run worktree is clean at 00ea9687b. The plain
+  block-5 request -21 is superseded by -22.
+- units-head2's c0041/c0043 attempts stay failed (no reset). The coordinator writes any ledger rows.
 
 ### units-fork2/units-head2 pilots (collected 2026-12-21)
 - 8638405 (units-fork2 c0000) and 8638448 (units-head2 c0000). From sacct (state.json): both on hpa-wn24, COMPLETED,
@@ -336,7 +375,7 @@ DOM-7's request for (a) was refused). So:
 
 ## Resume
 - Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b). Collected and compared: static-fork2/static-head2,
-  units-fork/units-head c0000 and units-fork2/units-head2 c0000.
-- Waiting: approval of FUP4-R3B-units-fork2-19 and FUP4-R3B-units-head2-20 (c0001-c0043).
-- Next: collect and scan the fulls (content scan, 2-h drain rule), compare FORK vs HEAD module by module, record, and
-  return READY_FOR_REVIEW.
+  units-fork/units-head c0000, and units-fork2 (44/44) against units-head2 (42/44).
+- Waiting: approval of FUP4-R3B-units-head2-redo-22 (single chunk; it is its own pilot).
+- Next: collect and scan the redo, apply the 2-h drain rule (and recheck the fulls' windows), compare its 36 modules
+  with units-fork2 c0041/c0043, record, and return READY_FOR_REVIEW.
