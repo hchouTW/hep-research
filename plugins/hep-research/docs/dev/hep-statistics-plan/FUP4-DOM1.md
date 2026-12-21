@@ -6,10 +6,10 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status (2026-12-21 ~06:15Z): WAITING_APPROVAL for FUP4-DOM1-readers-final-25. The step-8 review at df1edeff3 was
-  ACCEPT-COND; F2, F3, F4, F5 and F6 are applied at f27a0fd53, and F1 is this campaign. The study verdict is PASS and
-  units agree at FORK and HEAD. Option A is implemented at 5bdaadd11 and the coverage study preregistered at
-  367d80efa.
+- Status (2026-12-21 ~07:05Z): WAITING_APPROVAL for FUP4-DOM1-readers-final2-27. The approver rejected
+  readers-final-25 because its list was incomplete (item 5). Following A9.8 it is replaced by the new campaign
+  readers-final2 at the same commit f27a0fd53. The step-8 r1 findings F2-F6 are applied at f27a0fd53. The study
+  verdict is PASS and units agree at FORK and HEAD.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -263,7 +263,8 @@
 | FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | s001 | 8639412 | done (hpa-wn24, 4:31) | 0.08 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | s002 | 8641901 | done (hpa-wn24 26, hpa-wn05 28, hpa-wn06 1; c0053 one scheduler restart, then done) | 2.5 | 56/56; 891 OK, 2 failed | expected (see Units comparison) |
 | FUP4-DOM1-units-head2-23 | full (c0001-c0055) | 367d80efa | units-head2 | s002 | 8642856 | done (hpa-wn24 54, hpa-wn05 1) | 2.4 | 56/56; 892 OK, 1 failed | same as FORK apart from the expected differences |
-| FUP4-DOM1-readers-final-25 | full (single chunk, 98 modules) | f27a0fd53 | readers-final | | | waiting approval | max 5 (expected about 0.9) | | |
+| FUP4-DOM1-readers-final-25 | full (single chunk, 98 modules) | f27a0fd53 | readers-final | | | REJECTED (item 5, list incomplete); never submitted | max 5 | | |
+| FUP4-DOM1-readers-final2-27 | full (single chunk, 121 modules) | f27a0fd53 | readers-final2 | | | waiting approval | max 6 (expected about 1.4) | | |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
@@ -440,6 +441,52 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
     Config 9310907e4501, bundle 5cf42bdffaed. The run worktree is clean at f27a0fd53. The plain block-5 request -24
     is superseded by -25.
   - The commit after f27a0fd53 changes only this record.
+
+### readers-final2 (2026-12-21, A9.8 after the rejection of readers-final-25)
+- Rejection: the approver of readers-final-25 found the F5 rule only partly applied (record
+  `approvals/FUP4-DOM1-readers-final-25.json`, scans in `$HUB/.hepstats/tmp/approver-readers2/`). Missing were:
+  - 8 tests that run a script or study importing `intervals.py`: test_cli_input_fuzz_scripts_a and _b,
+    tests.skills.test_cli_contract, test_no_bytecode, test_metamorphic (through metamorphic_cases_mod2 and
+    syst_templates), and test_multi_era_fit_study, test_rare_event_limits_study and test_syst_templates_study.
+  - The core/ copier test_outputs_keep_their_version.
+  readers-final is never submitted, reset or frozen again. Its plain request -26 does not exist; -24 and -25 stay as
+  recorded.
+- List rule (readers-final2, 121 modules, `$HUB/.hepstats/FUP4-DOM1/readers-final2.list`, reasons in
+  `readers-final2.sizing.txt`):
+  - (1) UNC-4 valreaders.list, all 51, with test_batch_privacy.
+  - (2) Every reader of VALIDATION.md, capability-matrix.md or CHANGELOG.md: the review F1 list, and modlist2
+    class 1 for those files.
+  - (3) Every test module in the strict import and load closure of `core/stats/intervals.py`. This is the approver's
+    AST scan `closure_strict.py`, all 53 modules: imports resolved against the module paths and the scripts
+    folders; string constants naming a .py file (spec_from_file_location, runpy.run_path, subprocess of a script);
+    import_module names. It includes the 8 above, and also 12 hits the approver traced partly or not at all:
+    test_rule_registry, test_applicability_step0, test_fault_injection_step0, test_properties_step0,
+    test_four_part_t2f1, test_four_part_t2f1_toys, test_four_part_t2f2, test_cli_input_fuzz_simcal_a and _b,
+    test_python_compat, test_run_all_checks and test_run_all_checks_git. They are included, not argued.
+  - (4) Copiers of core/ and whole-registry readers, from my own sweep (`folder-sweep.txt`) of test modules that
+    glob, rglob, walk, iterdir or copytree a folder and also run code: test_outputs_keep_their_version,
+    test_validate_skill_bundle (copies the plugin root) and test_skill_scripts.
+  - (5) The whole-tree scanners of changed .py and test files, with the race trio test_constant_literals,
+    test_check_layering and test_g4sim_digi_packaging_scan together in the one chunk.
+  - My word-based closure scans (`reach2.py`, `reach3.py`) are not used. Docstring and comment mentions of file
+    names made them over-inclusive (774 or more files), so the AST closure is the basis.
+- Exclusions:
+  - None from UNC-4 valreaders.list.
+  - The 62 other folder-sweep hits act only on adapter assets, fixtures, profile folders, recorded outputs or
+    another skill's scripts (hep-computing, hep-detector, simcal_*), none of which is in the closure of
+    `intervals.py`. I read these by hand: test_g4sim_inventory, test_t04_evaluation_core, test_geant4_a1,
+    test_geant4_upgrade, test_input_inspector, test_profile_loading, test_provider, test_simcal_engine,
+    test_executor_b2 (copies the hep-computing scripts only), test_check_geant4_study, test_script_guards and the
+    heliospheric-modulation profile test.
+  - Tests of registered profiles that are not in the closure stay out, by the 2026-12-07 ruling.
+- Sizing: own times only. Every module has one from this package's units campaigns (max of FORK and HEAD; the fuzz
+  floors are below the own times). The total is 2461 s, which times 2.1 is 5168 s. That is above the 4500 s margin
+  of 01:30:00, so 02:00:00 (12-18 steps; below the short-partition limit of 04:00:00).
+- Freeze (`$HUB/.hepstats/FUP4-DOM1/prep-readers2.sh`): block 5 with MODE=modules, KIND=full and one chunk, then
+  add_exclude_v3.sh. 1 CPU, 2000 MB, 02:00:00 on edr1-al9_short_serial; throttle 1; exclude_nodes [hpa-wn07,
+  hpa-wn23]. Limits are 3 jobs and 6 core-hours. Config ed158858b370, bundle b4ec589e8ae8. The run worktree
+  run-FUP4-DOM1-readers-final2 is clean at f27a0fd53. Request FUP4-DOM1-readers-final2-27; the plain block-5
+  request -26 is superseded.
 
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
