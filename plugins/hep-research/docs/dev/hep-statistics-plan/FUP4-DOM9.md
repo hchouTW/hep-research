@@ -3,7 +3,8 @@
 - Spec: Part B §6.8 DOM-9, §7.1 (four-part set), A9.6 (outcome-motivated study); user 2026-12-19 "fix Open items
   recorded at gate 4", decision "DOM-9: further bias study"; brief-common "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom9 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL FUP4-DOM9-readers-final-28 (step 10, 2026-12-21; step-8 ACCEPT-COND, step-9 fixes in
+- Status: WAITING_JOBS FUP4-DOM9-readers-final-28 (job 8641085, submitted by the orchestrator; path readers at
+  e059b45cc done, 110 + 5 OK). Before: WAITING_APPROVAL (step 10, 2026-12-21; step-8 ACCEPT-COND, step-9 fixes in
   e059b45cc). Earlier: DONE_READY_FOR_REVIEW (2026-12-21). Study FUP4-DOM9-recovery3 verdict pass (13 clean original + 12 redo2
   chunks, 2500 toys per configuration); units FORK vs HEAD on the clean set: 0 differences; amplitude_and_angular.py
   graded tested-in-declared-environment; review field of AMPLITUDE-FIT-FINITE-SAMPLE-BIAS written (user sign-off
@@ -180,6 +181,41 @@
   `tools/scifix_ledger.py report`: AMPLITUDE-FIT-FINITE-SAMPLE-BIAS is no longer in unsigned_s1. Not rerun after
   the docs edit: the rest of the step-10 reader set (UNC-4 valreaders.list, e.g. test_batch_privacy at about
   506 s, over the lrun budget). This is for the orchestrator to decide.
+
+- Path readers at e059b45cc (approval FUP4-DOM9-readers-final-28, binding condition), 2026-12-21 ~02:5xZ. These
+  ran on the login node in a temporary detached worktree at e059b45cc, removed afterwards (the tip after e059b45cc
+  changes only this record).
+  - Command: `lrun python3 -m unittest -v tests.tools.test_scifix_ledger tests.tools.test_validation_volumes
+    tests.adapters.test_adapter_declarations tests.adapters.test_calo_stated_text
+    tests.adapters.test_photon_likelihood_stated_text tests.core.test_step0_robust tests.tools.test_check_ownership
+    tests.tools.test_pyproject tests.tools.test_ci_plan`, with PYTHONDONTWRITEBYTECODE=1. Result: 110 tests OK in
+    81 s. The units-head / units-head-redo2 counts are 23 + 12 + 3 + 11 + 7 + 5 + 10 + 13 + 26 = 110, all OK.
+    Output with a trailer line naming the modules: `$HUB/.hepstats/tmp/FUP4-DOM9/path-readers9-e059b45cc.txt`.
+  - Found by the exclusion review below and run the same way: tests.skills.hep_review.test_claim_statements (it
+    globs docs/*.md, so it reads capability-matrix.md). 5 tests OK, the same as units-head-redo2.
+    Output: `path-readers-extra-e059b45cc.txt`.
+- Step-10 reader rule (brief "Step-10 readers", 2026-12-08). The files changed after the units-head commit
+  39bc42e41 are VALIDATION.md, docs/capability-matrix.md, CHANGELOG.md, docs/evidence/sci-fixes.json and this
+  record; no code or test file changed. The reader set is:
+  - every path and name reader of those files;
+  - the brief's whole-tree scanners, VALIDATION path readers and doc checkers;
+  - UNC-4 valreaders.list.
+  Coverage at the final commits: 12 modules at 4e9a8f502 (the 5 doc readers again at e059b45cc), the 9 + 1 path
+  readers above at e059b45cc, and the 45-module campaign readers-final at e059b45cc.
+  Other modules that name those files, by a scan of every test_*.py at e059b45cc for the file names and for
+  *.md / *.json globs, are excluded with these reasons:
+  - Docstring or comment mentions only, with no read: tests.core.test_four_part_step0 (capability-matrix.md),
+    tests.core.test_noise_aware_verdicts, tests.skills.hep_statistics.test_cutflow_factorization and
+    test_propagation_fit_dom4 (VALIDATION.md labels), tests.contracts.test_f_s12_misc_tof_tail_sensitive,
+    tests.skills.hep_detector.test_f_s12_g4bench_heavy_particles and test_f_s12_g4bench_highland_kinematics
+    ("scifix:" source labels, not sci-fixes.json), tests.core.test_simcal_chain_rule_oracle (entry ids in a
+    docstring), and tests.skills.hep_statistics.test_amplitude_bias_correction and test_amplitude_and_angular
+    (they name FUP4-DOM9 in docstrings; they ran at 39bc42e41, and their code and data are unchanged since).
+  - The ~55 hep_statistics and core modules that load studies under docs/dev/hep-statistics-plan/studies/<other
+    package>: they read neither this record nor studies/FUP4-DOM9.
+  - Other *.json / *.md globs: their roots are examples/, contracts/, fixtures, kits, profiles, skills references
+    and assets. None reaches the repository root, docs/*.md or docs/evidence/. (Exception: test_claim_statements,
+    which reaches docs/*.md and was run above.)
 
 ## Test timings and optional modules
 - test_amplitude_bias_correction 3.5 s; test_amplitude_and_angular 26 s (login node). NumPy/SciPy as before.
