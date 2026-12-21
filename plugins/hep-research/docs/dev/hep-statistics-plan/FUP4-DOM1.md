@@ -147,6 +147,25 @@
   - expected limits are cached per (covariance, cl).
   - `NORM_MAX_ANISOTROPY` is 100 `[Proposal]`, the largest ratio checked.
   - `sky_anisotropy.json` keeps `contract_version` 1.2.0 (Open issues 3).
+  - Two more departures from the Design (review F6, 2026-12-21). With `--upper-limit-cl`, the note of the existing
+    `upper_limit` key points to the new `amplitude_upper_limit` key; the Design said the note gains nothing. Without
+    the flag every output is byte-identical, as recorded. For an isotropic covariance, 2 components use the
+    quadrature `_ball_cdf` with equal variances (`_iso_cdf`), not the Poisson mixture of chi-square CDFs. The k = 2
+    isotropic oracle (the Rice limit of `anisotropy.py` to 1e-9) checks it.
+  - Extreme scales (review F5, orchestrator ruling "fix it", 2026-12-21). At 5bdaadd11, anisotropic covariances
+    scaled by about 1e-150 (3 components) or 1e-200 (2) raised ZeroDivisionError in `_ball_cdf`, because the product
+    of the eigenvalues underflowed; 3 components at 1e150 returned inf. Now `norm_cdf` and `norm_upper_limit` first
+    rescale by an exact power of two (`_unit_scale`: 4**j C, 2**j a-hat and the radius, with 4**j max|C_ij| in
+    [1/4, 1)) and scale the lengths back by 2**-j. A non-finite result, or a value outside the floating-point range
+    after rescaling, raises IntervalsError. A power of two rescales binary floating point exactly, and every
+    tolerance in the construction and in `jacobi_eigh` is relative, so results at ordinary scales are unchanged. The
+    old and new code give bit-identical outputs at ordinary scales (`$HUB/.hepstats/tmp/FUP4-DOM1/f5_identity.py`,
+    see Verification), so the coverage study run at 367d80efa stands for the new code. New test
+    `InvariantTests.test_extreme_scales`: k = 3 at 1e-150 and 1e150, and k = 2 at 1e-200, equal the unit-scale limit
+    times sqrt(scale) within 1e-9; an estimate beyond the range is refused.
+  - Wording (review F3): "907 of 909 modules agree" counts agreement in test count and summary line. One of the 907,
+    `skills.hep-computing.assets.event-display.test_page`, agrees as NO TESTS RAN at both sides, so 906 agree with
+    OK.
 - Cost: about 6 s per 3-component anisotropic limit with the expected limit computed, and about 3.4 s with it
   cached (login node).
 
@@ -201,6 +220,22 @@
     test_photon_likelihood_records, docs/dev/cr-propagation test_workflow_check), test_reference_inventory,
     test_skill_scripts, test_doc_consistency and test_reference_links. The first run named the last two with wrong
     module paths, and they were rerun as tests.skills.*.
+- After review F5 (2026-12-21, login node):
+  - Old vs new at ordinary scales (`f5_identity.py`, output `$HUB/.hepstats/tmp/FUP4-DOM1/f5_identity.out`): 576
+    values compared, 0 differ. They are upper, Neyman and expected limits, norms, median null norms and
+    probabilities, over 6 covariances (the study's Asimov covariance among them), 18 estimates per covariance
+    (seed 4242) and cl 0.5, 0.9 and 0.95.
+  - Extreme scales (k = 2 and 3, x1e-300 to x1e300): finite, within 4.5e-15 of the unit-scale limit times
+    sqrt(scale). Inputs beyond the range raise IntervalsError.
+  - Affected modules (lrun) pass: test_intervals_norm_limit (with test_extreme_scales), test_sky_anisotropy,
+    test_intervals, test_intervals_ledger, test_intervals_tables and test_intervals_studies. 119 tests OK, 2
+    skipped, 187 s.
+  - Step-7 checks rerun, all pass (logs in `$HUB/.hepstats/FUP4-DOM1/step7-20261221b/`). They are block-0 CHECKS 0-8
+    (run without lrun; the earlier rc=69 lines in step7-20261221/summary.txt came from `lrun chk`, review F7), ruff,
+    mypy, `check_naming --base`, `check_wiring --since`, `build_applicability_table --check`, `capability_map --check`,
+    check_instruction_text, `insert_interpreter_guard --check`, `reference_inventory --check`, `skill_scripts --check`,
+    the append-only check of CHANGELOG and VALIDATION against FORK, and the step-7 test set (256 tests OK, 36
+    skipped).
 
 ## Independent review
 
@@ -223,7 +258,7 @@
 | FUP4-DOM1-units-fork-12 | pilot (c0000) | 8dc32d3e1 | units-fork | s001 | 8637339 | done (hpa-wn06, 4:14) | 0.07 | c0000 | 16/16 OK |
 | FUP4-DOM1-units-head-13 | pilot (c0000) | 367d80efa | units-head | s001 | 8637381 | done (hpa-wn06, 4:12) | 0.07 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-study-coverage-14 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | s001 | 8637428 | done (hpa-wn24, 9:52) | 0.16 | not read (timing and MaxRSS only) | |
-| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | s002 | 8639340 | done (hpa-wn24 98, hpa-wn15 1; 551-676 s) | 16.1 with the pilot | 100/100 | PASS (VALIDATION HEPSTATS-FUP4-DOM1) |
+| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | s002 | 8639340 | done (hpa-wn24 98, hpa-wn15 1; 551-676 s) | 16.25 with the pilot (16.09 without) | 100/100 | PASS (VALIDATION HEPSTATS-FUP4-DOM1) |
 | FUP4-DOM1-units-fork2-19 | pilot (c0000) | 8dc32d3e1 | units-fork2 | s001 | 8639391 | done (hpa-wn24, 4:03) | 0.07 | c0000 | 16/16 OK |
 | FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | s001 | 8639412 | done (hpa-wn24, 4:31) | 0.08 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | s002 | 8641901 | done (hpa-wn24 26, hpa-wn05 28, hpa-wn06 1; c0053 one scheduler restart, then done) | 2.5 | 56/56; 891 OK, 2 failed | expected (see Units comparison) |
@@ -345,7 +380,10 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
   - The windows of the units fulls (hpa-wn05, wn06, wn24) close by 05:18:11Z.
   - Recheck at 04:30:59Z: no new `sinfo -R` reason and no `sacctmgr` event since 00:00Z on wn05, wn06, wn15 or wn24.
     The wn15 window has closed, so c0070 is not suspect.
-  - PENDING: the units-full windows close at 05:18:11Z. Recheck once before merge.
+  - Final check at 05:47:37Z, after every window had closed (wn15 at 04:28:08Z; wn05, wn06 and wn24 at 05:18:11Z):
+    there is no `sinfo -R` reason and no `sacctmgr` event since 2026-12-20T22:00Z on the four nodes, apart from the
+    wn15 drain that ended at 02:10:00Z. The step-8 reviewer read the same at 05:33:24Z. No chunk is suspect, and
+    VALIDATION says so (review F2).
 - Units comparison (`cmp_units.py`, output `$HUB/.hepstats/FUP4-DOM1/cmp-units2.json`): all 893 modules of
   units-fork2 and units-head2 were compared by test count and unittest summary line. 891 agree. The 2 differences are
   expected:

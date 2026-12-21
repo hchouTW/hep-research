@@ -11,7 +11,9 @@ Software checks establish contract consistency only, not physical validity.
   to 3 components with a known covariance. The direction is a nuisance, handled by the supremum over directions
   (exact for an isotropic covariance; otherwise a grid over the eigenbasis refined by a pattern search). The limit is
   power-constrained at the expected limit. No existing function, subcommand, tool contract of `intervals.py` or
-  applicability entry changes. New test module `tests/core/test_intervals_norm_limit.py`.
+  applicability entry changes. Lengths are rescaled exactly by a power of two before the quadrature, so a covariance
+  at any floating-point scale gives the same limit; a non-finite result raises `IntervalsError`. New test module
+  `tests/core/test_intervals_norm_limit.py`.
 - `sky_anisotropy.py multipole` (DOM-1) has a new optional flag `--upper-limit-cl CL` (`--method joint` only). It
   adds the output key `amplitude_upper_limit`: the upper limit on the dipole amplitude |d| from `norm_upper_limit`
   with the isotropic-null covariance of d. With the flag, the note of the existing `upper_limit` key points to the

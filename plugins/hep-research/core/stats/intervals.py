@@ -1327,13 +1327,49 @@ class _NormModel:
         return 0.5 * (lo + hi)
 
 
+def _unit_scale(covariance) -> tuple:
+    """(4**j C, j) with 4**j max|C_ij| in [1/4, 1): the norm functions run on 4**j C, 2**j a-hat and 2**j radius.
+    A power of two rescales binary floating point exactly, so results at ordinary scales are unchanged, while the
+    quadrature never sees eigenvalue products that underflow or overflow (covariances scaled by 1e-200 or 1e150).
+    A matrix that is not a square list of finite numbers is returned as it is (j = 0) for validation to report."""
+    try:
+        dim = len(covariance)
+        if not all(isinstance(r, (list, tuple)) and len(r) == dim for r in covariance):
+            return covariance, 0
+        vals = [x for r in covariance for x in r]
+    except TypeError:
+        return covariance, 0
+    if not vals or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in vals):
+        return covariance, 0
+    top = max(abs(float(x)) for x in vals)
+    if top == 0.0:
+        return covariance, 0
+    j = -(math.frexp(top)[1] // 2)
+    return [[math.ldexp(float(x), 2 * j) for x in r] for r in covariance], j
+
+
+def _ldexp(x: float, j: int) -> float:
+    try:
+        return math.ldexp(x, j)
+    except OverflowError:
+        raise IntervalsError("a value is outside the floating-point range after rescaling to the covariance scale") from None
+
+
+def _finite_result(value, what: str):
+    if value is not None and not math.isfinite(value):
+        raise IntervalsError(f"non-finite {what} ({value!r}): the covariance or estimate is outside the numerical range")
+    return value
+
+
 def norm_cdf(radius, mean, covariance) -> float:
-    """P(|x| <= radius) for x ~ N(mean, covariance) with 1 to 3 components (IntervalsError for malformed input)."""
+    """P(|x| <= radius) for x ~ N(mean, covariance) with 1 to 3 components (IntervalsError for malformed input or a
+    non-finite result)."""
     if isinstance(radius, bool) or not isinstance(radius, (int, float)) or not math.isfinite(radius) or radius < 0:
         raise IntervalsError("the radius must be a finite number >= 0")
-    model = _NormModel(covariance)
-    mu = _vector(mean, model.dim, "the mean")
-    return model.cdf_eigen(float(radius), model.to_eigen(mu))
+    cov, j = _unit_scale(covariance)
+    model = _NormModel(cov)
+    mu = [_ldexp(x, j) for x in _vector(mean, model.dim, "the mean")]
+    return _finite_result(model.cdf_eigen(_ldexp(float(radius), j), model.to_eigen(mu)), "probability")
 
 
 def norm_upper_limit(estimate, covariance, cl: float = 0.95, power_constrained: bool = True) -> dict:
@@ -1348,9 +1384,10 @@ def norm_upper_limit(estimate, covariance, cl: float = 0.95, power_constrained: 
     if isinstance(cl, bool) or not isinstance(cl, (int, float)) or not 0.5 <= cl < 1.0:
         raise IntervalsError(f"the confidence level must lie in [0.5, 1), got {cl!r} (below 0.5 the expected limit is "
                              "empty and the power constraint undefined)")
-    model = _NormModel(covariance)
-    a_hat = _vector(estimate, model.dim, "the estimate")
-    r_obs = math.sqrt(sum(x * x for x in a_hat))
+    cov, j = _unit_scale(covariance)  # exact power-of-two rescaling; every length below is scaled back by 2**-j
+    model = _NormModel(cov)
+    a_hat = [_ldexp(x, j) for x in _vector(estimate, model.dim, "the estimate")]
+    r_unit = math.sqrt(sum(x * x for x in a_hat))
     key = (tuple(tuple(float(x) for x in row) for row in covariance), float(cl))
     if key not in _EXPECTED_CACHE:
         median = model.median_null()
@@ -1359,9 +1396,12 @@ def norm_upper_limit(estimate, covariance, cl: float = 0.95, power_constrained: 
             expected = 0.0
         if len(_EXPECTED_CACHE) >= 64:
             _EXPECTED_CACHE.clear()
-        _EXPECTED_CACHE[key] = (median, expected)
+        _EXPECTED_CACHE[key] = (_finite_result(_ldexp(median, -j), "median null norm"),
+                                _finite_result(_ldexp(expected, -j), "expected limit"))
     median, expected = _EXPECTED_CACHE[key]
-    ney = model.neyman(r_obs, cl)
+    r_obs = _finite_result(_ldexp(r_unit, -j), "norm")
+    ney_unit = model.neyman(r_unit, cl)
+    ney = None if ney_unit is None else _finite_result(_ldexp(ney_unit, -j), "Neyman limit")
     if power_constrained:
         limit: float | None = max(ney if ney is not None else 0.0, expected)
         constrained = ney is None or ney < expected

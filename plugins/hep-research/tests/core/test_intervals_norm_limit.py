@@ -203,6 +203,24 @@ class InvariantTests(unittest.TestCase):
             for key in ("upper_limit", "expected_limit", "neyman_limit"):
                 self.assertAlmostEqual(got[key], c * ref[key], delta=1e-6 * c * ref[key])
 
+    def test_extreme_scales(self):
+        # review F5: covariances scaled by 1e-150 / 1e150 (3 components) and 1e-200 (2) raised ZeroDivisionError or
+        # returned inf; the exact power-of-two rescaling gives the unit-scale result times sqrt(scale)
+        cases = ((C3, [0.3, -0.2, 0.25], 1e-150), (C3, [0.3, -0.2, 0.25], 1e150), (C2, [0.2, -0.1], 1e-200))
+        for cov, est, sc in cases:
+            with self.subTest(k=len(cov), scale=sc):
+                r = math.sqrt(sc)
+                ref = iv.norm_upper_limit(est, cov, 0.95)
+                got = iv.norm_upper_limit([x * r for x in est], [[x * sc for x in row] for row in cov], 0.95)
+                for key in ("upper_limit", "expected_limit", "neyman_limit", "norm"):
+                    self.assertTrue(math.isfinite(got[key]))
+                    self.assertAlmostEqual(got[key] / r, ref[key], delta=1e-9 * ref[key])
+                p_ref = iv.norm_cdf(0.5, est, cov)
+                p_got = iv.norm_cdf(0.5 * r, [x * r for x in est], [[x * sc for x in row] for row in cov])
+                self.assertAlmostEqual(p_got, p_ref, delta=1e-12)
+        with self.assertRaises(iv.IntervalsError):  # beyond the floating-point range after rescaling: refused
+            iv.norm_upper_limit([1e200, 0.0], [[1e-200, 0.0], [0.0, 3e-201]], 0.95)
+
     def test_monotone_and_power_constraint(self):
         prev = 0.0
         for t in (0.0, 0.05, 0.1, 0.2, 0.35, 0.6):

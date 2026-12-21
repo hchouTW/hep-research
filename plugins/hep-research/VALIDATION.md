@@ -6511,15 +6511,18 @@ Run identification (A9.6):
 - 100 chunks of 30 items, seeds toy_seed(202673001..202673004, i).
 - Jobs: 8637428 (pilot c0000) and 8639340 (c0001-c0099).
 - Nodes (sacct NodeList): hpa-wn24 for 99 chunks, hpa-wn15 for c0070.
-- Elapsed 551-676 s per chunk, MaxRSS at most 132 MB, 16.1 core-hours in all. All 100 chunks merged (100 of 100), with
+- Elapsed 551-676 s per chunk, MaxRSS at most 132 MB; 16.25 core-hours with the pilot (16.09 for c0001-c0099 alone). All 100 chunks merged (100 of 100), with
   no problems and no provenance warnings.
 - Environment (env.lock): Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
 
 Site checks:
 - The content scan found nothing (no NUL bytes, no empty or bad JSON, no "Failed to find font").
-- The 2-h drain rule was applied per chunk, using the earlier of `sinfo -R` and `sacctmgr show event`. No chunk is
-  suspect. hpa-wn15 left a ceph_write_problem drain at 2026-12-21T02:10:00Z, and c0070 ran there after it, ending at
-  02:28:08Z. Its window was still open at the last check (03:38Z) and closes at 04:28:08Z.
+- The 2-h drain rule was applied per chunk, with node and end time from sacct and the earlier of `sinfo -R` and
+  `sacctmgr show event`. hpa-wn15 left a ceph_write_problem drain at 2026-12-21T02:10:00Z; study c0070 ran there after
+  it and ended at 02:28:08Z.
+- Final check, 2026-12-21T05:47:37Z, after every window had closed: the last study window (wn15, 04:28:08Z) and the
+  last units windows (wn05, wn06 and wn24, 05:18:11Z). None of the four nodes has a `sinfo -R` reason or a
+  `sacctmgr` event after the chunks ended; the step-8 reviewer read the same at 05:33:24Z. No chunk is suspect.
 
 Released outputs: unchanged without `--upper-limit-cl` (byte-compare on 9 command lines, record FUP4-DOM1).
 - Targeted modules: 909 at FORK 8dc32d3e1 and at HEAD 367d80efa, on Slurm. 16 ran in the campaigns units-fork and
