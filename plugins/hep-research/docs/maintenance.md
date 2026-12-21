@@ -449,6 +449,15 @@ excepted). When a skill is renamed, keep the old name as a deprecated alias for 
 one release, with a migration tool, before retiring it in a major contract version. Artifacts record the code identity in
 `versions.plugin_release` through `contracts/identity.py`; older artifacts lack it and their identity is unknown.
 
+Moved core modules (user decision 2026-12-20, FUP4-R3B). When a module under `core/` moves to another package, its old
+path stays for at least one release as a `sys.modules` alias: importing the old path gives the new module itself (the
+same object, so attributes, patches and state are shared) and issues one `DeprecationWarning` that names the new path.
+Every in-tree caller is re-pointed to the new path in the same change, so normal runs give no warning; only files that
+may not be edited without their owner's approval (for example the protected simcal gate harnesses) keep the old path,
+listed in the moving package's tests. The CHANGELOG entry names the old and new paths; removing an alias is a separate,
+announced change. First use: `core/simcal/{likelihood,fit,closure}.py` -> `core/simulator_inference/`
+(`core/simcal/engine.py`, moved in R3b, is an alias of the same kind without the warning).
+
 Communication records come in two formats. A legacy record (claims with `result_ref` and a status) stays valid and
 readable; project resolution (`contracts/communication_project.py`) reports it as *limited traceability*: only the
 envelope inputs resolve, no claim is linked to an evidence edge, an occurrence or an assessment, and the record is

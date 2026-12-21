@@ -411,10 +411,10 @@
   },
   {
    "loader": "core/stats/sample_covariance.py",
-   "loaded": "core/simcal/likelihood.py",
+   "loaded": "core/simulator_inference/likelihood.py",
    "rule": "upward-layer",
    "owner": "hep-statistics",
-   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-statistics; UNC-1 (L0) takes the bootstrap report factor of an estimated mean from the simulator-calibration likelihood (L4). Not a gate-4 flag (UNC-1 is phase 2); a follow-up can move the factor below L4. Owner review open (FUP4-LAYER record, Open issues)."
+   "justification": "Pre-existing at FUP4-LAYER's fork (main 0.82.0), found by the path-load scan; owner hep-statistics; UNC-1 (L0) takes the bootstrap report factor of an estimated mean from the simulator-calibration likelihood (L4). Not a gate-4 flag (UNC-1 is phase 2); a follow-up can move the factor below L4. Owner review open (FUP4-LAYER record, Open issues). Re-pointed in FUP4-R3B (2026-12-20): likelihood moved from core/simcal to core/simulator_inference (both L4), so the handoff stays; the follow-up stays open."
   },
   {
    "loader": "adapters/cr-propagation/assets/dragon2_run.py",

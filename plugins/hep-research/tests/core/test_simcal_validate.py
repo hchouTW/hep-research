@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests" / "core"))
 
 from core.simcal import data_release as DR  # noqa: E402
-from core.simcal import fit as F  # noqa: E402
+from core.simulator_inference import fit as F  # noqa: E402
 from core.simcal import toys_linear as T  # noqa: E402
 from core.simcal import validate as V  # noqa: E402
 
@@ -401,7 +401,7 @@ class LearnedPath(unittest.TestCase):
         cls.pr = X.posthoc_problem(2000, 4000, mc_seed=51, val_mc_seed=52, generation=cls.gen, learned=LIGHT)
 
     def _fit(self):
-        from core.simcal import likelihood as L
+        from core.simulator_inference import likelihood as L
         pr = self.pr
         truth = np.array([0.15])
         p = pr.with_data(L.Observations(y_gauss=pr.h(truth)))

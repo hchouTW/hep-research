@@ -10,7 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from core.simcal import fit as F  # noqa: E402
+from core.simulator_inference import fit as F  # noqa: E402
 from core.simcal import identify as I  # noqa: E402
 from core.simcal import interval as Iv  # noqa: E402
 from core.simcal import shift as Sh  # noqa: E402

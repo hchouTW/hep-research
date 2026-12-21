@@ -394,8 +394,8 @@ class ChainIdentity(unittest.TestCase):
     @unittest.skipUnless(SLOW, "slow: set HEP_SLOW_TESTS=1")
     def test_closure_runs(self):
         """G8-style closure on the toy chain: pseudo-data at the truth, a fit each (closure.run_point)."""
-        from core.simcal import closure as C
-        from core.simcal import fit as F
+        from core.simulator_inference import closure as C
+        from core.simulator_inference import fit as F
         truth = np.array([0.26, 10.2])
 
         def go():

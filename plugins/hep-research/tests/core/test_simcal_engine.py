@@ -204,10 +204,11 @@ class EngineStructure(unittest.TestCase):
     def test_components_are_the_simcal_modules(self):
         if np is None:
             self.skipTest("core/simcal components need NumPy and SciPy")
-        import core.simcal.fit as fit_mod
+        import core.simulator_inference.fit as fit_mod
         self.assertIs(engine.fit, fit_mod)
         for name in engine.COMPONENTS:
-            self.assertEqual(getattr(engine, name).__name__, f"core.simcal.{name}")
+            pkg = "core.simulator_inference" if name in ("likelihood", "fit", "closure") else "core.simcal"  # FUP4-R3B
+            self.assertEqual(getattr(engine, name).__name__, f"{pkg}.{name}")
         with self.assertRaises(AttributeError):
             engine.not_a_component  # noqa: B018
 

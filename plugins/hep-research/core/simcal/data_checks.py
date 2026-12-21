@@ -22,7 +22,7 @@ import math
 
 import numpy as np
 
-from . import likelihood as L
+from core.simulator_inference import likelihood as L
 
 ROUNDING_BOUND = 1.0 / 25.0
 N_MIN = 20

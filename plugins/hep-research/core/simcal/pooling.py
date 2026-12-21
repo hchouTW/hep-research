@@ -54,8 +54,8 @@ from typing import Any
 import numpy as np
 from scipy import linalg, optimize, stats
 
-from . import fit as F
-from . import likelihood as L
+from core.simulator_inference import fit as F
+from core.simulator_inference import likelihood as L
 
 POOL_LINKS = ("identity", "log", "logit")
 TAU_POOL_C = float(stats.chi2.ppf(0.90, 1))      # 2.706: the one-sided 95% construction at the boundary
@@ -811,7 +811,7 @@ def closure_point(make_joint, truth_fixed, n_req: int, seeds, fitter=None) -> di
     whose segments hold pseudo-data drawn per segment (from a common truth or spread truths, `segment_truths`);
     `fitter(joint, seed)` (default fit_pooled) returns a PooledFit. The error and the 68%/95% coverage are judged on
     the fixed effects against `truth_fixed` (theta_bar in link space, the common theta); then `closure.g8`."""
-    from . import closure as C
+    from core.simulator_inference import closure as C
     truth = np.asarray(truth_fixed, float)
     fitter = fitter or fit_pooled
 

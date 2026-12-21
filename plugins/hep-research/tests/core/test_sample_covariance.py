@@ -51,7 +51,7 @@ class Oracles(unittest.TestCase):
         self.assertAlmostEqual(1 / ex - 1, -0.386, places=3)
 
     def test_hartlap_reuses_simcal_and_the_known_mean_form(self):
-        from core.simcal.likelihood import bootstrap_report_factor
+        from core.simulator_inference.likelihood import bootstrap_report_factor
         for n, p in ((30, 10), (2500, 50), (40, 20)):
             self.assertEqual(SC.hartlap_factor(n, p, "estimated"), bootstrap_report_factor(n, p))
             self.assertAlmostEqual(SC.hartlap_factor(n, p, "estimated"), (n - p - 2) / (n - 1))

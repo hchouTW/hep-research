@@ -28,7 +28,9 @@ result here. A fit to published points with a covariance is not simcal: use `cov
   `<plugin root>/core/simcal/data/toy_detector.json`.
 - Engine interface: `<plugin root>/core/simulator_inference/engine.py` (hep-statistics R3a; its own package since
   R3b, `core/simcal/engine.py` is an alias): the components `design`,
-  `emulator`, `likelihood`, `fit`, `closure` and `pooling` through one module, the response models of
+  `emulator`, `likelihood`, `fit`, `closure` and `pooling` through one module (`likelihood`, `fit` and `closure` are
+  implemented in `core/simulator_inference/`, their `core/simcal` paths are deprecated aliases; `design`, `emulator`
+  and `pooling` stay in `core/simcal/`), the response models of
   `propagation_fit.py` with their error component in the covariance (P10), and the operation `check --input table.json`,
   which fits a total-degree response model to a design table and checks it on held-out points (tool contract
   `simcal_engine.json`; needs NumPy).

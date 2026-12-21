@@ -10,7 +10,7 @@ for a model linear in its parameters; a shrinkage estimate (ledoit_wolf) is not 
 
 - Hartlap factor (Hartlap, Simon and Schneider 2007): E[S^-1] = Sigma^-1 nu / (nu - p - 1), so
   h = (nu - p - 1) / nu, i.e. (N - p - 2) / (N - 1) about the sample mean (the same function as the simulator
-  calibration's bootstrap_report_factor in core/simcal/likelihood.py, which this module calls) and (N - p - 1) / N
+  calibration's bootstrap_report_factor in core/simulator_inference/likelihood.py, which this module calls) and (N - p - 1) / N
   about a known mean. h S^-1 is unbiased; it needs nu > p + 1. The corrected chi2 has mean p (the model mean known);
   with the model mean estimated from the same replicas, r has covariance Sigma (1 + 1/N) and the mean is p (1 + 1/N).
   The corrected chi2 is still not chi2-distributed.
@@ -80,7 +80,7 @@ def hartlap_factor(n_samples: int, p: int, mean: str) -> float:
     if nu <= p + 1:
         raise SampleCovarianceError(f"the Hartlap factor needs nu > p + 1 (nu = {nu}, p = {p}); use Sellentin-Heavens")
     if mean == "estimated":
-        from core.simcal.likelihood import bootstrap_report_factor  # the simulator-calibration implementation
+        from core.simulator_inference.likelihood import bootstrap_report_factor  # the simulator-calibration implementation
         return float(bootstrap_report_factor(n_samples, p))
     return (nu - p - 1.0) / nu
 

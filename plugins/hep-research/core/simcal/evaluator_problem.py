@@ -18,8 +18,8 @@ import math
 
 import numpy as np
 
-from . import closure
-from . import likelihood as L
+from core.simulator_inference import closure
+from core.simulator_inference import likelihood as L
 from . import linear, toy
 
 

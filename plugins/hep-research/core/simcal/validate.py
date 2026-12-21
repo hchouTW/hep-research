@@ -20,8 +20,8 @@ import math
 import numpy as np
 from scipy import linalg, optimize, stats
 
-from . import fit as F
-from . import likelihood as L
+from core.simulator_inference import fit as F
+from core.simulator_inference import likelihood as L
 
 TAU_NUM = 1e-10
 ALPHA_P = 0.05

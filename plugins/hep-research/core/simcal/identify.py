@@ -19,8 +19,8 @@ from scipy import linalg
 
 from core.stats.fisher import correlation_measures
 
-from . import fit as F
-from . import likelihood as L
+from core.simulator_inference import fit as F
+from core.simulator_inference import likelihood as L
 
 P3_LAMBDA, P3_RATIO = 0.1, 0.4
 G5_LAMBDA, G5_RATIO, G5_PROFILE = 0.05, 0.5, 4.0
