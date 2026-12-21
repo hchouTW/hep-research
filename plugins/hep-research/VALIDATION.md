@@ -6594,6 +6594,14 @@ Passing checks show software consistency, not physical validity.
   counts while checking the file structure, before the suspect chunks were found. No verdict, mean pull, width or
   coverage was computed from them, and nothing in the prereg, the redo campaign or the verdict rule depends on them.
 
+    Review finding F1 (step 8, 2026-12-21): redo2 reproduced every chunk bit for bit, so the counts printed at
+    18:4xZ (covered, sum z and sum z^2 of both amplitude configurations over all 25 original chunks) are exactly
+    the inputs of the 8 decisive amplitude rows. The amplitude part of the verdict was therefore visible before the
+    redo ran and before the input rule was fixed. It does not affect the verdict: the prereg, toy count, seeds,
+    tests and decision rule were all fixed in 39bc42e41 before any run; the toys are deterministic; and every
+    possible input set (originals, redo or redo2 for any chunk) gives identical counts, so no choice could change
+    the result.
+
   - (ii) Print of the redo2 c0000 chunk file (collection 2026-12-20 23:2xZ):
 
 - Disclosure (prereg rule, before the verdict): while listing the pilot folders the agent printed the redo2 c0000
@@ -6621,6 +6629,10 @@ Passing checks show software consistency, not physical validity.
     (wn05, 01:35Z) clean. 20 FAILED on wn05: c0013 exit 120 after 200 s (07:28:56-07:32:16Z, log cut inside
     test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
     faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
+
+    Note (2026-12-21, review finding F4): the line "At 18:47Z ... will queue" above is as of 18:47Z on
+    2026-12-20. After the user's node probes the exclude list became [hpa-wn07, hpa-wn23] (re-freeze ~20:00Z).
+    The redo2 jobs then ran on hpa-wn06 (pilots) and hpa-wn24 (fulls).
 
 - Units (FORK cb5eef14f vs HEAD 39bc42e41, targeted-modules list). The comparison uses the clean set only. FORK:
   units-fork c0000 plus 28 clean original chunks, plus units-fork-redo2 c0000-c0020 (jobs 8636856, 8638226; old

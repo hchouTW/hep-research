@@ -129,6 +129,14 @@
   counts while checking the file structure, before the suspect chunks were found. No verdict, mean pull, width or
   coverage was computed from them, and nothing in the prereg, the redo campaign or the verdict rule depends on them.
 
+    Review finding F1 (step 8, 2026-12-21): redo2 reproduced every chunk bit for bit, so the counts printed at
+    18:4xZ (covered, sum z and sum z^2 of both amplitude configurations over all 25 original chunks) are exactly
+    the inputs of the 8 decisive amplitude rows. The amplitude part of the verdict was therefore visible before the
+    redo ran and before the input rule was fixed. It does not affect the verdict: the prereg, toy count, seeds,
+    tests and decision rule were all fixed in 39bc42e41 before any run; the toys are deterministic; and every
+    possible input set (originals, redo or redo2 for any chunk) gives identical counts, so no choice could change
+    the result.
+
   - (ii)
 
 - Disclosure (prereg rule, before the verdict): while listing the pilot folders the agent printed the redo2 c0000
@@ -156,14 +164,18 @@
     test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
     faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
 
+    Note (2026-12-21, review finding F4): the line "At 18:47Z ... will queue" above is as of 18:47Z on
+    2026-12-20. After the user's node probes the exclude list became [hpa-wn07, hpa-wn23] (re-freeze ~20:00Z).
+    The redo2 jobs then ran on hpa-wn06 (pilots) and hpa-wn24 (fulls).
+
 - Final-HEAD readers at 4e9a8f502 (the verdict, grade and review-field commit; the record commit after it changes
   only this file), lrun on the login node, 2026-12-21 ~02:0xZ. The 7 sci-fixes.json readers
-  (tests.tools.test_scifix_ledger, test_scifix_schemas, test_scifix_advisories,
+  (tests.tools.test_scifix_ledger, tests.tools.test_scifix_schemas, tests.tools.test_scifix_advisories,
   tests.skills.hep_measurement.test_coupled_backgrounds_m4, tests.core.test_properties,
   tests.core.test_simulation_s1_evidence, tests.adapters.test_g4sim_digi_scifix_oracles): 103 tests OK (220 s),
   output `$HUB/.hepstats/tmp/FUP4-DOM9/scifix-readers-4e9a8f502.txt`. The capability-matrix and VALIDATION readers
-  tests.contracts.test_applicability_contracts, tests.skills.test_doc_consistency, test_documented_output_claims,
-  test_reference_links and tests.tools.test_shipped_links: 47 tests OK (10 s), `doc-readers-4e9a8f502.txt`.
+  tests.contracts.test_applicability_contracts, tests.skills.test_doc_consistency,
+  tests.skills.test_documented_output_claims, tests.skills.test_reference_links and tests.tools.test_shipped_links: 47 tests OK (10 s), `doc-readers-4e9a8f502.txt`.
   `tools/scifix_ledger.py report`: AMPLITUDE-FIT-FINITE-SAMPLE-BIAS is no longer in unsigned_s1. Not rerun after
   the docs edit: the rest of the step-10 reader set (UNC-4 valreaders.list, e.g. test_batch_privacy at about
   506 s, over the lrun budget). This is for the orchestrator to decide.
@@ -184,9 +196,15 @@
 | FUP4-DOM9-study-recovery3-9 | full (c0001-c0024) | 39bc42e41 | study-recovery3 (same freeze) | 10 | ≤ 51 (shared) | done: job 8625044, 24/24 exit 0; merged 25/25; 12 chunks suspect (see Collection); closed by the orchestrator |
 | FUP4-DOM9-units-fork-10 | full (c0001-c0049) | cb5eef14f | units-fork (same freeze) | 12 | ≤ 101 (shared) | job 8625596: 29 done, 20 FAILED on hpa-wn05 (site fault), c0045 NUL-padded; closed 18:57Z with the reason |
 | FUP4-DOM9-units-head-11 | full (c0001-c0049) | 39bc42e41 | units-head (same freeze) | 12 | ≤ 101 (shared) | done: 49/49 exit 0 on hpa-wn12, merged 50/50; c0001-c0049 suspect; closed by the orchestrator |
-| FUP4-DOM9-study-recovery3-redo-13 | pilot (c0000) | 39bc42e41 | study-recovery3-redo (new freeze, config 33f43d690f73, bundle eb6b4930cb92; same prereg, seed, items 2500 x 100, resources) | 10 | ≤ 51 | waiting for approval |
-| FUP4-DOM9-units-fork-redo-15 | pilot (c0000 = old c0013) | cb5eef14f | units-fork-redo (336 modules = old chunks c0013, c0022-c0040, c0045 in order, 21 x 16; config e2a745ac32a2, bundle 8ec2433b0b1f) | 12 | ≤ 43 | waiting for approval |
-| FUP4-DOM9-units-head-redo-17 | pilot (c0000 = old c0001) | 39bc42e41 | units-head-redo (776 modules = old chunks c0001-c0049 in order, 48 x 16 + 8, race trio in c0048; config 0d685bd4e7cc, bundle 32c2ad74fad8) | 12 | ≤ 99 | waiting for approval |
+| FUP4-DOM9-study-recovery3-redo-13 | pilot (c0000) | 39bc42e41 | study-recovery3-redo (new freeze, config 33f43d690f73, bundle eb6b4930cb92; same prereg, seed, items 2500 x 100, resources) | 10 | ≤ 51 | superseded: submitted, then cancelled while pending (or failed) at the 2026-12-20 ~19:50Z stop; campaign closed, replaced by the redo2 campaign (A9.8, no in-place resubmit) |
+| FUP4-DOM9-units-fork-redo-15 | pilot (c0000 = old c0013) | cb5eef14f | units-fork-redo (336 modules = old chunks c0013, c0022-c0040, c0045 in order, 21 x 16; config e2a745ac32a2, bundle 8ec2433b0b1f) | 12 | ≤ 43 | superseded: submitted, then cancelled while pending (or failed) at the 2026-12-20 ~19:50Z stop; campaign closed, replaced by the redo2 campaign (A9.8, no in-place resubmit) |
+| FUP4-DOM9-units-head-redo-17 | pilot (c0000 = old c0001) | 39bc42e41 | units-head-redo (776 modules = old chunks c0001-c0049 in order, 48 x 16 + 8, race trio in c0048; config 0d685bd4e7cc, bundle 32c2ad74fad8) | 12 | ≤ 99 | superseded: submitted, then cancelled while pending (or failed) at the 2026-12-20 ~19:50Z stop; campaign closed, replaced by the redo2 campaign (A9.8, no in-place resubmit) |
+| FUP4-DOM9-study-recovery3-redo2-19 | pilot (c0000) | 39bc42e41 | study-recovery3-redo2 (re-freeze, exclude [hpa-wn07, hpa-wn23] via add_exclude_v3.sh; config a89717a653ea, bundle 961967ae3f35; same prereg, seed, items, resources) | 10 | ≤ 51 | done: job 8636827_0, hpa-wn06, 131 s, 159 MB; result hash = original c0000 |
+| FUP4-DOM9-units-fork-redo2-21 | pilot (c0000 = old c0013) | cb5eef14f | units-fork-redo2 (same list and chunks as units-fork-redo; config 52e204ee6c98, bundle 23ce4dcb3d91) | 12 | ≤ 43 | done: job 8636856_0, hpa-wn06, 200 s, 170 MB |
+| FUP4-DOM9-units-head-redo2-23 | pilot (c0000 = old c0001) | 39bc42e41 | units-head-redo2 (same list and chunks as units-head-redo; config b2cdb7ea3468, bundle f228b5e6f2c2) | 12 | ≤ 99 | done: job 8636890_0, hpa-wn06, 203 s, 134 MB |
+| FUP4-DOM9-study-recovery3-redo2-24 | full (c0005-c0010, c0015-c0019, c0021) | 39bc42e41 | study-recovery3-redo2 (same freeze) | 10 | ≤ 51 (shared) | done: job 8638198, hpa-wn24, 12/12 COMPLETED, max 133 s, 152 MB; hash-identical to the suspect originals |
+| FUP4-DOM9-units-fork-redo2-25 | full (c0001-c0020) | cb5eef14f | units-fork-redo2 (same freeze) | 12 | ≤ 43 (shared) | done: job 8638226, hpa-wn24, 20/20 COMPLETED, max 256 s, 495 MB |
+| FUP4-DOM9-units-head-redo2-26 | full (c0001-c0048) | 39bc42e41 | units-head-redo2 (same freeze) | 12 | ≤ 99 (shared) | done: job 8638253, hpa-wn24, 48/48 COMPLETED, max 273 s, 909 MB |
 
 - Targeted-modules list: modlist2.py (FUP4-LAYER copy) at 39bc42e41 against FORK: 792 modules (class1 45, class2 693
   (396 through core/stats/fit_diagnostics.py, 265 through examples/bc-usine-reproduction/run.py), class3 45,
@@ -204,6 +222,7 @@
 - Context 2026-12-20: hepstats/integration is at 8dc32d3e1 (FUP4-LAYER merged); FORK stays cb5eef14f;
   SFA-2026-088/089 are taken by hepstats/fup4-reuse (this package uses 087).
 - Study cost: about 6 core-hours (prereg `cost`); package total reserved ≤ 301 core-hours of 2000.
+- Core hours (restated 2026-12-21, step-9 finding F2): reserved per campaign, the closed campaigns included: study-recovery3 51, units-fork 101, units-head 101, static-head 48; redo 51 + 43 + 99 (cancelled, still reserved); redo2 51 + 43 + 99. Package total ≤ 687 of 2000; with the step-10 check campaign readers-final (≤ 3), ≤ 690.
 
 ### Collection 2026-12-20 (resumed package agent, 18:4xZ)
 - Node drains (`scontrol show node` Reason stamp and `sinfo -R`; `sacctmgr show event`): hpa-wn05 DRAIN
@@ -328,6 +347,26 @@
 - Grade (decision rule): pass allows tested-in-declared-environment. The capability row is updated, a CHANGELOG
   Unreleased line is added, and VALIDATION has the new section HEPSTATS-FUP4-DOM9-STUDY3.
 
+### Step 9: review fixes (step-8 review ACCEPT-COND, 2026-12-21; reviewer scripts in $HUB/.hepstats/tmp/review-fup4-dom9/)
+- The reviewer recomputed the merged inputs, the verdict (pass, identical), the 2-h classification, the units
+  comparison and the grade; all hold.
+- F1 (MEDIUM), disclosure (i) incomplete: fixed. One added paragraph in VALIDATION HEPSTATS-FUP4-DOM9-STUDY3 and in
+  Verification (after disclosure (i); existing lines unchanged). It states that the 18:4xZ counts are exactly the
+  inputs of the 8 decisive amplitude rows, that the verdict was visible before the redo and the input rule, and why
+  that does not affect it.
+- F2 (MEDIUM), stale Batch runs table: fixed. -13/-15/-17 are marked superseded (submitted, then cancelled while
+  pending or failed at the ~19:50Z stop). Rows added for -19/-21/-23 (pilots 8636827, 8636856, 8636890 on hpa-wn06)
+  and -24/-25/-26 (fulls 8638198, 8638226, 8638253 on hpa-wn24). Core hours restated: package ≤ 687 of 2000, ≤ 690
+  with readers-final.
+- F3 (LOW): fixed. The capability-matrix amplitude row has ". " before "FUP4-DOM9 (2026-12-20".
+- F4 (LOW): fixed. A note is appended after the verbatim (iii) paste in VALIDATION and in Verification; the
+  verbatim text is unchanged.
+- F5: no fix. Recorded under Open issues as a known gap (J mapping covered end to end by the study's widths and
+  coverage).
+- F6 (LOW): fixed. Full dotted module names in the Final-HEAD readers bullet, and a trailer line naming the modules
+  appended to `scifix-readers-4e9a8f502.txt` and `doc-readers-4e9a8f502.txt`.
+- Step 10: see "Step-10 readers campaign" below.
+
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such
   test has a few-percent false-fail probability. A remedy would be a different interval (profile or score),
@@ -339,5 +378,9 @@
 - 2026-12-20 19:39Z the user (maintainer) signed off AMPLITUDE-FIT-FINITE-SAMPLE-BIAS "accepted as recorded with
   the stated gaps". The review field is written only after the recovery3 verdict passes and the entry is unchanged
   in substance; if the verdict fails or the entry changes materially, the user is asked again.
+
+- Known gap (step-8 finding F5, no fix): the J mapping of the covariance (J V J^T, J = 1 - db/dtheta) has no
+  separate oracle beyond the rtol 1e-9 identity test. It is covered end to end by the study FUP4-DOM9-recovery3: the
+  amplitude pull widths (1.013-1.025) and coverage (0.666-0.672) with the J-mapped total error pass.
 
 ## Independent review
