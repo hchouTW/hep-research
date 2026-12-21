@@ -6,10 +6,11 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status (2026-12-21 ~07:05Z): WAITING_APPROVAL for FUP4-DOM1-readers-final2-27. The approver rejected
-  readers-final-25 because its list was incomplete (item 5). Following A9.8 it is replaced by the new campaign
-  readers-final2 at the same commit f27a0fd53. The step-8 r1 findings F2-F6 are applied at f27a0fd53. The study
-  verdict is PASS and units agree at FORK and HEAD.
+- Status (2026-12-21): DONE, ready for integration. Code and tests are final at f27a0fd53, and the record is
+  updated after it. Step 8: review r1 at df1edeff3 was ACCEPT-COND. Its blocking conditions F1 (readers at the final
+  commit: readers-final2-27, 121/121 OK), F2 (final node check) and F4 (core-hours) are met. The recommended F3,
+  F5 and F6 are applied. Step 10 is complete. The study verdict is PASS. CORE_VERSION 2.6.0 is shared with
+  FUP4-R3B: whichever merges second keeps 2.6.0 and both CHANGELOG bullets (block 3, orchestrator).
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -236,6 +237,16 @@
     check_instruction_text, `insert_interpreter_guard --check`, `reference_inventory --check`, `skill_scripts --check`,
     the append-only check of CHANGELOG and VALIDATION against FORK, and the step-7 test set (256 tests OK, 36
     skipped).
+- Step 10, readers-final2-27 at f27a0fd53 (collected 2026-12-21):
+  - The job, 8652652_0, ran on hpa-wn24 from 07:14:56 to 07:46:31Z (31:35, MaxRSS 573 MB) and COMPLETED with exit 0.
+    The merge is complete: 121 modules, 121 OK, 0 failed, 0 timed out, no problems.
+  - The content scan of 127 files is clean, and all 121 logs hold a complete unittest summary.
+  - 2-h rule (node and end from sacct): at 09:27:36Z hpa-wn24 had no `sinfo -R` reason and no `sacctmgr` event since 07:00Z. The window closes at 09:46:31Z and was still open at that check, so it is PENDING; recheck wn24 once after 09:46:31Z.
+  - Compared with each module's HEAD units result (`cmp_readers.py`, output
+    `$HUB/.hepstats/FUP4-DOM1/cmp-readers-final2.txt`), 120 of 121 are identical in test count and summary line. The
+    one difference is expected: test_intervals_norm_limit has 21 tests OK against 20 at units-head2, the F5 test
+    `test_extreme_scales`.
+  - No module failed and the race trio did not race, so no rerun was needed.
 
 ## Independent review
 
@@ -264,7 +275,7 @@
 | FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | s002 | 8641901 | done (hpa-wn24 26, hpa-wn05 28, hpa-wn06 1; c0053 one scheduler restart, then done) | 2.5 | 56/56; 891 OK, 2 failed | expected (see Units comparison) |
 | FUP4-DOM1-units-head2-23 | full (c0001-c0055) | 367d80efa | units-head2 | s002 | 8642856 | done (hpa-wn24 54, hpa-wn05 1) | 2.4 | 56/56; 892 OK, 1 failed | same as FORK apart from the expected differences |
 | FUP4-DOM1-readers-final-25 | full (single chunk, 98 modules) | f27a0fd53 | readers-final | | | REJECTED (item 5, list incomplete); never submitted | max 5 | | |
-| FUP4-DOM1-readers-final2-27 | full (single chunk, 121 modules) | f27a0fd53 | readers-final2 | | | waiting approval | max 6 (expected about 1.4) | | |
+| FUP4-DOM1-readers-final2-27 | full (single chunk, 121 modules) | f27a0fd53 | readers-final2 | s001 | 8652652 | done (hpa-wn24, 31:35, MaxRSS 573 MB) | 0.53 | 1/1; 121 OK | same as HEAD units apart from the expected +1 test |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
