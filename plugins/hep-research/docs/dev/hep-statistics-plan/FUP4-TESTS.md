@@ -3,7 +3,7 @@
 - Spec: post-phase-4 follow-up (USER 2026-12-19 "fix Open items recorded at gate 4"); items from
   `gate4-eval-9a53e877a.md` "Open items" and progress.md GATE-4 items (t04 recurrence 2026-12-17; race 2026-12-17)
 - Branch / FORK: hepstats/fup4-tests / faaeaa614 (integration after FUP4-LAYER and FUP4-REUSE; main 0.82.0 cb5eef14f)
-- Status: in progress (step 7 complete: suites and module-timeout reruns collected and compared, campaigns closed; ready for step-8 review)
+- Status: in progress (step 8 ACCEPT-COND, step 9 done at 9e4d135a7; step 10: readers-final-14 requested, waiting for approval)
 
 ## Current state check
 Where each item was recorded, with the observed failure:
@@ -195,6 +195,7 @@ Total cap 416 core-h, within the 2000 share.
 | FUP4-TESTS-to-fork-10 | pilot = whole campaign (modules, 1 chunk of 8 modules, `--module-timeout 2400`, 1 CPU, 2000 MB, 01:00:00 = S6 pilot values; exclude [hpa-wn07, hpa-wn23], throttle 1) | faaeaa614 | to-fork | requested 2026-12-20T23:51Z (config d4cc8d91, bundle 299aef85; -9 is the plain block-5 request, superseded); approved, submitted with -head-12 at 00:00:53Z 12-21 (s001) | 8638562_0 | COMPLETED on hpa-wn24, 00:00:56Z-00:13:12Z (12:16), exit 0, MaxRSS 298 MB | 0.20 (cap 3) | complete, 1/1 chunk: 8 modules OK, 0 failed, 0 timed out | FORK: none of the 8 reproduces |
 | FUP4-TESTS-to-head-12 | pilot = whole campaign (same list, timeout and resources) | fae41e8d8 | to-head | requested 2026-12-20T23:51Z (config fae956fd, bundle 0d69b9fc; -11 superseded); approved, submitted with -fork-10 at 00:01:07Z 12-21 (s001) | 8638565_0 | COMPLETED on hpa-wn24, 00:01:07Z-00:13:42Z (12:35), exit 0, MaxRSS 314 MB | 0.21 (cap 3) | complete, 1/1 chunk: 8 modules OK, 0 failed, 0 timed out | HEAD: none of the 8 reproduces; equal to FORK |
 | (closure) suite-fork2, suite-head2, to-fork, to-head | - | - | - | closed in the ledger by block 7 (orchestrator) after the comparison; no job of the package is queued or running | - | - | - | - | - |
+| FUP4-TESTS-readers-final-14 | full (modules, step 10: 1 chunk of the 58 readers-final modules, default --module-timeout 1800, 1 CPU, 2000 MB, 01:00:00 = S6 pilot values, so the single chunk is its own pilot; exclude [hpa-wn07, hpa-wn23] via add_exclude_v3, throttle 1) | 9e4d135a7 | readers-final | requested 2026-12-21T02:54:34Z (config e26985d0, bundle 197648a6; -13 is the plain block-5 request, superseded); cap 3 core-h, 3 jobs | | | | | |
 
 ### Content scan and site check (suite-fork2, suite-head2)
 - `scan_campaign.py` on both: no NUL bytes in any record file; no "Failed to find font" in any log or record; every
