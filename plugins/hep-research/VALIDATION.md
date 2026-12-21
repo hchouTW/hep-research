@@ -6746,3 +6746,33 @@ The reviewer's evidence (`$HUB/.hepstats/tmp/review-fup4-reuse-r5/`). Direct toy
 - **Message (review r5 nit).** The `limit_not_evaluated` reason and the error now say "could not be evaluated" (the limit fit did not converge, or its NLL could not be computed), instead of "did not converge". `test_limit_fit_failure_fails_closed` checks the new text.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-TESTS (2026-12-20/21, login node and Slurm E6): load-sensitive tests, the t04 deadline and the packaging-scan race (task hep-statistics FUP4-TESTS)
+
+Test and harness changes only (no production code): one-thread BLAS pins in `tools/run_all_checks.py` and in six test
+modules, a CPU-time bound for `tests.contracts.test_tool_contract` `test_cli_runs`, a start-up-scaled minimum timeout
+and pipe drain for `tests.adapters.test_t04_evaluation_tasks`, and a temporary probe root for
+`tests.tools.test_g4sim_digi_packaging_scan`. FORK faaeaa614, HEAD fae41e8d8; development evidence is in the package
+record (`docs/dev/hep-statistics-plan/FUP4-TESTS.md`, development record; source repository only).
+
+- Cause (login node, 32 CPUs, 2026-12-20, one `python3 -m unittest <module>` each): OpenBLAS sizes its thread pool from
+  the CPU affinity, so every module process spins one thread per CPU. `tests.core.test_simcal_vmodel_infer` used 2107
+  CPU-seconds in 71 s with the default threads and 51 CPU-seconds in 52 s with one thread.
+- Whole suite in the gate-4 layout (Slurm, 4 unit shards + static + ams-optional, 8 CPUs and 16 GB per chunk,
+  `--jobs 8`, 600 s module timeout, 1800 s ams-optional timeout; all 12 chunks on hpa-wn06 at the same time): FORK
+  (job 8636914) fails 5 checks, ams-optional and units 1/4 to 4/4 (module timeouts, in-test deadlines, timing
+  assertions); HEAD (job 8636949) fails 1, units 3/4 with `tests.skills.hep_statistics.test_propagation_fit_m1` at
+  600 s, as at FORK. Static: 31 pass and 2 skip at both. Of 901 modules, none passes at FORK and fails at HEAD. Units
+  module-seconds: FORK 25412, HEAD 16672 (-34 %).
+- Reruns of the 8 modules that failed or timed out (Slurm, `--module-timeout 2400`, 1 CPU, one module at a time, both
+  on hpa-wn24 at the same time; FORK job 8638562, HEAD job 8638565): all 8 pass at both sides with identical test and
+  skip counts, each under 300 s (largest: test_propagation_fit_m1 253 s FORK, 265 s HEAD; test_tool_contract 246 s,
+  251 s). No failure reproduces without node load.
+- Content scans of all four campaigns: no NUL bytes, no font errors, all JSON valid, no truncated log; no node drained
+  within 2 h after a chunk ended.
+- Unchanged: no assertion, threshold, module timeout (600 s, 1800 s) or the 120 s `test_cli_runs` bound was relaxed.
+  test_propagation_fit_m1 still times out at 600 s in the gate layout (pre-existing, identical at FORK) and
+  test_tool_contract runs about 507 s there; both are recorded open items.
+
+No released number or verdict changes; no sci-fix entry. Passing checks show software consistency, not physical
+validity.

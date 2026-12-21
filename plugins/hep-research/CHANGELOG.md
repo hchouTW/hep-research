@@ -11,7 +11,7 @@ Software checks establish contract consistency only, not physical validity.
   thread per CPU in every module process, so `--jobs` modules at once oversubscribed the CPUs. On the login node
   (32 CPUs, 2026-12-20), `tests.core.test_simcal_vmodel_infer` used 2107 CPU-seconds in 71 s with the default
   threads and 51 CPU-seconds in 52 s with one thread. Test results do not change. The same pin is now set before
-  NumPy loads in seven load-sensitive test modules. Three tests changed how they measure time:
+  NumPy loads in six load-sensitive test modules. Three tests changed how they measure time:
   - `tests.contracts.test_tool_contract` `test_cli_runs`: its 120 s limit is now CPU time of the checker's process
     tree, with a 480 s wall-clock guard against hangs.
   - `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete`: its minimum timeout is now 10 times a

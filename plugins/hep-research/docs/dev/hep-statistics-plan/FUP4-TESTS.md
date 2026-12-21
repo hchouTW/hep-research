@@ -3,7 +3,7 @@
 - Spec: post-phase-4 follow-up (USER 2026-12-19 "fix Open items recorded at gate 4"); items from
   `gate4-eval-9a53e877a.md` "Open items" and progress.md GATE-4 items (t04 recurrence 2026-12-17; race 2026-12-17)
 - Branch / FORK: hepstats/fup4-tests / faaeaa614 (integration after FUP4-LAYER and FUP4-REUSE; main 0.82.0 cb5eef14f)
-- Status: in progress (step 7: suites collected and compared; module-timeout reruns to-fork-10 / to-head-12 requested)
+- Status: in progress (step 7 complete: suites and module-timeout reruns collected and compared, campaigns closed; ready for step-8 review)
 
 ## Current state check
 Where each item was recorded, with the observed failure:
@@ -125,6 +125,34 @@ is relaxed.
   - ruff on tools/run_all_checks.py (not CI-checked): the same pre-existing findings as at FORK, none new.
 - Full checks: whole-suite gate-layout campaigns at FORK and HEAD (Batch runs). Expected: the same pass/fail outcomes
   apart from the load timeouts, and lower module times at HEAD.
+  - Result: no module passes at FORK and fails at HEAD. FORK fails 5 checks (ams-optional, units 1/4, 2/4, 3/4, 4/4),
+    HEAD fails 1 (units 3/4, test_propagation_fit_m1 at 600 s, identical at FORK). The module-timeout reruns
+    (`--module-timeout 2400`, 1 CPU) pass all 8 rerun modules at both sides, so no failure reproduces and none counts
+    (see "Rerun comparison" under Batch runs). Units module-seconds FORK 25412, HEAD 16672 (-34 %).
+  - Step-7 local checks on 2026-12-21: see "Step-7 local checks (2026-12-21)" below.
+
+### Step-7 local checks (2026-12-21)
+On the working tree of the record commit (code unchanged since fae41e8d8; this commit adds only the record, the
+VALIDATION section HEPSTATS-FUP4-TESTS and a count fix in the package's own CHANGELOG Unreleased entry, "seven" ->
+"six" test modules with the pin: test_nonparametric_background, test_simcal_emulator, test_simcal_vmodel_infer,
+test_momentum_scale_fit, test_t12_runtime, test_tool_contract). The static part and the whole suite at fae41e8d8 are
+the Slurm campaigns (suite-head2); no code changed after them.
+- Append-only CHANGELOG.md / VALIDATION.md vs FORK: ok (16/0 and 30/0 lines added/deleted).
+- Signed-off sci-fix entries changed or newly signed since FORK: none. Path join into left-out folders: none.
+- block-0 CHECKS: check_wiring, measure_entrypoints --no-cli, check_routing_static, check_layering (no violations),
+  test_routing_tables 4 OK, test_core_stats_guide 15 OK, test_cap_override_s7 12 OK (2 skip),
+  test_documented_output_claims 5 OK, test_shipped_links 5 OK: all exit 0.
+- `check_wiring.py --since faaeaa614`: exit 0, no gaps. `check_naming.py --base BASE_COMMIT`: exit 0.
+  `scifix_ledger.py report`: exit 0 (report only). `ruff check core contracts`: clean. mypy (lintenv): no issues in
+  226 source files.
+- Readers of CHANGELOG/VALIDATION and whole-tree doc scanners, one lrun: test_doc_consistency, test_reference_links,
+  test_acts_tracking, test_calo_records, test_photon_likelihood_records, docs.dev.cr-propagation.test_workflow_check,
+  test_validation_volumes, test_check_wiring, test_check_retired_names, test_check_instruction_text,
+  test_scifix_ledger, test_ci_plan, tests.integration.test_handoffs, test_check_packaging_size,
+  test_reference_inventory, test_reference_soft_budget: 330 tests OK (35 skipped) in 150 s
+  (`$HUB/.hepstats/FUP4-TESTS/after/docreaders-20261221.txt`). Left for step 10 (they look up named VALIDATION
+  sections, which an appended section does not change, and several are slow): the slow section readers of
+  UNC-4's valreaders.list (e.g. test_cr_propagation, test_propagation_fit*, test_batch_privacy).
 
 ## Independent review
 
@@ -148,8 +176,9 @@ Total cap 416 core-h, within the 2000 share.
 | FUP4-TESTS-suite-fork2-5 / -head2-7 | full (check) | - | suite-fork2 / suite-head2 | superseded by -6 / -8 (plain block-5 requests) | - | - | 0 | - | - |
 | FUP4-TESTS-suite-fork2-6 | full (check, gate layout as suite-fork-2; exclude [hpa-wn07, hpa-wn23] via add_exclude_v3, throttle 6) | faaeaa614 | suite-fork2 | approved, submitted with -head2-8 (config f2496772, bundle 8f690df6) | 8636914_0-5 | 6 COMPLETED on hpa-wn06, 5:33-38:39 per chunk, ended 22:10:41Z-22:43:47Z | cap 208 | complete, 6/6 records | FORK baseline: 5 check failures (see Comparison) |
 | FUP4-TESTS-suite-head2-8 | full (check, same layout, resources and exclude list) | fae41e8d8 | suite-head2 | approved, submitted with -fork2-6 (config 52b401d2) | 8636949_0-5 | 6 COMPLETED on hpa-wn06, 7:03-13:54 per chunk, ended 22:15:31Z-22:22:22Z | cap 208 | complete, 6/6 records | 1 check failure: test_propagation_fit_m1 600 s timeout, also at FORK |
-| FUP4-TESTS-to-fork-10 | pilot = whole campaign (modules, 1 chunk of 8 modules, `--module-timeout 2400`, 1 CPU, 2000 MB, 01:00:00 = S6 pilot values; exclude [hpa-wn07, hpa-wn23], throttle 1) | faaeaa614 | to-fork | requested 2026-12-20T23:51Z (config d4cc8d91, bundle 299aef85; -9 is the plain block-5 request, superseded); cap 3 core-h, 3 jobs | | | | | |
-| FUP4-TESTS-to-head-12 | pilot = whole campaign (same list, timeout and resources) | fae41e8d8 | to-head | requested 2026-12-20T23:51Z (config fae956fd, bundle 0d69b9fc; -11 superseded); cap 3 core-h, 3 jobs | | | | | |
+| FUP4-TESTS-to-fork-10 | pilot = whole campaign (modules, 1 chunk of 8 modules, `--module-timeout 2400`, 1 CPU, 2000 MB, 01:00:00 = S6 pilot values; exclude [hpa-wn07, hpa-wn23], throttle 1) | faaeaa614 | to-fork | requested 2026-12-20T23:51Z (config d4cc8d91, bundle 299aef85; -9 is the plain block-5 request, superseded); approved, submitted with -head-12 at 00:00:53Z 12-21 (s001) | 8638562_0 | COMPLETED on hpa-wn24, 00:00:56Z-00:13:12Z (12:16), exit 0, MaxRSS 298 MB | 0.20 (cap 3) | complete, 1/1 chunk: 8 modules OK, 0 failed, 0 timed out | FORK: none of the 8 reproduces |
+| FUP4-TESTS-to-head-12 | pilot = whole campaign (same list, timeout and resources) | fae41e8d8 | to-head | requested 2026-12-20T23:51Z (config fae956fd, bundle 0d69b9fc; -11 superseded); approved, submitted with -fork-10 at 00:01:07Z 12-21 (s001) | 8638565_0 | COMPLETED on hpa-wn24, 00:01:07Z-00:13:42Z (12:35), exit 0, MaxRSS 314 MB | 0.21 (cap 3) | complete, 1/1 chunk: 8 modules OK, 0 failed, 0 timed out | HEAD: none of the 8 reproduces; equal to FORK |
+| (closure) suite-fork2, suite-head2, to-fork, to-head | - | - | - | closed in the ledger by block 7 (orchestrator) after the comparison; no job of the package is queued or running | - | - | - | - | - |
 
 ### Content scan and site check (suite-fork2, suite-head2)
 - `scan_campaign.py` on both: no NUL bytes in any record file; no "Failed to find font" in any log or record; every
@@ -203,6 +232,61 @@ Total cap 416 core-h, within the 2000 share.
   - Note: the ams-optional FORK timeout ran in the no-AMS copy; MODE=modules reruns it in the normal tree (the harness
     has no no-AMS modules mode). HEAD ams-optional passed.
 
+### Content scan and site check (to-fork, to-head; collected 2026-12-21)
+- Content scan of both campaign folders (23 files each: records, outputs, chunks, submissions, state): no NUL bytes, no
+  "Failed to find font", every JSON non-empty and parses, every module log ends with unittest's summary (`Ran N tests`
+  then `OK`). The Slurm stdout/stderr logs are empty (0 bytes) on both sides: the modules runner writes its output to
+  the records, so empty job logs are expected, not truncation.
+- Both chunks ran on hpa-wn24 at the same time (same node conditions on both sides), 1 attempt each, exit 0, state
+  done; no fast failure. sacct end times: to-fork 00:13:12Z, to-head 00:13:42Z, so the 2-h window closes at 02:13:42Z
+  on 12-21. At 00:51Z, 01:07Z, 01:11Z and 02:14:38Z (after the window closed) `sinfo -R` gives no reason for wn24
+  and `sacctmgr show event nodes=hpa-wn24` gives no event since 12-20 00:00 (the earlier of the two would count); no
+  chunk is suspect under the 2-h rule.
+- suite-fork2 / suite-head2 (hpa-wn06): the pending recheck is done. At 00:51Z, 01:07Z, 01:11Z and 02:14:38Z on 12-21 (after the
+  window closed at 00:43:47Z) `sinfo -R` gives no reason for wn06 and `sacctmgr show event nodes=hpa-wn06` gives no
+  event since 12-20 00:00, so no suite chunk is suspect and their evidence is final.
+
+### Rerun comparison FORK (to-fork) vs HEAD (to-head), module by module
+`--module-timeout 2400`, 1 CPU, one module process at a time (`hepstats_job.py modules`). Gate layout = suite-fork2 /
+suite-head2 (8 CPUs, `--jobs 8`, 600 s module timeout).
+
+| module | gate layout FORK | gate layout HEAD | rerun FORK | rerun HEAD | reproduces? |
+|---|---|---|---|---|---|
+| test_propagation_fit_m1 | timeout 600 s | timeout 600 s | 17 OK, 253.3 s | 17 OK, 265.4 s | no (both sides) |
+| test_unbinned_fit | timeout 600 s | pass, 33 s | 9 OK (1 skip), 30.7 s | 9 OK (1 skip), 31.9 s | no |
+| test_model_comparison | timeout 600 s; ams-optional in-test 120 s | pass, 38 s | 30 OK, 37.5 s | 30 OK, 41.1 s | no |
+| test_simcal_vmodel_infer | timeout 600 s; ams-optional 1800 s | pass, 20 s | 19 OK (2 skip), 15.3 s | 19 OK (2 skip), 16.4 s | no |
+| test_cr_propagation | timeout 600 s | pass, 113 s | 184 OK (17 skip), 102.4 s | 184 OK (17 skip), 96.6 s | no |
+| test_tool_contract | `test_cli_runs` 120 s wall deadline (483 s) | pass, 507 s | 34 OK, 245.7 s | 34 OK, 250.5 s | no |
+| test_g4sim_digi_assess | `saving_core_minutes` timing assertion | pass | 29 OK, 18.7 s | 29 OK, 19.0 s | no |
+| test_control_layer_model | `t28_scale_linear` timing assertion | pass | 8 OK, 16.3 s | 8 OK, 16.7 s | no |
+
+- Test counts and skips are identical FORK vs HEAD for every module; the times differ by at most 12 s (m1, +4.8 %).
+- No failure reproduces at 2400 s, at FORK or at HEAD: every FORK failure of the gate layout is a load symptom (module
+  timeout, in-test deadline, timing assertion), and so is the shared m1 timeout. Nothing is counted against HEAD.
+- No module needed more than 600 s in the rerun, so none "passes only above 600 s". This does not make any shipped
+  check pass: the 2400 s value is diagnostic only. No threshold, in-test deadline or module timeout is relaxed
+  (run_all_checks 600 s, ams-optional 1800 s, the `test_cli_runs` 120 s CPU bound stay). test_propagation_fit_m1 still
+  times out at 600 s in the gate layout at HEAD and stays a recorded load-sensitive item (Open issues), as does
+  test_tool_contract near its timeout.
+- Disclosed limitations (approver conditions): the ams-optional FORK failures are rerun in the normal tree, not in the
+  no-AMS copy (no modules mode for it), so the rerun answers only whether they reproduce without node load; HEAD's
+  ams-optional passed in the no-AMS copy, so no HEAD result rests on the rerun. `MODE=modules` does not go through
+  run_all_checks.py, so HEAD's central BLAS pin is not in effect in to-head (the per-file pins are); at 1 CPU the
+  oversubscription mechanism is absent on both sides, so the comparison is like for like, and the pin's effect is
+  evidenced by suite-head2.
+
+### Verdict on the gate-4 items
+| gate-4 item | evidence at HEAD fae41e8d8 | verdict |
+|---|---|---|
+| g2 c0000/c0001/c0003 load timeouts (test_robust, test_nonparametric_background, test_unbinned_fit, test_model_comparison, test_simcal_vmodel_infer, test_t12_runtime, test_momentum_scale_fit, test_simcal_emulator, test_cr_propagation) | suite-head2 in the gate-4 g2 layout: all pass; FORK -> HEAD 85 -> 8, 73 -> 10, 600 -> 33, 600 -> 38, 600 -> 20, 347 -> 143, 562 -> 263, 395 -> 24, 600 -> 113 s; reruns: no FORK failure reproduces without load | resolved (cause: OpenBLAS oversubscription; fixed by the pins) |
+| g2 c0001 test_tool_contract `test_cli_runs` 120 s deadline | suite-head2 pass (CPU-time bound held under load, module 507 s); rerun 250.5 s at 1 CPU | resolved; module time near 600 s recorded (Open issues) |
+| g3-ams test_simcal_vmodel_infer 1800 s in the no-AMS copy | suite-head2 ams-optional pass (819 s; FORK 2309 s, fail) | resolved |
+| t04 TimedOutIsIncomplete (child killed before 'started') | test_t04_evaluation_tasks passes at HEAD in the gate layout (26 s); TimedOutIsIncomplete 4 OK on 2 CPUs next to 6 busy loops (login); both mechanisms (start-up, pipe drain) addressed | resolved (a flake cannot be shown absent by one run; the mechanisms are removed) |
+| packaging-scan race (FileNotFoundError in test_constant_literals / test_check_layering) | probe files now under a temporary root; the race trio passes at FORK and HEAD; nothing is written into the tree | resolved at the source |
+
+Out of scope and unchanged: test_propagation_fit_m1 (600 s in the gate layout at FORK and HEAD alike; not a gate-4 item).
+
 ## Open issues
 - 2026-12-20, orchestrator relaying the USER DECISION:
   - (1) APPROVE the pins in hep-detector's test_momentum_scale_fit.py and test_t12_runtime.py;
@@ -219,3 +303,12 @@ Total cap 416 core-h, within the 2000 share.
   HEAD (passes; the 120 s CPU bound holds), close to the 600 s module timeout: a candidate for a split, outside scope.
 - Site: at 09:45Z on 2026-12-20 hpa-wn12 was drained (ceph_write_problem), joining wn05 (07:32Z). `sinfo` shows no
   schedulable node outside the exclude list, so the campaigns wait for the site.
+- 2026-12-21 (after the reruns): test_propagation_fit_m1 passes at 1 CPU without load in 253 s (FORK) and 265 s (HEAD),
+  but times out at 600 s in the gate layout (8 modules at once on 8 CPUs) at FORK and HEAD alike, and did so at gates
+  1, 2 (g4) and 3. It stays a recorded load-sensitive item, pre-existing and identical at both sides, not counted, not
+  a pass of the shipped check; the BLAS pin does not cure it. Recommendation: a separate follow-up (split the module by
+  target as test_cli_input_fuzz*, or find the cause of its load sensitivity); the 600 s timeout stays.
+- 2026-12-21: test_tool_contract passes at HEAD in the gate layout in about 507 s (85 % of the 600 s module timeout; the
+  `test_cli_runs` 120 s CPU-time bound held) and in 250 s at 1 CPU without load. It is a recorded item near its
+  timeout. Recommendation: split it in a follow-up (for example `test_cli_runs` into its own module); no timeout or
+  bound is relaxed.
