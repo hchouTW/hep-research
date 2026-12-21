@@ -8,8 +8,8 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 7, WAITING_APPROVAL FUP4-R3B-units-head2-redo-22. This is a single-chunk redo of units-head2 c0041 and
-  c0043, which failed from a site fault on hpa-wn08 (code 00ea9687b). Everything else is collected and compared. First
+- Status: step 7 done; READY_FOR_REVIEW (step 8). Code 00ea9687b. Every campaign is collected and compared FORK vs
+  HEAD: static-fork2/static-head2, and units over all 908 modules. The step-7 login checks (py313) all exit 0. First
   stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
@@ -110,7 +110,8 @@ to 2.6.0. Not in scope:
     closure paths); `docs/reference-inventory.{json,md}` regenerated.
   - `tools/skill_scripts.json`, the capability map, the applicability table and the README counts are unchanged: their
     `--check` tools pass, because no script, contract or capability row changed.
-- CORE_VERSION 2.6.0 (decision 3; additive). CHANGELOG Unreleased has one bullet. No LATER_CONTRACTS entry, since no
+- CORE_VERSION 2.6.0 (decision 3; additive). **The bump is shared with FUP4-DOM1**, which also bumps CORE_VERSION to
+  2.6.0. Whichever of the two merges second keeps 2.6.0 and only adds its own CHANGELOG entry. CHANGELOG Unreleased has one bullet. No LATER_CONTRACTS entry, since no
   tool contract was added.
 - VALIDATION.md is not changed: no capability, grade or statistical claim changes. The bit-identity evidence is here.
 
@@ -171,6 +172,28 @@ to 2.6.0. Not in scope:
   `docs/evidence/sci-fixes.json` unchanged (no sci-fix: no released output was wrong).
 - FUP4-LAYER follow-ups (MOD-5 nonparametric -> core/simcal/vmodel_infer.py; UNC-1 sample_covariance ->
   likelihood): not resolved. The UNC-1 handoff is re-pointed to the new path and still declared (decision 4).
+
+### Full checks (step 7, 2026-12-21 06:2xZ, HEAD 361d460f7; code unchanged since 00ea9687b)
+- Same scope and placement as step 2. The static check ran as campaigns static-fork2 and static-head2: 31 pass and 2
+  skip on both sides. The units ran as the targeted-modules campaigns: all 908 modules at FORK and at HEAD. Both are
+  compared under Batch runs: no new failure.
+- Login-node checks, with the py313 interpreter (`/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3`,
+  Python 3.13.18; not miniconda). Script `$HUB/.hepstats/FUP4-R3B/step7.sh`, output
+  `$HUB/.hepstats/FUP4-R3B/after/step7.txt`. Every check exited 0:
+  - check_layering; check_naming `--base BASE_COMMIT`; check_wiring `--since FORK`; check_routing_static;
+  - reference_inventory, capability_map, skill_scripts, build_applicability_table and insert_interpreter_guard, each
+    with `--check`; check_instruction_text; measure_entrypoints `--no-cli`;
+  - check_packaging (6442 files, 0 findings); scifix_ledger report: passed. unsigned_s1 lists the same entries as at
+    FORK, because `docs/evidence/` is unchanged.
+  - `lrun` unittest: test_routing_tables, test_shipped_links, test_simulator_inference, test_simcal_engine and
+    test_check_ownership: 49 tests OK.
+  - A3.1 step-7 checks: append-only (CHANGELOG/VALIDATION, no deleted lines); signed-off sci-fix entries since FORK:
+    none; no path join into left-out subtrees.
+  - lintenv `ruff check core contracts`: all checks passed. mypy (`--python-executable` py313): no issues in 229
+    source files.
+  - The worktree is clean afterwards.
+- These checks name the py313 interpreter explicitly. On 2026-12-21 the block-0 `python3` also resolves to it. The
+  earlier login runs (login1-3) are not relied on for step 7: these checks replace them.
 
 ## Batch runs
 Module-list rule (brief "Module lists"): the union of modlist2's classes, plus all remaining test modules, as R3b's
@@ -288,7 +311,7 @@ DOM-7's request for (a) was refused). So:
 | FUP4-R3B-units-fork2-19 | full c0001-c0043 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | approved, ran 8641497, 44/44 done, compared |
 | FUP4-R3B-units-head2-20 | full c0001-c0043 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | approved, ran 8641669, 42 done, c0041/c0043 failed (site fault) |
 | FUP4-R3B-units-head2-redo-21 | pilot (1 chunk) | 00ea9687b | units-head2-redo | | | | superseded by -22 (exclude list) |
-| FUP4-R3B-units-head2-redo-22 | pilot (1 chunk) | 00ea9687b | units-head2-redo | 05a9a00f57a9 | 6d4a3f5c434f | 3 | WAITING_APPROVAL |
+| FUP4-R3B-units-head2-redo-22 | pilot (1 chunk) | 00ea9687b | units-head2-redo | 05a9a00f57a9 | 6d4a3f5c434f | 3 | approved, ran 8645933, compared |
 
 ### units-fork2/units-head2 fulls (collected 2026-12-21)
 - 8641497 (units-fork2) finished 44/44 chunks done. 8641669 (units-head2) finished 42 done; c0041 (8641669_40) and
@@ -348,6 +371,28 @@ DOM-7's request for (a) was refused). So:
   Their config hashes and bundles equal the approved pilots'. Resources are as frozen: 1 CPU, 2000 MB, 01:00:00,
   max_core_hours 89 per campaign. I did not re-run block 5.
 
+### units-head2-redo (collected 2026-12-21) and the complete comparison
+- 8645933 (one chunk; sacct): hpa-wn24, 04:56:14Z to 05:05:42Z, COMPLETED, exit 0. Elapsed 568 s, MaxRSS 301 MB.
+  36/36 modules OK, 0 timed out.
+- Content scan (`cmp/scan.py`): 0 problems (36 module logs, 2 JSON files, empty Slurm logs).
+- Drain rule. Every units-fork2 and units-head2 chunk node (wn05, wn06, wn08, wn24) and the redo node (wn24) had no
+  `sinfo -R` reason and no `sacctmgr show event` since 2026-12-18 at 06:14Z and 06:27Z. That covers the fulls'
+  windows, which closed by 05:01:49Z.
+  The redo's window (chunk end 05:05:42Z) closed at 07:05:42Z. The recheck at 07:06:00Z found no reason and no event
+  on wn05, wn06, wn08 or wn24, all in state mix. No chunk is suspect.
+- Redo vs units-fork2, through `units-head2-redo.map.json` (`cmp/compare_redo.py`; it asserts the map's item ranges
+  against the units-head2 manifest and units2.list). c0041 is redo items 0-19 and c0043 is items 20-35. All 36
+  modules are identical in test count and status line. The race trio (test_constant_literals, test_check_layering,
+  test_g4sim_digi_packaging_scan) passed on both sides: 3, 47 and 3 tests OK. No one-sided timeout.
+- **Complete FORK vs HEAD comparison, all 908 modules.** This is the old c0000 (32; units-fork vs units-head)
+  together with units-fork2 (876) against units-head2 (840 clean) plus units-head2-redo (36). 906 modules are
+  identical in test count, status line and failing test ids. 2 differ, both explained:
+  - tests.core.test_simulator_inference: 12 tests at FORK, 17 at HEAD. These are the 5 new ComponentsMoved tests.
+  - tests.contracts.test_tool_contract: test_cli_runs hit its 120 s wall-clock timeout at FORK only (wn24 under load).
+    The login-node rerun passed on both sides (FORK 99.4 s, HEAD 80.2 s).
+  The HEAD side has no failure. The static checks match except for the three detail differences the diff explains.
+- The coordinator closes units-head2 and units-head2-redo, and the other compared campaigns, in the ledger.
+
 ## Open issues
 - (Decided, A4 #14, 2026-12-20) Full sizing of units-fork/units-head c0001-c0028. Under the 2026-12-18 ruling the worst
   chunk needs 6934 s against the frozen 01:00:00 (Full sizing above). Options:
@@ -374,8 +419,7 @@ DOM-7's request for (a) was refused). So:
   keeps both CHANGELOG bullets.
 
 ## Resume
-- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b). Collected and compared: static-fork2/static-head2,
-  units-fork/units-head c0000, and units-fork2 (44/44) against units-head2 (42/44).
-- Waiting: approval of FUP4-R3B-units-head2-redo-22 (single chunk; it is its own pilot).
-- Next: collect and scan the redo, apply the 2-h drain rule (and recheck the fulls' windows), compare its 36 modules
-  with units-fork2 c0041/c0043, record, and return READY_FOR_REVIEW.
+- Done: steps 3-7 (code 55e0394d0, 582b9e952, 00ea9687b). All campaigns are collected, scanned and compared, and the
+  step-7 checks pass.
+- Next: step 8, independent review (orchestrator). The CORE_VERSION 2.6.0 bump is shared with FUP4-DOM1: whichever
+  merges second keeps 2.6.0 and only adds its CHANGELOG entry.
