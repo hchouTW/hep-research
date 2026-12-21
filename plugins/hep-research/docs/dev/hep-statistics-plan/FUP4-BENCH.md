@@ -195,8 +195,8 @@ None.
 | FUP4-BENCH-static-final2-27 | full | 35476f15e | static-final2 (re-frozen; config 3ce568c0, bundle 31588d75; -23 superseded) | submitted s001 | 8637244_0 (hpa-wn06) | done (COMPLETED, 631 s, MaxRSS 1928 MB, ended 22:48:37Z) | 1.40 | yes (complete, 1/1) | 31 pass / 2 skip / 0 fail, per check (status and counts) identical to static-fork and static-head |
 | FUP4-BENCH-units-fork3-29 | pilot (c0000) | cb5eef14f | units-fork3 (the 775 c0001-c0049 modules of units-fork2, re-chunked with tmax-canon.json: 49 chunks of 16, last 7; throttle 12; exclude [hpa-wn07, hpa-wn23]; config f0107b82, bundle e7b960dd; -28 superseded by the exclude-list re-freeze) | submitted s001 | 8638610_0 (hpa-wn24) | c0000 done (COMPLETED, 333 s, MaxRSS 136 MB, ended 00:10:22Z) | 0.09 | collected | 16/16 ok |
 | FUP4-BENCH-units-head3-31 | pilot (c0000) | 35476f15e | units-head3 (the 777 c0001-c0049 modules of units-head2, same rule; config 91a2f8d2, bundle ed888eaa; -30 superseded) | submitted s001 | 8638719_0 (hpa-wn24) | c0000 done (COMPLETED, 295 s, MaxRSS 136 MB, ended 00:14:32Z) | 0.08 | collected | 16/16 ok; the 6 modules shared with FORK c0000 equal |
-| FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | requested | | | | | |
-| FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | requested | | | | | |
+| FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | submitted | 8638610 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 730 s, MaxRSS max 794 MB; last end 02:56:19Z) | | collected | 775 modules: c0024 has the known NO TESTS RAN of event-display test_page, all else ok |
+| FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | submitted | 8638719 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 742 s, MaxRSS max 1181 MB; last end 02:56:58Z) | | collected | 777 modules: same as FORK; 0 differences over the 791 common modules |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -253,6 +253,61 @@ units-fork3/units-head3 (coordinator ruling on Q-FUP4-BENCH-2: option (a), 2026-
   MaxRSS (runs of 5 min, so sampled), frozen 2000 MB kept. Requests by b5_request_part.sh KIND=full from the existing
   freezes (config hashes f0107b82 / 91a2f8d2 equal to the freezes): FUP4-BENCH-units-fork3-32 and
   FUP4-BENCH-units-head3-33, 48 chunks each, max_core_hours 99 each as frozen.
+
+Units comparison, FORK cb5eef14f vs HEAD 35476f15e (2026-12-21 ~03:45Z; all clean chunks):
+- Evidence set: units-fork2/units-head2 c0000 (16 modules each) plus units-fork3/units-head3 c0000-c0048 (775 / 777
+  modules). Together each list is run exactly once: FORK 791 of 791, HEAD 793 of 793, nothing missing or extra.
+- Nodes (sacct accounting in each campaign's state.json; meta host agrees): units-fork3 and units-head3 ran 41 chunks
+  each on hpa-wn24 and 8 each on hpa-wn05; no chunk ran on hpa-wn08. Every attempt is the first one, COMPLETED,
+  exit 0. Last chunk ends: wn24 02:56:19Z / 02:56:58Z, wn05 02:56:15Z / 02:55:48Z. Two-hour rule: no sinfo -R
+  reason and no sacctmgr event since 12-21 00:00Z for hpa-wn05 or hpa-wn24 at 03:22Z (coordinator) and 03:46Z
+  (here). The windows close by 04:56:58Z; a recheck after that is still needed before this counts as final.
+  hpa-wn05 carries no reason now (its 12-20 07:32:55Z ceph_write_problem drain was cleared) and is not excluded.
+- Content scan of every records/, outputs/ and submission-log file (`$HUB/.hepstats/tmp/FUP4-BENCH/cmp/cmp.py`):
+  no NUL bytes, every JSON parses, no "Failed to find font", no Traceback or PermissionError in the submission logs,
+  quarantine empty, every module log complete and one log per module in each chunk. The only module with a non-OK
+  status is skills.hep-computing.assets.event-display.test_page in c0024 on both sides, "Ran 0 tests ... NO TESTS
+  RAN". It is identical at FORK and HEAD and is the known result recorded by FUP4-DOM9 and FUP4-TESTS (a browser
+  test script with no unittest cases). The log is complete, so it is not a content fault.
+- Module by module (test count and final status line): 791 common modules, 0 differences, including the 10 + 10
+  modules that ran only in one side's units3 c0000. HEAD only: tests.core.test_c90_bias (5 run, 1 skipped: the slow
+  ToyClosure, run in slow-head2) and tests.core.test_layer_benchmarks_l4_l5 (3 OK). Both are new in this package,
+  so they are absent at FORK. Tests: 14038 FORK and 14046 HEAD; the difference of 8 is these two modules. No timeout
+  occurred. The race trio in c0048 passed on both sides. The slowest module is tests.contracts.test_tool_contract,
+  590 s (under the 600 s module timeout).
+- The parent worktree `$HUB/.hepstats/tmp/FUP4-BENCH/parent` (FORK, test file copied in) was removed with
+  `git worktree remove --force`, because the untracked copied test needs --force.
+
+Step 10: readers-final (2026-12-21).
+- After the units-head commit 35476f15e, `git diff --name-only 35476f15e HEAD` lists only docs/evidence/sci-fixes.json
+  (C90 review field, b99ff1cec) and this record. No code or test file changed.
+- List rule (brief "Step-10 readers", 2026-12-08): the union of:
+  - UNC-4's `valreaders.list` (51 modules). It already holds the path and name readers of sci-fixes.json
+    test_scifix_ledger and test_scifix_advisories, the whole-tree scanners (test_handoffs, test_batch_privacy,
+    test_check_packaging_size, test_reference_inventory, test_reference_soft_budget), the VALIDATION path readers,
+    test_documented_output_claims, test_shipped_links, test_doc_consistency and test_reference_links.
+  - Every other test module that names sci-fixes.json: test_scifix_schemas, tests.core.test_properties,
+    test_simcal_chain_rule_oracle, test_simulation_s1_evidence and tests.adapters.test_g4sim_digi_scifix_oracles.
+  - test_run_required_backends, because sci-fixes.json changed.
+  - The JSON whole-tree scanner tests.skills.hep_measurement.test_coupled_backgrounds_m4 (DOM-10 lesson).
+  That gives 58 modules (`$HUB/.hepstats/FUP4-BENCH/readers-final.list`). The scan covered every git-tracked test_*.py
+  (978 files) for "sci-fixes"/"scifix", for "hep-statistics-plan"/"FUP4-BENCH", and for glob/rglob/os.walk.
+- Exclusions, each with its reason:
+  - tests.contracts.test_f_s12_misc_tof_tail_sensitive, tests.skills.hep_detector.test_f_s12_g4bench_heavy_particles
+    and test_f_s12_g4bench_highland_kinematics: they match only "scifix:" source labels, not the sci-fixes.json file.
+  - test_pyproject and test_subprocess_timeouts: the brief requires them only when test files change, and none did.
+  - The 64 modules naming docs/dev/hep-statistics-plan. They read studies/<package>/ files or name records in
+    docstrings; none reads this record. The five that name FUP4-BENCH (test_c90_bias, test_layer_benchmarks_l4_l5,
+    test_properties_step0, test_step0_robust, test_modulation_series_fit_t2) read studies/FUP4-BENCH, which is
+    unchanged since 35476f15e.
+  - Other globs: the roots of profile tests are the profile folders. tests.skills.hep_review.test_claim_statements
+    globs skills/**/*.md and docs/*.md, so it reaches neither docs/evidence nor docs/dev.
+    tests.adapters.test_e6_harness_carried looks scripts up by name, and no file was added or renamed.
+- Sizing: one chunk of all 58 modules (MODE=modules, as FUP4-DOM9 and FUP4-TESTS did). Own times come from units-head3
+  or units-head2 at 35476f15e for all 58; test_batch_privacy took 198.6 s (c0007). The total is 917 s, x 2.1 = 1926 s,
+  against 01:00:00 (`readers-final.sizing.txt`). Resources are the site defaults 1 CPU / 2000 MB / 01:00:00 with
+  throttle 1 and add_exclude_v3.sh ([hpa-wn07, hpa-wn23]). A single chunk at the pilot resources is its own pilot
+  (12-07 ruling), so KIND=full, as in the FUP4-DOM9 and FUP4-TESTS readers-final requests.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
