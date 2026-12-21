@@ -5,9 +5,13 @@
   row "DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study"; brief-common
   "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom8 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL for FUP4-DOM8-readers-final2-12 (step 10; readers-final-10 was rejected on item 5). Step-8 r1 (e9f2a1c23) was ACCEPT-COND;
-  findings F1-F4 are applied at 6d6f5713c, with no change to the verdict, the frozen rule or the grade. The verdict
-  FAIL-coverage stays recorded under the orchestrator's option-(a) ruling of 2026-12-21; option (b) is open for the user.
+- Status: DONE, ready for integration (2026-12-21). The step-8 r1 conditions are met:
+  - F1-F4 are applied at 6d6f5713c, with no change to the verdict, the frozen rule or the grade.
+  - The readers-final2 campaign (FUP4-DOM8-readers-final2-12) passed all 74 modules.
+  - The approval's condition 1 is met: test_run_all_checks and test_reconcile_check_runs gave 49 OK on the login node.
+  - One item is pending: the 2-h drain window of hpa-wn05 closes at 11:56:54Z on 2026-12-21.
+  The verdict FAIL-coverage stays recorded under the orchestrator's option-(a) ruling of 2026-12-21. Option (b) is
+  open for the user (Open issues 2).
 
 ## Current state check
 - Gate-4 item (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md` line 116): "DOM-8: the reading of 'limits
@@ -280,6 +284,30 @@ the run is longer than 15 s, so Slurm's sampling applies). Expected use about 35
     the three modules with no tmax entry.
   - 5666 s x 2.1 = 11899 s; with the 1.2x margin 14279 s <= 14400 s, so 04:00:00.
   - max_core_hours 12.
+
+Result of readers-final2 (collected 2026-12-21):
+- Job 8660046_0 ran on hpa-wn05 from 09:42:28 to 09:56:54Z (sacct): elapsed 866 s, COMPLETED 0:0, MaxRSS 662 MB.
+  This is 0.15 of the 5666 s tmax estimate; one attempt.
+- The chunk reports 74 modules: 74 OK, 0 failed, 0 timed out; 1354 tests in all.
+  - Per-module results: `$HUB/.hepstats/FUP4-DOM8/readers-final2.results.txt`.
+  - test_batch_privacy: 4 OK in 279 s. test_four_part_t2f5: 7 OK. The study test: 16 OK.
+  - Race trio: test_constant_literals 3 OK, test_check_layering 28 OK, test_g4sim_digi_packaging_scan 3 OK. No
+    race, so no login rerun was needed.
+- Content scan: 83 files with no NUL byte; every JSON parses; 74 module logs, each ending OK. The only warning text
+  is the existing ResourceWarning of geant4_benchmarks.py in test_geant4_b2_benchmarks. FUP4-DOM1's readers-final2
+  log has the same warning (8 lines); this branch does not touch that file.
+- Comparison with the last results:
+  - The 17 step-7 modules give 351 tests, equal to the login run at 6d6f5713c (351 OK, 35 skipped).
+  - 69 of the 70 modules shared with FUP4-DOM1 readers-final2 match its batch counts and status.
+  - test_check_layering has 28 tests here against 47 there. FORK cb5eef14f and 6d6f5713c have 28 test methods (the
+    same file); FUP4-DOM1's branch adds 19. So this is expected and not a regression.
+  - No failure to reproduce.
+- 2-h drain rule (end 09:56:54Z): at 10:18Z `sinfo -R` does not list hpa-wn05, and `sacctmgr show event` since
+  2026-12-21 00:00Z has no event for it. The window closes at 11:56:54Z and is pending.
+- Approval condition 1: tests.tools.test_run_all_checks and tests.tools.test_reconcile_check_runs on the login node
+  (lrun, py313): 49 tests OK in 8.2 s (`$HUB/.hepstats/FUP4-DOM8/cond1-run-all-checks.txt`). This ran in the package
+  worktree, which differs from 6d6f5713c only in this record. The approver had 49 OK.
+- Closing readers-final and readers-final2 in the ledger is the orchestrator's (block 7).
 
 ## Open issues
 1. (2026-12-21) Preregistered verdict FAIL-coverage; the package stopped and reported (A4 #8). Orchestrator ruling
