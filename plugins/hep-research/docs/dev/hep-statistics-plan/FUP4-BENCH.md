@@ -4,8 +4,9 @@
   item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
   section 2). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
-- Status: step 8 ACCEPT-COND (05725a741). The F2 fix (SFA-2026-086 narrowed) is done; WAITING_APPROVAL for
-  readers-final2, a test_batch_privacy-only step-10 rerun after the advisory change.
+- Status: DONE, ready for integration (2026-12-21). Step 8 r1 was ACCEPT-COND at 05725a741 and its conditions are
+  met: F1 (readers-final recheck clean at 06:40Z), F2 (SFA-2026-086 narrowed, a0b3d407f) and F3 (decision cited).
+  Step 10 is complete (readers-final 58/58 and readers-final2 test_batch_privacy, both equal to units-head).
 
 ## Current state check
 - Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
@@ -199,7 +200,7 @@ None.
 | FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | submitted | 8638610 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 730 s, MaxRSS max 794 MB; last end 02:56:19Z) | | collected | 775 modules: c0024 has the known NO TESTS RAN of event-display test_page, all else ok |
 | FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | submitted | 8638719 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 742 s, MaxRSS max 1181 MB; last end 02:56:58Z) | | collected | 777 modules: same as FORK; 0 differences over the 791 common modules |
 | FUP4-BENCH-readers-final-35 | full (single chunk, own pilot) | 1741cb8c2 | readers-final (58 step-10 reader modules; config e26985d0, bundle 259e4b4e; throttle 1; exclude [hpa-wn07, hpa-wn23]; -34 superseded) | submitted s001 | 8644764_0 (hpa-wn24) | done (COMPLETED, exit 0, 858 s, MaxRSS 394 MB, 04:23:14Z-04:37:30Z) | 0.24 | collected | 58/58 ok, equal to units-head |
-| FUP4-BENCH-readers-final2-37 | full (single chunk, own pilot) | a0b3d407f | readers-final2 (tests.adapters.test_batch_privacy after the SFA-2026-086 narrowing; config e8871015, bundle 517a8c6e; -36 superseded) | requested | | | | | |
+| FUP4-BENCH-readers-final2-37 | full (single chunk, own pilot) | a0b3d407f | readers-final2 (tests.adapters.test_batch_privacy after the SFA-2026-086 narrowing; config e8871015, bundle 517a8c6e; -36 superseded) | submitted s001 | 8647678_0 (hpa-wn24) | done (COMPLETED, exit 0, 343 s, MaxRSS 393 MB, 06:28:41Z-06:34:22Z) | 0.10 | collected, closed (coordinator) | 4 tests OK, equal to readers-final and units-head |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -395,6 +396,18 @@ Step-8 review r1 (05725a741, ACCEPT-COND; findings `$HUB/.hepstats/tmp/review-fu
   - Request FUP4-BENCH-readers-final2-37 (kind full; a single chunk is its own pilot). -36 was block 5's own
     request and is superseded.
   - Compare with readers-final and units-head: 4 tests OK.
+  - Result (collected and closed by the coordinator; confirmed here, 2026-12-21):
+    - Job 8647678_0 on hpa-wn24 (sacct accounting in state.json; meta host agrees): COMPLETED, exit 0, one attempt,
+      343 s, ended 06:34:22Z.
+    - test_batch_privacy: 4 tests OK in 338.6 s, the same as readers-final (4 OK) and units-head3 (4 OK).
+    - Content scan (5 files: record log, outputs, submission logs): no NUL bytes, JSON parses, no "Failed to find
+      font", no Traceback or PermissionError, quarantine empty.
+    - Two-hour rule: the window closed at 08:34:22Z. The coordinator's recheck at 08:37:09Z found no sinfo -R reason
+      and no sacctmgr event for hpa-wn24 since 06:30Z: clean.
+    - The readers-final window (06:37:30Z) was rechecked clean by the coordinator at 06:40Z (F1).
+  - Step 10 is complete: every reader of the files changed after 35476f15e (sci-fixes.json, SFA-2026-086 and this
+    record) matches units-head at the final HEAD a0b3d407f (code, ledger and advisory). Later commits change only this
+    record.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
