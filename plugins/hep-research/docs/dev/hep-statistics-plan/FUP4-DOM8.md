@@ -5,8 +5,8 @@
   row "DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study"; brief-common
   "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom8 / cb5eef14f (main 0.82.0)
-- Status: STOPPED at the verdict (2026-12-21): the preregistered verdict is FAIL-coverage (see "Study result");
-  decision needed (Open issues 1). VALIDATION, capability row and step-7 checks not yet done
+- Status: READY_FOR_REVIEW (verdict FAIL-coverage recorded under the orchestrator's option-(a) ruling of 2026-12-21;
+  option (b) open for the user)
 
 ## Current state check
 - Gate-4 item (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md` line 116): "DOM-8: the reading of 'limits
@@ -94,6 +94,23 @@
   test_coupled_backgrounds_m4 (new JSON file), test_no_bytecode, test_constant_literals: 24 tests OK, 369 s
   (`$HUB/.hepstats/FUP4-DOM8/pre-commit-readers.txt`); `check_naming.py --base BASE_COMMIT`: no new finding;
   lintenv ruff clean on the two new Python files.
+- Step 7 (2026-12-21, login node, lrun, the S3 py313 interpreter
+  /ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3, working tree equal to the documentation commit):
+  - `run_all_checks.py --part static --no-cli --jobs 2 --out $HUB/.hepstats/FUP4-DOM8/after`: 31 pass, 2 skip,
+    identical check by check to the FORK baseline FUP4-LAYER-static-fork-2 (cb5eef14f; 31 pass, 2 skip). This
+    includes naming, packaging, wiring, layering and instruction-text.
+  - Readers of VALIDATION.md, the capability matrix, CHANGELOG and the new files (18 modules,
+    `$HUB/.hepstats/FUP4-DOM8/after-readers.list`, incl. test_validation_volumes, test_capability_map,
+    test_doc_consistency, test_applicability_contracts, test_documented_output_claims, test_shipped_links,
+    test_reference_links, the four VALIDATION path readers, test_handoffs, test_check_packaging_size,
+    test_reference_inventory, test_reference_soft_budget, test_scifix_ledger, test_outputs_keep_their_version,
+    test_resonance_limit_coverage_study): 354 tests OK (35 skipped), 310 s (`after-readers.txt`).
+  - A3.1: append-only CHANGELOG/VALIDATION ok; signed-off sci-fix entries unchanged (none); no path join into
+    left-out folders; `reference_inventory.py --check` pass.
+  - Not run: `tests.adapters.test_batch_privacy` (about 506 s, a single-chunk campaign by the brief; this package
+    may not submit). It is a whole-tree scanner and the new VALIDATION text names nodes and job ids as earlier
+    sections do; left to the orchestrator.
+  - No code under core/ or contracts/ changed, so ruff and mypy are unchanged from FORK.
 
 ## Study result (2026-12-21)
 Collection (sacct, chunk scan; no count read before this point):
@@ -173,6 +190,9 @@ Reading (approval conditions (1)-(5)):
 - None (no executable plugin behaviour changes).
 
 ## Batch runs
+The later history (limit-coverage-3 stopped, the redo campaign limit-coverage2 with pilot -7 and full -8, the
+chunk combination) is in resume.json and "Study result"; the table below is the first campaign only.
+
 Study campaign `limit-coverage` at the prereg commit 1ff38ea36, by block 5 (MODE=study, ITEMS 33792, CHUNK 96,
 SEED 202691101, KIND=pilot) and then `add_exclude_wn11.sh` with THROTTLE=10 (check-config and re-freeze; bundle
 unchanged). `sinfo -R` at freezing (03:11Z): hpa-wn01 and wn13-wn22 drained (ceph_write_problem, 2026-12-19); the
@@ -197,14 +217,14 @@ variation is how many near-bound runs end early or late (a few seconds per item)
 the run is longer than 15 s, so Slurm's sampling applies). Expected use about 352 x 831 s = 81 core-hours.
 
 ## Open issues
-1. (2026-12-21) The preregistered verdict is FAIL-coverage; by the prereg decision rule the package stops and
-   reports (A4 #8; no tool change here). The finding behind it: within about 1 sigma_g of the positivity bound the
-   tool returns no estimate (inner toy fits on the bound fail, the documented exit-3 behaviour) in every run, and
-   the frozen classification calls an all-incomplete row "coverage". Where the tool returns an estimate, no
-   configuration under-covers. Options: (a) accept the verdict as recorded and treat it as a limitation of the tool
-   (no limit near the positivity bound), recording VALIDATION and the capability row with the FAIL-coverage verdict,
-   the classification caveat and the per-row results; no grade change; (b) a sci-fix package for the tool's handling
-   of fits whose minimum lies on the positivity bound (boundary minimum instead of a failed fit), then a new
-   preregistered study (a new file; this prereg is not edited); (c) (a) now and (b) as a later follow-up.
-   Recommendation: (c). VALIDATION, the capability row, the CHANGELOG line and the step-7 checks wait for the
-   decision.
+1. (2026-12-21) Preregistered verdict FAIL-coverage; the package stopped and reported (A4 #8). Orchestrator ruling
+   2026-12-21 under the standing auto-continue: option (a) now. The verdict is recorded exactly as the frozen rule
+   produced it (the "undefined complete-run coverage counts as coverage" classification is not reinterpreted),
+   with the facts beside it: every under-coverage lies in I_nb1, J_nb1, J_nb3; in three of those results no run gave
+   an estimate (documented exit-3 behaviour on the positivity bound); where the tool gives an estimate the coverage
+   is at least 0.944; the other 13 configurations pass and CLs over-covers as stated in advance. Written:
+   VALIDATION HEPSTATS-FUP4-DOM8-COVERAGE (appended), the `interference-interval` capability-matrix row (result and
+   near-bound limitation appended; grade unchanged, demonstrated-on-synthetic-data), a CHANGELOG Unreleased line.
+2. USER DECISION (not started): option (b), a sci-fix so that a fit whose minimum lies on the positivity bound is
+   handled as a boundary minimum (not a failed fit), followed by a new preregistered coverage study (a new file;
+   limit_coverage.prereg.json is not edited). Recommended as a later follow-up.
