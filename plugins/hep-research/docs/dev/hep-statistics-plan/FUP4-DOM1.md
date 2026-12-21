@@ -6,10 +6,10 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status (2026-12-21): WAITING_APPROVAL for FUP4-DOM1-study-coverage-17 (study full, c0001-c0099), and STOPPED (A4)
-  for the units fulls: under the 12-18 sizing rule they do not fit the frozen 01:00:00 (options in Open issues 5).
-  The five pilot and check runs are collected; static and units c0000 agree at FORK and HEAD. Option A is
-  implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
+- Status (2026-12-21): WAITING_APPROVAL for FUP4-DOM1-study-coverage-17 (study full, c0001-c0099),
+  FUP4-DOM1-units-fork2-19 and FUP4-DOM1-units-head2-21 (pilots, c0000 of the re-chunked units campaigns; Open issues
+  5, option (a)). The five earlier pilot and check runs are collected; static and units c0000 agree at FORK and HEAD.
+  Option A is implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -208,6 +208,8 @@
 | FUP4-DOM1-units-head-13 | pilot (c0000) | 367d80efa | units-head | s001 | 8637381 | done (hpa-wn06, 4:12) | 0.07 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-study-coverage-14 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | s001 | 8637428 | done (hpa-wn24, 9:52) | 0.16 | not read (timing and MaxRSS only) | |
 | FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | | | waiting approval | max 201 for the campaign (expected about 16) | | |
+| FUP4-DOM1-units-fork2-19 | pilot (c0000) | 8dc32d3e1 | units-fork2 | | | waiting approval | max 113 for the campaign; pilot under 0.6 | | |
+| FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | | | waiting approval | max 113 for the campaign; pilot under 0.6 | | |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
@@ -267,6 +269,27 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
   of 16 with the table above. The worst chunk is 976 s, which times 2.1 is 2050 s. That fits 01:00:00 with the
   1.2x margin. The race trio shares one chunk.
 
+### Units re-chunk campaigns (2026-12-21, Open issues 5 option (a))
+- units-fork and units-head were closed by the coordinator in the ledger (pilot c0000 only, 16/16 equal, evidence
+  kept).
+- List: `$HUB/.hepstats/FUP4-DOM1/units2.list` holds the 893 modules of the old c0001-c0056. order3.py v3 (unchanged)
+  chunks it with `$HUB/.hepstats/FUP4-DOM1/tmax-canon.json` (the table of "Units full sizing") into
+  `units2.order.txt` and `units2.chunks.json`: 56 chunks, 55 of 16 and the last of 13. The race trio is in c0055.
+- Checks: the 893 are unique and disjoint from the old c0000, and together with it they make `units.list` (909) once.
+  The chunk plan equals the frozen order. The frozen spec.json of both campaigns carries this list (893 items, 56
+  chunks).
+- Sizing: the worst chunk is c0000 (the pilot) at 976 s. Times 2.1 that is 2050 s, against 3600 s (01:00:00) and the
+  3000 s 1.2x margin. The total is 52,402 s per side.
+- Freeze: block 5, then add_exclude_v3.sh with THROTTLE=12 (`$HUB/.hepstats/FUP4-DOM1/prep2.sh`). Both campaigns run
+  at 1 CPU, 2000 MB, 01:00:00 on edr1-al9_short_serial, with throttle 12 and exclude_nodes [hpa-wn07, hpa-wn23].
+  Limits are max_total_jobs 113 and max_core_hours 113 each (S7 share 2000).
+  - units-fork2: commit 8dc32d3e1, config 637986c54525, bundle 5ee24aef3399.
+  - units-head2: commit 367d80efa, config 6e0dec2bb57f, bundle 55d8ce4440bc.
+  - The run worktrees are clean at their commits. The plain block-5 requests -18 and -20 are superseded by -19 and
+    -21.
+- The fulls (c0001-c0055 of each) come only after both pilots are compared, through b5_request_part.sh KIND=full from
+  these freezes.
+
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
    where the construction lives. Options A-D under Scope. Recommendation: A, additive `norm_cdf` and
@@ -309,3 +332,5 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
    - (c) New campaigns with the current chunking, frozen at 01:30:00 (worst 4246 s, 1.27x margin), pilot first.
      The 12-18 step rule gives 01:00:00 once re-chunked, so (c) asks for a longer limit than needed.
    The study full (option-independent) is requested as FUP4-DOM1-study-coverage-17.
+   - 2026-12-21, coordinator ruling: option (a), as for R3B and BENCH. Done: units-fork2-19 and units-head2-21
+     (see "Units re-chunk campaigns").
