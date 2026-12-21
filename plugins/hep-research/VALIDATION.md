@@ -6514,12 +6514,12 @@ Verdict by the frozen rule: **FAIL-coverage**. Under-coverage classed "coverage"
 Facts beside the verdict:
 - Every under-coverage lies in I_nb1, J_nb1 and J_nb3.
 - In the three "coverage"-class results no run gave an estimate (2112 of 2112). This is the tool's documented exit-3 behaviour: toy fits whose minimum lies on the positivity bound fail and the run is incomplete.
-- Where the tool gives an estimate, coverage is at least 0.944 (I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and CLs 0.9554 over complete runs; I_nb1 FC 1 of 1).
+- Where the tool gives an estimate, coverage is at least 0.942 (smallest I_gp2 FC 0.9427, all runs complete; I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and CLs 0.9554 over complete runs; I_nb1 FC 1 of 1).
 - The other 13 configurations pass both tests: g = 0 and +-2 sigma_g for I and J, I_nb3, all of S and A.
 - CLs over-covers as stated in advance: 0.997-0.999 at g = 0, 0.983-0.991 at small |g|, 0.958-0.961 for S at +-1.0.
-- Report only: the chi2_1 (Wilks) acceptance is 0.942-0.976, and the CLs+b acceptance equals the FC coverage within the toy error.
+- Report only: the chi2_1 (Wilks) acceptance is 0.930 for I_nb1 and J_nb1 and 0.942-0.976 elsewhere, and the CLs+b acceptance equals the FC coverage within the toy error.
 
-Consequence: the limits of `interference-interval` are not available within about 1-2 sigma_g of the positivity bound. There the tool returns incomplete (exit 3), not a limit. The capability grade is unchanged. A sci-fix that handles a minimum on the bound as a boundary minimum, followed by a new preregistered study, is an open item for the user (development record FUP4-DOM8, Open issues; source repository only).
+Consequence: the limits of `interference-interval` are not available within about 1-2 sigma_g of the positivity bound. There the tool returns incomplete (exit 3), not a limit. The failure depends on the scan grid: one grid value within about 2.5 sigma_g of the bound makes the whole run incomplete, whatever the data and the true g. The default 41-point grid over case I's range [-2, 5] includes g = 1.5, 0.30 sigma_g below the bound (46 and 55 of 200 failed toys on background-only data in two probes); for case J the nearest default grid value is 2.7 sigma_g away (0 of 200). Default runs on case-I-like inputs can therefore be incomplete for any data, and the no-estimate shares above, measured at g_true, are lower bounds of the run-level incomplete rate. The capability grade is unchanged. A sci-fix that handles a minimum on the bound as a boundary minimum, followed by a new preregistered study, is an open item for the user (development record FUP4-DOM8, Open issues; source repository only).
 
 Run identification (A9.6):
 - Run commit 1ff38ea36, partition edr1-al9_short_serial, account ams, 1 CPU, 2000 MB, 01:00:00, throttle 10.
@@ -6529,3 +6529,4 @@ Run identification (A9.6):
 - The 100 old chunks on hpa-wn12 that ended after 07:45:28Z were not used, by the 2-h rule against the drain at 09:45:28Z (sinfo; sacctmgr 09:49:32Z, the earlier one used).
 - The content scan (NUL bytes, JSON, logs, attempts, manifest) is clean, and items 0-33791 each occur exactly once.
 - Every chunk took 696-831 s, MaxRSS at most 116 MB, 70.3 core-hours in all.
+- Timing: the verdict was computed at 07:29Z on 2026-12-21, before the 2-h windows of hpa-wn05 (08:43:30Z) and hpa-wn24 (08:44:51Z) closed; the recheck at 08:45:16Z found no drain event, so no chunk is suspect and the verdict stands.

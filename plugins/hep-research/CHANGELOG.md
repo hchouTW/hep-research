@@ -8,8 +8,11 @@ Software checks establish contract consistency only, not physical validity.
 - hep-statistics FUP4-DOM8 (gate-4 follow-up): preregistered coverage study of `resonance_search.py interference-interval`
   (FC and CLs at CL 0.95, 16 truths, 2112 pseudo-experiments each). Verdict FAIL-coverage by its frozen rule: every
   under-coverage lies 1-3 sigma_g below the positivity bound, where the tool returns no estimate (exit 3); where it
-  gives an estimate the coverage is at least 0.944, and the other 13 truths pass. The limits are not available
-  within about 1-2 sigma_g of the positivity bound; no code changed and the capability grade is unchanged
+  gives an estimate the coverage is at least 0.942, and the other 13 truths pass. The limits are not available
+  within about 1-2 sigma_g of the positivity bound, and the failure depends on the scan grid: one grid value within
+  about 2.5 sigma_g of the bound makes the whole run incomplete, and the default 41-point grid over a range like
+  [-2, 5] can contain one (g = 1.5, 0.30 sigma_g below the bound in the study's case I), so default runs on such
+  inputs can be incomplete whatever the data; no code changed and the capability grade is unchanged
   (VALIDATION HEPSTATS-FUP4-DOM8-COVERAGE). Added files (development and test only):
   `docs/dev/hep-statistics-plan/studies/FUP4-DOM8/limit_coverage.py`, `limit_coverage.prereg.json`,
   `tests/skills/hep_statistics/test_resonance_limit_coverage_study.py`.

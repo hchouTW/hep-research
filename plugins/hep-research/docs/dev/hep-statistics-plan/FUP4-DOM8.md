@@ -131,7 +131,9 @@ Collection (sacct, chunk scan; no count read before this point):
   wn06 or wn24; wn15 was drained 2026-12-19 07:34Z until 2026-12-21 02:10:00Z and its one chunk ran 02:18:59-02:30:48Z
   after the drain ended, no later event. Windows: wn15 closed 04:30:48Z, wn06 closed 06:52:19Z (clean); wn05
   closed 08:43:30Z and wn24 08:44:51Z: rechecked at 08:45:16Z, `sinfo -R` lists neither node and `sacctmgr show
-  event` since 2026-12-20 00:00Z has no event for either: no chunk is suspect.
+  event` since 2026-12-20 00:00Z has no event for either: no chunk is suspect. Timing: the chunks were merged at
+  about 07:20Z and the verdict computed at 07:29Z (limit-coverage.verdict.json 07:29:44Z), before the wn05 and wn24
+  windows closed; the 08:45:16Z recheck was clean, so the combined counts and the verdict stand unchanged.
 - Verdict: frozen `limit_coverage.py verdict` from run-FUP4-DOM8-limit-coverage2 (HEAD 1ff38ea36; script sha256
   94fa3efc..., prereg f68b4f64..., equal to the approved files), output `$HUB/.hepstats/FUP4-DOM8/
   limit-coverage.verdict.json`.
@@ -163,13 +165,19 @@ Reading (approval conditions (1)-(5)):
   "may lose a few per cent the same way"). The three "coverage"-class results come from rows where NO run gave an
   estimate (I_nb1 CLs 2112 of 2112, J_nb1 FC and CLs 2112 of 2112): the complete-run coverage is undefined there,
   and the frozen rule classes an undefined complete-run coverage as "coverage". No configuration has a complete-run
-  coverage below 0.935 (smallest: I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and CLs 0.9554; I_nb1 FC 1 of 1). The 13
+  coverage below 0.935 (smallest: I_gp2 FC 0.9427, all runs complete; then I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and
+  CLs 0.9554; I_nb1 FC 1 of 1). The 13
   configurations at g = 0, +-2 sigma_g, 3 sigma_g from the I bound and all of S and A pass both tests; I_nb3 passes
   both. The incompleteness class conditions on complete runs and does not clear a configuration.
 - (1) The coverage is that of the accepted set at g_true (membership in allowed_branches when g_true is a grid value),
   not the end-to-end run status. The no-estimate shares (I_nb1 0.9995 FC / 1.0 CLs, J_nb1 1.0 / 1.0, J_nb3 0.039 /
   0.044) are measured at g_true only and are lower bounds of the run-level incomplete rate, which also depends on
   --points and g_range (any grid value within about 2.5 sigma_g of the bound gave failed toys in the benchmark).
+  Step-8 probe (reviewer, rechecked here with another seed): with the default 41-point grid over case I's g_range
+  [-2, 5], g = 1.5 lies 0.30 sigma_g below the bound and 46 (reviewer, seed 12345) and 55 (seed 54321) of 200 toys
+  at that grid value fail on background-only data, so a default run on case-I-like inputs can be incomplete
+  whatever the data and the true g; for case J the nearest default grid values (0.975, 1.15; 2.7 sigma_g away) give
+  0 of 200.
 - (2) CLs results refer to the pointwise accepted set; cls_limits equal it only when cls-single-crossing holds.
 - (3) A_g0 encodes the auxiliary value by rescaling the background and width; the tool's code-4 response makes this
   an approximation for |a| > 1 (relative 8e-4 within +-1 sigma); A_g0 passes both tests.
@@ -179,7 +187,7 @@ Reading (approval conditions (1)-(5)):
 - CLs over-coverage as stated in advance: 0.9972-0.9991 at g = 0, 0.983-0.991 at small |g|, 0.958-0.961 for S at +-1,
   0.943 / 0.913 near the bounds (where CLb is about 1). Unresolved CLs (no b toy reached t_obs) occurred at g = 0 and
   S +-0.5 (up to 19 of 2112), counted not covering.
-- Report only: Wilks (chi2_1) acceptance 0.942-0.976; CLs+b acceptance equals the FC coverage within toy error.
+- Report only: Wilks (chi2_1) acceptance 0.930 (I_nb1, J_nb1) and 0.942-0.976 elsewhere; CLs+b acceptance equals the FC coverage within toy error.
 
 ## Independent review
 
@@ -223,9 +231,12 @@ the run is longer than 15 s, so Slurm's sampling applies). Expected use about 35
    produced it (the "undefined complete-run coverage counts as coverage" classification is not reinterpreted),
    with the facts beside it: every under-coverage lies in I_nb1, J_nb1, J_nb3; in three of those results no run gave
    an estimate (documented exit-3 behaviour on the positivity bound); where the tool gives an estimate the coverage
-   is at least 0.944; the other 13 configurations pass and CLs over-covers as stated in advance. Written:
+   is at least 0.942 (I_gp2 FC 0.9427); the other 13 configurations pass and CLs over-covers as stated in advance. Written:
    VALIDATION HEPSTATS-FUP4-DOM8-COVERAGE (appended), the `interference-interval` capability-matrix row (result and
    near-bound limitation appended; grade unchanged, demonstrated-on-synthetic-data), a CHANGELOG Unreleased line.
 2. USER DECISION (not started): option (b), a sci-fix so that a fit whose minimum lies on the positivity bound is
    handled as a boundary minimum (not a failed fit), followed by a new preregistered coverage study (a new file;
-   limit_coverage.prereg.json is not edited). Recommended as a later follow-up.
+   limit_coverage.prereg.json is not edited). Recommended as a later follow-up. The fix has to remove the grid
+   dependence: today one grid value within about 2.5 sigma_g of the bound makes the whole run incomplete (exit 3),
+   and the default 41-point grid over a range like case I's [-2, 5] contains such a value (g = 1.5, 0.30 sigma_g),
+   so default runs can be incomplete for any data and any true g.
