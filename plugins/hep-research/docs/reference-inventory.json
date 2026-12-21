@@ -5631,7 +5631,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "c56c810c8 2026-12-19"
+   "last_commit": "39bc42e41 2026-12-20"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5724,7 +5724,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6d9b9cbef 2026-12-17"
+   "last_commit": "39bc42e41 2026-12-20"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",

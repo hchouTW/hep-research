@@ -369,11 +369,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | f3fc539c9 2026-12-18 |
 | `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 239.3 | yes | 36 | hep-detector, hep-measurement, hep-theory | c56c810c8 2026-12-19 |
+| `core-stats-commands.md` | hep-statistics | 239.3 | yes | 36 | hep-detector, hep-measurement, hep-theory | 39bc42e41 2026-12-20 |
 | `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | 3381602b1 2026-12-18 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
-| `flavour-and-angular-analysis.md` | hep-statistics | 7.6 | no | 3 | - | 6d9b9cbef 2026-12-17 |
+| `flavour-and-angular-analysis.md` | hep-statistics | 7.6 | no | 3 | - | 39bc42e41 2026-12-20 |
 | `inference-recipes.md` | hep-statistics | 37.8 | yes | 22 | hep-detector, hep-measurement, hep-ml, hep-review | ff2ae8415 2026-12-11 |
 | `likelihood-fitting.md` | hep-statistics | 11.7 | yes | 17 | hep-computing, hep-detector | 4d07e5985 2026-12-12 |
 | `matrix-element-method.md` | hep-statistics | 8.4 | no | 5 | - | 423ef15ca 2026-12-17 |
