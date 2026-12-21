@@ -156,6 +156,18 @@
     test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
     faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
 
+- Final-HEAD readers at 4e9a8f502 (the verdict, grade and review-field commit; the record commit after it changes
+  only this file), lrun on the login node, 2026-12-21 ~02:0xZ. The 7 sci-fixes.json readers
+  (tests.tools.test_scifix_ledger, test_scifix_schemas, test_scifix_advisories,
+  tests.skills.hep_measurement.test_coupled_backgrounds_m4, tests.core.test_properties,
+  tests.core.test_simulation_s1_evidence, tests.adapters.test_g4sim_digi_scifix_oracles): 103 tests OK (220 s),
+  output `$HUB/.hepstats/tmp/FUP4-DOM9/scifix-readers-4e9a8f502.txt`. The capability-matrix and VALIDATION readers
+  tests.contracts.test_applicability_contracts, tests.skills.test_doc_consistency, test_documented_output_claims,
+  test_reference_links and tests.tools.test_shipped_links: 47 tests OK (10 s), `doc-readers-4e9a8f502.txt`.
+  `tools/scifix_ledger.py report`: AMPLITUDE-FIT-FINITE-SAMPLE-BIAS is no longer in unsigned_s1. Not rerun after
+  the docs edit: the rest of the step-10 reader set (UNC-4 valreaders.list, e.g. test_batch_privacy at about
+  506 s, over the lrun budget). This is for the orchestrator to decide.
+
 ## Test timings and optional modules
 - test_amplitude_bias_correction 3.5 s; test_amplitude_and_angular 26 s (login node). NumPy/SciPy as before.
 
