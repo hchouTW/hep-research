@@ -5,8 +5,9 @@
   row "DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study"; brief-common
   "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom8 / cb5eef14f (main 0.82.0)
-- Status: READY_FOR_REVIEW (verdict FAIL-coverage recorded under the orchestrator's option-(a) ruling of 2026-12-21;
-  option (b) open for the user)
+- Status: WAITING_APPROVAL for FUP4-DOM8-readers-final-10 (step 10). Step-8 r1 (e9f2a1c23) was ACCEPT-COND;
+  findings F1-F4 are applied at 6d6f5713c, with no change to the verdict, the frozen rule or the grade. The verdict
+  FAIL-coverage stays recorded under the orchestrator's option-(a) ruling of 2026-12-21; option (b) is open for the user.
 
 ## Current state check
 - Gate-4 item (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md` line 116): "DOM-8: the reading of 'limits
@@ -224,6 +225,29 @@ near-bound at 18-24 s per item on the login node) do not change this: the item m
 holds the same 6 pseudo-experiments of each of the 16 configurations, the same mix as c0000; the only chunk-to-chunk
 variation is how many near-bound runs end early or late (a few seconds per item). Memory stays 2000 MB (44 MB peak;
 the run is longer than 15 s, so Slurm's sampling applies). Expected use about 352 x 831 s = 81 core-hours.
+
+### readers-final (2026-12-21, step 10)
+- Single-chunk readers campaign at the final content commit 6d6f5713c (F1-F4), by block 5 (MODE=modules, ITEMS =
+  CHUNK = 73, KIND=full) and then `add_exclude_v3.sh` (exclude hpa-wn07, hpa-wn23; throttle 1 for one chunk).
+  Request FUP4-DOM8-readers-final-10 (config 9310907e4501, bundle 06aedd50241a), 1 CPU, 2000 MB, 01:30:00,
+  edr1-al9_short_serial, max 5 core-hours (expected about 0.5). The plain block-5 request -9 is superseded.
+- List (73 modules, `$HUB/.hepstats/FUP4-DOM8/readers-final.list`, reasons in `readers-final.sizing.txt`): the full
+  UNC-4 valreaders.list (51, none excluded, includes test_batch_privacy), every git-grep reader of VALIDATION.md,
+  capability-matrix.md and CHANGELOG.md that is a unittest module, this package's step-7 readers and study test,
+  the whole-tree scanners test_constant_literals, test_no_bytecode, test_subprocess_timeouts, test_pyproject,
+  test_anisotropy_ledger and test_coupled_backgrounds_m4 (JSON glob; the branch adds a prereg JSON), and the
+  plugin-root copier test_validate_skill_bundle. The race trio (test_constant_literals, test_check_layering,
+  test_g4sim_digi_packaging_scan) is kept together. Compared with FUP4-DOM1 readers-final2 (accepted reader set):
+  68 modules in common; not taken are its 50 F5 modules (importers and runners of core/stats/intervals.py and its
+  strict closure; this branch changes nothing under core/, skills/ or contracts/) and test_skill_scripts (no skill
+  script changed). Excluded from the grep: 10 fixture scripts under tests/adapters/fixtures/cr_propagation, which
+  name VALIDATION.md sections only as rule labels and are not unittest modules.
+- Sizing: measured per-module times (FUP4-DOM1 readers-final2 batch own times, test_batch_privacy floored at 506 s;
+  R5b tmax only for test_coupled_backgrounds_m4 and test_capability_map) sum to 1349 s; this package's own
+  login-node totals for the 23 modules it ran exceed their per-module sum by 363 s, added: 1712 s x 2.1 = 3595 s,
+  with the 1.2x margin 4314 s > 3600 s, so the 01:30:00 step.
+- Login-node check at 6d6f5713c before freezing: the 18 step-7 readers 351 tests OK (35 skipped), 277 s;
+  append-only against FORK cb5eef14f: CHANGELOG 12/0, VALIDATION 63/0 (numstat).
 
 ## Open issues
 1. (2026-12-21) Preregistered verdict FAIL-coverage; the package stopped and reported (A4 #8). Orchestrator ruling
