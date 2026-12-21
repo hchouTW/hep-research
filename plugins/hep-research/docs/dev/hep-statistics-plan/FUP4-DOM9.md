@@ -3,7 +3,8 @@
 - Spec: Part B §6.8 DOM-9, §7.1 (four-part set), A9.6 (outcome-motivated study); user 2026-12-19 "fix Open items
   recorded at gate 4", decision "DOM-9: further bias study"; brief-common "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom9 / cb5eef14f (main 0.82.0)
-- Status: DONE_READY_FOR_REVIEW (2026-12-21). Study FUP4-DOM9-recovery3 verdict pass (13 clean original + 12 redo2
+- Status: WAITING_APPROVAL FUP4-DOM9-readers-final-28 (step 10, 2026-12-21; step-8 ACCEPT-COND, step-9 fixes in
+  e059b45cc). Earlier: DONE_READY_FOR_REVIEW (2026-12-21). Study FUP4-DOM9-recovery3 verdict pass (13 clean original + 12 redo2
   chunks, 2500 toys per configuration); units FORK vs HEAD on the clean set: 0 differences; amplitude_and_angular.py
   graded tested-in-declared-environment; review field of AMPLITUDE-FIT-FINITE-SAMPLE-BIAS written (user sign-off
   2026-12-20 19:39Z, conditional on this verdict). Superseded status lines: see Batch runs.
@@ -366,6 +367,27 @@
 - F6 (LOW): fixed. Full dotted module names in the Final-HEAD readers bullet, and a trailer line naming the modules
   appended to `scifix-readers-4e9a8f502.txt` and `doc-readers-4e9a8f502.txt`.
 - Step 10: see "Step-10 readers campaign" below.
+
+### Step-10 readers campaign (2026-12-21 02:2xZ)
+- After the step-9 commit e059b45cc, the 5 capability-matrix and VALIDATION readers were rerun on the login node
+  with lrun (tests.contracts.test_applicability_contracts, tests.skills.test_doc_consistency,
+  tests.skills.test_documented_output_claims, tests.skills.test_reference_links, tests.tools.test_shipped_links):
+  47 tests OK, `$HUB/.hepstats/tmp/FUP4-DOM9/doc-readers-e059b45cc.txt`. sci-fixes.json and code are unchanged since
+  4e9a8f502, so the 7 sci-fixes.json reader results there stand.
+- Remaining step-10 readers: UNC-4 `valreaders.list` (51) minus the 12 modules already run at 4e9a8f502 = 45
+  modules (6 of the 12 are on valreaders.list), all on units.head.list. List file:
+  `$HUB/.hepstats/FUP4-DOM9/readers-final.list`; the order is that of valreaders.list, and the race trio
+  (test_check_layering, test_g4sim_digi_packaging_scan, test_constant_literals where listed) runs in the same
+  single chunk.
+- Sizing (2026-12-18 ruling: this package's own times replace tmax). Every module has an own time from units-fork,
+  units-head, units-fork-redo2 or units-head-redo2. The largest is test_batch_privacy, 209 s own (tmax 152 s; the
+  brief's 506 s was measured on the login node). The sum is 743 s; x 2.1 = 1560 s, inside 01:00:00, so 1 CPU /
+  2000 MB / 01:00:00.
+- Campaign readers-final (single chunk, check campaign, full from the start): block 5 with MODE=modules, ITEMS 45,
+  CHUNK 45, SEED 1, RES "1 2000 01:00:00", KIND full, COMMIT e059b45cc. Then add_exclude_v3.sh (exclude [hpa-wn07,
+  hpa-wn23], throttle 1, check-config, re-freeze). Request FUP4-DOM9-readers-final-28 (config e26985d07aa7, bundle
+  683f1675a185, partition edr1-al9_short_serial, max_core_hours 3). The plain block-5 request
+  FUP4-DOM9-readers-final-27 is superseded. Not submitted. The commit after e059b45cc changes only this record.
 
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such
