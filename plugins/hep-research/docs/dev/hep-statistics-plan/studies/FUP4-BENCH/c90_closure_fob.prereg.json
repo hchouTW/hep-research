@@ -1,0 +1,60 @@
+{
+ "package": "FUP4-BENCH",
+ "date": "2026-12-19",
+ "study": "FUP4-BENCH c90_closure_fob",
+ "criterion_part_b": "§7.1 item 2: \"Coverage: bias, pulls and coverage in toys, with binomial errors.\" (T2 definition of done, A6.1: every Step 0 tool passes the §7.2-§7.4 tests and is registered as robust); A6.2 phase-4 gate: each layer has at least one benchmarked item (L5 via c90-fit and CRFLUX-R4, user decision 2026-12-19, option (b) of Q-T3-1)",
+ "purpose": "Coverage part of the four-part test set for skills/hep-statistics/scripts/modulation_series_fit.py c90-fit, joint stage-1 form, after the first-order bias correction of the reported Delta t (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS). The T2 study c90_closure (studies/T2, seed 202640001) FAILED with bias -0.134 (rule |bias| <= 0.1); T2's prereg is never edited, so this is a new study file (A9.6). It reuses T2's design, toy count, chunking, start, truth and verdict rule unchanged; only the code under test (the reported Delta t) and the seed base differ.",
+ "design_source": {
+  "criterion": "T2-4 (cr-flux-fits task)",
+  "design_commit": "18c9d0b37 (crflux(t2): commit the epoch edges, closure and calibration designs and document the families)",
+  "tool_commit_of_the_original_run": "61ca0523b",
+  "design_text": "docs/validation/VALIDATION-vol2.md, section 'Design of step 2b: the C90 closure (T2-4; committed before any toy)' (in VALIDATION.md at 18c9d0b37, moved to volume 2 by FIX-VALIDATION-VOLUMES)",
+  "driver": "examples/modulation-series-fit/t2_campaigns.py: C90_RECORD, C90_N, C90_TRUTH, C90_START, c90_config and c90_summarize (the verdict code ported to additive sums in c90_closure.py verdict)",
+  "t2_study": "docs/dev/hep-statistics-plan/studies/T2/c90_closure.prereg.json (2026-12-10, commit ed50f33df), its verdict: fail, bias -0.134, n_converged 600 of 600, KS p 0.106 (T2.md; VALIDATION HEPSTATS-T2)"
+ },
+ "design_verbatim_t2_4": {
+  "procedure": "(1) The 14 bins below 6 GeV jointly: R0_i, C_i, t_half_i per bin and one common Δt (43 parameters). (2) Eq. (18) t_half(E) − t_rev = τ (E/GeV)^ρ fitted to the stage-1 t_half_i by generalized least squares with their full covariance. (3) Each of the 18 bins from 6 to 21 GeV: R0_i and C_i with Δt fixed at stage 1 and t_half_i from Eq. (18). ... pulls use the propagated ones. Converged: every stage succeeded, EDM ≤ 1e-5, positive-definite Hessian, no parameter on a bound; χ² reported in every case.",
+  "grid": "positron-to-electron-ratio-br-2018: 79 rotations, the n_E = 32 bins fully inside 1–21 GeV (14 + 18). Errors: statistical and systematic in quadrature per point, uncorrelated, scaled to the truth.",
+  "truth": "Δt = 830 d, τ = 580 d, ρ = −0.33, t_rev = 2013-07-01; R0_i the mean of the table's ratio in bin i over its first 20 rotations; C_i = 1 − ln E_i / ln 20 GeV, floored at 0.",
+  "toys": "600 (n ≥ 500 converged needed), per toy toy_seed(seed, index); 25 per chunk, 24 chunks; the one-chunk pilot is c0000 (toys 0–24). Start never at the truth: Δt 600 d, t_half 0 d, C 0.5, R0 the toy's mean over its first 10 rotations.",
+  "rule": "Over the converged toys: bias = mean(Δt̂ − 830)/sd(Δt̂), |bias| ≤ 0.1. The per-bin mean pulls m_k of every per-bin free parameter (R0, C, t_half below 6 GeV; R0, C above: 78) with √n m_k tested against N(0, 1) by KS, p > 0.01. n_converged ≥ 500.",
+  "failed_toys": "Relative to the pilot: μ = N (f + 1)/(n_pilot + 2), f the pilot's failures; above the 99.9% Poisson quantile of μ the closure is not judged and is escalated, never refitted."
+ },
+ "pull_width_threshold": "none: T2-4 states no pull-width threshold; pull widths are reported as supplementary, as in T2-4",
+ "design": {
+  "record": "profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json",
+  "truth": {
+   "transition_days": 830.0,
+   "tau_days": 580.0,
+   "rho": -0.33,
+   "c_at_1gev": 1.0,
+   "e_zero_gev": 20.0,
+   "r0_rotations": 20
+  },
+  "start": {
+   "transition_days": 600.0,
+   "t_half_days": 0.0,
+   "c": 0.5
+  },
+  "stage1": "joint (the c90-fit default; the configuration has no stage1 key)"
+ },
+ "estimator_under_test": "fit.stage1.transition_days of c90-fit (joint form) at the FUP4-BENCH code: the maximum-likelihood Delta t minus its first-order bias B evaluated at the estimate (Box 1971; Cook, Tsai and Wei 1986, Eq. 3; Patriota and Lemonte, arXiv:0812.3612v3, sec. 4); stages 2 and 3 and every per-bin parameter are the maximum-likelihood chain, unchanged from T2. The study also sums fit.stage1.transition_days_mle (supplementary, not in the verdict).",
+ "items": 600,
+ "chunk_size": 25,
+ "pilot": "one Slurm chunk c0000 (toys 0-24) at the S6 pilot resources, for timing and failure counts (A9.6); its toys are part of the study (same seeds) and its failure count f sets the failed-toy rule; no outcome is read before the full run",
+ "seed": 202695001,
+ "seed_rule": "toy i: numpy.random.default_rng(core.stats.toy_ensemble.toy_seed(seed, i)), y = R_true + sigma e (modulation_series_fit.run_c90_closure); one base, no in-study offsets",
+ "seed_disjointness": "FUP4-BENCH range 202695000-202695999; base 202695001 only. Scanned 2026-12-19 on every local branch and remote ref (106 refs) of the repository: every number 2026xxxxx in every studies/**/*.prereg.json; the largest is 202689999 (DOM-7, DOM-8); nothing in 202690000-202699999. toy_seed hashes (base, index), so distinct bases give disjoint streams.",
+ "verdict_rule": "pass when n_converged >= 500, |bias| <= 0.1 with bias = mean(Delta t_hat - 830) / sd(Delta t_hat) over the converged toys, and KS p > 0.01 of sqrt(n) m_k of the 78 per-bin mean pulls against N(0, 1) (T2-4, as T2's c90_closure); otherwise fail; not judged (escalated, never refitted) when the failures exceed the 99.9% Poisson quantile of 600 (f + 1) / 27, f the pilot chunk's failures. A pass, with the oracle, negative-benchmark, ledger and §7.2-§7.4 tests of T2 and FUP4-BENCH, grades the joint form of c90-fit robust (the per-bin form stays outside the validated domain, warn condition stage1-joint-form); a fail keeps c90-fit pending and L5 an open gate item, recorded as a result.",
+ "more_toys": "none: a failed or not-judged verdict is a result; no extension is preregistered",
+ "per_bin_form": "not studied (unchanged, outside the validated domain by the warn condition stage1-joint-form)",
+ "ensemble_kind_and_failure_policy": "Gaussian toys about the noise-free truth table (parametric, fixed truth); a toy whose fit does not converge counts in n_toys and failures and is excluded from the bias and KS sums (T2-4); the failed-toy rule above decides whether the closure is judged",
+ "disclosure": [
+  "Known before this preregistration: T2-4 original run PASSED (bias -0.075, cr-flux-fits 2026-11-27, seed 2611291); T2 c90_closure FAILED (bias -0.134, seed 202640001, 2026-12-10); the pooled estimate of the maximum-likelihood bias is about -0.10 +- 0.03.",
+  "Diagnosis before the fix (login node, no toys, FUP4-BENCH 2026-12-19): the noise-free truth table returns Delta t = 830.000 exactly (no coding bias); the first-order bias of the maximum-likelihood Delta t at the truth is -1.992 d = -0.088 of the Fisher sigma 22.61 d (analytic second derivatives and, separately, central finite differences agree to 1e-6 d). With the correction the expected bias is 0 to first order; the pass probability of |bias| <= 0.1 at 600 toys is then about 0.98 (standard error 1/sqrt(600) = 0.041).",
+  "The per-bin pulls and the KS clause use the maximum-likelihood chain, unchanged since T2 (T2's KS p 0.106 at seed 202640001).",
+  "Unit tests of the fix on the login node (tests/core/test_c90_bias.py fast tier: the oracle on a synthetic 7-bin series and on this design's noise-free truth table, the invariants, and 300 smoke toys of a synthetic 7-bin series with seed 20261220, convergence only); the slow ToyClosure class (20000 synthetic toys, seed 20261220) was not run before this commit. None used this design's toys or this study's seed.",
+  "Script smoke (A9.6 micro-benchmark, 2026-12-19, login node, lrun): c90_closure_fob.py run on a copy of this prereg with seed 999002 (not a study base), toys 0-4 and 5-9 in two runs: exit 0; only the counts and wall time were read: 10 toys, 10 converged, 0 failed, about 1.5 s per run of 5 toys including start-up. No sum, bias, pull or KS value was looked at. Nothing of the study's own seed was run before this commit."
+ ],
+ "approval": null
+}

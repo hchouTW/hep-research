@@ -1,0 +1,52 @@
+{
+ "study": "FUP4-BENCH layer benchmarks L4 and L5 (deterministic; no toys, no seeds); extends the T3 registry (studies/T3/layer_benchmarks.prereg.json)",
+ "package": "FUP4-BENCH",
+ "date": "2026-12-19",
+ "status": "registered, NOT run: awaiting the orchestrator's approval (standing rule); FUP4-B-L5 also waits for the c90_closure_fob verdict",
+ "criterion_part_b": "§7.7: every benchmark's tolerances are registered in advance; §8: benchmarked = robust plus at least one benchmark against a real published record; A6.2 phase-4 gate: each layer has at least one benchmarked item",
+ "user_decisions": "2026-12-19 (relayed by the orchestrator): Q-T3-1 option (a) for L3 and L4 (one public record each, downloads approved, A4 #10); L5 via option (b) (c90-fit closure fix, then CRFLUX-R4); cross-cutting ruled not benchmarkable",
+ "benchmarks": [
+  {
+   "id": "FUP4-B-L4",
+   "layer": "L4",
+   "item": "skills/hep-statistics/scripts/combine_measurements.py (robust, T2)",
+   "record": "CDF and D0 (Tevatron Electroweak Working Group), arXiv:1608.01881v1, FERMILAB-CONF-16-298-E: the Tevatron average top-quark mass from 12 inputs, combined by BLUE (equivalent to a chi2 minimization); Tables I (inputs by category), II (correlations), III and the Results section (174.30 +- 0.35 (stat) +- 0.54 (syst) = +- 0.65 GeV/c^2, chi2 10.8 for 11 degrees of freedom)",
+   "fixture": {
+    "path": "tests/core/fixtures/tevatron_mtop_2016.json",
+    "sha256": "a531d72200c8a5de8044bb0233391ed31527feef1cc46e3b28e24e80971933ed",
+    "source_sha256": "94ea4e7b7a43c976d934948904e56cfd76798f039150ce189b332a08dbb65489 (arXiv e-print of 1608.01881v1, downloaded 2026-12-19)"
+   },
+   "invocation": "combine_measurements.py IN.json with 12 datasets of one bin each (value mt_gev), one observable (the top-quark mass, GeV/c^2), covariance present, every pair's correlation declared as an assumption citing the published correlation model, and joint_covariance = the category model of the fixture (correlation_model.matrix, Lxy backgrounds in the l+jets channel)",
+   "quantities": "m = values[0]; sigma = sqrt(covariance[0][0]); chi2; ndf",
+   "pass_rule": "exit code 0 and status combined, AND |m - 174.30| <= 0.03 GeV, AND |sigma - 0.65| <= 0.01 GeV, AND |chi2 - 10.8| <= 0.3, AND ndf = 11",
+   "tolerance_reason": "the published result is printed to 0.01 (half-unit 0.005) and chi2 to 0.1 (0.05); every input category is printed to 0.01 GeV, so the reconstructed covariance and central values carry rounding: weights of the two dominant inputs (D0-II l+jets 0.63, CDF-II l+jets 0.29) move by about 1% for a 0.005 change of a dominant category, about 0.02 GeV in m for inputs spread over about 2 GeV; the windows are 0.03 (m), 0.01 (sigma) and 0.3 (chi2), fixed before any combination was computed",
+   "verdict_rule": "FUP4-B-L4 passes when every clause of pass_rule holds",
+   "also_reported_not_gated": [
+    "the weights (BLUE, from the GLS solution) against Table IV, printed to 0.01",
+    "the result with the alternative covariance rho_ij (Table II, two decimals) x total_i x total_j (Table I totals), as a transcription cross-check",
+    "the stat/syst split is not reproduced (the tool returns the total covariance)"
+   ],
+   "disclosure": [
+    "while transcribing, the fixture was validated before this registration: the quadrature sums of the categories reproduce every published total within 0.006 GeV, and the category correlation model reproduces Table II within 0.0054 (with the Lxy reading recorded in the fixture; 0.016 without it). No combination (GLS, weights, chi2) of these inputs was computed before this registration, by the tool or otherwise",
+    "the published result and chi2 were read from the source while transcribing"
+   ]
+  },
+  {
+   "id": "FUP4-B-L5",
+   "layer": "L5",
+   "item": "skills/hep-statistics/scripts/modulation_series_fit.py c90-fit, joint stage-1 form (robust only if the preregistered closure studies/FUP4-BENCH/c90_closure_fob.prereg.json passes)",
+   "record": "AMS-02 positron-to-electron ratio per Bartels rotation, PRL 121, 051102 (2018) (S42), transcribed in profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json; target C90 (ledger claim ams02:C90): Delta t = 830 +- 30 d, rho = -0.33 +- 0.04 (stat), tau = 580 +- 19 (stat) d",
+   "tolerance": "adopted unchanged: the CRFLUX-R4 rows registered before any fit to observed data (docs/validation/VALIDATION-vol2.md, CRFLUX-R4, 'Tolerance rows' and 'Verdict basis after escalation 55'): Delta t within 830 +- 15 d; sigma(Delta t) within 0.7-1.4 x 30 d; rho within -0.33 +- 0.04; tau within 580 +- 19 d; at most binom.ppf(0.99, 32, 0.05) = 5 of the 32 bins with chi2 outside its central 95% interval (ndf_bin 76 below 6 GeV, 77 above); the summed chi2 (ndf 2449) inside its central 99% interval [2272.49, 2633.03]",
+   "run": "c90-fit on the record with start {transition_days 600, t_half_days 0, c 0.5}, joint form (no stage1 key), at the FUP4-BENCH HEAD on the login node (about 1 s); a committed default-tier test runs the same and asserts every row; Delta t is fit.stage1.transition_days (the reported, bias-corrected value), sigma(Delta t) fit.stage1.transition_days_sigma, rho and tau fit.stage2",
+   "verdict_rule": "FUP4-B-L5 passes when every CRFLUX-R4 row passes AND c90_closure_fob has verdict pass; if the closure fails or is not judged, L5 stays an open gate item whatever the rows give",
+   "disclosure": [
+    "the CRFLUX-R4 observed joint fit (maximum likelihood, 2026-11-29) is known: Delta t 836.35 +- 30.54 d, rho -0.3343 +- 0.0420, tau 581.70 +- 18.63 d, 2 bins outside, summed chi2 2571.6 / 2449, all rows pass; the fix changes only the reported Delta t, by minus its first-order bias, which at the T2-4 truth is +1.99 d (and about +3 d is expected at the observed point from the CRFLUX-R4 physics reviewer's toy bias of -3.4 +- 1.5 d); the corrected value has not been computed on the observed record before this registration"
+   ]
+  }
+ ],
+ "not_registered": {
+  "L3": "no public record found that fits sensitivity_and_gof.py gof (binned counts of fixed templates with free nonnegative yields and a published goodness-of-fit or p-value of that model); options returned to the user (record FUP4-BENCH.md, Open issues). Nothing is registered or fetched for L3 until the user decides",
+  "cross-cutting": "not benchmarkable by the user's ruling of 2026-12-19 (guards and vocabularies, covered by their contract tests); no benchmark"
+ },
+ "approval": null
+}

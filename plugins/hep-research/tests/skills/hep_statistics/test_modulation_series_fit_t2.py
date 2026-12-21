@@ -484,7 +484,13 @@ class C90Fit(unittest.TestCase):
         d.sigma = self.table.sigma * (self.truth["mean"] / self.table.y)
         f = tool.c90_fit(d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0})
         self.assertTrue(f["converged"], f.get("reason"))
-        self.assertAlmostEqual(f["stage1"]["transition_days"], 830.0, delta=1e-3)
+        # FUP4-BENCH: the maximum-likelihood Delta t returns the truth; the reported one is corrected for its
+        # first-order bias (about -2.0 d here, test_c90_bias.py checks the value)
+        self.assertAlmostEqual(f["stage1"]["transition_days_mle"], 830.0, delta=1e-3)
+        self.assertAlmostEqual(f["stage1"]["transition_days"],
+                               830.0 - f["stage1"]["transition_days_first_order_bias"], delta=1e-3)
+        self.assertEqual(f["shared"]["values"][0], f["stage1"]["transition_days"])
+        self.assertEqual(f["shared"]["transition_days_mle"], f["stage1"]["transition_days_mle"])
         self.assertAlmostEqual(f["stage2"]["tau_days"], 580.0, delta=1e-3)
         self.assertAlmostEqual(f["stage2"]["rho"], -0.33, delta=1e-6)
         tb = [self.truth["bins"][i] for i in self.truth["order"]]
@@ -525,6 +531,26 @@ R4_GOLDEN = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "r4"
 # every platform (observed: 3.0e-8 absolute at most under the Zen kernels, 5.4e-9 on a pull on macOS, and noise-free
 # chi2 and EDM of 0.0 against up to 3.3e-28); a change of the joint form moves these values by far more.
 GOLDEN_REL, GOLDEN_ABS = 1e-6, 1e-3
+
+
+# FUP4-BENCH (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS) added the first-order bias correction of the reported joint-form
+# Delta t. The golden file keeps the maximum-likelihood chain of cb4e833de; _as_mle maps a new output back to it
+# (Delta t := transition_days_mle, the added keys removed), so everything else is still compared unchanged.
+MLE_ADDED_KEYS = ("transition_days_mle", "transition_days_first_order_bias", "bias_correction")
+
+
+def _as_mle(doc):
+    if isinstance(doc, list):
+        return [_as_mle(x) for x in doc]
+    if not isinstance(doc, dict):
+        return doc
+    out = {k: _as_mle(v) for k, v in doc.items() if k not in MLE_ADDED_KEYS}
+    if "transition_days_mle" in doc:
+        if "transition_days" in doc:
+            out["transition_days"] = doc["transition_days_mle"]
+        if "values" in doc and "names" in doc and doc["names"][:1] == ["transition_days"]:
+            out["values"] = [doc["transition_days_mle"]] + list(doc["values"][1:])
+    return out
 
 
 def _same(a, b, path="$"):
@@ -574,13 +600,19 @@ class C90PerBin(unittest.TestCase):
         now = {"noise_free_fit": f, "closure": tool.run_c90_closure(dict(self.cfg), PLUGIN),
                "predict": tool.run_c90_predict(dict(self.cfg, n=1), PLUGIN)}
         for k, v in now.items():
-            got = json.loads(json.dumps(pf_tool._jsonable(v), sort_keys=True))
+            got = _as_mle(json.loads(json.dumps(pf_tool._jsonable(v), sort_keys=True)))
             self.assertIsNone(_same(got, self.golden[k], k))
         explicit = tool.c90_fit(self.d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0},
                                 stage1="joint")
         explicit.pop("linear_map")
-        self.assertIsNone(_same(json.loads(json.dumps(pf_tool._jsonable(explicit), sort_keys=True)),
+        self.assertIsNone(_same(_as_mle(json.loads(json.dumps(pf_tool._jsonable(explicit), sort_keys=True))),
                                 self.golden["noise_free_fit"]))
+        # every joint-form Delta t that is reported is the maximum-likelihood one minus its first-order bias
+        s1 = f["stage1"]
+        self.assertEqual(s1["transition_days"], s1["transition_days_mle"] - s1["transition_days_first_order_bias"])
+        for row in now["closure"]["toys"]:
+            self.assertIn("transition_days_mle", row)
+            self.assertNotEqual(row["transition_days"], row["transition_days_mle"])
 
     def test_per_bin_recovers_the_noise_free_truth(self):
         f = tool.c90_fit(self.d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0},

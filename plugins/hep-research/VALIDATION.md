@@ -6987,3 +6987,80 @@ validity.
   not among the 8 rerun modules. It was not rerun: it passed in the gate-4 layout under load at FORK (47.18 s) and at
   HEAD (65.04 s), and HEAD's ams-optional check passed. Its two 120 s wall-clock subprocess timeouts are covered only
   by the central pin in `tools/run_all_checks.py`; it is a recorded load-sensitive item.
+
+## HEPSTATS-FUP4-BENCH (2026-12-19, login node E6): L4 and L5 benchmarks, c90-fit first-order bias (task hep-statistics FUP4-BENCH)
+
+Gate-4 follow-up (phase-4 condition "each layer has at least one benchmarked item"; user decisions 2026-12-19).
+Registry `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/layer_benchmarks_l4_l5.prereg.json` and closure prereg
+`c90_closure_fob.prereg.json` (development records; source repository only), committed in 538e8cefe and approved by
+the orchestrator before any run. Deterministic benchmarks at 8c83590c0 on the login node through lrun (Python 3.13.18,
+NumPy 2.4.6, SciPy 1.17.1); result file `studies/FUP4-BENCH/layer_benchmarks_l4_l5.result.json`.
+
+**FUP4-B-L4 (combine_measurements.py, PASS).** Record: CDF and D0, arXiv:1608.01881v1 (FERMILAB-CONF-16-298-E,
+INSPIRE 1479761; not refereed), the Tevatron average of 12 top-quark mass inputs by BLUE. Downloaded 2026-12-19 from
+the arXiv e-print (generic client), SHA-256 94ea4e7b7a43c976d934948904e56cfd76798f039150ce189b332a08dbb65489;
+Tables I, II and IV transcribed by parsing the TeX cells into `tests/core/fixtures/tevatron_mtop_2016.json`. Covariance:
+stat plus 15 categories with the note's correlation rules (0 or 100%); the CDF-II Lxy backgrounds read in the l+jets
+channel, with which the model reproduces Table II within 0.0054.
+
+| Quantity | Tool | Published | Window | Verdict |
+|---|---|---|---|---|
+| m_t (GeV) | 174.2946 | 174.30 | 0.03 | pass |
+| sigma (GeV) | 0.6468 | 0.65 | 0.01 | pass |
+| chi2 / ndf | 10.803 / 11 | 10.8 / 11 | 0.3, ndf exact | pass |
+
+Reported, not gated: GLS weights within 0.0044 of Table IV; with the Table II correlations times the Table I totals
+instead, m_t 174.311, sigma 0.645, chi2 10.80. The stat/syst split is not reproduced. Correction to the registry's
+disclosure (the registry is not edited): the category quadrature reproduces the printed totals within 0.0067 GeV
+(CDF-II all-jets), not 0.006.
+
+**FUP4-B-L5 (c90-fit, rows PASS, verdict pending the closure).** The CRFLUX-R4 rows, unchanged, on
+`profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json`, joint form, start 600/0/0.5:
+Delta t 839.97 d (bias-corrected; MLE 836.35 d) within 830 +- 15; sigma(Delta t) 30.54 d within 21-42; rho -0.3343
+within -0.33 +- 0.04; tau 581.70 d within 580 +- 19; 2 of 32 bins outside their central 95% chi2 interval (at most 5);
+summed chi2 2571.6 within [2272.49, 2633.03]. FUP4-B-L5 passes only with a pass of the closure study c90_closure_fob.
+
+**Sci-fix C90-FIT-DT-FIRST-ORDER-BIAS (S1, C2, D2; advisory SFA-2026-086).** Diagnosis: the T2-4 noise-free truth
+returns Delta t 830.000; the first-order bias -1.992 d (-0.088 sigma) explains the closures (-0.075 T2-4, -0.134 T2).
+Fix 63b11abc0, parent cb5eef14f (detached worktree, evidence test file copied in).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias | independent implementation (located formula) | fail (assertion: 830.0 vs 832.21) | pass | no | E6 |
+| tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias | independent implementation (located formula) | fail (assertion: 830.0 vs 831.99) | pass | no | E6 |
+| tests/core/test_c90_bias.py::Invariants::test_time_shift_and_scale_leave_the_correction_unchanged | invariant | error (new output key; not counted) | pass | no | E6 |
+| tests/core/test_c90_bias.py::ToyClosure::test_reported_transition_is_unbiased_and_the_mle_is_not | toy closure with negative control (slow tier) | not run | pending (slow campaign) | slow tier | E6 |
+
+Cross-cutting layer: not benchmarkable (user ruling 2026-12-19); the capability-matrix row names its contract tests.
+L3: open gate item (user decision 2026-12-19, no fitting public record found).
+
+## HEPSTATS-FUP4-BENCH-STUDY (2026-12-20, Slurm E6): c90-fit closure after the first-order bias correction (task hep-statistics FUP4-BENCH)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.prereg.json` (development record;
+source repository only), committed and approved in 538e8cefe before any toy of its seed was run: the T2-4 c90 closure
+design unchanged (positron-to-electron-ratio-br-2018 grid, 79 rotations, 32 bins in 1-21 GeV; truth Delta t 830 d,
+tau 580 d, rho -0.33; start 600 d / 0 d / 0.5; 600 toys in 24 chunks of 25; seed base 202695001), on the
+bias-corrected joint form of `modulation_series_fit.py c90-fit` (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS, advisory
+SFA-2026-086). Slurm E6 (Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, partition
+edr1-al9_short_serial, 1 CPU and 2000 MB per chunk): pilot c0000 job 8602145, full c0001-c0023 job array 8610133,
+24 of 24 chunks done on the first attempt (6-29 s each). Content scan clean (no NUL bytes, no empty or bad JSON); no
+ceph_write_problem event on the two nodes used (hpa-wn05, hpa-wn12). Result file
+`studies/FUP4-BENCH/c90_closure_fob.result.json`.
+
+| Rule (preregistered) | Value | Threshold | Verdict |
+|---|---|---|---|
+| failed toys (pilot rule: 0 failures in 25, threshold 38) | 0 | <= 38 | judged |
+| n_converged | 600 of 600 | >= 500 | pass |
+| bias of Delta t, mean(Delta t_hat - 830) / sd(Delta t_hat) | -0.020 (mean 829.55 d, sd 22.63 d) | abs <= 0.1 | pass |
+| KS p of sqrt(n) m_k, 78 per-bin mean pulls against N(0, 1) | 0.043 | > 0.01 | pass |
+
+Verdict: **pass**. Supplementary, not gated: Delta t pull mean -0.045 and width 1.003; per-bin pull widths 0.943 to
+1.067; the largest abs(sqrt(n) m_k) 2.81; the uncorrected maximum-likelihood Delta t of the same toys has bias -0.108
+(mean 827.56 d, sd 22.60 d), in line with the predicted first-order bias -0.088 (T2 measured -0.134 at seed
+202640001, T2-4 -0.075 at seed 2611291). The KS p of the per-bin pulls uses the maximum-likelihood chain unchanged
+since T2 (T2: 0.106 at seed 202640001); it passes its rule here at 0.043.
+
+Consequences: `c90-fit`, joint stage-1 form, is graded tested-in-declared-environment and `robust` (capability-matrix
+"Robust Step 0 default tools", now 26 of 26); FUP4-B-L5 passes (the CRFLUX-R4 rows of HEPSTATS-FUP4-BENCH and this
+closure), so L5 is benchmarked. The per-bin form stays outside the validated domain (warn condition
+stage1-joint-form). L3 remains an open gate item.

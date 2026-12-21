@@ -116,6 +116,31 @@ Software checks establish contract consistency only, not physical validity.
   MC effect is ok. `amplitude_and_angular.py` is now tested-in-declared-environment (capability matrix; VALIDATION
   HEPSTATS-FUP4-DOM9-STUDY3). The earlier DOM-9-recovery and DOM-9-recovery2 fails stay on record.
 
+- hep-statistics FUP4-BENCH (gate-4 follow-up: benchmarked items for L3, L4, L5 and the cross-cutting layer):
+  - Sci-fix C90-FIT-DT-FIRST-ORDER-BIAS (S1, advisory `docs/evidence/advisories/SFA-2026-086.json`):
+    `modulation_series_fit.py c90-fit`, joint stage-1 form (the default), now reports Delta t as the
+    maximum-likelihood estimate minus its first-order bias (Box 1971; located in Patriota and Lemonte,
+    arXiv:0812.3612v3, sec. 4). At the T2-4 synthetic truth the bias is -1.99 d (-0.088 sigma), which made the
+    preregistered T2 closure fail; on the observed S42 positron-to-electron ratio record the reported Delta t moves
+    from 836.35 d to 839.97 d (+0.12 sigma). New additive output fields `stage1.transition_days_mle`,
+    `stage1.transition_days_first_order_bias`, `stage1.bias_correction`, `shared.transition_days_mle`, and
+    `transition_days_mle` in c90-closure toy rows. tau, rho, the per-bin parameters, chi2 and sigma(Delta t) are
+    unchanged (stages 2 and 3 use the maximum-likelihood Delta t); the per-bin form is unchanged.
+  - New benchmark (L4): `combine_measurements.py` reproduces the CDF and D0 Tevatron top-quark mass average
+    (arXiv:1608.01881v1; 12 inputs and their published correlation model) within registered windows: 174.295
+    against 174.30 GeV, 0.647 against 0.65 GeV, chi2 10.80 against 10.8 for 11 dof. The `docs/capability-matrix.md`
+    section "Benchmarked items per layer" grades L4 benchmarked.
+  - L5 benchmarked: the CRFLUX-R4 rows pass with the corrected c90-fit, and the preregistered closure rerun
+    (c90_closure_fob, the T2-4 design, 600 toys) passes: bias of Delta t -0.020 of its sd (rule |bias| <= 0.1),
+    600 of 600 converged, KS p 0.043 of the per-bin pulls (rule > 0.01). `c90-fit` (joint form) gains a Capabilities
+    row graded tested-in-declared-environment and is `robust`, so all 26 Step 0 default tools are robust. L3 stays an
+    open gate item (no fitting public record; user decision
+    2026-12-19). The cross-cutting layer gets a row: not benchmarkable (user ruling), covered by its contract tests.
+  - New files: `tests/core/test_c90_bias.py`, `tests/core/test_layer_benchmarks_l4_l5.py`,
+    `tests/core/fixtures/tevatron_mtop_2016.json`, `docs/evidence/advisories/SFA-2026-086.json`, and the development
+    records `docs/dev/hep-statistics-plan/FUP4-BENCH.md` and `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/`
+    (source repository only).
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,

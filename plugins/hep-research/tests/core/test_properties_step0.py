@@ -442,7 +442,12 @@ class C90FitProperties(unittest.TestCase):
         d, truth = c90_table()
         f = tool.c90_fit(d, truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0})
         self.assertTrue(f["converged"], f.get("reason"))
-        self.assertAlmostEqual(f["stage1"]["transition_days"], 830.0, delta=1e-3)
+        # the maximum-likelihood estimate returns the truth; the reported Delta t is it minus its first-order bias
+        # (FUP4-BENCH, sci-fix C90-FIT-DT-FIRST-ORDER-BIAS), which is not zero on a noise-free series
+        s1 = f["stage1"]
+        self.assertAlmostEqual(s1["transition_days_mle"], 830.0, delta=1e-3)
+        self.assertAlmostEqual(s1["transition_days"], s1["transition_days_mle"] - s1["transition_days_first_order_bias"],
+                               delta=1e-9)
         self.assertAlmostEqual(f["stage2"]["tau_days"], 580.0, delta=1e-3)
         self.assertAlmostEqual(f["stage2"]["rho"], -0.33, delta=1e-6)
         self.assertLess(f["chi2_total"], 1e-8)
