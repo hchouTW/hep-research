@@ -197,6 +197,7 @@ None.
 | FUP4-BENCH-units-head3-31 | pilot (c0000) | 35476f15e | units-head3 (the 777 c0001-c0049 modules of units-head2, same rule; config 91a2f8d2, bundle ed888eaa; -30 superseded) | submitted s001 | 8638719_0 (hpa-wn24) | c0000 done (COMPLETED, 295 s, MaxRSS 136 MB, ended 00:14:32Z) | 0.08 | collected | 16/16 ok; the 6 modules shared with FORK c0000 equal |
 | FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | submitted | 8638610 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 730 s, MaxRSS max 794 MB; last end 02:56:19Z) | | collected | 775 modules: c0024 has the known NO TESTS RAN of event-display test_page, all else ok |
 | FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | submitted | 8638719 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 742 s, MaxRSS max 1181 MB; last end 02:56:58Z) | | collected | 777 modules: same as FORK; 0 differences over the 791 common modules |
+| FUP4-BENCH-readers-final-35 | full (single chunk, own pilot) | 1741cb8c2 | readers-final (58 step-10 reader modules; config e26985d0, bundle 259e4b4e; throttle 1; exclude [hpa-wn07, hpa-wn23]; -34 superseded) | requested | | | | | |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -308,6 +309,12 @@ Step 10: readers-final (2026-12-21).
   against 01:00:00 (`readers-final.sizing.txt`). Resources are the site defaults 1 CPU / 2000 MB / 01:00:00 with
   throttle 1 and add_exclude_v3.sh ([hpa-wn07, hpa-wn23]). A single chunk at the pilot resources is its own pilot
   (12-07 ruling), so KIND=full, as in the FUP4-DOM9 and FUP4-TESTS readers-final requests.
+- Frozen at 1741cb8c2. That is the final HEAD for code, tests and the ledger; later commits change only this record.
+  Block 5 (`prep-readers.sh`, ITEMS 58, CHUNK 58) ran, then add_exclude_v3.sh. The result: config e26985d0, bundle
+  259e4b4e, throttle 1, max_total_jobs 3, max_core_hours 3, exclude [hpa-wn07, hpa-wn23]. The manifest has one chunk
+  0-58, and the spec's --list equals readers-final.list. The run worktree run-FUP4-BENCH-readers-final is at
+  1741cb8c2 and clean. Request FUP4-BENCH-readers-final-35 (kind full); -34 was block 5's own request before the
+  exclude re-freeze and is superseded.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
