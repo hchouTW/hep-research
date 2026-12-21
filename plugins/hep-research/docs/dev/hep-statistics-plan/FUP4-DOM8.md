@@ -5,7 +5,7 @@
   row "DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study"; brief-common
   "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom8 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL for FUP4-DOM8-readers-final-10 (step 10). Step-8 r1 (e9f2a1c23) was ACCEPT-COND;
+- Status: WAITING_APPROVAL for FUP4-DOM8-readers-final2-12 (step 10; readers-final-10 was rejected on item 5). Step-8 r1 (e9f2a1c23) was ACCEPT-COND;
   findings F1-F4 are applied at 6d6f5713c, with no change to the verdict, the frozen rule or the grade. The verdict
   FAIL-coverage stays recorded under the orchestrator's option-(a) ruling of 2026-12-21; option (b) is open for the user.
 
@@ -248,6 +248,38 @@ the run is longer than 15 s, so Slurm's sampling applies). Expected use about 35
   with the 1.2x margin 4314 s > 3600 s, so the 01:30:00 step.
 - Login-node check at 6d6f5713c before freezing: the 18 step-7 readers 351 tests OK (35 skipped), 277 s;
   append-only against FORK cb5eef14f: CHANGELOG 12/0, VALIDATION 63/0 (numstat).
+
+### readers-final2 (2026-12-21, step 10, A9.8 after the rejection of readers-final-10)
+- The approver rejected FUP4-DOM8-readers-final-10 on item 5
+  (`$HUB/.hepstats/jobs/FUP4-DOM8/approvals/FUP4-DOM8-readers-final-10.json`), for two reasons:
+  - (a) Sizing. This package has no per-module batch times of its own, so FUP4-DOM1's batch times, the 506 s figure
+    and the login-excess add-on may not replace tmax. Sized from tmax, the run needs 04:00:00.
+  - (b) A missing module. tests.core.test_four_part_t2f5 globs every studies/**/*.prereg.json, so it reads
+    limit_coverage.prereg.json.
+- readers-final is never submitted, reset or re-frozen. The new campaign readers-final2 is frozen at 6d6f5713c by
+  block 5 (MODE=modules, ITEMS = CHUNK = 74, KIND=full) and then `add_exclude_v3.sh`.
+  - Request FUP4-DOM8-readers-final2-12: config dee64124e6ef, bundle c4734739b050.
+  - Resources: 1 CPU, 2000 MB, 04:00:00, edr1-al9_short_serial, exclude hpa-wn07 and hpa-wn23.
+  - Limits: throttle 1, max_attempts 2, max_total_jobs 3, max_core_hours 12, max_resets_per_chunk 0. These equal
+    the approver's required_resources. The plain request -11 is superseded.
+- List rule (74 modules in `$HUB/.hepstats/FUP4-DOM8/readers-final2.list`; the reason for each module is in
+  `readers-final2.sizing.txt`):
+  1. the full UNC-4 valreaders.list (51, none excluded);
+  2. every unittest module that reads VALIDATION.md, capability-matrix.md or CHANGELOG.md;
+  3. every module that globs or walks a folder holding an added or changed file: test_four_part_t2f5, the
+     whole-tree scanners, test_coupled_backgrounds_m4 and test_validate_skill_bundle;
+  4. this package's step-7 readers and its study test.
+  - The race trio stays together in the one chunk.
+  - Excluded: 11 cr_propagation fixture scripts, which mention VALIDATION.md in text only. They are the earlier 10
+    plus e2.emulator_campaign.
+  - Not taken from FUP4-DOM1 readers-final2: its 50 modules tied to core/stats/intervals.py, and test_skill_scripts.
+  - Completeness recheck: I searched every glob, rglob, walk, listdir and scandir call in the tests, and every
+    module constant that points under docs/. Only test_four_part_t2f5 globs the whole studies folder.
+- Sizing by tmax:
+  - Sources: T2-F5/tmax.json first; then tools/module_timings.json; then R5b tmax; measured or own times only for
+    the three modules with no tmax entry.
+  - 5666 s x 2.1 = 11899 s; with the 1.2x margin 14279 s <= 14400 s, so 04:00:00.
+  - max_core_hours 12.
 
 ## Open issues
 1. (2026-12-21) Preregistered verdict FAIL-coverage; the package stopped and reported (A4 #8). Orchestrator ruling
