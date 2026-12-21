@@ -369,7 +369,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | f3fc539c9 2026-12-18 |
 | `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 241.1 | yes | 36 | hep-detector, hep-measurement, hep-theory | 1e149d31c 2026-12-21 |
+| `core-stats-commands.md` | hep-statistics | 241.1 | yes | 36 | hep-detector, hep-measurement, hep-theory | c66560c8b 2026-12-21 |
 | `core-stats-guide.md` | hep-statistics | 7.5 | yes | 26 | hep-detector, hep-measurement | 3381602b1 2026-12-18 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 7 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
@@ -386,7 +386,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `resampling.md` | hep-statistics | 16.2 | no | 7 | - | 8560613a4 2026-12-10 |
 | `resonance-searches.md` | hep-statistics | 7.5 | no | 2 | - | 7208f3d24 2026-12-18 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
-| `simcal.md` | hep-statistics | 4.9 | yes | 3 | - | 05a6f563c 2026-12-17 |
+| `simcal.md` | hep-statistics | 4.9 | yes | 3 | - | 55e0394d0 2026-12-20 |
 | `skill-scripts.md` | hep-statistics | 14.9 | no | 6 | - | c56c810c8 2026-12-19 |
 | `state-space-models.md` | hep-statistics | 9.6 | no | 4 | - | b5f00c25d 2026-12-17 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
