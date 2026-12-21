@@ -433,10 +433,10 @@
 - Two-hour drain rule (earlier of the sinfo -R reason time and the sacctmgr show event start): at 03:07:26Z hpa-wn24
   had no sinfo -R reason and no sacctmgr event since 2026-12-20 00:00. The window closes at 04:54:29Z, so the
   recheck at or after 04:54:29Z is PENDING; the result is provisional until then.
-- Content scan (, ): 52 files, 45 module logs, no NUL, no
+- Content scan (`content_scan_redo2.py readers-final`, `scan_campaign.py`): 52 files, 45 module logs, no NUL, no
   "Failed to find font", no empty or bad JSON, every log has a status line, and the Slurm logs are empty.
 - Comparison with units-head c0000 / units-head-redo2 (status line and test count), output
-  : the module set equals readers-final.list, and there are
+  `$HUB/.hepstats/tmp/FUP4-DOM9/readers-final-compare.txt`: the module set equals readers-final.list, and there are
   0 differences. The race trio (test_check_layering, test_g4sim_digi_packaging_scan; test_constant_literals is not
   on the list) did not race. Modules, with status, test count and time:
   - docs.dev.cr-propagation.test_workflow_check — OK 3 tests (0.4 s)
