@@ -6512,3 +6512,127 @@ the release branch after this section, and verified on that export.
   DOM-9-recovery and DOM-9-recovery2 fails stay.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-DOM9-STUDY3 (2026-12-21, Slurm E6 and login node): preregistered study FUP4-DOM9-recovery3, verdict pass (task hep-statistics FUP4-DOM9)
+
+- Study: `docs/dev/hep-statistics-plan/studies/FUP4-DOM9/recovery3.prereg.json` (committed 39bc42e41 before any
+  run; seed 202669301, bases 202669301-202669306; 2500 toys per configuration, 25 chunks x 100 items; six
+  configurations, m = 21 coverage tests and 42 bias and width tests, z_b = 3.2412). It tests the bias-corrected
+  `amplitude-fit` (sci-fix AMPLITUDE-FIT-FINITE-SAMPLE-BIAS) with the unchanged DOM-9-recovery2 design. The script
+  `recovery3.py` loads DOM-9 `recovery2.py` and calls its `verdict()` unchanged. The decision rule (written before
+  any run): this study alone decides the grade, the DOM-9-recovery and DOM-9-recovery2 fails stay, no pooling and no
+  best-of-three.
+- Inputs (fixed by the approval conditions before the redo ran): the 13 clean original study-recovery3 chunks
+  (c0000-c0004, c0011-c0014, c0020, c0022-c0024; Slurm jobs 8609438 and 8625044 on hpa-wn05 and hpa-wn12) and the 12
+  study-recovery3-redo2 chunks (c0005-c0010, c0015-c0019, c0021; job 8638198 on hpa-wn24, 23:31-23:35Z 2026-12-20,
+  all COMPLETED exit 0, at most 133 s and 152 MB). The original c0005-c0010, c0015-c0019 and c0021 were suspect
+  under the 2-hour drain rule (wn05) and are not used. The redo2 pilot c0000 (job 8636827_0, hpa-wn06) was only the
+  reproduction check and is not counted twice. A script checked that items 0-2499 occur exactly once and that the
+  seed matches the prereg before the counts were summed. The summed file went to `recovery3.py verdict` unchanged.
+- Site checks before any evidence was used. Content scan of every redo2 file (NUL bytes, "Failed to find font",
+  empty or bad JSON, logs without a status line): clean. The 2-hour drain rule uses the earlier of the `sinfo -R`
+  reason time and the `sacctmgr show event` start. At 01:48Z on 2026-12-21, after the last window had closed
+  (01:47:04Z), hpa-wn06 and hpa-wn24 had no drain reason and no event since 2026-12-20 00:00.
+- Site-fault diagnostic (hash only): for each of the 12 redo2 chunks, the sha256 of the canonical `result` JSON
+  equals that of the suspect original chunk. The redo2 pilot c0000 also equals the clean original c0000
+  (a2cf725f902f...). The toys are deterministic, and the suspect chunks had not been corrupted.
+- Verdict (`recovery3.py verdict`): **pass**. Sizing at the nominal C is ok: n_min 1918 for coverage, binomial error
+  0.0093 at the nominal C, bias power 0.082, width power 0.058. Every pair passes the failed-fraction, bias, width,
+  coverage and power conditions. Coverage counts a run as covered when |estimate - truth| <= the total error, with
+  the threshold >= 0.6527:
+
+| Configuration | Parameter | Runs | Failed | Mean pull | Pull width | Coverage | Verdict |
+|---|---|---|---|---|---|---|---|
+| amplitude-small-mc | re_P | 2500 | 0 | -0.0144 | 1.0138 | 0.6688 | pass |
+| amplitude-small-mc | im_P | 2500 | 0 | +0.0188 | 1.0177 | 0.6656 | pass |
+| amplitude-small-mc | re_NR | 2500 | 0 | +0.0165 | 1.0133 | 0.6712 | pass |
+| amplitude-small-mc | im_NR | 2500 | 0 | +0.0119 | 1.0201 | 0.6696 | pass |
+| amplitude-large-mc | re_P | 2500 | 0 | +0.0106 | 1.0140 | 0.6708 | pass |
+| amplitude-large-mc | im_P | 2500 | 0 | +0.0040 | 1.0213 | 0.6704 | pass |
+| amplitude-large-mc | re_NR | 2500 | 0 | -0.0095 | 1.0249 | 0.6716 | pass |
+| amplitude-large-mc | im_NR | 2500 | 0 | +0.0467 | 1.0227 | 0.6696 | pass |
+| time-fit-calibration | S | 2500 | 0 | -0.0278 | 0.9833 | 0.6900 | pass |
+| time-fit-calibration | C | 2500 | 0 | -0.0314 | 0.9967 | 0.6824 | pass |
+| moments-acceptance-fold | c(legendre:1) | 2500 | 0 | -0.0262 | 0.9854 | 0.6944 | pass |
+| moments-acceptance-fold | c(legendre:2) | 2500 | 0 | -0.0273 | 1.0014 | 0.6980 | pass |
+| moments-acceptance-fold | phi(cos:2) | 2500 | 0 | +0.0108 | 1.0108 | 0.6728 | pass |
+| moments-acceptance-fold | phi(sin:2) | 2500 | 0 | -0.0317 | 1.0108 | 0.6860 | pass |
+| moments-acceptance-fold | c(legendre:1) * phi(cos:2) | 2500 | 0 | -0.0175 | 1.0034 | 0.6844 | pass |
+| moments-sweights | c(legendre:1) | 2500 | 0 | -0.0368 | 1.0332 | 0.6624 | pass |
+| moments-sweights | c(legendre:2) | 2500 | 0 | +0.0025 | 1.0154 | 0.6884 | pass |
+| moments-sweights | phi(cos:2) | 2500 | 0 | -0.0449 | 0.9987 | 0.6828 | pass |
+| moments-sweights | phi(sin:2) | 2500 | 0 | -0.0027 | 0.9944 | 0.6816 | pass |
+| moments-sweights | c(legendre:1) * phi(cos:2) | 2500 | 0 | -0.0161 | 1.0030 | 0.6816 | pass |
+| tagging-asymmetry-calibration | A | 2500 | 0 | -0.0292 | 0.9932 | 0.6860 | pass |
+
+- MC-integration effect (small MC: ratio >= 0.3 and stat-only width >= 1.05 required; control: ratio <= 0.25):
+
+| Configuration | Parameter | Mean sigma_mc / sigma_stat | Stat-only pull width | Stat-only coverage | Result |
+|---|---|---|---|---|---|
+| amplitude-small-mc | re_P | 0.906 | 1.367 | 0.5216 | ok |
+| amplitude-small-mc | im_P | 0.818 | 1.316 | 0.5480 | ok |
+| amplitude-small-mc | re_NR | 0.639 | 1.205 | 0.5908 | ok |
+| amplitude-small-mc | im_NR | 0.786 | 1.300 | 0.5576 | ok |
+| amplitude-large-mc | re_P | 0.181 | 1.030 | 0.6628 | ok |
+| amplitude-large-mc | im_P | 0.163 | 1.035 | 0.6644 | ok |
+| amplitude-large-mc | re_NR | 0.128 | 1.033 | 0.6680 | ok |
+| amplitude-large-mc | im_NR | 0.157 | 1.035 | 0.6624 | ok |
+
+- The amplitude mean pulls are -0.014 to +0.047, all within z_b SE (about 0.066). In DOM-9-recovery2, before the
+  correction, they were -0.077 to +0.071. The re_NR Wald-pull offset (prereg approval note (iii)) shows as +0.017
+  (small MC) and -0.010 (large MC); no test fails on it.
+- Prereg approval note (ii): the development runs at the study sizes, at non-study seeds, previewed the expected
+  outcome before the prereg. They are disclosed in full in the prereg (`development_results_seen_before_prereg`,
+  `disclosure`), and nothing was tuned on them.
+- Disclosures (approval conditions of FUP4-DOM9-study-recovery3-redo-13 (e), -redo2-19 (e) and -redo2-24),
+  verbatim from `docs/dev/hep-statistics-plan/FUP4-DOM9.md`:
+  - (i) Premature print of the merged counts (collection 2026-12-20 18:4xZ). The numbers seen were the merged
+    original study-recovery3 counts of all 25 chunks, the 12 suspect chunks included:
+
+- Disclosure (prereg rule, before the verdict): in this collection the agent printed the merged study counts of
+  amplitude-small-mc and amplitude-large-mc (covered, sums of z and z^2, per parameter) and part of chunk c0003's
+  counts while checking the file structure, before the suspect chunks were found. No verdict, mean pull, width or
+  coverage was computed from them, and nothing in the prereg, the redo campaign or the verdict rule depends on them.
+
+  - (ii) Print of the redo2 c0000 chunk file (collection 2026-12-20 23:2xZ):
+
+- Disclosure (prereg rule, before the verdict): while listing the pilot folders the agent printed the redo2 c0000
+  chunk file, which shows the c0000 result counts (the same counts as the clean original c0000, already covered by
+  the earlier disclosure of the merged counts). No verdict, pull, width or coverage was computed from them, and the
+  full chunk list, the verdict inputs and the verdict rule are fixed by the approval conditions, so nothing depends
+  on them. To be copied into VALIDATION.md with the earlier disclosure.
+
+  - (iii) hpa-wn05 and hpa-wn12 (collection 2026-12-20 18:4xZ). The 13 clean original chunks used above ran on these
+    nodes and are clean under the same rule:
+
+- Node drains (`scontrol show node` Reason stamp and `sinfo -R`; `sacctmgr show event`): hpa-wn05 DRAIN
+  ceph_write_problem 2026-12-20T07:32:55Z (sacctmgr lists no 12-20 event for wn05; its last event is the 12-16/17
+  drain); hpa-wn12 DRAIN ceph_write_problem 09:45:28Z (sinfo -R), sacctmgr event 09:49:32Z. The earlier time is used.
+  At 18:47Z no node of edr1-al9_short_serial outside the 8-node exclude list is schedulable (only wn06-wn11, wn23,
+  wn24 are idle, mixed or allocated), so the redo requests will queue.
+- Two-hour rule (2026-12-09 ruling (a)), chunk end times from the attempt meta files and sacct:
+  - study-recovery3: c0005-c0010, c0015-c0019, c0021 ran on wn05 and ended 07:14:04-07:19:37Z, 13-19 min before the
+    wn05 drain: 12 suspect. c0000 (wn05, ended 01:19:14Z) and the 12 wn12 chunks (ended by 07:19:17Z, 2 h 26 min
+    before the wn12 drain) are clean.
+  - units-head: c0001-c0049 ran on wn12 and ended 07:47:26-07:57:25Z, within 2 h of 09:45:28Z: 49 suspect (with
+    the sacctmgr time 09:49:32Z, 12 of them would fall outside by under 2.1 min; the earlier time is used). c0000
+    (wn12, 01:57Z) is clean.
+  - units-fork: 29 done chunks on wn12 ended 07:28:54-07:38:38Z (at least 2 h 06 min before the wn12 drain); c0000
+    (wn05, 01:35Z) clean. 20 FAILED on wn05: c0013 exit 120 after 200 s (07:28:56-07:32:16Z, log cut inside
+    test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
+    faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
+
+- Units (FORK cb5eef14f vs HEAD 39bc42e41, targeted-modules list). The comparison uses the clean set only. FORK:
+  units-fork c0000 plus 28 clean original chunks, plus units-fork-redo2 c0000-c0020 (jobs 8636856, 8638226; old
+  c0013, c0022-c0040, c0045 via `units.fork-redo.map.json`). HEAD: units-head c0000 plus units-head-redo2
+  c0000-c0048 (jobs 8636890, 8638253; old c0001-c0049 via `units.head-redo.map.json`). Every redo2 chunk's
+  modules equal its mapped original chunk's frozen list. Each module of the 791 / 792 lists occurs exactly once.
+  Result: 791 common modules, status and test count equal for all of them. The only module that is not OK is
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN"), identical on both sides. The new
+  `test_amplitude_bias_correction` (HEAD only) is OK with 9 tests.
+- Grade: the decision rule allows tested-in-declared-environment for `amplitude_and_angular.py`, and the
+  capability row is updated. The DOM-9-recovery and DOM-9-recovery2 fails stay in HEPSTATS-DOM9-STUDY and
+  HEPSTATS-DOM9-STUDY2. The maintainer's sign-off of AMPLITUDE-FIT-FINITE-SAMPLE-BIAS (2026-12-20 19:39Z, "accepted
+  as recorded with the stated gaps", conditional on this verdict) is recorded in the entry's review field.
+
+Passing checks show software consistency, not physical validity.

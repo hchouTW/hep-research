@@ -3,10 +3,10 @@
 - Spec: Part B §6.8 DOM-9, §7.1 (four-part set), A9.6 (outcome-motivated study); user 2026-12-19 "fix Open items
   recorded at gate 4", decision "DOM-9: further bias study"; brief-common "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom9 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL (redo pilots FUP4-DOM9-study-recovery3-redo-13, -units-fork-redo-15,
-  -units-head-redo-17; 2026-12-20 collection: 12 of 25 study chunks and 49 of 50 units-head chunks are suspect under the
-  2026-12-09 two-hour rule, 21 units-fork chunks failed or are corrupt). Study verdict: not computed (evidence incomplete).
-  Grade of amplitude_and_angular.py: experimental until the study verdict.
+- Status: DONE_READY_FOR_REVIEW (2026-12-21). Study FUP4-DOM9-recovery3 verdict pass (13 clean original + 12 redo2
+  chunks, 2500 toys per configuration); units FORK vs HEAD on the clean set: 0 differences; amplitude_and_angular.py
+  graded tested-in-declared-environment; review field of AMPLITUDE-FIT-FINITE-SAMPLE-BIAS written (user sign-off
+  2026-12-20 19:39Z, conditional on this verdict). Superseded status lines: see Batch runs.
 
 ## Current state check
 - DOM-9-recovery (FAIL) and DOM-9-recovery2 (FAIL: amplitude-small-mc re_NR +0.0710, amplitude-large-mc re_P
@@ -109,6 +109,52 @@
   tests.core.test_simulation_s1_evidence, tests.adapters.test_g4sim_digi_scifix_oracles: 103 tests OK (546 s wall
   under login-node load; about 70 s in the units jobs). Output `$HUB/.hepstats/tmp/FUP4-DOM9/scifix-readers-f302217a2.txt`.
   The record commit after it changes no JSON or code; the run is repeated at the final HEAD before done.
+
+- Study FUP4-DOM9-recovery3 (2026-12-21 01:5xZ, login node; inputs and checks under "Collection 2026-12-21"):
+  verdict **pass**. Every one of the 21 pairs passes the failed-fraction, bias, width, coverage and power conditions;
+  sizing ok. Amplitude mean pulls: small MC -0.0144, +0.0188, +0.0165, +0.0119; large MC +0.0106, +0.0040, -0.0095,
+  +0.0467 (re_P, im_P, re_NR, im_NR). Widths 1.013-1.025, coverage 0.666-0.672. Other configurations: mean pulls
+  -0.045 to +0.011, widths 0.983-1.033, coverage 0.662-0.698. No failed run. MC effect ok: small-MC
+  sigma_mc/sigma_stat 0.639-0.906 with stat-only widths 1.205-1.367; large MC 0.128-0.181. Full table in VALIDATION
+  HEPSTATS-FUP4-DOM9-STUDY3; verdict JSON `$HUB/.hepstats/tmp/FUP4-DOM9/recovery3-verdict.json`, merged counts
+  `recovery3.merged.json` (sha256 0174cc804addcb09...), assembly log `recovery3-assemble.txt`. Prereg approval note
+  (ii) is cited next to the verdict in VALIDATION. Note (iii): no test fails on the re_NR Wald offset (+0.017 /
+  -0.010).
+- Disclosures (approval conditions -13 (e), -19 (e), -24), verbatim as recorded in Batch runs:
+  - (i) The numbers seen were the merged original study-recovery3 counts of all 25 chunks, the 12 suspect chunks
+    included:
+
+- Disclosure (prereg rule, before the verdict): in this collection the agent printed the merged study counts of
+  amplitude-small-mc and amplitude-large-mc (covered, sums of z and z^2, per parameter) and part of chunk c0003's
+  counts while checking the file structure, before the suspect chunks were found. No verdict, mean pull, width or
+  coverage was computed from them, and nothing in the prereg, the redo campaign or the verdict rule depends on them.
+
+  - (ii)
+
+- Disclosure (prereg rule, before the verdict): while listing the pilot folders the agent printed the redo2 c0000
+  chunk file, which shows the c0000 result counts (the same counts as the clean original c0000, already covered by
+  the earlier disclosure of the merged counts). No verdict, pull, width or coverage was computed from them, and the
+  full chunk list, the verdict inputs and the verdict rule are fixed by the approval conditions, so nothing depends
+  on them. To be copied into VALIDATION.md with the earlier disclosure.
+
+  - (iii) wn05/wn12:
+
+- Node drains (`scontrol show node` Reason stamp and `sinfo -R`; `sacctmgr show event`): hpa-wn05 DRAIN
+  ceph_write_problem 2026-12-20T07:32:55Z (sacctmgr lists no 12-20 event for wn05; its last event is the 12-16/17
+  drain); hpa-wn12 DRAIN ceph_write_problem 09:45:28Z (sinfo -R), sacctmgr event 09:49:32Z. The earlier time is used.
+  At 18:47Z no node of edr1-al9_short_serial outside the 8-node exclude list is schedulable (only wn06-wn11, wn23,
+  wn24 are idle, mixed or allocated), so the redo requests will queue.
+- Two-hour rule (2026-12-09 ruling (a)), chunk end times from the attempt meta files and sacct:
+  - study-recovery3: c0005-c0010, c0015-c0019, c0021 ran on wn05 and ended 07:14:04-07:19:37Z, 13-19 min before the
+    wn05 drain: 12 suspect. c0000 (wn05, ended 01:19:14Z) and the 12 wn12 chunks (ended by 07:19:17Z, 2 h 26 min
+    before the wn12 drain) are clean.
+  - units-head: c0001-c0049 ran on wn12 and ended 07:47:26-07:57:25Z, within 2 h of 09:45:28Z: 49 suspect (with
+    the sacctmgr time 09:49:32Z, 12 of them would fall outside by under 2.1 min; the earlier time is used). c0000
+    (wn12, 01:57Z) is clean.
+  - units-fork: 29 done chunks on wn12 ended 07:28:54-07:38:38Z (at least 2 h 06 min before the wn12 drain); c0000
+    (wn05, 01:35Z) clean. 20 FAILED on wn05: c0013 exit 120 after 200 s (07:28:56-07:32:16Z, log cut inside
+    test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
+    faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
 
 ## Test timings and optional modules
 - test_amplitude_bias_correction 3.5 s; test_amplitude_and_angular 26 s (login node). NumPy/SciPy as before.
@@ -231,6 +277,44 @@
   originals, hash equality only); units comparison through the map files on the clean set (fork c0000 + 28 clean
   original chunks + units-fork-redo2; head c0000 + units-head-redo2); the wn05/wn12 disclosure into VALIDATION; the
   7 sci-fixes.json readers rerun with lrun at the final HEAD before DONE_READY.
+
+### Collection 2026-12-21 (resumed package agent, 00:5xZ-01:5xZ): full redo2 and verdict
+- Full jobs (sacct): study-recovery3-redo2 8638198 (12 chunks, ended 23:33:37-23:35:36Z 2026-12-20, max 133 s,
+  152 MB), units-fork-redo2 8638226 (20 chunks, ended 23:35:20-23:39:25Z, max 256 s, 495 MB), units-head-redo2
+  8638253 (48 chunks, ended 23:37:46-23:47:04Z, max 273 s, 909 MB). All ran on hpa-wn24, all COMPLETED with exit 0,
+  one attempt each, no quarantine, duplicates or resets. Campaign states: study 13 done (pilot + 12), units-fork-redo2
+  21 done, units-head-redo2 49 done. The pilots ran on hpa-wn06 (ended by 22:05:04Z).
+- Two-hour drain rule (earlier of the `sinfo -R` reason time and the `sacctmgr show event` start). The last window
+  closed at 01:47:04Z on 12-21. At 01:48:00Z hpa-wn06 (idle) and hpa-wn24 (mixed) had no `sinfo -R` reason and no
+  sacctmgr event since 2026-12-20 00:00. The same query lists the wn12 12-20 event, so the query works. Earlier
+  check: 00:51Z/00:54Z, the same result. No chunk is suspect.
+- Content scan (`$HUB/.hepstats/tmp/FUP4-DOM9/content_scan_redo2.py` over outputs, chunks, records and submissions;
+  plus `orchestrator-helpers/scan_campaign.py`). Files: study 69, fork 445 (336 module logs), head 1025 (776 module
+  logs). No NUL, no "Failed to find font", no empty or bad JSON, Slurm logs empty. The only flag is units-head-redo2
+  c0000 `skills.hep-computing.assets.event-display.test_page` ("Ran 0 tests ... NO TESTS RAN"), the known result
+  identical at FORK and HEAD.
+- Study assembly (`assemble_recovery3.py`, prints no counts). The inputs are the 13 clean original chunks
+  c0000-c0004, c0011-c0014, c0020, c0022-c0024 and the 12 redo2 chunks c0005-c0010, c0015-c0019, c0021. Checks:
+  each input done with exit 0; chunk ranges equal to the manifests; result items = stop - start; manifest seed
+  202669301 = prereg; items 0-2499 each exactly once (0 bad). Per-chunk sha256 of the canonical `result`, redo2 vs
+  the suspect originals: identical for all 12. The summed counts (2500 items) went to `recovery3.py verdict`
+  unchanged, with the studies folder unchanged since 39bc42e41.
+- Units comparison (`units_compare_redo2.py`, output `units-compare-clean.txt`), clean set only. FORK: units-fork
+  c0000 plus the 28 clean original chunks (c0001-c0012, c0014-c0021, c0041-c0044, c0046-c0049), plus
+  units-fork-redo2 c0000-c0020 paired through `units.fork-redo.map.json` (new to old: c0000 to c0013, c0001-c0019
+  to c0022-c0040, c0020 to c0045). HEAD: units-head c0000 plus units-head-redo2 c0000-c0048 paired through
+  `units.head-redo.map.json` (new cN to old cN+1). Every redo2 chunk's module set equals its mapped original's
+  frozen list. FORK covers the 791 modules of units.fork.list and HEAD the 792 of units.head.list, each once.
+  Result: 791 common modules, status and test counts equal (0 differences); only `test_page` (NO TESTS RAN) is
+  not OK, the same on both sides; HEAD-only `test_amplitude_bias_correction` OK (9 tests).
+- AMPLITUDE-FIT-FINITE-SAMPLE-BIAS: the entry was last changed in f302217a2 (06:50Z 2026-12-20), before the
+  sign-off at 19:39Z, and the code is unchanged since ef5053957 / 0b7b7b436. Since the verdict passes, the review
+  field {by: maintainer (hchouTW), date: 2026-12-20, scope: whole entry; C2 D2, below the S1 minimum (C3),
+  accepted as recorded with the stated gaps} is added, with nothing else in the entry changed (as for ROLKE in
+  f1f8a51cf). Its gap strings "not yet run at this entry" and "no maintainer sign-off" describe the entry as it was
+  signed, and are left as recorded.
+- Grade (decision rule): pass allows tested-in-declared-environment. The capability row is updated, a CHANGELOG
+  Unreleased line is added, and VALIDATION has the new section HEPSTATS-FUP4-DOM9-STUDY3.
 
 ## Open issues
 - The Wald pull offset of re_NR (+0.03 at N 2000) stays; at the study tolerance (z_b SE about 0.065) each such

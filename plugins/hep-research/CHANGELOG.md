@@ -21,6 +21,11 @@ Software checks establish contract consistency only, not physical validity.
   `tests/skills/hep_statistics/test_amplitude_bias_correction.py`; new advisory
   `docs/evidence/advisories/SFA-2026-087.json`; study `docs/dev/hep-statistics-plan/studies/FUP4-DOM9/` (development
   record; source repository only).
+- hep-statistics FUP4-DOM9: the preregistered study FUP4-DOM9-recovery3 (2500 toys per configuration, seeds
+  202669301-202669306; Slurm, 2026-12-20/21) passed. All 21 coverage, 21 bias and 21 width tests pass, with no
+  failed run. With the correction, the amplitude mean pulls are -0.014 to +0.047, coverage 0.666 to 0.672 and the
+  MC effect is ok. `amplitude_and_angular.py` is now tested-in-declared-environment (capability matrix; VALIDATION
+  HEPSTATS-FUP4-DOM9-STUDY3). The earlier DOM-9-recovery and DOM-9-recovery2 fails stay on record.
 
 ## 0.82.0 (2026-12-19)
 
