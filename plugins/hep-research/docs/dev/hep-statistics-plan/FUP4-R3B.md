@@ -8,10 +8,9 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 7, WAITING_APPROVAL FUP4-R3B-units-fork2-16 and FUP4-R3B-units-head2-18 (pilots c0000 of the new
-  campaigns; code 00ea9687b). static-fork2/static-head2 and the units-fork/units-head c0000 pilots are collected and
-  compared. Full sizing settled by the coordinator ruling of 2026-12-20 (option b, Open issues). First stopped at step 3
-  (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
+- Status: step 7, WAITING_APPROVAL FUP4-R3B-units-fork2-19 and FUP4-R3B-units-head2-20 (fulls c0001-c0043; code
+  00ea9687b). The static campaigns and all four c0000 pilots are collected and compared, with no unexplained difference.
+  First stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
 1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
@@ -283,9 +282,32 @@ DOM-7's request for (a) was refused). So:
 | request | kind | commit | campaign | config | bundle | max core-h | state |
 |---|---|---|---|---|---|---|---|
 | FUP4-R3B-units-fork2-15 | pilot c0000 | faaeaa614 | units-fork2 | | | | superseded by -16 (exclude list) |
-| FUP4-R3B-units-fork2-16 | pilot c0000 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-fork2-16 | pilot c0000 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | approved, ran 8638405, compared |
 | FUP4-R3B-units-head2-17 | pilot c0000 | 00ea9687b | units-head2 | | | | superseded by -18 (exclude list) |
-| FUP4-R3B-units-head2-18 | pilot c0000 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-head2-18 | pilot c0000 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | approved, ran 8638448, compared |
+| FUP4-R3B-units-fork2-19 | full c0001-c0043 | faaeaa614 | units-fork2 | 34ca5c73a9ab | 214a6a69b039 | 89 (campaign) | WAITING_APPROVAL |
+| FUP4-R3B-units-head2-20 | full c0001-c0043 | 00ea9687b | units-head2 | 351dd885df20 | fa7b018c53df | 89 (campaign) | WAITING_APPROVAL |
+
+### units-fork2/units-head2 pilots (collected 2026-12-21)
+- 8638405 (units-fork2 c0000) and 8638448 (units-head2 c0000). From sacct (state.json): both on hpa-wn24, COMPLETED,
+  exit 0. units-fork2 ran 289 s with MaxRSS 272 MB and ended 23:49:31Z. units-head2 ran 273 s with 132 MB and ended
+  23:53:14Z. 20/20 modules OK on each, 0 timed out.
+- Old c0000 evidence: the coordinator reports no sinfo -R reason and no sacctmgr event for hpa-wn06 at 00:51Z, 01:07Z
+  and 02:14Z on 12-21, so the old c0000 evidence is final.
+- 2-h drain rule for the new pilots: the windows close at 01:49:31Z and 01:53:14Z. The coordinator's checks of
+  hpa-wn24 at 00:51Z, 01:07Z and 02:14Z found no reason and no event. My own check at 02:15Z found no `sinfo -R` reason
+  and no `sacctmgr show event` since 12-20 00:00. The pilots are not suspect.
+- Content scan: no NUL bytes, no "Failed to find font", all JSON parses. All 20 module logs on each side end with
+  their unittest status line. The Slurm stdout/stderr are empty.
+- c0000 module by module (`cmp/units_c0000_any.py`): 20/20 identical in test count and status line, 0 differences.
+  test_propagation_fit_m1 has 17 tests OK on both sides, in 239.8 s (FORK) and 229.6 s (HEAD), with no timeout.
+- Full sizing (`cmp/size_full2.py`; ruling 2026-12-18). The own time (max over units-fork, -head, -fork2, -head2)
+  replaces tmax.json. Only c0000's 20 modules have own times; the rest use tmax.json, 60 s for the 63 untimed modules,
+  and the fuzz floors. The worst full chunk is c0001: 1203 s x 2.1 = 2526 s, under 01:00:00 with 1.43x margin. The
+  full total is 51,312 s per side. c0000 by own times is 277.9 s, against a tmax-based estimate of 1211 s.
+- The full requests come from the existing freezes through `b5_request_part.sh` KIND=full, chunks c0001-c0043 (43).
+  Their config hashes and bundles equal the approved pilots'. Resources are as frozen: 1 CPU, 2000 MB, 01:00:00,
+  max_core_hours 89 per campaign. I did not re-run block 5.
 
 ## Open issues
 - (Decided, A4 #14, 2026-12-20) Full sizing of units-fork/units-head c0001-c0028. Under the 2026-12-18 ruling the worst
@@ -313,9 +335,8 @@ DOM-7's request for (a) was refused). So:
   keeps both CHANGELOG bullets.
 
 ## Resume
-- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b); static-fork2/static-head2 and the units-fork/units-head
-  c0000 pilots collected, scanned and compared; units-fork2/units-head2 frozen (44 x 20, 876 modules).
-- Waiting: approval of FUP4-R3B-units-fork2-16 and FUP4-R3B-units-head2-18 (pilots c0000).
-- Next: collect and scan both pilots (content scan, 2-h drain rule), compare c0000 module by module, size the fulls
-  c0001-c0043 from own times (tmax for the rest), write them with b5_request_part.sh KIND=full from these freezes, then
-  compare everything, record, and return READY_FOR_REVIEW.
+- Done: steps 3-7 locally (code 55e0394d0, 582b9e952, 00ea9687b). Collected and compared: static-fork2/static-head2,
+  units-fork/units-head c0000 and units-fork2/units-head2 c0000.
+- Waiting: approval of FUP4-R3B-units-fork2-19 and FUP4-R3B-units-head2-20 (c0001-c0043).
+- Next: collect and scan the fulls (content scan, 2-h drain rule), compare FORK vs HEAD module by module, record, and
+  return READY_FOR_REVIEW.
