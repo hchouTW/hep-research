@@ -130,7 +130,8 @@ Collection (sacct, chunk scan; no count read before this point):
 - Drain windows (2-h rule, earlier of sinfo -R and sacctmgr): sacctmgr since 2026-12-20 shows no event for hpa-wn05,
   wn06 or wn24; wn15 was drained 2026-12-19 07:34Z until 2026-12-21 02:10:00Z and its one chunk ran 02:18:59-02:30:48Z
   after the drain ended, no later event. Windows: wn15 closed 04:30:48Z, wn06 closed 06:52:19Z (clean); wn05
-  closes 08:43:30Z and wn24 08:44:51Z (PENDING at this entry, 07:30Z; the orchestrator rechecks).
+  closed 08:43:30Z and wn24 08:44:51Z: rechecked at 08:45:16Z, `sinfo -R` lists neither node and `sacctmgr show
+  event` since 2026-12-20 00:00Z has no event for either: no chunk is suspect.
 - Verdict: frozen `limit_coverage.py verdict` from run-FUP4-DOM8-limit-coverage2 (HEAD 1ff38ea36; script sha256
   94fa3efc..., prereg f68b4f64..., equal to the approved files), output `$HUB/.hepstats/FUP4-DOM8/
   limit-coverage.verdict.json`.
