@@ -5,7 +5,8 @@
   row "DOM-8 FC/CLs coverage of the resonance limits (toy-built): preregistered coverage study"; brief-common
   "Post-phase-4 follow-ups"
 - Branch / FORK: hepstats/fup4-dom8 / cb5eef14f (main 0.82.0)
-- Status: WAITING_APPROVAL (study full request FUP4-DOM8-limit-coverage-3, c0001-c0351)
+- Status: STOPPED at the verdict (2026-12-21): the preregistered verdict is FAIL-coverage (see "Study result");
+  decision needed (Open issues 1). VALIDATION, capability row and step-7 checks not yet done
 
 ## Current state check
 - Gate-4 item (`$HUB/.hepstats/tmp/gate4-eval/gate4-eval-9a53e877a.md` line 116): "DOM-8: the reading of 'limits
@@ -94,6 +95,74 @@
   (`$HUB/.hepstats/FUP4-DOM8/pre-commit-readers.txt`); `check_naming.py --base BASE_COMMIT`: no new finding;
   lintenv ruff clean on the two new Python files.
 
+## Study result (2026-12-21)
+Collection (sacct, chunk scan; no count read before this point):
+- Inputs: the 9 clean limit-coverage chunks (c0000 job 8616292 on hpa-wn05; c0003-c0010 job 8625442 indices 2-9 on
+  hpa-wn12, ended 07:34:26-07:35:30Z) plus the 343 limit-coverage2 chunks of request -8 (job 8638310: hpa-wn24
+  315, wn05 23, wn06 4, wn15 1). limit-coverage2 c0000 (pilot -7, job 8637475) is the reproduction check only:
+  result-block hashes identical, d7e00df9a180f564... (approver of -8). The 100 suspect wn12 chunks of limit-coverage
+  (c0011-c0110) are not used; wn12 drain times 09:45:28Z (sinfo -R) and 09:49:32Z (sacctmgr), rule from the earlier
+  one: chunks ending after 07:45:28Z are suspect; the 8 old wn12 chunks used ended by 07:35:30Z.
+- Content scan (`$HUB/.hepstats/tmp/FUP4-DOM8/assemble.py`): every chunk exactly one successful attempt (exit 0,
+  runner_error null), attempt id equal to its submission map, chunk id, start/stop and manifest hash equal to the
+  manifest, no NUL byte in outputs, meta files or logs, every JSON parses, every log empty (no font warning, no
+  traceback), all values non-negative integers; items 0-33791 each exactly once; the toys sum to 33792. Combined
+  counts `$HUB/.hepstats/FUP4-DOM8/limit-coverage.combined.json`, chunk table `limit-coverage.chunks.json`.
+- sacct: 344 counted tasks COMPLETED 0:0 (with old c0000), elapsed 696-831 s per chunk (no node-speed signal against
+  the 1745 s estimate or the 738 s pilot), MaxRSS at most 116 MB, 70.3 core-hours.
+- Drain windows (2-h rule, earlier of sinfo -R and sacctmgr): sacctmgr since 2026-12-20 shows no event for hpa-wn05,
+  wn06 or wn24; wn15 was drained 2026-12-19 07:34Z until 2026-12-21 02:10:00Z and its one chunk ran 02:18:59-02:30:48Z
+  after the drain ended, no later event. Windows: wn15 closed 04:30:48Z, wn06 closed 06:52:19Z (clean); wn05
+  closes 08:43:30Z and wn24 08:44:51Z (PENDING at this entry, 07:30Z; the orchestrator rechecks).
+- Verdict: frozen `limit_coverage.py verdict` from run-FUP4-DOM8-limit-coverage2 (HEAD 1ff38ea36; script sha256
+  94fa3efc..., prereg f68b4f64..., equal to the approved files), output `$HUB/.hepstats/FUP4-DOM8/
+  limit-coverage.verdict.json`.
+
+**Preregistered verdict: FAIL-coverage.** Under-coverage classed "coverage": I_nb1/cls, J_nb1/fc, J_nb1/cls; classed
+"incompleteness": I_nb1/fc, J_nb3/fc, J_nb3/cls; no FC over-coverage. Thresholds: under < 0.935, FC over > 0.965.
+
+| configuration | g_true | FC coverage | FC no estimate | CLs coverage | CLs no estimate (unresolved) | observed fit failed | FC / CLs result |
+|---|---|---|---|---|---|---|---|
+| I_g0 | +0.0000 | 0.9474 | 0 | 0.9972 | 5 (5) | 0 | FC pass, CLs pass |
+| I_gp2 | +0.1227 | 0.9427 | 0 | 0.9825 | 0 (0) | 0 | FC pass, CLs pass |
+| I_gm2 | -0.1227 | 0.9517 | 0 | 0.9844 | 0 (0) | 0 | FC pass, CLs pass |
+| I_nb3 | +1.3340 | 0.9446 | 0 | 0.9432 | 1 (0) | 0 | FC pass, CLs pass |
+| I_nb1 | +1.4567 | 0.0005 | 2111 | 0.0000 | 2112 (0) | 27 | FC under (incompleteness), CLs under (coverage) |
+| J_g0 | +0.0000 | 0.9517 | 0 | 0.9991 | 1 (1) | 0 | FC pass, CLs pass |
+| J_gp2 | +0.1214 | 0.9522 | 0 | 0.9839 | 0 (0) | 0 | FC pass, CLs pass |
+| J_gm2 | -0.1214 | 0.9508 | 0 | 0.9834 | 0 (0) | 0 | FC pass, CLs pass |
+| J_nb3 | +1.1334 | 0.9190 | 82 | 0.9134 | 93 (0) | 0 | FC under (incompleteness), CLs under (incompleteness) |
+| J_nb1 | +1.2548 | 0.0000 | 2112 | 0.0000 | 2112 (0) | 92 | FC under (coverage), CLs under (coverage) |
+| S_g0 | +0.0000 | 0.9446 | 1 | 0.9972 | 6 (2) | 0 | FC pass, CLs pass |
+| S_gp05 | +0.5000 | 0.9437 | 0 | 0.9896 | 22 (19) | 0 | FC pass, CLs pass |
+| S_gm05 | -0.5000 | 0.9527 | 2 | 0.9910 | 19 (15) | 0 | FC pass, CLs pass |
+| S_gp10 | +1.0000 | 0.9432 | 0 | 0.9583 | 1 (0) | 0 | FC pass, CLs pass |
+| S_gm10 | -1.0000 | 0.9550 | 0 | 0.9607 | 0 (0) | 0 | FC pass, CLs pass |
+| A_g0 | +0.0000 | 0.9531 | 0 | 0.9986 | 1 (1) | 0 | FC pass, CLs pass |
+
+Reading (approval conditions (1)-(5)):
+- (4) Every under-coverage lies in the predicted rows I_nb1, J_nb1 (all-run failure predicted) and J_nb3 (prereg:
+  "may lose a few per cent the same way"). The three "coverage"-class results come from rows where NO run gave an
+  estimate (I_nb1 CLs 2112 of 2112, J_nb1 FC and CLs 2112 of 2112): the complete-run coverage is undefined there,
+  and the frozen rule classes an undefined complete-run coverage as "coverage". No configuration has a complete-run
+  coverage below 0.935 (smallest: I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and CLs 0.9554; I_nb1 FC 1 of 1). The 13
+  configurations at g = 0, +-2 sigma_g, 3 sigma_g from the I bound and all of S and A pass both tests; I_nb3 passes
+  both. The incompleteness class conditions on complete runs and does not clear a configuration.
+- (1) The coverage is that of the accepted set at g_true (membership in allowed_branches when g_true is a grid value),
+  not the end-to-end run status. The no-estimate shares (I_nb1 0.9995 FC / 1.0 CLs, J_nb1 1.0 / 1.0, J_nb3 0.039 /
+  0.044) are measured at g_true only and are lower bounds of the run-level incomplete rate, which also depends on
+  --points and g_range (any grid value within about 2.5 sigma_g of the bound gave failed toys in the benchmark).
+- (2) CLs results refer to the pointwise accepted set; cls_limits equal it only when cls-single-crossing holds.
+- (3) A_g0 encodes the auxiliary value by rescaling the background and width; the tool's code-4 response makes this
+  an approximation for |a| > 1 (relative 8e-4 within +-1 sigma); A_g0 passes both tests.
+- (5) `observed_fit_failed` counts both a failed global fit and a FitFailed of the data's conditional fit in
+  neyman_grid (the script does not separate them); it is 27 (I_nb1) and 92 (J_nb1), 0 elsewhere; each skips the CLs
+  evaluation and counts as not covering for both methods.
+- CLs over-coverage as stated in advance: 0.9972-0.9991 at g = 0, 0.983-0.991 at small |g|, 0.958-0.961 for S at +-1,
+  0.943 / 0.913 near the bounds (where CLb is about 1). Unresolved CLs (no b toy reached t_obs) occurred at g = 0 and
+  S +-0.5 (up to 19 of 2112), counted not covering.
+- Report only: Wilks (chi2_1) acceptance 0.942-0.976; CLs+b acceptance equals the FC coverage within toy error.
+
 ## Independent review
 
 ## Test timings and optional modules
@@ -128,3 +197,14 @@ variation is how many near-bound runs end early or late (a few seconds per item)
 the run is longer than 15 s, so Slurm's sampling applies). Expected use about 352 x 831 s = 81 core-hours.
 
 ## Open issues
+1. (2026-12-21) The preregistered verdict is FAIL-coverage; by the prereg decision rule the package stops and
+   reports (A4 #8; no tool change here). The finding behind it: within about 1 sigma_g of the positivity bound the
+   tool returns no estimate (inner toy fits on the bound fail, the documented exit-3 behaviour) in every run, and
+   the frozen classification calls an all-incomplete row "coverage". Where the tool returns an estimate, no
+   configuration under-covers. Options: (a) accept the verdict as recorded and treat it as a limitation of the tool
+   (no limit near the positivity bound), recording VALIDATION and the capability row with the FAIL-coverage verdict,
+   the classification caveat and the per-row results; no grade change; (b) a sci-fix package for the tool's handling
+   of fits whose minimum lies on the positivity bound (boundary minimum instead of a failed fit), then a new
+   preregistered study (a new file; this prereg is not edited); (c) (a) now and (b) as a later follow-up.
+   Recommendation: (c). VALIDATION, the capability row, the CHANGELOG line and the step-7 checks wait for the
+   decision.
