@@ -4,7 +4,9 @@
   item"), NOT MET at gate 4 for L3, L4, L5 and cross-cutting (`$HUB/.hepstats/tmp/gate4-eval/gate4-conditions-0f4aa6111.md`
   section 2). User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-bench / cb5eef14fbe6e877205a038f02656956565a0c34 (integration = main 0.82.0)
-- Status: in progress (closure passed; L5 benchmarked; step-7/10 redo campaigns units-fork2/units-head2/slow-head2/static-final2 requested)
+- Status: DONE_READY_FOR_REVIEW (2026-12-21 ~05:40Z). Step 10 is complete: readers-final matches units-head on all 58 modules.
+  The readers-final 2-h window closes at 06:37:30Z and still has to be rechecked. Earlier: in progress (closure passed; L5
+  benchmarked; step-7/10 redo campaigns units-fork2/units-head2/slow-head2/static-final2 requested).
 
 ## Current state check
 - Read: T3.md (Scope, Q-T3-1 (a)/(b)/(c)), `studies/T3/layer_benchmarks.prereg.json` and `.result.json`,
@@ -197,7 +199,7 @@ None.
 | FUP4-BENCH-units-head3-31 | pilot (c0000) | 35476f15e | units-head3 (the 777 c0001-c0049 modules of units-head2, same rule; config 91a2f8d2, bundle ed888eaa; -30 superseded) | submitted s001 | 8638719_0 (hpa-wn24) | c0000 done (COMPLETED, 295 s, MaxRSS 136 MB, ended 00:14:32Z) | 0.08 | collected | 16/16 ok; the 6 modules shared with FORK c0000 equal |
 | FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | submitted | 8638610 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 730 s, MaxRSS max 794 MB; last end 02:56:19Z) | | collected | 775 modules: c0024 has the known NO TESTS RAN of event-display test_page, all else ok |
 | FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | submitted | 8638719 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 742 s, MaxRSS max 1181 MB; last end 02:56:58Z) | | collected | 777 modules: same as FORK; 0 differences over the 791 common modules |
-| FUP4-BENCH-readers-final-35 | full (single chunk, own pilot) | 1741cb8c2 | readers-final (58 step-10 reader modules; config e26985d0, bundle 259e4b4e; throttle 1; exclude [hpa-wn07, hpa-wn23]; -34 superseded) | requested | | | | | |
+| FUP4-BENCH-readers-final-35 | full (single chunk, own pilot) | 1741cb8c2 | readers-final (58 step-10 reader modules; config e26985d0, bundle 259e4b4e; throttle 1; exclude [hpa-wn07, hpa-wn23]; -34 superseded) | submitted s001 | 8644764_0 (hpa-wn24) | done (COMPLETED, exit 0, 858 s, MaxRSS 394 MB, 04:23:14Z-04:37:30Z) | 0.24 | collected | 58/58 ok, equal to units-head |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -262,7 +264,8 @@ Units comparison, FORK cb5eef14f vs HEAD 35476f15e (2026-12-21 ~03:45Z; all clea
   each on hpa-wn24 and 8 each on hpa-wn05; no chunk ran on hpa-wn08. Every attempt is the first one, COMPLETED,
   exit 0. Last chunk ends: wn24 02:56:19Z / 02:56:58Z, wn05 02:56:15Z / 02:55:48Z. Two-hour rule: no sinfo -R
   reason and no sacctmgr event since 12-21 00:00Z for hpa-wn05 or hpa-wn24 at 03:22Z (coordinator) and 03:46Z
-  (here). The windows close by 04:56:58Z; a recheck after that is still needed before this counts as final.
+  (here). The windows closed at 04:56:58Z. On the recheck at 05:34Z neither node had a sinfo -R reason or a sacctmgr
+  event since 00:00Z, so the units3 evidence is FINAL.
   hpa-wn05 carries no reason now (its 12-20 07:32:55Z ceph_write_problem drain was cleared) and is not excluded.
 - Content scan of every records/, outputs/ and submission-log file (`$HUB/.hepstats/tmp/FUP4-BENCH/cmp/cmp.py`):
   no NUL bytes, every JSON parses, no "Failed to find font", no Traceback or PermissionError in the submission logs,
@@ -315,6 +318,30 @@ Step 10: readers-final (2026-12-21).
   0-58, and the spec's --list equals readers-final.list. The run worktree run-FUP4-BENCH-readers-final is at
   1741cb8c2 and clean. Request FUP4-BENCH-readers-final-35 (kind full); -34 was block 5's own request before the
   exclude re-freeze and is superseded.
+- Sizing note (approver of -35): the max own time over the FORK and HEAD campaigns sums to 1127 s for the 58 modules
+  (x 2.1 = 2367 s), against the 917 s HEAD-only sum used above. Both fit 01:00:00. The chunk took 858 s of wall time
+  and 822 s of summed "Ran ... in" times.
+- Collection (2026-12-21 05:35Z): job 8644764_0, hpa-wn24 (sacct accounting in state.json; meta host agrees),
+  COMPLETED, exit 0, one attempt, 858 s, ended 04:37:30Z. 58 modules, 58 ok, 0 failed, 0 timed out.
+  - Two-hour rule: at 05:34Z hpa-wn24 has no sinfo -R reason and no sacctmgr event since 00:00Z. The window closes
+    at 06:37:30Z; that recheck is PENDING.
+  - Content scan (62 files: records, outputs, submission logs): no NUL bytes, no empty or bad JSON, no "Failed to
+    find font", no Traceback or PermissionError, 58 complete logs (one per module of the list), quarantine empty.
+- Comparison with units-head (units-head3 c0000-c0048, units-head2 c0000; same code, tests and fixtures: only
+  sci-fixes.json and this record changed after 35476f15e): 58 of 58 equal in test count and final status line,
+  skip counts included, 0 differences.
+  - The all-skipped modules match: tests.core.test_resample_boundary_coverage 1 run, skipped=1, and
+    tests.core.test_simulation_toys 8 run, skipped=8, the same as units-head2.
+  - test_batch_privacy: 4 OK (336.6 s; units-head3 198.6 s).
+  - The race pair in this chunk, test_check_layering (28 OK) and test_g4sim_digi_packaging_scan (3 OK), did not
+    race, so no login-node rerun was needed.
+  - No new failure.
+- Step 10 is complete. Earlier, readers ran on the login node after the sign-off edit (b99ff1cec) and passed, and
+  this campaign now covers the whole reader set at the final HEAD 1741cb8c2.
+- Merge note: this branch adds advisory SFA-2026-086, which hepstats/integration does not hold (it has 085 and
+  087-089). It also edits docs/evidence/sci-fixes.json, tests/tools/fixtures/advisory_matrix.json and
+  tests/tools/test_scifix_advisories.py, appending at the list ends; resolve conflicts there by union, as for
+  FUP4-DOM9.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
