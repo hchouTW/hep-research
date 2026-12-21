@@ -61,6 +61,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+# One BLAS/OpenMP thread per process for every test module and check this runner starts (they inherit the environment).
+# OpenBLAS otherwise starts a spinning thread per CPU of the affinity mask in every process, and --jobs modules at once
+# oversubscribe the CPUs: on 8-CPU Slurm chunks, modules of 7-250 s timed out at 600 s (gate 4, FUP4-TESTS). The
+# runner's own parallelism (--jobs) uses the CPUs instead. A caller's explicit setting is kept.
+THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+for _variable in THREAD_VARIABLES:
+    os.environ.setdefault(_variable, "1")
 MODULE_TIMEOUT = float(os.environ.get("HEP_MODULE_TIMEOUT", "600"))  # seconds per test module or check
 # check_ams_optional.py reruns the generic suites in a copy of the tree: about 15 min on CI runners (924 s on PR #411),
 # slower in the hostile-paths relocated run, which sets HEP_AMS_OPTIONAL_TIMEOUT (CI runs it in two shards, each about
