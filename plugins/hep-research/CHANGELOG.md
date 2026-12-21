@@ -78,6 +78,28 @@ Software checks establish contract consistency only, not physical validity.
   `split-communication-eval-plan.md`. Hits are reported as `evals/<path>`. Two eval README introductions now say "the
   former communication skill" instead of its retired name.
 
+- hep-statistics FUP4-DOM9 (scientific correction AMPLITUDE-FIT-FINITE-SAMPLE-BIAS, advisory SFA-2026-087; user
+  decision 2026-12-19 "DOM-9: further bias study"): `skills/hep-statistics/scripts/amplitude_and_angular.py`
+  `amplitude-fit` now reports the first-order bias-corrected estimate in `parameters` (default output change). The
+  maximum-likelihood estimate of the ratio coefficients has an O(1/N) bias (likelihood curvature) and an O(1/N_MC)
+  bias (MC normalization); in the DOM-9 recovery configuration (2000 data events, three components) it is about
+  -0.050 (re_P) and -0.041 (im_NR) of the statistical error, and sqrt(N) b / sigma ranges from about -5 to +4 for
+  other true values. The subtracted bias comes from the second-order expansion of the score equation with the data and MC
+  events as two samples (plug-in moments; known weights in sandwich form); the covariances, magnitudes, phases, fit
+  fractions and normalization belong to the corrected estimate (J V J^T, J = 1 - db/dtheta). New additive fields
+  `parameters_mle`, `uncertainty_mle` and `bias_correction` (b, data and MC parts, `max_abs_bias_over_error`, J); new
+  input `"bias_correction": false` restores the earlier output; weights kind `sweights` is not corrected. The Wald
+  pull offset of a ratio coefficient from the error-estimate correlation (about +0.03 for re_NR) is not removed.
+  The tool stays experimental until the preregistered study FUP4-DOM9-recovery3 passes. New test
+  `tests/skills/hep_statistics/test_amplitude_bias_correction.py`; new advisory
+  `docs/evidence/advisories/SFA-2026-087.json`; study `docs/dev/hep-statistics-plan/studies/FUP4-DOM9/` (development
+  record; source repository only).
+- hep-statistics FUP4-DOM9: the preregistered study FUP4-DOM9-recovery3 (2500 toys per configuration, seeds
+  202669301-202669306; Slurm, 2026-12-20/21) passed. All 21 coverage, 21 bias and 21 width tests pass, with no
+  failed run. With the correction, the amplitude mean pulls are -0.014 to +0.047, coverage 0.666 to 0.672 and the
+  MC effect is ok. `amplitude_and_angular.py` is now tested-in-declared-environment (capability matrix; VALIDATION
+  HEPSTATS-FUP4-DOM9-STUDY3). The earlier DOM-9-recovery and DOM-9-recovery2 fails stay on record.
+
 ## 0.82.0 (2026-12-19)
 
 Minor release (PR #484, phase 4 of the hep-statistics task: the 17 packages DOM-1 to DOM-11, TST-4, R3b, MOD-8, R7c,

@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-087",
+ "published": "2026-12-20T00:00:00Z",
+ "modified": "2026-12-20T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "AMPLITUDE-FIT-FINITE-SAMPLE-BIAS"
+ ],
+ "summary": "skills/hep-statistics/scripts/amplitude_and_angular.py amplitude-fit reported the maximum-likelihood estimate of the amplitude coefficients without its O(1/N) finite-sample bias and O(1/N_MC) MC-normalization bias. The output parameters, coefficients, magnitudes, phases, fit fractions and their errors are now those of the first-order bias-corrected estimate; the MLE stays in parameters_mle.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
+    "fixed_commit": "ef50539571c5b9ac0ac09235e4a72d409aee42aa",
+    "fixed_basis": "fixed in ef50539571c5b9ac0ac09235e4a72d409aee42aa on hepstats/fup4-dom9 (unreleased)",
+    "introduced_basis": "amplitude-fit first appears in b0d428442 (hep-statistics DOM-9, 2026-12-17), first released in 0.82.0 (git tag --contains)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "amplitude-fit parameters (re_k, im_k), coefficients, polar magnitudes and phases, fit fractions, the normalization and their statistical, MC-integration and total errors"
+  ],
+  "bias": "systematic shift of the coefficients by their first-order bias b; in units of the statistical error sqrt(N) b / sigma was -2.24 (re_P), -0.49 (im_P), -0.08 (re_NR), -1.82 (im_NR) in the DOM-9 three-component test model (so -0.050 to -0.002 of the error at N = 2000) and from about -5.2 to +3.7 for other true values of that model; an O(1/N_MC) part adds when the MC sample is small. Errors change by the factor J = 1 - db/dtheta (0.4 to 3% on a sample of that model at N = 2000). Results with weights kind sweights are unchanged",
+  "trigger": "any amplitude-fit with weights kind none or known; the shift is relevant when it is not small against the error, i.e. small samples (it falls only as 1/sqrt(N) in units of the error)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "how_to_recognize": "an amplitude-fit JSON output without the keys parameters_mle and bias_correction (written before the fix)"
+  }
+ },
+ "remedy": "rerun amplitude-fit with the fixed version: parameters is then the bias-corrected estimate and parameters_mle the earlier value; or estimate the bias of the earlier result with toys generated at the fitted values",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/ef50539571c5b9ac0ac09235e4a72d409aee42aa"
+ ]
+}

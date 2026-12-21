@@ -202,8 +202,8 @@ class AsimovRecovery(unittest.TestCase):
                "weights": {"kind": "known", "values": w.tolist()}, "start": {"P": [1.0, 0.8], "NR": [-2.5, 3.5]}}
         out = aa.op_amplitude_fit(doc)
         self.assertEqual(out["status"], "ok")
-        for k, v in tr.items():
-            self.assertAlmostEqual(out["parameters"][k], v, delta=1e-4, msg=k)
+        for k, v in tr.items():   # the MLE of an Asimov sample is the truth (FUP4-DOM9: parameters is bias-corrected)
+            self.assertAlmostEqual(out["parameters_mle"][k], v, delta=1e-4, msg=k)
         ff = sum(f["value"] for f in out["fit_fractions"])
         self.assertGreater(ff, 0.5)   # interference: the fractions need not sum to 1
 
@@ -231,7 +231,7 @@ class CovarianceOracles(unittest.TestCase):
     def test_mc_influence_matches_a_refit(self):
         rng = np.random.default_rng(SEED + 1)
         doc, _ = syn.amplitude_sample(rng, 1500, 3000)
-        out = aa.op_amplitude_fit(doc)
+        out = aa.op_amplitude_fit(dict(doc, bias_correction=False))   # the influence is that of the MLE
         A = np.array(doc["data"]["re"]) + 1j * np.array(doc["data"]["im"])
         B = np.array(doc["mc"]["re"]) + 1j * np.array(doc["mc"]["im"])
         mw = np.ones(B.shape[0])
@@ -241,7 +241,7 @@ class CovarianceOracles(unittest.TestCase):
         subset = np.abs(B[:, 1]) > np.median(np.abs(B[:, 1]))
         eps = 0.05
         doc2 = dict(doc, mc=dict(doc["mc"], weights=np.where(subset, 1 + eps, 1.0).tolist()),
-                    start={"P": th[0:2].tolist(), "NR": th[2:4].tolist()})
+                    start={"P": th[0:2].tolist(), "NR": th[2:4].tolist()}, bias_correction=False)
         th2 = np.array(list(aa.op_amplitude_fit(doc2)["parameters"].values()))
         pred = eps * res["influence"][subset].sum(axis=0)
         scale = np.max(np.abs(pred))

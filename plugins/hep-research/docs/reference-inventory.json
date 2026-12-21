@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 616170,
+   "bytes": 617532,
    "uncited": 0
   },
   "hep-theory": {
@@ -5585,8 +5585,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 238926,
-   "lines": 2458,
+   "bytes": 239318,
+   "lines": 2462,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5715,8 +5715,8 @@
   {
    "path": "skills/hep-statistics/references/flavour-and-angular-analysis.md",
    "owner": "hep-statistics",
-   "bytes": 6593,
-   "lines": 88,
+   "bytes": 7563,
+   "lines": 98,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

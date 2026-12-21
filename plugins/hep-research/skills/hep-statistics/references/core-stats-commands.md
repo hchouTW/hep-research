@@ -2245,6 +2245,10 @@ imported when used) runs four inferences of flavour physics on supplied events; 
   integral matrix `M`; the covariance is statistical (inverse Hessian, or the weighted forms below) plus the
   MC-integration term from the per-MC-event influence on the estimate, reported separately and in the total, also
   for the fit fractions, magnitudes and phases. `multistart` and `start_box` start the fit from several points.
+  `parameters` is the first-order bias-corrected estimate (data and MC parts of the O(1/N) bias, subtracted; the
+  covariances and derived quantities follow it through J = 1 - db/dtheta); `parameters_mle`, `uncertainty_mle` and
+  `bias_correction` (b, its parts, `max_abs_bias_over_error`, J) are reported beside it; `"bias_correction": false`
+  reports the MLE; no correction with sWeights.
 - `moments --input F`: weighted means of Legendre (cosine variables) and Fourier (angles) product terms, the density
   coefficients `<g> / int g^2` with their covariance, after declared foldings (`if_negative` with `negate` or
   `shift`); a term odd under a folding is rejected.
