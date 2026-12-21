@@ -199,6 +199,7 @@ None.
 | FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | submitted | 8638610 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 730 s, MaxRSS max 794 MB; last end 02:56:19Z) | | collected | 775 modules: c0024 has the known NO TESTS RAN of event-display test_page, all else ok |
 | FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | submitted | 8638719 array (41 chunks hpa-wn24, 8 hpa-wn05, incl. pilot) | 49/49 done (COMPLETED, max 742 s, MaxRSS max 1181 MB; last end 02:56:58Z) | | collected | 777 modules: same as FORK; 0 differences over the 791 common modules |
 | FUP4-BENCH-readers-final-35 | full (single chunk, own pilot) | 1741cb8c2 | readers-final (58 step-10 reader modules; config e26985d0, bundle 259e4b4e; throttle 1; exclude [hpa-wn07, hpa-wn23]; -34 superseded) | submitted s001 | 8644764_0 (hpa-wn24) | done (COMPLETED, exit 0, 858 s, MaxRSS 394 MB, 04:23:14Z-04:37:30Z) | 0.24 | collected | 58/58 ok, equal to units-head |
+| FUP4-BENCH-readers-final2-37 | full (single chunk, own pilot) | a0b3d407f | readers-final2 (tests.adapters.test_batch_privacy after the SFA-2026-086 narrowing; config e8871015, bundle 517a8c6e; -36 superseded) | requested | | | | | |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -387,6 +388,13 @@ Step-8 review r1 (05725a741, ACCEPT-COND; findings `$HUB/.hepstats/tmp/review-fu
     fits), and their results at 1741cb8c2 stand.
   - tests.adapters.test_batch_privacy is a whole-tree scanner that reads the changed file and takes about 200-340 s,
     over the login-node budget. It goes into a single-chunk campaign, readers-final2, at the commit with the fix.
+  - readers-final2 is frozen at a0b3d407f (`prep-readers2.sh`: block 5, then add_exclude_v3.sh). Settings: ITEMS 1,
+    1 CPU / 2000 MB / 01:00:00, throttle 1, max_total_jobs 3, max_core_hours 3, exclude [hpa-wn07, hpa-wn23];
+    config e8871015, bundle 517a8c6e. The run worktree is clean at a0b3d407f.
+  - Sizing from own times: max 336.6 s (readers-final), x 2.1 = 707 s, within 01:00:00.
+  - Request FUP4-BENCH-readers-final2-37 (kind full; a single chunk is its own pilot). -36 was block 5's own
+    request and is superseded.
+  - Compare with readers-final and units-head: 4 tests OK.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
