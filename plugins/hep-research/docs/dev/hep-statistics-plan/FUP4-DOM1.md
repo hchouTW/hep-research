@@ -6,8 +6,10 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status: WAITING_APPROVAL for FUP4-DOM1-static-fork-2, -static-head-4, -units-fork-6, -units-head-8 and
-  -study-coverage-10. Option A is implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
+- Status (2026-12-21): WAITING_APPROVAL for FUP4-DOM1-study-coverage-17 (study full, c0001-c0099), and STOPPED (A4)
+  for the units fulls: under the 12-18 sizing rule they do not fit the frozen 01:00:00 (options in Open issues 5).
+  The five pilot and check runs are collected; static and units c0000 agree at FORK and HEAD. Option A is
+  implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -200,6 +202,12 @@
 | FUP4-DOM1-units-fork-6 | pilot (c0000) | 8dc32d3e1 | units-fork | | | waiting approval | max 115 for the campaign; pilot under 1 | | |
 | FUP4-DOM1-units-head-8 | pilot (c0000) | 367d80efa | units-head | | | waiting approval | max 115 for the campaign; pilot under 1 | | |
 | FUP4-DOM1-study-coverage-10 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | | | waiting approval | max 201 for the campaign; pilot under 1 | | |
+| FUP4-DOM1-static-fork2-16 | full (check) | 8dc32d3e1 | static-fork2 | s001 | 8637277 | done (hpa-wn06, 9:21) | 1.25 | complete | 31 pass, 2 skip |
+| FUP4-DOM1-static-head-11 | full (check) | 367d80efa | static-head | s001 | 8637305 | done (hpa-wn06, 8:00) | 1.07 | complete | 31 pass, 2 skip; same as FORK |
+| FUP4-DOM1-units-fork-12 | pilot (c0000) | 8dc32d3e1 | units-fork | s001 | 8637339 | done (hpa-wn06, 4:14) | 0.07 | c0000 | 16/16 OK |
+| FUP4-DOM1-units-head-13 | pilot (c0000) | 367d80efa | units-head | s001 | 8637381 | done (hpa-wn06, 4:12) | 0.07 | c0000 | 16/16 OK; same as FORK |
+| FUP4-DOM1-study-coverage-14 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | s001 | 8637428 | done (hpa-wn24, 9:52) | 0.16 | not read (timing and MaxRSS only) | |
+| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | | | waiting approval | max 201 for the campaign (expected about 16) | | |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
@@ -217,6 +225,47 @@ Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, u
 Nodes (`sinfo -R` 2026-12-20, about 10:40Z): hpa-wn05 is draining with ceph_write_problem since 07:32:55Z, and
 wn01 and wn13-wn20 have been drained since 2026-12-19. Only hpa-wn12 is schedulable. A fast failure on wn12 is a
 site fault (2026-12-09 ruling).
+
+Re-freeze of 2026-12-20 about 20:00Z (user: probe the excluded nodes and re-admit the passing ones,
+nodeprobe-20261220T1949): exclude_nodes is [hpa-wn07, hpa-wn23], set by add_exclude_v3.sh. Nothing else changed. The
+old config hash is reproduced with the old list. static-head-4, units-fork-6, units-head-8 and study-coverage-10 were
+replaced in place by -11, -12, -13 and -14. static-fork-2 was submitted, then cancelled while pending at the 12-20
+~19:50Z stop. Its campaign has attempt records, and resets are forbidden, so it was replaced by the new campaign
+static-fork2 (same commit, items, chunk size, seed, resources and limits). Its plain request -15 is superseded by
+-16. All five were approved (records in `$HUB/.hepstats/jobs/FUP4-DOM1/approvals/`), submitted and collected.
+
+### Pilot results (2026-12-21)
+- Content scan (12-09 ruling (b); `$HUB/.hepstats/tmp/FUP4-DOM1/content_scan.py`): every file under outputs/, records/
+  and submissions/ of the five campaigns (68 files). No NUL bytes, no "Failed to find font", every JSON parses
+  (study outputs were parsed for validity only and their values not printed or read), and every module log ends in
+  OK or FAILED. 0 problems.
+- Nodes: wn06 (end times 22:51:20Z to 22:57:09Z) and wn24 (23:06:23Z). At 2026-12-20T23:57Z neither node has a
+  `sinfo -R` reason, and `sacctmgr show event` lists no event for them since 18:00Z. The 2-h windows close at
+  00:51Z to 01:06Z on 12-21, so recheck them at approval.
+- Static checks, FORK 8dc32d3e1 vs HEAD 367d80efa: 33 checks each, 31 pass and 2 skip (claude-plugin-validate,
+  codex-plugin-load) on both sides. Every check has the same status on both sides.
+- Units c0000, FORK vs HEAD: 16/16 modules OK on both sides, with the same test and skip counts per module. 15
+  modules skip all their tests on the batch node (GPU, ROOT and optional-backend tests). test_momentum_scale_fit
+  ran 61 tests OK in 245.2 s (FORK) and 238.1 s (HEAD).
+- Study c0000 (sacct only): 592 s elapsed, MaxRSS 60 MB, exit 0, on wn24. Times 2.1 that is 1243 s, under the frozen
+  01:00:00. So the study full fits, and FUP4-DOM1-study-coverage-17 was written by b5_request_part.sh KIND=full
+  from the existing freeze (config 7998ca7b098d, bundle 0e6b3fb8fb98, the same as the approved pilot), for chunks
+  c0001-c0099.
+
+### Units full sizing (12-18 rule; 12-18 ~18:20Z and R3B/BENCH rulings)
+- Table (`$HUB/.hepstats/tmp/FUP4-DOM1/size_full.py`, output `$HUB/.hepstats/FUP4-DOM1/sizing-full.json`): for the 16
+  c0000 modules, this package's own time (max of units-fork and units-head). For the other modules, the max over
+  `$HUB/.hepstats/*/tmax.json` (15 files; 867 modules). Fuzz floors apply as minimums (scripts_a 181 s, scripts_b
+  132 s). Modules with no time at all count 60 s (26).
+- Result for the frozen chunks c0001-c0056: the worst is c0007 at 2022 s, which times 2.1 is 4246 s, over the frozen
+  01:00:00 (3600 s). c0008 (1857 s) and c0009 (1899 s) are also over. 7 chunks exceed 3000 s (the 1.2x margin).
+  Total 52,402 s per side.
+- Cause: the chunks were balanced at step 7 with `tmax-full.json`, which holds R5b's own times (labelled "own
+  (units-fork-13/units-head2-14 records, max)"). Under the 12-18 ~18:20Z and R3B/BENCH rulings, another package's
+  measured times never replace tmax. My 294 s worst-chunk estimate came from that table and is not valid.
+- Feasibility check (nothing frozen): order3.py v3, unchanged, re-chunks the 893 modules of c0001-c0056 into 56 chunks
+  of 16 with the table above. The worst chunk is 976 s, which times 2.1 is 2050 s. That fits 01:00:00 with the
+  1.2x margin. The race trio shares one chunk.
 
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
@@ -246,3 +295,17 @@ site fault (2026-12-09 ruling).
    and the command reference ask the user to declare before looking that the limit is reported whatever the
    isotropy p-value. Whether to update the reason later (with the class-1 campaign) is for the orchestrator or the
    user.
+5. A4 stop (2026-12-21): the units fulls (c0001-c0056 of units-fork and units-head) do not fit the frozen 01:00:00
+   under the 12-18 rule (see Units full sizing). No units full request was written. Options:
+   - (a) Recommended, the FUP4-BENCH precedent: two new campaigns, units-fork2 and units-head2. They hold the 893
+     modules of c0001-c0056, re-chunked by order3.py with the table above: 56 chunks of 16, worst 976 s, x 2.1 =
+     2050 s. Same commits (8dc32d3e1 and 367d80efa), resources (1 CPU, 2000 MB, 01:00:00), throttle 12, and
+     add_exclude_v3.sh list. Each runs its pilot c0000 first, then a full. units-fork and units-head close with
+     their c0000 evidence, already compared. Expected about 31 core-hours per side at the 2.1 factor.
+   - (b) Full requests in the existing campaigns for the chunks that fit. Then a new campaign that re-chunks only
+     the modules of the oversized chunks, pilot first. That is 3 chunks over the limit or 7 over the 1.2x margin,
+     which leaves 49 or 53 chunks in the existing campaigns. Fewer modules re-chunked, but the bookkeeping is
+     split, and the chunks near the margin carry the risk.
+   - (c) New campaigns with the current chunking, frozen at 01:30:00 (worst 4246 s, 1.27x margin), pilot first.
+     The 12-18 step rule gives 01:00:00 once re-chunked, so (c) asks for a longer limit than needed.
+   The study full (option-independent) is requested as FUP4-DOM1-study-coverage-17.
