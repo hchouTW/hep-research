@@ -193,8 +193,10 @@ None.
 | FUP4-BENCH-units-head2-25 | pilot (c0000) | 35476f15e | units-head2 (re-frozen, same list; config ae88e5a4, bundle 545e765b; -19 superseded) | submitted s001 | 8637175_0 (hpa-wn06) | c0000 done (COMPLETED, 263 s, MaxRSS 304 MB, ended 22:36:01Z) | 0.07 | collected | 16/16 modules ok (168 tests), same modules and test counts as FORK |
 | FUP4-BENCH-slow-head2-26 | pilot (single chunk = own pilot = whole campaign) | 35476f15e | slow-head2 (re-frozen; config ffd39879, bundle b6de3a35; -21 superseded) | submitted s001 | 8637212_0 (hpa-wn06) | done (COMPLETED, 132 s, MaxRSS 110 MB, ended 22:37:01Z) | 0.04 | yes (complete, 1/1) | test_c90_bias --slow: 5 tests OK in 128.4 s (ToyClosure ran) |
 | FUP4-BENCH-static-final2-27 | full | 35476f15e | static-final2 (re-frozen; config 3ce568c0, bundle 31588d75; -23 superseded) | submitted s001 | 8637244_0 (hpa-wn06) | done (COMPLETED, 631 s, MaxRSS 1928 MB, ended 22:48:37Z) | 1.40 | yes (complete, 1/1) | 31 pass / 2 skip / 0 fail, per check (status and counts) identical to static-fork and static-head |
-| FUP4-BENCH-units-fork3-29 | pilot (c0000) | cb5eef14f | units-fork3 (the 775 c0001-c0049 modules of units-fork2, re-chunked with tmax-canon.json: 49 chunks of 16, last 7; throttle 12; exclude [hpa-wn07, hpa-wn23]; config f0107b82, bundle e7b960dd; -28 superseded by the exclude-list re-freeze) | requested | | | | | |
-| FUP4-BENCH-units-head3-31 | pilot (c0000) | 35476f15e | units-head3 (the 777 c0001-c0049 modules of units-head2, same rule; config 91a2f8d2, bundle ed888eaa; -30 superseded) | requested | | | | | |
+| FUP4-BENCH-units-fork3-29 | pilot (c0000) | cb5eef14f | units-fork3 (the 775 c0001-c0049 modules of units-fork2, re-chunked with tmax-canon.json: 49 chunks of 16, last 7; throttle 12; exclude [hpa-wn07, hpa-wn23]; config f0107b82, bundle e7b960dd; -28 superseded by the exclude-list re-freeze) | submitted s001 | 8638610_0 (hpa-wn24) | c0000 done (COMPLETED, 333 s, MaxRSS 136 MB, ended 00:10:22Z) | 0.09 | collected | 16/16 ok |
+| FUP4-BENCH-units-head3-31 | pilot (c0000) | 35476f15e | units-head3 (the 777 c0001-c0049 modules of units-head2, same rule; config 91a2f8d2, bundle ed888eaa; -30 superseded) | submitted s001 | 8638719_0 (hpa-wn24) | c0000 done (COMPLETED, 295 s, MaxRSS 136 MB, ended 00:14:32Z) | 0.08 | collected | 16/16 ok; the 6 modules shared with FORK c0000 equal |
+| FUP4-BENCH-units-fork3-32 | full (c0001-c0048) | cb5eef14f | units-fork3 (existing freeze, config f0107b82, bundle e7b960dd) | requested | | | | | |
+| FUP4-BENCH-units-head3-33 | full (c0001-c0048) | 35476f15e | units-head3 (existing freeze, config 91a2f8d2, bundle ed888eaa) | requested | | | | | |
 
 Two-hour rule and content scan of every done chunk (2026-12-20 19:30Z; `sacct -X`, `sinfo -R`, `sacctmgr show event`
 for hpa-wn05/wn12 since 12-18). Drains (ceph_write_problem): hpa-wn05 07:32:55Z, hpa-wn12 09:45:28Z (sinfo reason
@@ -233,6 +235,24 @@ units-fork3/units-head3 (coordinator ruling on Q-FUP4-BENCH-2: option (a), 2026-
   equals the order file. Pilot requests: c0000 of each (FUP4-BENCH-units-fork3-29, FUP4-BENCH-units-head3-31);
   fulls (c0001-c0048) only after the pilots, from these freezes.
 - Q-FUP4-BENCH-2 is DECIDED: option (a).
+- Pilots (approved, submitted and collected by the coordinator): 8638610_0 and 8638719_0, both on hpa-wn24 (sacct
+  accounting in state.json; meta host agrees), COMPLETED, exit 0, ended 12-21 00:10:22Z and 00:14:32Z. Two-hour rule:
+  no sinfo -R reason and no sacctmgr event for hpa-wn24 at 00:51Z, 01:07Z, 02:15Z (coordinator) and 02:26Z (here),
+  after both windows closed (02:10:22Z, 02:14:32Z): clean. Content scan (records, outputs, submission logs): no NUL
+  bytes, JSON parses, no "Failed to find font", every log has its Ran and OK lines, quarantine empty.
+- c0000 module by module: both 16/16 ok. The balanced chunking differs between the 775- and 777-module lists, so the
+  two c0000 chunks share 6 modules; those match in test count and status (test_trials_method_euler 5,
+  test_propagation_fit_m1 17, test_extract_names 1, test_capability_map 18, test_run_all_checks_git 2,
+  test_scifix_schemas 3; all OK). The other 10 FORK c0000 modules (all OK, test_reference_values with 1 skip) and 10
+  HEAD c0000 modules (all OK) sit in full chunks on the other side and are compared when the fulls are collected.
+- Sizing of the fulls (c0001-c0048, 2026-12-21 02:30Z; 2026-12-18 ruling): own times are the max "Ran ... in" over
+  this package's clean units campaigns (units-fork2/-head2 and units-fork3/-head3 c0000; `own-times-units3.json`,
+  32 modules, 10 of them in each side's full chunks), replacing tmax-canon; tmax-canon for the rest; fuzz floors;
+  absent 60 s (24 FORK, 26 HEAD). Worst chunk FORK c0001 1033 s, HEAD c0013 1034 s; x 2.1 = 2169 s / 2171 s against
+  01:00:00 = 3600 s (below 3000 s), so the frozen 01:00:00 fits. Totals 48915 s / 49042 s. Memory: pilots 136 MB
+  MaxRSS (runs of 5 min, so sampled), frozen 2000 MB kept. Requests by b5_request_part.sh KIND=full from the existing
+  freezes (config hashes f0107b82 / 91a2f8d2 equal to the freezes): FUP4-BENCH-units-fork3-32 and
+  FUP4-BENCH-units-head3-33, 48 chunks each, max_core_hours 99 each as frozen.
 
 Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
 - All four ran on hpa-wn06 (re-admitted by the 12-20 node probe) and exited 0. Content scan of records/, outputs/ and
@@ -240,8 +260,8 @@ Redo pilots and static-final2 (collected 2026-12-20; checked 23:24Z):
   "Failed to find font", every units/slow log has its "Ran ... in" and OK line, quarantine empty, stderr logs empty.
 - Two-hour rule: at 23:24Z hpa-wn06 has no `sinfo -R` reason and no `sacctmgr show event` entry since 12-20 20:00Z.
   The windows close at 00:32:41Z (units-fork2), 00:36:01Z (units-head2), 00:37:01Z (slow-head2) and 00:48:37Z
-  (static-final2) on 12-21, so the results below are PROVISIONAL until hpa-wn06 is rechecked after 00:49Z
-  (earlier of the sinfo reason time and the sacctmgr event start).
+  (static-final2) on 12-21. Recheck (coordinator, 12-21 00:51Z, 01:07Z and 02:15Z; and here at 02:26Z): hpa-wn06
+  has no sinfo -R reason and no sacctmgr event, so all four are clean and the results below are FINAL.
 - static-final2 vs static-head (and static-fork): 31 pass / 2 skip (claude-plugin-validate, codex-plugin-load) /
   0 fail; every check's status and counts identical. The 68 test modules of registered profiles excluded from the
   units lists are covered: they belong to 14 profiles whose profile-tests checks all pass (ams-02 8 modules, 238
