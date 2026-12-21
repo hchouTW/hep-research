@@ -8,9 +8,10 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 7 done; READY_FOR_REVIEW (step 8). Code 00ea9687b. Every campaign is collected and compared FORK vs
-  HEAD: static-fork2/static-head2, and units over all 908 modules. The step-7 login checks (py313) all exit 0. First
-  stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20 below.
+- Status: step 10, after the step-8 review (ACCEPT-COND: R-4, R-10, R-12). Code 00ea9687b. R-4 and R-10 are
+  recorded under Open issues. For R-12, a step-10 readers-final campaign is frozen at the final record commit
+  (Batch runs). First stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20
+  below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
 1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
@@ -393,7 +394,66 @@ DOM-7's request for (a) was refused). So:
   The HEAD side has no failure. The static checks match except for the three detail differences the diff explains.
 - The coordinator closes units-head2 and units-head2-redo, and the other compared campaigns, in the ledger.
 
+### Step 10: readers-final (step-8 review R-12, 2026-12-21)
+- After 1f25ec314 only this record changes (`git diff --name-only 00ea9687b HEAD` gives only
+  docs/dev/hep-statistics-plan/FUP4-R3B.md). So the step-10 readers are the readers of this record, plus the
+  whole-tree scanners.
+- Grep before freezing:
+  - `grep -rnE 'hep-statistics-plan'` over every .py in the plugin, outside `studies/` and `jobs/`: the only file
+    reads are of R4.md (test_python_api, test_step0_decision_tree, test_applicability_contracts, test_step0_robust).
+    The other hits are docstrings or comments. No module reads FUP4-R3B.md by name.
+  - Every test module with a `glob`/`rglob`/`os.walk`/`git ls-files` over .md or `*`: their roots are skills/,
+    references, docs/*.md (not recursive), examples, temporary folders or adapter folders. The exceptions are the
+    whole-tree scanners already on UNC-4's valreaders.list: test_batch_privacy, test_handoffs,
+    test_check_packaging_size, test_identity_and_versions, test_cr_propagation, test_scifix_advisories and the
+    reference_links modules. test_coupled_backgrounds_m4 globs only **/*.json, and the record is .md.
+- List (`$HUB/.hepstats/FUP4-R3B/readers-final.list`, 43 modules, ONE chunk): test_batch_privacy, plus the rest of
+  UNC-4's valreaders.list. It includes every module the reviewer named to keep: test_acts_tracking,
+  test_calo_records, test_photon_likelihood_records, docs.dev.cr-propagation.test_workflow_check,
+  test_check_layering, test_check_instruction_text, test_g4sim_digi_packaging_scan, test_reference_inventory and
+  test_reference_soft_budget. The race trio (test_constant_literals, test_check_layering,
+  test_g4sim_digi_packaging_scan) is together at the end of the chunk; test_constant_literals is added for that.
+- Left out, with reasons:
+  - Run on the login node at 1f25ec314 by the step-8 reviewer, 78 tests OK
+    (`$HUB/.hepstats/tmp/review-fup4-r3b/step10_readers.txt`). The final commit has the same files as 1f25ec314
+    apart from this record, so these results stand: test_handoffs, test_check_packaging_size, the three
+    reference_links modules (skills, hep_detector, hep_measurement), test_check_retired_names, test_doc_consistency,
+    test_documented_output_claims and test_shipped_links. check_packaging (0 findings), test_simulator_inference and
+    test_simcal_engine (30 OK) were also run there.
+  - test_pyproject and test_subprocess_timeouts: they read test files, and no test file changes after 1f25ec314
+    (reviewer: may exclude).
+  - test_run_required_backends: `docs/evidence/sci-fixes.json` is unchanged since FORK (reviewer: may exclude).
+- Sizing (`readers-final.sizing.txt`): every module has an own time (max over this package's units campaigns), so
+  tmax.json is not used. Total 1197.1 s; x 2.1 = 2514 s, under 01:00:00 with 1.43x margin. It is a single chunk at
+  the S6 pilot values (1 CPU, 2000 MB, 01:00:00), so it is its own pilot (2026-12-07 ruling), KIND=full, throttle 1.
+- Freeze: block 5 with MODE=modules at this record commit (the final one), then add_exclude_v3.sh (hpa-wn07,
+  hpa-wn23), using `prep-readers.sh`. Requests: FUP4-R3B-readers-final-23 is the plain block-5 request and is
+  superseded; FUP4-R3B-readers-final-24 is the request to approve. Their hashes are in `requests.jsonl` and
+  `resume.json`.
+
+## Independent review
+- Step 8 (orchestrator's fresh-context reviewer, at 1f25ec314): ACCEPT-COND. Findings:
+  `$HUB/.hepstats/tmp/review-fup4-r3b/findings.md`. R-1 to R-3, R-6 to R-9 and R-11 are INFO; R-5 is LOW and already
+  recorded.
+- Conditions handled:
+  - R-4: recorded under Open issues, no code change.
+  - R-10: recorded under Open issues and Design.
+  - R-12: the readers-final campaign above.
+
 ## Open issues
+- (Recorded, step-8 review R-4, LOW; no code change) Stale docstrings and comments still name the old core/simcal
+  paths. Correct them when the aliases are removed:
+  1. `core/simulator_inference/__init__.py` line 2: "the components design, emulator, likelihood, fit, closure and
+     pooling (implemented in core/simcal, ...". likelihood, fit and closure are now implemented in
+     core/simulator_inference.
+  2. `skills/hep-statistics/scripts/propagation_fit.py` lines 144, 148 and 3295 name `core.simcal.closure`. This is a
+     valid alias path, and it was left unchanged on purpose so that the script's `--help` output stays byte-identical
+     (Design).
+  3. `tests/core/test_sample_covariance.py` line 4: "the Hartlap factor equal to core/simcal/likelihood.py
+     bootstrap_report_factor". The file is now `core/simulator_inference/likelihood.py`; the test imports the new path.
+- (Recorded, step-8 review R-10, LOW) CORE_VERSION 2.6.0 is **shared with FUP4-DOM1**: both packages bump 2.5.0 to
+  2.6.0 for the next release (user decision 3). At merge, keep 2.6.0 and both CHANGELOG bullets. The orchestrator
+  does this at block 3.
 - (Decided, A4 #14, 2026-12-20) Full sizing of units-fork/units-head c0001-c0028. Under the 2026-12-18 ruling the worst
   chunk needs 6934 s against the frozen 01:00:00 (Full sizing above). Options:
   (a) RECOMMENDED: allow R3b's measured times (r3b-times.json: the same 908 modules on R3b's units campaigns,
@@ -419,7 +479,8 @@ DOM-7's request for (a) was refused). So:
   keeps both CHANGELOG bullets.
 
 ## Resume
-- Done: steps 3-7 (code 55e0394d0, 582b9e952, 00ea9687b). All campaigns are collected, scanned and compared, and the
-  step-7 checks pass.
-- Next: step 8, independent review (orchestrator). The CORE_VERSION 2.6.0 bump is shared with FUP4-DOM1: whichever
-  merges second keeps 2.6.0 and only adds its CHANGELOG entry.
+- Done: steps 3-8 (code 55e0394d0, 582b9e952, 00ea9687b). All campaigns compared. Step-7 checks pass. Review
+  ACCEPT-COND: R-4 and R-10 recorded; readers-final frozen at this commit.
+- Waiting: approval of FUP4-R3B-readers-final-24.
+- Next: collect and scan it, apply the 2-h drain rule, check every module OK (race trio), record, and return
+  DONE_READY.
