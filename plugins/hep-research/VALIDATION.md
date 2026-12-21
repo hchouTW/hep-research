@@ -6776,3 +6776,9 @@ record (`docs/dev/hep-statistics-plan/FUP4-TESTS.md`, development record; source
 
 No released number or verdict changes; no sci-fix entry. Passing checks show software consistency, not physical
 validity.
+
+- Correction (2026-12-21, step-8 review F1): the FORK ams-optional error (an `intervals.py profile` child that hit its
+  120 s in-test timeout; 30 tests, 1 error, 1 skip) is in `tests.skills.hep_statistics.test_multi_era_fit`, which was
+  not among the 8 rerun modules. It was not rerun: it passed in the gate-4 layout under load at FORK (47.18 s) and at
+  HEAD (65.04 s), and HEAD's ams-optional check passed. Its two 120 s wall-clock subprocess timeouts are covered only
+  by the central pin in `tools/run_all_checks.py`; it is a recorded load-sensitive item.

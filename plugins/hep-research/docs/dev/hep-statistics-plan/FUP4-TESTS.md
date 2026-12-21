@@ -72,7 +72,9 @@ is relaxed.
 1. Thread pin, per module. Before NumPy loads, `os.environ.setdefault(v, "1")` for OMP, OPENBLAS, MKL, NUMEXPR and
    VECLIB, which the scripts a module starts inherit. This follows the precedent in tests/core/test_toy_ensemble_model.py.
    Modules: test_nonparametric_background, test_simcal_emulator, test_simcal_vmodel_infer, test_momentum_scale_fit,
-   test_t12_runtime and test_tool_contract.
+   test_t12_runtime and test_tool_contract. (Review F2, 2026-12-21: the module-level pin in test_tool_contract, a
+   shared-contracts file, falls under the user's approved items (3), the `test_cli_runs` bound with the child pinned to
+   one thread, and (5), "the per-file pins stay"; see Open issues 2026-12-20.)
 2. Thread pin, central (user decision 2026-12-20). `tools/run_all_checks.py` sets the same five variables with
    setdefault at import, so every module subprocess and every check script inherits them:
    - this includes `check_ams_optional.py` and its per-module children;
@@ -137,7 +139,7 @@ VALIDATION section HEPSTATS-FUP4-TESTS and a count fix in the package's own CHAN
 "six" test modules with the pin: test_nonparametric_background, test_simcal_emulator, test_simcal_vmodel_infer,
 test_momentum_scale_fit, test_t12_runtime, test_tool_contract). The static part and the whole suite at fae41e8d8 are
 the Slurm campaigns (suite-head2); no code changed after them.
-- Append-only CHANGELOG.md / VALIDATION.md vs FORK: ok (16/0 and 30/0 lines added/deleted).
+- Append-only CHANGELOG.md / VALIDATION.md vs FORK: ok (16/0 and 30/0 lines added/deleted; 16/0 and 36/0 after the step-9 correction).
 - Signed-off sci-fix entries changed or newly signed since FORK: none. Path join into left-out folders: none.
 - block-0 CHECKS: check_wiring, measure_entrypoints --no-cli, check_routing_static, check_layering (no violations),
   test_routing_tables 4 OK, test_core_stats_guide 15 OK, test_cap_override_s7 12 OK (2 skip),
@@ -155,6 +157,20 @@ the Slurm campaigns (suite-head2); no code changed after them.
   UNC-4's valreaders.list (e.g. test_cr_propagation, test_propagation_fit*, test_batch_privacy).
 
 ## Independent review
+Step 8, 2026-12-21: a fresh-context reviewer (scripts in `$HUB/.hepstats/tmp/review-fup4-tests/`) recomputed all 12
+check-run JSONs of suite-fork2 / suite-head2 (7 modules fail at FORK and pass at HEAD, none the other way; units
+module-seconds 25412 -> 16672), the reruns and the cause; verdict ACCEPT-COND. Findings and handling (step 9):
+- F1 (MEDIUM), the FORK ams-optional error was attributed to the wrong module (test_model_comparison instead of
+  test_multi_era_fit). Checked here: the c0005 stderr tail of suite-fork2 shows the `intervals.py profile --model
+  .../m.json --poi norm --cl 0.682689492137086` TimeoutExpired after 120 s and `Ran 30 tests ... FAILED (errors=1,
+  skipped=1)`; test_multi_era_fit starts that command with timeout=120 (line 561) and has 30 tests;
+  test_model_comparison has no subprocess call. Fixed: the Comparison bullet (marked) and the test_model_comparison row of the rerun table are corrected,
+  a correction note is added under the A9.7 list, a test_multi_era_fit row is added to the rerun table, the item is
+  added to Open issues, and VALIDATION section HEPSTATS-FUP4-TESTS gets an appended correction. Per the orchestrator's
+  ruling no 2400 s rerun: the module passed under load in the gate layout at FORK (47.18 s) and HEAD (65.04 s).
+- F2 (LOW), the module-level pin in test_tool_contract: stated in Design item 1 as covered by approved items (3)
+  and (5).
+- F3 (LOW), step 10: the readers-final campaign at the final HEAD (Batch runs, "Step 10: readers-final").
 
 ## Test timings and optional modules
 No new test module. Measured one-thread login times are above. No module needs pyhf or ROOT.
@@ -194,7 +210,8 @@ Total cap 416 core-h, within the 2000 share.
 ### Comparison FORK (suite-fork2) vs HEAD (suite-head2), check by check
 - static: all 31 checks pass at both, the same 2 skip (`--no-cli`); profile-tests counts identical (run/skip).
 - ams-optional: FORK fail (2309 s): tests_core `test_simcal_vmodel_infer: timed out after 1800 s`, and tests_hep_statistics
-  1 error (an `intervals.py profile` child hit its in-test 120 s timeout, test_model_comparison). HEAD pass (819 s), all
+  1 error (an `intervals.py profile` child hit its in-test 120 s timeout in test_multi_era_fit; corrected 2026-12-21,
+  review F1: first recorded here as test_model_comparison, which starts no subprocess). HEAD pass (819 s), all
   sub-checks pass.
 - units 1/4: FORK fail, test_g4sim_digi_assess `saving_core_minutes` -0.081 not > 0 (a measured-timing projection);
   HEAD pass. Same 3672 run / 179 skipped.
@@ -222,15 +239,50 @@ Total cap 416 core-h, within the 2000 share.
   and HEAD: to-fork-10 / to-head-12. Only failures that reproduce there count. Until they are collected, nothing is
   counted and nothing is dropped.
   - List (8, one chunk, in this order): test_propagation_fit_m1 (600 s at FORK and HEAD), test_unbinned_fit,
-    test_model_comparison (600 s at FORK; in-test 120 s at FORK ams-optional), test_simcal_vmodel_infer (600 s at FORK
+    test_model_comparison (600 s at FORK), test_simcal_vmodel_infer (600 s at FORK
     units, 1800 s at FORK ams-optional), test_cr_propagation (600 s at FORK), test_tool_contract (in-test 120 s deadline
     at FORK), test_g4sim_digi_assess and test_control_layer_model (timing-dependent assertions at FORK). None left out.
+  - Correction 2026-12-21 (review F1): the FORK ams-optional error (`intervals.py profile --poi norm --cl
+    0.682689492137086` timed out after 120 s; 30 tests, errors=1, skipped=1) is in test_multi_era_fit
+    (`test_written_model_validates_and_intervals_py_reproduces_the_interval`, subprocess timeout=120 at line 561; the
+    skip is the no-output example class at line 279), not in test_model_comparison. The list above was built on the
+    wrong module (the approvals of to-fork-10 / to-head-12, item 2, carry the same attribution), so test_multi_era_fit
+    was not rerun. Orchestrator ruling 2026-12-21: record non-reproduction without a 2400 s rerun, because
+    test_multi_era_fit passed in the gate layout under load at both sides (units: FORK 47.18 s, HEAD 65.04 s, 30 run,
+    0 errors; suite-head2's ams-optional passed). test_model_comparison stays on the list for its FORK 600 s units
+    timeout.
   - Sizing: 1-CPU times from gate-4 g2-to (tool_contract 219 s, cr_propagation 78, model_comparison 35, unbinned_fit 34,
     vmodel_infer 21) plus m1 (no 1-CPU time; up to 600 s taken) and about 50 s for the last two: about 1040 s, x 2.1 =
     about 36 min < 01:00:00. One chunk at exactly the S6 pilot values, so it is its own pilot (single-chunk ruling,
     as the 12-08 font reruns); no full request follows.
   - Note: the ams-optional FORK timeout ran in the no-AMS copy; MODE=modules reruns it in the normal tree (the harness
     has no no-AMS modules mode). HEAD ams-optional passed.
+
+### Step 10: readers-final (2026-12-21, review F3)
+- Files changed after the code commit fae41e8d8 (whose whole suite is suite-head2): CHANGELOG.md, VALIDATION.md and
+  this record only; no .py, JSON or test file. So the step-10 set is the readers of those files plus the whole-tree
+  scanners, run once at the final HEAD as one MODE=modules chunk (campaign readers-final).
+- List (58 modules, `$HUB/.hepstats/FUP4-TESTS/readers-final.list`): the whole of UNC-4's valreaders.list (51 modules:
+  VALIDATION path and section readers, the three test_reference_links, test_doc_consistency,
+  test_documented_output_claims, test_shipped_links, test_handoffs, test_check_packaging_size/_rules,
+  test_reference_inventory, test_reference_soft_budget, test_check_wiring, test_check_retired_names,
+  test_check_instruction_text, test_scifix_ledger, test_scifix_advisories, test_batch_privacy, test_check_layering,
+  test_g4sim_digi_packaging_scan and the others), plus 7 found here: test_validation_volumes and test_ci_plan (named by
+  the reviewer), and the remaining hits of `grep -rlE 'VALIDATION|CHANGELOG|docs/validation|validation-vol'` over the
+  test modules: tests.core.test_noise_aware_verdicts, tests.core.test_step0_robust,
+  tests.skills.hep_review.test_claim_statements, tests.skills.hep_statistics.test_cutflow_factorization,
+  tests.skills.hep_statistics.test_propagation_fit_dom4. Checked: every valreaders.list module and every
+  reviewer-named module is on the list.
+- Left out, with reasons: readers of `docs/dev/hep-statistics-plan/` read only named records (R4.md, studies, preregs),
+  none reads FUP4-TESTS.md or globs the folder's .md files (grep); test_pyproject and test_subprocess_timeouts scan test
+  and .py files, none changed after fae41e8d8 (covered by suite-head2); test_coupled_backgrounds_m4 globs JSON files,
+  none changed; test_constant_literals scans Python literals, no .py changed.
+- Sizing (2026-12-17/18 rule): each module's own time from suite-head2 (max per module); tmax-full.json only for
+  docs.dev.cr-propagation.test_workflow_check (0.25 s, not in the suite's units). Sum 987.8 s, x 2.1 = 2074 s, below
+  3000 s (1.2x margin to 01:00:00), so one chunk at the S6 pilot values 1 CPU / 2000 MB / 01:00:00 (to-fork/to-head
+  MaxRSS about 300 MB); largest: test_batch_privacy 139.9 s, test_cr_propagation 112.7, test_propagation_fit_n2
+  103.3, test_propagation_fit 70.9 (`$HUB/.hepstats/FUP4-TESTS/readers-final.sizing.txt`). Exclude list via
+  add_exclude_v3.sh, throttle 1.
 
 ### Content scan and site check (to-fork, to-head; collected 2026-12-21)
 - Content scan of both campaign folders (23 files each: records, outputs, chunks, submissions, state): no NUL bytes, no
@@ -254,12 +306,13 @@ suite-head2 (8 CPUs, `--jobs 8`, 600 s module timeout).
 |---|---|---|---|---|---|
 | test_propagation_fit_m1 | timeout 600 s | timeout 600 s | 17 OK, 253.3 s | 17 OK, 265.4 s | no (both sides) |
 | test_unbinned_fit | timeout 600 s | pass, 33 s | 9 OK (1 skip), 30.7 s | 9 OK (1 skip), 31.9 s | no |
-| test_model_comparison | timeout 600 s; ams-optional in-test 120 s | pass, 38 s | 30 OK, 37.5 s | 30 OK, 41.1 s | no |
+| test_model_comparison | timeout 600 s | pass, 38 s | 30 OK, 37.5 s | 30 OK, 41.1 s | no |
 | test_simcal_vmodel_infer | timeout 600 s; ams-optional 1800 s | pass, 20 s | 19 OK (2 skip), 15.3 s | 19 OK (2 skip), 16.4 s | no |
 | test_cr_propagation | timeout 600 s | pass, 113 s | 184 OK (17 skip), 102.4 s | 184 OK (17 skip), 96.6 s | no |
 | test_tool_contract | `test_cli_runs` 120 s wall deadline (483 s) | pass, 507 s | 34 OK, 245.7 s | 34 OK, 250.5 s | no |
 | test_g4sim_digi_assess | `saving_core_minutes` timing assertion | pass | 29 OK, 18.7 s | 29 OK, 19.0 s | no |
 | test_control_layer_model | `t28_scale_linear` timing assertion | pass | 8 OK, 16.3 s | 8 OK, 16.7 s | no |
+| test_multi_era_fit (added 2026-12-21, review F1) | units pass, 47.18 s; ams-optional 1 error (`intervals.py profile` child, 120 s in-test timeout) | units pass, 65.04 s; ams-optional pass | not rerun | not rerun | no (passes under load at both sides in the gate layout; orchestrator ruling) |
 
 - Test counts and skips are identical FORK vs HEAD for every module; the times differ by at most 12 s (m1, +4.8 %).
 - No failure reproduces at 2400 s, at FORK or at HEAD: every FORK failure of the gate layout is a load symptom (module
@@ -267,8 +320,8 @@ suite-head2 (8 CPUs, `--jobs 8`, 600 s module timeout).
 - No module needed more than 600 s in the rerun, so none "passes only above 600 s". This does not make any shipped
   check pass: the 2400 s value is diagnostic only. No threshold, in-test deadline or module timeout is relaxed
   (run_all_checks 600 s, ams-optional 1800 s, the `test_cli_runs` 120 s CPU bound stay). test_propagation_fit_m1 still
-  times out at 600 s in the gate layout at HEAD and stays a recorded load-sensitive item (Open issues), as does
-  test_tool_contract near its timeout.
+  times out at 600 s in the gate layout at HEAD and stays a recorded load-sensitive item (Open issues), as do
+  test_tool_contract near its timeout and test_multi_era_fit (its 120 s wall deadlines; review F1).
 - Disclosed limitations (approver conditions): the ams-optional FORK failures are rerun in the normal tree, not in the
   no-AMS copy (no modules mode for it), so the rerun answers only whether they reproduce without node load; HEAD's
   ams-optional passed in the no-AMS copy, so no HEAD result rests on the rerun. `MODE=modules` does not go through
@@ -312,3 +365,9 @@ Out of scope and unchanged: test_propagation_fit_m1 (600 s in the gate layout at
   `test_cli_runs` 120 s CPU-time bound held) and in 250 s at 1 CPU without load. It is a recorded item near its
   timeout. Recommendation: split it in a follow-up (for example `test_cli_runs` into its own module); no timeout or
   bound is relaxed.
+- 2026-12-21 (review F1): test_multi_era_fit is a recorded load-sensitive item. Its two subprocess calls with a 120 s
+  wall-clock timeout (`mix_period_responses.py stack`, line 293; `intervals.py profile`, line 561) hit 120 s at FORK in
+  the ams-optional copy under load, and nothing in the module pins BLAS threads: at HEAD they are covered only by the
+  central pin in run_all_checks.py (a direct `python3 -m unittest` run on a loaded many-CPU node is not covered). It
+  passed at HEAD in the gate layout (65.04 s) and in ams-optional. No deadline is relaxed; a per-file pin or a CPU-time
+  bound would be a follow-up for its owner.
