@@ -8,10 +8,11 @@
   (admission recorded)".
 - Branch / FORK: hepstats/fup4-r3b / faaeaa6149ca81abed0bc85e006909e581ceab05 (integration after FUP4-LAYER and
   FUP4-REUSE; main 0.82.0 cb5eef14f).
-- Status: step 10, after the step-8 review (ACCEPT-COND: R-4, R-10, R-12). Code 00ea9687b. R-4 and R-10 are
-  recorded under Open issues. For R-12, a step-10 readers-final campaign is frozen at the final record commit
-  (Batch runs). First stopped at step 3 (A4 #6, record f9c17192e); resumed after the user decisions of 2026-12-20
-  below.
+- Status: DONE, ready for integration (step 10 complete). Code 00ea9687b; final record at this commit. The step-8
+  conditions R-4, R-10 and R-12 are met (Independent review). FUP4-DOM1 merges first: at this package's merge the
+  orchestrator keeps CORE_VERSION 2.6.0 and both CHANGELOG bullets. One item is pending: the readers-final 2-h drain
+  window closes at 10:03:38Z, and the orchestrator rechecks it (Batch runs). First stopped at step 3 (A4 #6, record
+  f9c17192e); resumed after the user decisions of 2026-12-20 below.
 
 ## User decisions (2026-12-20, relayed by the orchestrator)
 1. Option A: move {likelihood, fit, closure} to `core/simulator_inference/`, with aliases at the old `core/simcal`
@@ -430,6 +431,18 @@ DOM-7's request for (a) was refused). So:
   hpa-wn23), using `prep-readers.sh`. Requests: FUP4-R3B-readers-final-23 is the plain block-5 request and is
   superseded; FUP4-R3B-readers-final-24 is the request to approve. Their hashes are in `requests.jsonl` and
   `resume.json`.
+- Result (collected 2026-12-21). 8653582_0 (sacct): hpa-wn24, 07:43:18Z to 08:03:38Z, COMPLETED, exit 0. Elapsed
+  1220 s, MaxRSS 393 MB. 43/43 modules OK, 0 timed out.
+- Content scan (`cmp/scan.py`): 0 problems.
+- Drain rule. At 09:29Z hpa-wn24 had no `sinfo -R` reason and no `sacctmgr show event` since 2026-12-18. The window
+  closes at **10:03:38Z** and is PENDING until then; the orchestrator rechecks it. A ceph drain of wn24 before
+  10:03:38Z would make the chunk suspect, and it would then be redone as a new campaign.
+- Comparison (`cmp/compare_readers.py`). Each of the 43 modules was compared with its HEAD-side units result at
+  00ea9687b: units-head2 for 33, units-head2-redo for 9, the old units-head c0000 for 4. All 43 are identical in test
+  count, status line and failing test ids: no new failure. The race trio ran together and passed with no race:
+  test_constant_literals 3 OK, test_check_layering 47 OK, test_g4sim_digi_packaging_scan 3 OK.
+- Step 10 is complete. readers-final, together with the reviewer's login-node results at 1f25ec314, covers the
+  readers of the only file changed after the code (this record).
 
 ## Independent review
 - Step 8 (orchestrator's fresh-context reviewer, at 1f25ec314): ACCEPT-COND. Findings:
@@ -438,7 +451,9 @@ DOM-7's request for (a) was refused). So:
 - Conditions handled:
   - R-4: recorded under Open issues, no code change.
   - R-10: recorded under Open issues and Design.
-  - R-12: the readers-final campaign above.
+  - R-12: the readers-final campaign above. 43/43 OK and identical to the HEAD units results. Met; only the drain
+    window is pending until 10:03:38Z.
+- All three conditions (R-4, R-10, R-12) are met.
 
 ## Open issues
 - (Recorded, step-8 review R-4, LOW; no code change) Stale docstrings and comments still name the old core/simcal
@@ -479,8 +494,8 @@ DOM-7's request for (a) was refused). So:
   keeps both CHANGELOG bullets.
 
 ## Resume
-- Done: steps 3-8 (code 55e0394d0, 582b9e952, 00ea9687b). All campaigns compared. Step-7 checks pass. Review
-  ACCEPT-COND: R-4 and R-10 recorded; readers-final frozen at this commit.
-- Waiting: approval of FUP4-R3B-readers-final-24.
-- Next: collect and scan it, apply the 2-h drain rule, check every module OK (race trio), record, and return
-  DONE_READY.
+- Done: steps 3-10 (code 55e0394d0, 582b9e952, 00ea9687b). Every campaign is compared, the step-7 checks pass, the
+  step-8 conditions are met, and the step-10 readers-final is 43/43 OK.
+- Remaining for the orchestrator: recheck the hpa-wn24 drain window after 10:03:38Z; close readers-final and the
+  other compared campaigns in the ledger; integration (FUP4-DOM1 first; keep CORE_VERSION 2.6.0 and both CHANGELOG
+  bullets).
