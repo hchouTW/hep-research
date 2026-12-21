@@ -6,10 +6,10 @@
   item") and `gate4-conditions-0f4aa6111.md` (DOM-1 row: "scope narrowed (no full-sky amplitude UL, ruling 12-16)");
   development notes outside the repository. User 2026-12-19: "fix Open items recorded at gate 4".
 - Branch / FORK: hepstats/fup4-dom1 / 8dc32d3e1 (hepstats/integration after FUP4-LAYER; main 0.82.0 is cb5eef14f)
-- Status (2026-12-21): WAITING_APPROVAL for FUP4-DOM1-study-coverage-17 (study full, c0001-c0099),
-  FUP4-DOM1-units-fork2-19 and FUP4-DOM1-units-head2-21 (pilots, c0000 of the re-chunked units campaigns; Open issues
-  5, option (a)). The five earlier pilot and check runs are collected; static and units c0000 agree at FORK and HEAD.
-  Option A is implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
+- Status (2026-12-21 ~02:40Z): WAITING_APPROVAL for FUP4-DOM1-units-fork2-22 and FUP4-DOM1-units-head2-23 (units
+  fulls, c0001-c0055). The units2 pilots are collected and agree module by module at FORK and HEAD. The study full
+  FUP4-DOM1-study-coverage-17 is running (83 of 99 full chunks complete at 02:38Z); its verdict waits for the
+  collected full. Option A is implemented at 5bdaadd11 and the coverage study preregistered at 367d80efa.
 
 ## Current state check
 - Premise checked at FORK (sibling packages found their items already resolved; this one is not):
@@ -207,9 +207,11 @@
 | FUP4-DOM1-units-fork-12 | pilot (c0000) | 8dc32d3e1 | units-fork | s001 | 8637339 | done (hpa-wn06, 4:14) | 0.07 | c0000 | 16/16 OK |
 | FUP4-DOM1-units-head-13 | pilot (c0000) | 367d80efa | units-head | s001 | 8637381 | done (hpa-wn06, 4:12) | 0.07 | c0000 | 16/16 OK; same as FORK |
 | FUP4-DOM1-study-coverage-14 | pilot (c0000, items 0-29) | 367d80efa | study-coverage | s001 | 8637428 | done (hpa-wn24, 9:52) | 0.16 | not read (timing and MaxRSS only) | |
-| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | | | waiting approval | max 201 for the campaign (expected about 16) | | |
-| FUP4-DOM1-units-fork2-19 | pilot (c0000) | 8dc32d3e1 | units-fork2 | | | waiting approval | max 113 for the campaign; pilot under 0.6 | | |
-| FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | | | waiting approval | max 113 for the campaign; pilot under 0.6 | | |
+| FUP4-DOM1-study-coverage-17 | full (c0001-c0099) | 367d80efa | study-coverage | s002 | 8639340 | running (02:38Z: 83 done, 10 running, 1 pending) | max 201 for the campaign (expected about 16) | | |
+| FUP4-DOM1-units-fork2-19 | pilot (c0000) | 8dc32d3e1 | units-fork2 | s001 | 8639391 | done (hpa-wn24, 4:03) | 0.07 | c0000 | 16/16 OK |
+| FUP4-DOM1-units-head2-21 | pilot (c0000) | 367d80efa | units-head2 | s001 | 8639412 | done (hpa-wn24, 4:31) | 0.08 | c0000 | 16/16 OK; same as FORK |
+| FUP4-DOM1-units-fork2-22 | full (c0001-c0055) | 8dc32d3e1 | units-fork2 | | | waiting approval | max 113 for the campaign (expected about 15) | | |
+| FUP4-DOM1-units-head2-23 | full (c0001-c0055) | 367d80efa | units-head2 | | | waiting approval | max 113 for the campaign (expected about 15) | | |
 
 Superseded plain block-5 requests: static-fork-1, static-head-3, units-fork-5, units-head-7, study-coverage-9
 (replaced by the add_exclude_wn11 requests). Settings and costs:
@@ -289,6 +291,31 @@ static-fork2 (same commit, items, chunk size, seed, resources and limits). Its p
     -21.
 - The fulls (c0001-c0055 of each) come only after both pilots are compared, through b5_request_part.sh KIND=full from
   these freezes.
+
+### Units2 pilots, full sizing and study progress (2026-12-21 ~02:40Z)
+- Collection checks. The content scan of units-fork2 and units-head2 (22 files each) found 0 problems.
+  - sacct: 8639391_0 ran on hpa-wn24 from 01:16:11 to 01:20:14Z (4:03, MaxRSS 139 MB). 8639412_0 ran on hpa-wn24
+    from 01:18:19 to 01:22:50Z (4:31, MaxRSS 136 MB). Both COMPLETED, exit 0.
+  - wn24 has no `sinfo -R` reason and no `sacctmgr` event since 12-20 18:00Z, checked at 02:37Z (and by the
+    coordinator at 01:07Z and 02:35Z). The 2-h windows close at 03:20Z and 03:22Z, so recheck them at approval.
+- c0000 module by module, FORK vs HEAD: the same 16 modules (the first 16 of `units2.order.txt`), all OK on both
+  sides, with the same test and skip counts. test_extract_names_root skips 4 of 5 and test_end_to_end_sample
+  skips 4 of 4, on both sides. 0 differences. The slowest module is test_propagation_fit_m1, 17 tests in 228.6 s
+  (FORK) and 248.9 s (HEAD). The pilot was estimated at 976 s and took 252 s at most.
+- Full sizing, 12-18 rule (`$HUB/.hepstats/FUP4-DOM1/sizing-units2-full.json`).
+  - Inputs: own times replace tmax for this package's c0000 modules (units-fork2/-head2 and the old
+    units-fork/-head, max). tmax-canon.json covers the rest, and the fuzz floors 181/132 s still apply.
+  - Result: the worst full chunk is c0001 at 951 s, which times 2.1 is 1997 s. That fits 01:00:00 (3600 s) and the
+    3000 s margin. Total 51,426 s per side, about 30 core-hours per side at the 2.1 factor.
+  - So 01:00:00 holds, and FUP4-DOM1-units-fork2-22 and FUP4-DOM1-units-head2-23 were written by
+    b5_request_part.sh KIND=full from the existing freezes, for chunks c0001-c0055. Their configs and bundles equal
+    the approved pilots: 637986c54525 / 5ee24aef3399 and 6e0dec2bb57f / 55d8ce4440bc.
+- Study full 8639340 (sacct timing and MaxRSS only; no result file read; no verdict):
+  - At 02:38Z, 83 chunks were COMPLETED, 10 RUNNING and 1 PENDING, with no other states.
+  - Elapsed 551-676 s, so none was fast. MaxRSS at most 132 MB.
+  - Nodes: hpa-wn24 (82) and hpa-wn15 (1: c0070, 02:18:30-02:28:08Z).
+  - hpa-wn15 was in DRAIN (ceph_write_problem) from 2026-12-19T07:34:09Z to 2026-12-21T02:10:00Z. c0070 ran after
+    the drain ended. It becomes suspect only if wn15 is drained again before 04:28Z; recheck at collection.
 
 ## Open issues
 1. A4 #3 (orchestrator under the standing auto-continue, only if purely additive and no other skill touched):
