@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.83.0"
       }
      ]
     }
@@ -26,7 +29,7 @@
    "database_specific": {
     "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
     "fixed_commit": "0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5",
-    "fixed_basis": "fixed in 0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5 on hepstats/fup4-reuse (unreleased; the robust-fix ROLKE-BINOMIAL-EDGE, whose toys-path result change is this entry)",
+    "fixed_basis": "fixed in 0e5a9b658f8a095a5e0381199cdb9c86a9dfa7f5 on hepstats/fup4-reuse (merged through hepstats/integration, PR #488), released in 0.83.0 (the robust-fix ROLKE-BINOMIAL-EDGE, whose toys-path result change is this entry)",
     "introduced_basis": "rolke with the binomial term -(m - k) log1p(-e) evaluated at e = 1 first appears in 33dc21362 (hep-statistics DOM-5, rare_event_limits.py added), first released in 0.82.0 (git tag --contains)"
    }
   }
