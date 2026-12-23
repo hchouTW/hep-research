@@ -19,8 +19,8 @@
    "uncited": 0
   },
   "hep-detector": {
-   "references": 85,
-   "bytes": 1464135,
+   "references": 86,
+   "bytes": 1486384,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2018,6 +2018,7 @@
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
     "skills/hep-detector/references/detector-case-studies-and-checklists.md",
     "skills/hep-detector/references/detector-design-principles.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-measurement-framework.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/detector-principles-summary.md",
@@ -2124,6 +2125,7 @@
     "contracts/rules/design_adequacy.json",
     "skills/hep-detector/SKILL.md",
     "skills/hep-detector/references/calibration-residual-propagation.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-principles-summary.md",
     "skills/hep-detector/references/muon-systems.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
@@ -2229,8 +2231,8 @@
   {
    "path": "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
    "owner": "hep-detector",
-   "bytes": 12854,
-   "lines": 184,
+   "bytes": 12985,
+   "lines": 185,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
@@ -2246,7 +2248,7 @@
     "skills/hep-detector/references/resolution-shape-models.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-case-studies-and-checklists.md",
@@ -2314,6 +2316,21 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "229f4b462 2026-11-19"
+  },
+  {
+   "path": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
+   "owner": "hep-detector",
+   "bytes": 20737,
+   "lines": 264,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
+    "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
+    "skills/hep-detector/references/space-based-direct-detection.md",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-measurement-framework.md",
@@ -3004,6 +3021,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/particle-identification.md",
@@ -3122,11 +3140,12 @@
   {
    "path": "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
    "owner": "hep-detector",
-   "bytes": 6219,
-   "lines": 75,
+   "bytes": 7261,
+   "lines": 84,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/scripts/survival_feeddown.py",
@@ -3136,7 +3155,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "c7cdc6dfc 2026-11-19"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
@@ -3309,8 +3328,8 @@
   {
    "path": "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
    "owner": "hep-detector",
-   "bytes": 11559,
-   "lines": 190,
+   "bytes": 11758,
+   "lines": 192,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/research-workflow-control.md",
@@ -3332,7 +3351,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "5e3b104ef 2026-10-29"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/resolution-shape-models.md",
@@ -3722,8 +3741,8 @@
   {
    "path": "skills/hep-detector/references/space-based-direct-detection.md",
    "owner": "hep-detector",
-   "bytes": 21127,
-   "lines": 275,
+   "bytes": 21267,
+   "lines": 276,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -3760,7 +3779,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "5380f6240 2026-11-21"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/system-design-workflow.md",
@@ -3940,6 +3959,7 @@
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
     "skills/hep-detector/references/detector-comparison-tables.md",
     "skills/hep-detector/references/detector-design-principles.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-principles-summary.md",
     "skills/hep-detector/references/detector-simulation.md",
     "skills/hep-detector/references/event-reconstruction.md",
@@ -4034,6 +4054,7 @@
     "profiles/experiments/ams-02/modules/working-rules.md",
     "skills/hep-detector/references/charge-confusion.md",
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
     "skills/hep-detector/references/particle-identification.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
@@ -4064,6 +4085,7 @@
    "lines": 199,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
     "skills/hep-measurement/SKILL.md",
@@ -4097,6 +4119,7 @@
    "lines": 231,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -4107,6 +4130,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
+    "hep-detector",
     "hep-statistics"
    ],
    "last_commit": "58b6cf6e9 2026-12-17"
@@ -4146,6 +4170,7 @@
     "skills/hep-computing/references/python-hep-coding-patterns.md",
     "skills/hep-computing/references/root-balanced-design-guidelines.md",
     "skills/hep-computing/references/root-usage-patterns.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-systems-overview.md",
     "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
@@ -5628,6 +5653,7 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/system-design-workflow.md",
