@@ -404,7 +404,7 @@ def sync(doc, repair=True):
     if ref < 0:
         b, y, ref = -b, -y, -ref
 
-    def test(rows):
+    def correlation_tests(rows):
         """rows: for each event of the first stream, the row of the second (-1 outside)"""
         moved = np.where(rows >= 0, y[rows], np.nan)
         z = [_fisher(x[s:e], moved[s:e]) for s, e in segments]
@@ -413,7 +413,7 @@ def sync(doc, repair=True):
         return z, adjusted, [i for i, q in enumerate(adjusted) if q <= alpha]
 
     rows = np.arange(n)
-    z, adjusted, flagged = test(rows)
+    z, adjusted, flagged = correlation_tests(rows)
     out = {"matched_events": n, "unmatched": {names[0]: len(obs[0]) - n, names[1]: len(obs[1]) - n},
            "reference_correlation": math.tanh(ref), "flagged_segments": flagged,
            "segments": [{"from_event": s, "to_event": e, "correlation": math.tanh(v), "adjusted_p": q}
@@ -434,20 +434,20 @@ def sync(doc, repair=True):
         tried.update(range(g, last + 1))
         lo, hi = segments[max(g - 1, 0)][0], segments[last][1]
         stop = segments[min(last + 1, len(segments) - 1)][1]
-        now, best = cost(np.where(rows >= 0, b[rows], np.nan)), None
+        current_cost, best = cost(np.where(rows >= 0, b[rows], np.nan)), None
         for o in [s * k for k in range(1, reach + 1) for s in (1, -1)]:
-            new = cost(shifted(b, o))
-            gain = np.append(np.cumsum((now - new)[lo:hi][::-1])[::-1], 0.0)  # gain of switching at each event
+            shifted_cost = cost(shifted(b, o))
+            gain = np.append(np.cumsum((current_cost - shifted_cost)[lo:hi][::-1])[::-1], 0.0)  # gain of switching at each event
             k = int(np.argmax(gain))
             if best is None or gain[k] > best[0]:
-                best = (float(gain[k]), o, lo + k, new)
-        _, o, k, new = best
-        tail = np.concatenate([[0.0], np.cumsum((now - new)[hi:stop])])
+                best = (float(gain[k]), o, lo + k, shifted_cost)
+        _, o, k, shifted_cost = best
+        tail = np.concatenate([[0.0], np.cumsum((current_cost - shifted_cost)[hi:stop])])
         end = hi + int(np.argmax(tail))
         trial = rows.copy()
         moved = shifted(np.arange(n), o)[k:end]
         trial[k:end] = np.where(np.isnan(moved), -1, moved)
-        still = test(trial)[2]
+        still = correlation_tests(trial)[2]
         if not set(range(g, last + 1)) <= set(still) and len(still) < len(left):
             rows, left = trial, still
             repairs.append({"offset_rows": o, "from_event": k, "to_event": end})

@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-detector measurement practice, beam tests (package WP-BT). New page
+  `skills/hep-detector/references/beam-test-measurements.md`: planning of scan points and tracks, pointing resolution at
+  the device under test, event matching between readout systems, beam composition and spread, efficiency with random
+  coincidences, scans over edges, response to ions, irradiated devices, and transfer to operating conditions. It is
+  linked from `detector-simulation.md` (hub) and `calibration-and-alignment.md`. New script
+  `skills/hep-detector/scripts/beam_test_checks.py` (commands `pointing`, `momentum-scan`, `dut-resolution`,
+  `beam-spread`, `sync`, `charge-scale`, `plan`, `efficiency`) with the synthetic example
+  `skills/hep-detector/assets/beam-test-checks.example.json`. New routing cases `pr-bt-1`, `pr-bt-nat-1` and
+  `pr-bt-nb-1` (set `PRACTICE`). No existing script, option or output changes.
 - `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,
   `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to 1 unless the caller
   set them. Every test module and check it starts inherits the setting. Without it, OpenBLAS started one spinning

@@ -6672,6 +6672,39 @@
    ],
    "not": "hep-statistics",
    "set": "DOM-10"
+  },
+  {
+   "id": "pr-bt-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "We tested a prototype space calorimeter with electrons at an accelerator. How do I remove the momentum spread of the beam from the measured energy resolution, and what are its efficiency and resolution near the crystal edges?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "efficiency and resolution"
+   ],
+   "set": "PRACTICE"
+  },
+  {
+   "id": "pr-bt-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "束流測試時，像素望遠鏡和待測感測器用兩套獨立的讀出系統，跑到一半事件好像對不上了，要怎麼找出從哪個事件開始錯位並修正？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "PRACTICE",
+   "natural": true
+  },
+  {
+   "id": "pr-bt-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the noise and light-yield parameters of our simulation to the beam-test data of the prototype, with intervals on each parameter.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "simulator parameter calibration"
+   ],
+   "not": "hep-detector",
+   "set": "PRACTICE"
   }
  ]
 }

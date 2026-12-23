@@ -25,17 +25,17 @@ T1: {status: done, commit: e60f2edc6c6d4269cb8d4e3761819791fecd812f, out: baseli
 packages:
   WP-BT:
     T2: {status: done, counts: {C: 0, P: 6, M: 5}, reconciled_changes: [], found_not_written: []}
-    T3: {status: "page written; Tool hooks section and cross-links follow with T5 and T6", markers: "13/13", check_rule: "Tool hooks open", sizes: {beam-test-measurements.md: 23459}, environment_cells: {environments_sourced: 5, none_found: GND}}
-    T4: {status: "metadata of 13 sources verified against INSPIRE; claim-source table open", verified: [1603.09669, 2005.00310, 1204.1266, 1506.00229, 1807.09328, 2011.12730, 2102.04025, 1908.10652, 2007.06722, 2609.10804, 2110.01561, 1810.10784, 2107.11276], corrected: [], not_reverifiable: [], claims: "0/0 supported"}
+    T3: {status: done, markers: "13/13", check_rule: pass, sizes: {beam-test-measurements.md: 24212}, environment_cells: {environments_sourced: 5, none_found: GND}}
+    T4: {status: done, verified: [1603.09669, 2005.00310, 1204.1266, 1506.00229, 1807.09328, 2011.12730, 2102.04025, 1908.10652, 2007.06722, 2609.10804, 2110.01561, 1810.10784, 2107.11276], corrected: [], not_reverifiable: [], claims: "30 rows: 27 supported as written, 1 supported after rewording, 2 unsupported wordings removed"}
     T5: {status: done, tests: {total: 33, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
-    T6: {status: pending}
+    T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
     T7: {status: pending, out: null, one_sided: [], slow_rc: {}}
     T8: {status: pending, content_head: null, fix_head: null, findings: {critical: 0, major: 0, minor: 0, optional: 0}, fixed: 0, not_fixed: [], re_review: pending}
   WP-HQ: {}
   WP-FX: {}
   WP-OP: {}
 T9: {status: pending, exports: {}}
-hubs_registered: []
+hubs_registered: [detector-simulation.md]
 stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_start, reason}
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
@@ -54,7 +54,7 @@ decisions: []               # {when, package, decision, reason, principle: F2|F3
 fix_rounds_used: {}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1}
 stops: []
-next_action: "WP-BT T6 wiring and the T4 claim-source table"
+next_action: "WP-BT T7 (static part, unit array, slow array), then T8"
 ```
 
 ## Log
@@ -73,3 +73,5 @@ next_action: "WP-BT T6 wiring and the T4 claim-source table"
 2026-12-23 | T5/WP-BT | eight K1 gates registered before any code of the tool | this commit
 2026-12-23 | T5/WP-BT | K1-SYNC-FALSE-ALARM failed on its first run (uniform observable: 0.1645, limit 0.065): the Gaussian variance of Fisher z was wrong; variance now from the influence function; rerun registered as R2 with a new seed; the other seven gates passed on the first run | this commit
 2026-12-23 | T5/WP-BT | beam_test_checks.py (K1) with 33 tests; fast tier about 54 s, slow bootstrap coverage 29 s; planner checked against direct sums (n = 7970 for 0.999 +- 0.0005; the task author's 7,974 came from a grid with step 9) | this commit
+2026-12-23 | T4/WP-BT | claim-source table (30 rows, work root wp-bt/claim-source-table.md): the irradiated-sensor example now names the second hypothesis of the authors; "commonest error" and "begins without notice" removed, no source supports them | this commit
+2026-12-23 | T6/WP-BT | wiring: hub and cross-link, README counts (75 references, 36 scripts, 95 test modules; 36 modules was out of date before this task), CHANGELOG, three routing cases, inventory; check_naming reported three new names in the tool and its test, renamed (no baseline entry added) | this commit

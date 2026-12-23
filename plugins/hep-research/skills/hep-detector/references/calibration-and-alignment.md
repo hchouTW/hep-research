@@ -23,6 +23,8 @@ calibration was applied" is not a single answer.
 
 ## Test-beam versus in-situ calibration
 
+Planning and analysing a beam test, and the transfer of its results: [beam-test measurements](beam-test-measurements.md).
+
 **Test-beam** calibration measures the response of detector modules to particles of
 known type and energy before installation: an absolute reference, but for a small sample
 of modules, under conditions - no magnetic field, no surrounding material, no pileup

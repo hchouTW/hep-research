@@ -55,8 +55,8 @@ neutrino and rare-event; GND ground-based arrays; NUC nuclear and low-energy.
 - **Unbiased residuals** (B1) are the default. The DUT resolution is taken by quadrature only when the two terms are
   independent, and the uncertainty of `sigma_point` is propagated. When `sigma_point` is not clearly smaller than
   `sigma_res`, the subtraction is unstable: quote `sigma_res` as an upper bound on `sigma_DUT`.
-- **Biased residuals** (B2) are narrower than the resolution. State which kind was used; mixing the two signs is the
-  commonest error. The general relation is number 10 of [track-fit
+- **Biased residuals** (B2) are narrower than the resolution. State which kind was used; mixing them gives the
+  wrong sign. The general relation is number 10 of [track-fit
   extensions](track-fit-extensions-and-material-mapping.md#relations).
 - **Momentum scan** (B3). A fit of the residual width at three or more momenta separates the scattering part `B` from
   the constant `A`. It does not separate the DUT from the reference planes: `A` contains the intrinsic terms of both.
@@ -194,8 +194,7 @@ wrong shower model.
   Selecting `Z` with the DUT itself removes the tails that are to be measured.
 - Fit the response against `Z` with a declared model that allows saturation or quenching, and report the residual for
   every `Z`. A straight line in `Z^2` that fits up to carbon says nothing about iron.
-- Do not extrapolate the model beyond the measured `Z` range: an electronics limit or a change of quenching regime
-  begins without notice.
+- Do not extrapolate the model beyond the measured `Z` range: saturation outside it was not tested.
 - Fragmentation upstream of or inside the DUT moves events to lower charge. Check it with a charge measurement on both
   sides of the DUT, and keep it apart from the resolution tail.
 
@@ -215,7 +214,8 @@ ageing](radiation-and-aging-effects.md) for the models that use them.
 <!-- example: same target fluence, different irradiation temperature -->
 Two ATLAS-type pixel sensors irradiated with neutrons to the same target fluence gave different efficiencies; the
 modules had reached about 45 °C at one facility and about 100 °C at the other, and controlled annealing at 80 °C
-supported annealing as the cause (arXiv:1908.10652, secs. 5-6, pp. 5-7).
+also changed the efficiency. The authors favour annealing and name the different neutron spectra as another possible
+cause (arXiv:1908.10652, secs. 5-6, pp. 5-7).
 <!-- /example -->
 
 ## Transfer to operating conditions

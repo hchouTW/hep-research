@@ -19,8 +19,8 @@
    "uncited": 0
   },
   "hep-detector": {
-   "references": 83,
-   "bytes": 1421229,
+   "references": 84,
+   "bytes": 1445697,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1983,10 +1983,24 @@
    "last_commit": "9257d7b5d 2026-10-15"
   },
   {
+   "path": "skills/hep-detector/references/beam-test-measurements.md",
+   "owner": "hep-detector",
+   "bytes": 24212,
+   "lines": 315,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/calibration-and-alignment.md",
+    "skills/hep-detector/references/detector-simulation.md",
+    "skills/hep-detector/scripts/beam_test_checks.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "6edcd9455 2026-12-23"
+  },
+  {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
    "owner": "hep-detector",
-   "bytes": 23172,
-   "lines": 321,
+   "bytes": 23295,
+   "lines": 323,
    "linked_from_skill_md": true,
    "cited_by": [
     "adapters/timing-pid/assets/timing-method-card.json",
@@ -1995,6 +2009,7 @@
     "skills/hep-computing/references/research-workflow-control.md",
     "skills/hep-computing/references/semantic-naming.md",
     "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/calibration-residual-propagation.md",
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
     "skills/hep-detector/references/calorimetry-ecal-hcal.md",
@@ -2477,11 +2492,12 @@
   {
    "path": "skills/hep-detector/references/detector-simulation.md",
    "owner": "hep-detector",
-   "bytes": 15210,
-   "lines": 241,
+   "bytes": 15343,
+   "lines": 244,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
     "skills/hep-detector/references/detector-design-principles.md",
@@ -2610,6 +2626,7 @@
    "lines": 268,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/timing-detectors.md"
@@ -2934,6 +2951,7 @@
    "lines": 286,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
@@ -3232,6 +3250,7 @@
    "lines": 258,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
     "skills/hep-detector/references/detector-design-principles.md",
@@ -3807,6 +3826,7 @@
    "lines": 286,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
@@ -6948,12 +6968,6 @@
   "material": [
    "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
    "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
-  ],
-  "measurement": [
-   "skills/hep-measurement/references/cosmic-ray-measurements.md",
-   "skills/hep-measurement/references/hep-measurement-guide.md",
-   "skills/hep-measurement/references/measurements-and-unfolding.md",
-   "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md"
   ],
   "method": [
    "skills/hep-detector/references/in-situ-calibration-methods.md",
