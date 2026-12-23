@@ -2,8 +2,8 @@
 
 - Spec: FUP4-DOM8 "Open issues" 2, option (b): a fix plus a new study (user 2026-12-23)
 - Branch / FORK: hepstats/fup5-dom8 / e65755c82 (main, release 0.84.0)
-- Status: two fixes, tests and records done on the branch, after one independent review of 7d500ed69; the study is a
-  DRAFT and has not run; sign-offs open
+- Status: two fixes, tests and records done on the branch, after independent reviews of 7d500ed69 and 9944cf9de; the
+  study is a DRAFT and has not run; sign-offs open
 
 ## Current state check
 At FORK a fit fails when a bin without events has its best expectation at 0: the minimizer stalls at the edge of the
@@ -22,7 +22,8 @@ All in `skills/hep-statistics/scripts/resonance_search.py` (`_BoundSearch`, `_Si
   found no minimum. The old fit runs first; its result is kept unless the search verifies a -ln L lower by over 1e-4.
 - `core/stats` pins a stalled fit at every bound within 0.05 sigma. When that is the wrong set of bounds, the fit is
   repeated for every set of y = 0 and the two ends in g (`_active_sets`); the KKT acceptance is unchanged.
-- A result still fails when any point lies below the lowest verified minimum.
+- Rule at the return of every free fit: it fails when any point at which -ln L was evaluated lies more than 1e-4 below
+  the result (`_Watched`).
 - Same search for the conditional fits. A trial step with an overflowing response counts as outside the domain. A grid
   value on the bound to rounding moves inside by at most 1e-9.
 - An end of `g_range` inside an excluded interval is not a grid value any more (337d849bb). Runs with `--theta-gen`
@@ -42,6 +43,7 @@ allowed interval), minimized over the widest nuisance. Every separate minimum th
 A lower point without a verified minimum fails the fit. One start per interval (the first patch) was dropped: it misses
 near-mirror pairs inside one interval. Fitting from every well without this selection gave no other result in the
 comparisons. Cost per fit against 7d500ed69: 1.2 to 1.6 times (I and J 5 to 9 ms, J with a nuisance 18 to 31 ms).
+This version was not enough; see "Second review".
 
 ## Independent review of 7d500ed69
 | Finding | Result | Test |
@@ -52,6 +54,39 @@ comparisons. Cost per fit against 7d500ed69: 1.2 to 1.6 times (I and J 5 to 9 ms
 | 4 plug-in with a `g_range` end beyond the bound | confirmed, clean rejection | `test_plug_in_with_an_end_of_g_range_...` |
 | found on the way: allowed interval below 0.05 sigma | fixed | `test_an_interval_shorter_than_the_stall_tolerance` |
 | found on the way: last grid value rounds above `g_range` | fixed (ec63d2fb2) | `test_last_grid_value_that_rounds_...` |
+
+## Second review (of 9944cf9de) and third part of the fix (8e112edee, 57bcbc864, f63572f8a)
+| Finding | Result | Test |
+|---|---|---|
+| 1 result above an evaluated point, exit 0 (up to 9779 in -ln L) | confirmed, fixed | `test_barrier_next_to_the_end_...`, `test_no_result_above_an_evaluated_point` |
+| 2 outer branch ends are no bounds | confirmed (J45: outer 4.5625, 4.60 accepted), text corrected | none (no number changed) |
+| 3 study verdict PASS without a fit check | confirmed, fixed | `test_no_pass_without_the_fit_check`, `test_unchecked_data_sets_are_counted` |
+| 4 imprecise fits at many events | confirmed (0.002 to 0.005 at 2e5 to 2e6 events), fixed | `test_wide_range_and_many_events` |
+| 5 grid too coarse around g_hat | confirmed, warning `grid-too-coarse` | `test_grid_too_coarse_is_reported` |
+| 6 study files | done: hash of `fit_diagnostics.py`, DRAFT refused, third preregistration | `test_refuses_a_draft`, `test_high_count_fit_check` |
+| 7 overclaims in the records | corrected | none |
+
+Causes of finding 1: an event in the bin that reaches 0 at the end of an allowed interval makes -ln L infinite there and
+puts the minimum right beside the end. The scan point at the end was infinite, so any fit seemed to explain its well, or
+the descent left the well. Changes, all in `_BoundSearch`:
+- Scan points at the end move inside; the descent starts from the best point on a logarithmic distance from the end.
+- Extra scan points in g where a bin's yield equals its count or is lowest. Every minimum lies between those values, so
+  a wide `g_range` is covered where the data matter.
+- Where the fixed difference steps of `core/stats` exceed 0.02 standard errors, the fit runs in units of the standard
+  error on a likelihood summed as small terms. There g is counted from the start point when both ends of the
+  interval are far away (the difference steps grow with the coordinate). Elsewhere the first fit is unchanged
+  and its result is kept.
+- With nuisances, g and a signal nuisance can be nearly interchangeable. Newton steps with exact derivatives go to the
+  floor of that valley; the ordinary fit and verdict of `core/stats` then run in the coordinates of the exact Hessian,
+  also at an end of `g_range`. This likelihood is compared with the model card's at every result.
+- Cost per fit against 9944cf9de: 1.1 to 1.2 times without a nuisance (I and J 6 to 10 ms), 1.1 to 1.5 times with
+  one (J 22 to 45 ms).
+
+Range compared with independent minimizers: up to 1e7 events, `g_range` up to +-100, up to two nuisances (VALIDATION
+-FAR). Above 1e7 events the tool warns (`event-count-unchecked`).
+The limit has a reason: with nuisances the fit keeps a relative distance of 1e-12 from the bound, which costs about
+1e-11 per event in -ln L. Above 1e7 events that passes the 1e-4 tolerance, and some fits on the bound fail (loudly) or end up
+to 0.003 too high.
 
 ## Warning for left-out grid values (orchestrator ruling, 2026-12-23)
 The grid rule is unchanged. When nuisance values within 2 prior widths make every expected count >= 0 at a grid value
@@ -70,11 +105,12 @@ How often the rule leaves g_true out, case J, background nuisance, `boundary_lim
 
 ## Result
 Commits: e63a58872 (fix), b940ce503 (SciPy test), 337d849bb (`g_range` end), 88fa4dd8f (far minimum), 40f389514
-(warning), 1508735f5 (SciPy test of the far minimum), efac4ec78 (search on every free fit), ec63d2fb2 (last grid value).
+(warning), 1508735f5 (SciPy test of the far minimum), efac4ec78 (search on every free fit), ec63d2fb2 (last grid value),
+8e112edee (barrier, many events, rule at the return), 57bcbc864 (grid and count warnings), f63572f8a (studies).
 Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
 - The boundary fix alone leaves completed FORK runs byte-identical (343 randomized runs, the calls of FORK's 36 tests).
-- The second fix changes completed runs only through a lower -ln L, on the data or in toys. No other change was found in
-  10,760 data sets and 540 command-line runs.
+- The second fix with its follow-ups changes completed runs only through a lower -ln L, on the data or in toys, and
+  through warnings. No other change was found in 10,760 data sets and 540 command-line runs.
 - The default 41-point grid of case I with 1000 toys: exit 0, 0 failed toys (FORK with 100 toys: exit 3, 14 failed).
 - One old test changed: `Intervals.test_grid_edge_and_fit_on_bound` asserted exit 1 for this case; it now asserts the
   accepted fit.
@@ -85,24 +121,28 @@ Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
 - The capability grade is unchanged and no coverage is claimed.
 
 ## Study (draft)
-`studies/FUP5-DOM8/`, one script and two preregistrations; frozen only after the orchestrator's review.
+`studies/FUP5-DOM8/`, one script and three preregistrations; frozen only after the orchestrator's review.
 | | `boundary_coverage` | `run_completeness` |
 |---|---|---|
 | Question | coverage at g_true; is the fit right | do the fits of whole default-grid runs give a result |
 | Results | 17 truths x fc, cls (m = 34) | 7 truths x fc, cls (m = 14) |
 | N | 2140 per truth, 1000 inner toys | 260 runs each, 1000 toys |
 | Criterion | fc 0.935 to 0.965; cls >= 0.935; no failed fit check | at most 4 of 260 runs with a failed fit |
-| Cost (login timing) | about 372 core-hours | about 327 core-hours |
+| Cost (login timing) | about 507 core-hours | about 441 core-hours |
+
+Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of five truths (1e7 events; `g_range`
++-100; 1e5 events with a nuisance), no coverage, minutes of computing. Any disagreement is a failure.
 
 - Truths near the bound: the four of FUP4-DOM8; g = 1.5 in case I (a default grid value); two with a 1% background
   nuisance (K); one with a 1% signal nuisance (L). Beyond the excluded interval: J at 4.08 and 4.5, K at 4.08, the
   review model tf1 (T) at 4.76 and 4.825. Four far from the bound.
 - Fit check: g_hat and t of the first 200 data sets of every truth against an independent minimizer in the script; one
-  disagreement fails the study.
+  disagreement or failed data fit fails the study. Compared, left out by the grid and failed must add up to 200.
 - The completeness verdict is "fit-complete", not "pass". `cls-unresolved` is no criterion there, because nearly every
   CLs run on data away from g = 0 has such values by design; its share is printed beside the verdict. In the coverage
   study the test is at g_true, where it is not expected; there it counts as a run without an estimate.
-- `run` refuses when the sha256 of the tool or a script differs from the preregistration.
+- `run` refuses a status that does not start with FROZEN, and when the sha256 of the tool or a script
+  differs from the preregistration.
 - Verdict classes: an undefined complete-run coverage, or fewer than 476 complete runs, is "no-estimate", never
   "coverage". Every item stays in the denominator. fc and cls are evaluated independently.
 - Seeds 202697101-202697317 and 202698101-202698307 are free in all 114 local refs. The ceph run worktrees could not be
@@ -115,5 +155,9 @@ Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
 2. **Earlier coverage studies used the old fit.** DOM-8 and FUP4-DOM8 results hold for the old statistic. Data and toys
    were treated alike, so this is not a coverage error by itself, but the corrected statistic is covered only by the
    draft study. S_gp10 is the truth where this matters most.
-3. The scan has finite steps, so a missed minimum is not excluded by proof. No miss was found (VALIDATION -FAR).
-4. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).
+3. The scan has finite steps, so a missed minimum is not excluded by proof (VALIDATION -FAR gives the range compared).
+4. **Outer branch ends (user's decision).** `allowed_branches_outer` lies half a step beyond the outermost accepted grid
+   value, but only the next rejected value bounds the end, a full step out. J45: outer end 4.5625, while g = 4.60 is
+   accepted (p = 0.072) and 4.62 is not. So since 0.82.0. Widening it to the full step changes the numbers of completed
+   runs, so only the text was corrected.
+5. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).

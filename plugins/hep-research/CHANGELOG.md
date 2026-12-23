@@ -10,8 +10,14 @@ Software checks establish contract consistency only, not physical validity.
   separate minimum in g. Before (0.82.0 to 0.84.0) it started near g = 0 and at -r/2 only, and a deeper minimum
   elsewhere was missed with exit 0: wrong g_hat, wrong accepted values and p-values for data that prefer a g beyond an
   interval excluded by positivity, and a g_hat of the wrong sign (statistic too small by up to 0.7) for
-  signal-dominated models. Rerun results of models without a constant interference to signal ratio. A deeper point
-  without a verified minimum now fails the fit.
+  signal-dominated models. Rerun results of models without a constant interference to signal ratio. A free fit that
+  ends more than 1e-4 above any point at which -ln L was evaluated now fails. The scan is finite: a minimum that no
+  evaluated point shows can still be missed. Fits of many events (from about 1e5) no longer stop slightly too early.
+- `resonance_search.py`: new warnings, no change of numbers, status or exit code. `grid-too-coarse`
+  (`interference-interval`): no grid value next to g_hat is accepted, or a CLs limit excludes g_hat, which always
+  belongs to the set. `event-count-unchecked` (both interference commands): more than 1e7 observed events. The text on
+  `allowed_branches_outer` is corrected: the true end can lie up to a full grid step beyond the outermost accepted
+  value, not only half a step.
 - `resonance_search.py interference-interval`: new warning `excluded-g-reachable` (and evidence in
   `expected-yield-positive`) when the grid leaves out g values at the nominal nuisances that nuisance values within 2
   prior widths would allow. No result, status or exit code changes.

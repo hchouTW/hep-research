@@ -7302,7 +7302,8 @@ Passing checks show software consistency, not physical validity.
 Scope: `skills/hep-statistics/scripts/resonance_search.py` `interference-interval` and `interference-test`; sci-fix
 RESONANCE-MISSED-GLOBAL-MINIMUM (S1 proposed, draft, no maintainer sign-off), advisory SFA-2026-091. Parent =
 `7d500ed69`, fix `88fa4dd8f`, SciPy test `1508735f5`, search on every free fit `efac4ec78`, last grid value
-`ec63d2fb2`. `core/` is unchanged. No coverage was measured: the studies in `studies/FUP5-DOM8/` are drafts.
+`ec63d2fb2`, minima beside a barrier and at many events `8e112edee`, warnings `57bcbc864`.
+`core/` is unchanged. No coverage was measured: the studies in `studies/FUP5-DOM8/` are drafts.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -7313,19 +7314,20 @@ RESONANCE-MISSED-GLOBAL-MINIMUM (S1 proposed, draft, no maintainer sign-off), ad
 | tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum | behavioral | fail (assertion: g_hat 0.6566) | pass | no | S3-login |
 | tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides | behavioral (own scan) | fail (assertion: -ln L 61.7 too high) | pass | no | S3-login |
 | tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval | behavioral (own scan) | fail (assertion: -ln L 1.26 too high) | pass | no | S3-login |
-| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit | behavioral | fail (assertion: the fit reports ok) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit | behavioral | fail (assertion: the fit reports ok) | pass (text of that commit; rewritten in 8e112edee, not listed in the ledger any more) | no | S3-login |
 
 - **Regression tests of the review findings** (behavioral; all fail with an assertion at `7d500ed69`): review data sets
   and toys beside the bound of a far interval pass from `88fa4dd8f`; an allowed interval shorter than 0.05 sigma and the
   rejected plug-in run pass from `efac4ec78`; the minimum close to a kink passes from `88fa4dd8f` in the test's data. The test
   of the last grid value fails at `efac4ec78` (assertion: exit 1) and passes at `ec63d2fb2`.
-- **Independent global scan** (own likelihood and code-4 response, dense scan in g, nuisances profiled; `efac4ec78`;
+- **Independent global scan at `efac4ec78`** (own likelihood and code-4 response, dense scan in g, nuisances profiled;
   data generated on both sides of the excluded interval; a miss is a fit reported ok more than 1e-4 above the scan):
-  no nuisance 7,328 fits; one nuisance 620; two nuisances 360. No miss and no failed fit. Of the 360, 146 have data
+  no nuisance 7,328 fits; one nuisance 620; two nuisances 360. No miss and no failed fit; the comparison did not cover
+  many events or wide ranges, where the second review found wrong results. Of the 360, 146 have data
   from another allowed interval than the one that holds g = 0, 132 have an empty bin and 113 a minimum on the bound;
   each nuisance is on the background or on the signal at random. At `7d500ed69` 65 of 752 fits without a nuisance were
   misses.
-- **Reviewer's scan, rerun** (its own likelihood; same code): 23,356 fits with at most one nuisance and 36 with two:
+- **Reviewer's scan at `efac4ec78`** (its own likelihood): 23,356 fits with at most one nuisance and 36 with two:
   no failed fit, and one result 8.9e-5 above the scan (the tool does not replace a minimum by one that is lower by
   less than 1e-4). The deviating t values of that scan at g = 0 (4 data sets) come from its limit of 12 in the
   nuisance: the minimum lies at 12.3 to 14.7, where a wider scan agrees with the tool to 1e-8.
@@ -7338,5 +7340,50 @@ RESONANCE-MISSED-GLOBAL-MINIMUM (S1 proposed, draft, no maintainer sign-off), ad
   1e-4 or differs by less than 1e-8.
 - **No search left out.** Fitting from every well, without the selection by converged fits, gave no miss in 6,804 data
   sets of the reviewer's scan either, so the selection loses nothing there (run before the short-interval fix).
+
+### Second review: minima beside a barrier, many events, wide ranges (2026-12-23)
+Commits: fit `8e112edee`, warnings `57bcbc864`, draft studies `f63572f8a`.
+
+The review of `9944cf9de` found results far above a point that the fit had evaluated, exit 0. All three inputs were
+confirmed: -ln L 9779, 1225 and 188 too high; g_hat -4.0, 0.708 and 0.258 instead of -3.074, 5.207 and 5.877.
+
+| Regression test (`test_resonance_far_minimum.py`) | `9944cf9de` | `8e112edee` |
+|---|---|---|
+| `test_barrier_next_to_the_end_of_an_allowed_interval` (the three inputs) | fail (assertion: g_hat -4.0) | pass |
+| `test_no_result_above_an_evaluated_point` | fail (assertion: the fit reports ok) | pass |
+| `test_wide_range_and_many_events` | fail (assertion: 703 too high) | pass |
+| `test_grid_too_coarse_is_reported` (warning, `57bcbc864`) | fail (assertion: no warning) | pass |
+
+`test_minimum_at_the_end_of_g_range_along_a_valley`, `test_minimum_at_a_far_nuisance_value` and
+`test_overflowing_trial_step` pass at both: they keep defects of drafts of this fix out.
+
+Final code, own minimizer (own likelihood; written for this check), new seeds; background per bin up to 300, 3e4 and
+1e6, `g_range` up to +-100 (+-5 for 300). A silent miss is a fit reported ok more than 1.5e-4 above it.
+| Nuisances | Fits | Data beyond another interval | Empty bin | On the bound | Silent misses | Loud failures |
+|---|---|---|---|---|---|---|
+| 0 | 81,484 | 8,107 | 10,537 | 5,492 | 0 | 0 |
+| 1 | 4,192 | 429 | 571 | 311 | 0 | 0 |
+| 2 | 348 | 25 | 39 | 19 | 0 | 0 |
+
+- **Reviewer's model families and minimizer**, new seeds: gap, narrow, mirror, multi, mid, wide, high and low
+  (background up to 1e6 per bin) with 0, 1, 2 and 3 or 4 nuisances: 36,076, 7,364, 7,112 and 272 fits, no silent
+  miss, no failed fit. In 315 the tool lies lower; in 314 of them the
+  best nuisance value is beyond 12, where that minimizer stops.
+- **Above 1e7 events** (family vhigh, background 1e6 to 1e9 per bin; every case below has more than 1e7 events). No
+  nuisance: 1 failed fit of 4,552. One: 8 of 1,052 failed, 6 (above 4e9 events) 0.002 to 0.003 too high.
+  Two: 155 of 888 failed. The cause
+  is the relative distance of 1e-12 that the fit keeps from a moving bound. The reviewer's minimizer lies lower in
+  534 fits without a nuisance; there its point is outside the allowed domain every time (exact arithmetic). The tool
+  warns above 1e7 events (`event-count-unchecked`).
+- **How these numbers were reached.** Earlier drafts of this fix had 1 silent miss and 1 failed fit in 17,252 (1e6
+  events, wide range), 1 silent miss in 392 and 3 tracebacks in 357 fits (two nuisances). Each was corrected and all
+  scans were repeated with new seeds.
+- **Completed runs of 0.84.0 change only through a lower -ln L and warnings.** 10,760 data sets: 1,367 global fits
+  lower by more than 1e-4, 455 that failed now converge, 8,938 bit-identical, none lost. 540 command-line calls, 343
+  of them completed at 0.84.0: 292 byte-identical, 30 with a new warning only, 8 with a g_hat of lower -ln L, 13
+  with changes in toy fits only. In those 13 runs 105 toy fits are lower by more than 1e-4, 20 differ by less than
+  1e-8, 1,596 are identical.
+- **Outer branch end.** J45 (fc, 500 toys): `allowed_branches_outer` ends at 4.5625; g = 4.60 is accepted (p =
+  0.072), 4.62 is not (p = 0.026). The number is unchanged, the text is corrected.
 
 Passing checks show software consistency, not physical validity.

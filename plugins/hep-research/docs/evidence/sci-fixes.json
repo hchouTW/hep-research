@@ -15072,7 +15072,9 @@
      "b940ce5030ec21f3827636f52af15f26e68e0c9f",
      "337d849bb67787634a593228d76383426c288ced",
      "efac4ec789df28292af1e36271673054396e85bc",
-     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405"
+     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405",
+     "8e112edeec3bd64f53e8e619d588b934f384d8d6",
+     "57bcbc864e469aa6e4c1faac47582c4ed74c079c"
     ]
    },
    "parent_records": [
@@ -15174,7 +15176,7 @@
   },
   {
    "id": "RESONANCE-MISSED-GLOBAL-MINIMUM",
-   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: the global fit started near g = 0 and at -r / 2 only, so a deeper separate minimum in g was missed and the shallower g_hat was used without any warning, exit 0. (a) Data beyond an excluded interval (shapes without the exact symmetry): wrong accepted branches and statistics (FUP4-DOM8 case J, Asimov data of g = 4.5: g_hat 0.657 and accepted 0.625 and 4.475, although g = 4.5 fits better by 2 dNLL = 121.9). (b) Signal-dominated models with two nearly equal minima of opposite sign: g_hat of the wrong sign and a statistic too small by up to 0.7 in the compared data. (c) The accepted set itself could be wrong, not only g_hat: a g that the data exclude by a wide margin was accepted. Every separate minimum of a scan of g_range now gets a fit, and a deeper point without a verified minimum fails the fit (hep-statistics FUP5-DOM8, orchestrator ruling 2026-12-23)",
+   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: the global fit started near g = 0 and at -r / 2 only, so a deeper separate minimum in g was missed and the shallower g_hat was used without any warning, exit 0. (a) Data beyond an excluded interval (shapes without the exact symmetry): wrong accepted branches and statistics (FUP4-DOM8 case J, Asimov data of g = 4.5: g_hat 0.657 and accepted 0.625 and 4.475, although g = 4.5 fits better by 2 dNLL = 121.9). (b) Signal-dominated models with two nearly equal minima of opposite sign: g_hat of the wrong sign and a statistic too small by up to 0.7 in the compared data. (c) The accepted set itself could be wrong, not only g_hat: a g that the data exclude by a wide margin was accepted. (d) An event in a bin that reaches 0 at the end of an allowed interval puts a barrier beside the minimum, or many events or a wide g_range make the minimum narrow: the fit could stop too high in -ln L (by 0.002 to 2e6 in the compared data). A scan of g_range now gives a start for every well that it shows, and a free fit that ends above any evaluated point fails (hep-statistics FUP5-DOM8, orchestrator ruling 2026-12-23)",
    "changelog": {
     "kind": "unreleased",
     "detail": "hep-statistics FUP5-DOM8"
@@ -15187,8 +15189,7 @@
     "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound",
     "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum",
     "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides",
-    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval",
-    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit"
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -15220,7 +15221,9 @@
     "follow_up": [
      "1508735f510fd3185862acdbc97b37c1389a959f",
      "efac4ec789df28292af1e36271673054396e85bc",
-     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405"
+     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405",
+     "8e112edeec3bd64f53e8e619d588b934f384d8d6",
+     "57bcbc864e469aa6e4c1faac47582c4ed74c079c"
     ]
    },
    "parent_records": [
@@ -15335,34 +15338,20 @@
       ],
       "backend": []
      }
-    },
-    {
-     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit",
-     "parent": "fail",
-     "fix": "pass",
-     "failure": "assertion",
-     "env": "S3-login",
-     "adapted_parent": false,
-     "validation": "HEPSTATS-FUP5-DOM8-FAR",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     }
     }
    ],
    "mutants": [],
    "gaps": [
     "below the S1 minimum C3: one independent kind (SciPy); the independent scans of the evidence tests and of VALIDATION use their own likelihood without a located source and count as behavioral",
-    "the scan has finite steps (240 in g plus 8 values and the ends of every allowed interval; 1/32 in the widest nuisance; the other nuisances at their auxiliary values): no miss above 1e-4 in the random comparisons of VALIDATION HEPSTATS-FUP5-DOM8-FAR, no proof; a minimum that is lower by less than 1e-4 in -ln L is not replaced",
+    "the scan has finite steps, so a minimum that no evaluated point shows can be missed without a warning. The random comparisons of VALIDATION HEPSTATS-FUP5-DOM8-FAR cover expected counts up to 1e6 per bin at g = 0, up to 1e7 observed events, g_range up to +-100 and up to two nuisances; above 1e7 events the tool warns. The first version of the follow-up (efac4ec78) was described as free of misses and was not: the second review found results up to 9779 too high (corrected by 8e112edee). A minimum that is lower by less than 1e-4 in -ln L is not replaced",
     "coverage with the corrected fit is not measured: the drafts studies/FUP5-DOM8 have not run; the DOM-8 and FUP4-DOM8 studies used the earlier fit",
+    "the follow-up 8e112edee has its own tests (test_barrier_next_to_the_end_of_an_allowed_interval, test_no_result_above_an_evaluated_point, test_wide_range_and_many_events): they fail at 9944cf9de and pass at the follow-up, so they have no parent record here",
+    "test_a_deeper_minimum_that_does_not_converge_fails_the_fit was rewritten for 8e112edee (it patches the descent, not the core fit) and is not listed as evidence any more: the new text also fails at the fix commit 88fa4dd8f",
     "no mutant records (D2, not D3)",
     "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
-   "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit and removes remaining loud failures."
+   "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit. That version could still return a minimum far above a point it had evaluated, exit 0 (barrier beside the end of an allowed interval; many events); two of the three review inputs failed loudly at 0.84.0. 8e112edee corrects it; 57bcbc864 adds the warnings for a too coarse grid and for more than 1e7 events."
   }
  ],
  "documentation_fixes": [
