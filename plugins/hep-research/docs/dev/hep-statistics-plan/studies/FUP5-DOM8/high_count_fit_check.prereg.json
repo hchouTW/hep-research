@@ -1,0 +1,257 @@
+{
+ "study": "FUP5-DOM8-high-count-fit-check",
+ "part": "fit-check",
+ "package": "FUP5-DOM8",
+ "status": "FROZEN 2026-12-23 by the orchestrator after the accepting review of 398eeeef6, before any run. Not edited after this commit; results go to separate files.",
+ "date": "2026-12-23",
+ "script": "boundary_limits.py",
+ "refusal": "`run` stops before any item when status does not start with FROZEN, and when the sha256 of a file named in tool_sha256, script_sha256 or base_script_sha256 differs.",
+ "script_sha256": "f75833565c066dce2fc3cea3474f613f8f130ad00ee951c69e7c11b9bdebbe19",
+ "base_script_sha256": {
+  "../FUP4-DOM8/limit_coverage.py": "94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40"
+ },
+ "tool_sha256": {
+  "skills/hep-statistics/scripts/resonance_search.py": "e708599abaaea6b7f6f446c48650b928a70da6d826646c451127b9a1a8de8d37",
+  "core/stats/intervals.py": "ca9ca7644120c80d9b2539bb4999eaa2fbd78026b5dfd3bb76ab6cce6d7e75f4",
+  "core/stats/model_spec.py": "0c38462733513c23a0fe6b348b7c8e124a96a18c2b817a1b54ee9897de73d18b",
+  "core/stats/toy_ensemble.py": "6294a3dbd6d0d4112592a1070cfac60d14875e2d47e147ac5897143b4f674ec0",
+  "core/stats/fit_diagnostics.py": "0079d1f064fce2b6f964a06998efafe76705998fc56be70661bcda5d01b82b37",
+  "core/stats/applicability.py": "8764bf35c7f91332f7ad4bff3fcf0d792274ed60dfe402710fef357c47f79d9a",
+  "core/stats/applicability_table.json": "8257ab54f1288d8db8611df6040ffc927cd968dafea94a1dcc799132fc4056b3",
+  "core/stats/tail_estimation.py": "6125a7e6db5f2efae4e2084dc4d064257f29ce13b0a7b39e6f857566604a081e",
+  "core/stats/_linalg.py": "ba89e03680042c1853fd981c46476ddcaa19284b2fe9110581cdd4c1faa734fc",
+  "core/stats/extension_points.py": "0d759cc1db16afb19d2f85f77c76dd323dfb766693c4440accb7535a793bd68f",
+  "core/stats/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "core/__init__.py": "48b51325f15b7c9f5632dc3ebd9a365e69f165fd9d08c750a84f59b69fbcfd13",
+  "core/trace.py": "f3363134ce29c2a7a9d9086c60c7a937bcfe3b9760bfbfd206ae8feebb404ffe",
+  "core/provider/__init__.py": "2754dc13b5bb730176ddb3a497e924eab83641790dbf5bbcf23fe98809772933",
+  "core/provider/extensions.py": "d7af52397a6e3c31bc710bc2d1bce09204848613e4ae6198088bc39592d1de85"
+ },
+ "decision": "user 2026-12-23: FUP4-DOM8 open issue 2, option (b), a fix of the boundary minimum plus a new preregistered coverage study (new files; limit_coverage.prereg.json is not edited).",
+ "acceptance_part_b_6_8_dom8_verbatim": "- Acceptance: on synthetic examples with negative interference, the limits agree with toys (by the R1 agreement rule when both are toy-based; asymptotic limits are allowed, by the R1 approximation rule, only in the regimes where the closed forms of the Correctness conditions hold, d \u2192 \u221e or constant I_k/S_k = r, and elsewhere they are a negative test); the global p of the bump scan agrees with brute-force toys (by the R1 approximation rule).",
+ "rule_verbatim_section_7_1": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is >= nominal - delta (delta = min(0.03, 0.3 (1 - C)) [Proposal], so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N >= z^2_(1-alpha/m) C(1-C)/delta^2 (alpha = 0.05) and the binomial error <= 0.01",
+ "cl": 0.95,
+ "family_alpha": 0.05,
+ "reading": "Agreement of the data fits with an independent minimizer at many events and on wide ranges of g. No coverage: the constructions are not run.",
+ "cases": {
+  "H": {
+   "bins": 10,
+   "background": 1000000.0,
+   "signal_peak": 200000.0,
+   "signal_width_bins": 1.5,
+   "interference": "tilted",
+   "r": -5.0,
+   "slope": 0.6,
+   "g_range": [
+    -2.0,
+    5.0
+   ]
+  },
+  "W": {
+   "bins": 10,
+   "background": 1000.0,
+   "signal_peak": 600.0,
+   "signal_width_bins": 1.5,
+   "interference": "tilted",
+   "r": -0.1,
+   "slope": 0.6,
+   "g_range": [
+    -100.0,
+    100.0
+   ]
+  },
+  "N": {
+   "bins": 10,
+   "background": 10000.0,
+   "signal_peak": 2000.0,
+   "signal_width_bins": 1.5,
+   "interference": "tilted",
+   "r": -5.0,
+   "slope": 0.6,
+   "g_range": [
+    -20.0,
+    20.0
+   ],
+   "nuisance_width": 0.01
+  }
+ },
+ "case_rule": "The shapes of case J (I_k = r S_k (1 + 0.6 (k - 4.5) / 4.5)). H: 1e6 background events per bin, S and I scaled with the background, so the excluded interval of J at a sigma_g 100 times smaller. W: background 1000, S_k up to 600, r = -0.1, g_range -100 to 100: the two minima of g and about -g lie within one step of the scan for g_true = 0.35. N: background 1e4 with a normalization nuisance of width 0.01, r = -5, g_range -20 to 20.",
+ "configurations": [
+  {
+   "name": "H_nb1",
+   "case": "H",
+   "regime": "1e7 events, 1 sigma_g below the bound",
+   "rule": {
+    "kind": "bound_minus_sigma_g",
+    "multiple": 1.0
+   },
+   "g_true": 1.314958981467847,
+   "theta_true": 0.0
+  },
+  {
+   "name": "H_f45",
+   "case": "H",
+   "regime": "1e7 events, beyond the excluded interval: g = 4.5",
+   "rule": {
+    "kind": "fixed",
+    "value": 4.5
+   },
+   "g_true": 4.5,
+   "theta_true": 0.0
+  },
+  {
+   "name": "W_g035",
+   "case": "W",
+   "regime": "wide range, two close minima: g = 0.35",
+   "rule": {
+    "kind": "fixed",
+    "value": 0.35
+   },
+   "g_true": 0.35,
+   "theta_true": 0.0
+  },
+  {
+   "name": "W_g60",
+   "case": "W",
+   "regime": "wide range, g = 60 (up to 2e6 expected events per bin)",
+   "rule": {
+    "kind": "fixed",
+    "value": 60.0
+   },
+   "g_true": 60.0,
+   "theta_true": 0.0
+  },
+  {
+   "name": "N_f45",
+   "case": "N",
+   "regime": "1e5 events with a background nuisance, beyond the excluded interval: g = 4.5",
+   "rule": {
+    "kind": "fixed",
+    "value": 4.5
+   },
+   "g_true": 4.5,
+   "theta_true": 0.0
+  }
+ ],
+ "configuration_rule": "Two truths each for many events and for a wide range, one with a nuisance. Chosen because the review found wrong or imprecise fits there; no result of these configurations was looked at beyond the tests with other seeds.",
+ "check_toys": 200,
+ "check_nll_tolerance": 0.0002,
+ "check_t_tolerance": 0.001,
+ "check_g_reported": 0.01,
+ "ensemble": "conditional-fluctuated-aux",
+ "seen_share": 0.02,
+ "fit_check": "As in FUP5-DOM8-boundary-coverage (boundary_limits.py independent_check), for all 200 pseudo-experiments of every configuration. No failure allowed.",
+ "tests": "No statistical test: 0 failures in 1000 data sets.",
+ "failure_policy": "A failed fit on the data and a failed conditional fit count as failed checks. A data set whose grid leaves g_true out is not compared; compared, left out and failed must add up to 200.",
+ "classes": "none",
+ "verdict_rule": "FAIL-fit-check (any failed check) > inconclusive (a configuration short of its data sets, or with more than 10 left out) > fits-agree.",
+ "decision_rule": "FAIL-fit-check: a defect of the fit; stop and report. fits-agree: the stated range of validity of the fits stands for these models. It says nothing about coverage.",
+ "more_toys": "none: N is fixed; a failed or inconclusive verdict is a result.",
+ "toy_count": "200 per configuration: a true share of 0.02 wrong fits in one configuration would be seen with probability 0.98.",
+ "toys_per_configuration": 200,
+ "items": 1000,
+ "chunk_size": 1000,
+ "item_map": "k = i % 5, j = i // 5; one chunk",
+ "seed_outer": 202698501,
+ "seed_range": [
+  202698501,
+  202698505
+ ],
+ "seed_rule": "bases seed_outer + k, k = 0..4.",
+ "seed_disjointness": "Scanned 2026-12-23: git grep for 9-digit numbers 20269NNNN over the tree at the branch head and over the .json, .py and .md files of all 114 local refs of the node-local clone: 202697000-202698999 is free (found: FUP4-DOM8 202691101-202691316, FUP4-BENCH 202695000-202695999 and single text bounds 202690000 and 202699999). Then, with the ceph file system readable again, numbers 202697000 to 202698999 were searched in the 445 commits of all 890 worktrees and all refs of the repository on ceph (git grep), in the uncommitted files of these worktrees under docs/dev, tests and evals (none exist), and in the text files below 3 MB of the job and package folders (.hepstats): found only in the FUP5-DOM8 files themselves. Not searched: binary and larger files.",
+ "lost_chunk_rule": "A chunk that is lost (node failure, time limit, no output file) is run again with the same --start and --stop, so with the same indices and seeds, by the same frozen files; it is never replaced by new indices or seeds. The items are deterministic, so the rerun gives what the lost chunk would have given. Partial output is discarded, not merged. A chunk that finished is never run again, whatever it holds: failed fits, runs and data sets are results. A pass needs every chunk.",
+ "pilot": "No separate pilot: the part is one chunk, and it runs first. Its items are run once.",
+ "check_excluded_max": 10,
+ "check_excluded_rule": "At most 10 of the 200 (5%) may be left out in any configuration, otherwise the configuration is not complete and the verdict is inconclusive unless a failure is proven. Reason: with 190 compared a true share of 0.02 wrong fits is still seen with probability 0.978 (0.982 with 200), so up to there the check keeps its power; and the exact probability of a left-out data set is below 0.001 at every truth (derived, excluded_probability), so more than 10 would mean that the grid rule does not do what the design assumes.",
+ "known_limitations": [
+  "Wide nuisances: with a 10% background nuisance g_true 1 sigma_g below the bound is left out of the grid in about a third of the data sets (documented rule: positivity at nominal nuisances). Computed exactly in width_rule, not tested here; the tool warns.",
+  "The search of g_range has finite steps; the fit check compares it with an independent minimizer at the truths of the coverage study and at the five of FUP5-DOM8-high-count-fit-check, with at most one nuisance.",
+  "Two or more nuisances: no coverage truth. The fits were compared with an independent global scan (VALIDATION HEPSTATS-FUP5-DOM8-FAR).",
+  "One auxiliary-measurement truth (theta_true = 0) and one ensemble (conditional-fluctuated-aux)."
+ ],
+ "disclosure": [
+  "Exploratory toys of 2026-12-22, seen before this design (script nb.py, seeds 880011-880016; FC only, no nuisance; boundary minima accepted by an ad-hoc patch): FC coverage 0.949, 0.950, 0.951 and 0.949 at case I g = 1.5, I_nb1, J_nb1 and J_nb3. So a pass of those four FC results is expected; the CLs results and every result with a nuisance were not looked at.",
+  "The FUP4-DOM8 verdict and counts (FAIL-coverage, no estimate at the near-bound truths) were known. The four near-bound truths, delta, CL and inner toys are taken from it unchanged.",
+  "While making the fixes, failure counts of toy fits near the bound were seen (cases I, J and J with a 10% nuisance; 1200 to 6000 toys each; review model tf1, 1500 toys at each of g = 4.7502, 4.76, 4.825 and 60 more in the tests; 0 failed fits after the fixes), default-grid runs of cases I, J and J with a 10% nuisance completed, and the global fits agreed with independent scans in every random model compared. So the completeness study is expected to end fit-complete and the fit check to pass. No coverage was computed from them. The truths J_f1, J_f45, K_f1, T_f0 and T_f1 and the nuisance on the signal were added because of defects found by the author and the independent review.",
+  "Timing runs of this script (seeds 994100-994316, outside the study), last repeated at tool sha256 f2bd64710c19 (since then two identifiers were renamed, and the outer branch ends and a warning text changed, which this study does not read: the fit code is the same): 2 items per coverage configuration, 1 run per completeness type. Only times and failure counters were printed: no failed fit, toy, run or fit check. Of the 7 CLs runs, those on data away from g = 0 were cls-unresolved; the fc runs were complete.",
+  "Coverage indicators of the timing runs were not printed or read. No run used a seed of 202697101-202697317, 202698101-202698307 or 202698501-202698505.",
+  "The fit check of FUP5-DOM8-high-count-fit-check was run with other seeds: 6 data sets per configuration (seeds 994400-994404) while it was written, 2 in the tests (999501-999505): no disagreement. So it is expected to end fits-agree.",
+  "To list the files that the tool loads, 14 completeness items, 17 coverage items and 5 fit-check items ran with 20 inner toys and the bases 999601 and 999701; no count was printed or read."
+ ],
+ "estimated_cost": "Login-node timing (6 data sets each, seeds 994400-994404): at most 2 s per data set (N, with the nuisance), below 0.1 s for the others; about 0.1 core-hours in all, one job of one chunk; proposed limit 01:00:00, 1 CPU, 2000 MB.",
+ "derived": {
+  "sizing": {
+   "data_sets_per_configuration": 200,
+   "seen_probability": 0.9824120533942785,
+   "items": 1000
+  },
+  "cases": {
+   "H": {
+    "sigma_g": 0.0006072495131790521,
+    "sigma_h": 0.0030664588748615757,
+    "constant_ratio": false,
+    "kappa": 0.0003607600685068784,
+    "interference_dominated": true,
+    "excluded_g": [
+     [
+      1.315566230981026,
+      4.017767102352307
+     ]
+    ]
+   },
+   "W": {
+    "sigma_g": 0.3200485949457067,
+    "sigma_h": 0.03232331465266608,
+    "constant_ratio": false,
+    "kappa": 9.506862544334297,
+    "interference_dominated": false,
+    "excluded_g": []
+   },
+   "N": {
+    "sigma_g": 0.008367059844851529,
+    "sigma_h": 0.04263638444800788,
+    "constant_ratio": false,
+    "kappa": 0.004925911848789367,
+    "interference_dominated": true,
+    "excluded_g": [
+     [
+      1.3155662309810257,
+      4.017767102352307
+     ]
+    ]
+   }
+  },
+  "configurations": {
+   "H_nb1": {
+    "min_expected_count": 310.5166662703268,
+    "g_true_over_sigma_g": 2165.4343938191373,
+    "bound_distance_sigma_g": 0.9999999999999656,
+    "excluded_probability": 0.0
+   },
+   "H_f45": {
+    "min_expected_count": 181183.60938794445,
+    "g_true_over_sigma_g": 7410.462919009605,
+    "bound_distance_sigma_g": 794.1264458543959,
+    "excluded_probability": 0.0
+   },
+   "W_g035": {
+    "min_expected_count": 1000.4432489618758,
+    "g_true_over_sigma_g": 1.093583929213544,
+    "bound_distance_sigma_g": null,
+    "excluded_probability": 0.0
+   },
+   "W_g60": {
+    "min_expected_count": 24931.444702543104,
+    "g_true_over_sigma_g": 187.47153072232186,
+    "bound_distance_sigma_g": null,
+    "excluded_probability": 0.0
+   },
+   "N_f45": {
+    "min_expected_count": 1811.8360938794503,
+    "g_true_over_sigma_g": 537.8233314261482,
+    "bound_distance_sigma_g": 57.63468967470376,
+    "excluded_probability": 0.0
+   }
+  }
+ }
+}

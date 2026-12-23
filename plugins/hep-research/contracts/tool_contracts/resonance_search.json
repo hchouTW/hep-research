@@ -525,7 +525,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed (also a minimum on the positivity bound, which is not handled as a boundary minimum)"
+     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed (no minimum passes the convergence checks inside the allowed region or on the positivity bound)"
     },
     {
      "exit_code": 2,
@@ -784,7 +784,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed (also a minimum on the positivity bound, which is not handled as a boundary minimum)"
+     "meaning": "refused: the declared physical region contains a point with a negative expected count; failed: a fit on the data failed (no minimum passes the convergence checks inside the allowed region or on the positivity bound)"
     },
     {
      "exit_code": 2,
