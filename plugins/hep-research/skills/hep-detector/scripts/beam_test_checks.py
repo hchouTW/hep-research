@@ -34,15 +34,16 @@ Commands:
   the smallest probability to flag one uncorrelated segment: warning below 0.9, refused below 0.5 (conventions).
   A flagged stretch is repaired by a constant offset in the second stream's own rows if it then passes and the moved pairs
   favour a correlation over none by a likelihood ratio above 2 max_offset events/false_alarm_rate, else excluded.
-  A slip in the first stream is not repaired when triggers are missing: swap the streams.
+  A slip in the first stream is not repaired when triggers are missing: swap the streams. The observables must be
+  independent from event to event: with a slow drift a repair can take a wrong offset, often max_offset. If the range
+  of one repair lies inside that of another, the inner one holds there.
   offset_rows = o: the event matched to row j belongs to row j + o. from_event_range holds the start with about 95 %.
 - charge-scale: model (linear: S = a Z^2; quenching: S = a Z^2/(1 + c Z^2)), groups [{Z, signals}] with Z from
   detectors independent of the device, peak (median or mean), resamples, evaluate_z? (inside the measured range).
-  For the median, signals on a coarse grid (ADC counts) are spread uniformly over one step before the bootstrap. The
-  step is signal_step? if declared (needed when pedestals were subtracted), else taken from a regular grid; gaps
-  that stay between separate values (pooled channels) add gap^2/12 to the variance. Refused: separate values far apart
-  without a regular grid, and peaks so narrow that rounding can shift the median by more than its error,
-  step^3/(64 width^2).
+  For the median, digitized signals need signal_step (the ADC step in the unit of the signals; with channel gains the
+  nominal one): they are spread uniformly over one step before the bootstrap. The step is not guessed: signals that
+  share values without it are refused, as are peaks so narrow that rounding can shift the median by more than its
+  error, step^3/(64 width^2). A step too small by a factor 2 is not always noticed.
 - plan: efficiency, half_width, confidence_level, probability, search_limit, fractions? {name: value},
   demonstrate? {efficiency, alpha}. Smallest n from which the Clopper-Pearson half-width stays <= half_width with the
   declared probability up to search_limit (exact binomial sums; no monotonic behaviour assumed).
@@ -94,10 +95,9 @@ SUBTRACTED_FRACTION = 0.5    # convention of the reference page: above it the di
 RELATIVE_ERROR = 0.1         # convention: above it the first-order propagation is flagged
 POWER_WARN, POWER_MIN = 0.9, 0.5  # conventions of sync: probability to flag one uncorrelated segment
 UNRELATED = 0.01            # sync: share of unrelated pairs allowed inside a stretch that is repaired
-TIED = 0.05                 # charge-scale: share of repeated values above which signals count as digitized
+TIED = 0.05                 # charge-scale: share of repeated values up to which gaps can arise by chance
 DENSE = 1.25                # charge-scale: largest typical gap of the values, in errors of the median
-ON_GRID, OFF_GRID = 0.97, 0.05  # charge-scale: share of signals that must lie within this part of a step from the grid
-FILLED = 0.6                # charge-scale: occupied grid points against those expected by chance
+SHARED = 0.25               # charge-scale: mean number of other events with the same value; above it a step is needed
 BETA_FLOOR = 0.95            # convention: below it the momentum dependence of the logarithm is flagged
 
 
@@ -611,75 +611,32 @@ def peak(x, name, resamples, rng):
     return stat(x), resample.bootstrap_replicates(x, stat, resamples, rng)
 
 
-def distinct(x) -> tuple[np.ndarray, float, float, float]:
-    """sorted different values of the central half, its limits, and the distance below which values count as equal"""
-    lo, hi = np.quantile(x, (0.25, 0.75), method="lower")
-    if hi == lo:  # one value holds half of the events
-        lo, hi = x.min(), x.max()
-    fuzz = 2e-7 * float(max(abs(lo), abs(hi)))  # also covers single precision; not from the tail, which can be far away
-    central = np.sort(x[(x >= lo) & (x <= hi)])
-    return central[np.append(True, np.diff(central) > fuzz)], float(lo), float(hi), fuzz
-
-
 def dense(x) -> bool:
     """is the median usable: do the values lie close together compared with its error, about IQR/sqrt(n)?
 
     The gap that holds a random point of the central half (sum of squares over sum) is compared with the error. In a
     small sample gaps arise by chance: one that a smooth peak exceeds in about one of a million groups is accepted."""
-    values, lo, hi, _ = distinct(x)
-    if len(values) < 2:
+    lo, hi = np.quantile(x, (0.25, 0.75), method="lower")
+    if hi == lo:  # one value holds half of the events
+        lo, hi = x.min(), x.max()
+    if hi == lo:
         return True  # no spread: reported by the caller
-    gaps, n = np.diff(values), len(x)
+    gaps, n = np.diff(np.unique(x[(x >= lo) & (x <= hi)])), len(x)
     if (gaps ** 2).sum() / gaps.sum() <= DENSE * (hi - lo) / math.sqrt(n):
         return True
     return len(np.unique(x)) > (1 - TIED) * n and bool(gaps.max() <= 4 * (hi - lo) * math.log(n * 1e6) / n)
 
 
-def gap_error(x) -> float:
-    """standard error from the unknown position inside the gaps of digitized values: root of the mean of gap^2/12"""
-    values = distinct(x)[0]
-    if len(values) < 2 or len(np.unique(x)) > (1 - TIED) * len(x):
-        return 0.0
-    gaps = np.diff(values)
-    return math.sqrt((gaps ** 3).sum() / gaps.sum() / 12)
+def coarse(x) -> bool:
+    """do the signals share values so often that the readout step matters for the error of the median?
 
-
-def grid_step(x) -> float:
-    """step of the coarsest grid that holds nearly all signals and is filled as by chance; 0 if there is none"""
-    central, lo, hi, fuzz = distinct(x)
-    values = np.unique(x)
-    distances = np.diff(values)
-    distances = distances[distances > fuzz]
-    if not len(distances):
-        return 0.0
-    _, where, seen = np.unique(np.rint(distances / (10 * fuzz)), return_index=True, return_counts=True)
-    gaps = np.diff(central)
-    candidates = np.append(distances[where[np.argsort(-seen, kind="stable")[:20]]],
-                           [distances.min(), np.median(gaps[gaps > gaps.max() / 2])] if len(gaps) else [distances.min()])
-    ref = float(central[len(central) // 2])
-    offsets = np.sort(x - ref)
-    for step in sorted(set(candidates.tolist()), reverse=True):
-        reach = 4.0
-        while True:  # refine the step on a growing range, so that its error never adds up to a wrong grid point
-            part = offsets[np.abs(offsets) <= reach * step]
-            k = np.rint(part / step)
-            if k.min() < k.max():
-                step = float(np.polyfit(k, part, 1)[0])
-            if len(part) == len(x) or not step > 0:
-                break
-            reach *= 2
-        if not fuzz < step <= (1 + OFF_GRID) * (hi - lo):  # wider than the central half: the distance of a tail value
-            continue
-        k = offsets / step
-        shift = float(np.median(k - np.rint(k)))
-        k = k - shift
-        if np.mean(np.abs(k - np.rint(k)) <= OFF_GRID) < ON_GRID:
-            continue
-        inside = np.rint(k[(offsets >= lo - ref) & (offsets <= hi - ref)])
-        points = (hi - lo) / step + 1  # filled as by chance, or do the signals use a part of the grid only?
-        if len(np.unique(inside)) >= FILLED * points * -math.expm1(-len(inside) / points):
-            return step
-    return 0.0
+    Rounding shifts a channel with share q of the events by up to half a step, together the median by a variance of
+    step^2 sum(q^2)/12. Against the variance of the median, pi/2 width^2/n, that is 0.19 r step/width, where r is the
+    mean number of other events with the same value. At r <= SHARED the error is right to 3 % from one step width on."""
+    counts = np.unique(x, return_counts=True)[1]
+    if len(counts) < 2:
+        return False  # no spread: reported by the caller
+    return bool((counts * (counts - 1)).sum() > SHARED * len(x)) or not dense(x)
 
 
 MODELS = {"linear": (("a",), lambda z, a: a * z ** 2),
@@ -697,7 +654,7 @@ def charge_scale(doc, seed):
         raise InputError("peak: median or mean")
     cl = _num(doc, "confidence_level", 0.95, 0, 1, True)
     resamples = _int(doc, "resamples", 500, low=50, high=100000)
-    rng, rows, stepped = random.Random(seed), [], []
+    rng, rows, stepped, biases = random.Random(seed), [], [], []
     for g in _list(doc, "groups", 1):
         charge, x = _num(g, "Z", low=0, strict=True), _numbers(g, "signals", 10).tolist()
         largest = max(x)
@@ -705,11 +662,11 @@ def charge_scale(doc, seed):
         if top >= max(5, 0.01 * len(x)) and top > x.count(below):
             warnings.append(f"Z = {charge:g}: {top} of {len(x)} signals equal the largest one: if the readout is at full scale, "
                             "the peak is too low")
-        if how == "median" and (declared or not dense(np.array(x))):
-            step = declared or grid_step(np.array(x))
-            if not step:
-                raise Refused(f"Z = {charge:g}: the signals sit on separate values, too far apart for the error of the median: "
-                              "declare signal_step (the ADC step, also after a pedestal subtraction) or use peak: mean")
+        if how == "median" and not declared and coarse(np.array(x)):
+            raise Refused(f"Z = {charge:g}: many events share the same values (digitized signals): declare signal_step, the "
+                          "ADC step in the unit of the signals, also after a pedestal or gain correction, or use peak: mean")
+        if how == "median" and declared:
+            step = declared
             smooth = random.Random(f"{seed}/{charge}")
             x = [v + step * (smooth.random() - 0.5) for v in x]
             if not dense(np.array(x)):
@@ -718,23 +675,17 @@ def charge_scale(doc, seed):
             width = math.sqrt(max((q[4] - q[0]) ** 2 / 1.349 ** 2 - step ** 2 / 6, 0.0))  # rounding and spreading: 1/12 each
             shift = step ** 3 / (64 * max(width, step / 4) ** 2)  # largest one over the place in a step, Gaussian peak
             low, high = 0.15 / (q[2] - q[1]), 0.15 / (q[3] - q[2])  # density on both sides of the median
-            bias = step ** 2 / 6 * abs(high - low) / ((q[3] - q[1]) / 2) / (high + low)
+            bias = step ** 2 / 6 * (high - low) / ((q[3] - q[1]) / 2) / (high + low)
             stepped.append(charge)
         else:
             bias = shift = 0.0
-        inside = gap_error(np.array(x)) if how == "median" else 0.0
         est, reps = peak(x, how, resamples, rng)
         lo, hi = resample.percentile_interval(reps, cl)
-        u = float(np.std(reps, ddof=1))
-        widen = math.hypot(1.0, inside / u) if u > 0 else 1.0
-        rows.append({"Z": charge, "events": len(x), "peak": est, "u_peak": u * widen,
-                     "interval": [est - (est - lo) * widen, est + (hi - est) * widen]})
+        rows.append({"Z": charge, "events": len(x), "peak": est, "u_peak": float(np.std(reps, ddof=1)), "interval": [lo, hi]})
         if shift > rows[-1]["u_peak"] > 0:
             raise Refused(f"Z = {charge:g}: the signals spread over {width / step:.1f} steps only: rounding can shift the median "
                           f"by {shift:.2g}, more than its error {rows[-1]['u_peak']:.2g}")
-        if bias > rows[-1]["u_peak"]:
-            warnings.append(f"Z = {charge:g}: a skewed peak only a few steps wide: rounding can shift its median by about "
-                            f"{bias:.2g}, more than the quoted error")
+        biases.append(bias)
     z, y, u = (np.array([r[k] for r in rows]) for k in ("Z", "peak", "u_peak"))
     if len(set(z.tolist())) != len(z):
         raise InputError("groups: each Z once")
@@ -742,6 +693,10 @@ def charge_scale(doc, seed):
         raise InputError(f"groups: at least {max(3, len(names))} different Z are needed")
     if not (u > 0).all():
         raise InputError("signals: a group without spread has no bootstrap error")
+    common = abs(float(np.average(biases, weights=u ** -2)))  # the same sign at every Z: compared with the error of the average
+    if common > float((u ** -2).sum()) ** -0.5:
+        warnings.append(f"skewed peaks only a few steps wide: rounding shifts the medians by about {common:.2g} in the same "
+                        "direction at every Z, which is not in the quoted errors")
     wanted = _numbers(doc, "evaluate_z").tolist() if "evaluate_z" in doc else []
     outside = [v for v in wanted if not z.min() <= v <= z.max()]
     if outside:
@@ -766,7 +721,7 @@ def charge_scale(doc, seed):
            "Gaussian from the least-squares covariance, central", "chi2": chi2, "ndf": ndf,
            "p_value": float(stats.chi2.sf(chi2, ndf)), "evaluated": [{"Z": v, "signal": float(func(v, *par))} for v in wanted]}
     if stepped:
-        warnings.append(f"signals on a coarse grid at Z = {stepped}: spread uniformly over one step for the median")
+        warnings.append(f"signals at Z = {stepped}: spread uniformly over signal_step for the median")
     if out["p_value"] < 0.01:
         warnings.append("the model does not describe the peaks (p < 0.01): parameter errors are not usable")
     return out, warnings

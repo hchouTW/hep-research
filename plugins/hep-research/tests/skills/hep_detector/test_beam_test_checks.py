@@ -375,8 +375,8 @@ class ChargeScale(unittest.TestCase):
         runs, most, least = (100, 3, 88) if SLOW else (20, 1, 15)
         for code, (shape, scale) in enumerate(((stats.landau, 5), (stats.moyal, 4))):
             def doc(i):
-                rng = np.random.default_rng([20261382, code, i])
-                return {"model": "linear", "resamples": 100, "groups": [
+                rng = np.random.default_rng([20261397, code, i])
+                return {"model": "linear", "resamples": 100, "signal_step": 1.0, "groups": [
                     {"Z": z, "signals": np.rint(10.13 * z ** 2 + scale * (shape.rvs(size=1000, random_state=rng) - shape.median())).tolist()}
                     for z in (1, 2, 4, 6, 8, 12)]}
             with self.subTest(shape=shape.name):
