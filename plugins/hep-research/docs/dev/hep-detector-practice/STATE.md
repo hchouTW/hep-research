@@ -25,8 +25,8 @@ T1: {status: done, commit: e60f2edc6c6d4269cb8d4e3761819791fecd812f, out: baseli
 packages:
   WP-BT:
     T2: {status: done, counts: {C: 0, P: 6, M: 5}, reconciled_changes: [], found_not_written: []}
-    T3: {status: pending, markers: "0/0", check_rule: "0/0", sizes: {}, environment_cells: {}}
-    T4: {status: pending, verified: [], corrected: [], not_reverifiable: [], claims: "0/0 supported"}
+    T3: {status: "page written; Tool hooks section and cross-links follow with T5 and T6", markers: "13/13", check_rule: "Tool hooks open", sizes: {beam-test-measurements.md: 23459}, environment_cells: {environments_sourced: 5, none_found: GND}}
+    T4: {status: "metadata of 13 sources verified against INSPIRE; claim-source table open", verified: [1603.09669, 2005.00310, 1204.1266, 1506.00229, 1807.09328, 2011.12730, 2102.04025, 1908.10652, 2007.06722, 2609.10804, 2110.01561, 1810.10784, 2107.11276], corrected: [], not_reverifiable: [], claims: "0/0 supported"}
     T5: {status: pending, tests: {closed_form: 0, negative_controls: 0, mutation: 0, coverage_toys: 0, guards: 0}, slow_modules: []}
     T6: {status: pending}
     T7: {status: pending, out: null, one_sided: [], slow_rc: {}}
@@ -45,7 +45,7 @@ decisions: []               # {when, package, decision, reason, principle: F2|F3
 fix_rounds_used: {}
 gate_reruns: {}
 stops: []
-next_action: "WP-BT T3 and T4"
+next_action: "WP-BT T5 (K1: register gates, tests first), then the claim-source table"
 ```
 
 ## Log
@@ -60,3 +60,4 @@ next_action: "WP-BT T3 and T4"
 2026-12-23 | T0 | origin/main moved to dd1a63f02 (PR #490) before any package work: BASE moved to it, the two record commits rebased (unpushed); no hep-detector file changed between the two | none
 2026-12-23 | T1 | baseline complete at e60f2edc6: static 31 pass, 906 unit modules, no failure, reconcile ok; slow tier not run in T1 | this commit
 2026-12-23 | T2/WP-BT | audit: C 0, P 6, M 5, all rows as expected; write list BT1-BT11 | this commit
+2026-12-23 | T3/WP-BT | page beam-test-measurements.md written (BT1-BT11); check_layering, check_instruction_text, check_ownership and the link test pass; check_wiring reports R1, R3, R4, to be closed in T6 | this commit
