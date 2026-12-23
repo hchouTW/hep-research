@@ -7549,12 +7549,14 @@ the release branch after this section, and verified on that export.
 
 ## MAIN-OPTIONAL-CI (2026-12-23, login node): the red optional jobs on main
 
-Tests, one development study script and CI data only; no shipped tool changes. Failures read from the tests runs
+Tests, one development study script, CI data and one shipped file (`adapters/pyhf-combine/assets/model_card.py`).
+Failures read from the tests runs
 51214892900 and 51220880262 on main (0.84.0).
 
 | Failure | Cause | Correction | Evidence |
 |---|---|---|---|
 | optional (pyhf): `test_intervals_studies` `test_run_needs_pyhf` | `studies/INF-1/pyhf_toy_cls.py` was never run with pyhf: its constraint had no `kind`, and the POI was unbounded although the script and the preregistration ask for a bound at 0 | the card gets `kind`; the parameter table is explicit. Both preregistrations are unchanged and no study result exists | the module passes with a stand-in for pyhf (development only); the real pyhf 0.7.6 runs in CI |
+| the same test with these two corrected (PR #494, first CI run) | `constraint_rows` of the `pyhf-workspace` adapter read `sigmas`, which pyhf 0.7.6 sets only when a width differs from 1; every normsys model ended with an AttributeError. The stand-ins of the tests always had the attribute | width 1 when it is absent, as in `pyhf_nuisance_diagnostics.py` | `test_a_normal_constraint_without_sigmas_has_width_one`: fails before (AttributeError), passes after; real pyhf in CI |
 | optional (ROOT): `test_anisotropy_ledger` golden comparison | the Python of the ROOT container prints argparse choices without quotes | quotes inside `(choose from ...)` are ignored on both sides; everything else is still compared exactly | module passes with Python 3.13.18; the ROOT container runs in CI |
 | optional-selection | five modules with tests unlocked by an extra were not listed | added from the report of run 51220880262 | verified by the full CI run |
 | `test_g4sim_digi_fuzz`, some seeds (648149250 in CI on PR #492) | jobs of about 10 photoelectrons with a subnormal lsb expect an overflow, but electronics noise can put the signal below threshold 0, where no code is computed | 1000 photoelectrons | noise 2, gain 0.5, excess noise 0.3, 20,000 run seeds: no overflow in 765 before, in 0 after; seeds 648149250 and 1 to 4 pass |

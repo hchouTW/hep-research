@@ -682,6 +682,20 @@ class PyhfGeneratorTests(unittest.TestCase):
     def test_constraint_rows(self):
         self.assertEqual(self.mc.constraint_rows(_Model()), [(1, "normal", 1.0), (2, "poisson", 25.0)])
 
+    def test_a_normal_constraint_without_sigmas_has_width_one(self):
+        """pyhf 0.7.6 sets no sigmas attribute for unit-width constraints (normsys, histosys: paramsets.py)."""
+        class Unit:
+            pdf_type = "normal"
+
+        class Config(_Config):
+            _slices = {"mu": slice(0, 1), "alpha": slice(1, 3), "gamma": slice(3, 4)}
+            _sets = {"alpha": Unit(), "gamma": _Set("poisson", [25.0])}
+
+        class Model:
+            config = Config()
+        self.assertEqual(self.mc.constraint_rows(Model()),
+                         [(1, "normal", 1.0), (2, "normal", 1.0), (3, "poisson", 25.0)])
+
     def test_kinds_have_their_signatures(self):
         from core.stats.applicability import ensemble_kinds
         for kind in ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior"):
