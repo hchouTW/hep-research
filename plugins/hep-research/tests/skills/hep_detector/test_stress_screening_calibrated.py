@@ -20,7 +20,7 @@ def rate(units, seed, kind, width, channels, runs, spread, declared):
             x = np.round(rng.uniform(20, 70, channels) + width * rng.normal(size=(runs + 1, channels))) * gain + offset
             run = [{"q0": v.tolist()} for v in x]
             rows.append({"unit": f"U{u}", "before": run[:-1], "after": run[-1], **({"resolution": {"q0": gain.tolist()}} if declared else {})})
-        found += sum(r["significant_change"] for r in base.screening.compare({"units": rows, "spread": spread}, base.limits())[0]["units"])
+        found += sum(bool(r["significant_change"]) for r in base.screening.compare({"units": rows, "spread": spread}, base.limits())[0]["units"])
     return found / units
 
 
@@ -34,7 +34,7 @@ class Calibrated(unittest.TestCase):
             units, limit = (400, 0.09) if not base.SLOW else (4000, 0.065) if case[2] < 128 else (2000, 0.07)
             with self.subTest(case=case):
                 self.assertLessEqual(rate(units, [20261421, k], *case), limit)
-        with mock.patch.object(base.screening, "looks_rounded", lambda before, after: False):
+        with mock.patch.object(base.screening, "looks_rounded", lambda units: False):
             self.assertGreater(rate(200, [1], "gain", 0.2, 128, 5, "channel", False), 0.3)
 
 

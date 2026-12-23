@@ -177,18 +177,19 @@ angular distribution: 3.4 million events in about two months (arXiv:2510.13798, 
 ## Tool hooks
 
 `stress_screening.py compare --input DATA --tolerances FILE` compares each channel before and after a stress with the
-limits of FILE (its checksum goes to the output) and tests the changes with a repeat run, H1 to H4: the shift common to a
-unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit for Gaussian noise. By default
-each channel and each common shift is judged by the runs of its own unit, and `smallest_significant_change` and
+limits of FILE (its checksum goes to the output) and tests the changes with a repeat run, H1 to H4: the shift common to
+a unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit for Gaussian noise. By
+default each channel and each common shift is judged by the runs of its own unit, and `smallest_significant_change` and
 `smallest_significant_common_shift` show what these can resolve: with two runs almost nothing, with ten about six
 repeatabilities for one of 128 channels. `spread` `pooled` or `robust` needs fewer runs, but declares equally stable
 channels and units. `noise_model` says for each unit whether the assumptions were `rejected` (findings are candidates
-only), `not rejected`, or `not checked`; moderate departures, long tails with few channels and less stable single units
-can escape it. Give the `resolution` of rounded values such as ADC counts, times the gain of each channel after a
-calibration: a quantity that looks rounded without one is not tested for significance. A channel without a result after the
-stress fails; one without a result before it leaves the unit incomplete, not passed. `yield` gives H6 and H5
-with level and sidedness, in total and per batch. Synthetic examples: `assets/stress-screening.example.json`,
-`assets/stress-screening-tolerances.example.json`.
+only), `not rejected`, or `not checked`; moderate departures, occasional outliers, long tails with few channels and less
+stable single units can escape it. Give the `resolution` of rounded values such as ADC counts, times the gain of each
+channel after a calibration: a quantity that looks rounded without one is not tested for significance, and
+`significant_change` is then null unless another quantity changed. Rounding is not noticed when the calibration differs
+between runs. A channel without a result after the stress fails; one without a result before it leaves the unit
+incomplete, not passed. `yield` gives H6 and H5 with level and sidedness, in total and per batch. Synthetic examples:
+`assets/stress-screening.example.json`, `assets/stress-screening-tolerances.example.json`.
 
 ## Environment coverage
 

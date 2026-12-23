@@ -1,7 +1,8 @@
 """stress_screening.py. Oracles: closed forms of the binomial limits, exact binomial sums, hand-computed changes, and
 simulated units with a known repeatability; thresholds and seeds were registered before the tool was written. Each
 negative control has a mutation that must fail the same check. Unlike channels and units: test_stress_screening_unlike_*.py;
-rounded values calibrated per channel: ..._calibrated.py; long tails and unstable units: ..._own_runs.py. Full toy counts run with HEP_SLOW_TESTS=1. All inputs
+rounded values calibrated per channel: ..._calibrated.py; values written with many digits: ..._fine_steps.py;
+size of a significant change, units without others: ..._reach.py; long tails and unstable units: ..._own_runs.py. Full toy counts run with HEP_SLOW_TESTS=1. All inputs
 are SYNTHETIC."""
 import copy
 import importlib.util
@@ -66,7 +67,7 @@ def rate(units, seed, channels, quantities, spread, correlation=0.0, batch=10, r
         if resolution is not None:
             doc["resolution"] = {f"q{k}": resolution for k in range(quantities)}
         rows = screening.compare(doc, limits(quantities))[0]["units"]
-        found += sum(r["significant_change"] and (flagged or r["noise_model"] != "rejected") for r in rows)
+        found += sum(bool(r["significant_change"]) and (flagged or r["noise_model"] != "rejected") for r in rows)
     return found / units
 
 
@@ -241,7 +242,7 @@ class Significance(unittest.TestCase):
             value = np.array([10.0, 11.0, 13.0, 16.0])
             doc = {"units": [{"unit": "A", "before": [{"q0": value.tolist()}] * 2, "after": {"q0": (value + change).tolist()}}]}
             out, warnings = screening.compare(doc, limits())  # no resolution given: not tested
-            self.assertEqual((out["not_tested_for_significance"], out["units"][0]["significant_change"], out["units"][0]["noise_model"]), (["q0"], False, "not checked"))
+            self.assertEqual((out["not_tested_for_significance"], out["units"][0]["significant_change"], out["units"][0]["noise_model"]), (["q0"], None, "not checked"))
             self.assertTrue(any("NOT tested" in w for w in warnings))
             per_unit = {"units": [{**doc["units"][0], "resolution": {"q0": [1, 1, 1, 1]}}]}
             a, b = (screening.compare(d, limits())[0]["units"][0] for d in ({**doc, "resolution": {"q0": 1}}, per_unit))
@@ -271,7 +272,7 @@ class Significance(unittest.TestCase):
         self.assertGreaterEqual(sum(any(c["channel"] == 17 for c in r["changed_channels"]) for r in rows), 320)
         self.assertEqual({r["noise_model"] for r in rows}, {"not rejected"})
         reach = stats.t.isf(0.05 / 4 / 128, 9) * math.sqrt(1.1)
-        self.assertAlmostEqual(rows[0]["smallest_significant_change"]["q0"], reach, places=9)
+        self.assertTrue(reach * math.sqrt(1 + 1 / 127) <= rows[0]["smallest_significant_change"]["q0"] < 1.01 * reach)
 
     def test_three_runs_by_hand(self):
         """contrasts (x1 - x2)/sqrt(2) and (x1 + x2 - 2 x3)/sqrt(6), change over sqrt(4/3), two degrees of freedom"""
@@ -373,13 +374,13 @@ class Significance(unittest.TestCase):
 
     def test_rounded_values_are_recognized(self):
         rng = np.random.default_rng(4)
-        smooth, counts, gain = rng.normal(size=(4, 40)), rng.integers(100, 200, (4, 40)).astype(float), 1 + 0.1 * rng.normal(size=40)
+        smooth, counts, gain = rng.normal(size=(4, 40)), rng.integers(100, 110, (4, 40)).astype(float), 1 + 0.1 * rng.normal(size=40)
         run = np.array([[0.123], [0.456], [0.789], [0.321]])  # another pedestal in every run
         step = np.round(0.3 * smooth)
         for name, x, rounded in (("smooth", smooth, False), ("counts", counts, True), ("gain", step * gain, True), ("offset", step + 7 * gain, True),
                                  ("pedestal per run", step + 7 * gain + run, True), ("constant channel", np.where(np.arange(40) == 3, 5.0, smooth), False)):
             with self.subTest(name=name):
-                self.assertEqual(screening.looks_rounded(x[:-1], x[-1]), rounded)
+                self.assertEqual(screening.looks_rounded([(x[:-1], x[-1])]), rounded)
 
     def test_long_tails_p(self):
         def parts(rng, runs, channels, noise):

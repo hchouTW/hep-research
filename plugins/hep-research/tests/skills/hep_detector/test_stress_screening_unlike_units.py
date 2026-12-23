@@ -18,7 +18,7 @@ class UnlikeUnits(unittest.TestCase):
                 doc = base.simulated(rng, 9, others, spread=spread)
                 other = base.simulated(rng, 1, size, noise=lambda g, shape: factor * g.normal(size=shape))["units"][0]
                 doc["units"].append({**other, "unit": "odd"})
-                found += base.screening.compare(doc, base.limits())[0]["units"][-1]["significant_change"]
+                found += bool(base.screening.compare(doc, base.limits())[0]["units"][-1]["significant_change"])
             return found / units
         units, limit = (4000, 0.065) if base.SLOW else (400, 0.09)
         cases = [(1, 1, 128), (4, 1, 128), (8, 1, 128), (16, 1, 128), (32, 1, 128), (256, 1, 128), (32, 3, 32)]

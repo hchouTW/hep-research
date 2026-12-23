@@ -19,7 +19,7 @@ def first_unit(units, seed, channels, runs, factor=1, common=0.0, common_factor=
             if u == 0:
                 x[:, 0, 0] = 100 + factor * (x[:, 0, 0] - 100)
             x += common * (common_factor if u == 0 else 1) * rng.normal(size=(runs + 1, 1, 1))
-        found += base.screening.compare(base.simulated(rng, 10, channels, runs=runs, spread="channel", edit=edit), base.limits())[0]["units"][0]["significant_change"]
+        found += bool(base.screening.compare(base.simulated(rng, 10, channels, runs=runs, spread="channel", edit=edit), base.limits())[0]["units"][0]["significant_change"])
     return found / units
 
 

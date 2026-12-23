@@ -41,7 +41,7 @@ class UnlikeChannels(unittest.TestCase):
                     with self.subTest(points=points, width=width, channels=channels, spread=spread, resolution=given):
                         rate = base.rate(units, [20261413, k, len(spread)], channels, 1, spread, noise=rounded(width, points), resolution=given)
                         self.assertLessEqual(rate, limit)
-        with mock.patch.object(base.screening, "looks_rounded", lambda before, after: False):
+        with mock.patch.object(base.screening, "looks_rounded", lambda units: False):
             self.assertGreater(base.rate(200, [7], 128, 1, "pooled", noise=rounded(0.2)), 0.2)
 
 
