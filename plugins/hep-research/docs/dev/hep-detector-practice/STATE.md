@@ -18,6 +18,8 @@ slurm_jobs:   # {step, wp, job_id, array, resources, state, exit, resubmitted}
   - {step: T1, wp: baseline, job_id: 8835907, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: CANCELLED by the run, exit: null, note: "main had moved; restarted on the new BASE"}
   - {step: T1, wp: baseline, job_id: 8835911, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", resubmitted: false}
   - {step: T7, wp: wp-bt, job_id: 8836839, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", note: "at 1ed3493d5; 4 one-sided test failures, fixed"}
+  - {step: T7, wp: wp-bt, job_id: 8849237, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", note: "at 54a4446e0: 908 modules, 0 failures"}
+  - {step: T7, wp: wp-bt, job_id: 8849238, array: 1-2, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 54a4446e0: rc 0, 0"}
   - {step: T7, wp: wp-bt, job_id: 8836840, array: 1-1, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 1ed3493d5: rc 0"}
 main_checkout_t0: {head: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, porcelain_lines: 0}
 trigger_selection_on_base: false   # true / false, recorded in T0
@@ -32,7 +34,7 @@ packages:
     T5: {status: done, tests: {total: 34, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
     T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
     T7: {status: "attempt 2 passed at 20023fdf9: 907 modules, 0 failures, static 31 pass, reconcile ok", out: wp-bt/units-20023fdf9-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
-    T8: {status: "fix round 2 done, re-review 2 next", content_head: 20023fdf9, fix_head: 219ce7f77, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
+    T8: {status: "re-review 2 received, two major findings open, user decides", content_head: 20023fdf9, fix_head: 219ce7f77, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
   WP-HQ: {}
   WP-FX: {}
   WP-OP: {}
@@ -113,3 +115,5 @@ next_action: "WP-BT T8: re-review of 20023fdf9..FIX_HEAD, rerun T6 gates and T7,
 2026-12-23 | T8/WP-BT | fix round 2: K1-PEAK-INTEGER-ACCEPT failed on its first run (a rounded step, multiplied over a wide range, left the grid); step now taken from the measured distances; rerun registered as R2 with a new seed | this commit
 2026-12-23 | T8/WP-BT | fix round 2 done: N1, N3 to N8 fixed, N2 stated in help and warning; 15 of 15 new planted faults caught; all registered counts of the slow tier pass on this code; 480 extreme inputs clean | this commit
 2026-12-23 | T8/WP-BT | test_beam_test_checks took 62 s (limit 60 s): the registered count of K1-SYNC-FALSE-ALARM-R2 (2000 per shape, limit 0.065) moved to the slow tier, 500 with limit 0.085 (three standard errors) in the fast tier; threshold and seed unchanged | this commit
+2026-12-23 | T7/WP-BT | at 54a4446e0: 908 modules without failure, slow tier rc 0; static part fails on one name (`new` in the tool, check_naming), to be renamed; reconcile therefore not ok | this commit
+2026-12-23 | T8/WP-BT | re-review 2 of 219ce7f77..54a4446e0 (work root review/re-review-2/report-3.md, unedited): N2, N3, N6 to N8 resolved, N1, N4, N5 partly; new: P1 (major) sync can still accept unrelated data for observables with mostly one value; P2 (major, regression of round 2) charge-scale refuses pooled multi-channel signals; P3 to P9 minor. Reproduced: P1 5 of 60 runs with a hit flag (0 of 60 with my amplitude setting), P2 60 of 60 refused at 16 and 64 pedestals. The approved rounds are used up; the user decides | this commit
