@@ -6,15 +6,27 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - `resonance_search.py interference-interval` and `interference-test` (hep-statistics task FUP5-DOM8; sci-fix
+  RESONANCE-MISSED-GLOBAL-MINIMUM, S1, advisory SFA-2026-091): every free fit now scans `g_range` and fits every
+  separate minimum in g. Before (0.82.0 to 0.84.0) it started near g = 0 and at -r/2 only, and a deeper minimum
+  elsewhere was missed with exit 0: wrong g_hat, wrong accepted values and p-values for data that prefer a g beyond an
+  interval excluded by positivity, and a g_hat of the wrong sign (statistic too small by up to 0.7) for
+  signal-dominated models. Rerun results of models without a constant interference to signal ratio. A deeper point
+  without a verified minimum now fails the fit.
+- `resonance_search.py interference-interval`: new warning `excluded-g-reachable` (and evidence in
+  `expected-yield-positive`) when the grid leaves out g values at the nominal nuisances that nuisance values within 2
+  prior widths would allow. No result, status or exit code changes.
+- `resonance_search.py interference-interval` and `interference-test` (hep-statistics task FUP5-DOM8; sci-fix
   RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, S2, advisory SFA-2026-090): a fit whose minimum lies on the expected-yield
   positivity bound (a bin with no observed event where b + g^2 S + g I reaches 0) is now accepted when the first- and
   second-order KKT conditions hold on the bound, also when a nuisance moves it. Before, such a fit on the data gave
   exit 1, and one such toy at any grid value made the run incomplete (exit 3), which could happen on the default
   41-point grid. The same search covers a minimum within 1e-4 of an end of `g_range`, a trial step where a nuisance
   response overflows (before, a traceback) and a grid value that lies on the bound. An end of `g_range` inside an
-  excluded interval is no longer a grid value (before: exit 1, exit 2 or a traceback; runs with `--theta-gen` keep it). New output keys, present only when
-  they apply: `g_hat_on_positivity_bound`, `toy_fits_on_positivity_bound`, and the ledger item `boundary-minimum`.
-  Every compared run that completed before is byte-identical. The coverage next to the bound is not measured yet; the
+  excluded interval is no longer a grid value (before: exit 1, exit 2 or a traceback; runs with `--theta-gen` keep it
+  if the model is valid there and are rejected otherwise, before: exit 1 or a traceback). The last grid value can no
+  longer round to just above `g_range` (before: exit 1 or 2). New output keys, present only when they apply:
+  `g_hat_on_positivity_bound`, `toy_fits_on_positivity_bound`, and the ledger item `boundary-minimum`. Completed runs
+  change only through the deeper minima of the entry above. The coverage next to the bound is not measured yet; the
   study is a draft (`docs/dev/hep-statistics-plan/studies/FUP5-DOM8/`).
 
 ## 0.84.0 (2026-12-23)

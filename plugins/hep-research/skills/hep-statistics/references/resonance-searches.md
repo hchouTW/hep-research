@@ -91,7 +91,16 @@ likelihood falls neither along the bound nor away from it. A nuisance on the bac
 bound, so the check is made on the moving bound, not at the nominal nuisances. The ledger then lists
 `boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
 intervals and the grid values left out are still those at the nominal nuisances. With a wide nuisance this matters: a
-g next to the bound can be left out of the grid although a pull of the nuisance would allow it.
+g next to the bound can be left out of the grid although a pull of the nuisance would allow it. The tool warns
+(`excluded-g-reachable`) and names the grid values that nuisances within 2 prior widths would allow; it does not test
+them, so the interval may omit allowed values.
+
+The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of
+opposite sign when the signal dominates. The tool scans `g_range` in every free fit, fits each of them and takes the
+deepest. Versions 0.82.0 to 0.84.0 searched near g = 0 only and could use the shallower minimum, with exit 0. Then not
+only `g_hat` but also the allowed set, q and the p-values can be wrong: values that the data exclude were accepted.
+Rerun such results when I/S is not constant. Keep `g_range` wide enough to hold every coupling of interest: a minimum
+outside it is not seen.
 
 With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
 g = 0 is also the test of g = -r and every exclusion holds for the pair.
@@ -103,9 +112,5 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
 - No validated coverage close to the positivity bound yet: runs there now complete (above), but their coverage has
   not been measured by a preregistered study.
-- The best fit is searched from g near 0. When positivity splits the couplings into separate intervals and the shapes
-  differ (no exact symmetry), check a deficit in the bins that can reach 0 for a second, deeper minimum beyond the
-  excluded interval (run with a `g_range` and grid that cover it, and compare the likelihoods): the reported `g_hat`
-  can be the shallower one.
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
   first ([multiple testing](multiple-testing.md)).

@@ -7287,10 +7287,56 @@ coverage was measured and the capability grade is unchanged: the study `studies/
   completed intervals had an excluded g interval. The calls of FORK's own 36 tests plus fixed extra runs (125 outputs):
   every exit-0 output is byte-identical. Fit level (10,760 data sets): 10,305 converged global fits and 20,571 test
   statistics are bit-identical, and 455 fits that failed now converge.
-- **Runs that did not complete.** In the same 540 calls FORK had 66 tracebacks, 65 exit 1, 1 exit 2 and 65 exit 3. The
-  head has no traceback, no exit 1 and no exit 2; 96 calls end exit 3, all for `cls-unresolved` (too few
+- **Runs that did not complete.** In the same 540 calls (ensemble conditional-fluctuated-aux only) FORK had 66
+  tracebacks, 65 exit 1, 1 exit 2 and 65 exit 3. `337d849bb` has no traceback, no exit 1 and no exit 2 in these calls;
+  this says nothing about other inputs: the review found plug-in runs with a traceback or exit 1 and data sets that
+  still failed (next section). 96 calls end exit 3, all for `cls-unresolved` (too few
   background-only toys above t_obs, documented).
-- **Known defect, not fixed here.** With a different interference shape a deeper minimum beyond the excluded interval
-  can be missed, at FORK and at the head (`docs/dev/hep-statistics-plan/FUP5-DOM8.md`, open issue 1).
+- **A second defect found here.** With a different interference shape a deeper minimum beyond the excluded interval was
+  missed, at FORK and at `7d500ed69`; corrected in the next section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP5-DOM8-FAR (2026-12-23, login node): the global fit of the interference tools missed a deeper minimum in g (task hep-statistics FUP5-DOM8)
+
+Scope: `skills/hep-statistics/scripts/resonance_search.py` `interference-interval` and `interference-test`; sci-fix
+RESONANCE-MISSED-GLOBAL-MINIMUM (S1 proposed, draft, no maintainer sign-off), advisory SFA-2026-091. Parent =
+`7d500ed69`, fix `88fa4dd8f`, SciPy test `1508735f5`, search on every free fit `efac4ec78`, last grid value
+`ec63d2fb2`. `core/` is unchanged. No coverage was measured: the studies in `studies/FUP5-DOM8/` are drafts.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search | independent-implementation (SciPy) | fail (assertion: g_hat 1.0074, SciPy 4.1706) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interval_of_data_beyond_the_excluded_interval | behavioral | fail (assertion: g_hat 0.6566) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_mirrored_case | invariant | fail (assertion: g_hat -0.6566) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound | behavioral (own brute-force likelihood) | fail (assertion: -ln L 59.0 too high) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum | behavioral | fail (assertion: g_hat 0.6566) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides | behavioral (own scan) | fail (assertion: -ln L 61.7 too high) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval | behavioral (own scan) | fail (assertion: -ln L 1.26 too high) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit | behavioral | fail (assertion: the fit reports ok) | pass | no | S3-login |
+
+- **Regression tests of the review findings** (behavioral; all fail with an assertion at `7d500ed69`): review data sets
+  and toys beside the bound of a far interval pass from `88fa4dd8f`; an allowed interval shorter than 0.05 sigma and the
+  rejected plug-in run pass from `efac4ec78`; the minimum close to a kink passes from `88fa4dd8f` in the test's data. The test
+  of the last grid value fails at `efac4ec78` (assertion: exit 1) and passes at `ec63d2fb2`.
+- **Independent global scan** (own likelihood and code-4 response, dense scan in g, nuisances profiled; `efac4ec78`;
+  data generated on both sides of the excluded interval; a miss is a fit reported ok more than 1e-4 above the scan):
+  no nuisance 7,328 fits; one nuisance 620; two nuisances 360. No miss and no failed fit. Of the 360, 146 have data
+  from another allowed interval than the one that holds g = 0, 132 have an empty bin and 113 a minimum on the bound;
+  each nuisance is on the background or on the signal at random. At `7d500ed69` 65 of 752 fits without a nuisance were
+  misses.
+- **Reviewer's scan, rerun** (its own likelihood; same code): 23,356 fits with at most one nuisance and 36 with two:
+  no failed fit, and one result 8.9e-5 above the scan (the tool does not replace a minimum by one that is lower by
+  less than 1e-4). The deviating t values of that scan at g = 0 (4 data sets) come from its limit of 12 in the
+  nuisance: the minimum lies at 12.3 to 14.7, where a wider scan agrees with the tool to 1e-8.
+- **Toys of the review model tf1** (1500 each at g = 4.7502, 4.76, 4.825): failed toys 1461, 720, 6 at `7d500ed69`;
+  0, 0, 0 now. Model with a kink, 1500 toys at g = 0.86: 24 before (reviewer's count), 0 now.
+- **Completed runs change only through a lower -ln L.** Fit level, 10,760 data sets against FORK: 1,367 global fits
+  lower by more than 1e-4, 455 fits that failed now converge, all others bit-identical, none lost. Command line, 540
+  calls against FORK: of the runs that completed, 327 are byte-identical, 3 differ by the new warning only, 8 have a
+  g_hat with a lower -ln L and 5 differ in toy fits only. In those runs every changed toy fit is lower by more than
+  1e-4 or differs by less than 1e-8.
+- **No search left out.** Fitting from every well, without the selection by converged fits, gave no miss in 6,804 data
+  sets of the reviewer's scan either, so the selection loses nothing there (run before the short-interval fix).
 
 Passing checks show software consistency, not physical validity.

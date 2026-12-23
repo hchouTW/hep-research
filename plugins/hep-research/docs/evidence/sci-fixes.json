@@ -15070,7 +15070,9 @@
     "fix": "e63a58872ac83ab838898e8819f83f1c5263b659",
     "follow_up": [
      "b940ce5030ec21f3827636f52af15f26e68e0c9f",
-     "337d849bb67787634a593228d76383426c288ced"
+     "337d849bb67787634a593228d76383426c288ced",
+     "efac4ec789df28292af1e36271673054396e85bc",
+     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405"
     ]
    },
    "parent_records": [
@@ -15160,14 +15162,207 @@
     "coverage next to the bound is not measured: the preregistered study studies/FUP5-DOM8 is a draft and has not run",
     "the brute-force comparisons of the evidence test file use their own likelihood and code-4 response but no located source, so they count as behavioral",
     "the likelihood composition and the code-4 response in the SciPy test are written in the test from the HistFactory definition",
-    "a deeper minimum beyond an excluded interval that no start reaches is not searched when a converged minimum was found (present at the parent as well; reported in FUP5-DOM8.md, open issue 1); runs with such data that ended incomplete before can now end ok with the shallower g_hat",
-    "runs with --theta-gen still keep an end of g_range beyond the bound in the grid (they could complete before, so they are left unchanged)",
+    "on its own this fix lets runs with a missed deeper minimum complete; that defect is corrected by RESONANCE-MISSED-GLOBAL-MINIMUM on the same branch",
+    "after e63a58872 alone some minima at or near the bound still failed (loudly: exit 1 or toy-fits-failed): data beside the bound of an interval beyond the excluded one (1463 of 1500 toys at 1e-4 above it), a minimum close to a kink of the bound, an allowed interval shorter than 0.05 sigma; corrected by 88fa4dd8f and efac4ec78, regression tests in test_resonance_far_minimum.py and test_resonance_boundary_minimum.py",
     "test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value is a regression test of the follow-up commit, not listed in evidence_tests",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)",
+    "runs with --theta-gen keep an end of g_range beyond the bound as a grid value when the model is valid there; otherwise they are rejected (exit 2) with that value"
+   ],
+   "note": "Advisory SFA-2026-090 (draft). Defect present since DOM-8 (65575ed12, released 0.82.0), documented as a limitation there and in FUP4-DOM8 (verdict FAIL-coverage, open issue 2). The minimizer of core/stats is unchanged; the change is local to resonance_search.py. Runs that completed before: byte-identical in every compared run (VALIDATION HEPSTATS-FUP5-DOM8). Follow-up 337d849bb is the g_range-end part; its test fails on the parent and passes at the follow-up commit, not at the fix commit, so it has no parent record here (VALIDATION HEPSTATS-FUP5-DOM8 gives both results)."
+  },
+  {
+   "id": "RESONANCE-MISSED-GLOBAL-MINIMUM",
+   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: the global fit started near g = 0 and at -r / 2 only, so a deeper separate minimum in g was missed and the shallower g_hat was used without any warning, exit 0. (a) Data beyond an excluded interval (shapes without the exact symmetry): wrong accepted branches and statistics (FUP4-DOM8 case J, Asimov data of g = 4.5: g_hat 0.657 and accepted 0.625 and 4.475, although g = 4.5 fits better by 2 dNLL = 121.9). (b) Signal-dominated models with two nearly equal minima of opposite sign: g_hat of the wrong sign and a statistic too small by up to 0.7 in the compared data. (c) The accepted set itself could be wrong, not only g_hat: a g that the data exclude by a wide margin was accepted. Every separate minimum of a scan of g_range now gets a fit, and a deeper point without a verified minimum fails the fit (hep-statistics FUP5-DOM8, orchestrator ruling 2026-12-23)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP5-DOM8"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interval_of_data_beyond_the_excluded_interval",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_mirrored_case",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson log probabilities, scipy.optimize.brute on 4001 values of g and minimize_scalar around its result; four Poisson data sets of case J (g = 1, 4.2, 4.5, 4.5); g_hat agrees to 1e-4 and -ln L to 1e-6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "7d500ed694880da5d063b87e515803c4c2732830",
+    "fix": "88fa4dd8fb1eb124766508b817451d5cd48da77e",
+    "follow_up": [
+     "1508735f510fd3185862acdbc97b37c1389a959f",
+     "efac4ec789df28292af1e36271673054396e85bc",
+     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interval_of_data_beyond_the_excluded_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_mirrored_case",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy); the independent scans of the evidence tests and of VALIDATION use their own likelihood without a located source and count as behavioral",
+    "the scan has finite steps (240 in g plus 8 values and the ends of every allowed interval; 1/32 in the widest nuisance; the other nuisances at their auxiliary values): no miss above 1e-4 in the random comparisons of VALIDATION HEPSTATS-FUP5-DOM8-FAR, no proof; a minimum that is lower by less than 1e-4 in -ln L is not replaced",
+    "coverage with the corrected fit is not measured: the drafts studies/FUP5-DOM8 have not run; the DOM-8 and FUP4-DOM8 studies used the earlier fit",
     "no mutant records (D2, not D3)",
     "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
-   "note": "Advisory SFA-2026-090 (draft). Defect present since DOM-8 (65575ed12, released 0.82.0), documented as a limitation there and in FUP4-DOM8 (verdict FAIL-coverage, open issue 2). The minimizer of core/stats is unchanged; the change is local to resonance_search.py. Runs that completed before: byte-identical in every compared run (VALIDATION HEPSTATS-FUP5-DOM8). Follow-up 337d849bb is the g_range-end part; its test fails on the parent and passes at the follow-up commit, not at the fix commit, so it has no parent record here (VALIDATION HEPSTATS-FUP5-DOM8 gives both results)."
+   "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit and removes remaining loud failures."
   }
  ],
  "documentation_fixes": [
