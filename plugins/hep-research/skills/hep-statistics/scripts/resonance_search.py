@@ -790,7 +790,7 @@ class _BoundSearch:
             ends = [self.lo] + [e for pair in cut for e in pair] + [self.hi]
             self.pieces = [[a, c, None] for a, c in zip(ends[::2], ends[1::2]) if a < c or a in (self.lo, self.hi)]
 
-    def data(self, dataset) -> tuple:
+    def fit_data(self, dataset) -> tuple:
         d = dataset or {}
         return d.get("observed", self.card.observed), d.get("aux", self.card.aux_nominal)
 
@@ -892,7 +892,7 @@ class _BoundSearch:
         nuisance (the others at their auxiliary values), on a scan of g_range. g^2 and g terms of several bins, and
         the intervals that positivity separates, give minima that a fit started elsewhere does not reach."""
         np = _np()
-        counts, aux = self.data(dataset)
+        counts, aux = self.fit_data(dataset)
         n = np.asarray(counts, float)
         q = self._well_grid()
         base = [0.0] * self.n_par
@@ -1239,8 +1239,8 @@ class _BoundSearch:
         iv = _intervals()
         out = None
         if free_g or self.nuis:
-            h = (self.hi - self.lo) / self.SCAN
-            x = self._toward(f, x, piece, bracket or (x[self.p] - h, x[self.p] + h))
+            step = (self.hi - self.lo) / self.SCAN
+            x = self._toward(f, x, piece, bracket or (x[self.p] - step, x[self.p] + step))
         first, start = f(x), x
         if self.nuis:
             r = self._interior(f, x, free_g, counts, aux, known)
@@ -1382,7 +1382,7 @@ class _BoundSearch:
         result; the caller fails the fit when it still does at the end."""
         iv = _intervals()
         tol = iv.DNLL_TOL
-        counts, _aux = self.data(dataset)
+        counts, _aux = self.fit_data(dataset)
         wells = [(g0, g1, self._inside(x, f)) for g0, g1, x in self.wells(dataset)]
         extra = [w for w in wells if not self.explained(w[0], w[1], f(w[2]), seen, self.p, tol)]
         extra += [(None, None, x) for x in [*given, *(r.x for r in seen if not r.ok)]
@@ -1412,7 +1412,7 @@ class _BoundSearch:
         from the local minima of _starts. Fails when any point lies below the lowest verified minimum by more than
         DNLL_TOL (a descent that did not end in a minimum)."""
         iv = _intervals()
-        counts, aux = self.data(dataset)
+        counts, aux = self.fit_data(dataset)
         pieces = self.pieces if self.nuis else [self._inner(q, f) for q in self.pieces]
         starts = [(q, x, None) for q, x in self._starts(f, pieces, aux)] if full else []
         for g0, g1, x in extra:
@@ -1467,7 +1467,7 @@ class _BoundSearch:
         """The lowest minimum over the nuisances at a fixed g (without nuisances: the point itself, moved inside the
         domain when g lies on the bound to rounding)."""
         iv = _intervals()
-        counts, aux = self.data(dataset)
+        counts, aux = self.fit_data(dataset)
         if not self.nuis:
             for sg in (1.0, -1.0):
                 v = self.nudge(g, sg, f)
@@ -1562,7 +1562,7 @@ def _make_signed(base):
             if not r.ok:
                 r = self.bound.conditional_fit(self.nll_fn(dataset), dataset, float(mu), [r])
                 self._note(r)
-            elif self.bound.nuis and self.bound.coarse(r.x, self.bound.data(dataset)[0], False):
+            elif self.bound.nuis and self.bound.coarse(r.x, self.bound.fit_data(dataset)[0], False):
                 again = self.bound.conditional_fit(self.nll_fn(dataset), dataset, float(mu), [r])
                 if again.nll < r.nll - iv.DNLL_TOL:
                     r = again

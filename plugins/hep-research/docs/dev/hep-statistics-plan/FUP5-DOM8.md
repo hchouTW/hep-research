@@ -106,7 +106,9 @@ How often the rule leaves g_true out, case J, background nuisance, `boundary_lim
 ## Result
 Commits: e63a58872 (fix), b940ce503 (SciPy test), 337d849bb (`g_range` end), 88fa4dd8f (far minimum), 40f389514
 (warning), 1508735f5 (SciPy test of the far minimum), efac4ec78 (search on every free fit), ec63d2fb2 (last grid value),
-8e112edee (barrier, many events, rule at the return), 57bcbc864 (grid and count warnings), f63572f8a (studies).
+8e112edee (barrier, many events, rule at the return), 57bcbc864 (grid and count warnings), f63572f8a (studies),
+3ec20064c (records); then a commit that renames two identifiers for the naming gate (540 command-line outputs and 10,760
+fits identical).
 Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
 - The boundary fix alone leaves completed FORK runs byte-identical (343 randomized runs, the calls of FORK's 36 tests).
 - The second fix with its follow-ups changes completed runs only through a lower -ln L, on the data or in toys, and

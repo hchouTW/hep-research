@@ -11,7 +11,7 @@
   "../FUP4-DOM8/limit_coverage.py": "94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40"
  },
  "tool_sha256": {
-  "skills/hep-statistics/scripts/resonance_search.py": "f2bd64710c1914348e579c6212a118f951011dda29b5fa15c63f2733407aa79c",
+  "skills/hep-statistics/scripts/resonance_search.py": "02c1959d0701e546cd53673393b4efce1e00b4bb93557c221001dd48a5eac77f",
   "core/stats/intervals.py": "ca9ca7644120c80d9b2539bb4999eaa2fbd78026b5dfd3bb76ab6cce6d7e75f4",
   "core/stats/model_spec.py": "0c38462733513c23a0fe6b348b7c8e124a96a18c2b817a1b54ee9897de73d18b",
   "core/stats/toy_ensemble.py": "6294a3dbd6d0d4112592a1070cfac60d14875e2d47e147ac5897143b4f674ec0",
@@ -206,11 +206,11 @@
   "Exploratory toys of 2026-12-22, seen before this design (script nb.py, seeds 880011-880016; FC only, no nuisance; boundary minima accepted by an ad-hoc patch): FC coverage 0.949, 0.950, 0.951 and 0.949 at case I g = 1.5, I_nb1, J_nb1 and J_nb3. So a pass of those four FC results is expected; the CLs results and every result with a nuisance were not looked at.",
   "The FUP4-DOM8 verdict and counts (FAIL-coverage, no estimate at the near-bound truths) were known. The four near-bound truths, delta, CL and inner toys are taken from it unchanged.",
   "While making the fixes, failure counts of toy fits near the bound were seen (cases I, J and J with a 10% nuisance; 1200 to 6000 toys each; review model tf1, 1500 toys at each of g = 4.7502, 4.76, 4.825 and 60 more in the tests; 0 failed fits after the fixes), default-grid runs of cases I, J and J with a 10% nuisance completed, and the global fits agreed with independent scans in every random model compared. So the completeness study is expected to end fit-complete and the fit check to pass. No coverage was computed from them. The truths J_f1, J_f45, K_f1, T_f0 and T_f1 and the nuisance on the signal were added because of defects found by the author and the independent review.",
-  "Timing runs of this script (seeds 994100-994316, outside the study), last repeated at the tool hashes of this file: 2 items per coverage configuration, 1 run per completeness type. Only times and failure counters were printed: no failed fit, toy, run or fit check. Of the 7 CLs runs, those on data away from g = 0 were cls-unresolved; the fc runs were complete.",
+  "Timing runs of this script (seeds 994100-994316, outside the study), last repeated at tool sha256 f2bd64710c19 (only two identifiers were renamed since): 2 items per coverage configuration, 1 run per completeness type. Only times and failure counters were printed: no failed fit, toy, run or fit check. Of the 7 CLs runs, those on data away from g = 0 were cls-unresolved; the fc runs were complete.",
   "Coverage indicators of the timing runs were not printed or read. No run used a seed of 202697101-202697317 202698101-202698307 or 202698501-202698505.",
   "The fit check of FUP5-DOM8-high-count-fit-check was run with other seeds: 6 data sets per configuration (seeds 994400-994404) while it was written, 2 in the tests (999501-999505): no disagreement. So it is expected to end fits-agree."
  ],
- "estimated_cost": "Login-node timing (1 run each, 7 processes on a loaded host, tool hashes of this file): I, J and T 163-264 s per run, K and L 826-1135 s; a cycle of the 14 run types 6108 s, so 260 cycles are about 441 core-hours. Chunks of 14 items (one cycle, about 1.7 h), 260 chunks; proposed limit 04:00:00, 1 CPU, 2000 MB; reserved at most 1040 core-hours per attempt.",
+ "estimated_cost": "Login-node timing (1 run each, 7 processes on a loaded host, tool sha256 f2bd64710c19, two identifiers renamed since): I, J and T 163-264 s per run, K and L 826-1135 s; a cycle of the 14 run types 6108 s, so 260 cycles are about 441 core-hours. Chunks of 14 items (one cycle, about 1.7 h), 260 chunks; proposed limit 04:00:00, 1 CPU, 2000 MB; reserved at most 1040 core-hours per attempt.",
  "derived": {
   "sizing": {
    "m": 14,
