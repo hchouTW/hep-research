@@ -115,7 +115,7 @@ fix_rounds_used: {WP-BT: 3}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-HQ T8: fix round 1 (F1-F9), then T7 and one re-review"
+next_action: "WP-HQ T8: await user: second fix round (N1-N4) and re-review, or removal of the significance part of compare; not merged"
 ```
 
 ## Log
@@ -166,3 +166,5 @@ next_action: "WP-HQ T8: fix round 1 (F1-F9), then T7 and one re-review"
 2026-12-23 | T7/WP-HQ | clean at dfefc4eac (jobs 8859994, 8859995; static 31 pass, 2 skipped; slow tier rc 0; reconcile ok) | next commit
 2026-12-23 | T8/WP-HQ | review of dfefc4eac: 3 critical (F1 missing value before and dead after passes; F2 robust and pooled spread give false findings when channels differ in stability; F3 common shift pooled over unlike units), 2 major (F4 departures not flagged, F5 three or more runs untested), 3 minor, 1 optional. The registered K2-FALSE-ALARM covers identical channels only and could not see them. A trial of a shared-spread model (throwaway seeds, outside the repository) was dropped: too many false alarms for Student-t noise. Five gates registered before the fixes; the first four K2 gates stay as they are | this commit
 2026-12-23 | T8/WP-HQ | fix round 1: F1-F9 fixed. Default spread is now the own spread of each channel; pooled and robust are a declaration that is tested and flagged. K2-POWER keeps its case with robust spread: the moved channel is named there, but among candidates (rate_holds false). Trials with other seeds only; 26 faults planted. K2-FA-ROUNDED also runs with all values in the middle of a step, which is harder than the registered working points | this commit
+2026-12-23 | T7/WP-HQ | 1c9dc9673 clean (jobs 8861611, 8861612; the first submission at 6d909d90e was cancelled, one new test was wrong): units, static, slow tier 4 of 4, reconcile ok; the nine K2 gates pass with the registered seeds, full toy counts | 1c9dc9673
+2026-12-23 | T8/WP-HQ | re-review of 1c9dc9673: F1-F3 and F5-F9 resolved, F4 not; new: N1 critical (rounding step taken across channels fails for values calibrated per channel), N2 major (own spread fails for long tails with 5 or more runs), N3 major (common shift: unstable channel or unstable reference in one unit), N4 minor. The gates did not cover these cases. OQ-1 rounds used: stopped, question to the user | this commit
