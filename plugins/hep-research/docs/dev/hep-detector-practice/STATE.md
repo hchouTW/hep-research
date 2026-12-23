@@ -3,7 +3,7 @@
 ```yaml
 task_file_version: 21
 task_file_sha256: 987f58fe145bc1098b23cf3222175f1679e69e8cab8a5ba9fd1d0f5c6f924c6f
-base: {ref: origin/main, commit: a68f200be50eab8d90163e1e6e2d36dbffa25ebc, plugin_version: 0.83.0}
+base: {ref: origin/main, commit: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, plugin_version: 0.83.0}
 branch: task/hep-detector-practice
 worktrees: {integration: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-integration, WP-BT: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-bt, WP-HQ: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-hq, WP-FX: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-fx, WP-OP: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-op}
 package_branches: {WP-BT: task/hep-detector-practice-wp-bt, WP-HQ: ..., WP-FX: ..., WP-OP: ...}
@@ -15,7 +15,8 @@ slurm_site: {account: ams, qos: none, partition: edr1-al9_short_serial, long_par
 slurm_jobs:   # {step, wp, job_id, array, resources, state, exit, resubmitted}
   - {step: T1, wp: baseline, job_id: 8835421, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: CANCELLED by the run, exit: null, note: "storage fault: unreadable files in the first interpreter environment; no result used"}
   - {step: T1, wp: baseline, job_id: 8835574, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: CANCELLED by the run, exit: null, note: "storage fault: metadata requests hung on the node; no result used"}
-main_checkout_t0: {head: a68f200be50eab8d90163e1e6e2d36dbffa25ebc, porcelain_lines: 0}
+  - {step: T1, wp: baseline, job_id: 8835907, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: CANCELLED by the run, exit: null, note: "main had moved; restarted on the new BASE"}
+main_checkout_t0: {head: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, porcelain_lines: 0}
 trigger_selection_on_base: false   # true / false, recorded in T0
 open_questions: {OQ-1: "default", OQ-2: "default", OQ-3: "default", OQ-4: "default", OQ-5: "default", OQ-6: "default", OQ-7: "default", OQ-8: "decided in the task file", OQ-9: "default", OQ-10: "decided in the task file", OQ-11: "default", OQ-12: "answered, see slurm_site and the log"}
 T0: {status: done}
@@ -53,3 +54,4 @@ next_action: "T1 baseline"
 2026-12-23 | T1 | user approved a new pinned environment (python 3.13.18, numpy 2.4.6, scipy 1.17.1, matplotlib 3.11.2, sympy 1.14.0, hypothesis 6.155.7); used for every later command and job | none
 2026-12-23 | T1 | clone, worktrees and work root moved to a healthy shared file system; same commits, same job scripts and resources; attempt 3 follows | none
 2026-12-23 | all | user approved push, pull request and merge into main for this task after its gates and green CI; release not included | none
+2026-12-23 | T0 | origin/main moved to dd1a63f02 (PR #490) before any package work: BASE moved to it, the two record commits rebased (unpushed); no hep-detector file changed between the two | none
