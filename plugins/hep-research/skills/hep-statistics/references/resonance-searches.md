@@ -44,8 +44,8 @@ dimension, the Euler-characteristic expansion of Vitells and Gross (2011, arXiv:
 The tool always runs the toys and reports the expansion beside them. The expansion is the headline only when all of
 these hold: it agrees with the toys at the highest level they resolve (`lee-toy-check`), it is in its domain (global p
 at most 0.1, `lee-domain`), the grid resolves the field (`grid-resolution`), and the toys reach the observed maximum
-fewer than 10 times. Otherwise the toy fraction is the headline. Quote the local significance at the best point and the global one, with
-the scan range; a trials factor is global / local.
+fewer than 10 times. Otherwise the toy fraction is the headline. Quote the local significance at the best point and
+the global one, with the scan range; a trials factor is global / local.
 
 ## Signal plus interference
 
@@ -70,13 +70,23 @@ shapes) understates it.
 Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
 sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
 sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
-Wald interval in g. Branches are split at every g interval excluded by positivity. A branch end is known to half a grid
-step: the tool gives the outermost accepted grid values and the half-step outer bounds. A CLs value that the toys do
-not resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. A CLs value
-whose toy MC range contains alpha is flagged (`cls-mc-resolved`). With two branches on one side of g = 0 (the exact
-symmetry puts the partner -g - r there), a single-crossing CLs limit is not reported for that side; read the
-branches. The plug-in
-ensemble generates every g at the nuisance values of `--theta-gen`, not at the conditional fit of each g.
+Wald interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost
+accepted grid values (`allowed_branches`) and, beyond them, the next grid values that were rejected
+(`allowed_branches_outer`, stopped at `g_range` and at excluded intervals). The true end lies between the two, apart
+from the toy error, so use a step that is small against the precision you quote. This holds within the
+couplings allowed at the nominal nuisances: with a nuisance, the allowed region can continue into an interval that is
+excluded only at the nominal values, and the outer end stops at that interval. An unresolved CLs value does not
+bound a branch: the outer end goes on to the next rejected value, and the outer ranges of two branches can then
+overlap. Versions 0.82.0 to 0.84.0 put the outer end half a step out, where the true end can lie beyond it. The best
+fit `g_hat` always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the
+tool warns (`grid-too-coarse`): use more grid values, or more toys when the CLs values next to `g_hat` are
+unresolved, because a finer grid does not resolve them. `empty`, the branches and the outer values then miss the
+part around `g_hat`. An accepted region around another minimum between two grid values can still be missed without a
+warning. A CLs value that the toys do not resolve (no background-only toy reaches the observed statistic) makes the
+run incomplete; add toys. A CLs value whose toy MC range contains alpha is flagged (`cls-mc-resolved`). With two
+branches on one side of g = 0 (the exact symmetry puts the partner -g - r there), a single-crossing CLs limit is not
+reported for that side; read the branches. The plug-in ensemble generates every g at the nuisance values of
+`--theta-gen`, not at the conditional fit of each g.
 
 ## Positivity and symmetry
 
@@ -84,6 +94,36 @@ For negative interference the expectation b + g^2 S + g I can be negative in som
 outside the parameter space: the likelihood is undefined there, the tool treats them as a declared bound and lists the
 excluded g intervals in the ledger. If the model's declared physical region itself contains such points, the model is
 wrong (the signal and interference are not a consistent squared amplitude), and the tool refuses.
+
+The best fit can lie on this bound: with no observed event in a bin whose expectation can reach 0, the likelihood
+keeps improving down to 0. This is a valid boundary minimum, not a failed fit, and the tool accepts it when the
+likelihood falls neither along the bound nor away from it. A nuisance on the background or on the signal moves the
+bound, so the check is made on the moving bound, not at the nominal nuisances. The ledger then lists
+`boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
+intervals and the grid values left out are still those at the nominal nuisances. With a wide nuisance this matters: a
+g next to the bound can be left out of the grid although a pull of the nuisance would allow it. The tool warns
+(`excluded-g-reachable`) and names the grid values that nuisances within 2 prior widths would allow; it does not test
+them, so the interval may omit allowed values.
+
+The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of
+opposite sign when the signal dominates. The tool scans `g_range` in every free fit, fits each of them and takes the
+deepest. Versions 0.82.0 to 0.84.0 searched near g = 0 only and could use the shallower minimum, with exit 0. Then not
+only `g_hat` but also the allowed set, q and the p-values can be wrong: values that the data exclude were accepted.
+Rerun such results when I/S is not constant.
+
+Choose `g_range` from the couplings that the model allows, not as wide as possible. A minimum outside it is not seen,
+but with a fixed number of grid values a wide range makes the grid step large against the width of the allowed set,
+and branches are missed. Raise `--points` with the range (step well below sigma_g; at most 401 values) and heed
+`grid-too-coarse`. The fits were compared with an independent minimizer up to 1e7 observed events, ranges up to +-100
+and two nuisances; above 1e7 events the tool warns (`event-count-unchecked`).
+
+Limits of the fit, none with its own warning. The scan covers the widest nuisance within 8 prior widths of its
+auxiliary value, and goes further only at a g where the lowest value lies on that edge. A separate, deeper minimum
+farther out can be missed with status ok; seen only where the data exclude the model (nearly constant I/S, a signal
+nuisance). So check the goodness of fit, and do not use a result whose data the model does not describe. The free
+fit fails when it ends above a point it evaluated; the fit at a fixed g has no such check and was up to 0.03 too
+high in -ln L in rare cases. An allowed interval of g that is very narrow can make the fit fail (exit 1); choose a
+`g_range` without it.
 
 With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
 g = 0 is also the test of g = -r and every exclusion holds for the pair.
@@ -93,7 +133,9 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
   model ([likelihood fitting](likelihood-fitting.md)).
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
-- No boundary-minimum treatment: a fit whose minimum lies on the positivity bound (a bin with no observed event where
-  the expectation can reach 0) fails on the data (exit 1) and makes the toys that hit it fail (incomplete).
+- No general coverage guarantee close to the positivity bound. On synthetic models with at most one nuisance of width
+  1% the preregistered study passed there (0.95 within 0.015, FC and CLs); wider or several nuisances are not tested.
+- No complete CLs run for data far from g = 0: grid values far from the data stay `cls-unresolved` (exit 3). The
+  Feldman-Cousins runs of the same study were all complete.
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
   first ([multiple testing](multiple-testing.md)).

@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-092",
+ "published": "2026-12-23T00:00:00Z",
+ "modified": "2026-12-23T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "RESONANCE-OUTER-BRANCH-END"
+ ],
+ "summary": "resonance_search.py interference-interval put the outer ends of the allowed branches (allowed_branches_outer) half a grid step beyond the outermost accepted grid value. The allowed region can go on up to the next rejected grid value, a full step out, so the outer range could leave out allowed couplings, with exit 0 and no warning. The accepted grid values, p-values, inner branch ends and CLs limits are not affected.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "fixed_commit": "2102bda67d3dc3e87a23c323702835f8402389ec",
+    "introduced_basis": "resonance_search.py added in 65575ed12 (hep-statistics DOM-8), first released in 0.82.0; the function that sets the outer ends is the same in 0.82.0, 0.83.0 and 0.84.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "allowed_branches_outer of interference-interval"
+  ],
+  "bias": "each outer end lay up to half a grid step too far inside (at the default 41 values, 1/80 of g_range), except where it was already stopped at g_range or at an excluded interval; never too far outside",
+  "trigger": "every interference-interval run with a branch end that is followed by a grid value which is not accepted"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "how_to_recognize": "an interference-interval JSON whose allowed_branches_outer ends lie halfway between the last accepted and the next grid value of rows"
+  }
+ },
+ "remedy": "Rerun with the fixed version, or read the correct outer end from the saved rows: the next value of g beyond the branch with accepted false, stopped at g_range and at the excluded intervals. A result quoted from 0.82.0 to 0.84.0 needs also RESONANCE-MISSED-GLOBAL-MINIMUM (SFA-2026-091), so a rerun is the better way. A separate allowed region between two rejected grid values is still not seen: use a fine grid.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/2102bda67d3dc3e87a23c323702835f8402389ec"
+ ]
+}

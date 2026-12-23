@@ -5,6 +5,46 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `resonance_search.py interference-interval` (hep-statistics task FUP5-DOM8; sci-fix RESONANCE-OUTER-BRANCH-END, S1,
+  advisory SFA-2026-092): `allowed_branches_outer` now ends at the next grid value that was rejected, stopped at
+  `g_range` and at excluded intervals. In 0.82.0 to 0.84.0 it ended half a grid step out, although the allowed region
+  can go on beyond, so it could leave out allowed values. An unresolved CLs value is passed over; the outer ranges of
+  two branches can then overlap. No other output changes.
+- `resonance_search.py interference-interval` and `interference-test` (hep-statistics task FUP5-DOM8; sci-fix
+  RESONANCE-MISSED-GLOBAL-MINIMUM, S1, advisory SFA-2026-091): every free fit now scans `g_range` and fits every
+  separate minimum in g. Before (0.82.0 to 0.84.0) it started near g = 0 and at -r/2 only, and a deeper minimum
+  elsewhere was missed with exit 0: wrong g_hat, wrong accepted values and p-values for data that prefer a g beyond an
+  interval excluded by positivity, and a g_hat of the wrong sign (statistic too small by up to 0.7) for
+  signal-dominated models. Rerun results of models without a constant interference to signal ratio. A free fit that
+  ends more than 1e-4 above any point at which -ln L was evaluated now fails. The scan is finite: a minimum that no
+  evaluated point shows can still be missed, also a deeper one with a nuisance more than about 8 prior widths from its
+  nominal value (seen only with data that exclude the model). Fits of many events (from about 1e5) no longer stop slightly too early.
+- `resonance_search.py`: new warnings, no change of numbers, status or exit code. `grid-too-coarse`
+  (`interference-interval`): no grid value next to g_hat is accepted, or a CLs limit excludes g_hat, which always
+  belongs to the set. `event-count-unchecked` (both interference commands): more than 1e7 observed events.
+- `resonance_search.py interference-interval`: new warning `excluded-g-reachable` (and evidence in
+  `expected-yield-positive`) when the grid leaves out g values at the nominal nuisances that nuisance values within 2
+  prior widths would allow. No result, status or exit code changes.
+- `resonance_search.py interference-interval` and `interference-test` (hep-statistics task FUP5-DOM8; sci-fix
+  RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, S2, advisory SFA-2026-090): a fit whose minimum lies on the expected-yield
+  positivity bound (a bin with no observed event where b + g^2 S + g I reaches 0) is now accepted when the first- and
+  second-order KKT conditions hold on the bound, also when a nuisance moves it. Before, such a fit on the data gave
+  exit 1, and one such toy at any grid value made the run incomplete (exit 3), which could happen on the default
+  41-point grid. The same search covers a minimum within 1e-4 of an end of `g_range`, a trial step where a nuisance
+  response overflows (before, a traceback) and a grid value that lies on the bound. An end of `g_range` inside an
+  excluded interval is no longer a grid value (before: exit 1, exit 2 or a traceback; runs with `--theta-gen` keep it
+  if the model is valid there and are rejected otherwise, before: exit 1 or a traceback). The last grid value can no
+  longer round to just above `g_range` (before: exit 1 or 2). New output keys, present only when they apply:
+  `g_hat_on_positivity_bound`, `toy_fits_on_positivity_bound`, and the ledger item `boundary-minimum`. Completed runs
+  change only through the deeper minima of the entry above. Coverage with the
+  corrected fit: next entry.
+- `resonance_search.py interference-interval`: preregistered coverage study with the corrected fit (hep-statistics task
+  FUP5-DOM8, VALIDATION HEPSTATS-FUP5-DOM8-COVERAGE; study files for development only): PASS at all 17 truths for FC
+  (0.938 to 0.956) and CLs (at least 0.941) at CL 0.95, eight of them within 3 sigma_g of the positivity bound (0.84.0
+  gave no limit at 1 sigma_g). In 3640 whole runs on the default grid no fit failed. CLs runs on data
+  away from g = 0 still end incomplete (exit 3, `cls-unresolved`) at grid values far from the data: 1560 of 1560. Not
+  tested: two or more nuisances and wide nuisances near the bound.
+
 ## 0.84.0 (2026-12-23)
 
 Minor release (PR #490, the second and last batch of the hep-statistics task's gate-4 follow-ups: the packages
