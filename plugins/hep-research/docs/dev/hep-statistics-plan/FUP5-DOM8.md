@@ -3,8 +3,8 @@
 - Spec: FUP4-DOM8 "Open issues" 2, option (b): a fix plus a new study (user 2026-12-23)
 - Branch / FORK: hepstats/fup5-dom8 / e65755c82 (main, release 0.84.0)
 - Status: two fixes, tests and records done on the branch; independent reviews of 7d500ed69, 9944cf9de and db2370c9f
-  (accepted); the study is FROZEN (2026-12-23) and has not run; sign-offs: SFA-2026-090
-  and SFA-2026-092 entries signed by the maintainer 2026-12-23, RESONANCE-MISSED-GLOBAL-MINIMUM open
+  (accepted); the study is FROZEN (2026-12-23) and has not run; all three sci-fix entries
+  (SFA-2026-090, -091, -092) signed off by the maintainer 2026-12-23
 
 ## Current state check
 At FORK a fit fails when a bin without events has its best expectation at 0: the minimizer stalls at the edge of the

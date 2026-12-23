@@ -15357,10 +15357,14 @@
     "the follow-up 8e112edee has its own tests (test_barrier_next_to_the_end_of_an_allowed_interval, test_no_result_above_an_evaluated_point, test_wide_range_and_many_events): they fail at 9944cf9de and pass at the follow-up, so they have no parent record here",
     "test_a_deeper_minimum_that_does_not_converge_fails_the_fit was rewritten for 8e112edee (it patches the descent, not the core fit) and is not listed as evidence any more: the new text also fails at the fix commit 88fa4dd8f",
     "no mutant records (D2, not D3)",
-    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit. That version could still return a minimum far above a point it had evaluated, exit 0 (barrier beside the end of an allowed interval; many events); two of the three review inputs failed loudly at 0.84.0. 8e112edee corrects it; 57bcbc864 adds the warnings for a too coarse grid and for more than 1e7 events."
+   "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit. That version could still return a minimum far above a point it had evaluated, exit 0 (barrier beside the end of an allowed interval; many events); two of the three review inputs failed loudly at 0.84.0. 8e112edee corrects it; 57bcbc864 adds the warnings for a too coarse grid and for more than 1e7 events.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-23",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the nuisance scan range of 8 prior widths"
+   }
   },
   {
    "id": "RESONANCE-OUTER-BRANCH-END",
