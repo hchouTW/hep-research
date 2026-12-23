@@ -71,8 +71,11 @@ Intervals: the profile-likelihood ratio in g is two-sided and the allowed set ca
 sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
 sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
 Wald interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost
-accepted grid values and outer values half a grid step beyond them. Neither is a bound: the true end can lie up to a
-full step beyond the outermost accepted value, so use a step that is small against the precision you quote. The best
+accepted grid values (`allowed_branches`) and, beyond them, the next grid values that were rejected
+(`allowed_branches_outer`, stopped at `g_range` and at excluded intervals). The true end lies between the two, apart
+from the toy error, so use a step that is small against the precision you quote. An unresolved CLs value does not
+bound a branch: the outer end goes on to the next rejected value, and the outer ranges of two branches can then
+overlap. Versions 0.82.0 to 0.84.0 put the outer end half a step out, where the true end can lie beyond it. The best
 fit `g_hat` always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the
 tool warns (`grid-too-coarse`): use more grid values, or more toys when the CLs values next to `g_hat` are
 unresolved, because a finer grid does not resolve them. `empty`, the branches and the outer values then miss the

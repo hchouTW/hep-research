@@ -2389,8 +2389,9 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   [--cl 0.95] [--points 41]`: the g values not excluded on a grid over `g_range`, by a Feldman-Cousins Neyman
   construction with the two-sided profile ratio or by CLs run separately for g >= 0 and g <= 0, both starting at
   g = 0; the allowed set is reported as its disjoint branches (`allowed_branches`, the outermost accepted grid values,
-  split at every gap and every excluded g interval), never as their hull, with outer values half a
-  step beyond (`allowed_branches_outer`; the true end can lie a full step out). A CLs value the toys do not resolve (no background-only toy reaches the observed
+  split at every gap and every excluded g interval), never as their hull, with the next
+  rejected grid values beyond them (`allowed_branches_outer`, stopped at `g_range` and at excluded intervals; an
+  unresolved value is passed over). A CLs value the toys do not resolve (no background-only toy reaches the observed
   statistic) is listed in `unresolved_g` and makes the run incomplete (exit 3). Each resolved CLs row carries its toy
   MC range (`cls_mc_interval`, the 95% Clopper-Pearson ends of CLs+b over those of CLb); `cls-mc-resolved` warns
   where that range contains alpha. When CLs is accepted again beyond its first crossing on one side of g = 0 (for

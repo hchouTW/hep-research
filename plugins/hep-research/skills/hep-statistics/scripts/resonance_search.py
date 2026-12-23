@@ -46,10 +46,11 @@ Subcommands:
                g <= 0; a CLs value that the toys do not resolve makes the run incomplete). The allowed set is
                reported as its disjoint branches, never as their hull: branches are split at every gap in the grid
                and at every excluded g interval. Branch ends are the outermost accepted grid values (inner) and
-               half a grid step beyond them (outer, clipped to g_range and the excluded intervals). The outer end is
-               no bound: the true end can lie anywhere up to the next grid value, a full step out, apart from the
-               toy error. When no grid value next to g_hat is accepted, or a CLs limit excludes g_hat, the tool warns
-               that the grid is too coarse (grid-too-coarse): g_hat itself always belongs to the set.
+               the next grid values that were tested and rejected (outer, clipped to g_range and the excluded
+               intervals; an unresolved CLs value is passed over). The true end of the branch lies between them, apart
+               from the toy error. A separate accepted region between two rejected grid values is not seen. When no
+               grid value next to g_hat is accepted, or a CLs limit excludes g_hat, the tool warns that the grid is too
+               coarse (grid-too-coarse): g_hat itself always belongs to the set.
                Plug-in toys are made at --theta-gen (JSON {nuisance: value}, required with plug-in), the same point for
                every g. CLs rows carry their toy MC
                range (cls-mc-resolved warns where it contains alpha); a side where CLs is accepted again beyond its
@@ -1861,15 +1862,17 @@ def _cls_interval(row: dict) -> list:
     return [s0 / b1, s1 / b0 if b0 > 0 else math.inf]
 
 
-def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> list:
-    """Each branch widened by half the step to the next grid value outside it, stopped at g_range and at the excluded
-    intervals. The next grid value is only known not to be accepted (rejected or unresolved), so the true end can lie
-    up to a full step beyond the branch, half a step beyond this bound, apart from the toy error."""
+def _outer(branches: list, rows: list, excluded: list, lo: float, hi: float) -> list:
+    """Each branch widened on both sides to the next grid value that was tested and rejected (accepted False), stopped
+    at g_range and at the excluded intervals. The end of the allowed region around the branch lies inside, apart from
+    the toy error. An unresolved value (accepted None) says nothing, so the search goes on beyond it, also across
+    another branch: the outer ranges of two branches can then overlap. Two branches with one rejected value between
+    them share it as an outer end."""
+    rejected = [r["g"] for r in rows if r["accepted"] is False]
     out = []
     for a, c in branches:
-        left = max([g for g in grid if g < a], default=lo)
-        right = min([g for g in grid if g > c], default=hi)
-        x0, x1 = (a + left) / 2.0 if left < a else lo, (c + right) / 2.0 if right > c else hi
+        x0 = max([g for g in rejected if g < a], default=lo)
+        x1 = min([g for g in rejected if g > c], default=hi)
         for e0, e1 in excluded:
             if e1 <= a:
                 x0 = max(x0, e1)
@@ -2043,7 +2046,7 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     br = _branches(rows, excl)
     edge = bool(br) and (br[0][0] == inside[0] or br[-1][1] == inside[-1])
     ctx.check("grid-edge", not edge, evidence={"branches": br})
-    out.update({"rows": rows, "allowed_branches": br, "allowed_branches_outer": _outer(br, inside, excl, lo, hi),
+    out.update({"rows": rows, "allowed_branches": br, "allowed_branches_outer": _outer(br, rows, excl, lo, hi),
                 "empty": not br, "failed_toys": failed, "toys_per_grid_value": toys, "seed": seed,
                 "ensemble": ensemble})
     coarse = _grid_warning(glob.x[0], rows, excl, out.get("cls_limits"))

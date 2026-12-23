@@ -429,7 +429,7 @@ class Intervals(unittest.TestCase):
         for inner, outer in ((c, c2), (-a, -a2)):
             self.assertLessEqual(inner, 1.96 * sg + 0.3)        # inner end inside the true end (+ toy error)
             self.assertGreaterEqual(outer, 1.96 * sg - 0.3)     # outer end outside it
-            self.assertAlmostEqual(outer - inner, 0.125, places=9)  # half the 0.25 step
+            self.assertAlmostEqual(outer - inner, 0.25, places=9)  # the next grid value
 
     def test_cls_oracle_and_unresolved(self):
         code, out = interval("cls", LIN)
