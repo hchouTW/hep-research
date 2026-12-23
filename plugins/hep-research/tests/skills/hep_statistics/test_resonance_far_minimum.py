@@ -44,6 +44,71 @@ def tilted(r, slope, b=100.0, **kw):
 TF0 = tilted(-5.104233194965454, 0.4103514221799767, observed=[111, 108, 95, 84, 31, 1, 13, 60, 87, 106])
 TF1 = tilted(-5.7880094094829175, 0.11634710264194255, observed=[113, 93, 94, 55, 14, 0, 24, 62, 85, 87])
 
+SECOND_REVIEW = {
+    "jump": {"background": [14838.107811106993, 1291.4162738867, 4616.635983177776, 832.336570703234,
+        5553.995800786585, 1159.3534498618667], "observed": [7146, 5797, 1, 3907, 11058, 10990], "signal":
+        [3945.015279297068, 407.5049874219367, 1013.5584522299624, 247.99258009431904, 961.7930386205087,
+        281.18848637956194], "interference": [14667.293829555985, -243.76576852263196, 4617.160808762781,
+        -219.4286968800172, 1199.4569199370728, -2331.373139667203], "g_range": [-4.0, 4.0]},
+    "w8": {"background": [1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0],
+        "observed": [1041, 1103, 1299, 1363, 796, 102, 1, 400, 796, 930], "signal": [2.2217993076484612,
+        13.14570572330609, 49.87044175545923, 121.30613194252669, 189.1918937813531, 189.1918937813531,
+        121.30613194252669, 49.87044175545923, 13.14570572330609, 2.2217993076484612], "interference":
+        [-5.904129618915998, -43.984492136609354, -201.2011920070341, -572.9330739319036, -1023.829266831488,
+        -1154.0986490026967, -823.5115931151006, -372.8943736292064, -107.34545597003293, -19.67264663081556],
+        "g_range": [-8.0, 8.0]},
+    "w823_5": {"background": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0], "observed":
+        [90, 75, 35, 1, 45, 139, 178, 171, 120, 125], "signal": [0.22217993076484613, 1.314570572330609,
+        4.987044175545924, 12.130613194252668, 18.919189378135307, 18.919189378135307, 12.130613194252668,
+        4.987044175545924, 1.314570572330609, 0.22217993076484613], "interference": [-2.2104157426415907,
+        -11.903483952316783, -40.70080321863119, -88.16019946221509, -120.58810681160375, -103.67949498823617,
+        -55.635788572060655, -18.415494787884032, -3.6794030181970645, -0.4232996478429451], "g_range": [-50.0,
+        50.0]}}
+
+COMPARED = [
+    {"background": [1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0], "signal":
+        [2.22179931, 13.1457057, 49.8704418, 121.306132, 189.191894, 189.191894, 121.306132, 49.8704418, 13.1457057,
+        2.22179931], "interference": [-17.868548, -97.676907, -340.030591, -752.853768, -1058.37371, -942.579002,
+        -530.117872, -187.414818, -41.3561934, -5.62989729], "g_range": [-30.0, 30.0], "observed": [949, 817, 451,
+        34, 1, 537, 1010, 1106, 1041, 999]},
+    {"background": [1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0], "signal":
+        [2.22179931, 13.1457057, 49.8704418, 121.306132, 189.191894, 189.191894, 121.306132, 49.8704418, 13.1457057,
+        2.22179931], "interference": [-4.16963197, -32.3123498, -151.573212, -439.208713, -794.98203, -904.963831,
+        -650.763235, -296.527652, -85.8057555, -15.7939006], "g_range": [-20.0, 20.0], "observed": [1010, 989, 963,
+        784, 304, 1, 139, 582, 866, 928]},
+    {"background": [260451.03, 12920.6187, 699126.033, 943465.443, 10031.2031, 19935.9093], "signal": [52684.2014,
+        3290.91357, 103758.911, 331055.022, 3898.99548, 2422.55162], "interference": [-489446.4, -12394.3012,
+        -437063.486, 472703.94, -4540.4225, 5388.69929], "g_range": [-4.0, 4.0], "observed": [333, 6985, 485395,
+        1317300, 8831, 23454]},
+    {"background": [2783.22451, 18732.16, 441050.924, 59609.8013, 4994.04763, 708965.577], "signal": [465.514874,
+        4410.3536, 128150.898, 20272.8871, 1403.96369, 207658.223], "interference": [821.530294, 3614.633,
+        697200.76, 28512.8221, 5858.27414, 1418342.89], "g_range": [-4.0, 4.0], "observed": [2554, 18239, 100620,
+        50338, 2271, 1596]},
+    {"background": [724927.612, 79479.7355, 1690.35408, 6593.27824, 583647.816, 42562.0266], "signal": [235103.303,
+        18489.5203, 79.6399807, 2600.84331, 13090.1778, 11897.1452], "interference": [1120708.87, -52533.2936,
+        1338.32225, 2703.40544, 87537.1054, -4340.41563], "g_range": [-4.0, 4.0], "observed": [1564, 585142, 0,
+        37279, 443093, 250112]},
+    {"background": [125.8454477, 251546.3338, 3354.773719, 44475.19464, 937056.3097, 9.85832113], "signal":
+        [29.04983844, 136293.0999, 107.50157, 25093.50094, 450965.8187, 1.49234124], "interference": [-4.043526042,
+        -13948.83164, -21.96101973, -3466.583335, -57455.42759, -0.2440251769], "g_range": [-45.31775663,
+        45.31775663], "observed": [131, 251488, 3428, 44622, 934971, 9]},
+    {"background": [4.611065134, 3645.779333, 8992.17802, 17541.09599, 673111.5187], "signal": [2.047925874,
+        1355.479956, 2880.12465, 3279.207432, 282092.0371], "interference": [0.8850958327, 704.4416163, 1406.302213,
+        1390.927146, 126624.6295], "g_range": [-94.92334877, 94.92334877], "observed": [4, 3586, 8851, 17440,
+        667866]}]
+VALLEY = {"background": [5959.31537], "signal": [3015.229314], "interference": [-1315.024499], "observed": [154311],
+    "g_range": [-1.469561084, 7.280464793], "nuisances": [{"name": "n0", "width": 0.3, "applies_to": "signal"}]}
+
+PULLED = {"background": [696.2966842, 1700.330082, 1512.349676, 15586.13122, 5071.244836, 23632.90939], "signal":
+    [243.5281106, 208.3989674, 587.5147596, 5597.621137, 1255.110427, 7535.659656], "interference": [-397.3945229,
+    1370.064415, -152.8125572, -14166.5585, -3231.994647, -13255.85536], "g_range": [-4.0, 4.0], "observed": [6183,
+    0, 11251, 160612, 38111, 196165], "nuisances": [{"name": "n0", "width": 0.02, "applies_to": "signal"}]}
+STEEP = {"background": [2.447434212, 22592.73892, 19.17659241, 907.8422315, 2452.26912, 30.3609778, 26.96374132],
+    "signal": [0.0, 8967.918637, 4.532691463, 71.26420865, 0.0, 3.084308504, 8.381873482], "interference":
+    [-0.7237526265, -2355.256941, 8.553678525, -577.887289, 1021.439119, -18.49462429, 10.09904169], "g_range":
+    [-5.826820417, 12.01263211], "observed": [6, 79889, 25, 2724, 0, 79, 54], "nuisances": [{"name": "n0", "width":
+    0.05, "applies_to": "background"}, {"name": "n1", "width": 0.01, "applies_to": "signal"}]}
+
 
 def call(args, doc):
     with tempfile.TemporaryDirectory() as work_dir:
@@ -259,18 +324,103 @@ class FarMinimum(unittest.TestCase):
                 self.assertAlmostEqual(a.nll, c.nll, delta=1e-4, msg=ds)
 
     def test_a_deeper_minimum_that_does_not_converge_fails_the_fit(self):
-        from core.stats import intervals as iv
-        plain = iv._bounded_fit
-
-        def broken(f, x0, *args, **kw):
-            r = plain(f, x0, *args, **kw)
-            return iv.Fit(r.x, r.nll, False, ["stopped"]) if len(x0) == 1 and r.nll < cut else r
         prob = problem(case_j())
         f = prob.nll_fn({"observed": FAR})
         cut = f([4.499]) + 20.0                     # every fit that comes near the far minimum reports a failure
-        with mock.patch.object(iv, "_bounded_fit", broken):
+        descend = prob.bound._descend
+
+        def broken(*args, **kw):
+            r = descend(*args, **kw)
+            if r is not None and r.nll < cut:
+                r.ok, r.reasons = False, ["stopped"]
+            return r
+        with mock.patch.object(prob.bound, "_descend", side_effect=broken):
             fit = prob.fit({"observed": FAR})
         self.assertFalse(fit.ok)
+
+    def test_barrier_next_to_the_end_of_an_allowed_interval(self):
+        """Inputs of the second review. An event in the bin that reaches 0 at the end of an allowed interval puts a
+        barrier there and the minimum right beside it. The fit came back 9779, 1225 and 188 higher in -ln L, exit 0."""
+        for name, g in (("jump", -3.0740317), ("w8", 5.2067339), ("w823_5", 5.8773235)):
+            doc = SECOND_REVIEW[name]
+            prob, n = problem(doc), doc["observed"]
+            fit = prob.fit(None)
+            self.assertTrue(fit.ok, (name, fit.reasons))
+            self.assertAlmostEqual(fit.x[0], g, delta=1e-6, msg=name)
+            low = scan(doc, n)[1]
+            self.assertLess(float(nll(doc, n, [fit.x[0]])[0]) - low, 1e-4, name)
+        code, out = call(["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "3", "--points",
+                          "81", *ENS], SECOND_REVIEW["w8"])
+        self.assertEqual((code, out["failed_toys"]), (0, 0), out)
+        self.assertAlmostEqual(out["g_hat"], 5.2067339, delta=1e-6)
+        _code, out = call(["interference-test", "--toys", "5", "--seed", "3", *ENS], SECOND_REVIEW["w823_5"])
+        self.assertAlmostEqual(out["points"][0]["q"], 399.6, delta=0.1)
+
+    def test_no_result_above_an_evaluated_point(self):
+        """The rule at the return of the free fit: when the search returns another minimum although -ln L was seen
+        lower, the fit fails."""
+        from core.stats import intervals as iv
+        prob = problem(case_j())
+        high = iv.Fit([0.6566], prob.nll_fn({"observed": FAR})([0.6566]), True)
+
+        def search(f, _dataset, _seen, _given, _best):
+            f([4.499])
+            return high
+        with mock.patch.object(prob.bound, "search", search):
+            fit = prob.fit({"observed": FAR})
+        self.assertEqual((fit.ok, fit.reasons), (False, ["lower_point_without_minimum"]))
+
+    def test_wide_range_and_many_events(self):
+        """Data sets of the random comparison that failed before: a well narrower than a scan step of a wide g_range
+        (703 and 80 above the minimum), and 2e5 to 2e6 events, where the fit stopped 0.002 to 0.005 too early because
+        the finite-difference steps of core/stats are fixed in g. In the last two g_hat is far from both ends of
+        g_range in units of its error (4e-4 too high, and a failed fit, in a draft of this fix)."""
+        for doc in COMPARED:
+            n, (b, s, i) = np.array(doc["observed"]), (np.array(doc[k]) for k in ("background", "signal",
+                                                                                 "interference"))
+            fit = problem(doc).fit(None)
+            self.assertTrue(fit.ok, fit.reasons)
+            at = b + fit.x[0] ** 2 * s + fit.x[0] * i
+            fine = fit.x[0] + np.concatenate([-np.logspace(-9, -1, 2000), np.logspace(-9, -1, 2000)])
+            g = np.concatenate([np.linspace(*doc["g_range"], 200001), fine])
+            nu = b + g[:, None] ** 2 * s + g[:, None] * i
+            nu = nu[(nu > 0).all(1) & (g >= doc["g_range"][0]) & (g <= doc["g_range"][1])]
+            change = ((nu - at) - n * np.log(nu / at)).sum(1)                 # -ln L relative to the fit
+            self.assertGreater(change.min(), -1e-4, fit.x)
+
+    def test_minimum_at_the_end_of_g_range_along_a_valley(self):
+        """g and a signal nuisance are nearly interchangeable; the descents along that valley run into the end."""
+        fit = problem(VALLEY).fit({"observed": VALLEY["observed"], "aux": [-0.8586054766]})
+        self.assertTrue(fit.ok, fit.reasons)
+        self.assertEqual(fit.x[0], VALLEY["g_range"][1])
+        self.assertAlmostEqual(fit.x[1], -0.041358, delta=1e-5)
+
+    def test_minimum_at_a_far_nuisance_value(self):
+        """The best nuisance value (-11.5) lies beyond the first scan of it (+-8): a draft of this fix ended in the
+        other valley (g = 4, nuisance 51.8), 4e4 higher. Compared with an own likelihood on a grid of g
+        and the nuisance."""
+        n, (b, s, i) = np.array(PULLED["observed"]), (np.array(PULLED[k]) for k in ("background", "signal",
+                                                                                    "interference"))
+        fit = problem(PULLED).fit({"observed": PULLED["observed"], "aux": [-0.2634998817]})
+        self.assertTrue(fit.ok, fit.reasons)
+        self.assertEqual(fit.x[0], -4.0)
+        self.assertAlmostEqual(fit.x[1], -11.519477, delta=1e-4)
+
+        def cost(g, t):
+            f = np.where(t > 0, 1.02 ** t, 0.98 ** -t)                    # code 4 beyond +-1, exact there
+            nu = b + (g[:, None] ** 2 * s + g[:, None] * i) * f[:, None]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                v = (nu - np.where(n > 0, n * np.log(np.maximum(nu, 0.0)), 0.0)).sum(1)
+            return np.where((nu >= 0).all(1), v + 0.5 * (t + 0.2634998817) ** 2, np.inf)
+        g, t = (v.ravel() for v in np.meshgrid(np.linspace(-4, 4, 161), np.concatenate([np.linspace(-60, -1, 591),
+                                                                                       np.linspace(1, 60, 591)])))
+        at = cost(np.array([fit.x[0]]), np.array([fit.x[1]]))[0]
+        self.assertGreater(cost(g, t).min(), at - 1e-4)
+
+    def test_overflowing_trial_step(self):
+        """Two nuisances: a trial step to a nuisance value whose response overflows ended in a traceback."""
+        fit = problem(STEEP).fit({"observed": STEEP["observed"], "aux": [-1.7076558935749664, -0.7201838022808447]})
+        self.assertTrue(fit.ok, fit.reasons)
 
 
 if __name__ == "__main__":

@@ -724,6 +724,19 @@ def _ceiling(b, s, i, sign: float, reach: float) -> list:
         x, k = end, nxt[2]
 
 
+class _Watched:
+    """A -ln L that remembers the lowest point it was evaluated at (scan points, starts, trial steps)."""
+
+    def __init__(self, f):
+        self.f, self.low, self.x = f, math.inf, None
+
+    def __call__(self, x):
+        v = self.f(x)
+        if v < self.low:
+            self.low, self.x = v, list(x)
+        return v
+
+
 class _BoundSearch:
     """Fits in coordinates where the positivity bound is a fixed bound, for minima on it or next to it.
 
@@ -740,6 +753,9 @@ class _BoundSearch:
     SCAN = 40           # intervals of the scan of g_range that sets the starts
     EDGE = 1e-9         # two points within this relative distance in g are the same
     WELLS = 240         # intervals of the scan of g_range for separate minima (wells)
+    SPLIT = 4           # scan intervals between two neighbouring turning points of the bins' terms
+    LADDER = 14         # decades of the distance to an end searched for the start of a fit
+    COARSE = 0.02       # finite-difference step over the standard error above which a fit is repeated in _chart
 
     def __init__(self, model, spec: dict, point: dict):
         from core.stats import model_spec as ms
@@ -792,26 +808,74 @@ class _BoundSearch:
                 a + (c - a) * (np.arange(8) + 0.5) / 8 for a, c in zip(ends[::2], ends[1::2]) if a < c]
                 + [[e for q in self.pieces for e in q[:2]]]))
             b, s, i = (np.asarray(v, float) for v in (self.b, self.s, self.i))
-            self._grid = {"g": g, "b": b, "h": g[:, None] ** 2 * s + g[:, None] * i, "t": np.linspace(-8.0, 8.0, 33)}
+            self._grid = {"g": g, "b": b, "s": s, "i": i, "h": g[:, None] ** 2 * s + g[:, None] * i,
+                          "t": np.linspace(-8.0, 8.0, 33)}
             if len(self.nuis) < 2:
                 t = self._grid["t"][None, :] if self.nuis else np.zeros((1, 1))
-                self._grid["fixed"] = self._counts(np.broadcast_to(t, (len(g), t.shape[1])), 1.0, 1.0)
+                self._grid["fixed"] = self._counts(np.broadcast_to(t, (len(g), t.shape[1])), 1.0, 1.0,
+                                                   self._grid["h"])
         return self._grid
 
-    def _counts(self, t, fb: float, fs: float) -> tuple:
-        """(sum of nu, ln nu, allowed) at the scan's g (rows) and values t of the solved nuisance (columns); fb, fs:
-        the responses of the other nuisances."""
+    def _turning_values(self, n, r: float):
+        """More g values of the scan, from the data: the term nu_k - n_k ln nu_k of bin k turns only where nu_k has
+        its smallest value in g or equals n_k. Every separate minimum lies between the first and the last of these
+        g, and the uniform scan can step over a pair of them (a wide g_range). r: F_b / F_s at the start values."""
         np = _np()
         q = self._grid
+        b, s, i = q["b"] * r, q["s"], q["i"]
+        with np.errstate(all="ignore"):
+            root = np.sqrt(np.maximum(i * i - 4.0 * s * (b - n), 0.0))
+            far = -0.5 * (i + np.where(i >= 0, root, -root))        # stable roots of s g^2 + i g + b - n
+            g = np.concatenate([-i / (2.0 * s), far / s, (b - n) / far])
+        g = np.unique(g[(g > self.lo) & (g < self.hi)])             # drops nan and inf
+        if len(g) < 2:
+            return g
+        step = np.diff(g)
+        near = step < self.SPLIT * (self.hi - self.lo) / self.WELLS
+        parts = g[:-1][near][:, None] + step[near][:, None] * np.arange(1, self.SPLIT) / self.SPLIT
+        return np.concatenate([g, parts.ravel()])
+
+    def _counts(self, t, fb: float, fs: float, h) -> tuple:
+        """(sum of nu, ln nu, allowed) at the scan's g (rows; h = g^2 S + g I) and values t of the solved nuisance
+        (columns); fb, fs: the responses of the other nuisances."""
+        np = _np()
+        b = self._grid["b"]
         if self.solved is not None:
             _j, sg, hi, lo, poly = self.solved
             r = np.where(np.abs(t) < 1.0, 1.0 + sum(c * t ** (k + 1) for k, c in enumerate(poly)),
                          np.where(t >= 1.0, hi ** np.maximum(t, 1.0), lo ** np.maximum(-t, 1.0)))
             fb, fs = (fb * r, fs) if sg > 0 else (fb, fs * r)
         shape = (*t.shape, 1)
-        nu = np.broadcast_to(fb, t.shape).reshape(shape) * q["b"] \
-            + np.broadcast_to(fs, t.shape).reshape(shape) * q["h"][:, None, :]
-        return nu.sum(-1), np.log(np.maximum(nu, 1e-300)), (nu >= -1e-12 * q["b"]).all(-1)
+        nu = np.broadcast_to(fb, t.shape).reshape(shape) * b \
+            + np.broadcast_to(fs, t.shape).reshape(shape) * h[:, None, :]
+        return nu.sum(-1), np.log(np.maximum(nu, 1e-300)), (nu >= -1e-12 * b).all(-1)
+
+    def _profile(self, n, h, fb: float, fs: float, a0: float, fixed) -> tuple:
+        """-ln L minimized over the widest nuisance on the scan's grid of it, and the value of that nuisance, per row
+        of h."""
+        np = _np()
+        rows, t0 = np.arange(len(h)), self._grid["t"]
+        t = np.broadcast_to(t0, (len(rows), len(t0))) if self.nuis else np.zeros((len(rows), 1))
+        for step in (0.5, 0.125, 0.03125) if self.nuis else (0.0,):
+            total, logs, ok = fixed if fixed is not None and step in (0.5, 0.0) else self._counts(t, fb, fs, h)
+            v = np.where(ok, total - logs @ n + 0.5 * (t - a0) ** 2, np.inf)
+            k = v.argmin(1)
+            best, at = v[rows, k], t[rows, k]
+            if step == 0.5:             # beyond the grid while the lowest value lies on its edge
+                edge = np.nonzero((k == 0) | (k == len(t0) - 1))[0]
+                for _ in range(6):
+                    if not len(edge):
+                        break
+                    far = at[edge, None] + np.sign(at[edge, None]) * t0[len(t0) // 2:]
+                    total, logs, ok = self._counts(far, fb, fs, h[edge])
+                    v = np.where(ok, total - logs @ n + 0.5 * (far - a0) ** 2, np.inf)
+                    k = v.argmin(1)
+                    e = np.arange(len(edge))
+                    lower = v[e, k] < best[edge]
+                    best[edge], at[edge] = np.where(lower, v[e, k], best[edge]), np.where(lower, far[e, k], at[edge])
+                    edge = edge[lower & (k == far.shape[1] - 1)]
+            t = at[:, None] + step * np.arange(-4, 5) / 4.0
+        return best, at
 
     def wells(self, dataset) -> list:
         """[(g below, g above, x)]: a point next to every local minimum in g of -ln L, minimized over the widest
@@ -830,28 +894,33 @@ class _BoundSearch:
                 r = self.code4(base[j], hi, lo, poly)
                 fb, fs = (fb * r, fs) if sg > 0 else (fb, fs * r)
         a0 = base[self.solved[0]] if self.nuis else 0.0
-        rows = np.arange(len(q["g"]))
-        t = np.broadcast_to(q["t"], (len(rows), len(q["t"]))) if self.nuis else np.zeros((len(rows), 1))
-        for step in (0.5, 0.125, 0.03125) if self.nuis else (0.0,):
-            total, logs, ok = q["fixed"] if step in (0.5, 0.0) and "fixed" in q else self._counts(t, fb, fs)
-            v = np.where(ok, total - logs @ n + 0.5 * (t - a0) ** 2, np.inf)
-            k = v.argmin(1)
-            best, at = v[rows, k], t[rows, k]
-            t = at[:, None] + step * np.arange(-4, 5) / 4.0
+        best, at = self._profile(n, q["h"], fb, fs, a0, q.get("fixed"))
+        g = q["g"]
+        more = self._turning_values(n, self.ratio(base))
+        if len(more):
+            b2, a2 = self._profile(n, more[:, None] ** 2 * q["s"] + more[:, None] * q["i"], fb, fs, a0, None)
+            g = np.concatenate([g, more])
+            order = np.argsort(g, kind="stable")
+            g, best, at = g[order], np.concatenate([best, b2])[order], np.concatenate([at, a2])[order]
+        last = len(g) - 1
+        low = np.nonzero((best < np.inf) & (best <= np.concatenate(([np.inf], best[:-1])))
+                         & (best <= np.concatenate((best[1:], [np.inf]))))[0]
         out = []
-        for m in rows:
-            if best[m] < math.inf and (m == 0 or best[m] <= best[m - 1]) and (m == rows[-1] or best[m] <= best[m + 1]):
-                x = list(base)
-                x[self.p] = float(q["g"][m])
-                if self.nuis:
-                    x[self.solved[0]] = float(at[m])
-                out.append((float(q["g"][max(0, m - 1)]), float(q["g"][min(rows[-1], m + 1)]), x))
+        for m in low:
+            x = list(base)
+            x[self.p] = float(g[m])
+            if self.nuis:
+                x[self.solved[0]] = float(at[m])
+            out.append((float(g[max(0, m - 1)]), float(g[min(last, m + 1)]), x))
         return out
 
     def _put(self, x: list, r: float) -> bool:
         """Set the solved nuisance of x so that R(theta) = r; False when no such value exists."""
         j, sg, hi, lo, poly = self.solved
-        y = (r / self.ratio(x, j)) ** sg if r > 0 else 0.0
+        try:
+            y = (r / self.ratio(x, j)) ** sg if r > 0 else 0.0
+        except (OverflowError, ZeroDivisionError):      # a trial step to a value whose response overflows
+            return False
         if not (0.0 < y < math.inf):
             return False
         x[j] = _inverse_code4(y, hi, lo, poly)
@@ -894,28 +963,279 @@ class _BoundSearch:
             scale.append(1.0 / math.sqrt(h) if 0.0 < h < math.inf else (self.hi - self.lo if what == "g" else 1.0))
         a = 1 if free_g else 0
         sy = scale[a] if self.nuis else None
+        # the difference steps of core/stats grow with |u|: u is counted from x where the natural origin is far away
+        far = 100.0
+        if free_g and abs(g0 - ref) > far * scale[0]:
+            ref = g0
+        yr = y0 if self.nuis and y0 > far * sy else 0.0
+        zero = [x[j] if abs(x[j]) > far * scale[a + 1 + q] else 0.0 for q, j in enumerate(rest)]
 
         def to_x(u):
             z = list(x)
             if free_g:
                 z[self.p] = min(piece[1], max(piece[0], ref + scale[0] * u[0]))
             for q, j in enumerate(rest):
-                z[j] = scale[a + 1 + q] * u[a + 1 + q]
+                z[j] = zero[q] + scale[a + 1 + q] * u[a + 1 + q]
             if self.nuis:
                 f = self.rho(z[self.p], k)
-                if not self._put(z, f + self.MARGIN * max(1.0, abs(f)) + sy * max(0.0, u[a])):
+                if not self._put(z, f + self.MARGIN * max(1.0, abs(f)) + max(0.0, yr + sy * u[a])):
                     return None
             return z
-        u0 = ([(g0 - ref) / scale[0]] if free_g else []) + ([y0 / sy] if self.nuis else []) \
-            + [x[j] / scale[a + 1 + q] for q, j in enumerate(rest)]
-        lower = ([(piece[0] - ref) / scale[0]] if free_g else []) + ([0.0] if self.nuis else []) + [None] * len(rest)
+        u0 = ([(g0 - ref) / scale[0]] if free_g else []) + ([(y0 - yr) / sy] if self.nuis else []) \
+            + [(x[j] - zero[q]) / scale[a + 1 + q] for q, j in enumerate(rest)]
+        lower = ([(piece[0] - ref) / scale[0]] if free_g else []) + ([0.0 - yr / sy] if self.nuis else []) \
+            + [None] * len(rest)
         upper = ([(piece[1] - ref) / scale[0]] if free_g else []) + ([None] if self.nuis else []) + [None] * len(rest)
         return to_x, u0, lower, upper, a
 
-    def _descend(self, f, x: list, piece, free_g: bool, counts):
-        """One fit from x inside a piece; refitted in the coordinates of its end point when it does not pass."""
+    def _inside(self, x: list, f) -> list:
+        """x moved inside the domain when it lies on the bound to rounding (-ln L not finite there)."""
+        if math.isfinite(f(x)):
+            return x
+        z = list(x)
+        if self.nuis:
+            v = self.rho(x[self.p])
+            return z if self._put(z, max(self.ratio(x), v + self.MARGIN * max(1.0, abs(v)))) else x
+        z[self.p] = next((v for v in (self.nudge(x[self.p], sg, f) for sg in (1.0, -1.0)) if v is not None), z[self.p])
+        return z
+
+    def _toward(self, f, x: list, piece, bracket) -> list:
+        """The start of a descent next to the bound: with events in a bin that reaches 0 there, -ln L has a barrier on
+        the bound and its minimum can lie at any small distance from it, where a scan point says little and the
+        curvature at the scan point is no scale. The distance (from an end of the piece in g inside bracket, or of
+        F_b / F_s from the bound) is searched over LADDER decades, then by golden section in its logarithm."""
+        best, z = f(x), x
+        lines = []
+        if not self.nuis:
+            for end, sg in ((piece[0], 1.0), (piece[1], -1.0)):
+                if bracket[0] <= end <= bracket[1]:
+                    lines.append((abs(piece[1] - piece[0]), lambda d, _e=end, _s=sg: self._at(_e + _s * d)))
+        elif self.ratio(x) - self.rho(x[self.p]) < 0.05:
+            r0 = max(0.0, self.rho(x[self.p]))
+
+            def on(d):
+                w = list(x)
+                return w if self._put(w, r0 + d) else None
+            lines.append((1.0, on))
+
+        def at(line, e):
+            w = line[1](line[0] * 10.0 ** e)
+            if w is None or (not self.nuis and not bracket[0] <= w[self.p] <= bracket[1]):
+                return math.inf, w
+            return f(w), w
+        for line in lines:
+            val = [(at(line, -float(e)), -float(e)) for e in range(1, self.LADDER + 1)]
+            (v, w), e = min(val, key=lambda q: q[0][0])
+            if not v < best:
+                continue
+            best, z = v, w
+            a, c, r = e - 1.0, e + 1.0, 0.5 * (math.sqrt(5.0) - 1.0)
+            for _ in range(8):
+                e0, e1 = c - r * (c - a), a + r * (c - a)
+                (v0, w0), (v1, w1) = at(line, e0), at(line, e1)
+                a, c = (a, e1) if v0 <= v1 else (e0, c)
+                for v, w in ((v0, w0), (v1, w1)):
+                    if v < best:
+                        best, z = v, w
+        return z
+
+    def _deviance(self, z: list, counts, aux) -> float:
+        """-ln L up to a constant of the data, as a sum of small terms: at 1e7 events the rounding of -ln L itself is
+        larger than its second differences."""
+        out = []
+        for n, v in zip(counts, self.card.expected(z)):
+            if v < 0.0 or (n > 0 and v <= 0.0) or not math.isfinite(v):
+                return math.inf
+            out.append(v if not n > 0 else v - n - n * (math.log1p((v - n) / n) if v > 0.5 * n else math.log(v / n)))
+        return math.fsum(out) + 0.5 * math.fsum((z[c[0]] - a) ** 2 for c, a in zip(self.card.constraints, aux))
+
+    def _same(self, f, x: list, z: list, counts, aux) -> bool:
+        """Whether _deviance and the -ln L of the model card change by the same amount (to rounding) to z from x, from
+        g = 0 and from two points beside it: the fits below use the first, every reported value is the second."""
+        c, v = f(z), self._deviance(z, counts, aux)
+        points = [x] + [[g if j == self.p else 0.0 for j in range(len(z))]
+                        for g in (0.0, 0.01 * self.lo, 0.01 * self.hi)]
+        for w in points:
+            a, u = f(w), self._deviance(w, counts, aux)
+            if math.isfinite(a) and math.isfinite(u) and \
+                    abs((c - a) - (v - u)) > 1e-7 * max(1.0, abs(v - u)) + 1e-14 * max(abs(a), abs(c)):
+                return False
+        return True
+
+    def coarse(self, x: list, counts, free_g: bool) -> bool:
+        """Whether the fixed steps of core/stats (1e-4 max(1, |x|)) are not small against the standard errors at x, so
+        that a fit in g and the nuisances themselves stops too early (many events, or a wide g_range)."""
+        g, nu = x[self.p], self.card.expected(x)
+        fs = 1.0
+        for j, sg, hi, lo, poly in self.nuis:
+            fs *= self.code4(x[j], hi, lo, poly) if sg < 0 else 1.0
+        info = math.fsum((fs * (2.0 * g * s + i)) ** 2 / v for s, i, v in zip(self.s, self.i, nu) if v > 0) \
+            if free_g else 0.0
+        wide = max((q[2] - 1.0 for q in self.nuis), default=0.0)
+        return 1e-4 * max(1.0, abs(g)) * math.sqrt(info) > self.COARSE \
+            or 1e-4 * wide * math.sqrt(math.fsum(counts)) > self.COARSE
+
+    def _derivatives(self, x: list, n, aux, idx: list) -> tuple:
+        """Gradient and Hessian of -ln L at an interior point x for the parameters idx, from the model's formula."""
+        np = _np()
+        q = self._well_grid()
+        g, parts = x[self.p], {}
+        fb = fs = 1.0
+        for j, sg, hi, lo, poly in self.nuis:
+            v = self.code4(x[j], hi, lo, poly)
+            if abs(x[j]) < 1.0:
+                d1 = sum((k + 1) * c * x[j] ** k for k, c in enumerate(poly)) / v
+                d2 = sum((k + 1) * k * c * x[j] ** (k - 1) for k, c in enumerate(poly) if k) / v
+            else:
+                d1 = math.log(hi) if x[j] > 0 else -math.log(lo)
+                d2 = d1 * d1
+            parts[j] = (sg, d1, d2)
+            fb, fs = (fb * v, fs) if sg > 0 else (fb, fs * v)
+        back, sig, slope = q["b"] * fb, g * (g * q["s"] + q["i"]) * fs, (2.0 * g * q["s"] + q["i"]) * fs
+        nu = back + sig
+        first = [slope if a == self.p else (back if parts[a][0] > 0 else sig) * parts[a][1] for a in idx]
+        some = np.where(n > 0, nu, 1.0)                 # an empty bin has the term nu alone, also at nu = 0
+        w1, w2 = 1.0 - n / some, n / some ** 2
+        grad = np.array([w1 @ d for d in first])
+        hess = np.empty((len(idx), len(idx)))
+        for r, a in enumerate(idx):
+            for c, e in enumerate(idx[:r + 1]):
+                if a == e:
+                    second = 2.0 * q["s"] * fs if a == self.p else (back if parts[a][0] > 0 else sig) * parts[a][2]
+                elif self.p in (a, e):
+                    o = e if a == self.p else a
+                    second = slope * parts[o][1] if parts[o][0] < 0 else 0.0 * nu
+                elif parts[a][0] == parts[e][0]:
+                    second = (back if parts[a][0] > 0 else sig) * parts[a][1] * parts[e][1]
+                else:
+                    second = 0.0 * nu
+                hess[r, c] = hess[c, r] = w1 @ second + (w2 * first[r]) @ first[c]
+        for (j, _form, _w), a in zip(self.card.constraints, aux):
+            if j in idx:
+                k = idx.index(j)
+                grad[k] += x[j] - a
+                hess[k, k] += 1.0
+        return grad, hess
+
+    def _interior(self, f, x: list, free_g: bool, counts, aux, known):
+        """A minimum off the bound, for models with nuisances: where g^2 S dominates, g and a nuisance on the signal
+        are nearly interchangeable, and the finite differences of core/stats do not resolve the flat direction of
+        that valley. Damped Newton steps with exact derivatives go to its floor; then the ordinary fit and verdict
+        of core/stats run in the coordinates in which the exact Hessian there is the unit matrix. None: no minimum
+        found this way (it may lie on the bound or at an end of g_range). known: verified minima; the one that the
+        walk ends in (within 1e-3 standard errors) is returned without another verdict. When the walk runs into an end
+        of g_range, the fit at that end (_at_end)."""
+        np = _np()
+        iv = _intervals()
+        idx = ([self.p] if free_g else []) + [q[0] for q in self.nuis]
+        n = np.asarray(counts, float)
+        most = np.array([0.05 * (self.hi - self.lo) if j == self.p else 2.0 for j in idx])
+        z, v, lam, ends = list(x), self._deviance(x, counts, aux), 1e-3, []
+        if not math.isfinite(v):
+            return None
+
+        def moved(step):
+            w = list(z)
+            for k, j in enumerate(idx):
+                w[j] = z[j] + float(step[k])
+            if not self.lo <= w[self.p] <= self.hi:
+                ends[:] = [self.lo if w[self.p] < self.lo else self.hi]
+            return w if self.lo <= w[self.p] <= self.hi and all(abs(w[j]) < 60.0 for j in idx if j != self.p) else None
+        def at_end():
+            return self._at_end(f, [ends[0] if j == self.p else q for j, q in enumerate(z)], counts, aux, known) \
+                if ends and free_g else None
+        try:
+            for _ in range(80):
+                grad, hess = self._derivatives(z, n, aux, idx)
+                d = np.sqrt(np.maximum(np.abs(np.diag(hess)), 1e-300))
+                gs, hs = grad / d, hess / np.outer(d, d)
+                done = True
+                ends.clear()
+                for _try in range(14):
+                    vals, vecs = np.linalg.eigh(hs)
+                    step = -(vecs @ ((vecs.T @ gs) / (np.abs(vals) + lam))) / d
+                    step = step / max(1.0, float(np.max(np.abs(step) / most)))      # no jump into another valley
+                    w = moved(step)
+                    u = self._deviance(w, counts, aux) if w is not None else math.inf
+                    if u < v:
+                        done = v - u < 1e-12 and lam < 1e-6
+                        z, v, lam = w, u, max(lam / 10.0, 1e-12)
+                        break
+                    lam *= 10.0
+                if done:
+                    break
+            grad, hess = self._derivatives(z, n, aux, idx)
+            root = np.linalg.cholesky(hess)
+            for r in known:
+                if np.linalg.norm(root.T @ np.array([r.x[j] - z[j] for j in idx])) < 1e-3:
+                    return r
+            axes = np.linalg.inv(root).T                           # z + axes u has the unit Hessian at u = 0
+        except (np.linalg.LinAlgError, ValueError, OverflowError, ZeroDivisionError):
+            return at_end()
+        if not np.all(np.isfinite(axes)):
+            return at_end()
+
+        def h(u):
+            w = moved(axes @ np.asarray(u, float))
+            return math.inf if w is None or not math.isfinite(f(w)) else self._deviance(w, counts, aux)
+        r = iv._bounded_fit(h, [0.0] * len(idx), list(range(len(idx))), [None] * len(idx), [None] * len(idx))
+        w = moved(axes @ np.asarray(r.x, float))
+        if not r.ok or w is None:
+            return at_end()
+        out = iv.Fit(w, f(w), True)
+        out.on_bound, out.g_end = False, None
+        return out
+
+    def _at_end(self, f, x: list, counts, aux, known=()):
+        """A minimum at the end of g_range that x lies on, off the positivity bound, for models with nuisances: the
+        nuisances are fitted at that g (_interior), and boundary_minimum judges the end in coordinates that follow the
+        fitted nuisances when g moves inside. None: no such minimum."""
+        np = _np()
+        iv = _intervals()
+        r = self._interior(f, x, False, counts, aux, ())
+        if r is None:
+            return None
+        for k in known:
+            if getattr(k, "g_end", None) == r.x[self.p] and max(abs(a - c) for a, c in zip(k.x, r.x)) < 1e-6:
+                return k
+        side = 1.0 if x[self.p] == self.lo else -1.0
+        idx = [q[0] for q in self.nuis]
+        try:
+            _g, hess = self._derivatives(r.x, np.asarray(counts, float), aux, [self.p, *idx])
+            follow = -np.linalg.solve(hess[1:, 1:], hess[1:, 0])
+            axes = np.linalg.inv(np.linalg.cholesky(hess[1:, 1:])).T
+        except np.linalg.LinAlgError:
+            return None
+        info = float(hess[0, 0] + hess[0, 1:] @ follow)
+        unit = min(1.0 / math.sqrt(info) if info > 0 else math.inf, 0.1 * (self.hi - self.lo))
+
+        def h(u):
+            dg = side * unit * float(u[0])
+            w, step = list(r.x), follow * dg + axes @ np.asarray(u[1:], float)
+            w[self.p] = r.x[self.p] + dg
+            for k, j in enumerate(idx):
+                w[j] += float(step[k])
+            return math.inf if u[0] < 0 or not math.isfinite(f(w)) else self._deviance(w, counts, aux)
+        kkt = iv.boundary_minimum(h, [0.0] * (len(idx) + 1), 0, 0.0)
+        if not kkt.ok:
+            return None
+        out = iv.Fit(r.x, r.nll, True, [], {}, kkt.as_dict())
+        out.on_bound, out.g_end = False, r.x[self.p]
+        return out
+
+    def _descend(self, f, x: list, piece, free_g: bool, counts, aux, bracket=None, known=()):
+        """One fit from x inside a piece; refitted in the coordinates of its end point when it does not pass. A fit
+        that ends above its start is not good, whatever its verdict."""
         iv = _intervals()
         out = None
+        if free_g or self.nuis:
+            h = (self.hi - self.lo) / self.SCAN
+            x = self._toward(f, x, piece, bracket or (x[self.p] - h, x[self.p] + h))
+        first, start = f(x), x
+        if self.nuis:
+            r = self._interior(f, x, free_g, counts, aux, known)
+            if r is not None and r.nll <= first + iv.DNLL_TOL and self._same(f, x, r.x, counts, aux):
+                return r
         for _ in range(3):
             chart = self._chart(x, piece, free_g, counts)
             if chart is None:
@@ -927,7 +1247,7 @@ class _BoundSearch:
                            for v, lb, ub in zip(u, _lo, _up)):
                     return math.inf
                 z = _to(u)
-                return math.inf if z is None else f(z)
+                return math.inf if z is None or not math.isfinite(f(z)) else self._deviance(z, counts, aux)
             r = iv._bounded_fit(h, u0, list(range(len(u0))), lower, upper)
             if not r.ok and r.at_bound:
                 r = self._active_sets(h, r, a if self.nuis else None, free_g, lower, upper)
@@ -938,9 +1258,17 @@ class _BoundSearch:
             out = iv.Fit(z, f(z), r.ok, r.reasons, {}, r.boundary)
             out.on_bound = y_on if self.nuis else (0 in r.at_bound and self.rho(z[self.p]) >= 1.0 - self.EDGE)
             out.g_end = z[self.p] if free_g and 0 in r.at_bound else None
+            if out.ok and out.nll > first + iv.DNLL_TOL:
+                out.ok, out.reasons = False, ["ends_above_its_start"]
+            if out.ok and not self._same(f, start, z, counts, aux):
+                out.ok, out.reasons = False, ["likelihood_mismatch"]
             if r.ok or out.nll > f(x) + 1e-9:
                 break
             x = z
+        if self.nuis and free_g and out is not None and not out.ok and out.x[self.p] in (self.lo, self.hi):
+            r = self._at_end(f, out.x, counts, aux, known)
+            if r is not None and r.nll <= min(first, out.nll) + iv.DNLL_TOL and self._same(f, start, r.x, counts, aux):
+                return r
         return out
 
     def _active_sets(self, h, r, y: int | None, free_g: bool, lower, upper):
@@ -1040,45 +1368,64 @@ class _BoundSearch:
         """The global search of every free fit. best: the lowest converged result of the ordinary fits (seen). Every
         well of the scan that no converged fit explains, and every point known to lie below best (a start that was
         given, a fit that failed there), is descended from (global_fit). best is replaced only by a -ln L lower by
-        more than DNLL_TOL; a lower point without a verified minimum fails the fit."""
+        more than DNLL_TOL. The lowest point that f was evaluated at is descended from as well while it lies below the
+        result; the caller fails the fit when it still does at the end."""
         iv = _intervals()
         tol = iv.DNLL_TOL
-        extra = [x for g0, g1, x in self.wells(dataset) if not self.explained(g0, g1, f(x), seen, self.p, tol)]
-        extra += [x for x in [*given, *(r.x for r in seen if not r.ok)] if not best.ok or f(x) < best.nll - tol]
-        if best.ok and not extra:
-            return best
-        found = self.global_fit(f, dataset, seen, extra, not best.ok)
-        if not found.ok and best.ok:
-            found = self.global_fit(f, dataset, seen, extra, True)
-        return best if best.ok and found.ok and found.nll >= best.nll - tol else found
+        counts, _aux = self.data(dataset)
+        wells = [(g0, g1, self._inside(x, f)) for g0, g1, x in self.wells(dataset)]
+        extra = [w for w in wells if not self.explained(w[0], w[1], f(w[2]), seen, self.p, tol)]
+        extra += [(None, None, x) for x in [*given, *(r.x for r in seen if not r.ok)]
+                  if not best.ok or f(x) < best.nll - tol]
+        if best.ok and self.coarse(best.x, counts, True):
+            extra.append((None, None, best.x))
+        full = not best.ok
+        for _ in range(4):
+            if extra:
+                found = self.global_fit(f, dataset, seen, extra, full)
+                if not found.ok and not full:
+                    found = self.global_fit(f, dataset, seen, extra, True)
+                if not best.ok or not found.ok or found.nll < best.nll - tol:
+                    best = found
+            # f remembers its lowest value: also a trial step of a fit or a scan point may lie below the result
+            if best.ok and f.low >= best.nll - tol:
+                break
+            if f.x is None or any(x == f.x for _a, _c, x in extra):
+                break
+            extra = [(None, None, f.x)]
+            seen = [*seen, best] if best.ok else seen
+        return best
 
     def global_fit(self, f, dataset, seen: list, extra: list, full: bool):
         """The lowest minimum over g and the nuisances. seen: the fits already made (the converged ones are
-        candidates); extra: points to descend from; full: also from the local minima of _starts. Fails when any point
-        lies below the lowest verified minimum by more than DNLL_TOL (a descent that did not end in a minimum)."""
+        candidates); extra: (g below, g above, point) to descend from, the g range None when not known; full: also
+        from the local minima of _starts. Fails when any point lies below the lowest verified minimum by more than
+        DNLL_TOL (a descent that did not end in a minimum)."""
         iv = _intervals()
         counts, aux = self.data(dataset)
         pieces = self.pieces if self.nuis else [self._inner(q, f) for q in self.pieces]
-        starts = self._starts(f, pieces, aux) if full else []
-        for x in extra:
+        starts = [(q, x, None) for q, x in self._starts(f, pieces, aux)] if full else []
+        for g0, g1, x in extra:
             for q, (a, c, _k) in enumerate(pieces):
                 if a - self.EDGE * max(1.0, abs(a)) <= x[self.p] <= c + self.EDGE * max(1.0, abs(c)):
                     z = list(x)
                     z[self.p] = min(c, max(a, x[self.p]))
                     if math.isfinite(f(z)):
-                        starts.append((q, z))
+                        starts.append((q, z, None if g0 is None else (g0, g1)))
         good, bad = [r for r in seen if r.ok], [r for r in seen if not r.ok]
-        for q, x in starts:
+        for q, x, bracket in starts:
             if pieces[q][0] == pieces[q][1]:                # one allowed g: a bound at an end of g_range
                 r = iv.Fit(x, f(x), True)
                 r.on_bound = r.g_end = None
                 good.append(r)
                 continue
-            r = self._descend(f, x, pieces[q], True, counts)
+            r = self._descend(f, x, pieces[q], True, counts, aux, bracket, good)
             if r is None:
                 continue
+            if r in good:
+                continue
             if (r.ok or not r.on_bound) and r.g_end is not None and self.nuis and r.g_end not in (self.lo, self.hi):
-                r = self._across(f, r, pieces, q, counts)      # the end of a piece is no bound of g
+                r = self._across(f, r, pieces, q, counts, aux)      # the end of a piece is no bound of g
             (good if r.ok else bad).append(r)
         if not good:
             return iv.Fit(min(bad, key=lambda r: r.nll).x if bad else self._at(0.0), math.inf, False,
@@ -1091,7 +1438,7 @@ class _BoundSearch:
             return iv.Fit(best.x, best.nll, False, ["lower_point_without_minimum"])
         return best
 
-    def _across(self, f, r, pieces, q: int, counts):
+    def _across(self, f, r, pieces, q: int, counts, aux):
         """A minimum at a g where the bin that sets the bound changes. Off the bound the likelihood is smooth there
         and the ordinary coordinates decide; on it the minimum must hold on the other side too."""
         iv = _intervals()
@@ -1101,7 +1448,7 @@ class _BoundSearch:
             again.on_bound = False
             return again
         other = q + 1 if r.g_end >= pieces[q][1] else q - 1
-        o = self._descend(f, r.x, pieces[other], True, counts)
+        o = self._descend(f, r.x, pieces[other], True, counts, aux)
         if o is None or not o.ok:
             return iv.Fit(r.x, r.nll, False, ["boundary_not_a_minimum"])
         return o if o.nll < r.nll - 1e-12 else r
@@ -1128,7 +1475,7 @@ class _BoundSearch:
             if self._put(x, max(self.ratio(base), v + self.MARGIN * max(1.0, abs(v)) + extra)):
                 starts.append(x)
         starts = [x for x in starts + [list(r.x) for r in seen] if math.isfinite(f(x))]
-        fits = [r for r in (self._descend(f, x, [g, g, k], False, counts) for x in starts) if r is not None]
+        fits = [r for r in (self._descend(f, x, [g, g, k], False, counts, aux) for x in starts) if r is not None]
         good = [r for r in fits if r.ok]
         if not good:
             return iv.Fit(base, math.inf, False, ["no_minimum_found"])
@@ -1152,7 +1499,7 @@ def _make_signed(base):
             if mu is not None:
                 return self._conditional(dataset, mu, starts)
             iv = _intervals()
-            f = self.nll_fn(dataset)
+            f = self.nll_fn(dataset) if self.bound is None else _Watched(self.nll_fn(dataset))
             base_x = self.model.init()
             cand = [list(x) for x in starts]
             for g0 in self.g_starts:
@@ -1174,6 +1521,8 @@ def _make_signed(base):
             # the starts above reach only the minima around g = 0 and -r / 2, and not those on the positivity bound
             if self.bound is not None:
                 best = self.bound.search(f, dataset, seen, cand[:len(starts)], best)
+                if best.ok and f.low < best.nll - iv.DNLL_TOL:      # never a result above a point that was evaluated
+                    best = iv.Fit(best.x, best.nll, False, ["lower_point_without_minimum"])
                 self._note(best)
             self.log.record(iv._Verdict(best))
             return best
@@ -1203,6 +1552,10 @@ def _make_signed(base):
             if not r.ok:
                 r = self.bound.conditional_fit(self.nll_fn(dataset), dataset, float(mu), [r])
                 self._note(r)
+            elif self.bound.nuis and self.bound.coarse(r.x, self.bound.data(dataset)[0], False):
+                again = self.bound.conditional_fit(self.nll_fn(dataset), dataset, float(mu), [r])
+                if again.nll < r.nll - iv.DNLL_TOL:
+                    r = again
             self.log.record(iv._Verdict(r))
             return r
 
