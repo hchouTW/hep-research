@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Data/MC correction factors of an efficiency per bin, with their covariance (detector-response input of a measurement).
+"""Data/MC correction factors of an efficiency per bin, with their covariance (a detector input of a measurement).
 
 Input (JSON, --input):
   {"variable": {"name", "unit"}, "edges": [increasing, one more than bins],
