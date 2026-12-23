@@ -23,3 +23,19 @@ Read at 8b28e583a (page text equal to BASE dd1a63f02).
 | BT11 | P | `event-time-and-timing-association.md#track-to-hit-and-hit-to-event-association`, `event-time-and-timing-association.md#tool-hooks` | matching window and efficiency; chance rate as a control | window choice on the corrected plateau, random-coincidence correction, masks |
 
 Write list: all 11 rows. No row changed from its expected mark. Found, not written: none.
+
+## WP-HQ
+
+Read at 17f07c7f0. Zero hits in the reference pages: burn-in, vibration, stress screening, traceability, serial number,
+quality assurance or control, wafer, repeatability. "Outgassing" occurs once (ageing of gas detectors); "acceptance"
+means geometrical acceptance; "qualification" means the qualification of a simulation.
+
+| Row | Mark | Anchors read | What is there | What is missing |
+|---|---|---|---|---|
+| HQ1 | M | `radiation-and-aging-effects.md`, `geant4-study-protocol.md` | outgassing as a cause of gas ageing | screening profiles, failure mechanisms, qualification, acceptance and screening |
+| HQ2 | P | `front-end-calibration.md#calibration-of-the-electronics`, `front-end-electronics-and-signal-processing.md#thresholds-fake-hits-and-zero-suppression` | pedestal, noise, injection and S-curve per channel | comparison before and after a stress, tolerances, repeatability, many channels |
+| HQ3 | M | `beam-test-measurements.md#planning-the-measurement` | zero-failure bound for tracks | screening yield, failure criteria, what zero failures show |
+| HQ4 | M | `front-end-calibration.md#calibration-of-the-electronics` | constants stored with intervals of validity | unit records, software version, environment log |
+| HQ5 | P | `non-collider-muon-detection.md`, `in-situ-calibration-methods.md#hadronic-calorimeters` | a cosmic-ray test stand for a muon veto; source scans for calibration | test stand as an acceptance test and its limits |
+
+Write list: all 5 rows. No row changed from its expected mark. Found, not written: none.

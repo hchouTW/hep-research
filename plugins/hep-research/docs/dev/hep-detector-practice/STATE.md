@@ -40,7 +40,8 @@ packages:
     T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
     T7: {status: "passed at 2f4aa3d30: 910 modules, 0 failures, static 31 pass, slow tier 4 of 4, reconcile ok", out: wp-bt/units-2f4aa3d30-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
     T8: {status: "done: three fix rounds and re-reviews; the last change (removal of the grid detection) without an own review", content_head: 20023fdf9, fix_head: 2f4aa3d30, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
-  WP-HQ: {}
+  WP-HQ:
+    T2: {status: done, counts: {C: 0, P: 2, M: 3}, reconciled_changes: [], found_not_written: []}
   WP-FX: {}
   WP-OP: {}
 T9: {status: pending, exports: {}}
@@ -49,6 +50,7 @@ stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_star
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
   - {session: "2026-12-23 WP-BT", worktree: WP-BT, branch: task/hep-detector-practice-wp-bt, toplevel_ok: true, branch_ok: true, list_ok: true}
+  - {session: "2026-12-23 WP-HQ", worktree: WP-HQ, branch: task/hep-detector-practice-wp-hq, toplevel_ok: true, branch_ok: true, list_ok: true}
 registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_against, commit}; commit = the one adding the line, before the tool exists
   - {gate: K1-EFF-COVERAGE, thresholds: "coverage >= 0.95 - 0.010 and >= 0.6827 - 0.015 at eff 0.99, 0.999, 1; n = M = 3000, p = 0.01", seeds: [20261301], toys: 10000 per point, false_fail: "< 1 % (conservative interval)", power_against: "plain subtraction (biased by -eff p); profile likelihood (0.626 and 0.921 at 0.999)"}
   - {gate: K1-SPREAD-UL-COVERAGE, thresholds: "95 % limit covers >= 0.940 at sigma_det^2/sigma_beam^2 = 0, 0.01, 0.05, 0.25, 1; both widths known to 1 %", seeds: [20261302], toys: 10000 per point, false_fail: "< 1 %", power_against: "beam-spread uncertainty dropped from sigma_d"}
@@ -100,7 +102,7 @@ fix_rounds_used: {WP-BT: 3}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-HQ T2: coverage audit"
+next_action: "WP-HQ T3 and T4: page and sources"
 ```
 
 ## Log
@@ -143,3 +145,4 @@ next_action: "WP-HQ T2: coverage audit"
 2026-12-23 | T8/WP-BT | T7 at 4ab9bc0f7 clean (909 modules, slow tier 3 of 3, static 31 of 31, reconcile ok). Re-review 3: 0 critical, 1 major (Q1, charge-scale without a declared step), 5 minor; no major defect in sync. Q1 leads to the removal decided before. The reviewer also ran K1-PEAK-CHANNELS on the final code with the seed that had failed: 87 of 100, still below 88, and 94 of 100 without the gap term at the R2 seed: the pass of K1-PEAK-CHANNELS-R2 was due to the seed and is no evidence for the gap term | this commit
 2026-12-23 | T8/WP-BT | grid detection and gap error of charge-scale removed; Q1 closed by it, Q3 fixed in part, Q2 and Q5 stated in the help, Q4 and Q6 obsolete. K1-PEAK-UNDECLARED, K1-PEAK-DECLARED and K1-PEAK-STEP-REPEAT pass at their first run with the registered seeds; 21 of 21 planted faults caught; the failing cases of the reviewer, run with the scripts of the reviewer: refused without a step, 55 to 57 of 60 covered with it. The removal had no independent review of its own (last round used). Pooled-channel tests in test_beam_test_pooled_channels (98 modules) | this commit
 2026-12-23 | T8/WP-BT | T7 at 2f4aa3d30 clean; package merged into task/hep-detector-practice by fast-forward. Only this record was changed after the tested commit | this commit
+2026-12-23 | T2/WP-HQ | audit: C 0, P 2, M 3, all rows as expected; write list HQ1-HQ5; PKG_START 17f07c7f0 | this commit
