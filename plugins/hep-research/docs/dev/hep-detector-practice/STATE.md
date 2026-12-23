@@ -48,9 +48,13 @@ packages:
     T6: {status: done, hub: front-end-electronics-and-signal-processing.md, cross_link: front-end-calibration.md, growth_bytes: {front-end-electronics-and-signal-processing.md: 158, front-end-calibration.md: 164}, routing_cases: [pr-hq-nat-1, pr-hq-nb-1], dropped_routing_case: "direct English case: no valid trigger term in the present description"}
   WP-FX:
     T2: {status: done, counts: {C: 0, P: 5, M: 1}, reconciled_changes: [], found_not_written: []}
+    T3: {status: done, markers: "13/13", check_rule: pass, sizes: {detector-inputs-to-absolute-measurements.md: 20737}, growth_bytes: {nuclear-interactions-in-detector-material.md: 1042}, environment_cells: {environments_sourced: 5, none_found: NUC}}
+    T4: {status: done, verified: [1408.1251, 1611.09661, 1603.05598, 2103.15389, 1909.12860, 1206.1896, 1905.04229, 1007.0821, 1107.6000, 1111.6764, 1705.06655, 2005.11122, 2202.01549], corrected: [], not_reverifiable: [], claims: "22 rows, all supported, standard or derived"}
+    T5: {status: done, tests: {total: 28, planted_faults: "50 of 50 caught", gates_passed: "5 of 5"}, slow_modules: [test_efficiency_correction_factors]}
+    T6: {status: done, hub: "reconstruction-performance-and-truth-matching.md (new)", cross_link: [data-mc-validation-and-detector-systematics.md, space-based-direct-detection.md], growth_bytes: {reconstruction-performance-and-truth-matching.md: 199, data-mc-validation-and-detector-systematics.md: 131, space-based-direct-detection.md: 140}, routing_cases: [pr-fx-1, pr-fx-nat-1, pr-fx-nb-1]}
   WP-OP: {}
 T9: {status: pending, exports: {}}
-hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task)]
+hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task), reconstruction-performance-and-truth-matching.md (WP-FX)]
 stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_start, reason}
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
@@ -132,7 +136,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-FX T3, T4: page detector-inputs-to-absolute-measurements.md and its claim-source table; T5: K5, K3"
+next_action: "WP-FX T7: units array, slow tier, static checks; then T8 review"
 ```
 
 ## Log
@@ -195,3 +199,6 @@ next_action: "WP-FX T3, T4: page detector-inputs-to-absolute-measurements.md and
 2026-12-23 | T8/WP-HQ | short check of 322021311..45a73d161 by the same reviewer: no critical or major finding; P1-P6 resolved, P7 answered in the text. New: Q1 minor (a hidden step can go unnoticed in a single unit of 2-4 channels with two runs, false findings up to about 0.1), stated in the help; Q2 optional (the 5 % limit is applied per unit), kept, safe; Q3 optional (repeatability 6-9 % too large for 3-4 channels), stated in the help. The commit of this line changes only help text and this record after the tested commit. WP-HQ complete, merged into the task branch | this commit
 2026-12-23 | T2/WP-FX | audit: C 0, P 5, M 1, all rows as expected; write list FX1-FX6; PKG_START 7ef9b0649 | this commit
 2026-12-23 | T5/WP-FX | gates K3-COVERAGE, K3-GOODNESS, K3-REFIT, K5-REGRESSION, K5-CONSTANT-TABLE registered before any code of K3 or K5 is in the repository; drafts outside it were tried with other seeds only | this commit
+2026-12-23 | T3, T4/WP-FX | page detector-inputs-to-absolute-measurements.md (FX1-FX5), FX6 text in the nuclear-interactions page, claim-source table (work root wp-fx/claim-source-table.md); 13 sources read, records from INSPIRE-HEP |
+2026-12-23 | T5/WP-FX | K5 (survival_feeddown.py --points) and K3 (efficiency_correction_factors.py). First run with planted faults: 45 of 51 caught; tests added for five, one was a redundant condition and is removed; now 50 of 50. The gates pass with the registered seed, full toy counts included |
+2026-12-23 | T6/WP-FX | new hub, cross-links, README counts, CHANGELOG, three routing cases, inventory, script registry, per-script test tables; layering, wiring, routing pass; naming failed on two local names, renamed, passes | this commit

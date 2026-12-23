@@ -266,13 +266,13 @@ def fit(design, k, n, m, big_m) -> dict:
         if (np.abs(step) <= 1e-6 * np.sqrt(np.diag(covariance))).all():
             return {"parameters": parameters, "covariance": (covariance + covariance.T) / 2, "factor": factor, "mc": e, "data": p, "value": value}
         for _ in range(40):
-            new = state(parameters + step)
-            if new is not None and new[3] - value >= 0.2 * float(score @ step) - 1e-13 * abs(value):  # enough of the expected gain
+            candidate = state(parameters + step)
+            if candidate is not None and candidate[3] - value >= 0.2 * float(score @ step) - 1e-13 * abs(value):  # enough of the expected gain
                 break
             step = step / 2
         else:
             break
-        parameters, now = parameters + step, new
+        parameters, now = parameters + step, candidate
     raise Refusal("the fit has no regular maximum: in some bins every event passes in both samples, or there are too few events; use wider bins")
 
 
@@ -292,7 +292,7 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
     level = doc.get("confidence_level", 0.6827)
     if not _number(level) or not 0 < level < 1:
         raise InputError("confidence_level: a number between 0 and 1")
-    data, mc = read_counts(doc.get("data"), "data", size), read_mc(doc.get("mc"), size)
+    measured, mc = read_counts(doc.get("data"), "data", size), read_mc(doc.get("mc"), size)
     logarithmic = mode == "model" and model.startswith("log")
     if logarithmic and edges[0] <= 0:
         raise InputError(f"model {model}: every edge must be above 0")
@@ -303,22 +303,22 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
 
     warnings, rows, variances = [], [], np.zeros(size)
     for i in range(size):
-        flags = [name for name, bad in (("no data events", data["events"][i] == 0), ("no MC events", not mc["events"][i] > 0)) if bad]
+        flags = [name for name, bad in (("no data events", measured["events"][i] == 0), ("no MC events", not mc["events"][i] > 0)) if bad]
         if not flags and mc["eff"][i] == 0:
             flags = ["MC efficiency zero: factor undefined"]
-        row = {"low": edges[i], "high": edges[i + 1], "x": x[i], "data": {key: v[i] for key, v in data["columns"].items()},
+        row = {"low": edges[i], "high": edges[i + 1], "x": x[i], "data": {key: v[i] for key, v in measured["columns"].items()},
                "mc": {key: v[i] for key, v in mc["columns"].items()}, "factor": None, "variance": None, "flags": flags}
         rows.append(row)
         if flags:
             continue
         parts = []
-        for name, sample in (("data", data), ("mc", mc)):
+        for name, sample in (("data", measured), ("mc", mc)):
             surrogate = surrogate_variance(sample, i, level)
             if surrogate is not None:
                 flags.append(f"{name}: {'every' if sample['eff'][i] == 1 else 'no'} event passes" + ("; surrogate variance" if mode == "binned" else ""))
             parts.append(sample["variance"][i] if surrogate is None else surrogate)
             row[name].update(efficiency=sample["eff"][i], efficiency_variance=parts[-1])
-        ratio = data["eff"][i] / mc["eff"][i]
+        ratio = measured["eff"][i] / mc["eff"][i]
         variances[i] = (parts[0] + ratio ** 2 * parts[1]) / mc["eff"][i] ** 2
         if mode == "binned":
             row.update(factor=ratio, variance=variances[i])
@@ -338,7 +338,7 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
         evaluated = [{"x": v, "factor": rows[i]["factor"], "statistical_sigma": math.sqrt(rows[i]["variance"]), "bin": i}
                      for v, i, ok in zip(wanted, places, inside) if ok]
     else:
-        k, n = data["columns"]["pass"][used], data["columns"]["total"][used]
+        k, n = measured["columns"]["pass"][used], measured["columns"]["total"][used]
         big_m = mc["events"][used]
         m = mc["eff"][used] * big_m
         reference = float(np.exp(np.log(x[used]).mean())) if logarithmic else float(x[used].mean()) if model == "linear" else 1.0
