@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 85,
-   "bytes": 1462883,
+   "bytes": 1463638,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2893,8 +2893,8 @@
   {
    "path": "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
    "owner": "hep-detector",
-   "bytes": 16510,
-   "lines": 219,
+   "bytes": 17265,
+   "lines": 225,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/front-end-calibration.md",

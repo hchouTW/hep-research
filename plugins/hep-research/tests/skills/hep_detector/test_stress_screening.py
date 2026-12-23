@@ -1,6 +1,6 @@
 """stress_screening.py. Oracles: closed forms of the binomial limits, exact binomial sums, hand-computed changes, and
 simulated units with a known repeatability; thresholds and seeds were registered before the tool was written. Each
-negative control has a mutation that must fail the same check. Full toy counts run with HEP_SLOW_TESTS=1. All inputs
+negative control has a mutation that must fail the same check. Unlike channels and units: test_stress_screening_unlike_*.py. Full toy counts run with HEP_SLOW_TESTS=1. All inputs
 are SYNTHETIC."""
 import copy
 import importlib.util
@@ -44,17 +44,26 @@ def limits(quantities=1, **limit):
     return {"fixed_on": "2026-12-01", "quantities": {f"q{k}": limit or {"absolute": 1e6} for k in range(quantities)}}
 
 
-def simulated(rng, units, channels, quantities=1, runs=2, correlation=0.0, spread="pooled", edit=None):
+def simulated(rng, units, channels, quantities=1, runs=2, correlation=0.0, spread="pooled", edit=None, noise=None):
     """units measured around 100 with repeatability 1; edit(unit, values[run, quantity, channel]) changes them in place"""
     out = []
     for u in range(units):
-        x = rng.normal(size=(runs + 1, quantities, channels))
+        x = noise(rng, (runs + 1, quantities, channels)) if noise else rng.normal(size=(runs + 1, quantities, channels))
         x = 100 + math.sqrt(1 - correlation) * x + math.sqrt(correlation) * rng.normal(size=(runs + 1, quantities, 1))
         if edit:
             edit(u, x)
         run = [{f"q{k}": x[r, k].tolist() for k in range(quantities)} for r in range(runs + 1)]
         out.append({"unit": f"U{u}", "before": run[:-1], "after": run[-1]})
     return {"units": out, "spread": spread}
+
+
+def rate(units, seed, channels, quantities, spread, correlation=0.0, batch=10, runs=2, noise=None, flagged=True):
+    """fraction of units with a significant change; flagged: units whose rate does not hold count too"""
+    rng, found = np.random.default_rng(seed), 0
+    for _ in range(units // batch):
+        rows = screening.compare(simulated(rng, batch, channels, quantities, runs, correlation, spread, noise=noise), limits(quantities))[0]["units"]
+        found += sum(r["significant_change"] and (flagged or r["rate_holds"]) for r in rows)
+    return found / units
 
 
 def small(after=None):
@@ -77,7 +86,7 @@ class Limits(unittest.TestCase):
             out, warnings = screening.compare(doc, limits(absolute=0.0))
             self.assertEqual((out["passed"], out["failed_units"]), (20, []))
             self.assertFalse(any(r["significant_change"] for r in out["units"]))
-            self.assertTrue(any("no spread" in w for w in warnings))
+            self.assertTrue(any("agree exactly" in w for w in warnings))
         check()
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertEqual(source.count("change = now - mean\n"), 1)
@@ -110,10 +119,27 @@ class Limits(unittest.TestCase):
         row = self.verdict(small([10.1, None, 12.1, 12.9]), limits())
         self.assertEqual((row["verdict"], row["failed_channels"], row["reasons"][0]["limit"]), ("fail", [1], "missing after the stress"))
         self.assertEqual(self.verdict(small([None] * 4), limits())["failed_channels"], [0, 1, 2, 3])
-        doc = small()
-        doc["units"][0]["before"][1]["q0"][2] = None  # no reference: listed, neither passed silently nor failed
-        row = self.verdict(doc, limits())
-        self.assertEqual((row["verdict"], row["without_reference"]), ("pass", [2]))
+
+    def test_missing_results_before_the_stress(self):
+        """channel 2 has no result in one run (or in both): the other run is its reference (or it is not passed)"""
+        def judged(after, runs=(1,), **limit):
+            doc = small([10.1, 10.9, after, 12.9])
+            for run in runs:
+                doc["units"][0]["before"][run]["q0"][2] = None
+            out, warnings = screening.compare(doc, limits(**limit))
+            return out["units"][0], out, " ".join(warnings)
+        row, out, warned = judged(12.1)
+        self.assertEqual((row["verdict"], row["result_missing_in_a_run_before"], out["passed"]), ("pass", [2], 1))
+        self.assertIn("not tested for significance", warned)
+        self.assertEqual(judged(None)[0]["failed_channels"], [2])
+        self.assertEqual(judged(112.0, absolute=1.0)[0]["failed_channels"], [2])
+        self.assertEqual(judged(None, (0, 1))[0]["reasons"][0]["limit"], "no result in any run")
+        row, out, warned = judged(12.1, (0, 1))
+        self.assertEqual((row["verdict"], row["without_reference"], out["passed"], out["incomplete_units"]), ("incomplete", [2], 0, ["A"]))
+        self.assertIn("not passed", warned)
+        doc = small([None] * 4)  # the whole repeat run failed, and the whole unit is dead afterwards
+        doc["units"][0]["before"][1]["q0"] = [None] * 4
+        self.assertEqual(self.verdict(doc, limits())["failed_channels"], [0, 1, 2, 3])
 
     def test_allowed_failed_channels(self):
         for allowed, verdict in ((0, "fail"), (1, "fail"), (2, "pass")):
@@ -124,7 +150,8 @@ class Limits(unittest.TestCase):
         bad = [(small(), {"quantities": {}}), (small(), limits(2)), (small(), {"quantities": {"other": {"absolute": 1}}}),
                (small(), limits(absolute=-1)), (small(), limits(low=2, high=1)), (small(), limits(typo=1)), ({"units": []}, limits()),
                (small([1.0]), limits()), (small(["x", 1, 2, 3]), limits()), ({**small(), "spread": "guess"}, limits()),
-               ({**small(), "false_alarm_rate": 0}, limits()), ({"units": small()["units"] * 2}, limits())]
+               ({**small(), "false_alarm_rate": 0}, limits()), ({"units": small()["units"] * 2}, limits()),
+               ({**small(), "false_alarm": 0.1}, limits()), (small(), {**limits(), "max_failed": 1}), (small(), {**limits(), "fixed_on": "before"})]
         one_run = small()
         one_run["units"][0]["before"].pop()
         for k, (doc, tolerance) in enumerate([*bad, (one_run, limits())]):
@@ -133,32 +160,25 @@ class Limits(unittest.TestCase):
 
 
 class Significance(unittest.TestCase):
-    def rate(self, units, seed, channels, quantities, spread, correlation=0.0, batch=10):
-        rng, found = np.random.default_rng(seed), 0
-        for _ in range(units // batch):
-            rows = screening.compare(simulated(rng, batch, channels, quantities, correlation=correlation, spread=spread), limits(quantities))[0]["units"]
-            found += sum(r["significant_change"] for r in rows)
-        return found / units
-
     def test_false_alarms(self):
         units, limit = (4000, 0.065) if SLOW else (400, 0.09)
         cases = [(m, q, spread, 0.0) for m, q in ((1, 1), (8, 3), (128, 3), (1024, 1)) for spread in ("pooled", "robust")] + [(128, 3, "pooled", 0.5)]
         for k, (channels, quantities, spread, correlation) in enumerate(cases):
             with self.subTest(channels=channels, quantities=quantities, spread=spread, correlation=correlation):
-                self.assertLessEqual(self.rate(units, [20261401, k], channels, quantities, spread, correlation), limit)
+                self.assertLessEqual(rate(units, [20261401, k], channels, quantities, spread, correlation), limit)
 
     def test_false_alarms_of_one_unit_alone(self):
         for k, channels in enumerate((1, 8)):
-            self.assertLessEqual(self.rate(400, [20261401, 50 + k], channels, 1, "pooled", batch=1), 0.09)
+            self.assertLessEqual(rate(400, [20261401, 50 + k], channels, 1, "pooled", batch=1), 0.09)
 
         def normal(t, df):
             return 2 * stats.norm.sf(np.abs(t))
         with mock.patch.object(screening, "two_sided", normal):  # one repeat taken as a known sigma
-            self.assertGreater(self.rate(400, [1, 1], 1, 1, "pooled", batch=1), 0.09)
+            self.assertGreater(rate(400, [1, 1], 1, 1, "pooled", batch=1), 0.09)
 
     def test_correction_for_channels(self):
         with mock.patch.object(screening.multiplicity, "adjust", lambda p, method: list(p)):
-            self.assertGreater(self.rate(100, [1, 2], 128, 3, "pooled"), 0.5)
+            self.assertGreater(rate(100, [1, 2], 128, 3, "pooled"), 0.5)
 
     def found(self, seed, edit, spread="pooled", runs=100):
         rng, rows = np.random.default_rng(seed), []
@@ -180,8 +200,8 @@ class Significance(unittest.TestCase):
         self.assertLess(sum(any(c["channel"] == 17 for c in r["changed_channels"]) for r in self.found([3], moved_among_unstable)), 50)
         split = screening.separate
 
-        def from_the_change(before, after, usable, robust):
-            part = split(before, after, usable, robust)
+        def from_the_change(before, after, usable, spread):
+            part = split(before, after, usable, spread)
             return {**part, "squares": part["rest"] ** 2 * (len(before) - 1)}
         with mock.patch.object(screening, "separate", from_the_change):
             for spread in screening.SPREADS:
@@ -205,11 +225,59 @@ class Significance(unittest.TestCase):
         check()
         split = screening.separate
 
-        def unsplit(before, after, usable, robust):
-            part = split(before, after, usable, robust)
+        def unsplit(before, after, usable, spread):
+            part = split(before, after, usable, spread)
             return {**part, "rest": part["rest"] + part["shift"]}
         with mock.patch.object(screening, "separate", unsplit), self.assertRaises(AssertionError):
             check()
+
+    def test_rounded_runs_that_agree(self):
+        """all runs agree, step 1: a change of one step is no evidence, one of a thousand steps is"""
+        def row(change):
+            value = np.array([10.0, 11.0, 13.0, 16.0])
+            doc = {"units": [{"unit": "A", "before": [{"q0": value.tolist()}] * 2, "after": {"q0": (value + change).tolist()}}]}
+            return screening.compare(doc, limits())[0]["units"][0]
+        self.assertFalse(row(np.ones(4))["significant_change"])
+        self.assertFalse(row(np.array([0, 0, 1, 0]))["significant_change"])
+        self.assertTrue(row(np.full(4, 1000))["common_shifts"])
+        self.assertEqual([c["channel"] for c in row(np.array([0, 0, 1000, 0]))["changed_channels"]], [2])
+
+    def test_size_of_a_common_shift_beyond_the_tolerance(self):
+        def check(shift):
+            def shifted(u, x):
+                x[-1] += shift
+            rows = screening.compare(simulated(np.random.default_rng([20261414, shift]), 100, 128, edit=shifted), limits(absolute=shift))[0]["units"]
+            self.assertAlmostEqual(float(np.mean([c["shift"] for r in rows for c in r["common_shifts"]])) / shift, 1, delta=0.05)
+        for shift in (3, 5, 8):
+            check(shift)
+        with mock.patch.object(screening, "OUTLIER", 0.0), self.assertRaises(AssertionError):
+            check(5)
+
+    def test_moved_channel_with_its_own_spread(self):
+        def moved_among_unstable(u, x):
+            x[:, 0, 40:66] = 100 + 10 * (x[:, 0, 40:66] - 100)
+            x[-1, 0, 17] += 8
+        rows = screening.compare(simulated(np.random.default_rng(20261415), 100, 128, runs=10, spread="channel", edit=moved_among_unstable), limits())[0]["units"]
+        self.assertGreaterEqual(sum(any(c["channel"] == 17 for c in r["changed_channels"]) for r in rows), 80)
+        self.assertTrue(all(r["rate_holds"] for r in rows))
+        reach = stats.t.isf(0.05 / 4 / 128, 9) * math.sqrt(1.1)
+        self.assertAlmostEqual(rows[0]["smallest_significant_change"]["q0"], reach, places=9)
+
+    def test_three_runs_by_hand(self):
+        """contrasts (x1 - x2)/sqrt(2) and (x1 + x2 - 2 x3)/sqrt(6), change over sqrt(4/3), two degrees of freedom"""
+        before, after = np.array([[10.0, 20.0], [10.3, 20.1], [9.8, 20.4]]), np.array([11.0, 24.0])
+        contrast = np.array([(before[0] - before[1]) / math.sqrt(2), (before[0] + before[1] - 2 * before[2]) / math.sqrt(6)])
+        change = after - before.mean(axis=0)
+        s = math.sqrt((((contrast[:, 0] - contrast[:, 1]) / math.sqrt(2)) ** 2).sum() / 2)
+        single = 2 * stats.t.sf(abs(change[0] - change[1]) / math.sqrt(2) / math.sqrt(4 / 3) / s, 2)
+        common = 2 * stats.t.sf(change.mean() / math.sqrt(4 / 3) / math.sqrt((contrast.mean(axis=1) ** 2).sum() / 2), 2)
+        for spread in ("channel", "pooled"):
+            doc = {"units": [{"unit": "A", "before": [{"q0": b.tolist()} for b in before], "after": {"q0": after.tolist()}}], "false_alarm_rate": 0.9, "spread": spread}
+            row = screening.compare(doc, limits())[0]["units"][0]
+            self.assertAlmostEqual(row["changed_channels"][0]["adjusted_p"], 2 * single, places=9)
+            self.assertAlmostEqual(row["changed_channels"][0]["change"], change[0], places=9)
+            self.assertAlmostEqual(row["common_shifts"][0]["adjusted_p"], common, places=9)
+            self.assertAlmostEqual(row["common_shifts"][0]["shift"], change.mean(), places=9)
 
     def test_by_hand(self):
         """two channels, two runs: contrasts (x1 - x2)/sqrt(2), change over sqrt(1.5), one degree of freedom each"""
@@ -225,10 +293,27 @@ class Significance(unittest.TestCase):
         self.assertAlmostEqual(row["common_shifts"][0]["adjusted_p"], common, places=9)
         self.assertAlmostEqual(row["common_shifts"][0]["shift"], 2.4, places=9)
 
+    def test_median_of_the_other_channels(self):
+        rng = np.random.default_rng(2)
+        for m in (2, 3, 4, 7, 128):
+            lines, use = rng.normal(size=(3, m + 2)).round(1), np.arange(m + 2) < m
+            expected = [[np.median(np.delete(line[:m], i)) if i < m else np.median(line[:m]) for i in range(m + 2)] for line in lines]
+            np.testing.assert_allclose(screening.median_of_others(lines, use), expected, atol=1e-12)
+
+    def test_own_spread_of_three_channels_by_hand(self):
+        """two runs: repeat differences 0.3, 0.1, -0.2 and changes 0.85, 3.95, 0.1, each against the mean of the two others"""
+        doc = {"units": [{"unit": "A", "before": [{"q0": [10.0, 20.0, 30.0]}, {"q0": [10.3, 20.1, 29.8]}], "after": {"q0": [11.0, 24.0, 30.0]}}], "false_alarm_rate": 0.99}
+        repeat, change = np.array([0.3, 0.1, -0.2]), np.array([0.85, 3.95, 0.1])
+        others = (repeat.sum() - repeat) / 2, (change.sum() - change) / 2
+        p = 2 * stats.t.sf(np.abs(change - others[1]) / math.sqrt(1.5) / (np.abs(repeat - others[0]) / math.sqrt(2)), 1)
+        row = screening.compare(doc, limits())[0]["units"][0]
+        self.assertEqual(row["changed_channels"][0]["channel"], int(np.argmin(p)))
+        self.assertAlmostEqual(row["changed_channels"][0]["adjusted_p"], 3 * p.min(), places=9)
+
     def test_channel_beyond_a_limit_by_hand(self):
         """it does not count for the mean of the two others: variance 1 + 1/2 after the common shift, 1 - 1/2 for them"""
         doc = {"units": [{"unit": "A", "before": [{"q0": [10.0, 20.0, 30.0]}, {"q0": [10.3, 20.1, 30.0]}], "after": {"q0": [10.2, 20.1, 40.0]}}]}
-        split = screening.separate(np.array([r["q0"] for r in doc["units"][0]["before"]]), np.array(doc["units"][0]["after"]["q0"]), np.array([True, True, False]), False)
+        split = screening.separate(np.array([r["q0"] for r in doc["units"][0]["before"]]), np.array(doc["units"][0]["after"]["q0"]), np.array([True, True, False]), "pooled")
         repeat, change = np.array([-0.3, -0.1, 0.0]) / math.sqrt(2), np.array([0.05, 0.05, 10.0]) / math.sqrt(1.5)
         self.assertAlmostEqual(split["shift"], change[:2].mean(), places=9)
         np.testing.assert_allclose(split["rest"], (change - change[:2].mean()) / np.sqrt([0.5, 0.5, 1.5]), atol=1e-9)
@@ -247,7 +332,7 @@ class Significance(unittest.TestCase):
         def warned(doc, tolerance, text):
             return any(text in w for w in screening.compare(doc, tolerance)[1])
         self.assertTrue(warned(simulated(np.random.default_rng(1), 1, 4), limits(), "degrees of freedom"))
-        self.assertFalse(warned(simulated(np.random.default_rng(1), 10, 4), limits(), "degrees of freedom"))
+        self.assertFalse(warned(simulated(np.random.default_rng(1), 10, 32), limits(), "degrees of freedom"))
         self.assertTrue(warned(small(), {"quantities": limits()["quantities"]}, "fixed_on"))
 
         def moved(u, x):
@@ -257,7 +342,9 @@ class Significance(unittest.TestCase):
         def unstable(u, x):
             x[1, 0, 3] += 30
         doc = simulated(np.random.default_rng(1), 10, 64, edit=unstable)
-        self.assertTrue(warned(doc, limits(), "use spread robust"))
+        self.assertTrue(warned(doc, limits(), "not equally stable"))
+        self.assertFalse(screening.compare(doc, limits())[0]["units"][0]["rate_holds"])
+        self.assertTrue(warned(small(), limits(), "a single channel must change by"))
         self.assertEqual(screening.compare(doc, limits())[0]["units"][0]["unstable_channels"], [{"quantity": "q0", "channel": 3}])
 
 
@@ -346,8 +433,13 @@ class CommandLine(unittest.TestCase):
 
     def test_defaults_and_exit_codes(self):
         rc, out = cli("compare", small(), tolerances=limits())
-        self.assertEqual((rc, out["defaults_used"]), (0, {"false_alarm_rate": 0.05, "spread": "pooled", "status": "unvalidated", "max_failed_channels": 0}))
+        self.assertEqual((rc, out["defaults_used"]), (0, {"false_alarm_rate": 0.05, "spread": "channel", "status": "unvalidated", "max_failed_channels": 0}))
         self.assertEqual(cli("compare", small(), "--refuse-on-failure", tolerances=limits())[0], 0)
+        unknown = small()
+        for run in unknown["units"][0]["before"]:
+            run["q0"][2] = None
+        rc, out = cli("compare", unknown, "--refuse-on-failure", tolerances=limits())
+        self.assertEqual((rc, out["incomplete_units"], out["failed_units"]), (1, ["A"], []))
         self.assertEqual(cli("compare", small())[0], 2)  # no tolerance file
         self.assertEqual(cli("compare", small(), tolerances={"quantities": {"other": {"absolute": 1}}})[0], 2)
         self.assertEqual(cli("yield", {"tested": 3, "passed": 3, "confidence_level": 0.9}, "--refuse-on-failure")[0], 2)

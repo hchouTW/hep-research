@@ -51,9 +51,9 @@ excludes.
 
 <!-- example: a screening that caused damage -->
 Strip modules of the ATLAS ITk that had passed quality control failed current-voltage tests on their support structure
-when cold. The cause was the thermal cycling to +40 °C: the glue, cured at room temperature, had its glass transition
-near +55 °C instead of about +100 °C, and powered modules exceeded it. With a ceiling of +20 °C the modules kept their
-shape (arXiv:2503.03133, pp. 3, 12-13, 15).
+when cold. The investigation found that thermal cycling to +40 °C had permanently deformed the modules: the glue, cured at
+room temperature, had its glass transition near +55 °C instead of about +100 °C, and powered modules exceeded it. With a
+ceiling of +20 °C the shapes stayed within specification (arXiv:2503.03133, pp. 3, 10, 12-13, 15-16).
 <!-- /example -->
 
 ## Qualification, acceptance and screening
@@ -82,9 +82,11 @@ and screening together.
 3. **Two questions, two answers.** Is the unit within its limits? Has it changed? A significant change is a finding even
    when the absolute limits still pass: it can be the start of a failure.
 4. **Repeatability is measured, not assumed.** Repeat the test before the screening, including the steps that differ
-   later: reconnecting, reseating, another day. Pool the repeat differences over comparable channels (H2). When some
-   channels are unstable, use a robust spread, for example from the median absolute deviation. Without pooling, a single
-   repeat gives one degree of freedom, and H3 must use Student-t with it. A single repeat is not a known sigma.
+   later: reconnecting, reseating, another day. A single repeat is not a known sigma: it gives one degree of freedom, and
+   H3 must use Student-t with it. Judge each channel by its own spread, from as many repeats as the smallest change of
+   interest needs. Pooling the repeat differences (H2) needs fewer repeats, but only for channels that are equally
+   stable; check that first. A robust spread, for example from the median absolute deviation, keeps unstable channels
+   from hiding changes of the others. It does not protect against false findings among the unstable channels themselves.
 5. **Many channels.** A unit with 1,000 channels and a rule of "three sigma" gives about three false findings per
    quantity. Declare a false-alarm rate per unit and correct for the number of comparisons (H4).
 6. **Common shifts.** A shift shared by all channels of a unit (temperature, supply voltage, reference) is reported once
@@ -175,9 +177,13 @@ angular distribution: 3.4 million events in about two months (arXiv:2510.13798, 
 
 `stress_screening.py compare --input DATA --tolerances FILE` compares each channel before and after a stress with the
 limits of FILE (its checksum goes to the output) and tests the changes with a repeat run, H1 to H4: the shift common to a
-unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit. After the removal, `m`
-channels leave `m - 1` degrees of freedom. The repeatability of a common shift comes from the runs of all units, so with
-few units only large common shifts are significant. A channel missing after the stress fails. `yield` gives H6 and H5
+unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit. By default each channel is
+judged by its own runs before the stress, and `smallest_significant_change` shows what these can resolve: with two runs
+almost nothing, with ten about six repeatabilities among 128 channels. `spread` `pooled` or `robust` declares equally
+stable channels; the tool tests this and marks the findings as candidates (`rate_holds` false) when it fails, but a
+moderate difference in a single unit can escape the test. The repeatability of a common shift comes from the runs of
+units of similar size, so with few units only large common shifts are significant. A channel without a result after the
+stress fails; one without a result before it leaves the unit incomplete, not passed. `yield` gives H6 and H5
 with level and sidedness, in total and per batch. Synthetic examples: `assets/stress-screening.example.json`,
 `assets/stress-screening-tolerances.example.json`.
 
@@ -187,7 +193,7 @@ with level and sidedness, in total and per batch. Synthetic examples: `assets/st
 |---|---|---|---|---|---|---|
 | Thermal cycling | arxiv_2503.03133; arxiv_2401.17054 | gap | arxiv_2005.07483; standards | gap | gap | gap |
 | Burn-in | arxiv_2401.17054 | gap | standards | arxiv_2406.12912 | gap | gap |
-| Vibration, thermal vacuum, discharge | n/a in the sources read | gap | arxiv_2005.07483 (no discharge test); standards | gap | gap | gap |
+| Vibration, thermal vacuum, discharge | gap | gap | arxiv_2005.07483 (no discharge test); standards | gap | gap | gap |
 | Functional test before and after | arxiv_2401.17054 | gap | arxiv_2005.07483 | gap | gap | gap |
 | Yield and records | arxiv_2401.17054 (criteria) | gap | standards (records) | arxiv_2301.04379 | gap | gap |
 | Cosmic-ray or source stand | gap | arxiv_2510.13798 | arxiv_2005.07483 (source) | gap | gap | gap |
