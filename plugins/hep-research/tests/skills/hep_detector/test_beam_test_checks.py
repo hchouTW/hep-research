@@ -255,9 +255,10 @@ class Synchronization(unittest.TestCase):
                    for i in range(runs)) / runs
 
     def test_registered_false_alarm_rate(self):
+        runs, limit = (2000, 0.065) if SLOW else (500, 0.085)  # the registered count in the slow tier
         for code, shape in enumerate(("gauss", "uniform", "laplace")):
             with self.subTest(shape=shape):
-                self.assertLessEqual(self.false_alarms(shape, code, 2000), 0.065)
+                self.assertLessEqual(self.false_alarms(shape, code, runs), limit)
         with mock.patch.object(beam_checks.multiplicity, "adjust", lambda p, method: list(p)):
             self.assertGreater(self.false_alarms("gauss", 5, 300), 0.065)
         # the Gaussian variance of Fisher's z on normal scores of a uniform observable: the first version of the tool
