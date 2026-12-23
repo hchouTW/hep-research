@@ -24,7 +24,7 @@ T0: {status: done}
 T1: {status: done, commit: e60f2edc6c6d4269cb8d4e3761819791fecd812f, out: baseline/units-e60f2edc6-1, static: {pass: 31, fail: 0, skip: 2}, units: {modules: 906, failed: 0, skipped: 638, shards: 4, reconcile: ok}, failing_ids: {count: 0, file: baseline/failing_ids.txt}, routing_part_bytes: 3984, description_chars: 1006, readme_counts: {test_modules_stated: 36}, test_modules: 94, inventory_warnings: {count: 23, file: baseline/inventory_warnings.json}, page_sizes: {file: baseline/baseline.md}}
 packages:
   WP-BT:
-    T2: {status: pending, counts: {C: 0, P: 0, M: 0}, reconciled_changes: [], found_not_written: []}
+    T2: {status: done, counts: {C: 0, P: 6, M: 5}, reconciled_changes: [], found_not_written: []}
     T3: {status: pending, markers: "0/0", check_rule: "0/0", sizes: {}, environment_cells: {}}
     T4: {status: pending, verified: [], corrected: [], not_reverifiable: [], claims: "0/0 supported"}
     T5: {status: pending, tests: {closed_form: 0, negative_controls: 0, mutation: 0, coverage_toys: 0, guards: 0}, slow_modules: []}
@@ -39,12 +39,13 @@ hubs_registered: []
 stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_start, reason}
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
+  - {session: "2026-12-23 WP-BT", worktree: WP-BT, branch: task/hep-detector-practice-wp-bt, toplevel_ok: true, branch_ok: true, list_ok: true}
 registered_gates: []        # {gate, thresholds, seeds, toys, false_fail, power_against, commit}
 decisions: []               # {when, package, decision, reason, principle: F2|F3|...}
 fix_rounds_used: {}
 gate_reruns: {}
 stops: []
-next_action: "WP-BT T2"
+next_action: "WP-BT T3 and T4"
 ```
 
 ## Log
@@ -58,3 +59,4 @@ next_action: "WP-BT T2"
 2026-12-23 | all | user approved push, pull request and merge into main for this task after its gates and green CI; release not included | none
 2026-12-23 | T0 | origin/main moved to dd1a63f02 (PR #490) before any package work: BASE moved to it, the two record commits rebased (unpushed); no hep-detector file changed between the two | none
 2026-12-23 | T1 | baseline complete at e60f2edc6: static 31 pass, 906 unit modules, no failure, reconcile ok; slow tier not run in T1 | this commit
+2026-12-23 | T2/WP-BT | audit: C 0, P 6, M 5, all rows as expected; write list BT1-BT11 | this commit
