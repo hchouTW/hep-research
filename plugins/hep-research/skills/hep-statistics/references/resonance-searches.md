@@ -68,18 +68,20 @@ quoted with chi2_1 overstates the p-value by up to a factor 2 at u = 4; the reve
 shapes) understates it.
 
 Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
-sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each sign,
-both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric Wald
-interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost accepted
-grid values and outer values half a grid step beyond them. Neither is a bound: the true end can lie up to a full step
-beyond the outermost accepted value, so use a step that is small against the precision you quote. The best fit `g_hat`
-always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the tool warns
-(`grid-too-coarse`); `empty`, the branches and the outer values then miss the part around `g_hat`. An accepted region
-around another minimum between two grid values can still be missed without a warning. A CLs value that the toys do not
-resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. A CLs value whose
-toy MC range contains alpha is flagged (`cls-mc-resolved`). With two branches on one side of g = 0 (the exact symmetry
-puts the partner -g - r there), a single-crossing CLs limit is not reported for that side; read the branches. The
-plug-in ensemble generates every g at the nuisance values of `--theta-gen`, not at the conditional fit of each g.
+sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
+sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
+Wald interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost
+accepted grid values and outer values half a grid step beyond them. Neither is a bound: the true end can lie up to a
+full step beyond the outermost accepted value, so use a step that is small against the precision you quote. The best
+fit `g_hat` always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the
+tool warns (`grid-too-coarse`): use more grid values, or more toys when the CLs values next to `g_hat` are
+unresolved, because a finer grid does not resolve them. `empty`, the branches and the outer values then miss the
+part around `g_hat`. An accepted region around another minimum between two grid values can still be missed without a
+warning. A CLs value that the toys do not resolve (no background-only toy reaches the observed statistic) makes the
+run incomplete; add toys. A CLs value whose toy MC range contains alpha is flagged (`cls-mc-resolved`). With two
+branches on one side of g = 0 (the exact symmetry puts the partner -g - r there), a single-crossing CLs limit is not
+reported for that side; read the branches. The plug-in ensemble generates every g at the nuisance values of
+`--theta-gen`, not at the conditional fit of each g.
 
 ## Positivity and symmetry
 
@@ -109,6 +111,14 @@ but with a fixed number of grid values a wide range makes the grid step large ag
 and branches are missed. Raise `--points` with the range (step well below sigma_g; at most 401 values) and heed
 `grid-too-coarse`. The fits were compared with an independent minimizer up to 1e7 observed events, ranges up to +-100
 and two nuisances; above 1e7 events the tool warns (`event-count-unchecked`).
+
+Limits of the fit, none with its own warning. The scan covers the widest nuisance within 8 prior widths of its
+auxiliary value, and goes further only at a g where the lowest value lies on that edge. A separate, deeper minimum
+farther out can be missed with status ok; seen only where the data exclude the model (nearly constant I/S, a signal
+nuisance). So check the goodness of fit, and do not use a result whose data the model does not describe. The free
+fit fails when it ends above a point it evaluated; the fit at a fixed g has no such check and was up to 0.03 too
+high in -ln L in rare cases. An allowed interval of g that is very narrow can make the fit fail (exit 1); choose a
+`g_range` without it.
 
 With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
 g = 0 is also the test of g = -r and every exclusion holds for the pair.

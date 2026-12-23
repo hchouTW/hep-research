@@ -12,7 +12,8 @@ Software checks establish contract consistency only, not physical validity.
   interval excluded by positivity, and a g_hat of the wrong sign (statistic too small by up to 0.7) for
   signal-dominated models. Rerun results of models without a constant interference to signal ratio. A free fit that
   ends more than 1e-4 above any point at which -ln L was evaluated now fails. The scan is finite: a minimum that no
-  evaluated point shows can still be missed. Fits of many events (from about 1e5) no longer stop slightly too early.
+  evaluated point shows can still be missed, also a deeper one with a nuisance more than about 8 prior widths from its
+  nominal value (seen only with data that exclude the model). Fits of many events (from about 1e5) no longer stop slightly too early.
 - `resonance_search.py`: new warnings, no change of numbers, status or exit code. `grid-too-coarse`
   (`interference-interval`): no grid value next to g_hat is accepted, or a CLs limit excludes g_hat, which always
   belongs to the set. `event-count-unchecked` (both interference commands): more than 1e7 observed events. The text on

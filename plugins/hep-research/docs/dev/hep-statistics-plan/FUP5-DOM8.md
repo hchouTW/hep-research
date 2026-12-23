@@ -2,8 +2,8 @@
 
 - Spec: FUP4-DOM8 "Open issues" 2, option (b): a fix plus a new study (user 2026-12-23)
 - Branch / FORK: hepstats/fup5-dom8 / e65755c82 (main, release 0.84.0)
-- Status: two fixes, tests and records done on the branch, after independent reviews of 7d500ed69 and 9944cf9de; the
-  study is a DRAFT and has not run; sign-offs open
+- Status: two fixes, tests and records done on the branch; independent reviews of 7d500ed69, 9944cf9de and db2370c9f
+  (accepted); the study is a DRAFT and has not run; sign-offs open
 
 ## Current state check
 At FORK a fit fails when a bin without events has its best expectation at 0: the minimizer stalls at the edge of the
@@ -85,8 +85,15 @@ the descent left the well. Changes, all in `_BoundSearch`:
 Range compared with independent minimizers: up to 1e7 events, `g_range` up to +-100, up to two nuisances (VALIDATION
 -FAR). Above 1e7 events the tool warns (`event-count-unchecked`).
 The limit has a reason: with nuisances the fit keeps a relative distance of 1e-12 from the bound, which costs about
-1e-11 per event in -ln L. Above 1e7 events that passes the 1e-4 tolerance, and some fits on the bound fail (loudly) or end up
-to 0.003 too high.
+1e-11 per event in -ln L. Above 1e7 events that passes the 1e-4 tolerance, and some fits on the bound fail (loudly) or
+end up to 0.003 too high.
+
+## Third review (of db2370c9f): accepted
+The tool did not change after it. Limits confirmed, with numbers in VALIDATION -FAR:
+- A separate, deeper minimum with a nuisance more than about 8 prior widths from its nominal value can be missed with
+  status ok (scan range +-8). Seen only on data that exclude the model.
+- A very narrow allowed interval can make the fit fail loudly (exit 1), as at 0.84.0.
+- Fits at a fixed g have no rule like that of the free fit; rarely t is slightly too high (at most 0.064 seen).
 
 ## Warning for left-out grid values (orchestrator ruling, 2026-12-23)
 The grid rule is unchanged. When nuisance values within 2 prior widths make every expected count >= 0 at a grid value
@@ -111,8 +118,9 @@ Commits: e63a58872 (fix), b940ce503 (SciPy test), 337d849bb (`g_range` end), 88f
 fits identical).
 Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
 - The boundary fix alone leaves completed FORK runs byte-identical (343 randomized runs, the calls of FORK's 36 tests).
-- The second fix with its follow-ups changes completed runs only through a lower -ln L, on the data or in toys, and
-  through warnings. No other change was found in 10,760 data sets and 540 command-line runs.
+- The second fix with its follow-ups changes completed runs only where -ln L is lower, on the data or in toys, apart
+  from rounding below 1e-8 in toy fits, and by warnings. No other change was found in 10,760 data sets and 540
+  command-line runs.
 - The default 41-point grid of case I with 1000 toys: exit 0, 0 failed toys (FORK with 100 toys: exit 3, 14 failed).
 - One old test changed: `Intervals.test_grid_edge_and_fit_on_bound` asserted exit 1 for this case; it now asserts the
   accepted fit.
@@ -140,15 +148,20 @@ Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of
   review model tf1 (T) at 4.76 and 4.825. Four far from the bound.
 - Fit check: g_hat and t of the first 200 data sets of every truth against an independent minimizer in the script; one
   disagreement or failed data fit fails the study. Compared, left out by the grid and failed must add up to 200.
+  More than 10 left out (5%) is inconclusive: too few comparisons.
 - The completeness verdict is "fit-complete", not "pass". `cls-unresolved` is no criterion there, because nearly every
   CLs run on data away from g = 0 has such values by design; its share is printed beside the verdict. In the coverage
   study the test is at g_true, where it is not expected; there it counts as a run without an estimate.
+- A lost chunk is run again with the same indices and seeds, never replaced. `run_completeness` has 520 chunks of 7
+  items, at most about 1.2 h each. Time limits come from a pilot (coverage chunk 0, completeness chunks 0 and 1); its
+  items count, because their seeds and indices are the frozen ones.
 - `run` refuses a status that does not start with FROZEN, and when the sha256 of the tool or a script
-  differs from the preregistration.
+  differs from the preregistration. Hashed: every core file that the tool loads.
 - Verdict classes: an undefined complete-run coverage, or fewer than 476 complete runs, is "no-estimate", never
   "coverage". Every item stays in the denominator. fc and cls are evaluated independently.
-- Seeds 202697101-202697317 and 202698101-202698307 are free in all 114 local refs. The ceph run worktrees could not be
-  scanned (file-system fault).
+- Seeds 202697101-202697317, 202698101-202698307 and
+  202698501-202698505 are free in all 114 local refs, and in the ceph repository: 445 commits
+  of 890 worktrees and all refs, their uncommitted study files, and the job folders (text files below 3 MB).
 - Exploratory toys and timing runs are disclosed in both files.
 
 ## Open issues
@@ -163,3 +176,6 @@ Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of
    accepted (p = 0.072) and 4.62 is not. So since 0.82.0. Widening it to the full step changes the numbers of completed
    runs, so only the text was corrected.
 5. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).
+6. **Follow-ups that need a tool change.** (a) The nuisance scan range of +-8 prior widths (third review). (b) The text
+   of `grid-too-coarse` advises a finer grid; next to unresolved CLs values the remedy is more toys. The reference says
+   so, the warning does not.

@@ -15164,6 +15164,8 @@
     "coverage next to the bound is not measured: the preregistered study studies/FUP5-DOM8 is a draft and has not run",
     "the brute-force comparisons of the evidence test file use their own likelihood and code-4 response but no located source, so they count as behavioral",
     "the likelihood composition and the code-4 response in the SciPy test are written in the test from the HistFactory definition",
+    "a very narrow allowed interval between two excluded ones can make the fit on the data fail (exit 1), also at 0.84.0",
+    "fits at a fixed g have no check against every evaluated point: in the third review 10 of 14,768 t values were more than 4e-4 too high (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly",
     "on its own this fix lets runs with a missed deeper minimum complete; that defect is corrected by RESONANCE-MISSED-GLOBAL-MINIMUM on the same branch",
     "after e63a58872 alone some minima at or near the bound still failed (loudly: exit 1 or toy-fits-failed): data beside the bound of an interval beyond the excluded one (1463 of 1500 toys at 1e-4 above it), a minimum close to a kink of the bound, an allowed interval shorter than 0.05 sigma; corrected by 88fa4dd8f and efac4ec78, regression tests in test_resonance_far_minimum.py and test_resonance_boundary_minimum.py",
     "test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value is a regression test of the follow-up commit, not listed in evidence_tests",
@@ -15344,6 +15346,9 @@
    "gaps": [
     "below the S1 minimum C3: one independent kind (SciPy); the independent scans of the evidence tests and of VALIDATION use their own likelihood without a located source and count as behavioral",
     "the scan has finite steps, so a minimum that no evaluated point shows can be missed without a warning. The random comparisons of VALIDATION HEPSTATS-FUP5-DOM8-FAR cover expected counts up to 1e6 per bin at g = 0, up to 1e7 observed events, g_range up to +-100 and up to two nuisances; above 1e7 events the tool warns. The first version of the follow-up (efac4ec78) was described as free of misses and was not: the second review found results up to 9779 too high (corrected by 8e112edee). A minimum that is lower by less than 1e-4 in -ln L is not replaced",
+    "the scan covers the widest nuisance within 8 prior widths of its auxiliary value (farther only where the lowest value lies on that edge): a separate, deeper minimum beyond can be missed with status ok. Third review: 8 of about 26,600 fits with nuisances, all with nearly constant I/S, a signal nuisance and data that exclude the model (deviance at least 50 per bin), none on data generated from the model; one example reproduced (VALIDATION HEPSTATS-FUP5-DOM8-FAR)",
+    "fits at a fixed g have no check against every evaluated point: in the third review 10 of 14,768 t values were more than 4e-4 too high (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly",
+    "completed runs change only where -ln L is lower, apart from rounding below 1e-8 in toy fits, and by warnings",
     "coverage with the corrected fit is not measured: the drafts studies/FUP5-DOM8 have not run; the DOM-8 and FUP4-DOM8 studies used the earlier fit",
     "the follow-up 8e112edee has its own tests (test_barrier_next_to_the_end_of_an_allowed_interval, test_no_result_above_an_evaluated_point, test_wide_range_and_many_events): they fail at 9944cf9de and pass at the follow-up, so they have no parent record here",
     "test_a_deeper_minimum_that_does_not_converge_fails_the_fit was rewritten for 8e112edee (it patches the descent, not the core fit) and is not listed as evidence any more: the new text also fails at the fix commit 88fa4dd8f",

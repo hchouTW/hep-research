@@ -7333,7 +7333,7 @@ RESONANCE-MISSED-GLOBAL-MINIMUM (S1 proposed, draft, no maintainer sign-off), ad
   nuisance: the minimum lies at 12.3 to 14.7, where a wider scan agrees with the tool to 1e-8.
 - **Toys of the review model tf1** (1500 each at g = 4.7502, 4.76, 4.825): failed toys 1461, 720, 6 at `7d500ed69`;
   0, 0, 0 now. Model with a kink, 1500 toys at g = 0.86: 24 before (reviewer's count), 0 now.
-- **Completed runs change only through a lower -ln L.** Fit level, 10,760 data sets against FORK: 1,367 global fits
+- **Completed runs change only where -ln L is lower, apart from rounding below 1e-8 in toy fits.** Fit level, 10,760 data sets against FORK: 1,367 global fits
   lower by more than 1e-4, 455 fits that failed now converge, all others bit-identical, none lost. Command line, 540
   calls against FORK: of the runs that completed, 327 are byte-identical, 3 differ by the new warning only, 8 have a
   g_hat with a lower -ln L and 5 differ in toy fits only. In those runs every changed toy fit is lower by more than
@@ -7378,12 +7378,27 @@ Final code, own minimizer (own likelihood; written for this check), new seeds; b
 - **How these numbers were reached.** Earlier drafts of this fix had 1 silent miss and 1 failed fit in 17,252 (1e6
   events, wide range), 1 silent miss in 392 and 3 tracebacks in 357 fits (two nuisances). Each was corrected and all
   scans were repeated with new seeds.
-- **Completed runs of 0.84.0 change only through a lower -ln L and warnings.** 10,760 data sets: 1,367 global fits
-  lower by more than 1e-4, 455 that failed now converge, 8,938 bit-identical, none lost. 540 command-line calls, 343
+- **Completed runs of 0.84.0 change only where -ln L is lower, apart from rounding below 1e-8 in toy fits, and by
+  warnings.** 10,760 data sets: 1,367 global fits lower by more than 1e-4, 455 that failed now converge, 8,938 bit-identical, none lost. 540 command-line calls, 343
   of them completed at 0.84.0: 292 byte-identical, 30 with a new warning only, 8 with a g_hat of lower -ln L, 13
   with changes in toy fits only. In those 13 runs 105 toy fits are lower by more than 1e-4, 20 differ by less than
   1e-8, 1,596 are identical.
 - **Outer branch end.** J45 (fc, 500 toys): `allowed_branches_outer` ends at 4.5625; g = 4.60 is accepted (p =
   0.072), 4.62 is not (p = 0.026). The number is unchanged, the text is corrected.
+
+### Third review (of `db2370c9f`): accepted, with these limits (2026-12-23)
+The counts are the reviewer's; the examples were repeated here. No code changed after this review.
+- **A deeper minimum far out in a nuisance can be missed, status ok.** The scan covers the widest nuisance within 8
+  prior widths of its auxiliary value, and goes farther only at a g where the lowest value lies on that edge.
+  Reviewer: 8 of about 26,600 fits with nuisances. All have nearly constant I/S, a signal nuisance and data distorted
+  so that they exclude the model (deviance at least 50 per bin); none on data generated from the model. Repeated for
+  one input (3 bins, signal nuisance of width 0.3) with the study script's own likelihood and a simplex search: tool
+  g_hat 0.07848 with the nuisance at 0.23; a minimum lower by 29.9 at g = 0.07704, nuisance 24.9. The deviance is 1146
+  per bin at the first and 919 at the second.
+- **Loud failure on a very narrow allowed interval.** g allowed only for a width of 5e-5 between two excluded intervals
+  (2.38659 to 2.38664): exit 1, also at 0.84.0. Repeated.
+- **The fit at a fixed g has no rule like that of the free fit.** Of 14,768 t values 10 were more than 4e-4 too high
+  (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly. All 12 repeated: a simplex search from
+  the tool's result finds the same differences.
 
 Passing checks show software consistency, not physical validity.
