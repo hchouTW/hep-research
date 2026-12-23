@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-086",
  "published": "2026-12-19T00:00:00Z",
- "modified": "2026-12-21T00:00:00Z",
+ "modified": "2026-12-23T00:00:00Z",
  "severity": "S1",
  "ledger": [
   "C90-FIT-DT-FIRST-ORDER-BIAS"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.77.0"
+      },
+      {
+       "fixed": "0.84.0"
       }
      ]
     }
@@ -26,7 +29,7 @@
    "database_specific": {
     "introduced_commit": "61ca0523bacbaf5284c4c9a56477e08acf07911e",
     "fixed_commit": "63b11abc0c26e2648eadbfbde1d73465f2f365de",
-    "fixed_basis": "fixed in 63b11abc0c26e2648eadbfbde1d73465f2f365de on hepstats/fup4-bench (unreleased)",
+    "fixed_basis": "fixed in 63b11abc0c26e2648eadbfbde1d73465f2f365de on hepstats/fup4-bench (merged through hepstats/integration, PR #490), released in 0.84.0",
     "introduced_basis": "c90_fit (joint stage 1 reported as the maximum-likelihood Delta t) first appears in 61ca0523b (crflux(t2), 2026-11-27), first released in 0.77.0 (git tag --contains)"
    }
   }
