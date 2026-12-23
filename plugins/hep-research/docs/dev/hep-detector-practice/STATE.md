@@ -46,12 +46,13 @@ registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_
   - {gate: K1-PEAK-BOOTSTRAP-COVERAGE, thresholds: ">= 0.95 - 0.03 and >= 0.6827 - 0.04; Gaussian and Gumbel signals, 150 events, median, 300 resamples", seeds: [20261303], toys: "2000 per shape (slow tier); 200 with tolerance 0.08 and 0.13 (fast tier)", false_fail: "< 1 %", power_against: "interval half as wide"}
   - {gate: K1-QUENCH-RECOVERY, thresholds: "95 % interval of the quenching parameter covers in >= 180 of 200 experiments, injected 0 and 0.002", seeds: [20261304], toys: 200 per value, false_fail: "about 0.1 % at true coverage 0.95", power_against: "linear model on quenched data (goodness of fit p < 1e-3)"}
   - {gate: K1-SYNC-FALSE-ALARM, thresholds: "fraction of synchronized runs with any flagged segment <= 0.05 + 0.015; 10 segments of 100, alpha 0.05, Gaussian and uniform observable", seeds: [20261305], toys: 2000 per shape, false_fail: "< 1 %", power_against: "no correction over segments (about 0.4)"}
+  - {gate: K1-SYNC-FALSE-ALARM-R2, thresholds: "as K1-SYNC-FALSE-ALARM, with a Laplace observable added", seeds: [20261315], toys: 2000 per shape, false_fail: "< 1 %", power_against: "no correction over segments; variance fixed at the Gaussian value (0.16 for the uniform observable)", reason: "first run failed (uniform 0.1645 > 0.065); statistic fixed, thresholds unchanged"}
   - {gate: K1-SYNC-LOCATION, thresholds: "event of an injected offset found within 2 events in >= 95 of 100 runs, offset value exact in all found", seeds: [20261306], toys: 100, false_fail: "< 1 %", power_against: "offset sign reversed"}
   - {gate: K1-PLAN-PROBABILITY, thresholds: "fraction with Clopper-Pearson half-width <= delta is >= 0.90 - 0.01 at the planned n; (eff, delta) = (0.9, 0.02), (0.99, 0.004), (0.999, 0.0005), level 0.6827", seeds: [20261307], toys: 10000 per point, false_fail: "< 0.1 %", power_against: "normal-approximation n at eff 0.999"}
   - {gate: K1-DUT-RECOVERY, thresholds: "|estimate - truth| <= 3.5 propagated sigma for sigma_DUT from 20000 simulated tracks with scattering; pointing prediction within 3.5 standard errors of the simulated width", seeds: [20261308], toys: 20000 tracks, false_fail: "0.05 % each", power_against: "scattering left out of the pointing model"}
 decisions: []               # {when, package, decision, reason, principle: F2|F3|...}
 fix_rounds_used: {}
-gate_reruns: {}
+gate_reruns: {K1-SYNC-FALSE-ALARM: 1}
 stops: []
 next_action: "WP-BT T5 (K1: register gates, tests first), then the claim-source table"
 ```
@@ -70,3 +71,4 @@ next_action: "WP-BT T5 (K1: register gates, tests first), then the claim-source 
 2026-12-23 | T2/WP-BT | audit: C 0, P 6, M 5, all rows as expected; write list BT1-BT11 | this commit
 2026-12-23 | T3/WP-BT | page beam-test-measurements.md written (BT1-BT11); check_layering, check_instruction_text, check_ownership and the link test pass; check_wiring reports R1, R3, R4, to be closed in T6 | this commit
 2026-12-23 | T5/WP-BT | eight K1 gates registered before any code of the tool | this commit
+2026-12-23 | T5/WP-BT | K1-SYNC-FALSE-ALARM failed on its first run (uniform observable: 0.1645, limit 0.065): the Gaussian variance of Fisher z was wrong; variance now from the influence function; rerun registered as R2 with a new seed; the other seven gates passed on the first run | this commit
