@@ -44,8 +44,8 @@ dimension, the Euler-characteristic expansion of Vitells and Gross (2011, arXiv:
 The tool always runs the toys and reports the expansion beside them. The expansion is the headline only when all of
 these hold: it agrees with the toys at the highest level they resolve (`lee-toy-check`), it is in its domain (global p
 at most 0.1, `lee-domain`), the grid resolves the field (`grid-resolution`), and the toys reach the observed maximum
-fewer than 10 times. Otherwise the toy fraction is the headline. Quote the local significance at the best point and the global one, with
-the scan range; a trials factor is global / local.
+fewer than 10 times. Otherwise the toy fraction is the headline. Quote the local significance at the best point and
+the global one, with the scan range; a trials factor is global / local.
 
 ## Signal plus interference
 
@@ -68,15 +68,18 @@ quoted with chi2_1 overstates the p-value by up to a factor 2 at u = 4; the reve
 shapes) understates it.
 
 Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
-sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
-sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
-Wald interval in g. Branches are split at every g interval excluded by positivity. A branch end is known to half a grid
-step: the tool gives the outermost accepted grid values and the half-step outer bounds. A CLs value that the toys do
-not resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. A CLs value
-whose toy MC range contains alpha is flagged (`cls-mc-resolved`). With two branches on one side of g = 0 (the exact
-symmetry puts the partner -g - r there), a single-crossing CLs limit is not reported for that side; read the
-branches. The plug-in
-ensemble generates every g at the nuisance values of `--theta-gen`, not at the conditional fit of each g.
+sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each sign,
+both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric Wald
+interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost accepted
+grid values and outer values half a grid step beyond them. Neither is a bound: the true end can lie up to a full step
+beyond the outermost accepted value, so use a step that is small against the precision you quote. The best fit `g_hat`
+always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the tool warns
+(`grid-too-coarse`); `empty`, the branches and the outer values then miss the part around `g_hat`. An accepted region
+around another minimum between two grid values can still be missed without a warning. A CLs value that the toys do not
+resolve (no background-only toy reaches the observed statistic) makes the run incomplete; add toys. A CLs value whose
+toy MC range contains alpha is flagged (`cls-mc-resolved`). With two branches on one side of g = 0 (the exact symmetry
+puts the partner -g - r there), a single-crossing CLs limit is not reported for that side; read the branches. The
+plug-in ensemble generates every g at the nuisance values of `--theta-gen`, not at the conditional fit of each g.
 
 ## Positivity and symmetry
 
@@ -99,8 +102,13 @@ The likelihood can have several separate minima in g: one in each interval that 
 opposite sign when the signal dominates. The tool scans `g_range` in every free fit, fits each of them and takes the
 deepest. Versions 0.82.0 to 0.84.0 searched near g = 0 only and could use the shallower minimum, with exit 0. Then not
 only `g_hat` but also the allowed set, q and the p-values can be wrong: values that the data exclude were accepted.
-Rerun such results when I/S is not constant. Keep `g_range` wide enough to hold every coupling of interest: a minimum
-outside it is not seen.
+Rerun such results when I/S is not constant.
+
+Choose `g_range` from the couplings that the model allows, not as wide as possible. A minimum outside it is not seen,
+but with a fixed number of grid values a wide range makes the grid step large against the width of the allowed set,
+and branches are missed. Raise `--points` with the range (step well below sigma_g; at most 401 values) and heed
+`grid-too-coarse`. The fits were compared with an independent minimizer up to 1e7 observed events, ranges up to +-100
+and two nuisances; above 1e7 events the tool warns (`event-count-unchecked`).
 
 With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
 g = 0 is also the test of g = -r and every exclusion holds for the pair.

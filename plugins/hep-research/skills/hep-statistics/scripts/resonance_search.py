@@ -46,9 +46,12 @@ Subcommands:
                g <= 0; a CLs value that the toys do not resolve makes the run incomplete). The allowed set is
                reported as its disjoint branches, never as their hull: branches are split at every gap in the grid
                and at every excluded g interval. Branch ends are the outermost accepted grid values (inner) and
-               half a grid step beyond them (outer, clipped to g_range and the excluded intervals); the true end
-               lies between them up to the toy error. Plug-in toys are made at --theta-gen (JSON
-               {nuisance: value}, required with plug-in), the same point for every g. CLs rows carry their toy MC
+               half a grid step beyond them (outer, clipped to g_range and the excluded intervals). The outer end is
+               no bound: the true end can lie anywhere up to the next grid value, a full step out, apart from the
+               toy error. When no grid value next to g_hat is accepted, or a CLs limit excludes g_hat, the tool warns
+               that the grid is too coarse (grid-too-coarse): g_hat itself always belongs to the set.
+               Plug-in toys are made at --theta-gen (JSON {nuisance: value}, required with plug-in), the same point for
+               every g. CLs rows carry their toy MC
                range (cls-mc-resolved warns where it contains alpha); a side where CLs is accepted again beyond its
                first crossing gets no single-crossing limit (cls-single-crossing warns; read the branches).
 Expected-yield positivity (Part B section 3.7): points where any b_k + g^2 S_k + g I_k < 0 (nominal nuisances) are
@@ -60,7 +63,12 @@ It is reported as the ledger item boundary-minimum and "g_hat_on_positivity_boun
 "toy_fits_on_positivity_bound" (interference-interval, toy fits over the whole grid, absent when 0). A grid value that
 lies on the bound to rounding and has no finite -ln L on the data is moved inside by at most 1e-9 relative.
 The likelihood can have several separate minima in g (beyond an excluded interval, or pairs of opposite sign): a scan
-of g_range gives a start for each, the deepest is kept, and a deeper point without a verified minimum fails the fit.
+of g_range gives a start for each and the deepest is kept. A free fit fails when any point at which -ln L was evaluated
+on the way lies more than 1e-4 below its result. A minimum that no evaluated point shows can still be missed. The fits
+were compared with an independent minimizer for up to 1e7 observed events, expected counts per bin up to 1e6 at g = 0
+and g_range up to +-100, with at most two nuisances; above 1e7 events the tool warns (event-count-unchecked): there a
+minimum on a bound that a nuisance moves is found up to about 1e-11 times the number of events too high in -ln L, or
+the fit fails.
 Grid values are left out at the nominal nuisances. When nuisance values within 2 prior widths would allow a value left
 out, interference-interval warns ("excluded-g-reachable", also in the evidence of expected-yield-positive).
 A declared physical region ("physical_region") that itself contains such a point is refused (exit 1).
@@ -85,11 +93,12 @@ Usage: resonance_search.py bumphunter --input F --toys N --seed S [--min-width 1
 Applicability (contracts/tool_contracts/resonance_search.json through core/stats/applicability_table.json): every
 subcommand prints "assumption_ledger"; --applicability FILE takes overrides and declarations.
 Exit codes: 0 ok; 1 refused or failed (a physical region with negative expectations, a failed fit on the data, a
-morphing closure failure); 2 rejected input (also yields above MAX_YIELD = 1e12, the Poisson toy range); 3 incomplete (NumPy or SciPy missing, a route that needs toys that were
-not given, failed toy fits, an unresolved CLs value, a morphing without a closure point, the applicability
-declaration missing).
-Importable: load_spectrum, log_poisson_tail, window_statistic, bumphunter, templates_for, scan_fields, scan, load_interference,
-interference_card, regime, closed_form_p, signed_problem, q_at_zero, interference_test, interference_interval.
+morphing closure failure); 2 rejected input (also yields above MAX_YIELD = 1e12, the Poisson toy range); 3 incomplete
+(NumPy or SciPy missing, a route that needs toys that were not given, failed toy fits, an unresolved CLs value, a
+morphing without a closure point, the applicability declaration missing).
+Importable: load_spectrum, log_poisson_tail, window_statistic, bumphunter, templates_for, scan_fields, scan,
+load_interference, interference_card, regime, closed_form_p, signed_problem, q_at_zero, interference_test,
+interference_interval.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -133,6 +142,7 @@ MAX_TOY_FITS = 2_000_000       # grid values x toys of interference-interval
 TOY_CHUNK = 2000               # toys per vectorized block of scan and bumphunter (memory only)
 KAPPA_MAX = 0.05               # [Proposal] interference dominance: 3 sigma_g^2 / sigma_h at or below this
 R_TOL = 1e-9                   # [Proposal] relative tolerance of a constant I_k / S_k
+CHECKED_COUNT = 1e7            # total events up to which the fits in g were compared with an independent minimizer
 MAX_YIELD = 1e12               # largest background, observed count or expected count over g_range (Poisson toys)
 TAIL_TERMS = 100000            # terms of the log-space Poisson tail series before its geometric bound is used
 ENSEMBLE_SAMPLE_TOYS = 50
@@ -1740,6 +1750,8 @@ def interference_test(spec: dict, toys, seed, ensemble, asymptotic: bool, ctx, p
     if not fits_ok:
         return {"positivity": pos, "points": rows}
     out: dict = {"positivity": pos, "points": rows}
+    if _count_warning(spec["observed"]):
+        out["warnings"] = _count_warning(spec["observed"])
     if asymptotic:
         minb = min(spec["background"][k] for k in range(len(spec["background"]))
                    if any(p["signal"][k] > 0 or p["interference"][k] != 0 for p in spec["points"]))
@@ -1850,8 +1862,9 @@ def _cls_interval(row: dict) -> list:
 
 
 def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> list:
-    """Each branch widened by half the step to the next grid value outside it, stopped at g_range and at the
-    excluded intervals: the set where the true branch end lies (up to the toy error)."""
+    """Each branch widened by half the step to the next grid value outside it, stopped at g_range and at the excluded
+    intervals. The next grid value is only known not to be accepted (rejected or unresolved), so the true end can lie
+    up to a full step beyond the branch, half a step beyond this bound, apart from the toy error."""
     out = []
     for a, c in branches:
         left = max([g for g in grid if g < a], default=lo)
@@ -1864,6 +1877,39 @@ def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> 
                 x1 = min(x1, e0)
         out.append([max(lo, x0), min(hi, x1)])
     return out
+
+
+def _count_warning(observed: list) -> list:
+    """[a warning] when a data set has more events than the range in which the fits were compared with others."""
+    total = math.fsum(observed)
+    if total <= CHECKED_COUNT:
+        return []
+    return [f"event-count-unchecked: {total:.3g} observed events; the fits were compared with an independent minimizer "
+            f"up to {CHECKED_COUNT:g} events, and rounding limits them beyond"]
+
+
+def _grid_warning(g_hat: float, rows: list, excluded: list, limits: dict | None) -> list:
+    """[a warning] when the grid is too coarse to show the accepted set around the best fit: neither grid value next to
+    g_hat in its allowed interval is accepted, or a CLs limit lies on the wrong side of g_hat."""
+    ends = [-math.inf] + [e for q in excluded for e in q] + [math.inf]
+    tol = 1e-9 * max(1.0, abs(g_hat))
+    a, c = next(((a, c) for a, c in zip(ends[::2], ends[1::2]) if a - tol <= g_hat <= c + tol), (-math.inf, math.inf))
+    near = [r for r in rows if a - tol <= r["g"] <= c + tol]
+    sides = [max((r for r in near if r["g"] <= g_hat), key=lambda r: r["g"], default=None),
+             min((r for r in near if r["g"] >= g_hat), key=lambda r: r["g"], default=None)]
+    alone = not any(r is not None and r["accepted"] is True for r in sides)
+    wrong = []
+    for name, sign in (("upper_g", 1.0), ("lower_g", -1.0)):
+        v = (limits or {}).get(name)
+        if v is not None and sign * (g_hat - v) > 0:
+            wrong.append(f"cls_limits {name} = {v:.6g} lies on the wrong side of g_hat")
+    if not alone and not wrong:
+        return []
+    text = f"grid-too-coarse: g_hat = {g_hat:.6g} always belongs to the allowed set, "
+    text += "but no grid value next to it is accepted" if alone else "but a limit read from the grid excludes it"
+    return [text + ("; " + "; ".join(wrong) if wrong else "") + ": the step is too large for these data. The branch "
+            "around g_hat is missing or cut in allowed_branches, allowed_branches_outer and empty; use more --points "
+            "or a narrower g_range"]
 
 
 def _plug_in_ends(prob, nll, th: list, ends: list) -> None:
@@ -1922,12 +1968,15 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
                                                                    len(grid) - len(inside)}}
     if _on_bound(glob):
         out["g_hat_on_positivity_bound"] = True
+    warned = _count_warning(spec["observed"])
     if pulled:
-        out["warnings"] = [
+        warned.append(
             f"excluded-g-reachable: the grid leaves out g = {', '.join(f'{g:.6g}' for g in pulled)} because an "
             "expected count is negative at the nominal nuisances, but nuisance values within "
             f"{PULL_WIDTHS:g} prior widths make every expected count >= 0 there: these g were not tested and the "
-            "interval may omit allowed values"]
+            "interval may omit allowed values")
+    if warned:
+        out["warnings"] = warned
     if not glob.ok:
         return out
     sample: list = []
@@ -1997,6 +2046,9 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     out.update({"rows": rows, "allowed_branches": br, "allowed_branches_outer": _outer(br, inside, excl, lo, hi),
                 "empty": not br, "failed_toys": failed, "toys_per_grid_value": toys, "seed": seed,
                 "ensemble": ensemble})
+    coarse = _grid_warning(glob.x[0], rows, excl, out.get("cls_limits"))
+    if coarse:
+        out["warnings"] = [*out.get("warnings", []), *coarse]
     on_bound = sum(prob.log.boundary["toy"].values())
     if on_bound:
         out["toy_fits_on_positivity_bound"] = on_bound

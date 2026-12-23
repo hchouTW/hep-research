@@ -422,6 +422,37 @@ class FarMinimum(unittest.TestCase):
         fit = problem(STEEP).fit({"observed": STEEP["observed"], "aux": [-1.7076558935749664, -0.7201838022808447]})
         self.assertTrue(fit.ok, fit.reasons)
 
+    def test_grid_too_coarse_is_reported(self):
+        """g_hat always belongs to the set; no grid value next to it is accepted. tf1: g_hat 4.75009, set empty. Mirror
+        model: only the value near the other minimum is accepted, and the CLs limit has the wrong sign side."""
+        mirror = {"background": [200.0] * 3, "signal": [60.0, 30.0, 10.0], "interference": [3.0, -1.0, 2.0],
+                  "observed": [345, 269, 226], "g_range": [-2.0, 2.7]}
+        seen = 0
+        for doc, points in ((TF1, "41"), (mirror, "11")):
+            for how in ("fc", "cls"):
+                code, out = call(["interference-interval", "--construction", how, "--toys", "60", "--seed", "5",
+                                  "--points", points, *ENS], doc)
+                self.assertIn(code, (0, 3), out)
+                text = [w for w in out["warnings"] if w.startswith("grid-too-coarse")]
+                near = sorted(out["rows"], key=lambda r: abs(r["g"] - out["g_hat"]))[:2]
+                self.assertEqual(len(text), 1, (how, points, near, out["allowed_branches"]))
+                self.assertIn("always belongs to the allowed set", text[0])
+                limit = (out.get("cls_limits") or {}).get("upper_g")
+                self.assertEqual(limit is not None and limit < out["g_hat"], "wrong side" in text[0])
+                seen += "wrong side" in text[0]
+        self.assertGreater(seen, 0)
+        code, out = call(["interference-interval", "--construction", "fc", "--toys", "20", "--seed", "5", *ENS],
+                         case_j())
+        self.assertFalse(any("grid-too-coarse" in w for w in out.get("warnings", [])), out.get("warnings"))
+
+    def test_count_warning(self):
+        doc = {"background": [2e7, 1e7], "observed": [20000000, 10000000], "signal": [1e6, 0.0],
+               "interference": [1e6, -1e6], "g_range": [-1.0, 1.0]}
+        _code, out = call(["interference-test", "--toys", "2", "--seed", "1", *ENS], doc)
+        self.assertTrue(any(w.startswith("event-count-unchecked") for w in out["warnings"]), out)
+        _code, out = call(["interference-test", "--toys", "2", "--seed", "1", *ENS], case_j())
+        self.assertFalse(any("event-count" in w for w in out.get("warnings", [])))
+
 
 if __name__ == "__main__":
     unittest.main()
