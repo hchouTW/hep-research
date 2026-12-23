@@ -1,5 +1,5 @@
 """hep-statistics FUP5-DOM8: the study script docs/dev/hep-statistics-plan/studies/FUP5-DOM8/boundary_limits.py at small
-N (A9.6 fast tier), on copies of the two preregistrations with seeds outside the study's streams (9995xx): partition
+N (A9.6 fast tier), on copies of the three preregistrations with seeds outside the study's streams (9995xx): partition
 independence, the classes and verdicts on synthetic counts (an undefined complete-run coverage is never "coverage"),
 the run-level counters, and the derivations, script hashes and seed ranges of the draft preregistrations. These tests
 never claim the acceptance criterion."""
@@ -20,6 +20,7 @@ sys.dont_write_bytecode = True
 STUDIES = ROOT / "docs" / "dev" / "hep-statistics-plan" / "studies"
 STUDY = STUDIES / "FUP5-DOM8"
 COVERAGE = json.loads((STUDY / "boundary_coverage.prereg.json").read_text(encoding="utf-8"))
+FITS = json.loads((STUDY / "high_count_fit_check.prereg.json").read_text(encoding="utf-8"))
 RUNS = json.loads((STUDY / "run_completeness.prereg.json").read_text(encoding="utf-8"))
 _spec = importlib.util.spec_from_file_location("fup5_dom8_boundary_limits", STUDY / "boundary_limits.py")
 S = importlib.util.module_from_spec(_spec)
@@ -35,7 +36,8 @@ except ImportError:
 def smoke(prereg, names, toys, inner):
     p = copy.deepcopy(prereg)
     p["configurations"] = [c for c in p["configurations"] if c["name"] in names]
-    p.update(toys_per_configuration=toys, inner_toys=inner, seed_outer=999501, seed_fc=999601, seed_cls=999701)
+    p.update(toys_per_configuration=toys, inner_toys=inner, seed_outer=999501, seed_fc=999601, seed_cls=999701,
+             status="FROZEN: smoke copy")
     p["items"] = S.n_items(p)
     p["tool_sha256"] = {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in p["tool_sha256"]}
     return p
@@ -80,6 +82,49 @@ class Items(unittest.TestCase):
                 S.run(q, 0, 1)
         with self.assertRaisesRegex(SystemExit, "boundary_limits.py"):
             S.run({**p, "script_sha256": "0" * 64}, 0, 1)
+
+    def test_refuses_a_draft(self):
+        for prereg, name in ((COVERAGE, "I_g0"), (RUNS, "I_g0"), (FITS, "W_g60")):
+            p = smoke(prereg, (name,), 1, 5)
+            for status in (prereg["status"], "DRAFT", ""):
+                with self.assertRaisesRegex(SystemExit, "not frozen"):
+                    S.run({**p, "status": status}, 0, 1)
+
+    def test_hashed_files_hold_the_fit_code(self):
+        for p in (COVERAGE, RUNS, FITS):
+            self.assertLessEqual({"core/stats/fit_diagnostics.py", "core/stats/intervals.py",
+                                  "skills/hep-statistics/scripts/resonance_search.py"}, set(p["tool_sha256"]))
+
+    def test_high_count_fit_check(self):
+        """Many events and a wide g_range: the data fits agree with the own minimizer; no construction is run."""
+        p = smoke(FITS, tuple(c["name"] for c in FITS["configurations"]), 2, 0)
+        p["check_toys"] = 2
+        out = S.run(p, 0, p["items"])
+        self.assertEqual(S.verdict(p, out)["verdict"], "fits-agree", out)
+        self.assertEqual(sum(v for k, v in out.items() if k.endswith("_checked")), p["items"])
+        out["H_nb1_checked"] -= 1
+        self.assertEqual(S.verdict(p, out)["verdict"], "inconclusive")
+        out["H_nb1_check_data_failed"] += 1
+        self.assertEqual(S.verdict(p, out)["verdict"], "FAIL-fit-check")
+
+    def test_unchecked_data_sets_are_counted(self):
+        """A failed data fit and a g_true that the grid leaves out, inside and beyond the first check_toys."""
+        p = smoke(COVERAGE, ("S_gp10",), 2, 5)
+        p["check_toys"] = 1
+        tool = S.F4._tool()
+        bad = tool._intervals().Fit([0.0], 0.0, False, ["x"])
+        out = S.empty(p)
+        prob = mock.Mock(fit=lambda *_a, **_k: bad)
+        with mock.patch.object(tool, "_bind", lambda *_a: (None, None, prob)):
+            for i in (0, 1):
+                S.coverage_item(p, i, out, tool)
+        self.assertEqual([out[f"S_gp10_{x}"] for x in ("checked", "check_data_failed", "fc_observed_fit_failed")],
+                         [0, 1, 2])
+        out = S.empty(p)
+        with mock.patch.object(tool, "_excluded", lambda *_a: [(0.5, 1.5)]):
+            for i in (0, 1):
+                S.coverage_item(p, i, out, tool)
+        self.assertEqual([out[f"S_gp10_{x}"] for x in ("checked", "check_excluded", "cls_excluded")], [0, 1, 2])
 
     def test_independent_fit_check(self):
         """The tool agrees with the own minimizer without a nuisance, with each kind of nuisance and beyond the excluded
@@ -160,7 +205,7 @@ class Verdicts(unittest.TestCase):
         out = S.empty(COVERAGE)
         for c in COVERAGE["configurations"]:
             out.update({f"{c['name']}_toys": n, f"{c['name']}_fc_covered": round(0.95 * n),
-                        f"{c['name']}_cls_covered": round(0.97 * n)})
+                        f"{c['name']}_cls_covered": round(0.97 * n), f"{c['name']}_checked": COVERAGE["check_toys"]})
         out.update(change)
         return S.verdict(COVERAGE, out)
 
@@ -188,9 +233,20 @@ class Verdicts(unittest.TestCase):
 
     def test_fit_check_fails_the_study(self):
         for field in S.CHECK_FAILS:
-            r = self.counts(**{f"T_f0_{field}": 1, "J_nb3_cls_covered": 1500})
+            done = {"T_f0_checked": 199} if field == "check_data_failed" else {}
+            r = self.counts(**{f"T_f0_{field}": 1, "J_nb3_cls_covered": 1500, **done})
             self.assertEqual((r["verdict"], r["fit_check_failed"]), ("FAIL-fit-check", ["T_f0"]))
         self.assertEqual(self.counts(T_f0_check_g=3, T_f0_check_lower=1)["verdict"], "PASS")
+
+    def test_no_pass_without_the_fit_check(self):
+        """Every one of the check_toys data sets is compared, left out by the grid, or a failed data fit."""
+        r = self.counts(**{f"{c['name']}_checked": 0 for c in COVERAGE["configurations"]})
+        self.assertEqual((r["verdict"], len(r["fit_check_short"])), ("inconclusive", 17))
+        r = self.counts(I_g0_checked=199)
+        self.assertEqual((r["verdict"], r["fit_check_short"]), ("inconclusive", ["I_g0"]))
+        self.assertEqual(self.counts(K_nb1_checked=199, K_nb1_check_excluded=1)["verdict"], "PASS")
+        r = self.counts(I_g0_checked=180, I_g0_check_data_failed=20)
+        self.assertEqual((r["verdict"], r["fit_check_failed"], r["fit_check_short"]), ("FAIL-fit-check", ["I_g0"], []))
 
     def test_run_completeness(self):
         base = S.empty(RUNS)
@@ -206,12 +262,12 @@ class Verdicts(unittest.TestCase):
 
 class Preregistrations(unittest.TestCase):
     def test_script_hashes(self):
-        for p in (COVERAGE, RUNS):
+        for p in (COVERAGE, RUNS, FITS):
             for name, want in {p["script"]: p["script_sha256"], **p["base_script_sha256"]}.items():
                 self.assertEqual(hashlib.sha256((STUDY / name).read_bytes()).hexdigest(), want, name)
 
     def test_items_and_sizes(self):
-        for p in (COVERAGE, RUNS):
+        for p in (COVERAGE, RUNS, FITS):
             self.assertEqual(p["items"], S.n_items(p))
             self.assertEqual(p["items"] % p["chunk_size"], 0)
         sz = S.sizing(RUNS)
@@ -220,18 +276,19 @@ class Preregistrations(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_NUMPY, "the regime derivation binds the tool's model (NumPy)")
     def test_truths_and_exclusion(self):
-        for p in (COVERAGE, RUNS):
+        for p in (COVERAGE, RUNS, FITS):
             d = S.derive(p)
             for c in p["configurations"]:
                 self.assertAlmostEqual(c["g_true"], d["truths"][c["name"]], delta=1e-9, msg=c["name"])
                 self.assertLess(d["configurations"][c["name"]]["excluded_probability"], 0.001)
+        d = S.derive(COVERAGE)
         gaps = d["configurations"]["I_g15"]["bound_distance_sigma_g"]
         self.assertAlmostEqual(gaps, 0.293, delta=0.001)
 
     def test_a_truth_beyond_the_excluded_interval(self):
         """Both studies hold data that only the far-minimum fit describes; every truth is an allowed g."""
         tool = S.F4._tool()
-        for p in (COVERAGE, RUNS):
+        for p in (COVERAGE, RUNS, FITS):
             far = 0
             for c in p["configurations"]:
                 b, s, i, _w = S.F4.shapes(p["cases"][c["case"]])
@@ -242,15 +299,16 @@ class Preregistrations(unittest.TestCase):
 
     def test_seed_ranges_are_free(self):
         own = {}
-        for p in (COVERAGE, RUNS):
+        for p in (COVERAGE, RUNS, FITS):
             lo, hi = p["seed_range"]
             k = len(p["configurations"])
-            bases = [p[x] + i for x in ("seed_outer", "seed_fc", "seed_cls") for i in range(k)]
-            self.assertEqual(len(set(bases)), 3 * k)
+            names = [x for x in ("seed_outer", "seed_fc", "seed_cls") if x in p]
+            bases = [p[x] + i for x in names for i in range(k)]
+            self.assertEqual(len(set(bases)), len(names) * k)
             self.assertTrue(all(lo <= b <= hi for b in bases))
             own[p["study"]] = (lo, hi)
-        (a, b), (c, d) = own.values()
-        self.assertTrue(b < c or d < a)
+        spans = sorted(own.values())
+        self.assertTrue(all(b < c for (_a, b), (c, _d) in zip(spans, spans[1:])))
         for path in STUDIES.glob("**/*.prereg.json"):
             if path.parent == STUDY:
                 continue

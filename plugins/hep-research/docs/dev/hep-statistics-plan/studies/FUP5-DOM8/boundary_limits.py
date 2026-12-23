@@ -1,7 +1,7 @@
 """FUP5-DOM8 studies of `resonance_search.py interference-interval` next to the expected-yield positivity bound, after
 the fixes that accept a minimum on that bound and that search all of g_range on every free fit (user 2026-12-23,
 FUP4-DOM8 open issue 2, option (b); the search by the orchestrator's ruling of the same day). Development record
-(source repository only); not a command-line tool of the plugin. Two preregistrations use this script ("part"):
+(source repository only); not a command-line tool of the plugin. Three preregistrations use this script ("part"):
 
 coverage (boundary_coverage.prereg.json): the FUP4-DOM8 design at near-bound truths, with and without a nuisance
   that moves the bound, beyond the excluded interval in two models, and a few far from the bound.
@@ -17,7 +17,10 @@ coverage (boundary_coverage.prereg.json): the FUP4-DOM8 design at near-bound tru
     check_worse  the tool's global minimum lies above the independent one by more than check_nll_tolerance
     check_t      t at g_true differs by more than check_t_tolerance
     check_failed the tool has no good conditional fit at g_true
-  One such data set fails the study. Reported only: check_lower (the tool lies lower) and check_g (equal likelihood,
+    check_data_failed  the fit on the data set failed
+  One such data set fails the study. A data set that the tool's grid leaves g_true out of is not compared
+  (check_excluded). checked + check_excluded + check_data_failed must equal check_toys in every configuration;
+  otherwise the verdict is inconclusive. Reported only: check_lower (the tool lies lower) and check_g (equal likelihood,
   g_hat differs by more than check_g_reported: two minima of equal depth).
 
 completeness (run_completeness.prereg.json): whole runs of the tool's command line at its default 41 grid values. Item i
@@ -31,6 +34,9 @@ completeness (run_completeness.prereg.json): whole runs of the tool's command li
   (cls_unresolved_share), never as a pass: the runs with an unresolved value, the unresolved grid values, and the runs
   where the grid value nearest to g_true is one of them.
 
+fit-check (high_count_fit_check.prereg.json): only that comparison, for models with many events or a wide g_range, whose
+  coverage is not studied. Item i as in the coverage part; every pseudo-experiment is compared (check_toys).
+
 Every preregistered item is in the denominator (ruling (a) of 2026-12-14). Classes of a coverage result (one
 configuration, one method; lo = C - delta, hi = C + delta, all-run coverage C_all, complete-run coverage C_ok):
   pass         C_all >= lo (fc: and C_all <= hi)
@@ -39,7 +45,8 @@ configuration, one method; lo = C - delta, hi = C + delta, all-run coverage C_al
   incomplete   C_all < lo, at least min_complete_runs complete runs, C_ok >= lo: runs without a result explain it
   no-estimate  C_all < lo and fewer than min_complete_runs complete runs (zero included): C_ok is undefined or too
                uncertain; nothing is said about the coverage of the construction
-`run` refuses when a file named in tool_sha256, base_script_sha256 or script_sha256 differs from the preregistration.
+`run` refuses a preregistration whose status does not start with FROZEN, and when a file named in tool_sha256,
+base_script_sha256 or script_sha256 differs from the preregistration.
 Run: boundary_limits.py derive|left-out|run|verdict --prereg P [--start A --stop B --out F | --merged M].
 """
 import argparse
@@ -61,9 +68,12 @@ F4 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(F4)            # shapes, tool_input, expected, delta, derive; puts the plugin on sys.path
 
 METHODS = ("fc", "cls")
-CHECKS = ("checked", "check_worse", "check_t", "check_failed", "check_lower", "check_g")
-CHECK_FAILS = ("check_worse", "check_t", "check_failed")
+COMPARED = ("checked", "check_worse", "check_t", "check_failed", "check_lower", "check_g")   # of one compared data set
+CHECKS = (*COMPARED, "check_excluded", "check_data_failed")
+CHECK_FAILS = ("check_worse", "check_t", "check_failed", "check_data_failed")
+CHECK_ITEMS = ("checked", "check_excluded", "check_data_failed")        # add up to check_toys
 LOST = ("excluded", "observed_fit_failed", "toy_fits_failed", "error", "unresolved")   # reasons of no estimate
+CHECK_FIELDS = ("toys", *CHECKS)
 COVERAGE_FIELDS = ("toys", "observed_on_bound", *CHECKS) + tuple(f"{m}_{x}" for m in METHODS
                                                         for x in ("covered", *LOST, "failed_toys"))
 RUN_FIELDS = ("runs", "ok", "fit_incomplete", "data_fit_failed", "toy_fits_failed", "rejected", "error",
@@ -112,8 +122,9 @@ def n_items(prereg: dict) -> int:
 
 
 def empty(prereg: dict) -> dict:
-    if prereg["part"] == "coverage":
-        return {f"{c['name']}_{x}": 0 for c in configurations(prereg) for x in COVERAGE_FIELDS}
+    if prereg["part"] != "completeness":
+        fields = COVERAGE_FIELDS if prereg["part"] == "coverage" else CHECK_FIELDS
+        return {f"{c['name']}_{x}": 0 for c in configurations(prereg) for x in fields}
     return {f"{c['name']}_{m}_{x}": 0 for c in configurations(prereg) for m in METHODS for x in RUN_FIELDS}
 
 
@@ -198,7 +209,7 @@ def own_minimum(doc: dict) -> tuple:
     v = own_profile(doc, grid)[0]
     left, right = np.concatenate(([np.inf], v[:-1])), np.concatenate((v[1:], [np.inf]))
     best = (math.nan, math.inf)
-    for j in np.nonzero(np.isfinite(v) & (v <= left) & (v <= right) & (v < v.min() + 5.0))[0]:
+    for j in np.nonzero(np.isfinite(v) & (v <= left) & (v <= right))[0]:
         x, f, h = float(grid[j]), float(v[j]), (hi - lo) / 2800.0
         for _ in range(16):
             near = np.clip(np.linspace(x - h, x + h, 21), lo, hi)
@@ -213,7 +224,7 @@ def own_minimum(doc: dict) -> tuple:
 
 def independent_check(prereg: dict, doc: dict, prob, glob, g: float) -> dict:
     """The CHECKS of one data set: the tool's fits evaluated in the own likelihood, against the own minimum."""
-    out = dict.fromkeys(CHECKS, 0)
+    out = dict.fromkeys(COMPARED, 0)
     out["checked"] = 1
     g_own, low = own_minimum(doc)
     at_tool = float(own_nll(doc, glob.x[0], glob.x[1] if len(glob.x) > 1 else 0.0))
@@ -233,31 +244,37 @@ def independent_check(prereg: dict, doc: dict, prob, glob, g: float) -> dict:
 
 # ------------------------------------------------------------------------------------------------ items
 def coverage_item(prereg: dict, i: int, out: dict, tool) -> None:
+    """One pseudo-experiment of the coverage part, or of the fit-check part (which stops after the comparison)."""
     from core.stats import intervals as iv
     from core.stats.toy_ensemble import toy_seed
     confs = configurations(prereg)
+    methods = METHODS if prereg["part"] == "coverage" else ()
     k, j = i % len(confs), i // len(confs)
     nm, g = confs[k]["name"], confs[k]["g_true"]
     out[f"{nm}_toys"] += 1
+    check = int(j < prereg["check_toys"])
     doc = draw(prereg, k, j)
     spec = tool.load_interference(doc, False)
     pt = spec["points"][0]
     if any(a < g < e for a, e in tool._excluded(spec["background"], pt["signal"], pt["interference"],
                                                 *spec["g_range"])):
-        for m in METHODS:
+        out[f"{nm}_check_excluded"] += check
+        for m in methods:
             out[f"{nm}_{m}_excluded"] += 1             # the tool's grid leaves g_true out
         return
     _model, _reg, prob = tool._bind(spec, pt, prereg["ensemble"])
     glob = prob.fit(None, None)
     if not glob.ok:
-        for m in METHODS:
+        out[f"{nm}_check_data_failed"] += check
+        for m in methods:
             out[f"{nm}_{m}_observed_fit_failed"] += 1
         return
-    out[f"{nm}_observed_on_bound"] += int(tool._on_bound(glob))
-    if j < prereg["check_toys"]:
+    if methods:
+        out[f"{nm}_observed_on_bound"] += int(tool._on_bound(glob))
+    if check:
         for x, v in independent_check(prereg, doc, prob, glob, g).items():
             out[f"{nm}_{x}"] += v
-    for m in METHODS:
+    for m in methods:
         seed = toy_seed(prereg[f"seed_{m}"] + k, j)
         try:
             if m == "fc":
@@ -331,6 +348,8 @@ def completeness_item(prereg: dict, i: int, out: dict, tool) -> None:
 
 
 def run(prereg: dict, start: int, stop: int) -> dict:
+    if not prereg["status"].startswith("FROZEN"):
+        sys.exit(f"the preregistration is not frozen, nothing was run: status {prereg['status'][:40]!r}")
     if n_items(prereg) != prereg["items"]:
         sys.exit("prereg items do not match configurations x toys_per_configuration")
     if not 0 <= start < stop <= prereg["items"]:
@@ -338,7 +357,7 @@ def run(prereg: dict, start: int, stop: int) -> dict:
     check_hashes(prereg)
     tool = F4._tool()
     out = empty(prereg)
-    one = coverage_item if prereg["part"] == "coverage" else completeness_item
+    one = completeness_item if prereg["part"] == "completeness" else coverage_item
     for i in range(start, stop):
         one(prereg, i, out, tool)
     return out
@@ -362,6 +381,9 @@ def sizing(prereg: dict) -> dict:
     n = prereg["toys_per_configuration"]
     if prereg["part"] == "coverage":
         return F4.sizing(prereg)                       # the CMB-2 rule, FC two-sided and CLs one-sided
+    if prereg["part"] == "fit-check":
+        seen = 1.0 - (1.0 - prereg["seen_share"]) ** n
+        return {"data_sets_per_configuration": n, "seen_probability": seen, "items": n_items(prereg)}
     m = streams(prereg)
     a = prereg["family_alpha"] / m
     k = allowed_incomplete(n, prereg["max_incomplete_share"], a)
@@ -422,12 +444,27 @@ def classify(prereg: dict, method: str, n: int, covered: int, lost: int) -> dict
     return {"class": cls, "coverage": c_all, "complete_runs": done, "complete_run_coverage": c_ok}
 
 
+def fit_check(prereg: dict, counts: dict) -> tuple:
+    """(counts per configuration, those with a failed comparison or data fit, those whose items do not add up)."""
+    checks = {c["name"]: {x: counts.get(f"{c['name']}_{x}", 0) for x in CHECKS} for c in configurations(prereg)}
+    wrong = [nm for nm, x in checks.items() if any(x[f] for f in CHECK_FAILS)]
+    missing = [nm for nm, x in checks.items() if sum(x[f] for f in CHECK_ITEMS) != prereg["check_toys"]]
+    return checks, wrong, missing
+
+
+def verdict_fit_check(prereg: dict, counts: dict) -> dict:
+    checks, wrong, missing = fit_check(prereg, counts)
+    short = [c["name"] for c in configurations(prereg)
+             if counts.get(f"{c['name']}_toys", 0) != prereg["toys_per_configuration"]]
+    return {"study": prereg["study"], "sizing": sizing(prereg), "short": short, "fit_check": checks,
+            "fit_check_failed": wrong, "fit_check_short": missing,
+            "verdict": "inconclusive" if short or missing else "FAIL-fit-check" if wrong else "fits-agree"}
+
+
 def verdict_coverage(prereg: dict, counts: dict) -> dict:
-    rows, short, checks = [], [], {}
+    rows, short = [], []
     for c in configurations(prereg):
         nm = c["name"]
-        check = {x: counts.get(f"{nm}_{x}", 0) for x in CHECKS}
-        checks[nm] = check
         n = counts.get(f"{nm}_toys", 0)
         if n != prereg["toys_per_configuration"]:
             short.append(nm)
@@ -439,12 +476,12 @@ def verdict_coverage(prereg: dict, counts: dict) -> dict:
                          "observed_on_bound": counts.get(f"{nm}_observed_on_bound", 0),
                          **classify(prereg, m, n, k, sum(lost.values()))})
     by = {x: [r["result"] for r in rows if r["class"] == x] for x in ("coverage", "no-estimate", "incomplete", "over")}
-    wrong = [nm for nm, x in checks.items() if any(x[f] for f in CHECK_FAILS)]
-    v = "inconclusive" if short else "FAIL-fit-check" if wrong else "FAIL-coverage" if by["coverage"] \
+    checks, wrong, missing = fit_check(prereg, counts)
+    v = "inconclusive" if short or missing else "FAIL-fit-check" if wrong else "FAIL-coverage" if by["coverage"] \
         else "FAIL-no-estimate" if by["no-estimate"] else "FAIL-incomplete" if by["incomplete"] \
         else "PASS-FC-over-covers" if by["over"] else "PASS"
     return {"study": prereg["study"], "sizing": sizing(prereg), "rows": rows, "classes": by, "short": short,
-            "fit_check": checks, "fit_check_failed": wrong, "verdict": v}
+            "fit_check": checks, "fit_check_failed": wrong, "fit_check_short": missing, "verdict": v}
 
 
 def verdict_completeness(prereg: dict, counts: dict) -> dict:
@@ -468,7 +505,8 @@ def verdict_completeness(prereg: dict, counts: dict) -> dict:
 
 def verdict(prereg: dict, merged: dict) -> dict:
     counts = merged["merged"] if isinstance(merged.get("merged"), dict) else merged
-    return (verdict_coverage if prereg["part"] == "coverage" else verdict_completeness)(prereg, counts)
+    return {"coverage": verdict_coverage, "completeness": verdict_completeness,
+            "fit-check": verdict_fit_check}[prereg["part"]](prereg, counts)
 
 
 def main(argv=None) -> int:

@@ -5,16 +5,17 @@
  "status": "DRAFT: not frozen. Frozen only by the commit that follows the orchestrator's review; no job may run before it.",
  "date": "2026-12-23",
  "script": "boundary_limits.py",
- "refusal": "`run` stops before any item when the sha256 of a file named in tool_sha256, script_sha256 or base_script_sha256 differs.",
- "script_sha256": "fb972f7fc5b3031ac9fa65b7fc418007d742476b6de9070f674788c2e95d9dd1",
+ "refusal": "`run` stops before any item when status does not start with FROZEN, and when the sha256 of a file named in tool_sha256, script_sha256 or base_script_sha256 differs.",
+ "script_sha256": "7a231cc904c68d24b64c4953e41e92aae7850fd8f76204e684851eec1aa4f908",
  "base_script_sha256": {
   "../FUP4-DOM8/limit_coverage.py": "94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40"
  },
  "tool_sha256": {
-  "skills/hep-statistics/scripts/resonance_search.py": "33ba63af0b1987abe8d693e9b60ac4f7aeee0d2c2f37c1aaab9662346596ed00",
+  "skills/hep-statistics/scripts/resonance_search.py": "f2bd64710c1914348e579c6212a118f951011dda29b5fa15c63f2733407aa79c",
   "core/stats/intervals.py": "ca9ca7644120c80d9b2539bb4999eaa2fbd78026b5dfd3bb76ab6cce6d7e75f4",
   "core/stats/model_spec.py": "0c38462733513c23a0fe6b348b7c8e124a96a18c2b817a1b54ee9897de73d18b",
-  "core/stats/toy_ensemble.py": "6294a3dbd6d0d4112592a1070cfac60d14875e2d47e147ac5897143b4f674ec0"
+  "core/stats/toy_ensemble.py": "6294a3dbd6d0d4112592a1070cfac60d14875e2d47e147ac5897143b4f674ec0",
+  "core/stats/fit_diagnostics.py": "0079d1f064fce2b6f964a06998efafe76705998fc56be70661bcda5d01b82b37"
  },
  "decision": "user 2026-12-23: FUP4-DOM8 open issue 2, option (b), a fix of the boundary minimum plus a new preregistered coverage study (new files; limit_coverage.prereg.json is not edited).",
  "acceptance_part_b_6_8_dom8_verbatim": "- Acceptance: on synthetic examples with negative interference, the limits agree with toys (by the R1 agreement rule when both are toy-based; asymptotic limits are allowed, by the R1 approximation rule, only in the regimes where the closed forms of the Correctness conditions hold, d \u2192 \u221e or constant I_k/S_k = r, and elsewhere they are a negative test); the global p of the bump scan agrees with brute-force toys (by the R1 approximation rule).",
@@ -297,7 +298,7 @@
  "check_nll_tolerance": 0.0002,
  "check_t_tolerance": 0.001,
  "check_g_reported": 0.01,
- "fit_check": "Pseudo-experiments j = 0..199 of every configuration (3400 data sets, chosen by index before any run): g_hat and t at g_true of the data set are compared with an independent minimizer (boundary_limits.py independent_check: own likelihood, 2801-point scan of g_range with every local minimum zoomed in, nuisance profiled by golden section; no code of the tool). Fails when the global minimum of the tool lies above the independent one by more than 2e-4 in -ln L (the tool itself does not replace a minimum by one that is lower by less than 1e-4), when t differs by more than 1e-3, or when the conditional fit fails. No failure is allowed in the 3400. A true share of 0.001 wrong fits would be seen with probability 0.97. The inner toys are not checked one by one; at g_true they follow the same distribution as the data sets.",
+ "fit_check": "Pseudo-experiments j = 0..199 of every configuration (3400 data sets, chosen by index before any run): g_hat and t at g_true of the data set are compared with an independent minimizer (boundary_limits.py independent_check: own likelihood, 2801-point scan of g_range with every local minimum zoomed in, nuisance profiled by golden section; no code of the tool). Fails when the global minimum of the tool lies above the independent one by more than 2e-4 in -ln L (the tool itself does not replace a minimum by one that is lower by less than 1e-4), when t differs by more than 1e-3, or when the conditional fit fails. A failed fit on one of these data sets counts as a failed check. A data set whose grid leaves g_true out is not compared; compared, left out and failed must add up to 200 in every configuration, otherwise the verdict is inconclusive. No failure is allowed in the 3400. A true share of 0.001 wrong fits would be seen with probability 0.97. The inner toys are not checked one by one; at g_true they follow the same distribution as the data sets.",
  "width_rule": "The width of K is limited by a documented rule of the tool, not by the fix: grid values are excluded at the nominal nuisances of the data set (its auxiliary value), so an auxiliary fluctuation can exclude g_true although a pull of the nuisance would allow it. The exact probability is Phi(-nu_min / (b w)): 0.0006 at K_nb1 for width 0.01, 0.042 for 0.02, 0.21 for 0.05 and 0.33 for 0.1 (case J, truth 1 sigma_g below the bound, sigma_g recomputed for each width). At 0.05 and above the all-run coverage cannot reach 0.935 whatever the fits do; running that would only confirm the formula. It is reported as a known limitation and an open decision, not tested.",
  "inner_toys": 1000,
  "ensemble": "conditional-fluctuated-aux",
@@ -307,8 +308,8 @@
  "tests": "m = 34 (17 configurations x 2 methods), Bonferroni, plus the fit check, which has no statistical level (0 failures allowed). FC two-sided: 0.935 <= C_all <= 0.965. CLs one-sided: C_all >= 0.935 (it over-covers by construction: CLs >= CLs+b; coverage in about [0.95, 1], about 1 at g = 0).",
  "failure_policy": "Ruling (a) of 2026-12-14: every item is in the denominator of both methods. No estimate, hence not covering, counted by reason and per method: g_true excluded by the nominal positivity of the data set; the fit on the data failed; any failed inner toy; an exception; CLs unresolved. At g_true itself an unresolved CLs value is not expected (a value is unresolved where the data disagree strongly with g, and here g is the truth); if it occurs it is a run without an estimate like any other, so the CLs criterion can pass. FC and CLs are evaluated independently.",
  "classes": "boundary_limits.py docstring: pass, over, coverage, incomplete, no-estimate. A result with an undefined complete-run coverage, or with fewer than 476 complete runs, is \"no-estimate\" and never \"coverage\" (the FUP4-DOM8 ambiguity).",
- "verdict_rule": "inconclusive (a configuration short of its toys) > FAIL-fit-check (any failed check: the fits are wrong, the coverage numbers are reported but not read as a verdict) > FAIL-coverage (any result \"coverage\") > FAIL-no-estimate > FAIL-incomplete > PASS-FC-over-covers > PASS.",
- "decision_rule": "FAIL-fit-check: a defect of the fit; stop and report. FAIL-coverage: a coverage defect; stop and report. FAIL-no-estimate or FAIL-incomplete: the fix does not remove the near-bound gap; the limitation stays in the capability row with the shares by reason. PASS or PASS-FC-over-covers: coverage holds at these truths. The near-bound limitation of the capability row may be removed only when this study passes and FUP5-DOM8-run-completeness ends fit-complete; the grade is not decided here.",
+ "verdict_rule": "inconclusive (a configuration short of its toys, or of its 200 fit-check data sets) > FAIL-fit-check (any failed check: the fits are wrong, the coverage numbers are reported but not read as a verdict) > FAIL-coverage (any result \"coverage\") > FAIL-no-estimate > FAIL-incomplete > PASS-FC-over-covers > PASS.",
+ "decision_rule": "FAIL-fit-check: a defect of the fit; stop and report. FAIL-coverage: a coverage defect; stop and report. FAIL-no-estimate or FAIL-incomplete: the fix does not remove the near-bound gap; the limitation stays in the capability row with the shares by reason. PASS or PASS-FC-over-covers: coverage holds at these truths. The near-bound limitation of the capability row may be removed only when this study passes, FUP5-DOM8-run-completeness ends fit-complete and FUP5-DOM8-high-count-fit-check ends fits-agree; the grade is not decided here.",
  "negative_control": "none: the point test is against the nominal value (as FUP4-DOM8).",
  "more_toys": "none: N is fixed; a failed or inconclusive verdict is a result.",
  "toy_count": "FC two-sided at alpha / (2 m) per side: z = z_(1 - 0.05/68) = 3.1804, N >= z^2 x 0.95 x 0.05 / 0.015^2 = 2136; CLs one-sided at alpha / m: N >= 1867; binomial error <= 0.01: N >= 476. N = 2140 (chunks of 68 items hold 4 pseudo-experiments of every configuration).",
@@ -327,7 +328,7 @@
  "seed_disjointness": "Scanned 2026-12-23: git grep for 9-digit numbers 20269NNNN over the tree at the branch head and over the .json, .py and .md files of all 114 local refs of the node-local clone: 202697000-202698999 is free (found: FUP4-DOM8 202691101-202691316, FUP4-BENCH 202695000-202695999 and single text bounds 202690000 and 202699999). NOT scanned: the run worktrees, the job files and the uncommitted package worktrees on ceph (a file-system fault makes reads there hang), so a collision with a seed used only there is not excluded.",
  "known_limitations": [
   "Wide nuisances: with a 10% background nuisance g_true 1 sigma_g below the bound is left out of the grid in about a third of the data sets (documented rule: positivity at nominal nuisances). Computed exactly in width_rule, not tested here; the tool warns.",
-  "The search of g_range has finite steps; the fit check compares it with an independent minimizer at the truths of the coverage study only, with at most one nuisance.",
+  "The search of g_range has finite steps; the fit check compares it with an independent minimizer at the truths of the coverage study and at the five of FUP5-DOM8-high-count-fit-check, with at most one nuisance.",
   "Two or more nuisances: no coverage truth. The fits were compared with an independent global scan (VALIDATION HEPSTATS-FUP5-DOM8-FAR).",
   "One auxiliary-measurement truth (theta_true = 0) and one ensemble (conditional-fluctuated-aux)."
  ],
@@ -336,9 +337,10 @@
   "The FUP4-DOM8 verdict and counts (FAIL-coverage, no estimate at the near-bound truths) were known. The four near-bound truths, delta, CL and inner toys are taken from it unchanged.",
   "While making the fixes, failure counts of toy fits near the bound were seen (cases I, J and J with a 10% nuisance; 1200 to 6000 toys each; review model tf1, 1500 toys at each of g = 4.7502, 4.76, 4.825 and 60 more in the tests; 0 failed fits after the fixes), default-grid runs of cases I, J and J with a 10% nuisance completed, and the global fits agreed with independent scans in every random model compared. So the completeness study is expected to end fit-complete and the fit check to pass. No coverage was computed from them. The truths J_f1, J_f45, K_f1, T_f0 and T_f1 and the nuisance on the signal were added because of defects found by the author and the independent review.",
   "Timing runs of this script (seeds 994100-994316, outside the study), last repeated at the tool hashes of this file: 2 items per coverage configuration, 1 run per completeness type. Only times and failure counters were printed: no failed fit, toy, run or fit check. Of the 7 CLs runs, those on data away from g = 0 were cls-unresolved; the fc runs were complete.",
-  "Coverage indicators of the timing runs were not printed or read. No run used a seed of 202697101-202697317 or 202698101-202698307."
+  "Coverage indicators of the timing runs were not printed or read. No run used a seed of 202697101-202697317 202698101-202698307 or 202698501-202698505.",
+  "The fit check of FUP5-DOM8-high-count-fit-check was run with other seeds: 6 data sets per configuration (seeds 994400-994404) while it was written, 2 in the tests (999501-999505): no disagreement. So it is expected to end fits-agree."
  ],
- "estimated_cost": "Login-node timing (2 items each, 7 processes on a loaded host, tool hashes of this file): I, J and T 19-28 s, K and L 76-85 s, K_g0 58 s, I_g0 and J_gm2 16-17 s, S 8 s; a cycle of the 17 configurations 625 s, so 2140 cycles are about 372 core-hours. Chunks of 68 items: about 2502 s, 535 chunks; proposed limit 02:30:00, 1 CPU, 2000 MB; reserved at most 1338 core-hours per attempt. FUP4-DOM8 batch nodes ran at about half the login-node time.",
+ "estimated_cost": "Login-node timing (2 items each, 7 processes on a loaded host, tool hashes of this file): I, J and T 22-40 s, K and L 99-125 s, K_g0 86 s, I_g0 and J_gm2 19-20 s, S 37 s; a cycle of the 17 configurations 853 s, so 2140 cycles are about 507 core-hours. Chunks of 68 items: about 3413 s, 535 chunks; proposed limit 02:30:00, 1 CPU, 2000 MB; reserved at most 1338 core-hours per attempt. FUP4-DOM8 batch nodes ran at about half the login-node time.",
  "derived": {
   "sizing": {
    "configurations": 17,
