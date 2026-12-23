@@ -85,6 +85,13 @@ outside the parameter space: the likelihood is undefined there, the tool treats 
 excluded g intervals in the ledger. If the model's declared physical region itself contains such points, the model is
 wrong (the signal and interference are not a consistent squared amplitude), and the tool refuses.
 
+The best fit can lie on this bound: with no observed event in a bin whose expectation can reach 0, the likelihood
+keeps improving down to 0. This is a valid boundary minimum, not a failed fit, and the tool accepts it when the
+likelihood falls neither along the bound nor away from it. A nuisance on the background or on the signal moves the
+bound, so the check is made on the moving bound, not at the nominal nuisances. The ledger then lists
+`boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
+intervals and the grid values left out are still those at the nominal nuisances.
+
 With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
 g = 0 is also the test of g = -r and every exclusion holds for the pair.
 
@@ -93,7 +100,11 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
   model ([likelihood fitting](likelihood-fitting.md)).
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
-- No boundary-minimum treatment: a fit whose minimum lies on the positivity bound (a bin with no observed event where
-  the expectation can reach 0) fails on the data (exit 1) and makes the toys that hit it fail (incomplete).
+- No validated coverage close to the positivity bound yet: runs there now complete (above), but their coverage has
+  not been measured by a preregistered study.
+- The best fit is searched from g near 0. When positivity splits the couplings into separate intervals and the shapes
+  differ (no exact symmetry), check a deficit in the bins that can reach 0 for a second, deeper minimum beyond the
+  excluded interval (run with a `g_range` and grid that cover it, and compare the likelihoods): the reported `g_hat`
+  can be the shallower one.
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
   first ([multiple testing](multiple-testing.md)).

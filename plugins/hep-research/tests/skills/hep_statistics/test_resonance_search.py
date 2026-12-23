@@ -473,15 +473,17 @@ class Intervals(unittest.TestCase):
         code, out = interval("fc", dict(LIN, g_range=[-0.5, 0.5]), toys="20", points="5")
         self.assertEqual(code, 0, out)
         self.assertEqual((item(out, "grid-edge")["result"], item(out, "grid-edge")["action"]), ("fail", "warned"))
-        # a minimum on the positivity bound (a bin with no event where nu can reach 0) is not handled: exit 1
+        # a minimum on the positivity bound (a bin with no event where nu can reach 0) is a valid boundary minimum
+        # (FUP5-DOM8; before, exit 1): test_resonance_boundary_minimum.py checks the numbers
         doc = {"background": [2.0, 100.0, 100.0], "observed": [0, 100, 100], "signal": [1.0, 0.5, 0.2],
                "interference": [-4.0, 0.0, 0.0], "g_range": [-5.0, 5.0]}
         code, out = interval("fc", doc, toys="5", points="5")
-        self.assertEqual(code, 1, out)
-        self.assertEqual(item(out, "fit-converged")["result"], "fail")
-        code, out = call(["interference-test", "--asymptotic"], doc)
-        self.assertEqual(code, 1, out)
-        self.assertEqual(item(out, "fit-converged")["result"], "fail")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(item(out, "fit-converged")["result"], "pass")
+        code, out = call(["interference-test", "--toys", "20", "--seed", "4", "--ensemble",
+                          "conditional-fixed-aux"], doc)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(item(out, "fit-converged")["result"], "pass")
 
 
 class NonPass(unittest.TestCase):
