@@ -19,6 +19,7 @@ All inputs SYNTHETIC.
 import importlib.util
 import json
 import math
+import re
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,11 @@ def items(out):
     return {i["name"]: i for i in out["assumption_ledger"]}
 
 
+def unquoted_choices(text):
+    """argparse quotes the values of 'invalid choice: ... (choose from ...)' in some Python 3.13 releases only."""
+    return re.sub(r"\(choose from [^)]*\)", lambda m: m.group(0).replace("'", ""), text)
+
+
 def same(case, got, want, where):
     """Equal JSON, keys in the same order; floats agree to 1e-9 relative or 1e-8 absolute, so the last digits that
     differ between platforms (macOS arm64; a CL-50 expected limit of about 1e-9, which is root-finder noise) do not
@@ -65,6 +71,8 @@ def same(case, got, want, where):
             same(case, g, w, f"{where}[{i}]")
     elif isinstance(want, float) and not isinstance(got, bool) and isinstance(got, (int, float)):
         case.assertTrue(math.isclose(got, want, rel_tol=1e-9, abs_tol=1e-8), f"{where}: {got!r} != {want!r}")
+    elif isinstance(want, str) and isinstance(got, str):
+        case.assertEqual(unquoted_choices(got), unquoted_choices(want), where)
     else:
         case.assertEqual(got, want, where)
 
@@ -78,7 +86,7 @@ class Identity(unittest.TestCase):
             with self.subTest(case=name):
                 got = now[name]
                 self.assertEqual(got["exit"], want["exit"])
-                self.assertEqual(got["stderr"], want["stderr"])
+                same(self, got["stderr"], want["stderr"], "stderr")
                 doc = json.loads(got["stdout"])
                 had = "assumption_ledger" in json.loads(want["stdout"])
                 self.assertFalse(had)

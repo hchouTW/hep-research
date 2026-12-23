@@ -256,7 +256,7 @@ def conditions_deliberate(r: random.Random) -> list:
         _with(_single(r, ly=1.0, large=2.0 ** 54), "(b) conditions job with photoelectrons above 2^53",
               lambda c: (rich(c), c.job["sensor"].update(gain=3), at_cell0(c, gain_factor=1),
                          c.job["event_time_ns"].update({"0": c.job["conditions"]["iovs"][0]["start_ns"]})), (STRICTER, "(b)")),
-        _with(_single(r, ly=10.0, large=1.0), "conditions dead channel, lsb subnormal (raises as alive)",
+        _with(_single(r, ly=1000.0, large=1.0), "conditions dead channel, lsb subnormal (raises as alive)",
               lambda c: (rich(c), at_cell0(c, dead=True), c.job["electronics"].update(lsb=5e-324, threshold=0.0),
                          c.job["event_time_ns"].update({"0": c.job["conditions"]["iovs"][0]["start_ns"]})),
               (BOTH_FAIL, "OverflowError")),
@@ -858,7 +858,7 @@ def deliberate_cases(r: random.Random) -> list:
                                                                             "counts": {"0": [1], "2": [1]}}})),
               (BOTH_SUCCEED, "")),
         # item 5's table, where both raise: a finite signal over a subnormal lsb, rs finite with rs ** 2 not
-        _with(_single(r, ly=10.0, large=1.0), "lsb subnormal",
+        _with(_single(r, ly=1000.0, large=1.0), "lsb subnormal",  # far above the noise: never below threshold 0
               lambda c: c.job["electronics"].update(lsb=5e-324, threshold=0.0), (BOTH_FAIL, "signal-range")),
         _with(_single(r, ly=10.0, large=1.0), "resolution_scale 1e155",
               lambda c: c.job["stage"].update(resolution_scale=1e155), (BOTH_FAIL, "square-range")),
@@ -973,7 +973,7 @@ def coupled_deliberate(r: random.Random) -> list:
               lambda c: c.job["sensor"].update(dark_rate_per_ns=1.0, gate_ns=1e4), B),
         _with(_single(r, ly=100.0, large=1e18), "photon draw >= 2^63 (np.asarray raises)", lambda c: None,
               (BOTH_FAIL, "OverflowError")),
-        _with(_single(r, ly=10.0, large=1.0), "lsb subnormal",
+        _with(_single(r, ly=1000.0, large=1.0), "lsb subnormal",  # far above the noise: never below threshold 0
               lambda c: c.job["electronics"].update(lsb=5e-324, threshold=0.0), (BOTH_FAIL, "OverflowError")),
         _with(_single(r, ly=10.0, large=1.0), "resolution_scale 1e155",
               lambda c: c.job["stage"].update(resolution_scale=1e155), (BOTH_FAIL, "OverflowError")),

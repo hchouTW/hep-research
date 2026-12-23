@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Tests and CI only, no change of a shipped tool: the optional jobs that run in full only on main (red since at least
+  2026-12-16) are repaired. The study script `studies/INF-1/pyhf_toy_cls.py` (never run) builds a valid card and bounds
+  the POI below by 0 as preregistered; `test_anisotropy_ledger` accepts both argparse spellings of the choices of an
+  invalid option; `tools/optional_modules.json` lists the five modules that the optional extras unlock.
+  `test_g4sim_digi_fuzz`: three deliberate jobs with a subnormal lsb now have a signal far above the noise, so they no
+  longer miss their expected error for some seeds.
+
 ## 0.85.0 (2026-12-23)
 
 Minor release (PR #492, the hep-statistics package FUP5-DOM8). It corrects `resonance_search.py interference-interval`
