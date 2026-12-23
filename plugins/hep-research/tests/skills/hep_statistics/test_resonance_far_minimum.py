@@ -87,6 +87,28 @@ class FarMinimum(unittest.TestCase):
             self.assertTrue(out["allowed_branches"])
             self.assertTrue(all(a > 4.3 for a, _c in out["allowed_branches"]), out["allowed_branches"])
 
+    def test_against_scipy_global_search(self):
+        """scipy.stats.poisson, scipy.optimize.brute (4001 values of g) and minimize_scalar around its result, on toys
+        of g = 4.2 and 4.5 in case J, and of g = 1 for the near side."""
+        from scipy import optimize, stats
+        doc = case_j()
+        b, s, i = (np.array(doc[k]) for k in ("background", "signal", "interference"))
+        prob = problem(doc)
+        rng = np.random.default_rng(31)
+        for g0 in (1.0, 4.2, 4.5, 4.5):
+            n = rng.poisson(b + g0 * g0 * s + g0 * i)
+
+            def f(x, n=n):
+                nu = b + x[0] ** 2 * s + x[0] * i
+                return math.inf if nu.min() < 0.0 or not -2.0 <= x[0] <= 5.0 else -stats.poisson.logpmf(n, nu).sum()
+            x0 = float(np.ravel(optimize.brute(f, [(-2.0, 5.0)], Ns=4001, finish=None))[0])
+            res = optimize.minimize_scalar(lambda g, f=f: f([g]), bounds=(x0 - 0.002, x0 + 0.002), method="bounded",
+                                           options={"xatol": 1e-10})
+            fit = prob.fit({"observed": [int(v) for v in n]})
+            self.assertTrue(fit.ok, fit.reasons)
+            self.assertAlmostEqual(fit.x[0], float(res.x), delta=1e-4)
+            self.assertAlmostEqual(f(fit.x), float(res.fun), delta=1e-6)
+
     def test_mirrored_case(self):
         """g -> -g with I -> -I: the far interval is at negative g; every number mirrors."""
         for how in ("fc", "cls"):

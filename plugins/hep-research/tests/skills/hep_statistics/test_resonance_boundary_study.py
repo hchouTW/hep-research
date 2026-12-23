@@ -89,6 +89,25 @@ class Items(unittest.TestCase):
             self.assertEqual(out["I_g0_cls_fit_incomplete"], int(field not in ("ok", "unresolved_only")), field)
 
 
+    def test_unresolved_cls_values_are_reported(self):
+        p = smoke(RUNS, ("J_f45",), 1, 4)
+        tool = S.F4._tool()
+        rows = [{"g": g} for g in (-2.0, 0.0, 4.3, 4.475, 4.65)]
+        for lost, near in (([-2.0, 0.0], 0), ([0.0, 4.475], 1)):
+            doc = {"status": "incomplete", "failed_toys": 0, "incomplete_reasons": ["cls-unresolved"], "rows": rows,
+                   "unresolved_g": lost}
+            out = S.empty(p)
+            with mock.patch.object(tool, "main", lambda _a, _d=doc: print(json.dumps(_d)) or 3):
+                S.completeness_item(p, 1, out, tool)
+            self.assertEqual([out[f"J_f45_cls_{x}"] for x in ("unresolved_values", "unresolved_at_truth",
+                                                              "unresolved_only", "fit_incomplete")], [2, near, 1, 0])
+
+    def test_left_out_share(self):
+        r = S.left_out_share(COVERAGE, "J", 0.1, 1.0, 20000, 999801)
+        self.assertAlmostEqual(r["exact"], 0.3296, delta=1e-4)
+        self.assertAlmostEqual(r["left_out"] / r["draws"], r["exact"], delta=0.015)
+
+
 class Verdicts(unittest.TestCase):
     def counts(self, **change):
         n = COVERAGE["toys_per_configuration"]
@@ -101,25 +120,25 @@ class Verdicts(unittest.TestCase):
 
     def test_pass_over_and_short(self):
         self.assertEqual(self.counts()["verdict"], "PASS")
-        self.assertEqual(self.counts(I_g0_cls_covered=2000)["verdict"], "PASS")
-        self.assertEqual(self.counts(I_g0_fc_covered=1990)["verdict"], "PASS-FC-over-covers")
-        self.assertEqual(self.counts(I_g0_toys=1999)["verdict"], "inconclusive")
+        self.assertEqual(self.counts(I_g0_cls_covered=2100)["verdict"], "PASS")
+        self.assertEqual(self.counts(I_g0_fc_covered=2090)["verdict"], "PASS-FC-over-covers")
+        self.assertEqual(self.counts(I_g0_toys=2099)["verdict"], "inconclusive")
 
     def test_undefined_complete_run_coverage_is_not_coverage(self):
-        for lost, covered in ((2000, 0), (1999, 0), (1600, 100)):   # none, one, 400 complete runs
+        for lost, covered in ((2100, 0), (2099, 0), (1700, 100)):   # none, one, 400 complete runs
             r = self.counts(J_nb1_fc_covered=covered, J_nb1_fc_toy_fits_failed=lost)
             self.assertEqual((r["verdict"], r["classes"]["no-estimate"], r["classes"]["coverage"]),
                              ("FAIL-no-estimate", ["J_nb1/fc"], []))
 
     def test_incomplete_and_coverage(self):
-        r = self.counts(J_nb3_cls_covered=1620, J_nb3_cls_unresolved=300)      # 1620 / 1700 = 0.953
+        r = self.counts(J_nb3_cls_covered=1620, J_nb3_cls_unresolved=400)      # 1620 / 1700 = 0.953
         self.assertEqual((r["verdict"], r["classes"]["incomplete"]), ("FAIL-incomplete", ["J_nb3/cls"]))
-        r = self.counts(J_nb3_cls_covered=1500, J_nb3_cls_unresolved=300)      # 1500 / 1700 = 0.882
+        r = self.counts(J_nb3_cls_covered=1500, J_nb3_cls_unresolved=400)      # 1500 / 1700 = 0.882
         self.assertEqual((r["verdict"], r["classes"]["coverage"]), ("FAIL-coverage", ["J_nb3/cls"]))
-        r = self.counts(J_nb3_cls_covered=1500, J_nb1_fc_covered=0, J_nb1_fc_error=2000)
+        r = self.counts(J_nb3_cls_covered=1500, J_nb1_fc_covered=0, J_nb1_fc_error=2100)
         self.assertEqual(r["verdict"], "FAIL-coverage")                        # precedence
-        self.assertEqual(self.counts(I_g0_fc_covered=1870)["verdict"], "PASS")   # 0.935, inclusive
-        self.assertEqual(self.counts(I_g0_fc_covered=1869)["verdict"], "FAIL-coverage")
+        self.assertEqual(self.counts(I_g0_fc_covered=1964)["verdict"], "PASS")   # 0.9352
+        self.assertEqual(self.counts(I_g0_fc_covered=1963)["verdict"], "FAIL-coverage")
 
     def test_run_completeness(self):
         base = S.empty(RUNS)
@@ -143,7 +162,7 @@ class Preregistrations(unittest.TestCase):
             self.assertEqual(p["items"], S.n_items(p))
             self.assertEqual(p["items"] % p["chunk_size"], 0)
         sz = S.sizing(RUNS)
-        self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (8, 4))
+        self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (10, 4))
         self.assertGreaterEqual(COVERAGE["toys_per_configuration"], S.sizing(COVERAGE)["n_min"])
 
     @unittest.skipUnless(HAVE_NUMPY, "the regime derivation binds the tool's model (NumPy)")
@@ -155,6 +174,18 @@ class Preregistrations(unittest.TestCase):
                 self.assertLess(d["configurations"][c["name"]]["excluded_probability"], 0.001)
         gaps = d["configurations"]["I_g15"]["bound_distance_sigma_g"]
         self.assertAlmostEqual(gaps, 0.293, delta=0.001)
+
+    def test_a_truth_beyond_the_excluded_interval(self):
+        """Both studies hold data that only the far-minimum fit describes; every truth is an allowed g."""
+        tool = S.F4._tool()
+        for p in (COVERAGE, RUNS):
+            far = 0
+            for c in p["configurations"]:
+                b, s, i, _w = S.F4.shapes(p["cases"][c["case"]])
+                cut = tool._excluded(b, s, i, *p["cases"][c["case"]]["g_range"])
+                self.assertFalse(any(lo < c["g_true"] < hi for lo, hi in cut), c["name"])
+                far += any(0.0 < hi < c["g_true"] for _lo, hi in cut)
+            self.assertGreaterEqual(far, 1, p["study"])
 
     def test_seed_ranges_are_free(self):
         own = {}
