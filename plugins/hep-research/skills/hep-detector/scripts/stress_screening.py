@@ -20,7 +20,7 @@ Commands (JSON input; an object may also hold its input under the name of the co
   so channels and units may differ in stability. The common shift is a mean with small weights for unstable or moved
   channels; if half of the channels or more moved, the data cannot tell which ones did, and the others may be named. It needs
   many runs: smallest_significant_change is the change of a single channel, in units of its s, that is found in about half
-  of the cases, and smallest_significant_common_shift the least one of all channels, in units of the quantity.
+  of the cases (repeatability gives s averaged over the channels, approximate below 8 channels), and smallest_significant_common_shift the least one of all channels, in units of the quantity.
   noise_model tests the noise for long tails (from 3 runs and 20 channels in all; with 3 runs it has little power). With
   fewer it is not checked, and long tails can give false findings: in simulations of units with 8 channels and Student-t
   noise with 3 degrees of freedom, 9 % of the units at 5 runs and 16 % at 10. Not rejected is no proof either: with occasional
@@ -40,7 +40,8 @@ Commands (JSON input; an object may also hold its input under the name of the co
   Rounded values, for example ADC counts, need their resolution, times the gain for calibrated values; s is then at least half
   of it. A quantity that looks rounded without one (runs agree exactly, or channels change by the same amount, more
   often than its written digits explain, or with written steps above 5 % of the spread) is not tested for significance.
-  Rounding hidden by a calibration that differs between runs is not noticed: declare it.
+  Rounding hidden by a calibration that differs between runs is not noticed: declare it. Nor is it always noticed in a single
+  unit with 2 to 4 channels and two runs, where false findings then reach about 10 % of the units.
   Channels without a result in every run are compared with the limits, but not tested for significance.
 - yield: tested, passed, confidence_level, batches? [{name, tested, passed}]. Central Clopper-Pearson interval of the
   yield and the one-sided upper limit of the failure probability, both exact and conservative, each at

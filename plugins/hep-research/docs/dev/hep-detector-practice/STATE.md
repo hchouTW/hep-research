@@ -125,7 +125,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-HQ T8: fix round 3 (P1-P7, naming), T7, short check, then merge into the task branch if no critical or major finding"
+next_action: "WP-FX T2: coverage audit, then K5 (survival_feeddown.py) first"
 ```
 
 ## Log
@@ -184,3 +184,5 @@ next_action: "WP-HQ T8: fix round 3 (P1-P7, naming), T7, short check, then merge
 2026-12-23 | T8/WP-HQ | re-review of 322021311: N1-N4 resolved for the default spread, exact Student-t confirmed independently; new: P1 major (pooled or robust, a unit without others of similar size: division by zero by rounding, valid input rejected in 3-7 % of cases; reproduced), P2-P6 minor, P7 optional. Approved rounds used: stopped, question to the user | this commit
 2026-12-23 | T8/WP-HQ | user: third fix round and short check approved. Three gates registered before the code (K2-FA-FINE, K2-REACH, K2-NO-OTHERS) | this commit
 2026-12-23 | T8/WP-HQ | fix round 3: P1-P6 and the naming finding fixed, P7 stated in the help. Values written in steps below 5 % of their spread are tested unless coincidences exceed twice the number expected from the written digits; significant_change is null when a quantity was not tested; smallest_significant_change and repeatability include the noise of the reference. Assertions of two older tests follow the new behaviour (null instead of false; integers with a spread of 29 steps are now tested, so that case uses a spread of 3). Trials with other seeds only; 51 planted faults caught; 3000 random inputs without a crash; the quoted rates of false findings were simulated again and agree with the review | this commit
+2026-12-23 | T7/WP-HQ | 45a73d161 clean (jobs 8886364, 8886365): units 4 of 4, slow tier 8 of 8, static pass, reconcile ok; all K2 gates pass with the registered seeds and full toy counts | 45a73d161
+2026-12-23 | T8/WP-HQ | short check of 322021311..45a73d161 by the same reviewer: no critical or major finding; P1-P6 resolved, P7 answered in the text. New: Q1 minor (a hidden step can go unnoticed in a single unit of 2-4 channels with two runs, false findings up to about 0.1), stated in the help; Q2 optional (the 5 % limit is applied per unit), kept, safe; Q3 optional (repeatability 6-9 % too large for 3-4 channels), stated in the help. The commit of this line changes only help text and this record after the tested commit. WP-HQ complete, merged into the task branch | this commit
