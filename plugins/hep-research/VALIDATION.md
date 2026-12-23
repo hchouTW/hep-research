@@ -7428,3 +7428,90 @@ fix `2102bda67`; text of `grid-too-coarse` `7853e5235`. Affected: 0.82.0, 0.83.0
   `interference_interval` and the module docstring only; the 10,760 data-set fits are identical.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP5-DOM8-COVERAGE (2026-12-23, Slurm E6): coverage and completeness of interference-interval with the corrected fit (task hep-statistics FUP5-DOM8)
+
+Three preregistered studies in `docs/dev/hep-statistics-plan/studies/FUP5-DOM8/`, frozen and run at `e7155c98e`
+(`resonance_search.py` as after `7853e5235`). CL 0.95, 1000 toys, ensemble conditional-fluctuated-aux, theta_true = 0.
+Verdicts by the frozen rules, computed once by the frozen script from complete merges:
+
+| Study | Verdict |
+|---|---|
+| `boundary_coverage` (17 truths, FC and CLs, 2140 pseudo-experiments each) | **PASS** |
+| `run_completeness` (14 run types of 260 whole default-grid runs) | **fit-complete** |
+| `high_count_fit_check` (5 truths, 200 data sets each) | **fits-agree** |
+
+**Coverage of the accepted set at g_true.** Criteria: FC 0.935 to 0.965, CLs at least 0.935. No failed data fit and no
+failed inner toy in any result. Runs without an estimate count as not covering.
+
+| Truth | g_true | FC covered | FC coverage | CLs covered | CLs coverage | g_true left out by the grid | CLs unresolved | Data fits on the bound |
+|---|---|---|---|---|---|---|---|---|
+| I_nb1 | +1.4567 | 2036/2140 | 0.9514 | 2031/2140 | 0.9491 | 0 | 0 | 22 |
+| I_nb3 | +1.3340 | 2015/2140 | 0.9416 | 2024/2140 | 0.9458 | 0 | 0 | 0 |
+| I_g15 | +1.5000 | 2025/2140 | 0.9463 | 2018/2140 | 0.9430 | 0 | 0 | 568 |
+| J_nb1 | +1.2548 | 2038/2140 | 0.9523 | 2038/2140 | 0.9523 | 0 | 0 | 69 |
+| J_nb3 | +1.1334 | 2033/2140 | 0.9500 | 2032/2140 | 0.9495 | 0 | 0 | 1 |
+| K_nb1 | +1.2534 | 2028/2140 | 0.9477 | 2024/2140 | 0.9458 | 1 | 0 | 86 |
+| K_nb3 | +1.1289 | 2046/2140 | 0.9561 | 2036/2140 | 0.9514 | 0 | 0 | 0 |
+| L_nb1 | +1.2548 | 2018/2140 | 0.9430 | 2013/2140 | 0.9407 | 2 | 0 | 86 |
+| J_f1 | +4.0800 | 2024/2140 | 0.9458 | 2027/2140 | 0.9472 | 0 | 0 | 76 |
+| J_f45 | +4.5000 | 2010/2140 | 0.9393 | 2014/2140 | 0.9411 | 0 | 0 | 0 |
+| K_f1 | +4.0800 | 2019/2140 | 0.9435 | 2020/2140 | 0.9439 | 2 | 0 | 80 |
+| T_f0 | +4.7600 | 2039/2140 | 0.9528 | 2037/2140 | 0.9519 | 0 | 0 | 1081 |
+| T_f1 | +4.8250 | 2032/2140 | 0.9495 | 2032/2140 | 0.9495 | 0 | 0 | 9 |
+| I_g0 | +0.0000 | 2031/2140 | 0.9491 | 2134/2140 | 0.9972 | 0 | 4 | 0 |
+| J_gm2 | -0.1214 | 2007/2140 | 0.9379 | 2095/2140 | 0.9790 | 0 | 0 | 0 |
+| S_gp10 | +1.0000 | 2023/2140 | 0.9453 | 2047/2140 | 0.9565 | 0 | 0 | 0 |
+| K_g0 | +0.0000 | 2029/2140 | 0.9481 | 2138/2140 | 0.9991 | 0 | 0 | 0 |
+
+- Near the bound (the first eight rows) the lowest FC value is 0.9416 and the lowest CLs value 0.9407. FUP4-DOM8 had no
+  estimate at I_nb1 and J_nb1 with the earlier fit.
+- Lowest of all: FC 0.9379 (J_gm2), CLs 0.9407 (L_nb1). The tolerance is 0.015, so a pass does not show exact
+  coverage. Not part of the frozen rule: over all 17 truths FC covers 34453 of 36380 = 0.9470, which is
+  2.6 binomial standard errors below 0.95 (0.0011). The cause was not studied.
+- CLs over-covers at g = 0 (0.997 and 0.999), as expected.
+- Fit check: 3399 of 3400 data sets compared with the independent minimizer, 1 left out by the grid (L_nb1), no
+  disagreement and no failed fit. In 82 (case I, constant ratio) g_hat differs at equal likelihood; reported only.
+
+**Whole runs.** At most 4 of 260 runs with a failed fit were allowed per type; there were none.
+
+| Run type | Runs | Failed fits (data or toys) | CLs runs with unresolved values | Unresolved grid values |
+|---|---|---|---|---|
+| I_g0/fc | 260 | 0 | - | - |
+| I_g0/cls | 260 | 0 | 1 | 14 |
+| I_g15/fc | 260 | 0 | - | - |
+| I_g15/cls | 260 | 0 | 260 | 5400 |
+| J_nb1/fc | 260 | 0 | - | - |
+| J_nb1/cls | 260 | 0 | 260 | 4573 |
+| J_f45/fc | 260 | 0 | - | - |
+| J_f45/cls | 260 | 0 | 260 | 4062 |
+| K_nb1/fc | 260 | 0 | - | - |
+| K_nb1/cls | 260 | 0 | 260 | 4541 |
+| L_nb1/fc | 260 | 0 | - | - |
+| L_nb1/cls | 260 | 0 | 260 | 4603 |
+| T_f1/fc | 260 | 0 | - | - |
+| T_f1/cls | 260 | 0 | 260 | 3936 |
+
+- All 1820 FC runs were complete.
+- **CLs runs on data away from g = 0 all end incomplete (exit 3, `cls-unresolved`)**: 1560 of 1560, and 1 of 260 on
+  background-only data. No background-only toy reaches t_obs at grid values far from the data. The preregistration
+  expected this and gives it no pass or fail. At the grid value nearest to g_true it happened in 1 run (I_g0).
+
+**What it does not show.** Not tested: other truths and models, theta_true other than 0, the plug-in ensemble, two or
+more nuisances, nuisances wider than 1% near the bound. With a 10% background nuisance g_true 1 sigma_g below the
+bound is left out of the grid in about a third of the data sets (exact, `width_rule`); the tool warns. Statements in
+the entries above and in the sci-fix ledger that the study had not run describe the time before this entry.
+
+**Run identification.** Partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:30:00; Python 3.13.18.
+
+| Campaign | Jobs | Chunks merged | Core-hours | Longest chunk |
+|---|---|---|---|---|
+| coverage | 8861555 (c0000), 8863295 | 535 of 535 | 266 | 37.4 min |
+| completeness | 8861566 (c0000, c0001), 8863351 | 520 of 520 | 223 | 31.1 min |
+| fit-check | 8861526 | 1 of 1 | 0.1 | 3.3 min |
+
+No chunk failed, was lost or was run twice; no output is quarantined or holds NUL bytes; largest MaxRSS 135 MB. sha256:
+preregistrations 341ae07a7819 (coverage), 89222a604737 (completeness), 066821be45c7 (fit check), script f75833565c06;
+merged counts 2c787ec19ba0 (coverage), 4a54f84ba1ee (completeness).
+
+Passing checks show software consistency, not physical validity.

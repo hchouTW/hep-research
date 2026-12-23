@@ -133,7 +133,9 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
   model ([likelihood fitting](likelihood-fitting.md)).
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
-- No validated coverage close to the positivity bound yet: runs there now complete (above), but their coverage has
-  not been measured by a preregistered study.
+- No general coverage guarantee close to the positivity bound. On synthetic models with at most one nuisance of width
+  1% the preregistered study passed there (0.95 within 0.015, FC and CLs); wider or several nuisances are not tested.
+- No complete CLs run for data far from g = 0: grid values far from the data stay `cls-unresolved` (exit 3). The
+  Feldman-Cousins runs of the same study were all complete.
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
   first ([multiple testing](multiple-testing.md)).

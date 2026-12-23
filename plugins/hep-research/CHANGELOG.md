@@ -36,8 +36,14 @@ Software checks establish contract consistency only, not physical validity.
   if the model is valid there and are rejected otherwise, before: exit 1 or a traceback). The last grid value can no
   longer round to just above `g_range` (before: exit 1 or 2). New output keys, present only when they apply:
   `g_hat_on_positivity_bound`, `toy_fits_on_positivity_bound`, and the ledger item `boundary-minimum`. Completed runs
-  change only through the deeper minima of the entry above. The coverage next to the bound is not measured yet; the
-  study is a draft (`docs/dev/hep-statistics-plan/studies/FUP5-DOM8/`).
+  change only through the deeper minima of the entry above. Coverage with the
+  corrected fit: next entry.
+- `resonance_search.py interference-interval`: preregistered coverage study with the corrected fit (hep-statistics task
+  FUP5-DOM8, VALIDATION HEPSTATS-FUP5-DOM8-COVERAGE; study files for development only): PASS at all 17 truths for FC
+  (0.938 to 0.956) and CLs (at least 0.941) at CL 0.95, eight of them within 3 sigma_g of the positivity bound (0.84.0
+  gave no limit at 1 sigma_g). In 3640 whole runs on the default grid no fit failed. CLs runs on data
+  away from g = 0 still end incomplete (exit 3, `cls-unresolved`) at grid values far from the data: 1560 of 1560. Not
+  tested: two or more nuisances and wide nuisances near the bound.
 
 ## 0.84.0 (2026-12-23)
 

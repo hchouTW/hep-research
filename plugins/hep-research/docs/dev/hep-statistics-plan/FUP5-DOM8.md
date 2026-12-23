@@ -1,10 +1,10 @@
-# FUP5-DOM8 A minimum on the positivity bound in `interference-interval`, and a draft coverage study
+# FUP5-DOM8 A minimum on the positivity bound in `interference-interval`, and a coverage study
 
 - Spec: FUP4-DOM8 "Open issues" 2, option (b): a fix plus a new study (user 2026-12-23)
 - Branch / FORK: hepstats/fup5-dom8 / e65755c82 (main, release 0.84.0)
 - Status: two fixes, tests and records done on the branch; independent reviews of 7d500ed69, 9944cf9de and db2370c9f
-  (accepted); the study is FROZEN (2026-12-23) and has not run; all three sci-fix entries
-  (SFA-2026-090, -091, -092) signed off by the maintainer 2026-12-23
+  (accepted); the study was frozen and run on 2026-12-23: coverage PASS, fit-complete, fits-agree;
+  all three sci-fix entries (SFA-2026-090, -091, -092) signed off by the maintainer 2026-12-23
 
 ## Current state check
 At FORK a fit fails when a bin without events has its best expectation at 0: the minimizer stalls at the edge of the
@@ -141,9 +141,12 @@ Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
   sign-off. S2: incomplete runs printed p-values and branches computed without the failed toys.
 - Sci-fix entry RESONANCE-MISSED-GLOBAL-MINIMUM (proposed S1, C2 D2) and advisory SFA-2026-091: drafts, no sign-off. S1:
   a wrong interval with exit 0. Affected: 0.82.0, 0.83.0, 0.84.0, `interference-interval` and `interference-test`.
-- The capability grade is unchanged and no coverage is claimed.
+- The three entries were signed off by the maintainer on 2026-12-23, after these lines were written.
+- Study result (VALIDATION HEPSTATS-FUP5-DOM8-COVERAGE): coverage PASS (34 of 34 results), whole runs fit-complete (0 of
+  3640 with a failed fit), high-count check fits-agree. The near-bound limitation is reworded by the frozen decision
+  rule; the capability grade is unchanged.
 
-## Study (draft)
+## Study
 `studies/FUP5-DOM8/`, one script and three preregistrations; frozen only after the orchestrator's review.
 | | `boundary_coverage` | `run_completeness` |
 |---|---|---|
@@ -185,7 +188,7 @@ Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of
    generated at pulled nuisances, a change of the construction: separate later work.
 2. **Earlier coverage studies used the old fit.** DOM-8 and FUP4-DOM8 results hold for the old statistic. Data and toys
    were treated alike, so this is not a coverage error by itself, but the corrected statistic is covered only by the
-   draft study. S_gp10 is the truth where this matters most.
+   FUP5-DOM8 study (passed). S_gp10 is the truth where this matters most.
 3. The scan has finite steps, so a missed minimum is not excluded by proof (VALIDATION -FAR gives the range compared).
 4. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).
 5. **Follow-up that needs a tool change:** the nuisance scan range of +-8 prior widths (third review); not changed now.
