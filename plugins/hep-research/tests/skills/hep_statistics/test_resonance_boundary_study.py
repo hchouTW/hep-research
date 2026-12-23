@@ -1,0 +1,178 @@
+"""hep-statistics FUP5-DOM8: the study script docs/dev/hep-statistics-plan/studies/FUP5-DOM8/boundary_limits.py at small
+N (A9.6 fast tier), on copies of the two preregistrations with seeds outside the study's streams (9995xx): partition
+independence, the classes and verdicts on synthetic counts (an undefined complete-run coverage is never "coverage"),
+the run-level counters, and the derivations, script hashes and seed ranges of the draft preregistrations. These tests
+never claim the acceptance criterion."""
+import copy
+import hashlib
+import importlib.util
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+sys.dont_write_bytecode = True
+
+STUDIES = ROOT / "docs" / "dev" / "hep-statistics-plan" / "studies"
+STUDY = STUDIES / "FUP5-DOM8"
+COVERAGE = json.loads((STUDY / "boundary_coverage.prereg.json").read_text(encoding="utf-8"))
+RUNS = json.loads((STUDY / "run_completeness.prereg.json").read_text(encoding="utf-8"))
+_spec = importlib.util.spec_from_file_location("fup5_dom8_boundary_limits", STUDY / "boundary_limits.py")
+S = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(S)
+try:
+    import numpy  # noqa: F401
+    import scipy  # noqa: F401
+    HAVE_NUMPY = True
+except ImportError:
+    HAVE_NUMPY = False
+
+
+def smoke(prereg, names, toys, inner):
+    p = copy.deepcopy(prereg)
+    p["configurations"] = [c for c in p["configurations"] if c["name"] in names]
+    p.update(toys_per_configuration=toys, inner_toys=inner, seed_outer=999501, seed_fc=999601, seed_cls=999701)
+    p["items"] = S.n_items(p)
+    return p
+
+
+@unittest.skipUnless(HAVE_NUMPY, "the tool's interval constructions need NumPy and SciPy")
+class Items(unittest.TestCase):
+    def test_coverage_items_partition(self):
+        p = smoke(COVERAGE, ("I_nb1", "K_nb1"), 2, 15)
+        whole = S.run(p, 0, 4)
+        a, b = S.run(p, 0, 1), S.run(p, 1, 4)
+        self.assertEqual(whole, {k: a[k] + b[k] for k in a})
+        for nm in ("I_nb1", "K_nb1"):
+            self.assertEqual(whole[f"{nm}_toys"], 2)
+            for m in S.METHODS:
+                self.assertEqual(whole[f"{nm}_{m}_failed_toys"], 0)
+
+    def test_whole_run_items(self):
+        p = smoke(RUNS, ("I_g0",), 1, 4)
+        out = S.run(p, 0, 2)
+        for m in S.METHODS:
+            self.assertEqual((out[f"I_g0_{m}_runs"], out[f"I_g0_{m}_fit_incomplete"]), (1, 0))
+            self.assertEqual(out[f"I_g0_{m}_ok"] + out[f"I_g0_{m}_unresolved_only"], 1)
+
+    def test_a_failure_of_one_method_does_not_skip_the_other(self):
+        from core.stats import intervals as iv
+        p = smoke(COVERAGE, ("S_gp10",), 1, 5)
+        with mock.patch.object(iv, "neyman_grid", side_effect=iv.FitFailed("x")):
+            out = S.run(p, 0, 1)
+        self.assertEqual(out["S_gp10_fc_observed_fit_failed"], 1)
+        self.assertEqual(sum(out[f"S_gp10_cls_{x}"] for x in S.LOST if x != "unresolved"), 0)
+
+    def test_run_failures_are_counted_by_reason(self):
+        p = smoke(RUNS, ("I_g0",), 1, 4)
+        tool = S.F4._tool()
+
+        def printed(doc, code):
+            def main(_argv):
+                print(json.dumps(doc))
+                return code
+            return main
+        for doc, code, field in (({"status": "rejected"}, 2, "rejected"), ({"status": "failed"}, 1, "data_fit_failed"),
+                                 ({"status": "incomplete", "failed_toys": 3, "incomplete_reasons":
+                                   ["toy-fits-failed", "cls-unresolved"]}, 3, "toy_fits_failed"),
+                                 ({"status": "incomplete", "failed_toys": 0, "incomplete_reasons":
+                                   ["cls-unresolved"]}, 3, "unresolved_only"),
+                                 ({"status": "ok", "failed_toys": 0}, 0, "ok")):
+            out = S.empty(p)
+            with mock.patch.object(tool, "main", printed(doc, code)):
+                S.completeness_item(p, 1, out, tool)
+            self.assertEqual(out[f"I_g0_cls_{field}"], 1, field)
+            self.assertEqual(out["I_g0_cls_fit_incomplete"], int(field not in ("ok", "unresolved_only")), field)
+
+
+class Verdicts(unittest.TestCase):
+    def counts(self, **change):
+        n = COVERAGE["toys_per_configuration"]
+        out = S.empty(COVERAGE)
+        for c in COVERAGE["configurations"]:
+            out.update({f"{c['name']}_toys": n, f"{c['name']}_fc_covered": round(0.95 * n),
+                        f"{c['name']}_cls_covered": round(0.97 * n)})
+        out.update(change)
+        return S.verdict(COVERAGE, out)
+
+    def test_pass_over_and_short(self):
+        self.assertEqual(self.counts()["verdict"], "PASS")
+        self.assertEqual(self.counts(I_g0_cls_covered=2000)["verdict"], "PASS")
+        self.assertEqual(self.counts(I_g0_fc_covered=1990)["verdict"], "PASS-FC-over-covers")
+        self.assertEqual(self.counts(I_g0_toys=1999)["verdict"], "inconclusive")
+
+    def test_undefined_complete_run_coverage_is_not_coverage(self):
+        for lost, covered in ((2000, 0), (1999, 0), (1600, 100)):   # none, one, 400 complete runs
+            r = self.counts(J_nb1_fc_covered=covered, J_nb1_fc_toy_fits_failed=lost)
+            self.assertEqual((r["verdict"], r["classes"]["no-estimate"], r["classes"]["coverage"]),
+                             ("FAIL-no-estimate", ["J_nb1/fc"], []))
+
+    def test_incomplete_and_coverage(self):
+        r = self.counts(J_nb3_cls_covered=1620, J_nb3_cls_unresolved=300)      # 1620 / 1700 = 0.953
+        self.assertEqual((r["verdict"], r["classes"]["incomplete"]), ("FAIL-incomplete", ["J_nb3/cls"]))
+        r = self.counts(J_nb3_cls_covered=1500, J_nb3_cls_unresolved=300)      # 1500 / 1700 = 0.882
+        self.assertEqual((r["verdict"], r["classes"]["coverage"]), ("FAIL-coverage", ["J_nb3/cls"]))
+        r = self.counts(J_nb3_cls_covered=1500, J_nb1_fc_covered=0, J_nb1_fc_error=2000)
+        self.assertEqual(r["verdict"], "FAIL-coverage")                        # precedence
+        self.assertEqual(self.counts(I_g0_fc_covered=1870)["verdict"], "PASS")   # 0.935, inclusive
+        self.assertEqual(self.counts(I_g0_fc_covered=1869)["verdict"], "FAIL-coverage")
+
+    def test_run_completeness(self):
+        base = S.empty(RUNS)
+        base.update({k: RUNS["toys_per_configuration"] for k in base if k.endswith("_runs")})
+        self.assertEqual(S.verdict(RUNS, base)["verdict"], "PASS")
+        self.assertEqual(S.verdict(RUNS, {**base, "J_nb1_cls_unresolved_only": 250})["verdict"], "PASS")
+        self.assertEqual(S.verdict(RUNS, {**base, "J_nb1_cls_fit_incomplete": 4})["verdict"], "PASS")
+        r = S.verdict(RUNS, {**base, "J_nb1_cls_fit_incomplete": 5})
+        self.assertEqual((r["verdict"], r["fit_incomplete"]), ("FAIL-fit-incomplete", ["J_nb1/cls"]))
+        self.assertEqual(S.verdict(RUNS, {**base, "K_nb1_fc_runs": 249})["verdict"], "inconclusive")
+
+
+class Preregistrations(unittest.TestCase):
+    def test_script_hashes(self):
+        for p in (COVERAGE, RUNS):
+            for name, want in {p["script"]: p["script_sha256"], **p["base_script_sha256"]}.items():
+                self.assertEqual(hashlib.sha256((STUDY / name).read_bytes()).hexdigest(), want, name)
+
+    def test_items_and_sizes(self):
+        for p in (COVERAGE, RUNS):
+            self.assertEqual(p["items"], S.n_items(p))
+            self.assertEqual(p["items"] % p["chunk_size"], 0)
+        sz = S.sizing(RUNS)
+        self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (8, 4))
+        self.assertGreaterEqual(COVERAGE["toys_per_configuration"], S.sizing(COVERAGE)["n_min"])
+
+    @unittest.skipUnless(HAVE_NUMPY, "the regime derivation binds the tool's model (NumPy)")
+    def test_truths_and_exclusion(self):
+        for p in (COVERAGE, RUNS):
+            d = S.derive(p)
+            for c in p["configurations"]:
+                self.assertAlmostEqual(c["g_true"], d["truths"][c["name"]], delta=1e-9, msg=c["name"])
+                self.assertLess(d["configurations"][c["name"]]["excluded_probability"], 0.001)
+        gaps = d["configurations"]["I_g15"]["bound_distance_sigma_g"]
+        self.assertAlmostEqual(gaps, 0.293, delta=0.001)
+
+    def test_seed_ranges_are_free(self):
+        own = {}
+        for p in (COVERAGE, RUNS):
+            lo, hi = p["seed_range"]
+            k = len(p["configurations"])
+            bases = [p[x] + i for x in ("seed_outer", "seed_fc", "seed_cls") for i in range(k)]
+            self.assertEqual(len(set(bases)), 3 * k)
+            self.assertTrue(all(lo <= b <= hi for b in bases))
+            own[p["study"]] = (lo, hi)
+        (a, b), (c, d) = own.values()
+        self.assertTrue(b < c or d < a)
+        for path in STUDIES.glob("**/*.prereg.json"):
+            if path.parent == STUDY:
+                continue
+            for number in map(int, re.findall(r"\b\d{9}\b", path.read_text(encoding="utf-8"))):
+                self.assertFalse(any(lo <= number <= hi for lo, hi in own.values()), (path.name, number))
+
+
+if __name__ == "__main__":
+    unittest.main()
