@@ -34,6 +34,17 @@ def case_j(mirror=False, **kw):
             "g_range": [-5.0, 2.0] if mirror else [-2.0, 5.0], **kw}
 
 
+def tilted(r, slope, b=100.0, **kw):
+    """Models of the independent review: S as in case J, scaled with b; I = r S (1 + slope (k - 4.5) / 4.5)."""
+    s = [0.2 * b * math.exp(-0.5 * ((k - 4.5) / 1.5) ** 2) for k in range(10)]
+    return {"background": [b] * 10, "observed": [int(b)] * 10, "signal": s, "g_range": [-2.0, 5.0],
+            "interference": [r * x * (1.0 + slope * (k - 4.5) / 4.5) for k, x in enumerate(s)], **kw}
+
+
+TF0 = tilted(-5.104233194965454, 0.4103514221799767, observed=[111, 108, 95, 84, 31, 1, 13, 60, 87, 106])
+TF1 = tilted(-5.7880094094829175, 0.11634710264194255, observed=[113, 93, 94, 55, 14, 0, 24, 62, 85, 87])
+
+
 def call(args, doc):
     with tempfile.TemporaryDirectory() as work_dir:
         p = Path(work_dir) / "in.json"
@@ -183,6 +194,69 @@ class FarMinimum(unittest.TestCase):
             self.assertTrue(fit.ok, fit.reasons)
             g, low = scan(doc, n)
             self.assertLess(float(nll(doc, n, fit.x[0])[0]) - low, 1e-6, (n, fit.x, g))
+
+    def test_toys_beside_the_bound_of_a_far_interval(self):
+        """Review model tf1, allowed again above g = 4.7501: toys of three g next to that bound. Every fit and t_g is
+        good and t_g agrees with the independent scan. Before, 1463, 720 and 6 of 1500 toys failed: the refit slid to
+        the end of g_range, or no search was made because no bin was empty."""
+        far = rs._excluded(TF1["background"], TF1["signal"], TF1["interference"], -2.0, 5.0)[-1][1]
+        prob = problem(TF1)
+        b, s, i = (np.array(TF1[k]) for k in ("background", "signal", "interference"))
+        rng = np.random.default_rng(41)
+        for g in (far + 1e-4, far + 0.01, 4.825):
+            for _ in range(50):
+                n = [int(v) for v in rng.poisson(b + g * g * s + g * i)]
+                fit = prob.fit({"observed": n})
+                self.assertTrue(fit.ok, (g, n, fit.reasons))
+                t, _glob, cond = prob.t_stat({"observed": n}, g, fit)
+                self.assertTrue(cond.ok and math.isfinite(t), (g, n))
+                want = 2.0 * (float(nll(TF1, n, g)[0]) - scan(TF1, n)[1])
+                self.assertAlmostEqual(t, want, delta=2.5e-4, msg=(g, n))
+
+    def test_review_data_sets(self):
+        """tf1: exit 1 before ("the fit on the data failed at mu = 4.825"); tf0: no empty bin, a fit stalled beside the
+        bound; J43 (Asimov data of g = 4.3): q of interference-test was 174.1."""
+        for doc in (TF0, TF1):
+            code, out = call(["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "1", *ENS],
+                             doc)
+            self.assertEqual((code, out["failed_toys"]), (0, 0), out)
+            self.assertAlmostEqual(out["g_hat"], scan(doc, doc["observed"])[0], delta=1e-4)
+        doc = case_j()
+        doc["observed"] = [round(b + 4.3 ** 2 * s + 4.3 * i) for b, s, i in zip(doc["background"], doc["signal"],
+                                                                                doc["interference"])]
+        _code, out = call(["interference-test", "--toys", "5", "--seed", "1", *ENS], doc)
+        self.assertAlmostEqual(out["points"][0]["q"], 291.6, delta=0.1)
+
+    def test_an_interval_shorter_than_the_stall_tolerance(self):
+        """The allowed interval beyond the bound is [4.9952, 5] or [4.9988, 5]: a stalled fit lies within STALL_TOL of
+        both ends and was pinned at the wrong one."""
+        for doc, n in ((tilted(-5.754391052908817, -0.46458235259779346, 5.0), [6, 5, 1, 0, 0, 5, 7, 1, 8, 9]),
+                       (tilted(-5.80039146117586, -0.3968597994176492, 20.0), [16, 20, 13, 1, 0, 8, 24, 15, 24, 17])):
+            fit = problem(doc).fit({"observed": n})
+            self.assertTrue(fit.ok, fit.reasons)
+            self.assertGreater(fit.x[0], 4.99)
+            self.assertAlmostEqual(fit.nll - problem(doc).nll_fn({"observed": n})([0.0]),
+                                   scan(doc, n)[1] - float(nll(doc, n, 0.0)[0]), delta=1e-4)
+
+    def test_no_well_is_skipped_wrongly(self):
+        """The search descends only from wells that no converged fit explains. Descending from every well and from the
+        local minima of the coarser scan too gives the same minima."""
+        rng = np.random.default_rng(43)
+        nuis = [{"name": "k", "width": 0.1, "applies_to": "background"}]
+        for doc, count in ((case_j(), 12), (TF1, 12), (tilted(-4.6, 0.3, 5.0), 12), (case_j(nuisances=nuis), 5)):
+            prob, full = problem(doc), problem(doc)
+            full.bound.explained = lambda *a: False
+            one = full.bound.global_fit
+            full.bound.global_fit = lambda f, d, seen, extra, _full, _g=one: _g(f, d, seen, extra, True)
+            cut = rs._excluded(doc["background"], doc["signal"], doc["interference"], *doc["g_range"])
+            for j in range(count):
+                g = [cut[0][0] - 0.02, cut[-1][1] + 0.02, float(rng.uniform(-1.0, 1.0))][j % 3]
+                nu = [b + g * g * s + g * i for b, s, i in zip(doc["background"], doc["signal"], doc["interference"])]
+                ds = {"observed": [int(v) for v in rng.poisson(nu)], "aux": [float(rng.normal())] if
+                      doc.get("nuisances") else []}
+                a, c = prob.fit(ds), full.fit(ds)
+                self.assertTrue(a.ok and c.ok, (a.reasons, c.reasons, ds))
+                self.assertAlmostEqual(a.nll, c.nll, delta=1e-4, msg=ds)
 
     def test_a_deeper_minimum_that_does_not_converge_fails_the_fit(self):
         from core.stats import intervals as iv

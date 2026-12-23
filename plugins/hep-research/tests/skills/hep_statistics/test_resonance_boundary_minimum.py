@@ -346,6 +346,40 @@ class BoundaryMinimum(unittest.TestCase):
         self.assertAlmostEqual(fit.x[0], 1.25, delta=1e-9)
         self.assertAlmostEqual(float(code4(fit.x[1], 0.1)), 1.25, delta=1e-9)
 
+    def test_minimum_close_to_a_kink_of_the_bound(self):
+        """The review's model vfail: two empty bins take turns in setting the bound (kink at g = 0.87987), and the
+        minimum on the bound lies at g = 0.88473, 0.04 sigma beyond the kink. A fit stalled across the bound was pinned
+        at the kink as well and failed."""
+        doc = {"background": [4.041549956815166, 5.97629979629035, 100.0, 100.0], "observed": [0, 0, 89, 131],
+               "signal": [4.33857329847087, 1.1952599592580702, 0.0, 0.0], "g_range": [-1.0, 3.0],
+               "interference": [-8.412328174882985, -7.846270642210799, 0.0, 34.71613964954474],
+               "nuisances": [{"name": "k", "width": 0.1, "applies_to": "signal"}]}
+        _p, _d, fit = self.check(doc, doc["observed"], -0.3772779934827208, on_bound=True)
+        self.assertAlmostEqual(fit.x[0], 0.88473, delta=2e-4)
+        prob = bound(doc)[1][2]
+        self.assertTrue(any(abs(q[1] - 0.87987) < 1e-4 for q in prob.bound.pieces))
+        rng = np.random.default_rng(44)
+        nu = prob.bound.card.expected([0.86, 0.0])
+        for _ in range(120):                    # 24 of 1500 such toys failed before
+            ds = {"observed": [int(v) for v in rng.poisson(nu)], "aux": [float(rng.normal())]}
+            self.assertTrue(prob.fit(ds).ok, ds)
+
+    def test_plug_in_with_an_end_of_g_range_beyond_the_bound(self):
+        """--theta-gen keeps the end as a grid value: a clean rejection that names it, not a failed fit (fc) or a
+        traceback (cls). A generation point that allows the end still runs."""
+        doc = {"background": [4.0, 100.0], "observed": [3, 97], "signal": [1.0, 0.0], "interference": [-5.0, -10.0],
+               "g_range": [-1.0, 2.0]}
+        for how in ("fc", "cls"):
+            code, out = call(["interference-interval", "--construction", how, "--toys", "10", "--seed", "5",
+                              "--points", "5", "--ensemble", "plug-in", "--theta-gen", "{}"], doc)
+            self.assertEqual((code, out["status"]), (2, "rejected"))
+            self.assertIn("g_range end g = 2 ", out["error"])
+        wide = {**doc, "g_range": [-1.0, 1.0625], "nuisances": [{"name": "k", "width": 0.1, "applies_to": "background"}]}
+        code, out = call(["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "5", "--points",
+                          "5", "--ensemble", "plug-in", "--theta-gen", '{"k": 2.0}'], wide)
+        self.assertEqual(code, 0, out)
+        self.assertAlmostEqual(out["rows"][-1]["g"], 1.0625)
+
     def test_genuine_failures_still_fail(self):
         doc = study_case(observed=[96, 104, 70, 35, 0, 0, 30, 68, 101, 99])
         # a likelihood that does not depend on g: a singular Hessian inside and on the bound
@@ -357,10 +391,10 @@ class BoundaryMinimum(unittest.TestCase):
         # a point below every verified minimum that did not end in one: the search has not found the minimum
         _spec, (_m, _reg, prob) = bound(doc)
         f = prob.nll_fn(None)
-        good = prob.bound.global_fit(f, None, [])
+        good = prob.bound.global_fit(f, None, [], [], True)
         self.assertTrue(good.ok)
         lower = rs._intervals().Fit(good.x, good.nll - 1.0, False, ["line_search_stalled"])
-        self.assertEqual(prob.bound.global_fit(f, None, [lower]).reasons, ["lower_point_without_minimum"])
+        self.assertEqual(prob.bound.global_fit(f, None, [lower], [], True).reasons, ["lower_point_without_minimum"])
 
     def test_bound_point_is_rejected_when_not_a_minimum(self):
         """The KKT conditions decide: the likelihood falls away from the bound, or along it."""

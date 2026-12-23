@@ -59,6 +59,8 @@ bound (the likelihood falls neither along the bound nor away from it), in toys a
 It is reported as the ledger item boundary-minimum and "g_hat_on_positivity_bound" (data) and as
 "toy_fits_on_positivity_bound" (interference-interval, toy fits over the whole grid, absent when 0). A grid value that
 lies on the bound to rounding and has no finite -ln L on the data is moved inside by at most 1e-9 relative.
+The likelihood can have several separate minima in g (beyond an excluded interval, or pairs of opposite sign): a scan
+of g_range gives a start for each, the deepest is kept, and a deeper point without a verified minimum fails the fit.
 Grid values are left out at the nominal nuisances. When nuisance values within 2 prior widths would allow a value left
 out, interference-interval warns ("excluded-g-reachable", also in the evidence of expected-yield-positive).
 A declared physical region ("physical_region") that itself contains such a point is refused (exit 1).
@@ -761,25 +763,10 @@ class _BoundSearch:
             cut = _excluded(self.b, self.s, self.i, self.lo, self.hi)
             ends = [self.lo] + [e for pair in cut for e in pair] + [self.hi]
             self.pieces = [[a, c, None] for a, c in zip(ends[::2], ends[1::2]) if a < c or a in (self.lo, self.hi)]
-        # bins that can reach 0 somewhere in g_range (with nuisances: at some background factor)
-        self.reach = [k for k in range(len(self.b))
-                      if (self._lowest(k) < 0.0 if self.nuis else self._lowest(k) <= -self.b[k])]
-
-    def _lowest(self, k: int) -> float:
-        """The smallest g^2 S_k + g I_k over g_range."""
-        s, i = self.s[k], self.i[k]
-        cand = [self.lo, self.hi] + ([-i / (2.0 * s)] if s > 0 and self.lo < -i / (2.0 * s) < self.hi else [])
-        return min(g * (g * s + i) for g in cand)
 
     def data(self, dataset) -> tuple:
         d = dataset or {}
         return d.get("observed", self.card.observed), d.get("aux", self.card.aux_nominal)
-
-    def possible(self, dataset) -> bool:
-        """A minimum on the bound needs a bin that can reach 0 and has no observed event (-ln L is +inf there
-        otherwise)."""
-        n = self.data(dataset)[0]
-        return any(n[k] == 0 for k in self.reach)
 
     def rho(self, g: float, k: int | None = None) -> float:
         if k is not None:
@@ -794,15 +781,16 @@ class _BoundSearch:
         return r
 
     def _well_grid(self) -> dict:
-        """The part of the scan in wells() that no data set changes (made once): the g values (g_range uniformly, and
-        8 values in every interval that positivity separates, however short) and, with one nuisance or none, the
-        expected counts on them."""
+        """The part of the scan in wells() that no data set changes (made once): the g values (g_range uniformly, 8
+        values in every interval that positivity separates, however short, and the ends of the pieces: bounds of g
+        and values where another bin sets the bound) and, with one nuisance or none, the expected counts on them."""
         if self._grid is None:
             np = _np()
             cut = _excluded(self.b, self.s, self.i, self.lo, self.hi)
             ends = [self.lo] + [e for pair in cut for e in pair] + [self.hi]
             g = np.unique(np.concatenate([np.linspace(self.lo, self.hi, self.WELLS + 1)] + [
-                a + (c - a) * (np.arange(8) + 0.5) / 8 for a, c in zip(ends[::2], ends[1::2]) if a < c]))
+                a + (c - a) * (np.arange(8) + 0.5) / 8 for a, c in zip(ends[::2], ends[1::2]) if a < c]
+                + [[e for q in self.pieces for e in q[:2]]]))
             b, s, i = (np.asarray(v, float) for v in (self.b, self.s, self.i))
             self._grid = {"g": g, "b": b, "h": g[:, None] ** 2 * s + g[:, None] * i, "t": np.linspace(-8.0, 8.0, 33)}
             if len(self.nuis) < 2:
@@ -823,7 +811,7 @@ class _BoundSearch:
         shape = (*t.shape, 1)
         nu = np.broadcast_to(fb, t.shape).reshape(shape) * q["b"] \
             + np.broadcast_to(fs, t.shape).reshape(shape) * q["h"][:, None, :]
-        return nu.sum(-1), np.log(np.maximum(nu, 1e-300)), nu.min(-1) >= 0.0
+        return nu.sum(-1), np.log(np.maximum(nu, 1e-300)), (nu >= -1e-12 * q["b"]).all(-1)
 
     def wells(self, dataset) -> list:
         """[(g below, g above, x)]: a point next to every local minimum in g of -ln L, minimized over the widest
@@ -941,6 +929,8 @@ class _BoundSearch:
                 z = _to(u)
                 return math.inf if z is None else f(z)
             r = iv._bounded_fit(h, u0, list(range(len(u0))), lower, upper)
+            if not r.ok and r.at_bound:
+                r = self._active_sets(h, r, a if self.nuis else None, free_g, lower, upper)
             z = to_x(r.x)
             if z is None:
                 break
@@ -952,6 +942,38 @@ class _BoundSearch:
                 break
             x = z
         return out
+
+    def _active_sets(self, h, r, y: int | None, free_g: bool, lower, upper):
+        """A fit that stalled and was pinned at a bound where it is no minimum. The active set of _bounded_fit pins a
+        stalled fit at every bound within STALL_TOL, also when the minimum lies that close to an end of the piece, or
+        when the piece is that short and the other end is the minimum. So try every active set of y = 0 and the two
+        ends in g: the other parameters are fitted with the set held, and the unchanged first- and second-order
+        conditions (boundary_minimum) decide on the set. The lowest set that passes is returned, else r."""
+        iv = _intervals()
+        ends: list = [{}] + ([{0: False}, {0: True}] if free_g else [])
+        sets = [q for e in ends for q in ([e, {**e, y: False}] if y is not None else [e]) if q]
+        best = r
+        for fixed in sets:
+            u = [float(v) for v in r.x]
+            for k, up in fixed.items():
+                u[k] = upper[k] if up else lower[k]
+            if free_g and 0 not in fixed:
+                inside = [min(max(u[0], lower[0] + 0.5), 0.5 * (lower[0] + upper[0])),
+                          max(min(u[0], upper[0] - 0.5), 0.5 * (lower[0] + upper[0]))]
+                u[0] = inside[0] if u[0] - lower[0] < upper[0] - u[0] else inside[1]
+            if not math.isfinite(h(u)):
+                continue
+            rest = [k for k in range(len(u)) if k not in fixed]
+            s = iv._bounded_fit(h, u, rest, lower, upper) if rest else iv.Fit(u, h(u), True)
+            if not s.ok or (best.ok and s.nll >= best.nll):
+                continue
+            held = {**fixed, **{k: v == "upper" for k, v in s.at_bound.items()}}
+            idx = sorted(held)
+            kkt = iv.boundary_minimum(h, s.x, idx, [upper[k] if held[k] else lower[k] for k in idx],
+                                      free=[k for k in rest if k not in held], upper=[held[k] for k in idx])
+            if kkt.ok:
+                best = iv.Fit(s.x, s.nll, True, [], {k: "upper" if held[k] else "lower" for k in idx}, kkt.as_dict())
+        return best
 
     def _inner(self, piece, f) -> list:
         """A piece without nuisances with its ends moved inside the domain by the rounding of nu_k."""
@@ -1009,17 +1031,42 @@ class _BoundSearch:
                     out.append((q, x))
         return out
 
-    def global_fit(self, f, dataset, seen: list):
-        """The lowest minimum over g and the nuisances. seen: the fits already made (each a possible start; the
-        converged ones are candidates). Fails when any point lies below the lowest verified minimum by more than
-        DNLL_TOL (a descent that did not end in a minimum)."""
+    @staticmethod
+    def explained(g0: float, g1: float, v: float, seen: list, p: int, tol: float) -> bool:
+        """Whether a converged fit lies between the scan values g0 and g1 around a well and not above its scan point."""
+        return any(r.ok and g0 <= r.x[p] <= g1 and r.nll <= v + tol for r in seen)
+
+    def search(self, f, dataset, seen: list, given: list, best):
+        """The global search of every free fit. best: the lowest converged result of the ordinary fits (seen). Every
+        well of the scan that no converged fit explains, and every point known to lie below best (a start that was
+        given, a fit that failed there), is descended from (global_fit). best is replaced only by a -ln L lower by
+        more than DNLL_TOL; a lower point without a verified minimum fails the fit."""
+        iv = _intervals()
+        tol = iv.DNLL_TOL
+        extra = [x for g0, g1, x in self.wells(dataset) if not self.explained(g0, g1, f(x), seen, self.p, tol)]
+        extra += [x for x in [*given, *(r.x for r in seen if not r.ok)] if not best.ok or f(x) < best.nll - tol]
+        if best.ok and not extra:
+            return best
+        found = self.global_fit(f, dataset, seen, extra, not best.ok)
+        if not found.ok and best.ok:
+            found = self.global_fit(f, dataset, seen, extra, True)
+        return best if best.ok and found.ok and found.nll >= best.nll - tol else found
+
+    def global_fit(self, f, dataset, seen: list, extra: list, full: bool):
+        """The lowest minimum over g and the nuisances. seen: the fits already made (the converged ones are
+        candidates); extra: points to descend from; full: also from the local minima of _starts. Fails when any point
+        lies below the lowest verified minimum by more than DNLL_TOL (a descent that did not end in a minimum)."""
         iv = _intervals()
         counts, aux = self.data(dataset)
         pieces = self.pieces if self.nuis else [self._inner(q, f) for q in self.pieces]
-        starts = self._starts(f, pieces, aux)
-        for r in seen:
-            if not r.ok and math.isfinite(f(r.x)):
-                starts += [(q, r.x) for q, (a, c, _k) in enumerate(pieces) if a <= r.x[self.p] <= c]
+        starts = self._starts(f, pieces, aux) if full else []
+        for x in extra:
+            for q, (a, c, _k) in enumerate(pieces):
+                if a - self.EDGE * max(1.0, abs(a)) <= x[self.p] <= c + self.EDGE * max(1.0, abs(c)):
+                    z = list(x)
+                    z[self.p] = min(c, max(a, x[self.p]))
+                    if math.isfinite(f(z)):
+                        starts.append((q, z))
         good, bad = [r for r in seen if r.ok], [r for r in seen if not r.ok]
         for q, x in starts:
             if pieces[q][0] == pieces[q][1]:                # one allowed g: a bound at an end of g_range
@@ -1030,7 +1077,7 @@ class _BoundSearch:
             r = self._descend(f, x, pieces[q], True, counts)
             if r is None:
                 continue
-            if r.ok and r.g_end is not None and self.nuis and r.g_end not in (self.lo, self.hi):
+            if (r.ok or not r.on_bound) and r.g_end is not None and self.nuis and r.g_end not in (self.lo, self.hi):
                 r = self._across(f, r, pieces, q, counts)      # the end of a piece is no bound of g
             (good if r.ok else bad).append(r)
         if not good:
@@ -1124,26 +1171,9 @@ def _make_signed(base):
                     best = r
             if best is None:
                 best = iv.Fit(base_x, math.inf, False, ["no_finite_start"])
-            # a fit from every other well: the starts above reach only the minima around g = 0 and -r / 2. The result
-            # changes only for a -ln L lower by more than DNLL_TOL
-            for g0, g1, x0 in self.bound.wells(dataset) if self.bound is not None else []:
-                v = f(x0)
-                if not math.isfinite(v):
-                    continue
-                if any(r.ok and g0 <= r.x[self.p] <= g1 and r.nll <= v + iv.DNLL_TOL for r in seen):
-                    continue
-                r = iv._bounded_fit(f, x0, self.free, self.lower, self.upper)
-                if not r.ok and v < r.nll:
-                    r = iv.Fit(x0, v, False, r.reasons)
-                seen.append(r)
-                if r.ok and (not best.ok or r.nll < best.nll - iv.DNLL_TOL):
-                    best = r
-            # no converged start, or one that failed below the lowest converged minimum: the minimum can lie on the
-            # positivity bound, or so close to an end of g_range (within BOUND_TOL, in units of g) that the fit was
-            # pinned there and judged on the end
-            low = [r for r in seen if not r.ok and (not best.ok or r.nll < best.nll - iv.DNLL_TOL)]
-            if self.bound is not None and low:
-                best = self.bound.global_fit(f, dataset, seen)
+            # the starts above reach only the minima around g = 0 and -r / 2, and not those on the positivity bound
+            if self.bound is not None:
+                best = self.bound.search(f, dataset, seen, cand[:len(starts)], best)
                 self._note(best)
             self.log.record(iv._Verdict(best))
             return best
@@ -1483,8 +1513,21 @@ def _outer(branches: list, grid: list, excluded: list, lo: float, hi: float) -> 
     return out
 
 
+def _plug_in_ends(prob, nll, th: list, ends: list) -> None:
+    """Refuse a plug-in run whose grid holds an end of g_range beyond the positivity bound that the model cannot
+    describe: no finite -ln L at the generation point, or no fit of the nuisances on the data there."""
+    for g in ends:
+        at = list(th)
+        at[prob.p] = g
+        if not math.isfinite(nll(prob.bound._at(g))) and not (math.isfinite(nll(at)) and prob.fit(None, g).ok):
+            raise SearchError(f"the g_range end g = {g:g} lies beyond the expected-yield positivity bound (inside an "
+                              "excluded interval) and the plug-in ensemble keeps it as a grid value, but the model "
+                              "has no valid generation point or fit there: choose a g_range that ends at an allowed g")
+
+
 def interference_interval(spec: dict, construction: str, cl: float, points: int, toys, seed, ensemble, ctx,
                           plug: dict | None = None) -> dict:
+    from core.stats.toy_ensemble import ToyFailure
     iv = _intervals()
     _toys_seed(toys, seed)
     if ensemble not in ENSEMBLES:
@@ -1512,6 +1555,9 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
         # the nominal nuisances, where toys are generated)
         inside = [g for g in inside if g not in (lo, hi) or not any(g in e for e in excl)
                   or math.isfinite(nll(prob.bound._at(g)))]
+    else:
+        _plug_in_ends(prob, nll, _generation_point(model, ensemble, plug), [g for g in inside if g in (lo, hi)
+                                                                             and any(g in e for e in excl)])
     glob = prob.fit(None, None)
     ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons})
     _bound_item(ctx, [glob])
@@ -1584,6 +1630,9 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
                                     "with the exact symmetry, g and -g - r are the same hypothesis")
     except iv.FitFailed as exc:
         ctx.check("fit-converged", False, evidence={"error": str(exc)})
+        return out
+    except ToyFailure:                              # cls_scan: a conditional fit on the data (toys count their own)
+        ctx.check("fit-converged", False, evidence={"error": "a fit on the data at a grid value failed"})
         return out
     except iv.IntervalsError as exc:
         raise SearchError(str(exc)) from exc
