@@ -39,3 +39,18 @@ means geometrical acceptance; "qualification" means the qualification of a simul
 | HQ5 | P | `non-collider-muon-detection.md`, `in-situ-calibration-methods.md#hadronic-calorimeters` | a cosmic-ray test stand for a muon veto; source scans for calibration | test stand as an acceptance test and its limits |
 
 Write list: all 5 rows. No row changed from its expected mark. Found, not written: none.
+
+## WP-FX
+
+Read at 7ef9b0649 (page text of these rows equal to BASE).
+
+| Row | Mark | Anchors read | What is there | What is missing |
+|---|---|---|---|---|
+| FX1 | P | `reconstruction-performance-and-truth-matching.md#simulation-derived-versus-data-derived-performance`, `data-mc-validation-and-detector-systematics.md#control-samples-and-data-driven-methods`, `data-mc-validation-and-detector-systematics.md#scale-factors-and-reweighting` | redundancy of subdetectors named in one line; identical measurement of both efficiencies; tag and probe | choice of a reference sample without a resonance, its independence, measured bias |
+| FX2 | M | `data-mc-validation-and-detector-systematics.md#scale-factors-and-reweighting` | "extrapolation uncertainty" named in a list | range declared in advance, model choice, growth of the uncertainty beyond the range |
+| FX3 | P | `data-mc-validation-and-detector-systematics.md#systematic-uncertainties-sources-and-mapping` | correlated or uncorrelated across bins as a distinction | covariance of a fitted correction, one use of the statistics, separate components, check of the matrix |
+| FX4 | P | `calibration-and-alignment.md#time-dependence-and-conditions-data`, `calibration-and-alignment.md#monitoring-stability-over-time` | intervals of validity; test of a series for changes | classification of each correction for a time-resolved measurement |
+| FX5 | P | `multisample-pid-and-reference-pdfs.md#contamination-and-selection-bias-of-the-control-sample`, `charge-confusion.md#how-hep-detector-measures-the-rate` | conditions of a reference PDF; contamination of control samples; charge confusion | ranges without a clean sample for a rare species; secondaries made in the instrument |
+| FX6 | P | `nuclear-interactions-in-detector-material.md#survival` | correction per bin with sigma(E) for nuclei | any species, tables with variable, unit and basis, averaging in a bin, one scale over all energies |
+
+Write list: all 6 rows. No row changed from its expected mark. Found, not written: none.

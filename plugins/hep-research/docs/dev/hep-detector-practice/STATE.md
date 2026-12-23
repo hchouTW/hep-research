@@ -7,7 +7,7 @@ base: {ref: origin/main, commit: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, plugi
 branch: task/hep-detector-practice
 worktrees: {integration: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-integration, WP-BT: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-bt, WP-HQ: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-hq, WP-FX: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-fx, WP-OP: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-op}
 package_branches: {WP-BT: task/hep-detector-practice-wp-bt, WP-HQ: ..., WP-FX: ..., WP-OP: ...}
-package_ranges: {WP-BT: "8b28e583a..the commit of this line", WP-HQ: ..., WP-FX: ..., WP-OP: ...}
+package_ranges: {WP-BT: "8b28e583a..17f07c7f0", WP-HQ: "17f07c7f0..7ef9b0649", WP-FX: "7ef9b0649..", WP-OP: ...}
 work_root: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-integration/.practice-work
 clone: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research                 # shared-path clone, if one was made (OQ-12 part 1)
 host: {os: AlmaLinux 9, python: 3.13.18, batch: slurm}   # no host name (C8)
@@ -46,7 +46,8 @@ packages:
     T4: {status: done, verified: [ECSS-E-ST-10-03C Rev.1, GSFC-STD-7000B, 2503.03133, 2401.17054, 2406.12912, 2301.04379, 2005.07483, 2510.13798], corrected: [], not_reverifiable: ["erratum JINST 20 E12001: exists, text not obtained, stated on the page"], claims: "17 rows, all supported or derived"}
     T5: {status: done, tests: {total: 33, gates_passed: "4 of 4 at dfefc4eac; the five gates of fix round 1: see T7"}, slow_modules: [test_stress_screening, test_stress_screening_unlike_channels, test_stress_screening_unlike_units, test_stress_screening_unlike_units_pooled]}
     T6: {status: done, hub: front-end-electronics-and-signal-processing.md, cross_link: front-end-calibration.md, growth_bytes: {front-end-electronics-and-signal-processing.md: 158, front-end-calibration.md: 164}, routing_cases: [pr-hq-nat-1, pr-hq-nb-1], dropped_routing_case: "direct English case: no valid trigger term in the present description"}
-  WP-FX: {}
+  WP-FX:
+    T2: {status: done, counts: {C: 0, P: 5, M: 1}, reconciled_changes: [], found_not_written: []}
   WP-OP: {}
 T9: {status: pending, exports: {}}
 hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task)]
@@ -55,6 +56,7 @@ worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
   - {session: "2026-12-23 WP-BT", worktree: WP-BT, branch: task/hep-detector-practice-wp-bt, toplevel_ok: true, branch_ok: true, list_ok: true}
   - {session: "2026-12-23 WP-HQ", worktree: WP-HQ, branch: task/hep-detector-practice-wp-hq, toplevel_ok: true, branch_ok: true, list_ok: true}
+  - {session: "2026-12-23 WP-FX", worktree: WP-FX, branch: task/hep-detector-practice-wp-fx, toplevel_ok: true, branch_ok: true, list_ok: true}
 registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_against, commit}; commit = the one adding the line, before the tool exists
   - {gate: K1-EFF-COVERAGE, thresholds: "coverage >= 0.95 - 0.010 and >= 0.6827 - 0.015 at eff 0.99, 0.999, 1; n = M = 3000, p = 0.01", seeds: [20261301], toys: 10000 per point, false_fail: "< 1 % (conservative interval)", power_against: "plain subtraction (biased by -eff p); profile likelihood (0.626 and 0.921 at 0.999)"}
   - {gate: K1-SPREAD-UL-COVERAGE, thresholds: "95 % limit covers >= 0.940 at sigma_det^2/sigma_beam^2 = 0, 0.01, 0.05, 0.25, 1; both widths known to 1 %", seeds: [20261302], toys: 10000 per point, false_fail: "< 1 %", power_against: "beam-spread uncertainty dropped from sigma_d"}
@@ -112,6 +114,11 @@ registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_
   - {gate: K2-FA-FINE, thresholds: "no change, noise 1, working points around 100, no resolution declared, 10 units, default spread. (a) values written with 3 decimals, (channels, runs) = (8, 5), (32, 5), (128, 5), (128, 2), and as 32-bit floats, (128, 2), (128, 10): the quantity is tested in >= 0.99 of the inputs and units with a significant change <= 0.065 (a flagged unit counts too). (b) integers times a gain per channel (5 % spread, noise 0.2, 0.5, 1 step; 4 and 128 channels; 2, 5 runs) written with 3 decimals: units with a significant change <= 0.065", seeds: [20261431], toys: "2000 units per case (slow, limit 0.07 for 128 channels), 400 with limit 0.09 (fast)", false_fail: "< 1 %", power_against: "every coincidence counts as rounding; no coincidence does"}
   - {gate: K2-REACH, thresholds: "default spread, one channel moved by exactly smallest_significant_change times its true repeatability, 2, 3, 4, 8, 128 channels, 5 and 10 runs: that channel named in 0.45 to 0.68 of the units (expectation slightly above one half, because the own spread is more often below than above its mean)", seeds: [20261432], toys: "4000 units per case (slow), 400 with 0.38 to 0.75 (fast)", false_fail: "< 1 %", power_against: "noise of the other channels left out"}
   - {gate: K2-NO-OTHERS, thresholds: "pooled and robust, one unit of 32 channels alone, and one of 16 channels among four of 128, 2 to 15 runs: no input fails", seeds: [20261433], toys: "300 inputs per case (slow), 40 (fast)", false_fail: "0", power_against: "sum over the other units taken as a difference"}
+  - {gate: K3-COVERAGE, thresholds: "central interval of the last parameter of mode model: |coverage - level| <= 0.025 at 0.6827 and 0.95; (model, efficiency, data events, MC events per bin) = (constant, 0.9, 500, 2000), (constant, 0.98, 1000, 4000), (log-linear, 0.9, 500, 2000), (log-linear, 0.97, 2000, 2000), 5 bins", seeds: [20261501], toys: "4000 per case and level (slow tier); 400 with 0.07 (fast tier)", false_fail: "< 1 % for all cases together (trial with other seeds, 10000 per case: 0.678 to 0.687 and 0.948 to 0.951)", power_against: "MC statistics left out of the covariance"}
+  - {gate: K3-GOODNESS, thresholds: "same toys: fraction of p values below 0.05 not above 0.065", seeds: [20261501], toys: "as K3-COVERAGE; fast tier limit 0.09", false_fail: "< 1 % (trial 0.047 to 0.052)", power_against: "degrees of freedom not reduced by the parameters is conservative and is tested by hand instead"}
+  - {gate: K3-REFIT, thresholds: "factors, parameters and statistical covariance repeated from the output file alone: relative difference <= 1e-9", seeds: [], toys: none, false_fail: "0", power_against: "counts of a bin left out of the output"}
+  - {gate: K5-REGRESSION, thresholds: "10 stored inputs without tables, output of the script at 7ef9b0649: equal byte for byte apart from paths; the 6 existing tests unmodified", seeds: [], toys: none, false_fail: "0", power_against: "a new key in the output of an input without tables"}
+  - {gate: K5-CONSTANT-TABLE, thresholds: "table with one constant value against the number: relative difference <= 1e-12 at every point, linear and log-log", seeds: [], toys: none, false_fail: "0", power_against: "cross section of the first node at every point (on a table that varies)"}
 decisions:                  # {when, package, decision, reason, principle: F2|F3|...}
   - {when: 2026-12-23, package: WP-BT, decision: "upper limit from one-sided limits of both widths instead of d + z s_d of Appendix C", reason: "the first-order form covers 0.91 to 0.94 at 3 to 10 % width errors (review R4)", principle: C4}
   - {when: 2026-12-23, package: WP-BT, decision: "K1-SYNC-UNMATCHED (failed, kept on record) replaced by K1-SYNC-REPAIR-UNMATCHED and K1-SYNC-EXCLUDED", reason: "it asked for fewer chance exclusions than the declared false-alarm rate allows; approved by the user after the failure was reported", principle: "gate rule, user decision"}
@@ -125,7 +132,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-FX T2: coverage audit, then K5 (survival_feeddown.py) first"
+next_action: "WP-FX T3, T4: page detector-inputs-to-absolute-measurements.md and its claim-source table; T5: K5, K3"
 ```
 
 ## Log
@@ -186,3 +193,5 @@ next_action: "WP-FX T2: coverage audit, then K5 (survival_feeddown.py) first"
 2026-12-23 | T8/WP-HQ | fix round 3: P1-P6 and the naming finding fixed, P7 stated in the help. Values written in steps below 5 % of their spread are tested unless coincidences exceed twice the number expected from the written digits; significant_change is null when a quantity was not tested; smallest_significant_change and repeatability include the noise of the reference. Assertions of two older tests follow the new behaviour (null instead of false; integers with a spread of 29 steps are now tested, so that case uses a spread of 3). Trials with other seeds only; 51 planted faults caught; 3000 random inputs without a crash; the quoted rates of false findings were simulated again and agree with the review | this commit
 2026-12-23 | T7/WP-HQ | 45a73d161 clean (jobs 8886364, 8886365): units 4 of 4, slow tier 8 of 8, static pass, reconcile ok; all K2 gates pass with the registered seeds and full toy counts | 45a73d161
 2026-12-23 | T8/WP-HQ | short check of 322021311..45a73d161 by the same reviewer: no critical or major finding; P1-P6 resolved, P7 answered in the text. New: Q1 minor (a hidden step can go unnoticed in a single unit of 2-4 channels with two runs, false findings up to about 0.1), stated in the help; Q2 optional (the 5 % limit is applied per unit), kept, safe; Q3 optional (repeatability 6-9 % too large for 3-4 channels), stated in the help. The commit of this line changes only help text and this record after the tested commit. WP-HQ complete, merged into the task branch | this commit
+2026-12-23 | T2/WP-FX | audit: C 0, P 5, M 1, all rows as expected; write list FX1-FX6; PKG_START 7ef9b0649 | this commit
+2026-12-23 | T5/WP-FX | gates K3-COVERAGE, K3-GOODNESS, K3-REFIT, K5-REGRESSION, K5-CONSTANT-TABLE registered before any code of K3 or K5 is in the repository; drafts outside it were tried with other seeds only | this commit
