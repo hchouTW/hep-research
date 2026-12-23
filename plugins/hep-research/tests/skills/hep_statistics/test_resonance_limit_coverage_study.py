@@ -173,7 +173,13 @@ class Verdict(unittest.TestCase):
 class Preregistration(unittest.TestCase):
     def test_sizing_and_items(self):
         sz = S.sizing(PREREG)
-        self.assertEqual(sz, PREREG["derived"]["sizing"])
+        ref = PREREG["derived"]["sizing"]
+        self.assertEqual(set(sz), set(ref))
+        for key, value in ref.items():
+            if isinstance(value, float):     # the last digit of the normal quantiles depends on the platform's libm
+                self.assertAlmostEqual(sz[key], value, delta=1e-12 * abs(value), msg=key)
+            else:
+                self.assertEqual(sz[key], value, msg=key)
         self.assertGreaterEqual(PREREG["toys_per_configuration"], sz["n_min"])
         self.assertEqual(PREREG["items"], len(PREREG["configurations"]) * PREREG["toys_per_configuration"])
         self.assertEqual(PREREG["items"] % PREREG["chunk_size"], 0)
