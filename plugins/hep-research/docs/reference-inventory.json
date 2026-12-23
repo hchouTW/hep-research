@@ -2689,7 +2689,7 @@
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e2957da10 2026-10-25"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
@@ -2720,7 +2720,7 @@
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-waveform-processing.md",
@@ -2901,7 +2901,7 @@
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "cef576573 2026-12-23"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",

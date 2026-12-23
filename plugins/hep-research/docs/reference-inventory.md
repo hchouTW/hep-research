@@ -246,8 +246,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `event-time-and-timing-association.md` | hep-detector | 24.3 | no | 4 | - | fd8a47bba 2026-11-22 |
 | `extensive-air-showers.md` | hep-detector | 9.0 | yes | 13 | hep-citations | af7ad3bbf 2026-10-21 |
 | `frequency-and-scan-encoded-spectroscopy-reconstruction.md` | hep-detector | 24.6 | no | 2 | - | 81c8d4f67 2026-11-13 |
-| `front-end-calibration.md` | hep-detector | 6.2 | no | 6 | - | e2957da10 2026-10-25 |
-| `front-end-electronics-and-signal-processing.md` | hep-detector | 23.3 | yes | 20 | - | 1121f8582 2026-11-29 |
+| `front-end-calibration.md` | hep-detector | 6.2 | no | 6 | - | 89d379e14 2026-12-23 |
+| `front-end-electronics-and-signal-processing.md` | hep-detector | 23.3 | yes | 20 | - | 89d379e14 2026-12-23 |
 | `front-end-waveform-processing.md` | hep-detector | 17.9 | no | 9 | - | 5466c16b1 2026-11-19 |
 | `gamma-ray-imaging-and-polarimetry-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | 81c8d4f67 2026-11-13 |
 | `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | a11144ef5 2026-11-29 |
@@ -256,7 +256,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | ef0881a68 2026-11-29 |
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.5 | no | 5 | - | 1121f8582 2026-11-29 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | ef0881a68 2026-11-29 |
-| `hardware-qualification-and-stress-screening.md` | hep-detector | 16.5 | no | 2 | - | cef576573 2026-12-23 |
+| `hardware-qualification-and-stress-screening.md` | hep-detector | 16.5 | no | 2 | - | 89d379e14 2026-12-23 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
 | `in-situ-alignment-and-momentum-scale.md` | hep-detector | 32.0 | no | 10 | - | 772fe3eca 2026-12-03 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 12 | - | a11144ef5 2026-11-29 |
