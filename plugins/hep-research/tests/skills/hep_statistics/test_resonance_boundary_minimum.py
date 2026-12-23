@@ -249,6 +249,38 @@ class BoundaryMinimum(unittest.TestCase):
                 self.assertLess(max(r["g"] for r in out["rows"]), 1.0)
                 self.assertEqual(out["grid"]["excluded_by_positivity"], 2)      # 1.25 and 2
 
+    def test_warning_for_left_out_values_that_the_nuisances_reach(self):
+        """Case J, default grid. A 10% background nuisance: the values left out that need a background up to 2 widths
+        higher (by brute force on the expected counts) are named; nothing else in the output changes. No nuisance:
+        silent."""
+        args = ["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "3", *self.ENS]
+        plain = study_case(slope=0.6)
+        wide = study_case(slope=0.6, nuisances=[{"name": "k", "width": 0.1, "applies_to": "background"}])
+        code, out = call(args, plain)
+        self.assertFalse(any("excluded-g-reachable" in w for w in out["warnings"]))
+        self.assertEqual(set(item(out, "expected-yield-positive")["evidence"]), {"excluded"})
+        self.assertEqual(code, 0)
+        s, i = np.array(plain["signal"]), np.array(plain["interference"])
+        grid = [-2.0 + 0.175 * k for k in range(41)]
+        want = [g for g in grid if (100.0 + g * g * s + g * i).min() < 0.0
+                and any((100.0 * float(code4(t, 0.1)) + g * g * s + g * i).min() >= 0.0
+                        for t in np.linspace(-2.0, 2.0, 201))]
+        self.assertGreater(len(want), 2)
+        code, out = call(args, wide)
+        text = [w for w in out["warnings"] if w.startswith("excluded-g-reachable")]
+        self.assertEqual(len(text), 1)
+        got = item(out, "expected-yield-positive")["evidence"]["left_out_but_reachable_g"]
+        self.assertEqual(len(got), len(want))
+        for g, w in zip(got, want):
+            self.assertAlmostEqual(g, w, delta=1e-9)
+            self.assertIn(f"{g:.6g}", text[0])
+        with mock.patch.object(rs, "_reachable_left_out", lambda *a: []):
+            code0, silent = call(args, wide)
+        out["warnings"].remove(text[0])
+        for key in ("left_out_but_reachable_g", "prior_widths"):
+            item(out, "expected-yield-positive")["evidence"].pop(key)
+        self.assertEqual((code, out), (code0, silent))
+
     def test_moving_bound_with_a_nuisance(self):
         """The bound moves with the nuisance: global and conditional fits against brute force, with minima on the
         bound away from its nominal position."""

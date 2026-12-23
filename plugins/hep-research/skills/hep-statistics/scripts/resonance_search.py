@@ -59,6 +59,8 @@ bound (the likelihood falls neither along the bound nor away from it), in toys a
 It is reported as the ledger item boundary-minimum and "g_hat_on_positivity_bound" (data) and as
 "toy_fits_on_positivity_bound" (interference-interval, toy fits over the whole grid, absent when 0). A grid value that
 lies on the bound to rounding and has no finite -ln L on the data is moved inside by at most 1e-9 relative.
+Grid values are left out at the nominal nuisances. When nuisance values within 2 prior widths would allow a value left
+out, interference-interval warns ("excluded-g-reachable", also in the evidence of expected-yield-positive).
 A declared physical region ("physical_region") that itself contains such a point is refused (exit 1).
 Exact symmetry: with constant r, no bin with S_k = 0 and I_k != 0, and nuisances that scale S and I together (the
 only kind this input allows), nu is invariant under g -> -g - r: the test of g = 0 is also the test of g = -r, the
@@ -124,6 +126,7 @@ MAX_BINS = 2000
 MAX_TEMPLATES = 20000          # masses x widths of one scan
 MAX_POINTS = 50                # interference points of one test
 MAX_GRID = 401                 # g grid values of interference-interval
+PULL_WIDTHS = 2.0              # prior widths of a nuisance pull that interference-interval warns about
 MAX_TOY_FITS = 2_000_000       # grid values x toys of interference-interval
 TOY_CHUNK = 2000               # toys per vectorized block of scan and bumphunter (memory only)
 KAPPA_MAX = 0.05               # [Proposal] interference dominance: 3 sigma_g^2 / sigma_h at or below this
@@ -1238,7 +1241,33 @@ def _bind(spec: dict, point: dict, ensemble: str | None):
     return model, reg, signed_problem(model, _g_starts(reg, spec["g_range"]), _BoundSearch(model, spec, point))
 
 
-def _positivity(ctx, spec: dict) -> list:
+def _reachable_left_out(spec: dict, grid: list, plug: dict | None) -> list:
+    """The grid values of interference-interval that are left out at the nominal nuisances (inside an excluded interval,
+    or an end of g_range beyond the bound) although nuisance values within PULL_WIDTHS prior widths give every expected
+    count >= 0. The responses are monotonic, so the largest F_b / F_s has every nuisance at an end of that range."""
+    if not spec["nuisances"]:
+        return []
+    from core.stats import model_spec as ms
+    p, (lo, hi) = spec["points"][0], spec["g_range"]
+    exc = _excluded(spec["background"], p["signal"], p["interference"], lo, hi)
+    most = 1.0
+    for x in spec["nuisances"]:
+        up, down = 1.0 + float(x["width"]), 1.0 - float(x["width"])
+        sg = 1 if x["applies_to"] == "background" else -1
+        poly = ms.code4_poly(up, down)
+        most *= max(ms.code4_factor(t, up, down, poly) ** sg for t in (-PULL_WIDTHS, PULL_WIDTHS))
+    out = []
+    for g in grid:
+        need = max(-g * (g * s + i) / b for b, s, i in zip(spec["background"], p["signal"], p["interference"]))
+        left = any(a < g < c for a, c in exc) or (plug is None and g in (lo, hi) and need > 1.0 + 1e-9)
+        if left and need <= most:
+            out.append(g)
+    return out
+
+
+def _positivity(ctx, spec: dict, reachable: list | None = None) -> list:
+    """The excluded g intervals of every point, with their ledger items. reachable: grid values left out that the
+    nuisances can reach (_reachable_left_out); they are only added to the evidence."""
     out = []
     for p in spec["points"]:
         exc = _excluded(spec["background"], p["signal"], p["interference"], *spec["g_range"])
@@ -1249,7 +1278,9 @@ def _positivity(ctx, spec: dict) -> list:
     if phys is not None:
         ctx.check("physical-region-positive", not bad,
                   evidence={"physical_region": phys, "points_with_negative_expectation": bad})
-    ctx.check("expected-yield-positive", not any(o["excluded_g"] for o in out), evidence={"excluded": out})
+    ctx.check("expected-yield-positive", not any(o["excluded_g"] for o in out),
+              evidence={"excluded": out, **({"left_out_but_reachable_g": reachable, "prior_widths": PULL_WIDTHS}
+                                            if reachable else {})})
     return out
 
 
@@ -1466,12 +1497,13 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
         raise SearchError(f"--points must lie in [3, {MAX_GRID}]")
     if (points + 1) * toys * (2 if construction == "cls" else 1) > MAX_TOY_FITS:
         raise SearchError(f"grid values x toys above {MAX_TOY_FITS}: partition the run")
-    pos = _positivity(ctx, spec)
+    lo, hi = spec["g_range"]
+    grid = sorted(set([lo + (hi - lo) * k / (points - 1) for k in range(points)] + [0.0]))
+    pulled = _reachable_left_out(spec, grid, plug)
+    pos = _positivity(ctx, spec, pulled)
     if ctx.fired.get("physical-region-positive") == "refuse":
         return {"positivity": pos}
     model, reg, prob = _bind(spec, spec["points"][0], ensemble)
-    lo, hi = spec["g_range"]
-    grid = sorted(set([lo + (hi - lo) * k / (points - 1) for k in range(points)] + [0.0]))
     excl = pos[0]["excluded_g"]
     nll = prob.nll_fn(None)
     inside = [prob.bound.usable(g, nll) for g in grid if not any(a < g < c for a, c in excl)]
@@ -1490,6 +1522,12 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
                                                                    len(grid) - len(inside)}}
     if _on_bound(glob):
         out["g_hat_on_positivity_bound"] = True
+    if pulled:
+        out["warnings"] = [
+            f"excluded-g-reachable: the grid leaves out g = {', '.join(f'{g:.6g}' for g in pulled)} because an "
+            "expected count is negative at the nominal nuisances, but nuisance values within "
+            f"{PULL_WIDTHS:g} prior widths make every expected count >= 0 there: these g were not tested and the "
+            "interval may omit allowed values"]
     if not glob.ok:
         return out
     sample: list = []
