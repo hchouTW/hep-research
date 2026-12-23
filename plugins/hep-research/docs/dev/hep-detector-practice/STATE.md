@@ -121,7 +121,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 2}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-HQ T8: T7 of fix round 2, then one re-review"
+next_action: "WP-HQ T8: await user: third fix round (P1-P7, naming) with a short check; not merged"
 ```
 
 ## Log
@@ -176,3 +176,5 @@ next_action: "WP-HQ T8: T7 of fix round 2, then one re-review"
 2026-12-23 | T8/WP-HQ | re-review of 1c9dc9673: F1-F3 and F5-F9 resolved, F4 not; new: N1 critical (rounding step taken across channels fails for values calibrated per channel), N2 major (own spread fails for long tails with 5 or more runs), N3 major (common shift: unstable channel or unstable reference in one unit), N4 minor. The gates did not cover these cases. OQ-1 rounds used: stopped, question to the user | this commit
 2026-12-23 | T8/WP-HQ | user: second fix round and re-review approved. Trials with throwaway seeds outside the repository: median alone as common shift dropped (0.2 false alarms when half of the channels are unstable); chosen: own runs of the unit, significance against mean and median both. Five gates registered before the code | this commit
 2026-12-23 | T8/WP-HQ | fix round 2: N1-N4 fixed. Common shift with the default spread: weighted mean of the channels with weights that depend only on distances between channels, own runs only; for Gaussian noise change over spread is then exactly Student-t for channels of any stability. Intermediate form (mean and median both) FAILED K2-POWER-OWN-SPREAD with its registered seed (76 of 100, limit 80) and was replaced; rerun after the code fix with new seed 20261435 and 400 units, same limit of 80 %. Resolution declared; rounded values without one are not tested. Noise model tested, three-valued. K2-FA-ROUNDED runs with and without a declared resolution. 40 planted faults caught, 3000 random inputs without a crash. All other trials with throwaway seeds | this commit
+2026-12-23 | T7/WP-HQ | 322021311 NOT clean (jobs 8882786, 8882787): units 4 of 4 and slow tier 6 of 6 pass, all K2 gates pass with registered seeds and full toy counts; static check naming fails on one new variable name (test, stress_screening.py:392), so reconcile fails | next fix
+2026-12-23 | T8/WP-HQ | re-review of 322021311: N1-N4 resolved for the default spread, exact Student-t confirmed independently; new: P1 major (pooled or robust, a unit without others of similar size: division by zero by rounding, valid input rejected in 3-7 % of cases; reproduced), P2-P6 minor, P7 optional. Approved rounds used: stopped, question to the user | this commit
