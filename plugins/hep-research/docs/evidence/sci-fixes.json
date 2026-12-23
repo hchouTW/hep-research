@@ -15455,6 +15455,7 @@
     "below the S1 minimum C3: one independent kind (SciPy); the ordering statistic in that test is written there from its definition",
     "accepted and rejected are toy decisions, so the true end can lie beyond the outer value by the toy error",
     "a separate accepted region between two rejected grid values is still not seen",
+    "with a nuisance, the allowed region can continue into an interval that is excluded only at the nominal nuisances; the outer end stops there, and no warning fires when the interval lies between two grid values (fourth review, one confirmed input)",
     "no mutant records (D2, not D3)",
     "the parent holds the earlier fixes of the same branch; the changed function is the same in 65575ed12, 0.82.0, 0.83.0 and 0.84.0",
     "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",

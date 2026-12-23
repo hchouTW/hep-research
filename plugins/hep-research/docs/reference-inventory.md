@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 135 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
-| hep-statistics | 29 | 623 | 0 |
+| hep-statistics | 29 | 624 | 0 |
 | hep-theory | 31 | 252 | 0 |
 
 ## Overlapping pairs
@@ -384,7 +384,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `pdf-fit-statistics.md` | hep-statistics | 8.2 | yes | 6 | hep-theory | 3acfb97ac 2026-12-17 |
 | `python-api.md` | hep-statistics | 8.9 | no | 3 | - | 7fe79f840 2026-12-12 |
 | `resampling.md` | hep-statistics | 16.2 | no | 7 | - | 8560613a4 2026-12-10 |
-| `resonance-searches.md` | hep-statistics | 11.0 | no | 2 | - | 2102bda67 2026-12-23 |
+| `resonance-searches.md` | hep-statistics | 11.3 | no | 2 | - | 2102bda67 2026-12-23 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.9 | yes | 3 | - | 55e0394d0 2026-12-20 |
 | `skill-scripts.md` | hep-statistics | 14.9 | no | 6 | - | c56c810c8 2026-12-19 |

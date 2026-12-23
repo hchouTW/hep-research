@@ -3,7 +3,7 @@
 - Spec: FUP4-DOM8 "Open issues" 2, option (b): a fix plus a new study (user 2026-12-23)
 - Branch / FORK: hepstats/fup5-dom8 / e65755c82 (main, release 0.84.0)
 - Status: two fixes, tests and records done on the branch; independent reviews of 7d500ed69, 9944cf9de and db2370c9f
-  (accepted); the study is a DRAFT and has not run; sign-offs open
+  (accepted); the study is FROZEN (2026-12-23) and has not run; sign-offs open
 
 ## Current state check
 At FORK a fit fails when a bin without events has its best expectation at 0: the minimizer stalls at the edge of the
@@ -188,3 +188,11 @@ Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of
 3. The scan has finite steps, so a missed minimum is not excluded by proof (VALIDATION -FAR gives the range compared).
 4. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).
 5. **Follow-up that needs a tool change:** the nuisance scan range of +-8 prior widths (third review); not changed now.
+6. **Outer ends beside an interval excluded only at nominal nuisances** (fourth review): the outer end stops at that
+   interval although the allowed region can continue into it, and no warning fires when the interval lies between two
+   grid values. It follows from the declared nominal rule; the tool docstring should say so at its next change.
+
+## Freeze
+The orchestrator froze the three preregistrations on 2026-12-23 after four independent review rounds (7d500ed69,
+9944cf9de, db2370c9f, 398eeeef6; the last two accepted). The merge of the study must use every chunk exactly once: the
+list of chunk files is compared with the plan before `verdict`, because the outputs hold counts only.

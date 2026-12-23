@@ -2,7 +2,7 @@
  "study": "FUP5-DOM8-boundary-coverage",
  "part": "coverage",
  "package": "FUP5-DOM8",
- "status": "DRAFT: not frozen. Frozen only by the commit that follows the orchestrator's review; no job may run before it.",
+ "status": "FROZEN 2026-12-23 by the orchestrator after the accepting review of 398eeeef6, before any run. Not edited after this commit; results go to separate files.",
  "date": "2026-12-23",
  "script": "boundary_limits.py",
  "refusal": "`run` stops before any item when status does not start with FROZEN, and when the sha256 of a file named in tool_sha256, script_sha256 or base_script_sha256 differs.",

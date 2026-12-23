@@ -93,7 +93,8 @@ class Items(unittest.TestCase):
     def test_refuses_a_draft(self):
         for prereg, name in ((COVERAGE, "I_g0"), (RUNS, "I_g0"), (FITS, "W_g60")):
             p = smoke(prereg, (name,), 1, 5)
-            for status in (prereg["status"], "DRAFT", ""):
+            self.assertTrue(prereg["status"].startswith("FROZEN"))
+            for status in ("DRAFT: not frozen", "DRAFT", ""):
                 with self.assertRaisesRegex(SystemExit, "not frozen"):
                     S.run({**p, "status": status}, 0, 1)
 

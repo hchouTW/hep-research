@@ -73,7 +73,9 @@ sign, both scans starting at g = 0); never quote the hull of the branches as one
 Wald interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost
 accepted grid values (`allowed_branches`) and, beyond them, the next grid values that were rejected
 (`allowed_branches_outer`, stopped at `g_range` and at excluded intervals). The true end lies between the two, apart
-from the toy error, so use a step that is small against the precision you quote. An unresolved CLs value does not
+from the toy error, so use a step that is small against the precision you quote. This holds within the
+couplings allowed at the nominal nuisances: with a nuisance, the allowed region can continue into an interval that is
+excluded only at the nominal values, and the outer end stops at that interval. An unresolved CLs value does not
 bound a branch: the outer end goes on to the next rejected value, and the outer ranges of two branches can then
 overlap. Versions 0.82.0 to 0.84.0 put the outer end half a step out, where the true end can lie beyond it. The best
 fit `g_hat` always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the
