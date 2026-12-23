@@ -27,7 +27,7 @@ packages:
     T2: {status: done, counts: {C: 0, P: 6, M: 5}, reconciled_changes: [], found_not_written: []}
     T3: {status: "page written; Tool hooks section and cross-links follow with T5 and T6", markers: "13/13", check_rule: "Tool hooks open", sizes: {beam-test-measurements.md: 23459}, environment_cells: {environments_sourced: 5, none_found: GND}}
     T4: {status: "metadata of 13 sources verified against INSPIRE; claim-source table open", verified: [1603.09669, 2005.00310, 1204.1266, 1506.00229, 1807.09328, 2011.12730, 2102.04025, 1908.10652, 2007.06722, 2609.10804, 2110.01561, 1810.10784, 2107.11276], corrected: [], not_reverifiable: [], claims: "0/0 supported"}
-    T5: {status: pending, tests: {closed_form: 0, negative_controls: 0, mutation: 0, coverage_toys: 0, guards: 0}, slow_modules: []}
+    T5: {status: done, tests: {total: 33, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
     T6: {status: pending}
     T7: {status: pending, out: null, one_sided: [], slow_rc: {}}
     T8: {status: pending, content_head: null, fix_head: null, findings: {critical: 0, major: 0, minor: 0, optional: 0}, fixed: 0, not_fixed: [], re_review: pending}
@@ -54,7 +54,7 @@ decisions: []               # {when, package, decision, reason, principle: F2|F3
 fix_rounds_used: {}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1}
 stops: []
-next_action: "WP-BT T5 (K1: register gates, tests first), then the claim-source table"
+next_action: "WP-BT T6 wiring and the T4 claim-source table"
 ```
 
 ## Log
@@ -72,3 +72,4 @@ next_action: "WP-BT T5 (K1: register gates, tests first), then the claim-source 
 2026-12-23 | T3/WP-BT | page beam-test-measurements.md written (BT1-BT11); check_layering, check_instruction_text, check_ownership and the link test pass; check_wiring reports R1, R3, R4, to be closed in T6 | this commit
 2026-12-23 | T5/WP-BT | eight K1 gates registered before any code of the tool | this commit
 2026-12-23 | T5/WP-BT | K1-SYNC-FALSE-ALARM failed on its first run (uniform observable: 0.1645, limit 0.065): the Gaussian variance of Fisher z was wrong; variance now from the influence function; rerun registered as R2 with a new seed; the other seven gates passed on the first run | this commit
+2026-12-23 | T5/WP-BT | beam_test_checks.py (K1) with 33 tests; fast tier about 54 s, slow bootstrap coverage 29 s; planner checked against direct sums (n = 7970 for 0.999 +- 0.0005; the task author's 7,974 came from a grid with step 9) | this commit

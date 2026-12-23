@@ -257,6 +257,16 @@ reason, or is listed as open.
 - Results per region, per angle and per `Z`; irradiation record where it applies.
 - The transfer table with an uncertainty in each row.
 
+## Tool hooks
+
+`beam_test_checks.py COMMAND --input FILE` (each command's input is in its `--help`; synthetic example
+`assets/beam-test-checks.example.json`): `pointing` (B1, B2), `momentum-scan` (B3), `dut-resolution` and `beam-spread`
+(B4, with the upper limit), `sync` (matching, desynchronization, repair), `charge-scale` (response against `Z`), `plan`
+(tracks and triggers) and `efficiency` (B5). It refuses extrapolation in `Z`, clustered counts, and a synchronization
+check on uncorrelated observables. `sync` looks for constant offsets of rows and takes the first segments as
+synchronized unless a reference correlation is given. Efficiency intervals without random coincidences belong to
+hep-statistics.
+
 ## Environment coverage
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
