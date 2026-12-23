@@ -734,6 +734,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/efficiency_correction_factors.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/evaluate_design.py",
    "depth": 3,
    "skills": [
@@ -2219,6 +2226,12 @@
   },
   {
    "skill": "hep-detector",
+   "name": "efficiency.py",
+   "source": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md:66",
+   "matches": []
+  },
+  {
+   "skill": "hep-detector",
    "name": "fisher_forecast.py",
    "source": "skills/hep-detector/references/system-design-workflow.md:194",
    "matches": []
@@ -2662,8 +2675,8 @@
   }
  ],
  "counts": {
-  "scripts": 275,
-  "unresolved": 101,
+  "scripts": 276,
+  "unresolved": 102,
   "named_without_main": 51
  }
 }

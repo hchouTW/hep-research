@@ -6727,6 +6727,39 @@
    ],
    "not": "hep-detector",
    "set": "PRACTICE"
+  },
+  {
+   "id": "pr-fx-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our space spectrometer has no resonances. How do I measure the tracker efficiency with events selected only by time of flight and calorimeter, and turn the data/MC agreement into a correction versus rigidity with its correlation between bins?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "data/MC agreement"
+   ],
+   "set": "PRACTICE"
+  },
+  {
+   "id": "pr-fx-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "對撞機實驗的緲子室效率，我想用其他偵測器選出的宇宙線徑跡來量，沒有共振態可以做 tag-and-probe。怎麼確認這個參考樣本沒有偏差？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "PRACTICE",
+   "natural": true
+  },
+  {
+   "id": "pr-fx-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Lay out the correction chain of our cosmic-ray flux measurement: which efficiency, acceptance and live-time factors enter, in which order, and with which denominators?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "correction chains"
+   ],
+   "not": "hep-detector",
+   "set": "PRACTICE"
   }
  ]
 }

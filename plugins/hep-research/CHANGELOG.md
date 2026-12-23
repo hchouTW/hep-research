@@ -22,6 +22,18 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-detector/scripts/stress_screening.py` (commands `compare` and `yield`) with the synthetic examples
   `skills/hep-detector/assets/stress-screening.example.json` and `stress-screening-tolerances.example.json`. New routing
   cases `pr-hq-nat-1` and `pr-hq-nb-1` (set `PRACTICE`). No existing script, option or output changes.
+- hep-detector measurement practice, inputs to absolute measurements (package WP-FX). New page
+  `skills/hep-detector/references/detector-inputs-to-absolute-measurements.md`: efficiencies from independent reference
+  samples, data/MC corrections as a function of the binning variable and beyond the control sample, their correlation
+  between bins, per-period and time-averaged corrections, and identification of rare species with secondaries from the
+  material. It is linked from `reconstruction-performance-and-truth-matching.md` (new hub),
+  `data-mc-validation-and-detector-systematics.md` and `space-based-direct-detection.md`. New script
+  `skills/hep-detector/scripts/efficiency_correction_factors.py` with the synthetic example
+  `skills/hep-detector/assets/efficiency-correction-factors.example.json`. `survival_feeddown.py compute` has a new
+  option `--points` and reads cross sections as tables in kinetic energy, momentum or rigidity; the results per point are
+  in the new output key `points`. Inputs without tables give the same output as before.
+  `nuclear-interactions-in-detector-material.md` describes it for any species. New routing cases `pr-fx-1`,
+  `pr-fx-nat-1` and `pr-fx-nb-1` (set `PRACTICE`).
 - `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,
   `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to 1 unless the caller
   set them. Every test module and check it starts inherits the setting. Without it, OpenBLAS started one spinning

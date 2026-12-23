@@ -17,8 +17,15 @@ Method:
   fragmentation fraction f from the table and N_heavy the number arriving above the material (no re-interaction of
   the fragment, no second-step fragmentation); dN_feed/ds_heavy = -N_heavy f P_heavy ln P_heavy. The tool has no
   charges: it checks only that the two species differ, not that the first is heavier.
-Assumptions: straight-through crossing (the grammage is along the track), first-order feed-down, one energy point
-(the cross sections are those at the energy of interest). There are no built-in cross sections; the table must name
+- cross sections that depend on energy, momentum or rigidity: tables, interpolated as declared and never extrapolated;
+  every quantity is then given at each point of --points. The cross sections are taken as constant along the stack: with
+  an appreciable energy loss in the material this fails, and simulation is needed. A point is not a bin average: for a
+  wide bin or a steep cross section average P over the bin with a declared spectrum. One scale s moves all points of a
+  species together, so its variation is fully correlated between them; an uncertainty that depends on energy needs its
+  own shape. Feed-down is computed only in kinetic energy or momentum per nucleon, which a fragment keeps in the
+  straight-ahead approximation; heavy and light species are then at the same point.
+Assumptions: straight-through crossing (the grammage is along the track), first-order feed-down; without --points one
+energy point (the cross sections are those at the energy of interest). There are no built-in cross sections; the table must name
 its source, or the output is labelled unvalidated whatever --status says. Every cross section is read under the key
 "inelastic", whatever its kind: for a charge-tagged selection put the charge-changing cross sections there and name
 the kind in "source" (the output does not record the kind otherwise).
@@ -28,13 +35,22 @@ Input (JSON):
   --species  {"species": [{"name", "arriving"?}]}   (arriving: count above the material, for feed-down)
   --xs       {"source": TEXT, "unit": "mb"|"b"|"cm2", "inelastic": {SPECIES: {TARGET: sigma}},
               "fragmentation_fraction"?: {HEAVY: {LIGHT: f}}}
+             A sigma may be a table {"x": [...], "sigma": [...], "axis"?}, x increasing, mixed with numbers as needed.
+             Tables need "axis": {"variable": "kinetic_energy"|"momentum"|"rigidity", "unit": "MeV"|"GeV"|"TeV",
+             "MeV/c"|"GeV/c"|"TeV/c" or "MV"|"GV"|"TV", "basis": "total"|"per_nucleon"} for the file or for each table,
+             the same for all species in the call, and "interpolation": "linear"|"log-log" for the file.
+  --points   {"axis": {...as above, the same}, "x": [...], "arriving"?: {SPECIES: [count above the material per point]}}
+             needed with tables; nothing is converted between variables or units
 Output JSON: status (ok, rejected), status_label, inputs, defaults_used, warnings, species (per layer lambda,
 survival_probability, correction_factor, dP_dscale, scale_variation), feeddown (from, to, fraction, events,
-dN_dscale), and recipe_steps: the corrections as recipe steps with the correction keys of
+dN_dscale), points (only with --points: axis, interpolation, x, and for all species the same quantities as lists over x;
+species and feeddown then hold only what does not depend on a table), and recipe_steps: the corrections as recipe steps with the correction keys of
 measurement:correction-keys-v1 (effects survival and fragmentation_feeddown of contracts/vocab/effects.json).
 Exit codes: 0 ok; 2 bad input (missing file, species or cross section; mass fractions that do not sum to 1;
-non-finite or negative numbers; a fragmentation fraction from a species into itself). Standard library only.
-Usage: survival_feeddown.py compute --layers L.json --species S.json --xs XS.json [--scale-nuisance S]
+non-finite or negative numbers; a fragmentation fraction from a species into itself; a point outside a table, tables
+without axis, interpolation or --points, different axes, feed-down with tables in another variable). Standard library only.
+Usage: survival_feeddown.py compute --layers L.json --species S.json --xs XS.json [--points P.json]
+       [--scale-nuisance S]
        [--stage top-of-instrument] [--status LABEL]
 """
 from __future__ import annotations
@@ -53,6 +69,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import bisect
 import hashlib
 import json
 import math
@@ -68,6 +85,10 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 LABEL = "[General method]"
 UNITS = {"mb": "mb", "b": "b", "cm2": "cm2"}
 FRACTION_TOL = 1e-9
+MAX_DEPTH = 700  # sum x/lambda above which exp(-depth) underflows
+AXIS_UNITS = {"kinetic_energy": ("MeV", "GeV", "TeV"), "momentum": ("MeV/c", "GeV/c", "TeV/c"), "rigidity": ("MV", "GV", "TV")}
+BASES = ("total", "per_nucleon")
+INTERPOLATIONS = ("linear", "log-log")
 
 
 class InputError(ValueError):
@@ -122,6 +143,122 @@ def inverse_lengths(layers: list, sigma_cm2: dict, species: str) -> list[float]:
     return out
 
 
+def read_axis(axis, where: str) -> dict:
+    """variable, unit and basis of a table or of the evaluation points"""
+    if not isinstance(axis, dict) or set(axis) != {"variable", "unit", "basis"}:
+        raise InputError(f"{where}: an axis with variable, unit and basis is needed")
+    if axis["variable"] not in AXIS_UNITS:
+        raise InputError(f"{where}: variable must be one of {', '.join(AXIS_UNITS)}")
+    if axis["unit"] not in AXIS_UNITS[axis["variable"]]:
+        raise InputError(f"{where}: unit of {axis['variable']} must be one of {', '.join(AXIS_UNITS[axis['variable']])}")
+    if axis["basis"] not in BASES or (axis["variable"] == "rigidity" and axis["basis"] != "total"):
+        raise InputError(f"{where}: basis must be one of {', '.join(BASES)}, and total for rigidity")
+    return axis
+
+
+def _numbers(values, where: str) -> list[float]:
+    if not isinstance(values, list) or not values:
+        raise InputError(f"{where}: a non-empty list of numbers is needed")
+    return [_num(v, f"{where}[{i}]") for i, v in enumerate(values)]
+
+
+def read_table(table: dict, where: str, xs_doc: dict, axis: dict) -> tuple[list[float], list[float]]:
+    """x and sigma of one table on the axis of the evaluation points"""
+    extra = sorted(set(table) - {"x", "sigma", "axis", "note"})
+    if extra or not {"x", "sigma"} <= set(table):
+        raise InputError(f"{where}: a table has x, sigma and optionally axis and note" + (f", not {', '.join(extra)}" if extra else ""))
+    own = read_axis(table.get("axis", xs_doc.get("axis")), where)
+    if own != axis:
+        raise InputError(f"{where}: the table is given in {own}, the points in {axis}; nothing is converted")
+    if xs_doc.get("interpolation") not in INTERPOLATIONS:
+        raise InputError(f"xs.interpolation must be one of {', '.join(INTERPOLATIONS)}")
+    x, sigma = _numbers(table["x"], f"{where}.x"), _numbers(table["sigma"], f"{where}.sigma")
+    if len(x) != len(sigma) or len(x) < 2:
+        raise InputError(f"{where}: x and sigma need the same length, at least 2")
+    if any(b <= a for a, b in zip(x, x[1:])):
+        raise InputError(f"{where}: x must increase, without repeated values")
+    if xs_doc["interpolation"] == "log-log" and (x[0] <= 0 or min(sigma) <= 0):
+        raise InputError(f"{where}: log-log interpolation needs x > 0 and sigma > 0")
+    return x, sigma
+
+
+def interpolate(x: list[float], sigma: list[float], at: float, log: bool, where: str) -> float:
+    if not x[0] <= at <= x[-1]:
+        raise InputError(f"{where}: the point {at:g} is outside the table ({x[0]:g} to {x[-1]:g}); nothing is extrapolated")
+    k = min(max(bisect.bisect_right(x, at) - 1, 0), len(x) - 2)
+    if at in (x[k], x[k + 1]):
+        return sigma[k] if at == x[k] else sigma[k + 1]
+    if log:
+        part = math.log(at / x[k]) / math.log(x[k + 1] / x[k])
+        return sigma[k] * (sigma[k + 1] / sigma[k]) ** part
+    return sigma[k] + (sigma[k + 1] - sigma[k]) * (at - x[k]) / (x[k + 1] - x[k])
+
+
+def species_with_tables(species_doc: dict, xs_doc: dict) -> set[str]:
+    inel = xs_doc.get("inelastic")
+    names = [s.get("name") for s in species_doc["species"] if isinstance(s, dict)] if isinstance(species_doc["species"], list) else []
+    return {n for n in names if isinstance(inel, dict) and isinstance(n, str) and isinstance(inel.get(n), dict)
+            and any(isinstance(v, dict) for v in inel[n].values())}
+
+
+def compute_points(layers_doc: dict, species_doc: dict, xs_doc: dict, points_doc: dict, scale: float | None) -> tuple[dict, list[str]]:
+    """the quantities of compute at every point, for all species: one call of compute per point"""
+    axis = read_axis(points_doc.get("axis"), "points.axis")
+    at = _numbers(points_doc["x"], "points.x")
+    extra = sorted(set(points_doc) - {"axis", "x", "arriving", "note"})
+    if extra:
+        raise InputError(f"points: unknown entries {', '.join(extra)}")
+    if not isinstance(species_doc["species"], list) or not all(isinstance(s, dict) and isinstance(s.get("name"), str) for s in species_doc["species"]):
+        raise InputError("species must be a list of objects with a name")
+    inel, names = xs_doc["inelastic"], [s["name"] for s in species_doc["species"]]
+    if not isinstance(inel, dict):
+        raise InputError("xs.inelastic must be an object {species: {target: sigma}}")
+    layers = layers_doc["layers"]
+    if not isinstance(layers, list) or not all(isinstance(la, dict) and isinstance(la.get("composition"), list)
+                                               and all(isinstance(c, dict) for c in la["composition"]) for la in layers):
+        raise InputError("layers must be a list of objects with a composition")
+    log = xs_doc.get("interpolation") == "log-log"
+    tables = {(n, t): read_table(v, f"xs.inelastic.{n}.{t}", xs_doc, axis)
+              for n in names if isinstance(inel.get(n), dict) for t, v in inel[n].items() if isinstance(v, dict)}
+    arriving = points_doc.get("arriving", {})
+    if not isinstance(arriving, dict) or set(arriving) - set(names):
+        raise InputError("points.arriving: an object {species: [count per point]} for species of --species is needed")
+    counts = {n: _numbers(v, f"points.arriving.{n}") for n, v in arriving.items()}
+    if any(len(v) != len(at) for v in counts.values()):
+        raise InputError("points.arriving: one count per point is needed")
+    for s in species_doc["species"]:
+        if s.get("arriving") is not None and any(n == s["name"] for n, _ in tables):
+            raise InputError(f"species {s['name']}: its cross section is a table, so give 'arriving' per point, in --points")
+    used = {c.get("target") for layer in layers for c in layer["composition"]}
+    pairs = [(h, li) for h, targets in (xs_doc.get("fragmentation_fraction") or {}).items() for li in targets if h in names and li in names]
+    if pairs and axis["basis"] != "per_nucleon":  # never for rigidity
+        raise InputError("feed-down per point needs kinetic energy or momentum per nucleon, which a fragment keeps in the straight-ahead "
+                         f"approximation; the points are in {axis['variable']}, {axis['basis']}. Without feed-down leave out fragmentation_fraction")
+    results, warnings = [], []
+    for k, x in enumerate(at):
+        sigma = {n: {t: (interpolate(*tables[n, t], x, log, f"xs.inelastic.{n}.{t}") if (n, t) in tables else v)
+                     for t, v in inel[n].items() if (n, t) not in tables or t in used} if isinstance(inel.get(n), dict) else inel.get(n)
+                 for n in names if n in inel}
+        here = [{"name": n, **({"arriving": counts[n][k]} if n in counts else {})} for n in names]
+        result, found = compute(layers_doc, {"species": here}, {**xs_doc, "inelastic": sigma}, scale)
+        results.append(result)
+        warnings += [w for w in found if w not in warnings]
+
+    def over_points(rows: list[dict], keys: tuple) -> dict:
+        return {key: [row[key] for row in rows] for key in keys}
+    species = []
+    for rows in zip(*(r["species"] for r in results)):
+        entry = {"species": rows[0]["species"], "from_table": any(n == rows[0]["species"] for n, _ in tables),
+                 **over_points(rows, ("survival_probability", "correction_factor", "dP_dscale"))}
+        if scale is not None:
+            entry["scale_variation"] = {"s": scale, **over_points([r["scale_variation"] for r in rows], ("down", "up"))}
+        species.append(entry)
+    feed = [{**{key: rows[0][key] for key in ("from", "to", "fraction")}, **over_points(rows, ("probability_per_arriving", "events", "dN_dscale"))}
+            for rows in zip(*(r["feeddown"] for r in results))]
+    return {"axis": axis, "interpolation": xs_doc.get("interpolation") if tables else None, "x": at, "species": species, "feeddown": feed,
+            "correlation": "one scale nuisance per species, fully correlated between the points"}, warnings
+
+
 def compute(layers_doc: dict, species_doc: dict, xs_doc: dict, scale: float | None) -> tuple[dict, list[str]]:
     warnings = []
     unit = xs_doc.get("unit")
@@ -143,7 +280,7 @@ def compute(layers_doc: dict, species_doc: dict, xs_doc: dict, scale: float | No
         sig = {t: _num(v, f"xs.inelastic.{name}.{t}") * to_cm2 for t, v in inel[name].items()}
         inv = inverse_lengths(layers, sig, name)
         tau = math.fsum(x * i for x, i in zip(grammage, inv))
-        if not math.isfinite(tau) or tau > 700:
+        if not math.isfinite(tau) or tau > MAX_DEPTH:
             raise InputError(f"{name}: sum x/lambda = {tau} makes the survival probability underflow; check the units")
         if tau == 0:
             raise InputError(f"{name}: zero material or zero cross sections: nothing to correct")
@@ -201,12 +338,13 @@ def main(argv=None) -> int:
     p.add_argument("--layers", type=Path, required=True)
     p.add_argument("--species", type=Path, required=True)
     p.add_argument("--xs", type=Path, required=True)
+    p.add_argument("--points", type=Path, help="JSON file: evaluation points for cross sections given as tables")
     p.add_argument("--scale-nuisance", type=float, dest="scale_nuisance")
     p.add_argument("--stage", default="top-of-instrument", help="correction-key stage (default top-of-instrument)")
     add_status_argument(p)
     args = ap.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
-    inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}
+    inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items() if k != "points" or v is not None}
     defaults = [k for k in ("stage", "status") if f"--{k}" not in given]
     try:
         layers, _ = _load(args.layers, "layers")
@@ -215,7 +353,17 @@ def main(argv=None) -> int:
         scale = None if args.scale_nuisance is None else _num(args.scale_nuisance, "--scale-nuisance")
         if scale is not None and scale >= 1:
             raise InputError("--scale-nuisance must be below 1")
-        result, warnings = compute(layers, species, xs, scale)
+        tabulated, points = species_with_tables(species, xs), None
+        if tabulated and args.points is None:
+            raise InputError(f"the cross sections of {', '.join(sorted(tabulated))} are tables: give the evaluation points with --points")
+        if args.points is None:
+            result, warnings = compute(layers, species, xs, scale)
+        else:
+            points_doc, points_digest = _load(args.points, "x")
+            points, warnings = compute_points(layers, species, xs, points_doc, scale)
+            points["sha256"] = points_digest
+            fixed = [s for s in species["species"] if s["name"] not in tabulated]
+            result = compute(layers, {"species": fixed}, xs, scale)[0]
     except InputError as exc:
         print(json.dumps({"status": "rejected", "status_label": args.status, "inputs": inputs, "error": str(exc)},
                          indent=1))
@@ -229,7 +377,8 @@ def main(argv=None) -> int:
            "label": LABEL, "xs_source": source, "xs_sha256": digest,
            "method": "P = exp(-sum x_k / lambda_k), 1/lambda = sum_i w_i N_A sigma_i / A_i; first-order feed-down "
                      "N_heavy (1 - P_heavy) f", **result,
-           "recipe_steps": recipe_steps(result, digest, args.stage),
+           **({} if points is None else {"points": points}),
+           "recipe_steps": recipe_steps(result if points is None else points, digest, args.stage),
            "effects": {"survival": "contracts/vocab/effects.json survival",
                        "fragmentation_feeddown": "contracts/vocab/effects.json fragmentation_feeddown"}}
     print(json.dumps(out, indent=1))

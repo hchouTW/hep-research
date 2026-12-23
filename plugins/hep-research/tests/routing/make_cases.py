@@ -720,6 +720,10 @@ C = [
  # hardware qualification (WP-HQ); the choice of an interval for a yield stays with hep-statistics (r4-eff-1)
  ("pr-hq-nat-1", "zh-Hant", "direct", "讀出電子板做環境應力篩選（熱循環和 burn-in），前後各做一次功能測試，要怎麼判斷哪些通道真的變差了，哪些只是量測的重複性？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
  ("pr-hq-nb-1", "en", "neighboring", "197 of our 200 readout boards passed the burn-in. Which confidence interval should I quote for the yield at 95% CL?", "hep-statistics", ["intervals and limits"], "hep-detector", None, {"set": "PRACTICE"}),
+ # inputs to absolute measurements (WP-FX); the correction chain itself stays with hep-measurement
+ ("pr-fx-1", "en", "direct", "Our space spectrometer has no resonances. How do I measure the tracker efficiency with events selected only by time of flight and calorimeter, and turn the data/MC agreement into a correction versus rigidity with its correlation between bins?", "hep-detector", ["data/MC agreement"], None, None, {"set": "PRACTICE"}),
+ ("pr-fx-nat-1", "zh-Hant", "direct", "對撞機實驗的緲子室效率，我想用其他偵測器選出的宇宙線徑跡來量，沒有共振態可以做 tag-and-probe。怎麼確認這個參考樣本沒有偏差？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
+ ("pr-fx-nb-1", "en", "neighboring", "Lay out the correction chain of our cosmic-ray flux measurement: which efficiency, acceptance and live-time factors enter, in which order, and with which denominators?", "hep-measurement", ["correction chains"], "hep-detector", None, {"set": "PRACTICE"}),
 ]
 
 cases = []
