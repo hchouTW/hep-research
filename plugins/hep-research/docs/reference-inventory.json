@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 85,
-   "bytes": 1463976,
+   "bytes": 1464135,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2893,15 +2893,15 @@
   {
    "path": "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
    "owner": "hep-detector",
-   "bytes": 17603,
-   "lines": 228,
+   "bytes": 17762,
+   "lines": 229,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/front-end-calibration.md",
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9e25f9209 2026-12-23"
+   "last_commit": "85a15ab58 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
