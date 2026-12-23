@@ -20,8 +20,8 @@ from __future__ import annotations
 import numpy as np
 from scipy import linalg
 
-from . import fit as F
-from . import likelihood as L
+from core.simulator_inference import fit as F
+from core.simulator_inference import likelihood as L
 
 C_INFO = 0.1
 T_LIN = 0.06

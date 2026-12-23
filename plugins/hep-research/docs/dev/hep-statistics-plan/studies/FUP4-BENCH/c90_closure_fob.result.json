@@ -1,0 +1,62 @@
+{
+ "study": "FUP4-BENCH c90_closure_fob",
+ "prereg": "docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.prereg.json",
+ "verdict_output": {
+  "study": "FUP4-BENCH c90_closure_fob",
+  "n_toys": 600,
+  "n_converged": 600,
+  "failures": 0,
+  "failed_toy_rule": {
+   "pilot_failures": 0,
+   "pilot_toys": 25,
+   "mu": 22.22222222222222,
+   "threshold": 38,
+   "judged": true
+  },
+  "transition_days": {
+   "truth": 830.0,
+   "mean": 829.5506311986768,
+   "sd": 22.626831251130696,
+   "bias_sigma": -0.01985999702458326,
+   "pull_mean": -0.04490971388921351,
+   "pull_width": 1.0027458510315108
+  },
+  "per_bin_pulls": {
+   "n_parameters": 78,
+   "ks_p": 0.04269622862137616,
+   "max_abs_sqrt_n_mean": 2.8097326079023475,
+   "pull_width_range": [
+    0.9432042200717954,
+    1.067098503322517
+   ],
+   "pull_widths": "supplementary"
+  },
+  "supplementary_mle": {
+   "mean": 827.5618363883216,
+   "sd": 22.59898959937438,
+   "bias_sigma": -0.10788816911291982,
+   "note": "the maximum-likelihood Delta t (the output before the fix); not in the verdict"
+  },
+  "rules": {
+   "n_converged_ge_500": true,
+   "bias": true,
+   "ks": true
+  },
+  "verdict": "pass"
+ },
+ "run": {
+  "commit": "538e8cefe (run worktree run-FUP4-BENCH-c90-closure-fob, detached)",
+  "campaign": "FUP4-BENCH/c90-closure-fob",
+  "requests": [
+   "FUP4-BENCH-c90-closure-fob-4 (pilot c0000, job 8602145, hpa-wn12)",
+   "FUP4-BENCH-c90-closure-fob-7 (full c0001-c0023, job array 8610133, hpa-wn05 and hpa-wn12)"
+  ],
+  "resources": "1 CPU, 2000 MB, 01:00:00 per chunk; 24 chunks of 25 toys, 1 attempt each, 6-29 s per chunk",
+  "merged": "c90-closure-fob.merged.json sha256 dede0227e840711b01df049d667522509ebc4c1098408ad35605ffbe709796bf (24 of 24 chunks)",
+  "pilot_result": "outputs/c0000/c0000-a01.json sha256 7b8b0f5914c8c9974aaf132d76d2abd23b6a3f279a1d2f8f547dfe06480dc042; its 'result' object passed as --pilot (the chunk file nests the sums under 'result'; verdict reads failed and toys from it)",
+  "content_scan": "2026-12-20 06:31Z: every output and log file of the 24 chunks: no NUL bytes, no empty file, every JSON parses, no 'Failed to find font', no Traceback; sacctmgr show event for hpa-wn05 and hpa-wn12 since 2026-12-19 20:00Z: no event (no ceph_write_problem drain within 2 h of any chunk end)",
+  "verdict_command": "python3 docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.py verdict --prereg docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.prereg.json --merged $HUB/.hepstats/jobs/FUP4-BENCH/c90-closure-fob.merged.json --pilot <c0000 result object>",
+  "date": "2026-12-20",
+  "host": "login node, lrun, Python 3.13 (S3)"
+ }
+}

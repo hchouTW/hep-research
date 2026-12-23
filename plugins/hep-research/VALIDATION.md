@@ -6804,3 +6804,431 @@ consistency, not physical validity.
 
 Release manifest: `release-manifests/0.83.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-FUP4-DOM9 (2026-12-20, login node E6): first-order bias correction of amplitude-fit (task hep-statistics FUP4-DOM9)
+
+- Cause of the DOM-9-recovery2 bias fails (HEPSTATS-DOM9-STUDY2), found with development toys at non-study seeds
+  (numbers from `docs/dev/hep-statistics-plan/FUP4-DOM9.md`, development record; source repository only). The
+  maximum-likelihood estimates of the ratio coefficients (c_0 = 1) of `amplitude_and_angular.py amplitude-fit`
+  have an O(1/N) bias. At the DOM-9 truth (three components), Cox-Snell first-order bias from expectations over
+  4e5 phase-space points gives sqrt(N) b / sigma = -2.24 (re_P), -0.49 (im_P), -0.08 (re_NR) and -1.82 (im_NR). At
+  N = 2000 that is -0.050, -0.011, -0.002 and -0.041 of the error. For other true values the factor ranges from
+  -5.2 to +3.7 (P or NR scaled by 0.5 or 2, NR rotated by 90 degrees). An O(1/N_MC) part comes from the MC
+  normalization. The re_NR pull offset is the correlation of the error estimate with the estimate (Wald pull,
+  O(N^-1/2)), not an estimator bias. Observed and expected information give the same pulls within 0.002.
+- Correction (ledger AMPLITUDE-FIT-FINITE-SAMPLE-BIAS, S1, C2, D2, below the S1 minimum C3: one qualifying independent kind; advisory SFA-2026-087): `parameters` =
+  theta^ - b(theta^). b is the second-order expansion of the score equation with the data and MC events as two
+  independent samples, using plug-in moments. The covariance is J V J^T with J = 1 - db/dtheta. The MLE is in
+  `parameters_mle`.
+- Development toys with the correction (fast analytic replica, equal to the tool; N = 2000):
+  - N_MC = 4000 (2500 toys, J-mapped error): mean pulls -0.027, -0.014, +0.029, -0.007, against -0.058, +0.003,
+    +0.031, -0.034 uncorrected (8000 toys). Widths 1.000, 1.022, 1.005, 1.005.
+  - N_MC = 1e5 (2490 toys): mean pulls -0.017, -0.013, +0.032, -0.002, against -0.068, -0.022, +0.032, -0.045.
+  - The estimator bias in units of the toy sd at N_MC = 4000 goes from -0.037 (re_P) and -0.041 (im_NR) to +0.001
+    and +0.003 (SE 0.011).
+  - At N = 300 and 1000 the corrected re_P pull is -0.086 / -0.029 and -0.057 / +0.015 (small / large MC).
+    Second-order and error-correlation terms remain there.
+- Evidence tests (`tests/skills/hep_statistics/test_amplitude_bias_correction.py`, 9 tests, about 3.5 s, 20 s under
+  login-node load; the exhaustive test came in the follow-up commit 0b7b7b436 without a code change). Parent records are from a full checkout of the parent cb5eef14f by temporary
+  index, with the test module added:
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::ExhaustiveEnumeration::test_saturated_three_point_model_matches_the_exact_sampling_mean | exhaustive (exact sampling mean over every multinomial outcome, N = 4000; relative 1.4e-3 observed, 1e-2 required) | fail (assertion: correction 0) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::LiteratureFormula::test_correction_equals_cox_snell_on_a_discrete_population | consistency, not a counted kind (Cox-Snell formula, transcribed without a read source; finite-difference cumulants; relative 6e-5 observed, 2e-3 required) | fail (assertion: correction 0) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::AnalyticRatio::test_saturated_three_point_model | consistency, not a counted kind (closed-form multinomial ratio bias, b(re c) = (rho_3 - rho_2) / (2 N p_1); relative 5e-7 observed, 2e-3 required) | fail (assertion: correction 0) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_global_phase_and_event_order_leave_it_unchanged | invariant | pass (property also holds for the MLE) | pass | no | E6 |
+| tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_scaling_a_component_rescales_its_corrected_coefficient | invariant (equivariance) | error (reads the new bias_correction field) | pass | no | E6 |
+
+- Negative and ledger tests (same module): `bias_correction` false and weights kind sweights give the MLE with the
+  stated reason; a non-boolean switch is rejected (exit 2); the assumption ledger is identical with and without the
+  correction; the reported covariances equal J V J^T (relative 1e-9). `test_amplitude_and_angular`: 35 OK. The
+  Asimov and MC-influence tests now read the MLE (`parameters_mle`, `bias_correction` false).
+- Grade: unchanged, experimental. The preregistered study FUP4-DOM9-recovery3 (third study, seeds
+  202669301-202669306, the DOM-9-recovery2 design) decides it; its result is appended in a later section. The
+  DOM-9-recovery and DOM-9-recovery2 fails stay.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-DOM9-STUDY3 (2026-12-21, Slurm E6 and login node): preregistered study FUP4-DOM9-recovery3, verdict pass (task hep-statistics FUP4-DOM9)
+
+- Study: `docs/dev/hep-statistics-plan/studies/FUP4-DOM9/recovery3.prereg.json` (committed 39bc42e41 before any
+  run; seed 202669301, bases 202669301-202669306; 2500 toys per configuration, 25 chunks x 100 items; six
+  configurations, m = 21 coverage tests and 42 bias and width tests, z_b = 3.2412). It tests the bias-corrected
+  `amplitude-fit` (sci-fix AMPLITUDE-FIT-FINITE-SAMPLE-BIAS) with the unchanged DOM-9-recovery2 design. The script
+  `recovery3.py` loads DOM-9 `recovery2.py` and calls its `verdict()` unchanged. The decision rule (written before
+  any run): this study alone decides the grade, the DOM-9-recovery and DOM-9-recovery2 fails stay, no pooling and no
+  best-of-three.
+- Inputs (fixed by the approval conditions before the redo ran): the 13 clean original study-recovery3 chunks
+  (c0000-c0004, c0011-c0014, c0020, c0022-c0024; Slurm jobs 8609438 and 8625044 on hpa-wn05 and hpa-wn12) and the 12
+  study-recovery3-redo2 chunks (c0005-c0010, c0015-c0019, c0021; job 8638198 on hpa-wn24, 23:31-23:35Z 2026-12-20,
+  all COMPLETED exit 0, at most 133 s and 152 MB). The original c0005-c0010, c0015-c0019 and c0021 were suspect
+  under the 2-hour drain rule (wn05) and are not used. The redo2 pilot c0000 (job 8636827_0, hpa-wn06) was only the
+  reproduction check and is not counted twice. A script checked that items 0-2499 occur exactly once and that the
+  seed matches the prereg before the counts were summed. The summed file went to `recovery3.py verdict` unchanged.
+- Site checks before any evidence was used. Content scan of every redo2 file (NUL bytes, "Failed to find font",
+  empty or bad JSON, logs without a status line): clean. The 2-hour drain rule uses the earlier of the `sinfo -R`
+  reason time and the `sacctmgr show event` start. At 01:48Z on 2026-12-21, after the last window had closed
+  (01:47:04Z), hpa-wn06 and hpa-wn24 had no drain reason and no event since 2026-12-20 00:00.
+- Site-fault diagnostic (hash only): for each of the 12 redo2 chunks, the sha256 of the canonical `result` JSON
+  equals that of the suspect original chunk. The redo2 pilot c0000 also equals the clean original c0000
+  (a2cf725f902f...). The toys are deterministic, and the suspect chunks had not been corrupted.
+- Verdict (`recovery3.py verdict`): **pass**. Sizing at the nominal C is ok: n_min 1918 for coverage, binomial error
+  0.0093 at the nominal C, bias power 0.082, width power 0.058. Every pair passes the failed-fraction, bias, width,
+  coverage and power conditions. Coverage counts a run as covered when |estimate - truth| <= the total error, with
+  the threshold >= 0.6527:
+
+| Configuration | Parameter | Runs | Failed | Mean pull | Pull width | Coverage | Verdict |
+|---|---|---|---|---|---|---|---|
+| amplitude-small-mc | re_P | 2500 | 0 | -0.0144 | 1.0138 | 0.6688 | pass |
+| amplitude-small-mc | im_P | 2500 | 0 | +0.0188 | 1.0177 | 0.6656 | pass |
+| amplitude-small-mc | re_NR | 2500 | 0 | +0.0165 | 1.0133 | 0.6712 | pass |
+| amplitude-small-mc | im_NR | 2500 | 0 | +0.0119 | 1.0201 | 0.6696 | pass |
+| amplitude-large-mc | re_P | 2500 | 0 | +0.0106 | 1.0140 | 0.6708 | pass |
+| amplitude-large-mc | im_P | 2500 | 0 | +0.0040 | 1.0213 | 0.6704 | pass |
+| amplitude-large-mc | re_NR | 2500 | 0 | -0.0095 | 1.0249 | 0.6716 | pass |
+| amplitude-large-mc | im_NR | 2500 | 0 | +0.0467 | 1.0227 | 0.6696 | pass |
+| time-fit-calibration | S | 2500 | 0 | -0.0278 | 0.9833 | 0.6900 | pass |
+| time-fit-calibration | C | 2500 | 0 | -0.0314 | 0.9967 | 0.6824 | pass |
+| moments-acceptance-fold | c(legendre:1) | 2500 | 0 | -0.0262 | 0.9854 | 0.6944 | pass |
+| moments-acceptance-fold | c(legendre:2) | 2500 | 0 | -0.0273 | 1.0014 | 0.6980 | pass |
+| moments-acceptance-fold | phi(cos:2) | 2500 | 0 | +0.0108 | 1.0108 | 0.6728 | pass |
+| moments-acceptance-fold | phi(sin:2) | 2500 | 0 | -0.0317 | 1.0108 | 0.6860 | pass |
+| moments-acceptance-fold | c(legendre:1) * phi(cos:2) | 2500 | 0 | -0.0175 | 1.0034 | 0.6844 | pass |
+| moments-sweights | c(legendre:1) | 2500 | 0 | -0.0368 | 1.0332 | 0.6624 | pass |
+| moments-sweights | c(legendre:2) | 2500 | 0 | +0.0025 | 1.0154 | 0.6884 | pass |
+| moments-sweights | phi(cos:2) | 2500 | 0 | -0.0449 | 0.9987 | 0.6828 | pass |
+| moments-sweights | phi(sin:2) | 2500 | 0 | -0.0027 | 0.9944 | 0.6816 | pass |
+| moments-sweights | c(legendre:1) * phi(cos:2) | 2500 | 0 | -0.0161 | 1.0030 | 0.6816 | pass |
+| tagging-asymmetry-calibration | A | 2500 | 0 | -0.0292 | 0.9932 | 0.6860 | pass |
+
+- MC-integration effect (small MC: ratio >= 0.3 and stat-only width >= 1.05 required; control: ratio <= 0.25):
+
+| Configuration | Parameter | Mean sigma_mc / sigma_stat | Stat-only pull width | Stat-only coverage | Result |
+|---|---|---|---|---|---|
+| amplitude-small-mc | re_P | 0.906 | 1.367 | 0.5216 | ok |
+| amplitude-small-mc | im_P | 0.818 | 1.316 | 0.5480 | ok |
+| amplitude-small-mc | re_NR | 0.639 | 1.205 | 0.5908 | ok |
+| amplitude-small-mc | im_NR | 0.786 | 1.300 | 0.5576 | ok |
+| amplitude-large-mc | re_P | 0.181 | 1.030 | 0.6628 | ok |
+| amplitude-large-mc | im_P | 0.163 | 1.035 | 0.6644 | ok |
+| amplitude-large-mc | re_NR | 0.128 | 1.033 | 0.6680 | ok |
+| amplitude-large-mc | im_NR | 0.157 | 1.035 | 0.6624 | ok |
+
+- The amplitude mean pulls are -0.014 to +0.047, all within z_b SE (about 0.066). In DOM-9-recovery2, before the
+  correction, they were -0.077 to +0.071. The re_NR Wald-pull offset (prereg approval note (iii)) shows as +0.017
+  (small MC) and -0.010 (large MC); no test fails on it.
+- Prereg approval note (ii): the development runs at the study sizes, at non-study seeds, previewed the expected
+  outcome before the prereg. They are disclosed in full in the prereg (`development_results_seen_before_prereg`,
+  `disclosure`), and nothing was tuned on them.
+- Disclosures (approval conditions of FUP4-DOM9-study-recovery3-redo-13 (e), -redo2-19 (e) and -redo2-24),
+  verbatim from `docs/dev/hep-statistics-plan/FUP4-DOM9.md`:
+  - (i) Premature print of the merged counts (collection 2026-12-20 18:4xZ). The numbers seen were the merged
+    original study-recovery3 counts of all 25 chunks, the 12 suspect chunks included:
+
+- Disclosure (prereg rule, before the verdict): in this collection the agent printed the merged study counts of
+  amplitude-small-mc and amplitude-large-mc (covered, sums of z and z^2, per parameter) and part of chunk c0003's
+  counts while checking the file structure, before the suspect chunks were found. No verdict, mean pull, width or
+  coverage was computed from them, and nothing in the prereg, the redo campaign or the verdict rule depends on them.
+
+    Review finding F1 (step 8, 2026-12-21): redo2 reproduced every chunk bit for bit, so the counts printed at
+    18:4xZ (covered, sum z and sum z^2 of both amplitude configurations over all 25 original chunks) are exactly
+    the inputs of the 8 decisive amplitude rows. The amplitude part of the verdict was therefore visible before the
+    redo ran and before the input rule was fixed. It does not affect the verdict: the prereg, toy count, seeds,
+    tests and decision rule were all fixed in 39bc42e41 before any run; the toys are deterministic; and every
+    possible input set (originals, redo or redo2 for any chunk) gives identical counts, so no choice could change
+    the result.
+
+  - (ii) Print of the redo2 c0000 chunk file (collection 2026-12-20 23:2xZ):
+
+- Disclosure (prereg rule, before the verdict): while listing the pilot folders the agent printed the redo2 c0000
+  chunk file, which shows the c0000 result counts (the same counts as the clean original c0000, already covered by
+  the earlier disclosure of the merged counts). No verdict, pull, width or coverage was computed from them, and the
+  full chunk list, the verdict inputs and the verdict rule are fixed by the approval conditions, so nothing depends
+  on them. To be copied into VALIDATION.md with the earlier disclosure.
+
+  - (iii) hpa-wn05 and hpa-wn12 (collection 2026-12-20 18:4xZ). The 13 clean original chunks used above ran on these
+    nodes and are clean under the same rule:
+
+- Node drains (`scontrol show node` Reason stamp and `sinfo -R`; `sacctmgr show event`): hpa-wn05 DRAIN
+  ceph_write_problem 2026-12-20T07:32:55Z (sacctmgr lists no 12-20 event for wn05; its last event is the 12-16/17
+  drain); hpa-wn12 DRAIN ceph_write_problem 09:45:28Z (sinfo -R), sacctmgr event 09:49:32Z. The earlier time is used.
+  At 18:47Z no node of edr1-al9_short_serial outside the 8-node exclude list is schedulable (only wn06-wn11, wn23,
+  wn24 are idle, mixed or allocated), so the redo requests will queue.
+- Two-hour rule (2026-12-09 ruling (a)), chunk end times from the attempt meta files and sacct:
+  - study-recovery3: c0005-c0010, c0015-c0019, c0021 ran on wn05 and ended 07:14:04-07:19:37Z, 13-19 min before the
+    wn05 drain: 12 suspect. c0000 (wn05, ended 01:19:14Z) and the 12 wn12 chunks (ended by 07:19:17Z, 2 h 26 min
+    before the wn12 drain) are clean.
+  - units-head: c0001-c0049 ran on wn12 and ended 07:47:26-07:57:25Z, within 2 h of 09:45:28Z: 49 suspect (with
+    the sacctmgr time 09:49:32Z, 12 of them would fall outside by under 2.1 min; the earlier time is used). c0000
+    (wn12, 01:57Z) is clean.
+  - units-fork: 29 done chunks on wn12 ended 07:28:54-07:38:38Z (at least 2 h 06 min before the wn12 drain); c0000
+    (wn05, 01:35Z) clean. 20 FAILED on wn05: c0013 exit 120 after 200 s (07:28:56-07:32:16Z, log cut inside
+    test_design_search_j16), c0022-c0040 FAILED exit 0 signal 53 after 2-3 s (07:32:17-07:32:58Z, no logs): site
+    faults at the drain (A9.8; 2026-12-08 and 2026-12-09 rulings).
+
+    Note (2026-12-21, review finding F4): the line "At 18:47Z ... will queue" above is as of 18:47Z on
+    2026-12-20. After the user's node probes the exclude list became [hpa-wn07, hpa-wn23] (re-freeze ~20:00Z).
+    The redo2 jobs then ran on hpa-wn06 (pilots) and hpa-wn24 (fulls).
+
+- Units (FORK cb5eef14f vs HEAD 39bc42e41, targeted-modules list). The comparison uses the clean set only. FORK:
+  units-fork c0000 plus 28 clean original chunks, plus units-fork-redo2 c0000-c0020 (jobs 8636856, 8638226; old
+  c0013, c0022-c0040, c0045 via `units.fork-redo.map.json`). HEAD: units-head c0000 plus units-head-redo2
+  c0000-c0048 (jobs 8636890, 8638253; old c0001-c0049 via `units.head-redo.map.json`). Every redo2 chunk's
+  modules equal its mapped original chunk's frozen list. Each module of the 791 / 792 lists occurs exactly once.
+  Result: 791 common modules, status and test count equal for all of them. The only module that is not OK is
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN"), identical on both sides. The new
+  `test_amplitude_bias_correction` (HEAD only) is OK with 9 tests.
+- Grade: the decision rule allows tested-in-declared-environment for `amplitude_and_angular.py`, and the
+  capability row is updated. The DOM-9-recovery and DOM-9-recovery2 fails stay in HEPSTATS-DOM9-STUDY and
+  HEPSTATS-DOM9-STUDY2. The maintainer's sign-off of AMPLITUDE-FIT-FINITE-SAMPLE-BIAS (2026-12-20 19:39Z, "accepted
+  as recorded with the stated gaps", conditional on this verdict) is recorded in the entry's review field.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP4-TESTS (2026-12-20/21, login node and Slurm E6): load-sensitive tests, the t04 deadline and the packaging-scan race (task hep-statistics FUP4-TESTS)
+
+Test and harness changes only (no production code): one-thread BLAS pins in `tools/run_all_checks.py` and in six test
+modules, a CPU-time bound for `tests.contracts.test_tool_contract` `test_cli_runs`, a start-up-scaled minimum timeout
+and pipe drain for `tests.adapters.test_t04_evaluation_tasks`, and a temporary probe root for
+`tests.tools.test_g4sim_digi_packaging_scan`. FORK faaeaa614, HEAD fae41e8d8; development evidence is in the package
+record (`docs/dev/hep-statistics-plan/FUP4-TESTS.md`, development record; source repository only).
+
+- Cause (login node, 32 CPUs, 2026-12-20, one `python3 -m unittest <module>` each): OpenBLAS sizes its thread pool from
+  the CPU affinity, so every module process spins one thread per CPU. `tests.core.test_simcal_vmodel_infer` used 2107
+  CPU-seconds in 71 s with the default threads and 51 CPU-seconds in 52 s with one thread.
+- Whole suite in the gate-4 layout (Slurm, 4 unit shards + static + ams-optional, 8 CPUs and 16 GB per chunk,
+  `--jobs 8`, 600 s module timeout, 1800 s ams-optional timeout; all 12 chunks on hpa-wn06 at the same time): FORK
+  (job 8636914) fails 5 checks, ams-optional and units 1/4 to 4/4 (module timeouts, in-test deadlines, timing
+  assertions); HEAD (job 8636949) fails 1, units 3/4 with `tests.skills.hep_statistics.test_propagation_fit_m1` at
+  600 s, as at FORK. Static: 31 pass and 2 skip at both. Of 901 modules, none passes at FORK and fails at HEAD. Units
+  module-seconds: FORK 25412, HEAD 16672 (-34 %).
+- Reruns of the 8 modules that failed or timed out (Slurm, `--module-timeout 2400`, 1 CPU, one module at a time, both
+  on hpa-wn24 at the same time; FORK job 8638562, HEAD job 8638565): all 8 pass at both sides with identical test and
+  skip counts, each under 300 s (largest: test_propagation_fit_m1 253 s FORK, 265 s HEAD; test_tool_contract 246 s,
+  251 s). No failure reproduces without node load.
+- Content scans of all four campaigns: no NUL bytes, no font errors, all JSON valid, no truncated log; no node drained
+  within 2 h after a chunk ended.
+- Unchanged: no assertion, threshold, module timeout (600 s, 1800 s) or the 120 s `test_cli_runs` bound was relaxed.
+  test_propagation_fit_m1 still times out at 600 s in the gate layout (pre-existing, identical at FORK) and
+  test_tool_contract runs about 507 s there; both are recorded open items.
+
+No released number or verdict changes; no sci-fix entry. Passing checks show software consistency, not physical
+validity.
+
+- Correction (2026-12-21, step-8 review F1): the FORK ams-optional error (an `intervals.py profile` child that hit its
+  120 s in-test timeout; 30 tests, 1 error, 1 skip) is in `tests.skills.hep_statistics.test_multi_era_fit`, which was
+  not among the 8 rerun modules. It was not rerun: it passed in the gate-4 layout under load at FORK (47.18 s) and at
+  HEAD (65.04 s), and HEAD's ams-optional check passed. Its two 120 s wall-clock subprocess timeouts are covered only
+  by the central pin in `tools/run_all_checks.py`; it is a recorded load-sensitive item.
+
+## HEPSTATS-FUP4-BENCH (2026-12-19, login node E6): L4 and L5 benchmarks, c90-fit first-order bias (task hep-statistics FUP4-BENCH)
+
+Gate-4 follow-up (phase-4 condition "each layer has at least one benchmarked item"; user decisions 2026-12-19).
+Registry `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/layer_benchmarks_l4_l5.prereg.json` and closure prereg
+`c90_closure_fob.prereg.json` (development records; source repository only), committed in 538e8cefe and approved by
+the orchestrator before any run. Deterministic benchmarks at 8c83590c0 on the login node through lrun (Python 3.13.18,
+NumPy 2.4.6, SciPy 1.17.1); result file `studies/FUP4-BENCH/layer_benchmarks_l4_l5.result.json`.
+
+**FUP4-B-L4 (combine_measurements.py, PASS).** Record: CDF and D0, arXiv:1608.01881v1 (FERMILAB-CONF-16-298-E,
+INSPIRE 1479761; not refereed), the Tevatron average of 12 top-quark mass inputs by BLUE. Downloaded 2026-12-19 from
+the arXiv e-print (generic client), SHA-256 94ea4e7b7a43c976d934948904e56cfd76798f039150ce189b332a08dbb65489;
+Tables I, II and IV transcribed by parsing the TeX cells into `tests/core/fixtures/tevatron_mtop_2016.json`. Covariance:
+stat plus 15 categories with the note's correlation rules (0 or 100%); the CDF-II Lxy backgrounds read in the l+jets
+channel, with which the model reproduces Table II within 0.0054.
+
+| Quantity | Tool | Published | Window | Verdict |
+|---|---|---|---|---|
+| m_t (GeV) | 174.2946 | 174.30 | 0.03 | pass |
+| sigma (GeV) | 0.6468 | 0.65 | 0.01 | pass |
+| chi2 / ndf | 10.803 / 11 | 10.8 / 11 | 0.3, ndf exact | pass |
+
+Reported, not gated: GLS weights within 0.0044 of Table IV; with the Table II correlations times the Table I totals
+instead, m_t 174.311, sigma 0.645, chi2 10.80. The stat/syst split is not reproduced. Correction to the registry's
+disclosure (the registry is not edited): the category quadrature reproduces the printed totals within 0.0067 GeV
+(CDF-II all-jets), not 0.006.
+
+**FUP4-B-L5 (c90-fit, rows PASS, verdict pending the closure).** The CRFLUX-R4 rows, unchanged, on
+`profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json`, joint form, start 600/0/0.5:
+Delta t 839.97 d (bias-corrected; MLE 836.35 d) within 830 +- 15; sigma(Delta t) 30.54 d within 21-42; rho -0.3343
+within -0.33 +- 0.04; tau 581.70 d within 580 +- 19; 2 of 32 bins outside their central 95% chi2 interval (at most 5);
+summed chi2 2571.6 within [2272.49, 2633.03]. FUP4-B-L5 passes only with a pass of the closure study c90_closure_fob.
+
+**Sci-fix C90-FIT-DT-FIRST-ORDER-BIAS (S1, C2, D2; advisory SFA-2026-086).** Diagnosis: the T2-4 noise-free truth
+returns Delta t 830.000; the first-order bias -1.992 d (-0.088 sigma) explains the closures (-0.075 T2-4, -0.134 T2).
+Fix 63b11abc0, parent cb5eef14f (detached worktree, evidence test file copied in).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias | independent implementation (located formula) | fail (assertion: 830.0 vs 832.21) | pass | no | E6 |
+| tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias | independent implementation (located formula) | fail (assertion: 830.0 vs 831.99) | pass | no | E6 |
+| tests/core/test_c90_bias.py::Invariants::test_time_shift_and_scale_leave_the_correction_unchanged | invariant | error (new output key; not counted) | pass | no | E6 |
+| tests/core/test_c90_bias.py::ToyClosure::test_reported_transition_is_unbiased_and_the_mle_is_not | toy closure with negative control (slow tier) | not run | pending (slow campaign) | slow tier | E6 |
+
+Cross-cutting layer: not benchmarkable (user ruling 2026-12-19); the capability-matrix row names its contract tests.
+L3: open gate item (user decision 2026-12-19, no fitting public record found).
+
+## HEPSTATS-FUP4-BENCH-STUDY (2026-12-20, Slurm E6): c90-fit closure after the first-order bias correction (task hep-statistics FUP4-BENCH)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/c90_closure_fob.prereg.json` (development record;
+source repository only), committed and approved in 538e8cefe before any toy of its seed was run: the T2-4 c90 closure
+design unchanged (positron-to-electron-ratio-br-2018 grid, 79 rotations, 32 bins in 1-21 GeV; truth Delta t 830 d,
+tau 580 d, rho -0.33; start 600 d / 0 d / 0.5; 600 toys in 24 chunks of 25; seed base 202695001), on the
+bias-corrected joint form of `modulation_series_fit.py c90-fit` (sci-fix C90-FIT-DT-FIRST-ORDER-BIAS, advisory
+SFA-2026-086). Slurm E6 (Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, partition
+edr1-al9_short_serial, 1 CPU and 2000 MB per chunk): pilot c0000 job 8602145, full c0001-c0023 job array 8610133,
+24 of 24 chunks done on the first attempt (6-29 s each). Content scan clean (no NUL bytes, no empty or bad JSON); no
+ceph_write_problem event on the two nodes used (hpa-wn05, hpa-wn12). Result file
+`studies/FUP4-BENCH/c90_closure_fob.result.json`.
+
+| Rule (preregistered) | Value | Threshold | Verdict |
+|---|---|---|---|
+| failed toys (pilot rule: 0 failures in 25, threshold 38) | 0 | <= 38 | judged |
+| n_converged | 600 of 600 | >= 500 | pass |
+| bias of Delta t, mean(Delta t_hat - 830) / sd(Delta t_hat) | -0.020 (mean 829.55 d, sd 22.63 d) | abs <= 0.1 | pass |
+| KS p of sqrt(n) m_k, 78 per-bin mean pulls against N(0, 1) | 0.043 | > 0.01 | pass |
+
+Verdict: **pass**. Supplementary, not gated: Delta t pull mean -0.045 and width 1.003; per-bin pull widths 0.943 to
+1.067; the largest abs(sqrt(n) m_k) 2.81; the uncorrected maximum-likelihood Delta t of the same toys has bias -0.108
+(mean 827.56 d, sd 22.60 d), in line with the predicted first-order bias -0.088 (T2 measured -0.134 at seed
+202640001, T2-4 -0.075 at seed 2611291). The KS p of the per-bin pulls uses the maximum-likelihood chain unchanged
+since T2 (T2: 0.106 at seed 202640001); it passes its rule here at 0.043.
+
+Consequences: `c90-fit`, joint stage-1 form, is graded tested-in-declared-environment and `robust` (capability-matrix
+"Robust Step 0 default tools", now 26 of 26); FUP4-B-L5 passes (the CRFLUX-R4 rows of HEPSTATS-FUP4-BENCH and this
+closure), so L5 is benchmarked. The per-bin form stays outside the validated domain (warn condition
+stage1-joint-form). L3 remains an open gate item.
+
+## HEPSTATS-FUP4-DOM1 (2026-12-21, Slurm E6 compute nodes and login node): coverage of the dipole amplitude upper limit (task hep-statistics FUP4-DOM1)
+
+Preregistered study `norm_limit_coverage`
+(`docs/dev/hep-statistics-plan/studies/FUP4-DOM1/norm_limit_coverage.prereg.json`, committed at 367d80efa, sha256
+b532e16612065471044de4cfd9e7e6e044795dd1c51e6b360341236b69c577c6; script `norm_limit_coverage.py`, sha256
+0d83233f4a370aba303b91146257f08b511915c4292ec262553fdd9d57d9580d; code commit 5bdaadd11). The prereg is final; neither
+file changed after it was committed.
+
+Setup:
+- Tool: `sky_anisotropy.py multipole` with the limit of `core/stats/intervals.py` `norm_upper_limit` at CL 0.95, on
+  the isotropic-null Gaussian-limit covariance of the dipole vector d.
+- Exposure: a Sommers ground exposure (latitude -35 deg, zenith up to 60 deg) at nside 8.
+- Skies: 20000 events, lmax 1, multinomial, from the plug-in generator of `sky_model`.
+- Expected limit: s_exp = 0.047959.
+- Denominator rule (a) of 2026-12-14: a run without a limit counts as not covering.
+- Pass line: per point, coverage >= 0.95 - z_(1-0.05/4) sqrt(0.95 x 0.05 / 3000) = 0.94108 (z = 2.2414). The study
+  passes when every point passes. Each point is also reported against 0.935, as the orchestrator's approval
+  requires.
+
+| Point | True dipole | Runs | Failed | Covered | Coverage | Binomial sd | >= 0.94108 | >= 0.935 | Power-constrained share |
+|---|---|---|---|---|---|---|---|---|---|
+| p0 | s = 0 | 3000 | 0 | 3000 | 1.0000 | 0.0000 | yes | yes | 0.479 |
+| p1 | s = s_exp along +z (largest-variance axis) | 3000 | 0 | 2875 | 0.9583 | 0.0036 | yes | yes | 0.044 |
+| p2 | s = 2 s_exp along +z | 3000 | 0 | 2862 | 0.9540 | 0.0038 | yes | yes | 0.000 |
+| p3 | s = 2 s_exp along +x (a smallest-variance axis) | 3000 | 0 | 2993 | 0.9977 | 0.0009 | yes | yes | 0.000 |
+
+Verdict by the preregistered rule: **pass**. No run failed.
+- p0 covers by construction: the reported limit is never below the expected limit.
+- p3 over-covers, as expected. The limit takes the supremum over directions, so along a small-variance axis it is
+  conservative. The construction claims coverage of at least CL, not equal to it.
+- The 2-component and isotropic 3-component cases are covered by the exact oracles of
+  `tests/core/test_intervals_norm_limit.py` (folded normal, the Rice limit of `anisotropy.py`, the 3-component closed
+  form, seeded Monte Carlo), not by this study.
+
+Run identification (A9.6):
+- Run commit 367d80efa, worktree `run-FUP4-DOM1-study-coverage`.
+- Config hash 7998ca7b098d (7998ca7b098d19f80aa48793e0746ad9c87950e68aca6caf8a33c50bd137fead); bundle 0e6b3fb8fb98
+  (0e6b3fb8fb983352dce35c0f63e1fc84fb05b6006306adef431bacf9ed6124d5).
+- Partition edr1-al9_short_serial, account ams; 1 CPU, 2000 MB, 01:00:00 per chunk; throttle 10; at most 2 attempts;
+  exclude_nodes [hpa-wn07, hpa-wn23].
+- 100 chunks of 30 items, seeds toy_seed(202673001..202673004, i).
+- Jobs: 8637428 (pilot c0000) and 8639340 (c0001-c0099).
+- Nodes (sacct NodeList): hpa-wn24 for 99 chunks, hpa-wn15 for c0070.
+- Elapsed 551-676 s per chunk, MaxRSS at most 132 MB; 16.25 core-hours with the pilot (16.09 for c0001-c0099 alone). All 100 chunks merged (100 of 100), with
+  no problems and no provenance warnings.
+- Environment (env.lock): Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+Site checks:
+- The content scan found nothing (no NUL bytes, no empty or bad JSON, no "Failed to find font").
+- The 2-h drain rule was applied per chunk, with node and end time from sacct and the earlier of `sinfo -R` and
+  `sacctmgr show event`. hpa-wn15 left a ceph_write_problem drain at 2026-12-21T02:10:00Z; study c0070 ran there after
+  it and ended at 02:28:08Z.
+- Final check, 2026-12-21T05:47:37Z, after every window had closed: the last study window (wn15, 04:28:08Z) and the
+  last units windows (wn05, wn06 and wn24, 05:18:11Z). None of the four nodes has a `sinfo -R` reason or a
+  `sacctmgr` event after the chunks ended; the step-8 reviewer read the same at 05:33:24Z. No chunk is suspect.
+
+Released outputs: unchanged without `--upper-limit-cl` (byte-compare on 9 command lines, record FUP4-DOM1).
+- Targeted modules: 909 at FORK 8dc32d3e1 and at HEAD 367d80efa, on Slurm. 16 ran in the campaigns units-fork and
+  units-head (c0000); the other 893 ran in units-fork2 and units-head2 (jobs 8639391/8641901 and 8639412/8642856;
+  nodes hpa-wn24, hpa-wn05, hpa-wn06).
+- Compared module by module (test count and unittest summary line), 907 modules agree (16 in c0000, 891 in the
+  rest).
+- The 2 differences are expected. `test_intervals_norm_limit` is new and does not exist at FORK. `test_sky_anisotropy`
+  runs 36 tests at HEAD against 34 at FORK, all OK (2 new tests).
+- 1 of the agreeing modules, `skills.hep-computing.assets.event-display.test_page`, reports NO TESTS RAN on both
+  sides.
+- Static checks: 31 pass and 2 skip on both sides.
+
+Passing checks show software consistency, not physical validity. The coverage claim is for this exposure map and
+event count in the Gaussian limit (the existing `gaussian-limit` condition).
+
+
+## HEPSTATS-FUP4-DOM8-COVERAGE (2026-12-21, Slurm E6): coverage of the interference-interval limits, FC and CLs (task hep-statistics FUP4-DOM8)
+
+Preregistered study `FUP4-DOM8-limit-coverage` (`docs/dev/hep-statistics-plan/studies/FUP4-DOM8/limit_coverage.prereg.json`, committed at 1ff38ea36 with sha256 f68b4f64c023b695d23ca01f0d8a29edc58e0c30af4106a762dae7533d30270e; script `limit_coverage.py` sha256 94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40; `resonance_search.py`, `intervals.py`, `model_spec.py` and `toy_ensemble.py` unchanged from 0.82.0). It measures the coverage of the accepted set of `resonance_search.py interference-interval` at the true coupling g_true: membership of g_true in the allowed branches when g_true is a grid value. It does not measure the end-to-end run status. The settings are CL 0.95 (the tool's default), 1000 inner toys and the conditional-fluctuated-aux ensemble. FC is `intervals.neyman_grid` with the Feldman-Cousins ordering; CLs is `intervals.cls_scan` with the two-sided t_g, and its result refers to the pointwise accepted set (the single-crossing `cls_limits` equal that set only when `cls-single-crossing` holds).
+
+Design: 16 truths in 4 synthetic cases, all on 10 bins with b = 100 and a Gaussian S with a peak of 20, every theta_true = 0:
+- I: I = -5 S, constant ratio, interference-dominated (kappa 0.037). Positivity excludes g in (1.518, 3.482).
+- J: I = -5 S tilted, non-constant shapes, interference-dominated. Positivity excludes g in (1.316, 4.018).
+- S: I = -0.1 S tilted, signal-dominated (kappa 90).
+- A: I = -0.6 S with a background normalization nuisance of width 0.1.
+Truths are g = 0 in every case, +-2 sigma_g and 3 and 1 sigma_g below the positivity bound for I and J, and +-0.5 and +-1.0 for S.
+
+Tests: 32 point tests, Bonferroni, family alpha 0.05, N = 2112 pseudo-experiments per configuration. FC is two-sided: it passes when 0.935 <= C_hat <= 0.965. CLs is one-sided (C_hat >= 0.935): it over-covers by construction, as the prereg stated before any run.
+
+Failure policy: denominator ruling (a). A run that gives no estimate counts as not covering. Such runs are a failed fit on the data, a failed inner toy, an IntervalsError, an unresolved CLs or a positivity exclusion. `observed_fit_failed` counts a failed global fit and a FitFailed of the data's conditional fit in `neyman_grid` together; either skips the CLs evaluation.
+
+The frozen classification: an under-coverage is "incompleteness" when the complete runs cover (>= 0.935), otherwise "coverage". A row with no complete run is classed "coverage".
+
+The no-estimate shares are measured at g_true only. They are lower bounds of the tool's run-level incomplete rate, which also depends on `--points` and `g_range`.
+
+Case A encodes the auxiliary value by rescaling the background and its width. Under the tool's code-4 response this is an approximation for |a| > 1; within +-1 sigma it is exact to 8e-4 relative.
+
+| Configuration | Regime | g_true | FC covered | FC coverage | FC no estimate | CLs covered | CLs coverage | CLs no estimate (unresolved) | Observed fit failed | Result |
+|---|---|---|---|---|---|---|---|---|---|---|
+| I_g0 | interference-dominated, constant ratio r = -5 | +0.0000 | 2001/2112 | 0.9474 | 0 | 2106/2112 | 0.9972 | 5 (5) | 0 | FC pass, CLs pass |
+| I_gp2 | interference-dominated, constant ratio r = -5 | +0.1227 | 1991/2112 | 0.9427 | 0 | 2075/2112 | 0.9825 | 0 (0) | 0 | FC pass, CLs pass |
+| I_gm2 | interference-dominated, constant ratio r = -5 | -0.1227 | 2010/2112 | 0.9517 | 0 | 2079/2112 | 0.9844 | 0 (0) | 0 | FC pass, CLs pass |
+| I_nb3 | interference-dominated, constant ratio r = -5 | +1.3340 | 1995/2112 | 0.9446 | 0 | 1992/2112 | 0.9432 | 1 (0) | 0 | FC pass, CLs pass |
+| I_nb1 | interference-dominated, constant ratio r = -5 | +1.4567 | 1/2112 | 0.0005 | 2111 | 0/2112 | 0.0000 | 2112 (0) | 27 | FC under (incompleteness), CLs under (coverage) |
+| J_g0 | interference-dominated, non-constant shapes (tilted, r = -5) | +0.0000 | 2010/2112 | 0.9517 | 0 | 2110/2112 | 0.9991 | 1 (1) | 0 | FC pass, CLs pass |
+| J_gp2 | interference-dominated, non-constant shapes (tilted, r = -5) | +0.1214 | 2011/2112 | 0.9522 | 0 | 2078/2112 | 0.9839 | 0 (0) | 0 | FC pass, CLs pass |
+| J_gm2 | interference-dominated, non-constant shapes (tilted, r = -5) | -0.1214 | 2008/2112 | 0.9508 | 0 | 2077/2112 | 0.9834 | 0 (0) | 0 | FC pass, CLs pass |
+| J_nb3 | interference-dominated, non-constant shapes (tilted, r = -5) | +1.1334 | 1941/2112 | 0.9190 | 82 | 1929/2112 | 0.9134 | 93 (0) | 0 | FC under (incompleteness), CLs under (incompleteness) |
+| J_nb1 | interference-dominated, non-constant shapes (tilted, r = -5) | +1.2548 | 0/2112 | 0.0000 | 2112 | 0/2112 | 0.0000 | 2112 (0) | 92 | FC under (coverage), CLs under (coverage) |
+| S_g0 | signal-dominated, non-constant shapes (tilted, r = -0.1) | +0.0000 | 1995/2112 | 0.9446 | 1 | 2106/2112 | 0.9972 | 6 (2) | 0 | FC pass, CLs pass |
+| S_gp05 | signal-dominated, non-constant shapes (tilted, r = -0.1) | +0.5000 | 1993/2112 | 0.9437 | 0 | 2090/2112 | 0.9896 | 22 (19) | 0 | FC pass, CLs pass |
+| S_gm05 | signal-dominated, non-constant shapes (tilted, r = -0.1) | -0.5000 | 2012/2112 | 0.9527 | 2 | 2093/2112 | 0.9910 | 19 (15) | 0 | FC pass, CLs pass |
+| S_gp10 | signal-dominated, non-constant shapes (tilted, r = -0.1) | +1.0000 | 1992/2112 | 0.9432 | 0 | 2024/2112 | 0.9583 | 1 (0) | 0 | FC pass, CLs pass |
+| S_gm10 | signal-dominated, non-constant shapes (tilted, r = -0.1) | -1.0000 | 2017/2112 | 0.9550 | 0 | 2029/2112 | 0.9607 | 0 (0) | 0 | FC pass, CLs pass |
+| A_g0 | intermediate (constant ratio r = -0.6) with a background normalization nuisance of width 0.1 | +0.0000 | 2013/2112 | 0.9531 | 0 | 2109/2112 | 0.9986 | 1 (1) | 0 | FC pass, CLs pass |
+
+Verdict by the frozen rule: **FAIL-coverage**. Under-coverage classed "coverage": I_nb1/cls, J_nb1/fc, J_nb1/cls. Classed "incompleteness": I_nb1/fc, J_nb3/fc, J_nb3/cls. No FC over-coverage. Recorded as produced, not reinterpreted.
+
+Facts beside the verdict:
+- Every under-coverage lies in I_nb1, J_nb1 and J_nb3.
+- In the three "coverage"-class results no run gave an estimate (2112 of 2112). This is the tool's documented exit-3 behaviour: toy fits whose minimum lies on the positivity bound fail and the run is incomplete.
+- Where the tool gives an estimate, coverage is at least 0.942 (smallest I_gp2 FC 0.9427, all runs complete; I_nb3 CLs 0.9436; J_nb3 FC 0.9562 and CLs 0.9554 over complete runs; I_nb1 FC 1 of 1).
+- The other 13 configurations pass both tests: g = 0 and +-2 sigma_g for I and J, I_nb3, all of S and A.
+- CLs over-covers as stated in advance: 0.997-0.999 at g = 0, 0.983-0.991 at small |g|, 0.958-0.961 for S at +-1.0.
+- Report only: the chi2_1 (Wilks) acceptance is 0.930 for I_nb1 and J_nb1 and 0.942-0.976 elsewhere, and the CLs+b acceptance equals the FC coverage within the toy error.
+
+Consequence: the limits of `interference-interval` are not available within about 1-2 sigma_g of the positivity bound. There the tool returns incomplete (exit 3), not a limit. The failure depends on the scan grid: one grid value within about 2.5 sigma_g of the bound makes the whole run incomplete, whatever the data and the true g. The default 41-point grid over case I's range [-2, 5] includes g = 1.5, 0.30 sigma_g below the bound (46 and 55 of 200 failed toys on background-only data in two probes); for case J the nearest default grid value is 2.7 sigma_g away (0 of 200). Default runs on case-I-like inputs can therefore be incomplete for any data, and the no-estimate shares above, measured at g_true, are lower bounds of the run-level incomplete rate. The capability grade is unchanged. A sci-fix that handles a minimum on the bound as a boundary minimum, followed by a new preregistered study, is an open item for the user (development record FUP4-DOM8, Open issues; source repository only).
+
+Run identification (A9.6):
+- Run commit 1ff38ea36, partition edr1-al9_short_serial, account ams, 1 CPU, 2000 MB, 01:00:00, throttle 10.
+- Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock).
+- Campaign `limit-coverage` (config hash e14062bf8246, bundle 463ee2404318): c0000 from job 8616292 (hpa-wn05), and c0003-c0010 from job 8625442, array indices 2-9 (hpa-wn12, ended by 07:35:30Z on 2026-12-20).
+- Campaign `limit-coverage2` (config hash c8eec5995549, bundle aa80c96b5893, same commit, items and seeds): 343 chunks from job 8638310 on hpa-wn24 (315), hpa-wn05 (23), hpa-wn06 (4) and hpa-wn15 (1). Its pilot c0000 (job 8637475) reproduced the old c0000 result block exactly (hash d7e00df9a180f564...) and is not counted.
+- The 100 old chunks on hpa-wn12 that ended after 07:45:28Z were not used, by the 2-h rule against the drain at 09:45:28Z (sinfo; sacctmgr 09:49:32Z, the earlier one used).
+- The content scan (NUL bytes, JSON, logs, attempts, manifest) is clean, and items 0-33791 each occur exactly once.
+- Every chunk took 696-831 s, MaxRSS at most 116 MB, 70.3 core-hours in all.
+- Timing: the verdict was computed at 07:29Z on 2026-12-21, before the 2-h windows of hpa-wn05 (08:43:30Z) and hpa-wn24 (08:44:51Z) closed; the recheck at 08:45:16Z found no drain event, so no chunk is suspect and the verdict stands.

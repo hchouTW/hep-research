@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import likelihood as L
+from core.simulator_inference import likelihood as L
 from . import linear
 from . import toy
 from .toy_problem import ToyProblem

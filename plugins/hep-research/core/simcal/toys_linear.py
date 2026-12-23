@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import likelihood as L
+from core.simulator_inference import likelihood as L
 
 
 def F_seed(seed):

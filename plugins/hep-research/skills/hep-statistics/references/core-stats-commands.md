@@ -635,7 +635,7 @@ python3 skills/hep-statistics/scripts/propagation_fit.py fit --input config.json
   (`core/simulator_inference/engine.py` `closure_study`; `core/simcal/engine.py` is its alias): an interior point at the
   truth (moved 2 sigma inside the domain if needed) and a boundary point 0.5 sigma inside the lower domain bound of
   `boundary`, sigma the Fisher sigma at the truth; per point a response model, N_c pseudo-data sets (N_c from
-  `core/simcal/closure.py`: 93 at level `standard`, 483 at `full` for two parameters) fitted from the point, profile
+  `core/simulator_inference/closure.py`: 93 at level `standard`, 483 at `full` for two parameters) fitted from the point, profile
   intervals at 68% and 95%; Holm over the bias and the undercoverage, alpha 0.05. G8 failed or incomplete makes the run
   `failed` (`closure-failed`); `engine_closure` in the result holds the decision, the count of replaced (non-converged)
   pseudo-data sets per reason (`not_converged_reasons`), and `statistical-result.json` its seed and outcome
@@ -867,7 +867,7 @@ what the ledger items mean, and how the publication gate reads them: [applicabil
 procedures: adjusted p-values and step-rule rejections of Bonferroni, Holm, Sidak, Benjamini-Hochberg and
 Benjamini-Yekutieli, the Bonferroni, Sidak and intersection-union per-test levels, and the familywise rate of n tests
 (1 - (1 - alpha)^n for independent tests, min(1, n alpha) otherwise). Its users: `multiple_testing.py`, the G8 Holm
-decision of `core/simcal/closure.py`, and hep-computing's `check_definitions.py` (per-bin levels, cross-round cap).
+decision of `core/simulator_inference/closure.py`, and hep-computing's `check_definitions.py` (per-bin levels, cross-round cap).
 
 `multiple_testing.py {bonferroni,holm,sidak,bh,by} --input FILE [--level L] [--applicability FILE]` (skill script,
 standard library) applies one procedure to a family of p-values. `--input`: `pvalues` (list or object), `dependence`
@@ -1175,6 +1175,20 @@ whose toy generator gives toy CLs here.
 Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
 non-positive-definite Wald Hessian); 2 rejected input; 3 incomplete (a route or calibration needing toys not run,
 failed toy fits, a missing declaration). Standard library only.
+
+Norm of a vector parameter (Python only, no subcommand): `norm_upper_limit(estimate, covariance, cl=0.95,
+power_constrained=True)` is the Neyman upper limit on s = |a| from a Gaussian estimate of 1 to 3 components with a
+known covariance (an amplitude such as a dipole |d|). The direction of a is a nuisance: s is excluded only if
+P(|a-hat| <= |a-hat_obs| | a = s u) < 1 - cl for every unit vector u. For an isotropic covariance this needs no
+search (closed forms for 1 and 3 components); otherwise the supremum is searched on a grid over one quadrant or
+octant of the covariance's eigenbasis (5 deg for 2 components, 10 deg for 3) and refined by a pattern search to
+0.1 deg, and the probabilities come from a quadrature with the radial integral in closed form (accuracy about 1e-7).
+The limit is power-constrained at the expected limit (the limit at the median of |a-hat| for a = 0), so it is never
+empty; `power_constrained=False` gives the plain Neyman limit (None when empty). cl must lie in [0.5, 1).
+The result holds in the Gaussian limit with the covariance taken as the same at every s. `norm_cdf(radius, mean,
+covariance)` gives P(|x| <= radius). For 2 components this is the construction of hep-measurement's `anisotropy.py`
+right-ascension limit. Malformed input raises `IntervalsError`: a covariance that is not symmetric
+positive-definite, more than 3 components, or an eigenvalue ratio above 100 `[Proposal]`.
 
 ## Model comparison (`model_comparison.py`)
 
@@ -2170,9 +2184,12 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   mean and the local p of an excess, and the global p of the smallest local p over the scales from the same toys (the
   trials of the scale scan). `scale-above-pixel` warns when a scale is below the pixel size.
 
-No amplitude upper limit is computed: a limit on |d| needs a Neyman construction with the dipole direction as a
-nuisance (as the right-ascension limit of hep-measurement's `anisotropy.py`), which is not in the general engine yet;
-never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed (also an arithmetic error inside
+`multipole --upper-limit-cl CL` (optional, `--method joint` only) adds `amplitude_upper_limit`: the upper limit on
+|d| from `intervals.py` `norm_upper_limit` (above) with the isotropic-null covariance of d, the dipole direction a
+nuisance, power-constrained at the expected limit. It is a Gaussian-limit result (`gaussian-limit`) and is
+conditional on lmax. Declare before looking that the limit is reported whatever the isotropy p-value
+(flip-flopping). Without the flag no limit is computed, and the output is unchanged (`upper_limit` with `computed`
+false). Never quote a symmetric Wald interval on the amplitude. Exit codes: 0 ok; 1 failed (also an arithmetic error inside
 the computation, reported as JSON with `failure` `arithmetic-error`); 2 rejected input; 3 incomplete (the p-value
 needs toys, NumPy missing, or the applicability declaration missing). Tool contract: `contracts/tool_contracts/sky_anisotropy.json`.
 ## Low-background and rare-event searches (`rare_event_limits.py`)
@@ -2245,6 +2262,10 @@ imported when used) runs four inferences of flavour physics on supplied events; 
   integral matrix `M`; the covariance is statistical (inverse Hessian, or the weighted forms below) plus the
   MC-integration term from the per-MC-event influence on the estimate, reported separately and in the total, also
   for the fit fractions, magnitudes and phases. `multistart` and `start_box` start the fit from several points.
+  `parameters` is the first-order bias-corrected estimate (data and MC parts of the O(1/N) bias, subtracted; the
+  covariances and derived quantities follow it through J = 1 - db/dtheta); `parameters_mle`, `uncertainty_mle` and
+  `bias_correction` (b, its parts, `max_abs_bias_over_error`, J) are reported beside it; `"bias_correction": false`
+  reports the MLE; no correction with sWeights.
 - `moments --input F`: weighted means of Legendre (cosine variables) and Fourier (angles) product terms, the density
   coefficients `<g> / int g^2` with their covariance, after declared foldings (`if_negative` with `negate` or
   `shift`); a term odd under a folding is rejected.

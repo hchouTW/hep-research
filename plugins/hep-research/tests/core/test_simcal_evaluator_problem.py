@@ -25,8 +25,8 @@ import g4sim_simulate as simulate  # noqa: E402
 
 from core.simcal import evaluator, identify, kernel_check, linear  # noqa: E402
 from core.simcal import evaluator_problem as EP  # noqa: E402
-from core.simcal import fit as F  # noqa: E402
-from core.simcal import likelihood as L  # noqa: E402
+from core.simulator_inference import fit as F  # noqa: E402
+from core.simulator_inference import likelihood as L  # noqa: E402
 
 N = 300
 
@@ -216,7 +216,7 @@ class CalorimeterProblem(unittest.TestCase):
     def test_pseudo_data_follow_d6(self):
         events = Z.truth_events(self.ev, {"birks": 0.15}, "truth")
         events["weights"] = -np.ones(len(events["values"]["pe_mean"]))
-        from core.simcal import closure
+        from core.simulator_inference import closure
         with self.assertRaises(closure.ClosureError):                 # negative weights: no pseudo-data (D6)
             self.p.pseudo_data(events, {"kind": "fixed", "events": 100}, np.random.default_rng(1))
         events["weights"] = np.where(np.arange(len(events["weights"])) % 2 == 0, 3.0, 1.0)

@@ -11,6 +11,24 @@ import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    import resource
+except ImportError:  # native Windows: no CPU time of child processes; test_cli_runs keeps its wall-clock deadline there
+    resource = None
+
+# FUP4-TESTS: one BLAS/OpenMP thread, set before NumPy loads, also for the tools this module starts. Otherwise OpenBLAS
+# starts a spinning thread per CPU of the affinity mask in every process, and modules run in parallel oversubscribe the
+# job's CPUs (gate-4 load timeouts). A caller's explicit setting is kept (test_cli_runs pins its own child).
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+for _v in THREAD_VARS:
+    os.environ.setdefault(_v, "1")
+# test_cli_runs: the checker's budget is CPU time of its process tree (it and every --help child), not wall time.
+# The wall-clock 120 s deadline failed on loaded Slurm nodes (gate-3 F4, gate-4 g2 and AMS-optional) while the
+# checker's work stayed the same: about 54 CPU-s at one thread on the login node, 2026-12-20. The wall guard only
+# stops a hang.
+CLI_CPU_SECONDS = 120
+CLI_WALL_GUARD_SECONDS = 480
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from contracts import tool_contract as tc  # noqa: E402
@@ -69,10 +87,16 @@ class ShippedContractTests(unittest.TestCase):
                 self.assertEqual(p.stdout, "")
 
     def test_cli_runs(self):
+        env = dict(os.environ, **dict.fromkeys(THREAD_VARS, "1"))   # the budget is for one thread per process
+        before = resource.getrusage(resource.RUSAGE_CHILDREN) if resource else None
         p = subprocess.run([sys.executable, "-B", str(ROOT / "contracts" / "tool_contract.py")], capture_output=True,
-                           text=True, timeout=120)
+                           text=True, timeout=CLI_WALL_GUARD_SECONDS if resource else CLI_CPU_SECONDS, env=env)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual(json.loads(p.stdout)["status"], "pass")
+        if resource:   # waited-for children and their waited-for children; this test starts no other process meanwhile
+            after = resource.getrusage(resource.RUSAGE_CHILDREN)
+            cpu = (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)
+            self.assertLessEqual(cpu, CLI_CPU_SECONDS, f"tool_contract.py used {cpu:.0f} CPU-s")
 
 
 class MutationTests(unittest.TestCase):

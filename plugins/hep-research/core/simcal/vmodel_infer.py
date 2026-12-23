@@ -42,7 +42,7 @@ import numpy as np
 from scipy import interpolate, linalg, optimize
 
 from core.canonical import canonical_sha256
-from core.simcal import likelihood as L
+from core.simulator_inference import likelihood as L
 
 KIND = "vmodel-version"
 INFERABLE = ("squared-exponential",)

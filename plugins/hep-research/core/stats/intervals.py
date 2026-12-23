@@ -59,7 +59,12 @@ non-positive-definite Hessian for wald); 2 rejected input; 3 incomplete (a route
 not run, toy fits failed, a toy construction needs a finer grid, or the applicability declaration is missing).
 Standard library only.
 Importable: Problem, load_model, toy_dataset, asimov_dataset, wald_interval, profile_interval, neyman_grid,
-exact_count_interval, cls_scan, likelihood_ratio_test.
+exact_count_interval, cls_scan, likelihood_ratio_test, norm_cdf, norm_upper_limit.
+Norm of a vector parameter (no subcommand; Python only): norm_upper_limit(estimate, covariance, cl) is the Neyman upper
+limit on s = |a| from a Gaussian estimate of 1 to 3 components with a known covariance, the direction a nuisance
+handled by the supremum over directions (exact for an isotropic covariance; otherwise a grid of NORM_GRID_DEG over one
+quadrant or octant of the eigenbasis refined by a pattern search), power-constrained at the expected limit, as the
+right-ascension limit of hep-measurement's anisotropy.py; norm_cdf(radius, mean, covariance) is P(|x| <= radius).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -95,7 +100,7 @@ from core.stats import applicability
 from core.stats import extension_points as xp
 from core.stats import model_spec as ms
 from core.stats import toy_ensemble as te
-from core.stats._linalg import LinAlgError, cholesky, solve
+from core.stats._linalg import LinAlgError, cholesky, jacobi_eigh, solve
 from core.stats.fit_diagnostics import DNLL_TOL, FitLog, FitResult, boundary_minimum, newton_fit
 
 LABEL = "[General method]"
@@ -1015,6 +1020,403 @@ def p_reference(q: float, reference: str) -> float:
         return 1.0 if reference == "chi2-1" else 0.5
     tail = 2.0 * (1.0 - _ND.cdf(math.sqrt(q)))   # P(chi2_1 >= q)
     return tail if reference == "chi2-1" else 0.5 * tail
+
+
+# ----------------------------------------------------------------------------- norm of a Gaussian vector (FUP4-DOM1)
+NORM_MAX_COMPONENTS = 3            # the direction supremum is a grid search over the unit sphere: 1 to 3 components
+NORM_ISOTROPY_RTOL = 1e-12          # eigenvalues equal within this relative tolerance: isotropic covariance
+NORM_MAX_ANISOTROPY = 100.0         # [Proposal] largest eigenvalue ratio accepted (the quadrature was checked up to it)
+NORM_GRID_DEG = {2: 5.0, 3: 10.0}   # direction grid over one quadrant / octant of the covariance's eigenbasis
+NORM_REFINE_DEG = 0.1               # the best grid direction is refined by a pattern search down to this step
+NORM_GRID_REFINE = 0.6              # quadrature node factor while scanning the grid (the pattern search uses 1)
+NORM_PANEL_SIGMA = 12.0             # the angular panel around the mean direction spans this many sigma / s
+NORM_AXIS_SIGMA = 4.0               # polar axis along the mean beyond this many sigma_max, else the largest-variance axis
+_GL_CACHE: dict = {}
+_EXPECTED_CACHE: dict = {}          # (covariance, cl) -> (median, expected limit): the expected limit depends on nothing else
+
+
+def _gauss_legendre(n: int) -> tuple[list[float], list[float]]:
+    """Nodes and weights of n-point Gauss-Legendre quadrature on [-1, 1] (Newton iteration on P_n)."""
+    if n not in _GL_CACHE:
+        xs, ws = [], []
+        for i in range(1, n + 1):
+            x = math.cos(math.pi * (i - 0.25) / (n + 0.5))
+            dp = 1.0
+            for _ in range(100):
+                p0, p1 = 1.0, x
+                for k in range(2, n + 1):
+                    p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+                dp = n * (x * p1 - p0) / (x * x - 1.0)
+                dx = p1 / dp
+                x -= dx
+                if abs(dx) < 1e-16:
+                    break
+            xs.append(x)
+            ws.append(2.0 / ((1.0 - x * x) * dp * dp))
+        _GL_CACHE[n] = (xs, ws)
+    return _GL_CACHE[n]
+
+
+def _gauss_segment(a: float, b: float, g: float) -> float:
+    """int_a^b exp(-g y^2 / 2) dy (a <= b), with erfc for tails so that far segments keep their relative precision."""
+    k = math.sqrt(0.5 * g)
+    if a >= 0.0:
+        d = math.erfc(k * a) - math.erfc(k * b)
+    elif b <= 0.0:
+        d = math.erfc(-k * b) - math.erfc(-k * a)
+    else:
+        d = math.erf(k * b) - math.erf(k * a)
+    return math.sqrt(0.5 * math.pi / g) * d
+
+
+def _radial(radius: float, g: float, h: float, c: float, dim: int) -> float:
+    """exp(-c / 2) int_0^R t^(dim - 1) exp(-(g t^2 - 2 h t) / 2) dt in closed form: with m = h / g and y = t - m the
+    exponent is -(q + g y^2) / 2, q = c - h m >= 0."""
+    m = h / g
+    q = max(c - h * m, 0.0)
+    a, b = -m, radius - m
+    i0 = _gauss_segment(a, b, g)
+    ea, eb = math.exp(-0.5 * g * a * a), math.exp(-0.5 * g * b * b)
+    i1 = (ea - eb) / g
+    if dim == 2:
+        val = i1 + m * i0
+    else:
+        i2 = (a * ea - b * eb) / g + i0 / g
+        val = i2 + 2.0 * m * i1 + m * m * i0
+    return math.exp(-0.5 * q) * max(val, 0.0)
+
+
+def _frame(mean: list) -> list:
+    """An orthonormal frame whose last vector is the direction of mean (the last eigen-axis when mean = 0)."""
+    dim = len(mean)
+    s = math.sqrt(sum(x * x for x in mean))
+    e = [x / s for x in mean] if s > 0.0 else [0.0] * (dim - 1) + [1.0]
+    if dim == 2:
+        return [[e[1], -e[0]], e]
+    j = min(range(3), key=lambda i: abs(e[i]))
+    t = [1.0 if i == j else 0.0 for i in range(3)]
+    d = sum(t[i] * e[i] for i in range(3))
+    u = [t[i] - d * e[i] for i in range(3)]
+    nu = math.sqrt(sum(x * x for x in u))
+    u = [x / nu for x in u]
+    w = [e[1] * u[2] - e[2] * u[1], e[2] * u[0] - e[0] * u[2], e[0] * u[1] - e[1] * u[0]]
+    return [u, w, e]
+
+
+def _ball_cdf(radius: float, mean, lam, refine: float = 1.0) -> float:
+    """P(|x| <= radius) for x ~ N(mean, diag(lam)) in 2 or 3 dimensions (the eigenbasis of the covariance): polar
+    coordinates about the mean direction, the radial integral in closed form (_radial), Gauss-Legendre panels in the
+    polar angle (one within NORM_PANEL_SIGMA sqrt(max lam) / |mean| of the mean direction, where the mass is, and one
+    beyond; near the origin, |mean| < NORM_AXIS_SIGMA sqrt(max lam), one panel about the largest-variance axis) and
+    the periodic trapezoid in the azimuth (3 dimensions). Node counts grow with sqrt(max lam / min lam)."""
+    dim = len(lam)
+    if radius <= 0.0:
+        return 0.0
+    mean = [float(x) for x in mean]
+    s = math.sqrt(sum(x * x for x in mean))
+    lmax, lmin = max(lam), min(lam)
+    c = sum(mean[j] * mean[j] / lam[j] for j in range(dim))
+    if dim == 2:
+        base = max(64, math.ceil(40.0 * math.sqrt(lmax / lmin)))
+    else:
+        base = max(20, math.ceil(8.0 * math.sqrt(lmax / lmin)))
+    n_pol = min(1024, math.ceil(base * refine))
+    if s >= NORM_AXIS_SIGMA * math.sqrt(lmax):  # the mass sits about the mean direction: a panel around it
+        edge, frame = min(math.pi, NORM_PANEL_SIGMA * math.sqrt(lmax) / s), _frame(mean)
+    else:  # near the origin the integrand peaks along the largest-variance axis: the polar axis there
+        edge, frame = math.pi, _frame([1.0 if j == lam.index(lmax) else 0.0 for j in range(dim)])
+    panels = [(0.0, edge, n_pol)] + ([(edge, math.pi, max(16, n_pol // 2))] if edge < math.pi else [])
+    total = 0.0
+    inv = [1.0 / x for x in lam]
+    mw = [mean[j] * inv[j] for j in range(dim)]
+
+    def point(w):
+        g = sum(w[j] * w[j] * inv[j] for j in range(dim))
+        h = sum(w[j] * mw[j] for j in range(dim))
+        return _radial(radius, g, h, c, dim)
+    if dim == 2:
+        a_, b_ = frame
+        for lo, hi, n in panels:
+            xs, ws = _gauss_legendre(n)
+            half, mid = 0.5 * (hi - lo), 0.5 * (hi + lo)
+            for x, wt in zip(xs, ws):
+                psi = mid + half * x
+                cp, sp = math.cos(psi), math.sin(psi)
+                for sign in (1.0, -1.0):  # psi and -psi about the mean direction
+                    w = [b_[j] * cp + sign * a_[j] * sp for j in range(2)]
+                    total += wt * half * point(w)
+        return min(max(total / (2.0 * math.pi * math.sqrt(lam[0] * lam[1])), 0.0), 1.0)
+    u, v, e = frame
+    n_az = 2 * n_pol
+    trig = [(math.cos(2.0 * math.pi * (k + 0.5) / n_az), math.sin(2.0 * math.pi * (k + 0.5) / n_az))
+            for k in range(n_az)]
+    for lo, hi, n in panels:
+        xs, ws = _gauss_legendre(n)
+        half, mid = 0.5 * (hi - lo), 0.5 * (hi + lo)
+        for x, wt in zip(xs, ws):
+            th = mid + half * x
+            ct, st = math.cos(th), math.sin(th)
+            ring = 0.0
+            for cf, sf in trig:
+                w = [st * (cf * u[j] + sf * v[j]) + ct * e[j] for j in range(3)]
+                ring += point(w)
+            total += wt * half * st * ring * (2.0 * math.pi / n_az)
+    return min(max(total / ((2.0 * math.pi) ** 1.5 * math.sqrt(lam[0] * lam[1] * lam[2])), 0.0), 1.0)
+
+
+def _iso_cdf(radius: float, s: float, var: float, dim: int) -> float:
+    """P(|x| <= radius) for x ~ N(s e, var I): closed forms for 1 (folded normal) and 3 dimensions; the quadrature
+    for 2."""
+    if radius <= 0.0:
+        return 0.0
+    sig = math.sqrt(var)
+    if dim == 1:
+        return min(max(_ND.cdf((radius - s) / sig) - _ND.cdf((-radius - s) / sig), 0.0), 1.0)
+    if dim == 3:
+        r, t = radius / sig, s / sig
+        if t == 0.0:
+            val = math.erf(r / math.sqrt(2.0)) - 2.0 * r * _ND.pdf(r)
+        else:
+            val = _ND.cdf(r - t) - _ND.cdf(-r - t) - (_ND.pdf(r - t) - _ND.pdf(r + t)) / t
+        return min(max(val, 0.0), 1.0)
+    return _ball_cdf(radius, [0.0, s], [var, var])
+
+
+def _sym_eigen(cov) -> tuple[list[float], list[list[float]]]:
+    """Validated eigen-decomposition of a covariance of 1 to NORM_MAX_COMPONENTS components (IntervalsError if it is
+    not a finite, symmetric, positive-definite matrix)."""
+    if not isinstance(cov, (list, tuple)) or not 1 <= len(cov) <= NORM_MAX_COMPONENTS:
+        raise IntervalsError(f"the covariance must be a k x k matrix with 1 <= k <= {NORM_MAX_COMPONENTS}")
+    dim = len(cov)
+    rows = []
+    for row in cov:
+        if not isinstance(row, (list, tuple)) or len(row) != dim:
+            raise IntervalsError("the covariance must be a square matrix")
+        vals = []
+        for x in row:
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+                raise IntervalsError("covariance entries must be finite numbers")
+            vals.append(float(x))
+        rows.append(vals)
+    for i in range(dim):
+        for j in range(i + 1, dim):
+            if abs(rows[i][j] - rows[j][i]) > 1e-12 * max(abs(rows[i][j]), abs(rows[j][i]), 1e-300):
+                raise IntervalsError("the covariance must be symmetric")
+    lam, vec = jacobi_eigh(rows, criterion="frobenius")
+    if lam[0] <= 0.0 or lam[0] <= 1e-12 * lam[-1]:
+        raise IntervalsError("the covariance must be positive definite (smallest eigenvalue <= 0 or singular)")
+    if lam[-1] / lam[0] > NORM_MAX_ANISOTROPY:
+        raise IntervalsError(f"covariance eigenvalue ratio {lam[-1] / lam[0]:.3g} above {NORM_MAX_ANISOTROPY:g} "
+                             "(outside the validated quadrature range)")
+    return lam, vec
+
+
+def _vector(x, dim: int | None, what: str) -> list[float]:
+    if not isinstance(x, (list, tuple)) or (dim is not None and len(x) != dim):
+        raise IntervalsError(f"{what} must be a list of {dim} numbers matching the covariance")
+    out = []
+    for v in x:
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise IntervalsError(f"{what} entries must be finite numbers")
+        out.append(float(v))
+    return out
+
+
+class _NormModel:
+    """|a-hat| for a-hat ~ N(a, C): probabilities in the eigenbasis of C."""
+
+    def __init__(self, cov) -> None:
+        self.lam, self.vec = _sym_eigen(cov)
+        self.dim = len(self.lam)
+        self.isotropic = self.lam[-1] - self.lam[0] <= NORM_ISOTROPY_RTOL * self.lam[-1]
+        self.var = sum(self.lam) / self.dim
+
+    def to_eigen(self, x) -> list[float]:
+        return [sum(self.vec[i][j] * x[i] for i in range(self.dim)) for j in range(self.dim)]
+
+    def cdf_eigen(self, radius: float, mean_eigen, refine: float = 1.0) -> float:
+        if self.isotropic or self.dim == 1:
+            return _iso_cdf(radius, math.sqrt(sum(x * x for x in mean_eigen)), self.var, self.dim)
+        return _ball_cdf(radius, mean_eigen, self.lam, refine)
+
+    def direction(self, angles) -> list[float]:
+        """A unit vector of the first quadrant / octant of the eigenbasis from angles in degrees."""
+        if self.dim == 2:
+            p = math.radians(angles[0])
+            return [math.cos(p), math.sin(p)]
+        th, ph = math.radians(angles[0]), math.radians(angles[1])
+        return [math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)]
+
+    def sup_cdf(self, radius: float, s: float) -> float:
+        """sup over directions u of P(|a-hat| <= radius | a = s u): reflections about the eigen-axes leave the law
+        of |a-hat| unchanged, so one quadrant / octant is searched, on the grid NORM_GRID_DEG and then by a pattern
+        search from the best grid point down to NORM_REFINE_DEG."""
+        if self.isotropic or self.dim == 1 or s == 0.0:
+            return self.cdf_eigen(radius, [0.0] * (self.dim - 1) + [s])
+
+        def f(ang, refine=1.0):
+            return self.cdf_eigen(radius, [s * x for x in self.direction(ang)], refine)
+        step = NORM_GRID_DEG[self.dim]
+        ticks = [i * step for i in range(round(90.0 / step) + 1)]
+        grid = [(t,) for t in ticks] if self.dim == 2 else [(t, p) for t in ticks for p in (ticks if t > 0 else [0.0])]
+        best: tuple = max((f(a, NORM_GRID_REFINE), a) for a in grid)[1]  # a coarser quadrature only locates the basin
+        best_val = f(best)
+        while step > NORM_REFINE_DEG:
+            step *= 0.5
+            moved = True
+            while moved:
+                moved = False
+                for i in range(self.dim - 1):
+                    for d in (-step, step):
+                        cand = list(best)
+                        cand[i] = min(90.0, max(0.0, cand[i] + d))
+                        val = f(tuple(cand))
+                        if val > best_val:
+                            best_val, best, moved = val, tuple(cand), True
+        return best_val
+
+    def neyman(self, r_obs: float, cl: float) -> float | None:
+        """Largest s not excluded for any direction: P(|a-hat| <= r_obs | s u) is non-increasing in s for every u
+        (a centrally symmetric unimodal density and a ball), so the allowed set is [0, s_up]; None when s = 0 is
+        excluded (an empty set)."""
+        target = 1.0 - cl
+        if self.sup_cdf(r_obs, 0.0) < target:
+            return None
+        sig = math.sqrt(self.lam[-1])
+        g_lo = self.sup_cdf(r_obs, 0.0) - target
+        lo, hi = 0.0, r_obs + 10.0 * sig
+        g_hi = self.sup_cdf(r_obs, hi) - target
+        while g_hi >= 0.0:
+            lo, g_lo, hi = hi, g_hi, 2.0 * hi
+            g_hi = self.sup_cdf(r_obs, hi) - target
+        # Illinois (regula falsi with halving) on the bracket g(lo) >= 0 > g(hi); bisection steps keep it shrinking
+        side = 0
+        for it in range(200):
+            if hi - lo <= 1e-11 * hi:
+                break
+            if it % 4 == 3:
+                mid = 0.5 * (lo + hi)
+            else:
+                mid = hi - g_hi * (hi - lo) / (g_hi - g_lo)
+                mid = min(max(mid, lo + 1e-3 * (hi - lo)), hi - 1e-3 * (hi - lo))
+            g_mid = self.sup_cdf(r_obs, mid) - target
+            if g_mid >= 0.0:
+                lo, g_lo = mid, g_mid
+                if side == 1:
+                    g_hi *= 0.5
+                side = 1
+            else:
+                hi, g_hi = mid, g_mid
+                if side == -1:
+                    g_lo *= 0.5
+                side = -1
+        return 0.5 * (lo + hi)
+
+    def median_null(self) -> float:
+        lo, hi = 0.0, 2.0 * math.sqrt(sum(self.lam))
+        while self.cdf_eigen(hi, [0.0] * self.dim) < 0.5:
+            lo, hi = hi, 2.0 * hi
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            if self.cdf_eigen(mid, [0.0] * self.dim) < 0.5:
+                lo = mid
+            else:
+                hi = mid
+            if hi - lo <= 1e-14 * hi:
+                break
+        return 0.5 * (lo + hi)
+
+
+def _unit_scale(covariance) -> tuple:
+    """(4**j C, j) with 4**j max|C_ij| in [1/4, 1): the norm functions run on 4**j C, 2**j a-hat and 2**j radius.
+    A power of two rescales binary floating point exactly, so results at ordinary scales are unchanged, while the
+    quadrature never sees eigenvalue products that underflow or overflow (covariances scaled by 1e-200 or 1e150).
+    A matrix that is not a square list of finite numbers is returned as it is (j = 0) for validation to report."""
+    try:
+        dim = len(covariance)
+        if not all(isinstance(r, (list, tuple)) and len(r) == dim for r in covariance):
+            return covariance, 0
+        vals = [x for r in covariance for x in r]
+    except TypeError:
+        return covariance, 0
+    if not vals or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in vals):
+        return covariance, 0
+    top = max(abs(float(x)) for x in vals)
+    if top == 0.0:
+        return covariance, 0
+    j = -(math.frexp(top)[1] // 2)
+    return [[math.ldexp(float(x), 2 * j) for x in r] for r in covariance], j
+
+
+def _ldexp(x: float, j: int) -> float:
+    try:
+        return math.ldexp(x, j)
+    except OverflowError:
+        raise IntervalsError("a value is outside the floating-point range after rescaling to the covariance scale") from None
+
+
+def _finite_result(value, what: str):
+    if value is not None and not math.isfinite(value):
+        raise IntervalsError(f"non-finite {what} ({value!r}): the covariance or estimate is outside the numerical range")
+    return value
+
+
+def norm_cdf(radius, mean, covariance) -> float:
+    """P(|x| <= radius) for x ~ N(mean, covariance) with 1 to 3 components (IntervalsError for malformed input or a
+    non-finite result)."""
+    if isinstance(radius, bool) or not isinstance(radius, (int, float)) or not math.isfinite(radius) or radius < 0:
+        raise IntervalsError("the radius must be a finite number >= 0")
+    cov, j = _unit_scale(covariance)
+    model = _NormModel(cov)
+    mu = [_ldexp(x, j) for x in _vector(mean, model.dim, "the mean")]
+    return _finite_result(model.cdf_eigen(_ldexp(float(radius), j), model.to_eigen(mu)), "probability")
+
+
+def norm_upper_limit(estimate, covariance, cl: float = 0.95, power_constrained: bool = True) -> dict:
+    """Neyman upper limit on the norm s = |a| from an estimate a-hat ~ N(a, covariance) of 1 to 3 components, the
+    direction of a a nuisance: s is excluded at level cl when P(|a-hat| <= |a-hat_obs| | a = s u) < 1 - cl for every
+    unit vector u (the supremum over the nuisance; exact for an isotropic covariance, a grid and pattern search in
+    the eigenbasis otherwise). With power_constrained (default) the reported limit is never below the expected limit,
+    the limit at the median of |a-hat| under a = 0 (a power-constrained limit, Cowan, Cranmer, Gross, Vitells 2011),
+    so it is never empty. cl must lie in [0.5, 1): below 1/2 the expected limit is empty. The covariance is taken
+    as known and the same at every s (a Gaussian-limit statement); the one-sided choice is the caller's declaration
+    made before the data (flip-flopping)."""
+    if isinstance(cl, bool) or not isinstance(cl, (int, float)) or not 0.5 <= cl < 1.0:
+        raise IntervalsError(f"the confidence level must lie in [0.5, 1), got {cl!r} (below 0.5 the expected limit is "
+                             "empty and the power constraint undefined)")
+    cov, j = _unit_scale(covariance)  # exact power-of-two rescaling; every length below is scaled back by 2**-j
+    model = _NormModel(cov)
+    a_hat = [_ldexp(x, j) for x in _vector(estimate, model.dim, "the estimate")]
+    r_unit = math.sqrt(sum(x * x for x in a_hat))
+    key = (tuple(tuple(float(x) for x in row) for row in covariance), float(cl))
+    if key not in _EXPECTED_CACHE:
+        median = model.median_null()
+        expected = model.neyman(median, cl)
+        if expected is None:  # only at (or within rounding of) cl = 1/2, where the expected limit is 0 analytically
+            expected = 0.0
+        if len(_EXPECTED_CACHE) >= 64:
+            _EXPECTED_CACHE.clear()
+        _EXPECTED_CACHE[key] = (_finite_result(_ldexp(median, -j), "median null norm"),
+                                _finite_result(_ldexp(expected, -j), "expected limit"))
+    median, expected = _EXPECTED_CACHE[key]
+    r_obs = _finite_result(_ldexp(r_unit, -j), "norm")
+    ney_unit = model.neyman(r_unit, cl)
+    ney = None if ney_unit is None else _finite_result(_ldexp(ney_unit, -j), "Neyman limit")
+    if power_constrained:
+        limit: float | None = max(ney if ney is not None else 0.0, expected)
+        constrained = ney is None or ney < expected
+    else:
+        limit, constrained = ney, False
+    aniso = not (model.isotropic or model.dim == 1)
+    return {"components": model.dim, "confidence_level": float(cl), "norm": r_obs, "upper_limit": limit,
+            "neyman_limit": ney, "expected_limit": expected, "power_constrained": constrained,
+            "median_null_norm": median, "isotropic_covariance": model.isotropic or model.dim == 1,
+            "direction_search": ({"grid_deg": NORM_GRID_DEG[model.dim], "refined_to_deg": NORM_REFINE_DEG,
+                                  "region": "one quadrant/octant of the covariance eigenbasis (reflection symmetry)"}
+                                 if aniso else None),
+            "construction": "Neyman upper limit on the norm |a| of a Gaussian estimate with known covariance, the "
+                            "direction a nuisance (s excluded only if excluded for every direction)"
+                            + (", power-constrained at the expected limit" if power_constrained else "")}
 
 
 # ------------------------------------------------------------------------------------------------- the CLI

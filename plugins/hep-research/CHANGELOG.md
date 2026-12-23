@@ -5,6 +5,104 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,
+  `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to 1 unless the caller
+  set them. Every test module and check it starts inherits the setting. Without it, OpenBLAS started one spinning
+  thread per CPU in every module process, so `--jobs` modules at once oversubscribed the CPUs. On the login node
+  (32 CPUs, 2026-12-20), `tests.core.test_simcal_vmodel_infer` used 2107 CPU-seconds in 71 s with the default
+  threads and 51 CPU-seconds in 52 s with one thread. Test results do not change. The same pin is now set before
+  NumPy loads in six load-sensitive test modules. Three tests changed how they measure time:
+  - `tests.contracts.test_tool_contract` `test_cli_runs`: its 120 s limit is now CPU time of the checker's process
+    tree, with a 480 s wall-clock guard against hangs.
+  - `tests.adapters.test_t04_evaluation_tasks` `TimedOutIsIncomplete`: its minimum timeout is now 10 times a
+    start-up of the same interpreter measured just before the test, and at least 10 s. `run_script` in
+    `tests/adapters/t04_evaluation_tasks.py` now keeps the output a killed child wrote.
+  - `tests.tools.test_g4sim_digi_packaging_scan` writes its probe files under a temporary root, not into the tree.
+    Before, it raced tree scanners such as `test_constant_literals` and `test_check_layering`.
+  No test assertion was relaxed.
+- `CORE_VERSION` 2.6.0 (from 2.5.0; additive): `core/stats/intervals.py` (INF-1) gains `norm_upper_limit` and
+  `norm_cdf` (hep-statistics task FUP4-DOM1, gate-4 follow-up). They are Python functions, not a subcommand, and use
+  the standard library only. `norm_upper_limit` is the Neyman upper limit on the norm |a| of a Gaussian estimate of 1
+  to 3 components with a known covariance. The direction is a nuisance, handled by the supremum over directions
+  (exact for an isotropic covariance; otherwise a grid over the eigenbasis refined by a pattern search). The limit is
+  power-constrained at the expected limit. No existing function, subcommand, tool contract of `intervals.py` or
+  applicability entry changes. Lengths are rescaled exactly by a power of two before the quadrature, so a covariance
+  at any floating-point scale gives the same limit; a non-finite result raises `IntervalsError`. New test module
+  `tests/core/test_intervals_norm_limit.py`.
+- `sky_anisotropy.py multipole` (DOM-1) has a new optional flag `--upper-limit-cl CL` (`--method joint` only). It
+  adds the output key `amplitude_upper_limit`: the upper limit on the dipole amplitude |d| from `norm_upper_limit`
+  with the isotropic-null covariance of d. With the flag, the note of the existing `upper_limit` key points to the
+  new key. Without the flag, every output is byte-identical to before; only `--help` and the usage line show the new
+  flag. The tool contract `sky_anisotropy.json` declares the new input and output; its applicability declarations are
+  unchanged.
+- hep-statistics FUP4-R3B (gate-4 follow-up, user decision 2026-12-20, option A): the simulator-inference components
+  `likelihood`, `fit` and `closure` moved from `core/simcal/` to `core/simulator_inference/` (code unchanged).
+  `core.simcal.likelihood`, `core.simcal.fit` and `core.simcal.closure` stay as deprecated aliases for at least one
+  release: importing an old path gives the new module itself (the same object) and issues one `DeprecationWarning`
+  that names the new path; import `core.simulator_inference.<name>` instead. The engine (`engine.likelihood`,
+  `engine.fit`, `engine.closure`) and every in-tree caller use the new paths; `design`, `emulator` and `pooling` stay
+  in `core/simcal/` (they depend on simcal workflow modules). New rule "Moved core modules" in `docs/maintenance.md`.
+  `CORE_VERSION` 2.5.0 -> 2.6.0 (additive: new import paths, old ones kept; shared with FUP4-DOM1's 2.6.0); the only
+  output change is the core version that `simcal_propagate.py map-basis` records as its sampler (`core 2.6.0`), and
+  with it the map's `id` (a hash over the record; a map built under 2.5.0 keeps its id and is not rewritten).
+  Script and component outputs are otherwise byte-identical to those before the move (FUP4-R3B record).
+- hep-statistics FUP4-DOM9 (scientific correction AMPLITUDE-FIT-FINITE-SAMPLE-BIAS, advisory SFA-2026-087; user
+  decision 2026-12-19 "DOM-9: further bias study"): `skills/hep-statistics/scripts/amplitude_and_angular.py`
+  `amplitude-fit` now reports the first-order bias-corrected estimate in `parameters` (default output change). The
+  maximum-likelihood estimate of the ratio coefficients has an O(1/N) bias (likelihood curvature) and an O(1/N_MC)
+  bias (MC normalization); in the DOM-9 recovery configuration (2000 data events, three components) it is about
+  -0.050 (re_P) and -0.041 (im_NR) of the statistical error, and sqrt(N) b / sigma ranges from about -5 to +4 for
+  other true values. The subtracted bias comes from the second-order expansion of the score equation with the data and MC
+  events as two samples (plug-in moments; known weights in sandwich form); the covariances, magnitudes, phases, fit
+  fractions and normalization belong to the corrected estimate (J V J^T, J = 1 - db/dtheta). New additive fields
+  `parameters_mle`, `uncertainty_mle` and `bias_correction` (b, data and MC parts, `max_abs_bias_over_error`, J); new
+  input `"bias_correction": false` restores the earlier output; weights kind `sweights` is not corrected. The Wald
+  pull offset of a ratio coefficient from the error-estimate correlation (about +0.03 for re_NR) is not removed.
+  The tool stays experimental until the preregistered study FUP4-DOM9-recovery3 passes. New test
+  `tests/skills/hep_statistics/test_amplitude_bias_correction.py`; new advisory
+  `docs/evidence/advisories/SFA-2026-087.json`; study `docs/dev/hep-statistics-plan/studies/FUP4-DOM9/` (development
+  record; source repository only).
+- hep-statistics FUP4-DOM9: the preregistered study FUP4-DOM9-recovery3 (2500 toys per configuration, seeds
+  202669301-202669306; Slurm, 2026-12-20/21) passed. All 21 coverage, 21 bias and 21 width tests pass, with no
+  failed run. With the correction, the amplitude mean pulls are -0.014 to +0.047, coverage 0.666 to 0.672 and the
+  MC effect is ok. `amplitude_and_angular.py` is now tested-in-declared-environment (capability matrix; VALIDATION
+  HEPSTATS-FUP4-DOM9-STUDY3). The earlier DOM-9-recovery and DOM-9-recovery2 fails stay on record.
+- hep-statistics FUP4-BENCH (gate-4 follow-up: benchmarked items for L3, L4, L5 and the cross-cutting layer):
+  - Sci-fix C90-FIT-DT-FIRST-ORDER-BIAS (S1, advisory `docs/evidence/advisories/SFA-2026-086.json`):
+    `modulation_series_fit.py c90-fit`, joint stage-1 form (the default), now reports Delta t as the
+    maximum-likelihood estimate minus its first-order bias (Box 1971; located in Patriota and Lemonte,
+    arXiv:0812.3612v3, sec. 4). At the T2-4 synthetic truth the bias is -1.99 d (-0.088 sigma), which made the
+    preregistered T2 closure fail; on the observed S42 positron-to-electron ratio record the reported Delta t moves
+    from 836.35 d to 839.97 d (+0.12 sigma). New additive output fields `stage1.transition_days_mle`,
+    `stage1.transition_days_first_order_bias`, `stage1.bias_correction`, `shared.transition_days_mle`, and
+    `transition_days_mle` in c90-closure toy rows. tau, rho, the per-bin parameters, chi2 and sigma(Delta t) are
+    unchanged (stages 2 and 3 use the maximum-likelihood Delta t); the per-bin form is unchanged.
+  - New benchmark (L4): `combine_measurements.py` reproduces the CDF and D0 Tevatron top-quark mass average
+    (arXiv:1608.01881v1; 12 inputs and their published correlation model) within registered windows: 174.295
+    against 174.30 GeV, 0.647 against 0.65 GeV, chi2 10.80 against 10.8 for 11 dof. The `docs/capability-matrix.md`
+    section "Benchmarked items per layer" grades L4 benchmarked.
+  - L5 benchmarked: the CRFLUX-R4 rows pass with the corrected c90-fit, and the preregistered closure rerun
+    (c90_closure_fob, the T2-4 design, 600 toys) passes: bias of Delta t -0.020 of its sd (rule |bias| <= 0.1),
+    600 of 600 converged, KS p 0.043 of the per-bin pulls (rule > 0.01). `c90-fit` (joint form) gains a Capabilities
+    row graded tested-in-declared-environment and is `robust`, so all 26 Step 0 default tools are robust. L3 stays an
+    open gate item (no fitting public record; user decision
+    2026-12-19). The cross-cutting layer gets a row: not benchmarkable (user ruling), covered by its contract tests.
+  - New files: `tests/core/test_c90_bias.py`, `tests/core/test_layer_benchmarks_l4_l5.py`,
+    `tests/core/fixtures/tevatron_mtop_2016.json`, `docs/evidence/advisories/SFA-2026-086.json`, and the development
+    records `docs/dev/hep-statistics-plan/FUP4-BENCH.md` and `docs/dev/hep-statistics-plan/studies/FUP4-BENCH/`
+    (source repository only).
+- hep-statistics FUP4-DOM8 (gate-4 follow-up): preregistered coverage study of `resonance_search.py interference-interval`
+  (FC and CLs at CL 0.95, 16 truths, 2112 pseudo-experiments each). Verdict FAIL-coverage by its frozen rule: every
+  under-coverage lies 1-3 sigma_g below the positivity bound, where the tool returns no estimate (exit 3); where it
+  gives an estimate the coverage is at least 0.942, and the other 13 truths pass. The limits are not available
+  within about 1-2 sigma_g of the positivity bound, and the failure depends on the scan grid: one grid value within
+  about 2.5 sigma_g of the bound makes the whole run incomplete, and the default 41-point grid over a range like
+  [-2, 5] can contain one (g = 1.5, 0.30 sigma_g below the bound in the study's case I), so default runs on such
+  inputs can be incomplete whatever the data; no code changed and the capability grade is unchanged
+  (VALIDATION HEPSTATS-FUP4-DOM8-COVERAGE). Added files (development and test only):
+  `docs/dev/hep-statistics-plan/studies/FUP4-DOM8/limit_coverage.py`, `limit_coverage.prereg.json`,
+  `tests/skills/hep_statistics/test_resonance_limit_coverage_study.py`.
+
 ## 0.83.0 (2026-12-20)
 
 Minor release (PR #488, the first batch of the hep-statistics task's gate-4 follow-ups: the packages FUP4-LAYER,

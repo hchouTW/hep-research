@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 616170,
+   "bytes": 619510,
    "uncited": 0
   },
   "hep-theory": {
@@ -5585,8 +5585,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 238926,
-   "lines": 2458,
+   "bytes": 241100,
+   "lines": 2479,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5631,7 +5631,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "c56c810c8 2026-12-19"
+   "last_commit": "c66560c8b 2026-12-21"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5715,8 +5715,8 @@
   {
    "path": "skills/hep-statistics/references/flavour-and-angular-analysis.md",
    "owner": "hep-statistics",
-   "bytes": 6593,
-   "lines": 88,
+   "bytes": 7563,
+   "lines": 98,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5724,7 +5724,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6d9b9cbef 2026-12-17"
+   "last_commit": "39bc42e41 2026-12-20"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5982,8 +5982,8 @@
   {
    "path": "skills/hep-statistics/references/simcal.md",
    "owner": "hep-statistics",
-   "bytes": 4742,
-   "lines": 61,
+   "bytes": 4938,
+   "lines": 63,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5991,7 +5991,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "05a6f563c 2026-12-17"
+   "last_commit": "55e0394d0 2026-12-20"
   },
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",

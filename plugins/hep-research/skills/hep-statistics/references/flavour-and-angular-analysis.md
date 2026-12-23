@@ -24,6 +24,16 @@ variance (`[Proposal]`), generate more simulation instead of quoting a result li
 (`multistart`). Fit fractions `|c_k|^2 M_kk / I` need not sum to one (interference); their errors include the MC term
 through both the coefficients and `M`.
 
+The coefficients are ratios to the reference amplitude, and their maximum-likelihood estimates carry an O(1/N)
+bias from the curvature of the likelihood and an O(1/N_MC) bias from the ratio of sums in `M`. In units of the
+error the bias falls only as 1/sqrt(N), so it shows in pulls at any sample size: about -2.2/sqrt(N) for one
+coefficient in a three-component test model, and between -5/sqrt(N) and +4/sqrt(N) as the true values change.
+`amplitude-fit` subtracts the first-order bias by default (Cox and Snell's expansion, extended to the
+simulation sample; the covariance follows the correction) and also reports the MLE. If `max |b| / sigma` is above
+about 0.3, the sample is too small for this expansion, so measure the bias with toys. The Wald pull
+`(estimate - truth) / error` of a ratio coefficient also has an O(1/sqrt(N)) offset, because the error correlates
+with the estimate. A bias correction does not remove that offset; a likelihood interval avoids it.
+
 ## Angular analyses: moments and folding
 
 The method of moments estimates the coefficients of an orthogonal expansion `f = sum_j c_j g_j` directly: `c_j = <g_j>

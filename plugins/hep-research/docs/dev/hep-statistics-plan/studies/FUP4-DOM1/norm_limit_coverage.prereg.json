@@ -1,0 +1,126 @@
+{
+ "study": "norm_limit_coverage",
+ "package": "FUP4-DOM1",
+ "items": 3000,
+ "chunk_size": 30,
+ "chunks": 100,
+ "map": {
+  "nside": 8,
+  "ground_latitude_deg": -35.0,
+  "max_zenith_deg": 60.0,
+  "model": "sky_anisotropy.sommers_ground_exposure (Sommers 2001 eq. 4, full duty cycle)"
+ },
+ "n_events": 20000,
+ "lmax": 1,
+ "cl": 0.95,
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "asimov_covariance": [
+  [
+   0.00014936099122033462,
+   -1.0458714160878613e-21,
+   -1.1776951677543877e-21
+  ],
+  [
+   -1.0458714160878613e-21,
+   0.00014936099122033456,
+   -3.4046864056843804e-21
+  ],
+  [
+   -1.1776951677543877e-21,
+   -3.4046864056843804e-21,
+   0.0003782960023166521
+  ]
+ ],
+ "expected_limit": 0.04795900897441875,
+ "points": [
+  {
+   "name": "p0",
+   "description": "s = 0 (boundary; the limit is always at least the expected limit, so every run covers unless it fails)",
+   "direction": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "multiple_of_expected": 0.0,
+   "amplitude": 0.0,
+   "dipole": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "seed": 202673001
+  },
+  {
+   "name": "p1",
+   "description": "s = expected limit along +z (the largest-variance axis of this map's dipole covariance)",
+   "direction": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "multiple_of_expected": 1.0,
+   "amplitude": 0.04795900897441875,
+   "dipole": [
+    0.0,
+    0.0,
+    0.04795900897441875
+   ],
+   "seed": 202673002
+  },
+  {
+   "name": "p2",
+   "description": "s = 2 x expected limit along +z",
+   "direction": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "multiple_of_expected": 2.0,
+   "amplitude": 0.0959180179488375,
+   "dipole": [
+    0.0,
+    0.0,
+    0.0959180179488375
+   ],
+   "seed": 202673003
+  },
+  {
+   "name": "p3",
+   "description": "s = 2 x expected limit along +x (a smallest-variance axis)",
+   "direction": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "multiple_of_expected": 2.0,
+   "amplitude": 0.0959180179488375,
+   "dipole": [
+    0.0959180179488375,
+    0.0,
+    0.0
+   ],
+   "seed": 202673004
+  }
+ ],
+ "criterion": "per point: coverage = covered / runs >= cl - z_(1 - family_alpha / m) sqrt(cl (1 - cl) / items), m = 4 points, one-sided (the construction claims coverage >= cl; over-coverage is allowed: it is a supremum over directions and power-constrained); the study passes when every point passes",
+ "derived_numbers": {
+  "z": 2.2414027276049464,
+  "binomial_sd_at_cl": 0.003979112128771109,
+  "pass_line": 0.9410812072211264,
+  "coverage_with_power_0_8": 0.9373577848366554,
+  "toy_count_derivation": "items = 3000 per point gives a binomial sd 0.00398 at cl = 0.95 and a pass line 0.94108 (z_(1-0.05/4) = 2.2414); the test rejects a true coverage of 0.9374 with power 0.8 (beta = 0.2), and a true coverage of 0.93 with power above 0.99"
+ },
+ "ensemble": "fixed truth per point (the plug-in generator of sky_anisotropy.sky_model at c_lm = d / sqrt(3), multinomial pixel counts with n_events events, numpy-pcg64 from toy_seed(seed_p, i)); the covariance used by the limit is the toy's own isotropic-null Gaussian-limit covariance of d, as in the tool",
+ "failure_policy": "2026-12-14 denominator ruling (a): every preregistered run is in the denominator; a run whose fit gives no dipole (singular, a_00 <= 0) or no finite limit (SkyError, ArithmeticError) counts as not covering; the failure counts are reported per point",
+ "negative_control": "none: this is a coverage test with a fixed nominal target, not the R1 approximation rule; the oracles of tests/core/test_intervals_norm_limit.py (folded normal, the Rice limit of anisotropy.py, the 3-component closed form, Monte Carlo, the dense direction grid) are the controls of the construction",
+ "acceptance_part_b_6_8_dom1_verbatim": "- Acceptance: injection and recovery on synthetic skies; under the isotropic null, the tool's amplitude null distribution agrees with brute-force isotropic toys on the same exposure map, compared on tail probabilities at pre-registered quantiles by the R1 agreement rule (an analytic Rayleigh form, valid only in the Gaussian limit, would instead need the R1 approximation rule and a control).",
+ "correctness_conditions_part_b_6_8_dom1_verbatim": "- Correctness conditions: with non-uniform exposure the analytic Rayleigh distribution must not be used directly; amplitude upper limits must not use symmetric Wald intervals; under partial sky coverage the multipole coefficients are not independent: the a_ℓm are fitted jointly up to a declared ℓ_max together with the exposure, the dipole result is conditional on ℓ_max, which is stated, and its sensitivity to ℓ_max is reported (`fail` if the coupling is ignored).",
+ "section_7_1_verbatim": "### 7.1 The four-part test set for every capability\n\n1. **Oracle**: an analytic solution or an independent package, with tolerances registered in advance\n2. **Coverage**: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.\n3. **Negative benchmarks**: inputs that should be rejected or refused, or reported with run status `incomplete`, actually are\n4. **Label and ledger propagation**: status labels and the assumption ledger propagate correctly downstream",
+ "date": "2026-12-20",
+ "code_commit": "5bdaadd11",
+ "script": "norm_limit_coverage.py",
+ "tiers": "study tier (A9.6): about 31 s per item (4 limits) on the login node, 3000 items about 26 core-hours; 100 chunks of 30 items, about 15.5 min each on the login node (x 2.1 node factor about 33 min, under the 01:00:00 limit)",
+ "disclosure": "Before this preregistration, all on the login node and none on a study seed stream: (1) the fast-tier unit tests (tests/core/test_intervals_norm_limit.py: random.Random seeds 90417321 and 90417322 for Monte Carlo oracles; tests/skills/hep_statistics/test_sky_anisotropy.py: numpy seed 77 for a 20000-event isotropic sky on this map at nside 8, toys seed 8); (2) a prototype of the 3-component quadrature with random.Random(12345) Monte Carlo (no sky, no limit coverage); (3) norm_limit_coverage.py derive on a skeleton preregistration (deterministic, no random numbers: the covariance, expected limit and points given in this file); (4) a timing and failure-count micro-benchmark of norm_limit_coverage.py run on a copy of this design with seeds 99101-99104, items 0-3 (4 items, 16 limits): 0 failures, about 31 s per item; its output files were deleted after reading only the runs and failed keys. No coverage, covered count, limit value or verdict was computed or read.",
+ "seed_disjointness": "Bases 202673001-202673004, one per point. The in-study streams are toy_seed(base, i), i < 3000, with no other offset. Scans on 2026-12-20 looked for every 9-digit number (4 sets), and no number lies within 100 of the bases (none in 202672901-202673104). The four sets: (1) git grep over plugins/hep-research/docs/dev/hep-statistics-plan/studies/ on all 100 refs hepstats/* and main of the repository (33122 matches); (2) every studies/**/*.json and *.py in all $HUB/*/plugins/hep-research worktrees, committed or not (313992 matches); (3) every JSON under $HUB/.hepstats/jobs/ (batch configs, freezes, requests and run records; 1546610 matches); (4) every *.json, *.md and *.py under $HUB/.hepstats/tmp (601 distinct 2026xxxxx values), the progress file and every hep-statistics-plan record in the worktrees. The first candidate block, 202672001, was dropped: set (4) holds 202672004 and 202672221. Nearest used values: 202671809 below and 202673901 above. The brief's 'next free seed block 202666201' is used by FUP4-DOM9 and was not taken. Union of the sets: 3896 distinct values; the scan lists are in development notes outside the repository."
+}

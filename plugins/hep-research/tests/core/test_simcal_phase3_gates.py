@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 
 import simcal_phase3_gates as H  # noqa: E402
 
-from core.simcal import closure as C  # noqa: E402
+from core.simulator_inference import closure as C  # noqa: E402
 
 
 def _rows(n, sd, bias=0.0, seed=0, start=0, nonconv=()):

@@ -24,7 +24,7 @@ import math
 
 import numpy as np
 
-from . import likelihood as L
+from core.simulator_inference import likelihood as L
 from . import toy
 from .toy import ChainEvaluator, observe
 

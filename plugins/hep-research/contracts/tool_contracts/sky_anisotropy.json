@@ -234,6 +234,10 @@
      {
       "flag": "--applicability",
       "input": "applicability"
+     },
+     {
+      "flag": "--upper-limit-cl",
+      "input": "upper_limit_cl"
      }
     ]
    },
@@ -335,6 +339,13 @@
      "unit": "n/a",
      "required": false,
      "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "upper_limit_cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "optional confidence level in [0.5, 1) of the upper limit on the dipole amplitude |d| (method joint only): Neyman, the direction a nuisance (supremum over directions), power-constrained at the expected limit, from core/stats/intervals.py norm_upper_limit"
     }
    ],
    "outputs": [
@@ -356,6 +367,11 @@
     {
      "name": "null",
      "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "amplitude_upper_limit",
+     "kind": "amplitude",
      "unit": "1"
     },
     {

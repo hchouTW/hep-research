@@ -408,6 +408,9 @@ def result_pattern(script: Path, sub: str) -> str:
     raise TaskError(f"{name} {sub}: no result line is known for this script; it may not run unchecked")
 
 
+DRAIN_SECONDS = 10   # after a deadline kill: how long the pipes are read for what the child wrote (FUP4-TESTS)
+
+
 def run_script(script: Path, arguments, log: Path, *, ok=(0,)) -> tuple:
     """Start a Python script with layout.SCRIPT_FLAGS and judge it by its own result line: (exit code, result line, seconds). A crash raises
     ScriptCrash; a negative exit outside `ok` raises StepFailed."""
@@ -415,12 +418,21 @@ def run_script(script: Path, arguments, log: Path, *, ok=(0,)) -> tuple:
     pattern = result_pattern(Path(script), arguments[0] if arguments else "")
     started = time.monotonic()
     limit = layout.subprocess_timeout()
-    try:
-        done = subprocess.run([sys.executable, *layout.SCRIPT_FLAGS, str(script), *arguments], capture_output=True, text=True, timeout=limit)
-    except subprocess.TimeoutExpired as expired:   # the task's deadline (layout.start_task): incomplete, never failed, nothing marked done
-        partial = "".join(x.decode(errors="replace") if isinstance(x, bytes) else x for x in (expired.stdout or "", expired.stderr or ""))
-        Path(log).write_text(partial + f"\nTIMED OUT after {limit:.0f} s (the task's deadline)\n", encoding="utf-8")
-        raise DeadlineReached(f"{Path(script).name} {arguments[:1]} timed out after {limit:.0f} s (the task's deadline); log {log}") from None
+    with subprocess.Popen([sys.executable, *layout.SCRIPT_FLAGS, str(script), *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True) as child:
+        try:
+            stdout, stderr = child.communicate(timeout=limit)
+        except subprocess.TimeoutExpired:   # the task's deadline (layout.start_task): incomplete, never failed, nothing marked done
+            # FUP4-TESTS: read the pipes after the kill (subprocess.run on POSIX does not), so everything the child wrote is kept; a
+            # grandchild that holds the pipes open gets DRAIN_SECONDS, then what was read so far is kept.
+            child.kill()
+            try:
+                partial = "".join(child.communicate(timeout=DRAIN_SECONDS))
+            except subprocess.TimeoutExpired as late:
+                partial = "".join(x.decode(errors="replace") if isinstance(x, bytes) else x for x in (late.stdout or "", late.stderr or ""))
+            Path(log).write_text(partial + f"\nTIMED OUT after {limit:.0f} s (the task's deadline)\n", encoding="utf-8")
+            raise DeadlineReached(f"{Path(script).name} {arguments[:1]} timed out after {limit:.0f} s (the task's deadline); log {log}") from None
+    done = subprocess.CompletedProcess(child.args, child.returncode, stdout, stderr)
     seconds = time.monotonic() - started
     text = done.stdout + done.stderr
     Path(log).write_text(text, encoding="utf-8")

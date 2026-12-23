@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-086",
+ "published": "2026-12-19T00:00:00Z",
+ "modified": "2026-12-21T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "C90-FIT-DT-FIRST-ORDER-BIAS"
+ ],
+ "summary": "modulation_series_fit.py c90-fit (joint stage-1 form) reported the maximum-likelihood Delta t of the C90 polarity-transition fit, which is biased low at first order (-0.088 sigma, -2.0 d, at the T2-4 synthetic truth); the reported Delta t is now corrected for that bias.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/modulation_series_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.77.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "61ca0523bacbaf5284c4c9a56477e08acf07911e",
+    "fixed_commit": "63b11abc0c26e2648eadbfbde1d73465f2f365de",
+    "fixed_basis": "fixed in 63b11abc0c26e2648eadbfbde1d73465f2f365de on hepstats/fup4-bench (unreleased)",
+    "introduced_basis": "c90_fit (joint stage 1 reported as the maximum-likelihood Delta t) first appears in 61ca0523b (crflux(t2), 2026-11-27), first released in 0.77.0 (git tag --contains)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "stage1.transition_days and shared.values[0] (Delta t) of c90-fit, joint form, and the transition_days of c90-closure toys; not tau, rho, the per-bin parameters, chi2 or sigma(Delta t)"
+  ],
+  "bias": "low: the reported Delta t was below its expectation by about 0.09 of its standard error at the T2-4 truth (closures measured -0.075 and -0.134 over 600 toys); on the observed S42 record (positron-to-electron-ratio-br-2018, joint form, start 600/0/0.5) the value moves from 836.35 d to 839.97 d (+3.62 d, 0.12 sigma)",
+  "trigger": "any converged c90-fit run in the joint form (the default); the per-bin form and non-converged fits are unchanged"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/modulation_series_fit.py"
+   ],
+   "how_to_recognize": "a converged joint-form output written before the fix: a c90-fit JSON with status ok (fit.converged true), a top-level stage1 key absent or \"joint\" and no fit.stage1.form (\"per-bin\" marks the per-bin form), whose fit.stage1 has transition_days but no transition_days_mle; or a c90-closure JSON with a top-level stage1 key absent or \"joint\" whose toy rows with converged true have transition_days but no transition_days_mle. Per-bin outputs and non-converged fits or toy rows (converged false; the fixed version writes no transition_days_mle there either) are not affected"
+  }
+ },
+ "remedy": "rerun c90-fit with the fixed version; the new output keeps the earlier value as stage1.transition_days_mle, so only Delta t changes",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/63b11abc0c26e2648eadbfbde1d73465f2f365de"
+ ]
+}

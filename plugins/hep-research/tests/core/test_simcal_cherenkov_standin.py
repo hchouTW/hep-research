@@ -26,7 +26,7 @@ import simcal_rich_fixture as R  # noqa: E402
 from core.simcal import cherenkov_standin as C  # noqa: E402
 from core.simcal import evaluator_problem as EP  # noqa: E402
 from core.simcal import identify  # noqa: E402
-from core.simcal import likelihood as L  # noqa: E402
+from core.simulator_inference import likelihood as L  # noqa: E402
 
 ONE = [{"name": "R_p100", "beta": C.beta_of(100.0)}]
 MOMENTUM = ONE + [{"name": "R_p2.4", "beta": C.beta_of(2.4)}]
