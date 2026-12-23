@@ -23,12 +23,13 @@ ground-based arrays; NUC nuclear and low-energy.
 | D4 | covariance of a fitted correction `c(x; a)`: `V_ij = J_i C J_j^T`, `J = dc/da`, `C` the covariance of the parameters `a` | first order; a constant gives one value everywhere, correlation 1 | standard |
 | D5 | flux in a wide bin: divide by `P_bin = int F P dx / int F dx`, with `F` the flux above the material | exact; not `P` at the middle, not the mean of `1/P` | derived here |
 | D6 | average correction used for period `t`: the result of the period is wrong by the factor `c_t/c_avg` | exact | derived here |
-| D7 | thin material of grammage `g`: background from secondaries relative to a rare signal is `g N_A s_prod/(A R)`, with `s_prod` the production cross section per nucleus and `R` the abundance of the rare species relative to its parents | first order in `g`, equal acceptance and efficiency | derived here |
+| D7 | thin material of grammage `g`: background from secondaries relative to a rare signal is `g N_A s_prod/(A R)`, with `s_prod` the production cross section per nucleus and `R` the abundance of the rare species relative to its parents | first order in `g`, equal acceptance and efficiency; for the yield integrated over energy, or in a bin of `x` if the secondary keeps the `x` of its parent, as a fragment keeps its energy per nucleon. Otherwise secondaries at `x` come from parents at higher energy: replace `s_prod` by `int F(x') (ds/dx)(x' -> x) dx' / F(x)`, with `F` the parent flux | derived here |
 
 <!-- example: synthetic numbers -->
 D2: half of the particles cross a region with `e = 0.99` and `r = 0.9`, half a region with `e = 0.89` and `r = 0.6`. The
 true efficiency is 0.94, the reference sample gives 0.95. D5: `P` falls linearly from 0.9 to 0.7 over the bin 1 to 3 and
-the flux as `x^-3`: `P_bin = 0.85`, while `P` in the middle is 0.80.
+the flux as `x^-3`: `P_bin = 0.85`, while `P` in the middle is 0.80. D7: parents
+falling as `E^-2.7` and secondaries spread evenly from 0 to the energy of the parent give 0.37 of the value for equal `x`.
 <!-- /example -->
 
 ## Efficiency from independent reference samples
@@ -38,7 +39,7 @@ probe](triggers-luminosity-pileup.md)). Without one, the particle is established
 
 | Method | The reference sample is selected by | Watch |
 |---|---|---|
-| `subsystem-orthogonal` | other subdetectors: a tracker tested with timing and calorimeter, a layer with the other layers, a surface array with a fluorescence telescope | common acceptance edges, common dead regions |
+| `subsystem-orthogonal` | other subdetectors: a tracker tested with timing and calorimeter, a layer with the other layers, a surface array with a fluorescence telescope; cosmic or beam-halo tracks selected by timing and calorimetry | common acceptance edges, common dead regions; cosmic and halo tracks differ from the signal in angle, arrival time and momentum |
 | `orthogonal-reference` | a trigger that does not use the tested quantity | the reference trigger changes the mix of events |
 | `unbiased-stream` | a prescaled or minimum-bias trigger | few events at high `x`; its own requirements |
 | `bootstrap` | a looser version of the same selection | gives only the step; the looser efficiency is needed too |
@@ -158,8 +159,8 @@ showed with a krypton source that its two signal yields were stable within 0.77 
 - **Purity is judged against the abundance.** A misidentification of 1e-4 is negligible for an equal mixture, and as
   large as the signal for a species of relative abundance 1e-4.
 - **Secondaries produced in instrument or upstream material are part of the background model.** They are real particles
-  of the wanted species or look like it; no identification removes them. D7 gives the size: the abundance `R` is small, so a
-  thin layer is enough. Fragments knocked out of the material are matter: they disturb protons and light nuclei at low
+  of the wanted species or look like it; no identification removes them. D7 gives the size, for antiparticles only with
+  the parent spectrum folded in: the abundance `R` is small, so a thin layer is enough. Fragments knocked out of the material are matter: they disturb protons and light nuclei at low
   energy, while antiparticles must be produced and need parents of high energy.
 - **Handles**: distance to the primary vertex, activity in the layer where the interaction happened, dependence on the
   grammage or on the position. The production cross section has its own uncertainty, often larger than the statistical one.
@@ -211,7 +212,8 @@ D5 gives the average in a wide bin. Count the loss once: here or in the simulate
 mode `binned` (diagonal) or mode `model` (`constant`, `linear`, `log-linear`, `log-quadratic`; binomial likelihood, D4, with a
 goodness of fit), not both. Systematic components are added with a declared correlation and the sum is checked. A bin with no or
 only passing events gets a stated surrogate variance, never zero. Points beyond the bins used are listed without a
-number: extrapolation is your step. It gives no intervals and names the commands that do. Synthetic example:
+number: extrapolation is your step. Broad weights in simulation leave few effective failing events: the tool then warns and
+marks the intervals of the parameters `approximate`; use more events. For intervals of efficiencies it names the commands. Synthetic example:
 `assets/efficiency-correction-factors.example.json`. `survival_feeddown.py compute --points POINTS` gives survival at each
 point from tables of cross sections; `stability_monitor.py` tests a series of factors.
 

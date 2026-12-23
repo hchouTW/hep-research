@@ -31,7 +31,8 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-detector/scripts/efficiency_correction_factors.py` with the synthetic example
   `skills/hep-detector/assets/efficiency-correction-factors.example.json`. `survival_feeddown.py compute` has a new
   option `--points` and reads cross sections as tables in kinetic energy, momentum or rigidity; the results per point are
-  in the new output key `points`. Inputs without tables give the same output as before.
+  in the new output key `points`. Valid inputs without tables give the same output as before; malformed ones that ended in
+  a traceback are now rejected with exit code 2.
   `nuclear-interactions-in-detector-material.md` describes it for any species. New routing cases `pr-fx-1`,
   `pr-fx-nat-1` and `pr-fx-nb-1` (set `PRACTICE`).
 - `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,

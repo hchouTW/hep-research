@@ -15,7 +15,8 @@ Data and MC must have been selected identically, and be independent of each othe
 
 Method: factor = eff_data / eff_mc.
 - variances are symmetric approximations: eff (1 - eff)/n for counts; [(1 - eff)^2 S_pass + eff^2 S_fail]/W^2 for weights
-  (S sums of squared weights, W sum of weights). A bin with no or only passing events in one sample has the variance zero
+  (S sums of squared weights, W sum of weights), or eff (1 - eff) S_all/W^2 if that is larger: the first form rests on the
+  few passing or failing events alone and is often too small when the weights are broad. A bin with no or only passing events in one sample has the variance zero
   there; instead, as a stated surrogate, it gets half the width of its Clopper-Pearson interval at confidence_level (for
   weights at the effective number of events, rounded down), divided by the normal quantile of that level, and a flag.
 - mode binned: one factor per bin, diagonal statistical covariance.
@@ -23,6 +24,9 @@ Method: factor = eff_data / eff_mc.
   each bin free (weighted MC: effective counts eff (1 - eff)/variance). Covariance of the parameters from the expected
   information, of the factors J C J^T: fully correlated for a constant. Goodness of fit: deviance against free
   efficiencies in every bin, chi-square with bins - parameters degrees of freedom, approximate for small counts.
+  parameter_intervals.approximate is true for few events, or when the weights of the passing or failing MC events are larger than
+  those of the others and few of them dominate; the interval can then be too short. Weights so rare that the sample has none
+  of them cannot be noticed.
   The same events give the factors in one mode or in the other, never in both.
 - systematics (model choice, bias of the reference sample) are added as separate components of the covariance.
 - a bin without events, or with MC efficiency zero, has no factor. Values of evaluate_at outside the range of the bins used
@@ -75,6 +79,7 @@ MODELS = {"constant": 1, "linear": 2, "log-linear": 2, "log-quadratic": 3}
 KEYS = ("variable", "edges", "data", "mc", "mode", "model", "x", "evaluate_at", "systematics", "confidence_level", "note")
 COUNTS, SUMS, WEIGHTS = ("pass", "total"), ("pass_sumw", "pass_sumw2", "total_sumw", "total_sumw2"), ("pass_weights", "fail_weights")
 FEW = 5.0  # expected passing or failing events below which the chi-square approximation is flagged
+FRAGILE_RATIO, FRAGILE_EVENTS = 1.1, 200.0  # weighted MC: larger weights on one side, carried by fewer effective events
 STEPS = 100
 CONDITION = 1e10  # of the scaled information matrix, above which the parameters are not determined
 
@@ -96,7 +101,7 @@ class JsonArgumentParser(argparse.ArgumentParser):
 
 # ------------------------------------------------------------------------------------------------------- input
 def _number(x) -> bool:
-    return not isinstance(x, bool) and isinstance(x, (int, float)) and math.isfinite(x) and abs(x) < 1e100
+    return not isinstance(x, bool) and isinstance(x, (int, float)) and abs(x) < 1e100
 
 
 def _vector(doc, key, size=None, low=1, whole=False) -> np.ndarray:
@@ -125,7 +130,8 @@ def read_counts(doc, where, size) -> dict:
         raise InputError(f"{where}: more events pass than there are in all")
     with np.errstate(divide="ignore", invalid="ignore"):
         eff = k / n
-        return {"eff": eff, "variance": eff * (1 - eff) / n, "events": n, "columns": {"pass": k, "total": n}, "weighted": False}
+        return {"eff": eff, "variance": eff * (1 - eff) / n, "events": n, "columns": {"pass": k, "total": n}, "weighted": False,
+                "fragile": np.zeros(size, bool)}
 
 
 def read_mc(doc, size) -> dict:
@@ -161,11 +167,18 @@ def read_mc(doc, size) -> dict:
     if ((w == 0) != (w2 == 0)).any() or ((p == 0) != (p2 == 0)).any() or (w2 > w * w * (1 + slack)).any() or (p2 > p * p * (1 + slack)).any():
         raise InputError("mc: sums of weights and of squared weights do not fit together for positive weights")
     p, p2 = np.minimum(p, w), np.minimum(p2, w2)
+    f, f2 = w - p, w2 - p2  # failing events
+    if (f2 > f * f + 1e-9 * w2).any() or ((f > 1e-6 * w) & (f2 <= 0)).any():
+        raise InputError("mc: the sums of weights and of squared weights of the failing events (all minus passing) do not fit together for positive weights")
     with np.errstate(divide="ignore", invalid="ignore"):
         eff = p / w
-        variance = ((1 - eff) ** 2 * p2 + eff ** 2 * (w2 - p2)) / w ** 2
-        effective = np.where(variance > 0, eff * (1 - eff) / variance, w * w / w2)
-    return {"eff": eff, "variance": variance, "events": effective, "columns": columns, "weighted": True}
+        passing, failing = (1 - eff) ** 2 * p2 / w ** 2, eff ** 2 * f2 / w ** 2
+        separate, together = passing + failing, eff * (1 - eff) * w2 / w ** 2
+        variance = np.where(together > separate * (1 + 1e-9), together, separate)
+        dominant = np.where(failing > passing, f * f / f2, p * p / p2)  # effective number of the events that give most of the variance
+        effective = np.where(together > 0, eff * (1 - eff) / variance, w * w / w2)
+    return {"eff": eff, "variance": variance, "events": effective, "columns": columns, "weighted": True,
+            "fragile": (separate > FRAGILE_RATIO * together) & (dominant < FRAGILE_EVENTS)}
 
 
 def read_systematics(doc, used, size) -> list[tuple[str, np.ndarray]]:
@@ -287,7 +300,7 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
     size, mode, model = len(edges) - 1, doc.get("mode"), doc.get("model")
     if mode not in ("binned", "model"):
         raise InputError("mode: binned or model, one of them: the same events must not enter twice")
-    if (mode == "model") != (model is not None) or (model is not None and model not in MODELS):
+    if (mode == "model") != (model is not None) or (model is not None and (not isinstance(model, str) or model not in MODELS)):
         raise InputError(f"model: one of {', '.join(MODELS)} with mode model, none with mode binned")
     level = doc.get("confidence_level", 0.6827)
     if not _number(level) or not 0 < level < 1:
@@ -317,6 +330,8 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
             if surrogate is not None:
                 flags.append(f"{name}: {'every' if sample['eff'][i] == 1 else 'no'} event passes" + ("; surrogate variance" if mode == "binned" else ""))
             parts.append(sample["variance"][i] if surrogate is None else surrogate)
+            if sample["fragile"][i]:
+                flags.append(f"{name}: variance rests on few large weights")
             row[name].update(efficiency=sample["eff"][i], efficiency_variance=parts[-1])
         ratio = measured["eff"][i] / mc["eff"][i]
         variances[i] = (parts[0] + ratio ** 2 * parts[1]) / mc["eff"][i] ** 2
@@ -328,6 +343,10 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
     undefined = [i for i in range(size) if i not in used]
     if undefined:
         warnings.append(f"no factor in bins {undefined} (see their flags): they are left out of the covariance" + (" and the fit" if mode == "model" else ""))
+    fragile = [int(i) for i in used if mc["fragile"][i]]
+    if fragile:
+        warnings.append(f"mc: in bins {fragile} the passing or the failing events have larger weights than the others, and few of them dominate the "
+                        "variance: it is uncertain and often too small; use more or less broadly weighted MC events")
     inside = (wanted >= edges[used[0]]) & (wanted <= edges[used[-1] + 1])
     result = {"mode": mode, "variable": variable, "edges": edges, "x": x, "bins": rows, "confidence_level": level}
 
@@ -363,7 +382,7 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
         result["fit"] = {"model": model, "form": "sum_j parameter_j t^j, t = " + ("ln(x / x_reference)" if logarithmic else "x - x_reference" if model == "linear" else "0"),
                          "x_reference": reference if model != "constant" else None, "parameters": best["parameters"], "covariance": covariance,
                          "parameter_intervals": {"intervals": np.stack([best["parameters"] - half, best["parameters"] + half], axis=1), "level": level,
-                                                 "method": "Wald, expected information", "sidedness": "central"},
+                                                 "method": "Wald, expected information", "sidedness": "central", "approximate": bool(least < FEW or fragile)},
                          "mc_effective_events": big_m, "fitted_range": [edges[used[0]], edges[used[-1] + 1]],
                          "goodness_of_fit": {"statistic": "deviance", "value": deviance, "degrees_of_freedom": freedom, "p_value": p_value}}
         points = basis(model, wanted[inside], reference) if inside.any() else np.zeros((0, MODELS[model]))
@@ -374,6 +393,8 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
         warnings.append("evaluate_at: points outside the range of the bins with a factor get no number: extrapolation is a separate step, with a model "
                         "and a maximum range declared beforehand and an additional uncertainty")
     components = {"statistical": statistical, **dict(read_systematics(doc, used, size))}
+    if len(components) > 1 and evaluated:
+        warnings.append("evaluated: statistical_sigma leaves out the declared systematics, which are given per bin only")
     matrix = sum(components.values())
     check = validate_covariance({"labels": [f"bin{i}" for i in used], "matrix": matrix.tolist(), "kind": "absolute", "units": "1",
                                  "blocks": {name: c.tolist() for name, c in components.items()}})

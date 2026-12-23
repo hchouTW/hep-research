@@ -166,6 +166,32 @@ class EnergyTables(unittest.TestCase):
         self.rejected("no inelastic cross sections for species 'Fe'", XS, POINTS, {"species": [{"name": "Fe"}]})
         self.rejected("no inelastic cross section for O on 'C'", edited(XS, inelastic__O__C=None))
 
+    def test_heavy_species_with_one_number_and_light_one_with_a_table(self):
+        xs = edited(XS, inelastic__O={"C": 900.0, "Al": 1300.0}, inelastic__N__C={"x": [0.5, 20.0], "sigma": [850.0, 800.0]},
+                    fragmentation_fraction={"O": {"N": 0.1}})
+        self.rejected("give 'arriving' per point", xs, POINTS, {"species": [{"name": "O", "arriving": 100}, {"name": "N"}]})
+
+    def test_any_malformed_input_ends_in_json(self):
+        junk = (None, True, "a", [], {}, ["x"], {"p": None}, -1, 0, 10 ** 400, float("nan"), [[1]])
+        docs = {"xs": edited(XS, fragmentation_fraction={"O": {"N": 0.1}}), "points": {**POINTS, "arriving": {"O": [1.0] * 4}}, "species": SPECIES, "layers": LAYERS}
+        constant = {"xs": {"source": "SYNTHETIC", "unit": "mb", "inelastic": {"O": {"C": 900.0, "Al": 1300.0}, "N": {"C": 850.0, "Al": 1200.0}},
+                           "fragmentation_fraction": {"O": {"N": 0.1}}}, "points": None, "species": {"species": [{"name": "O", "arriving": 5}, {"name": "N"}]}, "layers": LAYERS}
+
+        def places(doc, path=()):
+            items = doc.items() if isinstance(doc, dict) else list(enumerate(doc))[:1] if isinstance(doc, list) else ()
+            return ([path] if path else []) + [q for key, value in items for q in places(value, (*path, key))]
+        for docs, name in [(d, name) for d in (docs, constant) for name in d]:
+            doc = docs[name]
+            for path in places(doc):
+                for value in junk:
+                    changed = copy.deepcopy(doc)
+                    here = changed
+                    for key in path[:-1]:
+                        here = here[key]
+                    here[path[-1]] = value
+                    code, out = self.run_tool(**{**docs, name: changed})
+                    self.assertIn((code, out["status"]), ((0, "ok"), (2, "rejected")), (name, path, value))
+
     def test_axis_of_the_tables_instead_of_the_file(self):
         xs = edited(XS, axis=None, inelastic__antiproton__C__axis=AXIS, inelastic__O__C__axis=AXIS, inelastic__O__Al__axis=AXIS)
         self.assertEqual(self.points_of(xs)[0], {**self.points_of()[0]})

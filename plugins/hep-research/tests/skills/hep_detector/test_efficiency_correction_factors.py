@@ -38,6 +38,25 @@ def edited(doc, **changes):
     return {k: v for k, v in doc.items() if v is not None}
 
 
+JUNK = (None, True, "a", [], {}, ["constant"], {"a": 1}, -1, 0, 10 ** 400, float("nan"), [[1]])
+
+
+def places(doc, path=()):
+    """every position in a JSON document, one representative per list"""
+    out = [path] if path else []
+    items = doc.items() if isinstance(doc, dict) else list(enumerate(doc))[:1] if isinstance(doc, list) else ()
+    return out + [p for key, value in items for p in places(value, (*path, key))]
+
+
+def replaced(doc, path, value):
+    doc = copy.deepcopy(doc)
+    here = doc
+    for key in path[:-1]:
+        here = here[key]
+    here[path[-1]] = value
+    return doc
+
+
 def cli(doc, *extra):
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "input.json"
@@ -85,17 +104,22 @@ class Binned(Correction):
         self.assertAlmostEqual(row["data"]["efficiency_variance"], d * (1 - d) / 200, places=14)
 
     def test_weighted_variance_by_hand(self):
-        """weights 1, 2, 3 pass and 1.5 fails: W = 7.5, eff = 0.8, variance (0.2^2 14 + 0.8^2 2.25)/7.5^2"""
-        doc = edited(BASE, edges=[0, 1], data={"pass": [80], "total": [100]}, mc={"pass_weights": [[1, 2, 3]], "fail_weights": [[1.5]]})
-        sums = edited(doc, mc={"pass_sumw": [6], "pass_sumw2": [14], "total_sumw": [7.5], "total_sumw2": [16.25], "all_weights_positive": True})
-        variance = (0.04 * 14 + 0.64 * 2.25) / 7.5 ** 2
+        """weights 1, 2, 3 pass and 4 fails: W = 10, eff = 0.6, variance (0.4^2 14 + 0.6^2 16)/10^2, more than 0.6 0.4 30/10^2"""
+        doc = edited(BASE, edges=[0, 1], data={"pass": [80], "total": [100]}, mc={"pass_weights": [[1, 2, 3]], "fail_weights": [[4]]})
+        sums = edited(doc, mc={"pass_sumw": [6], "pass_sumw2": [14], "total_sumw": [10], "total_sumw2": [30], "all_weights_positive": True})
+        variance = (0.16 * 14 + 0.36 * 16) / 10 ** 2
         for d in (doc, sums):
             row = result(d)["bins"][0]
-            self.assertAlmostEqual(row["mc"]["efficiency"], 0.8, places=14)
+            self.assertAlmostEqual(row["mc"]["efficiency"], 0.6, places=14)
             self.assertAlmostEqual(row["mc"]["efficiency_variance"], variance, places=14)
-            self.assertAlmostEqual(row["variance"], (0.8 * 0.2 / 100 + variance) / 0.64, places=14)
+            self.assertAlmostEqual(row["variance"], (0.8 * 0.2 / 100 + (0.8 / 0.6) ** 2 * variance) / 0.36, places=14)
+        # broad weights of the passing events only: W = 12.5, eff = 0.8, and the squared weights of all events give more
+        broad = edited(doc, mc={"pass_weights": [[6, 2, 2]], "fail_weights": [[0.5] * 5]})
+        row = result(broad)["bins"][0]
+        self.assertAlmostEqual(row["mc"]["efficiency_variance"], 0.8 * 0.2 * (36 + 8 + 1.25) / 12.5 ** 2, places=14)
+        self.assertGreater(row["mc"]["efficiency_variance"], (0.04 * 44 + 0.64 * 1.25) / 12.5 ** 2)
         # general first-order propagation of A/B with Cov(A, B) = S_pass
-        a, b, sa, sb = 6, 7.5, 14, 16.25
+        a, b, sa, sb = 6, 10, 14, 30
         self.assertAlmostEqual(variance, sa / b ** 2 + a * a * sb / b ** 4 - 2 * a * sa / b ** 3, places=14)
 
     def test_edge_bins_have_no_zero_variance(self):
@@ -229,6 +253,41 @@ class Model(Correction):
             self.assertLess(self.toys([1], 400, ("constant", (0.98,), 0.9, 500, 500), 0.6827)[0], 0.6127)
 
 
+    def weighted_toys(self, seed, toys, efficiency, events, width, ratio=1.0):
+        """fraction of 95 % and 68.27 % intervals that contain the true factor 1, and that miss it at 95 % without a mark"""
+        rng, inside, narrow, silent = np.random.default_rng(seed), 0, 0, 0
+        chance = efficiency * ratio / (1 - efficiency + efficiency * ratio)  # so that the weighted efficiency is the declared one
+        for _ in range(toys):
+            passing = rng.random((5, events)) < chance
+            w = np.exp(rng.normal(0, width, (5, events))) * np.where(passing, 1, ratio)
+            sums = {"pass_sumw": (w * passing).sum(1), "pass_sumw2": (w * w * passing).sum(1), "total_sumw": w.sum(1), "total_sumw2": (w * w).sum(1)}
+            fit = result({**MODEL, "model": "constant", "data": {"pass": rng.binomial(50000, efficiency, 5).tolist(), "total": [50000] * 5},
+                          "mc": {**{key: v.tolist() for key, v in sums.items()}, "all_weights_positive": True}})["fit"]
+            distance = abs(fit["parameters"][0] - 1) / math.sqrt(fit["covariance"][0, 0])
+            inside, narrow = inside + (distance <= stats.norm.isf(0.025)), narrow + (distance <= stats.norm.isf(0.3173 / 2))
+            silent += distance > stats.norm.isf(0.025) and not fit["parameter_intervals"]["approximate"]
+        return inside / toys, narrow / toys, silent / toys
+
+    def test_coverage_with_broad_weights(self):
+        toys, at_95, at_68, missed = (2000, 0.925, 0.638, 0.075) if SLOW else (300, 0.90, 0.58, 0.10)
+        independent = [(e, m, s) for e in (0.98, 0.9, 0.6) for m in (1000, 4000) for s in (0.5, 1.0, 1.5)] if SLOW else [(0.98, 1000, 1.0), (0.9, 1000, 1.5)]
+        for k, case in enumerate(independent):
+            with self.subTest(case=case):
+                inside, narrow, _ = self.weighted_toys([20261502, k], toys, *case)
+                self.assertGreaterEqual(inside, at_95)
+                self.assertGreaterEqual(narrow, at_68)
+        for k, (e, m, ratio) in enumerate([(e, m, r) for e in (0.98, 0.6) for m in (1000, 4000) for r in (3.0, 6.0)] if SLOW else [(0.98, 1000, 3.0)]):
+            with self.subTest(efficiency=e, events=m, ratio=ratio):
+                self.assertLessEqual(self.weighted_toys([20261502, 100 + k], toys, e, m, 1.0, ratio)[2], missed)
+        source = SCRIPT.read_text(encoding="utf-8")
+        line = "variance = np.where(together > separate * (1 + 1e-9), together, separate)"
+        self.assertEqual(source.count(line), 1)
+        first = importlib.util.module_from_spec(spec)
+        exec(compile(source.replace(line, "variance = separate"), str(SCRIPT), "exec"), first.__dict__)
+        with mock.patch.object(factors, "correction_factors", first.correction_factors):
+            self.assertLess(self.weighted_toys([2], 300, 0.98, 1000, 1.0)[0], 0.88)
+
+
 class Range(Correction):
     def test_nothing_outside(self):
         def check():
@@ -310,7 +369,11 @@ class Guards(Correction):
                               ("weighted-bootstrap", {"mc": {**weights, "fail_weights": [[1.0], [-0.1], [1.0], [1.0], [1.0]]}}),
                               ("weighted-bootstrap", {"mc": {**weights, "pass_weights": [[0.0]] * 5}}), ("weighted-bootstrap", {"mc": {**sums, "all_weights_positive": False}}),
                               ("weighted-bootstrap", {"mc": {**sums, "pass_sumw": [-1.0] * 5}}), ("not a part of all", {"mc": {**sums, "pass_sumw": [3.0] * 5}}),
-                              ("do not fit together", {"mc": {**sums, "total_sumw2": [5.0] * 5}}), ("one of them", {"mode": ["binned", "model"]}), ("one of them", {"mode": None}),
+                              ("do not fit together", {"mc": {**sums, "total_sumw2": [5.0] * 5}}),
+                              ("of the failing events", {"mc": {**sums, "pass_sumw": [9.0] * 5, "pass_sumw2": [5.0] * 5, "total_sumw": [10.0] * 5, "total_sumw2": [10.0] * 5}}),
+                              ("of the failing events", {"mc": {**sums, "pass_sumw": [10.0] * 5, "pass_sumw2": [9.0] * 5, "total_sumw": [10.0] * 5, "total_sumw2": [10.0] * 5}}),
+                              ("of the failing events", {"mc": {**sums, "pass_sumw": [9.0] * 5, "pass_sumw2": [10.0] * 5, "total_sumw": [10.0] * 5, "total_sumw2": [10.0] * 5}}),
+                              ("with mode model", {"mode": "model", "model": ["constant"]}), ("one of them", {"mode": ["binned", "model"]}), ("one of them", {"mode": None}),
                               ("none with mode binned", {"model": "constant"}), ("with mode model", {"mode": "model"}), ("with mode model", {"mode": "model", "model": "spline"}),
                               ("must increase", {"edges": [1, 2, 2, 3, 4, 5]}), ("entries for 5 bins", {"data": {"pass": [1], "total": [1]}}),
                               ("above 0", {"edges": [0, 1, 2, 3, 4, 5], "mode": "model", "model": "log-linear"}), ("lie in its bin", {"x": [1.5, 1.5, 7, 15, 30]}),
@@ -321,6 +384,31 @@ class Guards(Correction):
                 self.ends(2, text, edited(BASE, **changes))
         self.ends(2, "cannot read", "{")
         self.ends(2, "only 1 usable bins", {**MODEL, "data": {"pass": [170, 0, 0, 0, 0], "total": [200, 0, 0, 0, 0]}})
+
+    def test_any_malformed_input_ends_in_json(self):
+        weighted = {**MODEL, "mc": {"pass_weights": [[1.0, 2.0]] * 5, "fail_weights": [[1.0]] * 5}, "evaluate_at": [3.0], "x": [1.5, 3, 7, 15, 30],
+                    "systematics": [{"name": "a", "sigma": [0.1] * 5, "correlation": np.eye(5).tolist()}]}
+        for doc in (weighted, {**BASE, "confidence_level": 0.9}):
+            for place in places(doc):
+                for value in JUNK:
+                    code, out = cli(replaced(doc, place, value))
+                    self.assertIn((code, out["status"]), ((0, "ok"), (1, "refused"), (2, "rejected")), (place, value))
+
+    def test_warnings_for_weights_and_systematics(self):
+        heavy = {**MODEL, "mc": {"pass_weights": [[1.0] * 500] * 5, "fail_weights": [[1.0] * 30 + [20.0]] * 5}}
+        out, warnings = factors.correction_factors(heavy)
+        self.assertTrue(any("in bins [0, 1, 2, 3, 4] the passing or the failing events have larger weights" in w for w in warnings))
+        self.assertTrue(out["fit"]["parameter_intervals"]["approximate"])
+        self.assertIn("mc: variance rests on few large weights", result({**heavy, "mode": "binned", "model": None})["bins"][0]["flags"])
+        many = {"data": {key: [10 * v for v in values] for key, values in MODEL["data"].items()}}
+        for text, expected, doc in (
+                ("few large weights", True, {**heavy, **many}), ("few events", True, MODEL), ("many events", False, {**MODEL, **many}),
+                ("few failing events of equal weight", False, {**MODEL, **many, "mc": {"pass_weights": [[1.0] * 500] * 5, "fail_weights": [[1.0] * 30] * 5}}),
+                ("many failing events of larger weight", False, {**MODEL, **many, "mc": {"pass_weights": [[1.0] * 5000] * 5, "fail_weights": [[2.0] * 300] * 5}})):
+            with self.subTest(text=text):
+                self.assertIs(result(doc)["fit"]["parameter_intervals"]["approximate"], expected)
+        declared = {**BASE, "evaluate_at": [3.0], "systematics": [{"name": "a", "sigma": [0.1] * 5, "correlation": "none"}]}
+        self.assertTrue(any("leaves out the declared systematics" in w for w in factors.correction_factors(declared)[1]))
 
     def test_refusals(self):
         self.ends(1, "no bin has events", {**BASE, "data": {"pass": [0] * 5, "total": [0] * 5}})

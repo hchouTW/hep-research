@@ -103,7 +103,7 @@ class JsonArgumentParser(argparse.ArgumentParser):
 
 
 def _num(x, where: str, positive: bool = False) -> float:
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, int) and abs(x) > sys.float_info.max) or not math.isfinite(x):
         raise InputError(f"{where}: {x!r} is not a finite number")
     if x < 0 or (positive and x == 0):
         raise InputError(f"{where}: must be {'> 0' if positive else '>= 0'}")
@@ -136,18 +136,33 @@ def inverse_lengths(layers: list, sigma_cm2: dict, species: str) -> list[float]:
         inv = 0.0
         for c in comp:
             target = c.get("target")
-            if target not in sigma_cm2:
+            if not isinstance(target, str) or target not in sigma_cm2:
                 raise InputError(f"no inelastic cross section for {species} on {target!r}")
             inv += c["mass_fraction"] * na * sigma_cm2[target] / _num(c.get("A"), f"{where}.A", positive=True)
         out.append(inv)
     return out
 
 
+def check_structure(layers, species) -> None:
+    if not isinstance(species, list) or not all(isinstance(s, dict) and isinstance(s.get("name"), str) for s in species):
+        raise InputError("species must be a list of objects with a name")
+    if not isinstance(layers, list) or not all(isinstance(la, dict) and isinstance(la.get("composition"), list)
+                                               and all(isinstance(c, dict) for c in la["composition"]) for la in layers):
+        raise InputError("layers must be a list of objects with a composition")
+
+
+def fragmentation(xs_doc: dict) -> dict:
+    fractions = xs_doc.get("fragmentation_fraction") or {}
+    if not isinstance(fractions, dict) or not all(isinstance(targets, dict) for targets in fractions.values()):
+        raise InputError("xs.fragmentation_fraction must be an object {heavy: {light: fraction}}")
+    return fractions
+
+
 def read_axis(axis, where: str) -> dict:
     """variable, unit and basis of a table or of the evaluation points"""
     if not isinstance(axis, dict) or set(axis) != {"variable", "unit", "basis"}:
         raise InputError(f"{where}: an axis with variable, unit and basis is needed")
-    if axis["variable"] not in AXIS_UNITS:
+    if not isinstance(axis["variable"], str) or axis["variable"] not in AXIS_UNITS:
         raise InputError(f"{where}: variable must be one of {', '.join(AXIS_UNITS)}")
     if axis["unit"] not in AXIS_UNITS[axis["variable"]]:
         raise InputError(f"{where}: unit of {axis['variable']} must be one of {', '.join(AXIS_UNITS[axis['variable']])}")
@@ -208,15 +223,10 @@ def compute_points(layers_doc: dict, species_doc: dict, xs_doc: dict, points_doc
     extra = sorted(set(points_doc) - {"axis", "x", "arriving", "note"})
     if extra:
         raise InputError(f"points: unknown entries {', '.join(extra)}")
-    if not isinstance(species_doc["species"], list) or not all(isinstance(s, dict) and isinstance(s.get("name"), str) for s in species_doc["species"]):
-        raise InputError("species must be a list of objects with a name")
     inel, names = xs_doc["inelastic"], [s["name"] for s in species_doc["species"]]
     if not isinstance(inel, dict):
         raise InputError("xs.inelastic must be an object {species: {target: sigma}}")
     layers = layers_doc["layers"]
-    if not isinstance(layers, list) or not all(isinstance(la, dict) and isinstance(la.get("composition"), list)
-                                               and all(isinstance(c, dict) for c in la["composition"]) for la in layers):
-        raise InputError("layers must be a list of objects with a composition")
     log = xs_doc.get("interpolation") == "log-log"
     tables = {(n, t): read_table(v, f"xs.inelastic.{n}.{t}", xs_doc, axis)
               for n in names if isinstance(inel.get(n), dict) for t, v in inel[n].items() if isinstance(v, dict)}
@@ -226,11 +236,13 @@ def compute_points(layers_doc: dict, species_doc: dict, xs_doc: dict, points_doc
     counts = {n: _numbers(v, f"points.arriving.{n}") for n, v in arriving.items()}
     if any(len(v) != len(at) for v in counts.values()):
         raise InputError("points.arriving: one count per point is needed")
+    used = {c.get("target") for layer in layers for c in layer["composition"] if isinstance(c.get("target"), str)}
+    pairs = [(h, li) for h, targets in fragmentation(xs_doc).items() for li in targets if h in names and li in names]
+    in_tables = {n for n, _ in tables}
+    per_point = in_tables | {h for h, li in pairs if li in in_tables}
     for s in species_doc["species"]:
-        if s.get("arriving") is not None and any(n == s["name"] for n, _ in tables):
-            raise InputError(f"species {s['name']}: its cross section is a table, so give 'arriving' per point, in --points")
-    used = {c.get("target") for layer in layers for c in layer["composition"]}
-    pairs = [(h, li) for h, targets in (xs_doc.get("fragmentation_fraction") or {}).items() for li in targets if h in names and li in names]
+        if s.get("arriving") is not None and s["name"] in per_point:
+            raise InputError(f"species {s['name']}: its feed-down is computed per point, so give 'arriving' per point, in --points")
     if pairs and axis["basis"] != "per_nucleon":  # never for rigidity
         raise InputError("feed-down per point needs kinetic energy or momentum per nucleon, which a fragment keeps in the straight-ahead "
                          f"approximation; the points are in {axis['variable']}, {axis['basis']}. Without feed-down leave out fragmentation_fraction")
@@ -262,7 +274,7 @@ def compute_points(layers_doc: dict, species_doc: dict, xs_doc: dict, points_doc
 def compute(layers_doc: dict, species_doc: dict, xs_doc: dict, scale: float | None) -> tuple[dict, list[str]]:
     warnings = []
     unit = xs_doc.get("unit")
-    if unit not in UNITS:
+    if not isinstance(unit, str) or unit not in UNITS:
         raise InputError(f"xs.unit must be one of {sorted(UNITS)}")
     to_cm2 = constants.convert(1.0, unit, "cm2")
     layers = layers_doc["layers"]
@@ -277,6 +289,8 @@ def compute(layers_doc: dict, species_doc: dict, xs_doc: dict, scale: float | No
         name = s.get("name") if isinstance(s, dict) else None
         if name not in inel:
             raise InputError(f"no inelastic cross sections for species {name!r}")
+        if not isinstance(inel[name], dict):
+            raise InputError(f"xs.inelastic.{name}: an object {{target: sigma}} is needed")
         sig = {t: _num(v, f"xs.inelastic.{name}.{t}") * to_cm2 for t, v in inel[name].items()}
         inv = inverse_lengths(layers, sig, name)
         tau = math.fsum(x * i for x, i in zip(grammage, inv))
@@ -295,7 +309,7 @@ def compute(layers_doc: dict, species_doc: dict, xs_doc: dict, scale: float | No
         rows.append(row)
     feed = []
     arriving = {s["name"]: s.get("arriving") for s in species_doc["species"]}
-    for heavy, targets in (xs_doc.get("fragmentation_fraction") or {}).items():
+    for heavy, targets in fragmentation(xs_doc).items():
         for light, f in targets.items():
             f = _num(f, f"xs.fragmentation_fraction.{heavy}.{light}")
             if f > 1:
@@ -350,6 +364,7 @@ def main(argv=None) -> int:
         layers, _ = _load(args.layers, "layers")
         species, _ = _load(args.species, "species")
         xs, digest = _load(args.xs, "inelastic")
+        check_structure(layers["layers"], species["species"])
         scale = None if args.scale_nuisance is None else _num(args.scale_nuisance, "--scale-nuisance")
         if scale is not None and scale >= 1:
             raise InputError("--scale-nuisance must be below 1")
