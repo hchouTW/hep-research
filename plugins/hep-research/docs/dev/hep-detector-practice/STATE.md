@@ -40,7 +40,15 @@ stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_star
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
   - {session: "2026-12-23 WP-BT", worktree: WP-BT, branch: task/hep-detector-practice-wp-bt, toplevel_ok: true, branch_ok: true, list_ok: true}
-registered_gates: []        # {gate, thresholds, seeds, toys, false_fail, power_against, commit}
+registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_against, commit}; commit = the one adding the line, before the tool exists
+  - {gate: K1-EFF-COVERAGE, thresholds: "coverage >= 0.95 - 0.010 and >= 0.6827 - 0.015 at eff 0.99, 0.999, 1; n = M = 3000, p = 0.01", seeds: [20261301], toys: 10000 per point, false_fail: "< 1 % (conservative interval)", power_against: "plain subtraction (biased by -eff p); profile likelihood (0.626 and 0.921 at 0.999)"}
+  - {gate: K1-SPREAD-UL-COVERAGE, thresholds: "95 % limit covers >= 0.940 at sigma_det^2/sigma_beam^2 = 0, 0.01, 0.05, 0.25, 1; both widths known to 1 %", seeds: [20261302], toys: 10000 per point, false_fail: "< 1 %", power_against: "beam-spread uncertainty dropped from sigma_d"}
+  - {gate: K1-PEAK-BOOTSTRAP-COVERAGE, thresholds: ">= 0.95 - 0.03 and >= 0.6827 - 0.04; Gaussian and Gumbel signals, 150 events, median, 300 resamples", seeds: [20261303], toys: "2000 per shape (slow tier); 200 with tolerance 0.08 and 0.13 (fast tier)", false_fail: "< 1 %", power_against: "interval half as wide"}
+  - {gate: K1-QUENCH-RECOVERY, thresholds: "95 % interval of the quenching parameter covers in >= 180 of 200 experiments, injected 0 and 0.002", seeds: [20261304], toys: 200 per value, false_fail: "about 0.1 % at true coverage 0.95", power_against: "linear model on quenched data (goodness of fit p < 1e-3)"}
+  - {gate: K1-SYNC-FALSE-ALARM, thresholds: "fraction of synchronized runs with any flagged segment <= 0.05 + 0.015; 10 segments of 100, alpha 0.05, Gaussian and uniform observable", seeds: [20261305], toys: 2000 per shape, false_fail: "< 1 %", power_against: "no correction over segments (about 0.4)"}
+  - {gate: K1-SYNC-LOCATION, thresholds: "event of an injected offset found within 2 events in >= 95 of 100 runs, offset value exact in all found", seeds: [20261306], toys: 100, false_fail: "< 1 %", power_against: "offset sign reversed"}
+  - {gate: K1-PLAN-PROBABILITY, thresholds: "fraction with Clopper-Pearson half-width <= delta is >= 0.90 - 0.01 at the planned n; (eff, delta) = (0.9, 0.02), (0.99, 0.004), (0.999, 0.0005), level 0.6827", seeds: [20261307], toys: 10000 per point, false_fail: "< 0.1 %", power_against: "normal-approximation n at eff 0.999"}
+  - {gate: K1-DUT-RECOVERY, thresholds: "|estimate - truth| <= 3.5 propagated sigma for sigma_DUT from 20000 simulated tracks with scattering; pointing prediction within 3.5 standard errors of the simulated width", seeds: [20261308], toys: 20000 tracks, false_fail: "0.05 % each", power_against: "scattering left out of the pointing model"}
 decisions: []               # {when, package, decision, reason, principle: F2|F3|...}
 fix_rounds_used: {}
 gate_reruns: {}
@@ -61,3 +69,4 @@ next_action: "WP-BT T5 (K1: register gates, tests first), then the claim-source 
 2026-12-23 | T1 | baseline complete at e60f2edc6: static 31 pass, 906 unit modules, no failure, reconcile ok; slow tier not run in T1 | this commit
 2026-12-23 | T2/WP-BT | audit: C 0, P 6, M 5, all rows as expected; write list BT1-BT11 | this commit
 2026-12-23 | T3/WP-BT | page beam-test-measurements.md written (BT1-BT11); check_layering, check_instruction_text, check_ownership and the link test pass; check_wiring reports R1, R3, R4, to be closed in T6 | this commit
+2026-12-23 | T5/WP-BT | eight K1 gates registered before any code of the tool | this commit
