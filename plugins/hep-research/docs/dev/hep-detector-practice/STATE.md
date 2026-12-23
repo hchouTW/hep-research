@@ -59,9 +59,11 @@ registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_
   - {gate: K1-INTEGER-SIGNALS, thresholds: "integer signals of width 1, 3, 5, 1000 events per Z: no run rejected, 95 % interval of the slope covers in >= 90 of 100 runs each", seeds: [20261325], toys: 100 per width, false_fail: "about 1 % each at true coverage 0.95", power_against: "median without dithering (rejected, review R8)"}
   - {gate: K1-SYNC-LOCATION-RANGE, thresholds: "reported event range contains the true event in >= 90 of 100 runs at noise 0.1, 0.5, 0.8", seeds: [20261326], toys: 100 per case, false_fail: "about 1 % each at true coverage 0.95", power_against: "range of the best event only (review R13)"}
   - {gate: K1-EFF-COVERAGE-LOWSTAT, thresholds: "coverage >= 0.94 at eff 0.95, n = 300, M = 100, p = 0.2, level 0.95", seeds: [20261327], toys: 10000, false_fail: "< 1 % (conservative interval)", power_against: "uncertainty of p dropped (review R5)"}
-decisions: []               # {when, package, decision, reason, principle: F2|F3|...}
+decisions:                  # {when, package, decision, reason, principle: F2|F3|...}
+  - {when: 2026-12-23, package: WP-BT, decision: "upper limit from one-sided limits of both widths instead of d + z s_d of Appendix C", reason: "the first-order form covers 0.91 to 0.94 at 3 to 10 % width errors (review R4)", principle: C4}
 fix_rounds_used: {}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1}
+gates_failing: [K1-SYNC-UNMATCHED]
 stops: []
 next_action: "WP-BT T7 (static part, unit array, slow array), then T8"
 ```
@@ -86,3 +88,4 @@ next_action: "WP-BT T7 (static part, unit array, slow array), then T8"
 2026-12-23 | T6/WP-BT | wiring: hub and cross-link, README counts (75 references, 36 scripts, 95 test modules; 36 modules was out of date before this task), CHANGELOG, three routing cases, inventory; check_naming reported three new names in the tool and its test, renamed (no baseline entry added) | this commit
 2026-12-23 | T7/WP-BT | attempt 1: static 31 pass; 4 one-sided failures, all caused by this package: the new script was missing from three per-script test tables (guards, status labels, script count). A probe of extreme inputs then found crashes, non-strict JSON and one endless computation (counter_bits) in the tool; fixed (exit 2, rejected), 1,260 probed inputs clean, one test added. The next packages must register their scripts in the same tables | this commit
 2026-12-23 | T8/WP-BT | independent review of 20023fdf9: 1 critical (R1, linearity statement of the page), 7 major, 6 minor, 2 optional; report in the work root unedited; seven gates for the fixes registered before the code | this commit
+2026-12-23 | T8/WP-BT | fix round 1: R1 to R14 and R16 fixed, R15 deferred; 11 of 11 mutants killed; six of the seven new gates pass. K1-SYNC-UNMATCHED FAILED (92, 92, 94 of 100 against 95): offset and place were right in every run, the misses are single segments flagged by chance at the declared 5 % rate, so the criterion was set at the tool's own false-alarm rate. No code defect to fix; the gate is not changed; the user decides | this commit

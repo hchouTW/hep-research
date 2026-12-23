@@ -173,7 +173,8 @@ class BeamSpread(unittest.TestCase):
         self.assertAlmostEqual(out["sigma"], 4.0, places=12)
         ud = math.hypot(2 * 5 * 0.1, 2 * 3 * 0.2)
         self.assertAlmostEqual(out["u_sigma"], ud / 8.0, places=12)
-        self.assertAlmostEqual(out["upper_limit_sigma"], math.sqrt(16 + 1.6448536269514722 * ud), places=9)
+        self.assertAlmostEqual(out["upper_limit_sigma"], math.sqrt(16 + math.hypot(
+            (5 / (1 - 1.6448536269514722 * 0.02)) ** 2 - 25, 9 - (3 / (1 + 1.6448536269514722 * 0.2 / 3)) ** 2)), places=9)
         self.assertEqual(warn, [])
 
     def test_warnings_and_limit_only(self):
@@ -274,7 +275,7 @@ class Synchronization(unittest.TestCase):
             return n
         self.assertGreaterEqual(good(100), 95)
         real = beam_checks.shifted
-        with mock.patch.object(beam_checks, "shifted", lambda b, o: real(b, -o)):
+        with mock.patch.object(beam_checks, "shifted", lambda rows, o, size: real(rows, -o, size)):
             self.assertLess(good(10), 9)
 
     def test_repaired_or_excluded(self):
@@ -453,7 +454,7 @@ class CommandLine(unittest.TestCase):
 
     def test_values_outside_the_numerical_range(self):
         example = json.loads(ASSET.read_text(encoding="utf-8"))
-        cases = [("beam-spread", ("sigma_measured",), 1e-308), ("beam-spread", ("u_measured",), 1e308),
+        cases = [("beam-spread", ("sigma_beam",), 1e308), ("beam-spread", ("u_measured",), 1e308),
                  ("dut-resolution", ("sigma_point",), 1e308), ("pointing", ("dut", "z_mm"), 1e308),
                  ("pointing", ("momentum_gev",), 1e-308), ("momentum-scan", ("points", 0, "u_sigma"), 1e-308),
                  ("plan", ("fractions", "live"), 1e-308), ("efficiency", ("on_track_windows",), 10 ** 400),
@@ -469,7 +470,8 @@ class CommandLine(unittest.TestCase):
                 path.write_text(json.dumps(doc), encoding="utf-8")
                 rc = beam_checks.main([command, "--input", str(path)])
             out = json.loads(printed.getvalue(), parse_constant=self.fail)
-            self.assertEqual((rc, out["status"]), (2, "rejected"), (command, keys, out))
+            want = (1, "refused") if keys == ("u_measured",) else (2, "rejected")  # a width without a usable limit
+            self.assertEqual((rc, out["status"]), want, (command, keys, out))
             self.assertIn("error", out)
 
     def test_help_isolated(self):

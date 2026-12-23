@@ -14,32 +14,39 @@ Commands:
   x_over_x0, resolution_um?}, passive? [{z_mm, x_over_x0}]. Straight-line fit with weights 1/sigma^2; its error at the
   device from the plane resolutions and from a kink at every element. Highland angle of the summed material, shared in
   proportion to x/X0 (the logarithm uses the sum). Unbiased residual: device left out; biased: device in the fit.
+  sigma_point_optimal_um is the same error for a fit with the full scattering covariance; use the value of your fit.
 - momentum-scan: points [{momentum_gev, beta or mass_gev, sigma, u_sigma}]. Weighted fit sigma^2 = A + B/(p beta)^2.
   A holds the intrinsic terms of the device and of the reference planes; the scan does not separate them.
 - dut-resolution: sigma_residual, u_residual, sigma_point, u_point (unbiased residuals), and
 - beam-spread: sigma_measured, u_measured, sigma_beam, u_beam, gaussian (true or false): difference of squares d with
-  first-order error s_d; the one-sided upper limit max(d + z s_d, 0) is computed in every run (confidence_level,
-  default 0.95); when d <= 0 only the limit is given.
+  first-order error s_d. The one-sided upper limit (confidence_level, default 0.95) is computed in every run from
+  one-sided limits of the two widths, T_U = T/(1 - z u_T/T) and B_L = B/(1 + z u_B/B):
+  max(d + sqrt((T_U^2 - T^2)^2 + (B^2 - B_L^2)^2), 0). When d <= 0 only the limit is given.
 - sync: two streams [{name, trigger and/or timestamp, observable}], counter_bits (with trigger), time_window (with
-  timestamp), segment_length, false_alarm_rate. Events are matched by unwrapped trigger number, else by time. In each
+  timestamp), segment_length, false_alarm_rate, max_gap? (largest accepted step of the trigger number, default half
+  the counter period), max_offset? (largest offset tried, default 10). Events are matched by unwrapped trigger number, else by time. In each
   segment of matched events the correlation of the two observables (values beyond 5 robust standard deviations are
   clipped) is compared with the reference (reference_correlation, else the first reference_segments segments, which
   must be synchronized) by a one-sided test on Fisher's z, with Holm's correction over segments. The variance of z
   comes from the influence function in the reference segments and is at least the Gaussian one, because the Gaussian
-  value alone gives false alarms for other beam profiles. A flagged stretch is repaired by a constant offset
-  of rows if it then passes, else excluded. offset_rows = o: event i of the first stream belongs to row i + o.
+  value alone gives false alarms for other beam profiles. The rate holds for a stable spread of the observable: a
+  narrowing beam lowers the correlation and looks like a loss (a changing spread gives a warning). detection_power is
+  the smallest probability to flag one uncorrelated segment: warning below 0.9, refused below 0.5 (conventions).
+  A flagged stretch is repaired by a constant offset in the second stream's own rows if it then passes, else excluded.
+  offset_rows = o: the event matched to row j belongs to row j + o. from_event_range holds the start with about 95 %.
 - charge-scale: model (linear: S = a Z^2; quenching: S = a Z^2/(1 + c Z^2)), groups [{Z, signals}] with Z from
   detectors independent of the device, peak (median or mean), resamples, evaluate_z? (inside the measured range).
+  For the median, signals on a coarse grid (ADC counts) are spread uniformly over one step before the bootstrap.
 - plan: efficiency, half_width, confidence_level, probability, search_limit, fractions? {name: value},
   demonstrate? {efficiency, alpha}. Smallest n from which the Clopper-Pearson half-width stays <= half_width with the
   declared probability up to search_limit (exact binomial sums; no monotonic behaviour assumed).
 - efficiency: on_track_hits, on_track_windows, off_track_hits, off_track_windows (one independent off-track window per
-  event) or random_probability (known), confidence_level. (e - p)/(1 - p), valid when any hit in the window counts and
+  event) or random_probability (known), confidence_level, clustered? (true if the counts are: refused). (e - p)/(1 - p), valid when any hit in the window counts and
   random hits are independent of the true one. Interval: Clopper-Pearson for e and p, each at half the error
   probability, combined at their worst corners (conservative); with p known, the image of the interval of e.
 
 Output JSON: status (ok, refused, rejected), status_label, inputs, defaults_used, warnings, result fields.
-Exit codes: 0 ok; 1 refused (nothing to correlate, extrapolation in Z, target beyond the search limit, clustered counts,
+Exit codes: 0 ok; 1 refused (nothing to correlate, too little power to see a loss, extrapolation in Z, target beyond the search limit, clustered counts,
 random probability not below 1); 2 bad input. Needs NumPy and SciPy.
 """
 from __future__ import annotations
@@ -79,6 +86,7 @@ HIGHLAND_GEV, HIGHLAND_RANGE = 0.0136, (1e-3, 100.0)  # the range is an operatin
 SMALL_ANGLE_RAD = 0.1        # convention: above it the small-angle, straight-line treatment is flagged
 SUBTRACTED_FRACTION = 0.5    # convention of the reference page: above it the difference of squares is flagged
 RELATIVE_ERROR = 0.1         # convention: above it the first-order propagation is flagged
+POWER_WARN, POWER_MIN = 0.9, 0.5  # conventions of sync: probability to flag one uncorrelated segment
 BETA_FLOOR = 0.95            # convention: below it the momentum dependence of the logarithm is flagged
 
 
@@ -165,6 +173,19 @@ def _fit_row(z, sigma, z0) -> np.ndarray:
     return w / w.sum() + w * (z - mean) * (z0 - mean) / var
 
 
+def _optimal_error(z, sigma, zd, kinks) -> float:
+    """error (um) of the best linear prediction at zd with the scattering covariance; position and slope free.
+    kinks: (z, variance of the angle) per element"""
+    lever = np.array([[max(v - zk, 0.0) * 1000.0 for v in (*z, zd)] for zk, _ in kinks])
+    joint = (lever * np.array([v for _, v in kinks])[:, None]).T @ lever
+    c, inv = joint[:-1, -1], np.linalg.inv(joint[:-1, :-1] + np.diag(sigma ** 2))
+    span = float(np.ptp(z))
+    a, ad = np.column_stack([np.ones_like(z), (z - zd) / span]), np.array([1.0, 0.0])
+    weights = inv @ (c + a @ np.linalg.solve(a.T @ inv @ a, ad - a.T @ inv @ c))
+    var = joint[-1, -1] - 2 * weights @ c + weights @ joint[:-1, :-1] @ weights + (weights ** 2 * sigma ** 2).sum()
+    return math.sqrt(max(float(var), 0.0))
+
+
 def pointing(doc):
     warnings = []
     p = _num(doc, "momentum_gev", low=0, strict=True)
@@ -194,7 +215,13 @@ def pointing(doc):
     kinks = scatter(np.append(row, -1.0), zs)
     out = {"sigma_point_um": math.sqrt(hits + kinks), "sigma_point_without_scattering_um": math.sqrt(hits),
            "scattering_part_um": math.sqrt(kinks), "total_x_over_x0": total, "scattering_angle_rad": theta0,
-           "beta": beta, "unbiased_residual_um": None, "biased_residual_um": None}
+           "beta": beta, "unbiased_residual_um": None, "biased_residual_um": None,
+           "track_model": "straight line, weights 1/sigma^2, scattering not in the fit",
+           "sigma_point_optimal_um": _optimal_error(z, sigma, zd, [(zk, theta0 ** 2 * x / total if total else 0.0)
+                                                                   for zk, x in material])}
+    if out["sigma_point_um"] > 1.1 * out["sigma_point_optimal_um"]:
+        warnings.append("scattering matters: sigma_point_um holds for a straight-line fit without scattering; for a fit "
+                        "that contains it use sigma_point_optimal_um")
     if "resolution_um" in dut:
         sd = _num(dut, "resolution_um", low=0, strict=True)
         out["unbiased_residual_um"] = math.sqrt(sd ** 2 + hits + kinks)
@@ -225,6 +252,8 @@ def momentum_scan(doc):
         us.append(2 * s * u)
     if len({round(x, 12) for x in xs}) < 3:
         raise InputError("points: at least three different values of p beta are needed")
+    if max(xs) < 1.44 * min(xs):
+        warnings.append("the values of p beta differ by less than 20 %: A and B are hardly separated")
     x, y, w = np.array(xs), np.array(ys), 1 / np.array(us)
     scale = float(x.max())
     a = np.column_stack([np.ones_like(x), x / scale]) * w[:, None]
@@ -237,7 +266,9 @@ def momentum_scan(doc):
     for name in ("A", "B"):
         if out[name] < 0:
             out["flags"].append(f"{name}_negative")
-            warnings.append(f"{name} is negative: wrong model or underestimated errors; the value is not cut to 0")
+            far = out[name] < -2 * out[f"u_{name}"]
+            warnings.append(f"{name} is negative by " + ("more than two of its errors: wrong model or underestimated errors"
+                            if far else "less than two of its errors: compatible with zero") + "; the value is not cut to 0")
     return out, warnings
 
 
@@ -245,11 +276,15 @@ def momentum_scan(doc):
 def subtract(total, u_total, part, u_part, cl) -> dict:
     d = total ** 2 - part ** 2
     ud = math.hypot(2 * total * u_total, 2 * part * u_part)
-    limit = max(d + float(special.ndtri(cl)) * ud, 0.0)
+    q = float(special.ndtri(cl))
+    if q * u_total >= total:
+        raise Refused("the measured width is known too poorly for an upper limit at this level")
+    up, down = total / (1 - q * u_total / total), part ** 2 / (part + q * u_part) if part > 0 else 0.0
+    limit = max(d + math.hypot(up ** 2 - total ** 2, part ** 2 - down ** 2), 0.0)
     return {"difference_of_squares": d, "u_difference": ud, "sigma": math.sqrt(d) if d > 0 else None,
             "u_sigma": ud / (2 * math.sqrt(d)) if d > 0 else None, "upper_limit_squared": limit,
             "upper_limit_sigma": math.sqrt(limit), "at_boundary": limit == 0.0, "confidence_level": cl,
-            "sidedness": "one-sided upper", "method": "Gaussian limit on the difference of squares, bounded at 0",
+            "sidedness": "one-sided upper", "method": "one-sided limits of the two widths combined for the difference of squares, bounded at 0",
             "subtracted_fraction": part ** 2 / total ** 2,
             "result_kind": "central_value_and_upper_limit" if d > 0 else "upper_limit"}
 
@@ -316,13 +351,25 @@ def match_time(a, b, window) -> list[tuple[int, int]]:
     return [(i, int(j)) for i, j in enumerate(ab) if ba[j] == i and abs(a[i] - b[j]) <= window]
 
 
-def shifted(b, offset) -> np.ndarray:
-    """row i + offset at place i; NaN outside the stream"""
-    out = np.full(len(b), np.nan)
-    lo, hi = max(0, -offset), min(len(b), len(b) - offset)
-    if hi > lo:
-        out[lo:hi] = b[lo + offset:hi + offset]
-    return out
+def shifted(rows, offset, size) -> np.ndarray:
+    """rows of the second stream moved by offset; -1 outside the stream"""
+    out = rows + offset
+    return np.where((out >= 0) & (out < size), out, -1)
+
+
+def spread_changes(x, segments) -> bool:
+    """does the spread of x change between the segments (each segment or a trend, 1 % level)?"""
+    if len(segments) < 3:
+        return False
+    v = np.array([float(np.var(x[s:e])) for s, e in segments])
+    if not (v > 0).all():
+        return True
+    size = np.array([e - s for s, e in segments])
+    kurt = float(np.mean([np.mean((x[s:e] - x[s:e].mean()) ** 4) for s, e in segments] / v ** 2))
+    err = np.sqrt(max(kurt - 1, 0.1) / size)  # of ln(variance)
+    r, step = np.log(v) - np.average(np.log(v), weights=size), np.arange(len(v)) - (len(v) - 1) / 2
+    trend = abs(float((r * step).sum())) / math.sqrt(float((step ** 2 * err ** 2).sum()))
+    return bool(trend > 2.8 or (np.abs(r / err) > special.ndtri(1 - 0.005 / len(v))).any())
 
 
 def _scores(x) -> np.ndarray:
@@ -393,24 +440,35 @@ def sync(doc, repair=True):
     n = len(pairs)
     if n < 2 * length:
         raise InputError(f"{n} matched events: at least two segments of {length} are needed")
-    raw = [o[[p[k] for p in pairs]] for k, o in enumerate(obs)]
-    x, y = map(_clipped, raw)        # for the test
-    a, b = map(_scores, raw)         # for the search of an offset
+    index, home = (np.array([p[k] for p in pairs]) for k in (0, 1))  # rows of the matched events in each stream
+    x, y = _clipped(obs[0])[index], _clipped(obs[1])  # for the test; the second stream keeps all its rows
+    a, b = _scores(obs[0])[index], _scores(obs[1])    # for the search of an offset
     edges = [i * length for i in range(n // length)] + [n]  # a remainder joins the last segment
     segments = list(zip(edges[:-1], edges[1:]))
     first = _int(doc, "reference_segments", 3, low=1)
     head = segments[min(first, len(segments)) - 1][1]
-    unit = z_variance(x[:head], y[:head])
+    unit = z_variance(x[:head], y[home[:head]])
     if "reference_correlation" in doc:
         ref, ref_var = math.atanh(_num(doc, "reference_correlation", None, -1, 1, True)), 0.0
     else:
-        z = [_fisher(x[s:e], y[s:e]) for s, e in segments[:first]]
+        z = [_fisher(x[s:e], y[home[s:e]]) for s, e in segments[:first]]
         weight = sum(m - 3 for _, m in z)
         ref, ref_var = sum(v * (m - 3) for v, m in z) / weight, unit / weight
     if abs(ref) < 3.3 * math.sqrt(ref_var or 1 / (length - 3)):
         raise Refused("the two observables are not correlated in the reference: a loss of synchronization cannot be seen")
-    if ref < 0:
-        b, y, ref = -b, -y, -ref
+    sign = 1 if ref > 0 else -1
+    b, y, ref = sign * b, sign * y, sign * ref
+    level = float(special.ndtri(1 - alpha / len(segments)))
+    power = min(float(special.ndtr((ref - level * math.sqrt(ref_var + unit / (e - s - 3))) * math.sqrt(e - s - 3)))
+                for s, e in segments)
+    if power < POWER_MIN:
+        raise Refused(f"an uncorrelated segment would be flagged with probability {power:.2f} only: use longer segments "
+                      "or a better correlated observable")
+    if power < POWER_WARN:
+        warnings.append(f"an uncorrelated segment is flagged with probability {power:.2f}: a loss can be missed")
+    if spread_changes(x, segments):
+        warnings.append("the spread of the observable changes along the run: a lower correlation can come from the beam "
+                        "profile, and the false-alarm rate does not hold")
 
     def correlation_tests(rows):
         """rows: for each event of the first stream, the row of the second (-1 outside)"""
@@ -420,10 +478,10 @@ def sync(doc, repair=True):
         adjusted = multiplicity.adjust(p, "holm")
         return z, adjusted, [i for i, q in enumerate(adjusted) if q <= alpha]
 
-    rows = np.arange(n)
+    rows = home.copy()
     z, adjusted, flagged = correlation_tests(rows)
     out = {"matched_events": n, "unmatched": {names[0]: len(obs[0]) - n, names[1]: len(obs[1]) - n},
-           "reference_correlation": math.tanh(ref), "flagged_segments": flagged,
+           "reference_correlation": sign * math.tanh(ref), "detection_power": power, "flagged_segments": flagged,
            "segments": [{"from_event": s, "to_event": e, "correlation": math.tanh(v), "adjusted_p": q}
                         for (s, e), (v, _), q in zip(segments, z, adjusted)],
            "test": "one-sided, Fisher z of the correlation, Holm over segments",
@@ -434,6 +492,20 @@ def sync(doc, repair=True):
     def cost(y):
         return np.where(np.isnan(y), 2.0, (a - np.nan_to_num(y)) ** 2)  # 2: expectation for unrelated scores
 
+    def at(rows):
+        return np.where(rows >= 0, b[rows], np.nan)
+
+    rho = min(max(math.tanh(_fisher(a[:head], at(home)[:head])[0]), 0.01), 0.9999)
+
+    def log_density(y):
+        """of the scores of the first stream, given their partner"""
+        paired = -(a - rho * np.nan_to_num(y)) ** 2 / (2 * (1 - rho ** 2)) - math.log(1 - rho ** 2) / 2
+        return np.where(np.isnan(y), -a ** 2 / 2, paired)
+
+    def place(k):
+        out = {"event": int(k), "row": {names[0]: int(index[k]), names[1]: int(home[k])}}
+        return {**out, "trigger": two[0]["trigger"][index[k]]} if "trigger" in two[0] else out
+
     while repair and any(i not in tried for i in left):
         g = next(i for i in left if i not in tried)
         last = g
@@ -442,23 +514,28 @@ def sync(doc, repair=True):
         tried.update(range(g, last + 1))
         lo, hi = segments[max(g - 1, 0)][0], segments[last][1]
         stop = segments[min(last + 1, len(segments) - 1)][1]
-        current_cost, best = cost(np.where(rows >= 0, b[rows], np.nan)), None
+        current_cost, best = cost(at(rows)), None
         for o in [s * k for k in range(1, reach + 1) for s in (1, -1)]:
-            shifted_cost = cost(shifted(b, o))
+            shifted_cost = cost(at(shifted(home, o, len(b))))
             gain = np.append(np.cumsum((current_cost - shifted_cost)[lo:hi][::-1])[::-1], 0.0)  # gain of switching at each event
             k = int(np.argmax(gain))
             if best is None or gain[k] > best[0]:
                 best = (float(gain[k]), o, lo + k, shifted_cost)
-        _, o, k, shifted_cost = best
+        _, o, _, shifted_cost = best
+        moved = shifted(home, o, len(b))
+        support = np.cumsum((log_density(at(moved)) - log_density(at(rows)))[lo:hi][::-1])[::-1]
+        k, order = lo + int(np.argmax(support)), np.argsort(-support)
+        chance = np.exp(support[order] - support[order[0]])
+        likely = order[:int(np.searchsorted(np.cumsum(chance) / chance.sum(), 0.95)) + 1] + lo
         tail = np.concatenate([[0.0], np.cumsum((current_cost - shifted_cost)[hi:stop])])
         end = hi + int(np.argmax(tail))
         trial = rows.copy()
-        moved = shifted(np.arange(n), o)[k:end]
-        trial[k:end] = np.where(np.isnan(moved), -1, moved)
+        trial[k:end] = moved[k:end]
         still = correlation_tests(trial)[2]
         if not set(range(g, last + 1)) <= set(still) and len(still) < len(left):
             rows, left = trial, still
-            repairs.append({"offset_rows": o, "from_event": k, "to_event": end})
+            repairs.append({"offset_rows": o, "from_event": k, "to_event": end, "first": place(k), "last": place(end - 1),
+                            "from_event_range": [int(likely.min()), int(likely.max())]})
             tried &= set(still)
             if len(repairs) >= len(segments):
                 break
@@ -476,6 +553,15 @@ def peak(x, name, resamples, rng):
     return stat(x), resample.bootstrap_replicates(x, stat, resamples, rng)
 
 
+def coarse_step(x) -> float:
+    """step of signals that lie on a grid with repeated values, else 0"""
+    values = sorted(set(x))
+    if not 1 < len(values) < len(x) / 2:
+        return 0.0
+    fuzz = 1e-9 * max(abs(values[0]), abs(values[-1]))  # equal values that differ by rounding
+    return min((b - a for a, b in zip(values, values[1:]) if b - a > fuzz), default=0.0)
+
+
 MODELS = {"linear": (("a",), lambda z, a: a * z ** 2),
           "quenching": (("a", "c"), lambda z, a, c: a * z ** 2 / (1 + c * z ** 2))}
 
@@ -490,9 +576,14 @@ def charge_scale(doc, seed):
         raise InputError("peak: median or mean")
     cl = _num(doc, "confidence_level", 0.95, 0, 1, True)
     resamples = _int(doc, "resamples", 500, low=50, high=100000)
-    rng, rows = random.Random(seed), []
+    rng, rows, stepped = random.Random(seed), [], []
     for g in _list(doc, "groups", 1):
         charge, x = _num(g, "Z", low=0, strict=True), _numbers(g, "signals", 10).tolist()
+        step = coarse_step(x) if how == "median" else 0.0
+        if step:
+            smooth = random.Random(f"{seed}/{charge}")
+            x = [v + step * (smooth.random() - 0.5) for v in x]
+            stepped.append(charge)
         est, reps = peak(x, how, resamples, rng)
         lo, hi = resample.percentile_interval(reps, cl)
         rows.append({"Z": charge, "events": len(x), "peak": est, "u_peak": float(np.std(reps, ddof=1)), "interval": [lo, hi]})
@@ -526,6 +617,8 @@ def charge_scale(doc, seed):
            "parameter_covariance": cov.tolist(), "interval_method": "peak: percentile bootstrap, central; parameters: "
            "Gaussian from the least-squares covariance, central", "chi2": chi2, "ndf": ndf,
            "p_value": float(stats.chi2.sf(chi2, ndf)), "evaluated": [{"Z": v, "signal": float(func(v, *par))} for v in wanted]}
+    if stepped:
+        warnings.append(f"signals on a coarse grid at Z = {stepped}: spread uniformly over one step for the median")
     if out["p_value"] < 0.01:
         warnings.append("the model does not describe the peaks (p < 0.01): parameter errors are not usable")
     return out, warnings
@@ -636,6 +729,8 @@ def efficiency(doc):
         m, big_m = _int(doc, "off_track_hits"), _int(doc, "off_track_windows", low=1)
         if m > big_m:
             raise InputError("off_track_hits exceeds off_track_windows")
+        if big_m > n:
+            warnings.append("more off-track than on-track windows: windows of the same event are clustered, count one per event")
         p = m / big_m
     if k > n:
         raise InputError("on_track_hits exceeds on_track_windows")

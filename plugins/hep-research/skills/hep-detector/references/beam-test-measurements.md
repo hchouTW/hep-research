@@ -51,7 +51,8 @@ neutrino and rare-event; GND ground-based arrays; NUC nuclear and low-energy.
 - **Pointing resolution.** The predicted position at the DUT has an uncertainty `sigma_point` set by the intrinsic
   resolution of the reference planes, their positions, and multiple scattering in all material, air and the DUT
   included. Scattering dominates at low momentum and long lever arms, so the track model must contain it: a
-  straight-line fit that ignores scattering reports a `sigma_point` that is too small.
+  straight-line fit that ignores scattering reports a `sigma_point` that is too small. `sigma_point` belongs to one
+  track model: use the value of the fit that gave the residuals.
 - **Unbiased residuals** (B1) are the default. The DUT resolution is taken by quadrature only when the two terms are
   independent, and the uncertainty of `sigma_point` is propagated. When `sigma_point` is not clearly smaller than
   `sigma_res`, the subtraction is unstable: quote `sigma_res` as an upper bound on `sigma_DUT`.
@@ -60,7 +61,8 @@ neutrino and rare-event; GND ground-based arrays; NUC nuclear and low-energy.
   extensions](track-fit-extensions-and-material-mapping.md#relations).
 - **Momentum scan** (B3). A fit of the residual width at three or more momenta separates the scattering part `B` from
   the constant `A`. It does not separate the DUT from the reference planes: `A` contains the intrinsic terms of both.
-  A negative fitted `A` or `B` is a sign of a wrong model or of underestimated errors, and is reported, not set to zero.
+  A fitted `A` or `B` below zero by more than about two errors is a sign of a wrong model or underestimated errors;
+  within them it is compatible with zero. It is reported, not set to zero.
 - **Alignment.** Shifts and rotations of the DUT are fitted on residuals. Check their correlation with the pointing
   model: a rotation error widens the residual in proportion to the distance from the axis and looks like resolution.
   Fit the alignment on one sample and quote the resolution on another.
@@ -77,8 +79,9 @@ every correlation while each system alone still looks healthy.
   its drift over one period is smaller than half the period.
 - **Desynchronization** shows as a loss of correlation, from some event on, in an observable that both systems record
   (track residuals, a common time). Test it per segment of declared length, at a declared false-alarm rate corrected
-  for the number of segments. A constant offset is then repaired; otherwise the segment is excluded. Report the
-  excluded fraction, and test the repaired segments again.
+  for the number of segments. Segment length and correlation set what can be seen: state the probability to flag an
+  uncorrelated segment. A changing beam profile also lowers the correlation. A constant offset is repaired and tested
+  again; otherwise the segment is excluded, and the excluded fraction reported.
 - **Common live sample.** An event counts only if every system was live. The busy and dead time of each system define
   that sample; a reference tracker with a long integration window records tracks for which the DUT was not sensitive,
   and these look like inefficiency unless a device with the DUT's time resolution selects the tracks.
@@ -103,8 +106,8 @@ every correlation while each system alone still looks healthy.
   distribution. Propagate it to the measured quantity; a purity alone is not a systematic uncertainty.
 - Taggers separate species only over part of the momentum range. Time of flight loses power as `beta` approaches 1; a
   threshold counter gives nothing when all species, or none, are above threshold.
-- **Accidentals**: a particle from another bunch gives a wrong flight time. They form structures at the bunch spacing,
-  not a flat background.
+- **Accidentals**: a particle from another bunch gives a wrong flight time. In a bunched beam they
+  form structures at the bunch spacing, if the timing resolves it; in a debunched beam they are flat (derived here).
 
 <!-- example: tagged low-momentum hadron beams for liquid-argon and scintillator neutrino detectors -->
 - ProtoDUNE-SP: time of flight over 28.575 m with a resolution of about 900 ps, and two Cherenkov counters at different
@@ -127,7 +130,8 @@ every correlation while each system alone still looks healthy.
   case next to the central value, so that its coverage does not depend on a choice made after seeing the data; when
   the spread is not smaller than the measured width, only the limit is quoted.
 - **Scale.** The beam-energy scale uncertainty is common to all energy points, apart from a part stated as independent
-  per setting. Treating it as independent makes a linearity fit look worse and its slope too precise.
+  per setting. Treating it as independent makes the chi-square too small, which hides a real non-linearity, and makes
+  the slope too precise.
 
 <!-- example: measured momentum spread of an electron beam line -->
 DESY II beam line 21: spread from the width of the deflection angle in a magnet, with the width of the undeflected beam
@@ -262,10 +266,9 @@ reason, or is listed as open.
 `beam_test_checks.py COMMAND --input FILE` (each command's input is in its `--help`; synthetic example
 `assets/beam-test-checks.example.json`): `pointing` (B1, B2), `momentum-scan` (B3), `dut-resolution` and `beam-spread`
 (B4, with the upper limit), `sync` (matching, desynchronization, repair), `charge-scale` (response against `Z`), `plan`
-(tracks and triggers) and `efficiency` (B5). It refuses extrapolation in `Z`, clustered counts, and a synchronization
-check on uncorrelated observables. `sync` looks for constant offsets of rows and takes the first segments as
-synchronized unless a reference correlation is given. Efficiency intervals without random coincidences belong to
-hep-statistics.
+(tracks, triggers) and `efficiency` (B5). It refuses extrapolation in `Z`, counts declared as clustered, and a
+synchronization check with too little power. `sync` takes the first segments as synchronized unless a reference
+correlation is given. Efficiency intervals without random coincidences belong to hep-statistics.
 
 ## Environment coverage
 
@@ -277,7 +280,7 @@ hep-statistics.
 | Beam spread | gap | arxiv_1807.09328 | gap | gap | gap | gap |
 | Efficiency of the device under test | arxiv_2102.04025; arxiv_1908.10652 | arxiv_2011.12730 (association) | gap | gap | gap | arxiv_2107.11276 (neutrons, reference spectrum; no tracks) |
 | Position scan, edges and gaps | arxiv_2102.04025 (edge exclusion only) | gap | arxiv_2110.01561 | gap | gap | gap |
-| Response against `Z` | n/a: singly charged particles dominate | gap | arxiv_1810.10784 (flight data) | n/a: no ion beams in use | gap | gap |
+| Response against `Z` | gap | gap | arxiv_1810.10784 (flight data) | gap | gap | gap |
 | Irradiated devices | arxiv_1908.10652 | gap | gap | gap | gap | gap |
 
 Sourced cells lie in five environments. No source was found for GND practice.

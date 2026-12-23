@@ -1,0 +1,290 @@
+"""beam_test_checks.py, second part: conditions found by the independent review. Oracles: own simulations (regression of
+the true position on simulated hits, coverage toys, injected slips with missing triggers), hand calculations for the
+terms that a single mutation could drop. Thresholds and seeds were registered before the code. The full
+count for integer signals runs with HEP_SLOW_TESTS=1. SYNTHETIC inputs."""
+import math
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+PLUGIN = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(PLUGIN))
+from core.stats.tail_estimation import clopper_pearson  # noqa: E402
+from tests.skills.hep_detector.test_beam_test_checks import SLOW, beam_checks, streams, telescope  # noqa: E402
+
+
+def layout():
+    """unequal planes, passive material, slow ions"""
+    return {"momentum_gev": 12.0, "beta": 0.7, "charge": 6,
+            "planes": [{"z_mm": z, "resolution_um": s, "x_over_x0": x} for z, s, x in
+                       ((0, 4.0, 0.002), (200, 6.0, 0.004), (500, 3.0, 0.001), (900, 5.0, 0.003))],
+            "dut": {"z_mm": 350, "x_over_x0": 0.01, "resolution_um": 20.0},
+            "passive": [{"z_mm": 100, "x_over_x0": 0.005}, {"z_mm": 700, "x_over_x0": 0.008}]}
+
+
+def tracks(doc, n, rng):
+    """hits (um) of the planes and of the device, and the true position at the device, by stepping through the material"""
+    items = sorted([("plane", e) for e in doc["planes"]] + [("dut", doc["dut"])] +
+                   [("passive", e) for e in doc.get("passive", [])], key=lambda e: e[1]["z_mm"])
+    total = sum(e["x_over_x0"] for _, e in items)
+    charge, beta = doc.get("charge", 1), doc["beta"]
+    unit = 0.0136 * charge / (beta * doc["momentum_gev"]) * (1 + 0.038 * math.log(total * charge ** 2 / beta ** 2))
+    x, slope, z0, hits = rng.normal(0, 3000, n), rng.normal(0, 3e-3, n), items[0][1]["z_mm"], []
+    for kind, e in items:
+        x = x + slope * (e["z_mm"] - z0) * 1000.0
+        z0 = e["z_mm"]
+        if kind == "plane":
+            hits.append(x + rng.normal(0, e["resolution_um"], n))
+        elif kind == "dut":
+            truth, measured = x.copy(), x + rng.normal(0, e["resolution_um"], n)
+        slope = slope + rng.normal(0, unit * math.sqrt(e["x_over_x0"]), n)
+    return np.array(hits), measured, truth
+
+
+def width_check(case, values, want):
+    width = float(np.std(values, ddof=1))
+    case.assertLess(abs(width - want), 3.5 * width / math.sqrt(2 * (len(values) - 1)))
+
+
+class Pointing(unittest.TestCase):
+    def test_optimal_error_equals_a_regression_on_simulated_hits(self):
+        def check(seed=20261324):
+            for doc in (telescope(), layout()):
+                hits, _, truth = tracks(doc, 20000, np.random.default_rng(seed))
+                a = np.column_stack([hits.T, np.ones(hits.shape[1])])
+                res = truth - a @ np.linalg.lstsq(a, truth, rcond=None)[0]
+                width_check(self, res, beam_checks.pointing(doc)[0]["sigma_point_optimal_um"])
+        check()
+        with mock.patch.object(beam_checks, "highland", lambda *a: 0.0), self.assertRaises(AssertionError):
+            check()
+
+    def test_both_residuals_with_passive_material_and_ions(self):
+        doc = layout()
+        hits, measured, _ = tracks(doc, 20000, np.random.default_rng(31))
+        z, s = (np.array([e[k] for e in doc["planes"]], float) for k in ("z_mm", "resolution_um"))
+        out, warn = beam_checks.pointing(doc)
+        for name, zz, ss, yy in (("unbiased_residual_um", z, s, hits),
+                                 ("biased_residual_um", np.append(z, 350.0), np.append(s, 20.0), np.vstack([hits, measured]))):
+            a = np.vander(zz - 350.0, 2) / ss[:, None]
+            fit = np.linalg.lstsq(a, yy / ss[:, None], rcond=None)[0][1]
+            width_check(self, measured - fit, out[name])
+        bare = beam_checks.pointing({k: v for k, v in doc.items() if k != "passive"})[0]
+        self.assertGreater(out["biased_residual_um"], 1.03 * bare["biased_residual_um"])
+        self.assertTrue(any("scattering matters" in w for w in warn))
+        self.assertAlmostEqual(beam_checks.pointing(telescope(0.0, 0.0))[0]["sigma_point_optimal_um"], math.sqrt(1.5), places=9)
+
+
+class MomentumScan(unittest.TestCase):
+    def test_beta_enters_and_the_warnings_match_the_errors(self):
+        points = [{"momentum_gev": p, "beta": v, "sigma": math.sqrt(20 + 300 / (p * v) ** 2), "u_sigma": 0.05}
+                  for p, v in ((1.0, 0.7), (2.0, 0.9), (3.0, 0.95), (5.0, 1.0))]
+        out, _ = beam_checks.momentum_scan({"points": points})
+        self.assertAlmostEqual(out["A"], 20.0, places=7)
+        self.assertAlmostEqual(out["B"], 300.0, places=6)
+
+        def scan(a, u, momenta):
+            return beam_checks.momentum_scan({"points": [{"momentum_gev": p, "beta": 1.0, "sigma": math.sqrt(a + 300 / p ** 2),
+                                                          "u_sigma": u} for p in momenta]})[1]
+        self.assertTrue(any("compatible with zero" in w for w in scan(-0.1, 0.5, (1, 2, 3, 5))))
+        self.assertTrue(any("wrong model" in w for w in scan(-8.0, 0.01, (1, 2, 3, 5))))
+        self.assertTrue(any("less than 20 %" in w for w in scan(20.0, 0.05, (1.0, 1.05, 1.1))))
+
+
+class UpperLimit(unittest.TestCase):
+    @staticmethod
+    def coverage(limit, seed, toys=10000):
+        rng, low = np.random.default_rng(seed), 1.0
+        for rel in (0.01, 0.05, 0.10):
+            for det2 in (0.0, 0.05, 0.25, 1.0, 4.0, 100.0):
+                total = math.sqrt(1 + det2)
+                m, b = total * rng.normal(1, rel, toys), rng.normal(1, rel, toys)
+                low = min(low, sum(limit(mi, rel * mi, bi, rel * bi) >= det2 for mi, bi in zip(m.tolist(), b.tolist())) / toys)
+        return low
+
+    def test_coverage_up_to_ten_percent_errors(self):
+        def tool(*a):
+            return beam_checks.subtract(*a, 0.95)["upper_limit_squared"]
+
+        def first_order(t, ut, b, ub):
+            return max(t * t - b * b + 1.6448536 * math.hypot(2 * t * ut, 2 * b * ub), 0.0)
+        self.assertGreaterEqual(self.coverage(tool, 20261321), 0.940)
+        self.assertLess(self.coverage(first_order, 3, 4000), 0.930)
+
+    def test_a_width_known_too_poorly_is_refused(self):
+        with self.assertRaises(beam_checks.Refused):
+            beam_checks.subtract(1.0, 0.7, 0.5, 0.01, 0.95)
+
+
+def lose(doc, k, rng, first=0.0, second=0.0):
+    """slip the second stream by one of its own rows from row k on, after each stream lost a fraction of its triggers"""
+    for s, part in zip(doc["streams"], (first, second)):
+        keep = rng.random(len(s["trigger"])) >= part
+        for key in ("trigger", "observable"):
+            s[key] = [v for v, ok in zip(s[key], keep) if ok]
+    y = doc["streams"][1]["observable"]
+    doc["streams"][1]["observable"] = y[:k] + y[k - 1:-1]
+    return doc
+
+
+class Synchronization(unittest.TestCase):
+    def test_offset_with_missing_triggers(self):
+        def good(first, second, seed, runs):
+            n = 0
+            for i in range(runs):
+                rng = np.random.default_rng([seed, 1, i])
+                out, _ = beam_checks.sync(lose(streams(1200, [seed, i]), 600, rng, first, second))
+                r = out["repairs"]
+                n += len(r) == 1 and r[0]["offset_rows"] == 1 and out["excluded_segments"] == [] \
+                    and abs(r[0]["first"]["row"]["dut"] - 600) <= 3
+            return n
+        for first, second in ((0.05, 0.0), (0.0, 0.05), (0.05, 0.05)):
+            with self.subTest(first=first, second=second):
+                self.assertGreaterEqual(good(first, second, 20261322, 100), 95)
+
+        def matched_rows(rows, offset, size):  # the first version: offsets counted in matched events
+            place = np.arange(len(rows)) + offset
+            ok = (place >= 0) & (place < len(rows))
+            return np.where(ok, rows[np.clip(place, 0, len(rows) - 1)], -1)
+        with mock.patch.object(beam_checks, "shifted", matched_rows):
+            self.assertLess(good(0.05, 0.0, 5, 10), 5)
+
+    @staticmethod
+    def half_lost(rho, length, seed):
+        rng = np.random.default_rng(seed)
+        n = 20 * length
+        x = rng.normal(size=n)
+        y = rho * x + math.sqrt(1 - rho ** 2) * rng.normal(size=n)
+        y[n // 2:] = rng.normal(size=n // 2)
+        keys = list(range(n))
+        return {"counter_bits": 16, "segment_length": length, "false_alarm_rate": 0.05, "streams": [
+            {"name": "a", "trigger": keys, "observable": x.tolist()}, {"name": "b", "trigger": keys, "observable": y.tolist()}]}
+
+    def test_reported_power(self):
+        def rates(rho, length, code, runs=200):
+            seen, told, refused = [], [], 0
+            for i in range(runs):
+                try:
+                    out, warn = beam_checks.sync(self.half_lost(rho, length, [20261323, code, i]), repair=False)
+                except beam_checks.Refused:
+                    refused += 1
+                    continue
+                seen.append(sum(s >= 10 for s in out["flagged_segments"]) / 10)
+                told.append(out["detection_power"])
+                self.assertEqual(out["detection_power"] < 0.9, any("can be missed" in w for w in warn))
+            return (np.mean(seen) if seen else 0, np.mean(told) if told else 1, refused / runs)
+        for code, (rho, length) in enumerate(((0.4, 100), (0.5, 100), (0.4, 200))):
+            with self.subTest(rho=rho, length=length):
+                seen, told, _ = rates(rho, length, code)
+                self.assertGreaterEqual(seen, told - 0.05)
+        self.assertGreaterEqual(rates(0.3, 50, 9)[2], 0.95)
+
+    def test_range_of_the_start(self):
+        def inside(noise, seed, best_only=False, runs=100):
+            n = 0
+            for i in range(runs):
+                rng = np.random.default_rng([seed, int(10 * noise), i])
+                k = int(rng.integers(450, 900))
+                doc = streams(1500, [seed, int(10 * noise), i, 1], noise=noise)
+                y = doc["streams"][1]["observable"]
+                doc["streams"][1]["observable"] = y[:k] + y[k - 1:-1]
+                r = beam_checks.sync(doc)[0]["repairs"]
+                if r:
+                    lo, hi = [r[0]["from_event"]] * 2 if best_only else r[0]["from_event_range"]
+                    n += lo <= k <= hi
+            return n / runs
+        for noise in (0.1, 0.5, 0.8):
+            with self.subTest(noise=noise):
+                self.assertGreaterEqual(inside(noise, 20261326), 0.90)
+        self.assertLess(inside(0.8, 3, best_only=True, runs=60), 0.90)
+
+    def test_start_a_wrap_apart_and_time_check(self):
+        doc = streams(1000, 41, start=250)  # 8 bits: the second stream starts after the wrap
+        for key in ("trigger", "observable"):
+            doc["streams"][1][key] = doc["streams"][1][key][10:]
+        out, _ = beam_checks.sync(doc)
+        self.assertEqual((out["matched_events"], out["flagged_segments"]), (990, []))
+        doc = streams(600, 42)
+        for s in doc["streams"]:
+            s["timestamp"] = [10.0 * i for i in range(600)]
+        doc["streams"][1]["timestamp"][300:] = [10.0 * i + 5 for i in range(300, 600)]
+        self.assertTrue(any("300 events" in w for w in beam_checks.sync({**doc, "time_window": 1.0})[1]))
+        self.assertFalse(any("differ in time" in w for w in beam_checks.sync({**doc, "time_window": 6.0})[1]))
+
+    def test_negative_correlation(self):
+        doc = lose(streams(1200, 43), 600, np.random.default_rng(1))
+        doc["streams"][1]["observable"] = [-v for v in doc["streams"][1]["observable"]]
+        out, _ = beam_checks.sync(doc)
+        self.assertLess(out["reference_correlation"], -0.9)
+        self.assertEqual((len(out["repairs"]), out["excluded_segments"]), (1, []))
+
+    def test_a_narrowing_beam_gives_a_warning(self):
+        def warned(last, runs=40):
+            n = 0
+            for i in range(runs):
+                rng = np.random.default_rng([45, i])
+                x = rng.normal(size=1000) * np.linspace(1, last, 1000)
+                doc = streams(1000, 1)
+                for s in doc["streams"]:
+                    s["observable"] = (x + rng.normal(0, 0.1, 1000)).tolist()
+                n += any("spread of the observable" in w for w in beam_checks.sync(doc, repair=False)[1])
+            return n / runs
+        self.assertGreaterEqual(warned(0.7), 0.8)
+        self.assertLessEqual(warned(1.0), 0.15)
+
+
+class IntegerSignals(unittest.TestCase):
+    @staticmethod
+    def doc(width, seed, slope=10.13):
+        rng = np.random.default_rng(seed)
+        return {"model": "linear", "resamples": 100, "groups": [
+            {"Z": z, "signals": np.rint(rng.normal(slope * z ** 2, width, 1000)).astype(int).tolist()} for z in (1, 2, 4, 6, 8, 12)]}
+
+    def test_adc_counts(self):
+        runs, least = (100, 90) if SLOW else (20, 16)  # the registered count in the slow tier
+        for width in (1, 3, 5):
+            n = 0
+            for i in range(runs):
+                lo, hi = beam_checks.charge_scale(self.doc(width, [20261325, width, i]), seed=i)[0]["parameters"]["a"]["interval"]
+                n += lo <= 10.13 <= hi
+            self.assertGreaterEqual(n, least, width)
+        self.assertTrue(any("coarse grid" in w for w in beam_checks.charge_scale(self.doc(3, 1), seed=1)[1]))
+        with mock.patch.object(beam_checks, "coarse_step", lambda x: 0.0), self.assertRaises(beam_checks.InputError):
+            beam_checks.charge_scale(self.doc(1, 1), seed=1)
+
+    def test_step(self):
+        self.assertEqual(beam_checks.coarse_step([1, 1, 2, 2, 4, 4, 4]), 1)
+        self.assertAlmostEqual(beam_checks.coarse_step([0.1 * 3, 0.3, 0.3, 0.4, 0.4, 0.4, 0.4, 0.3]), 0.1, places=9)
+        self.assertEqual(beam_checks.coarse_step([1.0, 2.5, 3.1, 4.7]), 0.0)
+        self.assertEqual(beam_checks.coarse_step([2.0] * 9), 0.0)
+
+
+class Efficiency(unittest.TestCase):
+    def test_corners(self):
+        out = beam_checks.efficiency_interval(290, 300, 20, 100, None, 0.95)
+        (low, high), (p_low, p_high) = clopper_pearson(290, 300, 0.975), clopper_pearson(20, 100, 0.975)
+        self.assertAlmostEqual(out["low"], (low - p_high) / (1 - p_high), places=12)
+        self.assertAlmostEqual(out["high"], (high - p_low) / (1 - p_low), places=12)
+
+    def test_coverage_with_few_off_track_windows(self):
+        def coverage(known, seed=20261327, toys=10000):
+            rng, eff, p = np.random.default_rng(seed), 0.95, 0.2
+            k, m = rng.binomial(300, eff + (1 - eff) * p, toys).tolist(), rng.binomial(100, p, toys).tolist()
+            hit = 0
+            for ki, mi in zip(k, m):
+                e = beam_checks.efficiency_interval(ki, 300, mi, 100, mi / 100 if known else None, 0.95)
+                hit += e["low"] <= eff <= e["high"]
+            return hit / toys
+        self.assertGreaterEqual(coverage(False), 0.94)
+        self.assertLess(coverage(True), coverage(False) - 0.01)
+
+    def test_more_off_track_windows_than_events(self):
+        doc = {"on_track_hits": 980, "on_track_windows": 1000, "off_track_hits": 500, "off_track_windows": 50000,
+               "confidence_level": 0.95}
+        self.assertTrue(any("clustered" in w for w in beam_checks.efficiency(doc)[1]))
+
+
+if __name__ == "__main__":
+    unittest.main()
