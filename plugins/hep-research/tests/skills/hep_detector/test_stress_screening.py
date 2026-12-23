@@ -307,8 +307,9 @@ class Significance(unittest.TestCase):
         others = (repeat.sum() - repeat) / 2, (change.sum() - change) / 2
         p = 2 * stats.t.sf(np.abs(change - others[1]) / math.sqrt(1.5) / (np.abs(repeat - others[0]) / math.sqrt(2)), 1)
         row = screening.compare(doc, limits())[0]["units"][0]
-        self.assertEqual(row["changed_channels"][0]["channel"], int(np.argmin(p)))
-        self.assertAlmostEqual(row["changed_channels"][0]["adjusted_p"], 3 * p.min(), places=9)
+        adjusted = {c["channel"]: c["adjusted_p"] for c in row["changed_channels"]}
+        self.assertAlmostEqual(adjusted[1], 3 * p[1], places=9)
+        self.assertAlmostEqual(adjusted[2], 2 * p[2], places=9)
 
     def test_channel_beyond_a_limit_by_hand(self):
         """it does not count for the mean of the two others: variance 1 + 1/2 after the common shift, 1 - 1/2 for them"""
