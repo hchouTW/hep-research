@@ -59,7 +59,7 @@ This version was not enough; see "Second review".
 | Finding | Result | Test |
 |---|---|---|
 | 1 result above an evaluated point, exit 0 (up to 9779 in -ln L) | confirmed, fixed | `test_barrier_next_to_the_end_...`, `test_no_result_above_an_evaluated_point` |
-| 2 outer branch ends are no bounds | confirmed (J45: outer 4.5625, 4.60 accepted), text corrected | none (no number changed) |
+| 2 outer branch ends are no bounds | confirmed (J45: outer 4.5625, 4.60 accepted); fixed later, see "Outer branch ends" | `test_resonance_outer_ends.py` |
 | 3 study verdict PASS without a fit check | confirmed, fixed | `test_no_pass_without_the_fit_check`, `test_unchecked_data_sets_are_counted` |
 | 4 imprecise fits at many events | confirmed (0.002 to 0.005 at 2e5 to 2e6 events), fixed | `test_wide_range_and_many_events` |
 | 5 grid too coarse around g_hat | confirmed, warning `grid-too-coarse` | `test_grid_too_coarse_is_reported` |
@@ -89,11 +89,23 @@ The limit has a reason: with nuisances the fit keeps a relative distance of 1e-1
 end up to 0.003 too high.
 
 ## Third review (of db2370c9f): accepted
-The tool did not change after it. Limits confirmed, with numbers in VALIDATION -FAR:
+The fit did not change after it. Limits confirmed, with numbers in VALIDATION -FAR:
 - A separate, deeper minimum with a nuisance more than about 8 prior widths from its nominal value can be missed with
   status ok (scan range +-8). Seen only on data that exclude the model.
 - A very narrow allowed interval can make the fit fail loudly (exit 1), as at 0.84.0.
 - Fits at a fixed g have no rule like that of the free fit; rarely t is slightly too high (at most 0.064 seen).
+
+## Outer branch ends (user decision, 2026-12-23; 2102bda67)
+An outer end is the next grid value that was tested and rejected, clipped as before to `g_range` and to the excluded
+intervals. Before (0.82.0 to 0.84.0) it was half a step out, where the allowed region can go on.
+- Next value unresolved (CLs, accepted None): it does not bound the branch. The end goes on to the next rejected value,
+  also across another branch, or to the clip. The outer ranges of two branches can then overlap.
+- One rejected value between two branches is the outer end of both. A branch of one value is widened on both sides.
+- A separate accepted region between two rejected grid values is still not seen.
+Only `allowed_branches_outer` changed (540 calls: 269 byte-identical, 271 differ in that field alone; VALIDATION
+HEPSTATS-FUP5-DOM8-OUTER). Sci-fix entry RESONANCE-OUTER-BRANCH-END (proposed S1, C2 D2) and advisory SFA-2026-092 are
+drafts without a sign-off. In a separate commit (7853e5235) the warning `grid-too-coarse` asks for more toys next to
+an unresolved CLs value.
 
 ## Warning for left-out grid values (orchestrator ruling, 2026-12-23)
 The grid rule is unchanged. When nuisance values within 2 prior widths make every expected count >= 0 at a grid value
@@ -114,8 +126,8 @@ How often the rule leaves g_true out, case J, background nuisance, `boundary_lim
 Commits: e63a58872 (fix), b940ce503 (SciPy test), 337d849bb (`g_range` end), 88fa4dd8f (far minimum), 40f389514
 (warning), 1508735f5 (SciPy test of the far minimum), efac4ec78 (search on every free fit), ec63d2fb2 (last grid value),
 8e112edee (barrier, many events, rule at the return), 57bcbc864 (grid and count warnings), f63572f8a (studies),
-3ec20064c (records); then a commit that renames two identifiers for the naming gate (540 command-line outputs and 10,760
-fits identical).
+3ec20064c (records), db2370c9f (two identifiers renamed for the naming gate; 540 command-line outputs and 10,760 fits
+identical), 2102bda67 (outer branch ends), 7853e5235 (warning text).
 Numbers in VALIDATION HEPSTATS-FUP5-DOM8 and HEPSTATS-FUP5-DOM8-FAR.
 - The boundary fix alone leaves completed FORK runs byte-identical (343 randomized runs, the calls of FORK's 36 tests).
 - The second fix with its follow-ups changes completed runs only where -ln L is lower, on the data or in toys, apart
@@ -148,13 +160,15 @@ Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of
   review model tf1 (T) at 4.76 and 4.825. Four far from the bound.
 - Fit check: g_hat and t of the first 200 data sets of every truth against an independent minimizer in the script; one
   disagreement or failed data fit fails the study. Compared, left out by the grid and failed must add up to 200.
-  More than 10 left out (5%) is inconclusive: too few comparisons.
+  More than 10 left out (5%): too few comparisons, no pass.
+- A proven failure outranks missing data in all three verdicts; `inconclusive` comes only after the failures.
 - The completeness verdict is "fit-complete", not "pass". `cls-unresolved` is no criterion there, because nearly every
   CLs run on data away from g = 0 has such values by design; its share is printed beside the verdict. In the coverage
   study the test is at g_true, where it is not expected; there it counts as a run without an estimate.
 - A lost chunk is run again with the same indices and seeds, never replaced. `run_completeness` has 520 chunks of 7
-  items, at most about 1.2 h each. Time limits come from a pilot (coverage chunk 0, completeness chunks 0 and 1); its
-  items count, because their seeds and indices are the frozen ones.
+  items, about 0.85 h each (`run_order` puts one run each of K and L into every chunk). Time limits come from a pilot
+  (coverage chunk 0, completeness chunks 0 and 1); its items count, because their seeds and indices are the frozen
+  ones.
 - `run` refuses a status that does not start with FROZEN, and when the sha256 of the tool or a script
   differs from the preregistration. Hashed: every core file that the tool loads.
 - Verdict classes: an undefined complete-run coverage, or fewer than 476 complete runs, is "no-estimate", never
@@ -165,17 +179,12 @@ Third file, `high_count_fit_check`: only the fit check, 200 data sets at each of
 - Exploratory toys and timing runs are disclosed in both files.
 
 ## Open issues
-1. **Wide nuisances: the grid rule (user's decision).** g next to the bound is left out at nominal nuisances (table
-   above). The tool now warns. Testing such g needs toys generated at pulled nuisances, a change of the construction.
+1. **Wide nuisances: warn only in this release (user, 2026-12-23).** g next to the bound is left out at nominal
+   nuisances (table above); the tool warns (`excluded-g-reachable`) and does not test such g. A new grid rule needs toys
+   generated at pulled nuisances, a change of the construction: separate later work.
 2. **Earlier coverage studies used the old fit.** DOM-8 and FUP4-DOM8 results hold for the old statistic. Data and toys
    were treated alike, so this is not a coverage error by itself, but the corrected statistic is covered only by the
    draft study. S_gp10 is the truth where this matters most.
 3. The scan has finite steps, so a missed minimum is not excluded by proof (VALIDATION -FAR gives the range compared).
-4. **Outer branch ends (user's decision).** `allowed_branches_outer` lies half a step beyond the outermost accepted grid
-   value, but only the next rejected value bounds the end, a full step out. J45: outer end 4.5625, while g = 4.60 is
-   accepted (p = 0.072) and 4.62 is not. So since 0.82.0. Widening it to the full step changes the numbers of completed
-   runs, so only the text was corrected.
-5. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).
-6. **Follow-ups that need a tool change.** (a) The nuisance scan range of +-8 prior widths (third review). (b) The text
-   of `grid-too-coarse` advises a finer grid; next to unresolved CLs values the remedy is more toys. The reference says
-   so, the warning does not.
+4. CLs runs on data far from g = 0 stay incomplete as `cls-unresolved` (documented, not a fit failure).
+5. **Follow-up that needs a tool change:** the nuisance scan range of +-8 prior widths (third review); not changed now.

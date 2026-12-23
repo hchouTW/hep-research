@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `resonance_search.py interference-interval` (hep-statistics task FUP5-DOM8; sci-fix RESONANCE-OUTER-BRANCH-END, S1,
+  advisory SFA-2026-092): `allowed_branches_outer` now ends at the next grid value that was rejected, stopped at
+  `g_range` and at excluded intervals. In 0.82.0 to 0.84.0 it ended half a grid step out, although the allowed region
+  can go on beyond, so it could leave out allowed values. An unresolved CLs value is passed over; the outer ranges of
+  two branches can then overlap. No other output changes.
 - `resonance_search.py interference-interval` and `interference-test` (hep-statistics task FUP5-DOM8; sci-fix
   RESONANCE-MISSED-GLOBAL-MINIMUM, S1, advisory SFA-2026-091): every free fit now scans `g_range` and fits every
   separate minimum in g. Before (0.82.0 to 0.84.0) it started near g = 0 and at -r/2 only, and a deeper minimum
@@ -16,9 +21,7 @@ Software checks establish contract consistency only, not physical validity.
   nominal value (seen only with data that exclude the model). Fits of many events (from about 1e5) no longer stop slightly too early.
 - `resonance_search.py`: new warnings, no change of numbers, status or exit code. `grid-too-coarse`
   (`interference-interval`): no grid value next to g_hat is accepted, or a CLs limit excludes g_hat, which always
-  belongs to the set. `event-count-unchecked` (both interference commands): more than 1e7 observed events. The text on
-  `allowed_branches_outer` is corrected: the true end can lie up to a full grid step beyond the outermost accepted
-  value, not only half a step.
+  belongs to the set. `event-count-unchecked` (both interference commands): more than 1e7 observed events.
 - `resonance_search.py interference-interval`: new warning `excluded-g-reachable` (and evidence in
   `expected-yield-positive`) when the grid leaves out g values at the nominal nuisances that nuisance values within 2
   prior widths would allow. No result, status or exit code changes.

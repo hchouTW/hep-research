@@ -7384,10 +7384,11 @@ Final code, own minimizer (own likelihood; written for this check), new seeds; b
   with changes in toy fits only. In those 13 runs 105 toy fits are lower by more than 1e-4, 20 differ by less than
   1e-8, 1,596 are identical.
 - **Outer branch end.** J45 (fc, 500 toys): `allowed_branches_outer` ends at 4.5625; g = 4.60 is accepted (p =
-  0.072), 4.62 is not (p = 0.026). The number is unchanged, the text is corrected.
+  0.072), 4.62 is not (p = 0.026). Text corrected there; the number is corrected in HEPSTATS-FUP5-DOM8-OUTER.
 
 ### Third review (of `db2370c9f`): accepted, with these limits (2026-12-23)
-The counts are the reviewer's; the examples were repeated here. No code changed after this review.
+The counts are the reviewer's; the examples were repeated here. The fit code did not change after
+this review.
 - **A deeper minimum far out in a nuisance can be missed, status ok.** The scan covers the widest nuisance within 8
   prior widths of its auxiliary value, and goes farther only at a g where the lowest value lies on that edge.
   Reviewer: 8 of about 26,600 fits with nuisances. All have nearly constant I/S, a signal nuisance and data distorted
@@ -7400,5 +7401,30 @@ The counts are the reviewer's; the examples were repeated here. No code changed 
 - **The fit at a fixed g has no rule like that of the free fit.** Of 14,768 t values 10 were more than 4e-4 too high
   (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly. All 12 repeated: a simplex search from
   the tool's result finds the same differences.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP5-DOM8-OUTER (2026-12-23, login node): the outer branch ends of interference-interval left out allowed values (task hep-statistics FUP5-DOM8)
+
+Scope: `skills/hep-statistics/scripts/resonance_search.py` `_outer`, output `allowed_branches_outer`; sci-fix
+RESONANCE-OUTER-BRANCH-END (S1 proposed, draft, no maintainer sign-off), advisory SFA-2026-092. Parent = `c28807e78`,
+fix `2102bda67`; text of `grid-too-coarse` `7853e5235`. Affected: 0.82.0, 0.83.0, 0.84.0 (same function in the three tags).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_exact_poisson_ends | independent-implementation (SciPy) | fail (assertion: exact ends -0.187 and 0.213, outer +-0.183) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_case_j_beyond_the_excluded_interval | behavioral | fail (assertion: outer end 4.5625) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_refined_grid_ends_lie_inside | invariant (refined grid, 12 random models) | fail (assertion: a refined end outside the outer range) | pass | no | S3-login |
+
+- **Case J, data at g = 4.5, default grid, 500 toys:** outer range [4.3, 4.65]; 4.60 is accepted (p = 0.072), 4.61
+  (p = 0.048) and 4.62 (p = 0.026) are not. Before: 4.5625.
+- **Synthetic rows:** unresolved next values, ends at `g_range`, excluded intervals, neighbouring branches that
+  share one rejected value, a branch of one value, mirrored input.
+- **Nothing else changes.** 540 command-line calls (180 each of fc, cls and `interference-test`) at the parent and
+  at the fix: 269 byte-identical; in 271 only `allowed_branches_outer` differs (byte comparison without that field),
+  and every outer range contains the old one. In 3 the outer ranges of two branches overlap. The warning text of
+  `7853e5235` then changes 41 of the 540 outputs, and nothing else in them.
+- **Fits unchanged.** The syntax trees of parent and final file differ in `_outer`, `_grid_warning`, the call in
+  `interference_interval` and the module docstring only; the 10,760 data-set fits are identical.
 
 Passing checks show software consistency, not physical validity.
