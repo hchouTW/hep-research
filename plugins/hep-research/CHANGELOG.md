@@ -14,6 +14,14 @@ Software checks establish contract consistency only, not physical validity.
   `beam-spread`, `sync`, `charge-scale`, `plan`, `efficiency`) with the synthetic example
   `skills/hep-detector/assets/beam-test-checks.example.json`. New routing cases `pr-bt-1`, `pr-bt-nat-1` and
   `pr-bt-nb-1` (set `PRACTICE`). No existing script, option or output changes.
+- hep-detector measurement practice, hardware qualification (package WP-HQ). New page
+  `skills/hep-detector/references/hardware-qualification-and-stress-screening.md`: environmental tests and the failure
+  mechanism each one targets, qualification, acceptance and screening, functional tests before and after a stress,
+  failure criteria and screening yield, records, and cosmic-ray or source test stands. It is linked from
+  `front-end-electronics-and-signal-processing.md` (hub) and `front-end-calibration.md`. New script
+  `skills/hep-detector/scripts/stress_screening.py` (commands `compare` and `yield`) with the synthetic examples
+  `skills/hep-detector/assets/stress-screening.example.json` and `stress-screening-tolerances.example.json`. New routing
+  cases `pr-hq-nat-1` and `pr-hq-nb-1` (set `PRACTICE`). No existing script, option or output changes.
 - `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,
   `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to 1 unless the caller
   set them. Every test module and check it starts inherits the setting. Without it, OpenBLAS started one spinning

@@ -171,6 +171,16 @@ angular distribution: 3.4 million events in about two months (arXiv:2510.13798, 
 - Yield per batch and in total, with interval, level and sidedness; what it does not prove.
 - Records as listed above, with `unvalidated` where one is missing.
 
+## Tool hooks
+
+`stress_screening.py compare --input DATA --tolerances FILE` compares each channel before and after a stress with the
+limits of FILE (its checksum goes to the output) and tests the changes with a repeat run, H1 to H4: the shift common to a
+unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit. After the removal, `m`
+channels leave `m - 1` degrees of freedom. The repeatability of a common shift comes from the runs of all units, so with
+few units only large common shifts are significant. A channel missing after the stress fails. `yield` gives H6 and H5
+with level and sidedness, in total and per batch. Synthetic examples: `assets/stress-screening.example.json`,
+`assets/stress-screening-tolerances.example.json`.
+
 ## Environment coverage
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |

@@ -717,6 +717,9 @@ C = [
  ("pr-bt-1", "en", "direct", "We tested a prototype space calorimeter with electrons at an accelerator. How do I remove the momentum spread of the beam from the measured energy resolution, and what are its efficiency and resolution near the crystal edges?", "hep-detector", ["efficiency and resolution"], None, None, {"set": "PRACTICE"}),
  ("pr-bt-nat-1", "zh-Hant", "direct", "束流測試時，像素望遠鏡和待測感測器用兩套獨立的讀出系統，跑到一半事件好像對不上了，要怎麼找出從哪個事件開始錯位並修正？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
  ("pr-bt-nb-1", "en", "neighboring", "Fit the noise and light-yield parameters of our simulation to the beam-test data of the prototype, with intervals on each parameter.", "hep-statistics", ["simulator parameter calibration"], "hep-detector", None, {"set": "PRACTICE"}),
+ # hardware qualification (WP-HQ); the choice of an interval for a yield stays with hep-statistics (r4-eff-1)
+ ("pr-hq-nat-1", "zh-Hant", "direct", "讀出電子板做環境應力篩選（熱循環和 burn-in），前後各做一次功能測試，要怎麼判斷哪些通道真的變差了，哪些只是量測的重複性？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
+ ("pr-hq-nb-1", "en", "neighboring", "197 of our 200 readout boards passed the burn-in. Which confidence interval should I quote for the yield at 95% CL?", "hep-statistics", ["intervals and limits"], "hep-detector", None, {"set": "PRACTICE"}),
 ]
 
 cases = []

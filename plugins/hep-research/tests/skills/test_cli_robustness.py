@@ -77,6 +77,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-detector/scripts/design_estimates.py": ["precision-from-result", "--result", M],
     "skills/hep-detector/scripts/species_response.py": ["assemble", "--manifest", M],
     "skills/hep-detector/scripts/beam_test_checks.py": ["pointing", "--input", M],
+    "skills/hep-detector/scripts/stress_screening.py": ["yield", "--input", M],
     "skills/hep-detector/scripts/survival_feeddown.py": ["compute", "--layers", M, "--species", M, "--xs", M],
     "skills/hep-detector/scripts/detector_atlas.py": ["audit", M],
     "skills/hep-detector/scripts/build_response.py": ["build", M, "--truth-col", "t", "--reco-col", "r", "--unweighted",

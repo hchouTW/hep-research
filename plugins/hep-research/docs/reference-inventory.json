@@ -19,8 +19,8 @@
    "uncited": 0
   },
   "hep-detector": {
-   "references": 84,
-   "bytes": 1446051,
+   "references": 85,
+   "bytes": 1462883,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1991,6 +1991,7 @@
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/detector-simulation.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
@@ -2676,11 +2677,12 @@
   {
    "path": "skills/hep-detector/references/front-end-calibration.md",
    "owner": "hep-detector",
-   "bytes": 6034,
-   "lines": 83,
+   "bytes": 6198,
+   "lines": 85,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/in-situ-calibration-methods.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/timing-detectors.md",
@@ -2692,8 +2694,8 @@
   {
    "path": "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
    "owner": "hep-detector",
-   "bytes": 23120,
-   "lines": 331,
+   "bytes": 23278,
+   "lines": 332,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/eic/modules/detector/epic-readout-and-daq.md",
@@ -2706,6 +2708,7 @@
     "skills/hep-detector/references/front-end-calibration.md",
     "skills/hep-detector/references/front-end-waveform-processing.md",
     "skills/hep-detector/references/geant4-study-protocol.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/radiation-and-aging-effects.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/sensor-and-gas-transport-tools.md",
@@ -2886,6 +2889,19 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "ef0881a68 2026-11-29"
+  },
+  {
+   "path": "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
+   "owner": "hep-detector",
+   "bytes": 16510,
+   "lines": 219,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/front-end-calibration.md",
+    "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "cef576573 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
@@ -3256,6 +3272,7 @@
     "skills/hep-detector/references/detector-design-principles.md",
     "skills/hep-detector/references/detector-principles-bibliography-radiation.md",
     "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/timing-detectors.md",
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
@@ -4130,6 +4147,7 @@
     "skills/hep-computing/references/root-balanced-design-guidelines.md",
     "skills/hep-computing/references/root-usage-patterns.md",
     "skills/hep-detector/references/detector-systems-overview.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-measurement/SKILL.md",

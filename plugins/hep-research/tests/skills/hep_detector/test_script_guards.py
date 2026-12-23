@@ -422,6 +422,8 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
              ASSETS / 'survival-species.example.json', '--xs', self.write('sx_nan.json', '{"unit": "mb", "inelastic": {"B": {"C": NaN}}}')),
             ('beam_test_checks.py', 'beam-spread', '--input', self.write('bt_nan.json', '{"sigma_measured": NaN}')),
             ('beam_test_checks.py', 'beam-spread', '--input', self.write('bt_big.json', '{"sigma_measured": 1.2, "u_measured": 1e308, "sigma_beam": 0.5, "u_beam": 0.03, "gaussian": true}')),
+            ('stress_screening.py', 'yield', '--input', self.write('ss_nan.json', '{"tested": 10, "passed": 9, "confidence_level": NaN}')),
+            ('stress_screening.py', 'yield', '--input', self.write('ss_more.json', '{"tested": 10, "passed": 11, "confidence_level": 0.95}')),
             ('mix_period_responses.py', 'mix', '--period', f"e1={ASSETS / 'response-synthetic.example.json'}",
              '--weights', self.write('w_nan.json', '{"periods": {"e1": {"weight": [NaN, 1, 1]}}}'), '--artifact-id',
              'a', '--objective', 'o', '--out', self.tmp / 'm.json'),

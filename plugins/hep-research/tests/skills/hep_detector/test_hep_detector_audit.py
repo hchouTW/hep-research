@@ -713,6 +713,7 @@ F04_CASES = {
     'survival_feeddown.py': ['compute', '--layers', ASSETS / 'survival-layers.example.json', '--species',
                              ASSETS / 'survival-species.example.json', '--xs', ASSETS / 'survival-xs.example.json'],
     'beam_test_checks.py': ['pointing', '--input', ASSETS / 'beam-test-checks.example.json'],
+    'stress_screening.py': ['yield', '--input', ASSETS / 'stress-screening.example.json'],
     'detector_atlas.py': ['validate', '--today', '2026-11-08'],
     'tracker_resolution.py': ['momentum', '--positions-m', '0', '0.5', '1', '--point-resolution-um', '10',
                               '--field-tesla', '1', '--x-over-x0', '0.05', '--charge', '1', '--beta', '1', '--pt', '10'],

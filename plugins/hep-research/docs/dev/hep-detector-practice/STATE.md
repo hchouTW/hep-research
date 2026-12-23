@@ -44,10 +44,12 @@ packages:
     T2: {status: done, counts: {C: 0, P: 2, M: 3}, reconciled_changes: [], found_not_written: []}
     T3: {status: done, markers: "10/10", check_rule: pass, environment_cells: {environments_sourced: 4, none_found: "GND, NUC"}}
     T4: {status: done, verified: [ECSS-E-ST-10-03C Rev.1, GSFC-STD-7000B, 2503.03133, 2401.17054, 2406.12912, 2301.04379, 2005.07483, 2510.13798], corrected: [], not_reverifiable: ["erratum JINST 20 E12001: exists, text not obtained, stated on the page"], claims: "17 rows, all supported or derived"}
+    T5: {status: done, tests: {total: 22, gates_passed: "4 of 4, first run on the finished code"}, slow_modules: [tests.skills.hep_detector.test_stress_screening]}
+    T6: {status: done, hub: front-end-electronics-and-signal-processing.md, cross_link: front-end-calibration.md, growth_bytes: {front-end-electronics-and-signal-processing.md: 158, front-end-calibration.md: 164}, routing_cases: [pr-hq-nat-1, pr-hq-nb-1], dropped_routing_case: "direct English case: no valid trigger term in the present description"}
   WP-FX: {}
   WP-OP: {}
 T9: {status: pending, exports: {}}
-hubs_registered: [detector-simulation.md]
+hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task)]
 stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_start, reason}
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
@@ -108,7 +110,7 @@ fix_rounds_used: {WP-BT: 3}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-HQ T5: tool stress_screening.py"
+next_action: "WP-HQ T7: units and slow jobs, static part, reconcile"
 ```
 
 ## Log
@@ -154,3 +156,5 @@ next_action: "WP-HQ T5: tool stress_screening.py"
 2026-12-23 | T2/WP-HQ | audit: C 0, P 2, M 3, all rows as expected; write list HQ1-HQ5; PKG_START 17f07c7f0 | this commit
 2026-12-23 | T3, T4/WP-HQ | page hardware-qualification-and-stress-screening.md (HQ1-HQ5) and its claim-source table (work root wp-hq/claim-source-table.md); both standards current on the pages of their issuers; MIL-HDBK-344A not cited, text not obtained | this commit
 2026-12-23 | T5/WP-HQ | four K2 gates registered before any code of the tool | this commit
+2026-12-23 | T5/WP-HQ | stress_screening.py (compare, yield). Trials with other seeds; the four K2 gates pass on the finished code (4000 units per case included). 15 of 15 planted faults caught; the faults named under power_against are planted in the tests. The planted faults ran with the registered seeds, one round of them before the last change of the code; no threshold or seed was changed | this commit
+2026-12-23 | T6/WP-HQ | hub, cross-link, README counts, CHANGELOG, two routing cases, inventory, script registry, per-script test tables | this commit

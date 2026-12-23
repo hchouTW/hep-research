@@ -855,6 +855,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/stress_screening.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/survival_feeddown.py",
    "depth": 3,
    "skills": [
@@ -2655,7 +2662,7 @@
   }
  ],
  "counts": {
-  "scripts": 274,
+  "scripts": 275,
   "unresolved": 101,
   "named_without_main": 51
  }

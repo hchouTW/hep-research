@@ -178,6 +178,14 @@ class Significance(unittest.TestCase):
                 rows = self.found([20261402, least, len(spread)], edit, spread)
                 self.assertGreaterEqual(sum(any(c["channel"] == 17 for c in r["changed_channels"]) for r in rows), least)
         self.assertLess(sum(any(c["channel"] == 17 for c in r["changed_channels"]) for r in self.found([3], moved_among_unstable)), 50)
+        split = screening.separate
+
+        def from_the_change(before, after, usable, robust):
+            part = split(before, after, usable, robust)
+            return {**part, "squares": part["rest"] ** 2 * (len(before) - 1)}
+        with mock.patch.object(screening, "separate", from_the_change):
+            for spread in screening.SPREADS:
+                self.assertLess(sum(any(c["channel"] == 17 for c in r["changed_channels"]) for r in self.found([4], moved, spread)), 80, spread)
 
     def test_common_shift(self):
         def shifted(u, x):
@@ -284,6 +292,9 @@ class Yield(unittest.TestCase):
                         self.assertTrue(all(c >= cl - 1e-9 for c in self.coverage(n, p, cl)))
         with mock.patch.object(screening.tail_estimation, "one_sided_upper", lambda k, n, cl: 1 - 0.32 ** (1 / n) if k == 0 else k / n):
             self.assertLess(self.coverage(100, 0.05, 0.95)[1], 0.95)
+        exact = screening.tail_estimation.clopper_pearson
+        with mock.patch.object(screening.tail_estimation, "clopper_pearson", lambda k, n, cl: exact(k, n, 2 * cl - 1)):  # two one-sided limits
+            self.assertLess(self.coverage(1000, 0.05, 0.95)[0], 0.95)
 
     def test_agrees_with_hep_statistics(self):
         for passed, tested in ((97, 100), (50, 50), (0, 7)):
