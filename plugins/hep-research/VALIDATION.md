@@ -7515,3 +7515,34 @@ preregistrations 341ae07a7819 (coverage), 89222a604737 (completeness), 066821be4
 merged counts 2c787ec19ba0 (coverage), 4a54f84ba1ee (completeness).
 
 Passing checks show software consistency, not physical validity.
+
+## 0.85.0 release check (2026-12-23, CI and login node)
+
+Release commit `ed6cff85` on `release/0.85.0`, based on main `16510eb5` (PR #492 merged). Minor release (maintainer,
+standing approval for the hep-statistics task, 2026-12-16: "auto continue push, merge, and release"):
+- PR #492 (hep-statistics package FUP5-DOM8, head `06601163`);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the ledger entries RESONANCE-MISSED-GLOBAL-MINIMUM (S1), RESONANCE-OUTER-BRANCH-END (S1)
+  and RESONANCE-POSITIVITY-BOUNDARY-MINIMUM (S2) on 2026-12-23. Both S1 entries are at C2 D2, below the S1 minimum
+  (C3), accepted as recorded.
+
+What changed on the release branch: version 0.85.0 in the same 15 files as 0.84.0; a CHANGELOG `0.85.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-090, SFA-2026-091 and SFA-2026-092 get their `fixed` 0.85.0
+event and a `fixed_basis`, and the first two no longer say that the coverage has not been measured; the three ledger
+entries name release 0.85.0; the manifest window of the plugin's `.gitattributes` moves to 0.59.0..0.85.0 (0.58.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PR #492 at the merged head `06601163` | 33 pass, 3 skipped, after one rerun. The first attempt failed `test_g4sim_digi_fuzz` (random seed 648149250); the same seed fails at 0.84.0 too |
+| local unit tests at `49cd0ba7` (same tree as `06601163`): 910 modules, 15,371 tests | 14,632 passed, 736 skipped, 3 failed. Two (`test_ci_plan`) came from an incomplete local copy of Pillow and pass with the complete one. `test_constant_fit_with_a_diagonal_covariance_is_the_weighted_mean` misses its tolerance (7.5e-8 against 5.0e-8) for one generated input, at 0.84.0 too |
+| local static part of `run_all_checks.py` at `49cd0ba7` (packaging, wiring, layering, naming included; the two host command-line checks not run) | pass |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger and advisory tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Known and not changed here: the test runs on main fail in optional jobs that pull requests do not run in full (at least
+since 2026-12-16; at 0.84.0: `test_run_needs_pyhf`, `test_anisotropy_ledger` in the ROOT job, `optional-selection`).
+No Slurm release-check jobs were run. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.85.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
