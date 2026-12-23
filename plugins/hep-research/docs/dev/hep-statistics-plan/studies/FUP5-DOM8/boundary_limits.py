@@ -19,9 +19,10 @@ coverage (boundary_coverage.prereg.json): the FUP4-DOM8 design at near-bound tru
     check_failed the tool has no good conditional fit at g_true
     check_data_failed  the fit on the data set failed
   One such data set fails the study. A data set that the tool's grid leaves g_true out of is not compared
-  (check_excluded). checked + check_excluded + check_data_failed must equal check_toys in every configuration;
-  otherwise the verdict is inconclusive. Reported only: check_lower (the tool lies lower) and check_g (equal likelihood,
-  g_hat differs by more than check_g_reported: two minima of equal depth).
+  (check_excluded). checked + check_excluded + check_data_failed must equal check_toys in every configuration, and
+  check_excluded may be at most check_excluded_max; otherwise the verdict is inconclusive. Reported only: check_lower
+  (the tool lies lower) and check_g (equal likelihood, g_hat differs by more than check_g_reported: two minima of equal
+  depth).
 
 completeness (run_completeness.prereg.json): whole runs of the tool's command line at its default 41 grid values. Item i
   is run type q = i % (2 K) (configuration q // 2, construction fc or cls), pseudo-experiment j = i // (2 K); fc and cls
@@ -445,20 +446,22 @@ def classify(prereg: dict, method: str, n: int, covered: int, lost: int) -> dict
 
 
 def fit_check(prereg: dict, counts: dict) -> tuple:
-    """(counts per configuration, those with a failed comparison or data fit, those whose items do not add up)."""
+    """(counts per configuration, those with a failed comparison or data fit, those whose items do not add up, those
+    with more than check_excluded_max data sets that the grid leaves out: too few comparisons)."""
     checks = {c["name"]: {x: counts.get(f"{c['name']}_{x}", 0) for x in CHECKS} for c in configurations(prereg)}
     wrong = [nm for nm, x in checks.items() if any(x[f] for f in CHECK_FAILS)]
     missing = [nm for nm, x in checks.items() if sum(x[f] for f in CHECK_ITEMS) != prereg["check_toys"]]
-    return checks, wrong, missing
+    left_out = [nm for nm, x in checks.items() if x["check_excluded"] > prereg["check_excluded_max"]]
+    return checks, wrong, missing, left_out
 
 
 def verdict_fit_check(prereg: dict, counts: dict) -> dict:
-    checks, wrong, missing = fit_check(prereg, counts)
+    checks, wrong, missing, left_out = fit_check(prereg, counts)
     short = [c["name"] for c in configurations(prereg)
              if counts.get(f"{c['name']}_toys", 0) != prereg["toys_per_configuration"]]
     return {"study": prereg["study"], "sizing": sizing(prereg), "short": short, "fit_check": checks,
-            "fit_check_failed": wrong, "fit_check_short": missing,
-            "verdict": "inconclusive" if short or missing else "FAIL-fit-check" if wrong else "fits-agree"}
+            "fit_check_failed": wrong, "fit_check_short": missing, "fit_check_left_out": left_out,
+            "verdict": "inconclusive" if short or missing or left_out else "FAIL-fit-check" if wrong else "fits-agree"}
 
 
 def verdict_coverage(prereg: dict, counts: dict) -> dict:
@@ -476,12 +479,14 @@ def verdict_coverage(prereg: dict, counts: dict) -> dict:
                          "observed_on_bound": counts.get(f"{nm}_observed_on_bound", 0),
                          **classify(prereg, m, n, k, sum(lost.values()))})
     by = {x: [r["result"] for r in rows if r["class"] == x] for x in ("coverage", "no-estimate", "incomplete", "over")}
-    checks, wrong, missing = fit_check(prereg, counts)
-    v = "inconclusive" if short or missing else "FAIL-fit-check" if wrong else "FAIL-coverage" if by["coverage"] \
+    checks, wrong, missing, left_out = fit_check(prereg, counts)
+    v = "inconclusive" if short or missing or left_out else "FAIL-fit-check" if wrong \
+        else "FAIL-coverage" if by["coverage"] \
         else "FAIL-no-estimate" if by["no-estimate"] else "FAIL-incomplete" if by["incomplete"] \
         else "PASS-FC-over-covers" if by["over"] else "PASS"
     return {"study": prereg["study"], "sizing": sizing(prereg), "rows": rows, "classes": by, "short": short,
-            "fit_check": checks, "fit_check_failed": wrong, "fit_check_short": missing, "verdict": v}
+            "fit_check": checks, "fit_check_failed": wrong, "fit_check_short": missing,
+            "fit_check_left_out": left_out, "verdict": v}
 
 
 def verdict_completeness(prereg: dict, counts: dict) -> dict:

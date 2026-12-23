@@ -8,7 +8,9 @@ import hashlib
 import importlib.util
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -91,8 +93,25 @@ class Items(unittest.TestCase):
                     S.run({**p, "status": status}, 0, 1)
 
     def test_hashed_files_hold_the_fit_code(self):
+        """Every module of core/ that a run of the tool loads, in a fresh process, and the applicability table."""
+        code = ("import contextlib, io, json, sys\n"
+                "sys.path[:0] = [sys.argv[1], sys.argv[1] + '/skills/hep-statistics/scripts']\n"
+                "import resonance_search\n"
+                "with contextlib.redirect_stdout(io.StringIO()):\n"
+                "    resonance_search.main(sys.argv[2:])\n"
+                "print(json.dumps([m.__file__ for n, m in sys.modules.items() if n.split('.')[0] == 'core'\n"
+                "                  and getattr(m, '__file__', None)]))\n")
+        with tempfile.TemporaryDirectory() as work:
+            doc = Path(work) / "in.json"
+            doc.write_text(json.dumps(S.draw(smoke(COVERAGE, ("K_nb1",), 1, 5), 0, 0)), encoding="utf-8")
+            done = subprocess.run([sys.executable, "-B", "-c", code, str(ROOT), "interference-interval", "--input",
+                                   str(doc), "--construction", "fc", "--toys", "2", "--seed", "999801", "--points", "3",
+                                   "--ensemble", COVERAGE["ensemble"]], capture_output=True, text=True, timeout=300)
+        self.assertEqual(done.returncode, 0, done.stderr[-500:])
+        loaded = {str(Path(f).resolve().relative_to(ROOT)) for f in json.loads(done.stdout)}
+        self.assertIn("core/stats/tail_estimation.py", loaded)
         for p in (COVERAGE, RUNS, FITS):
-            self.assertLessEqual({"core/stats/fit_diagnostics.py", "core/stats/intervals.py",
+            self.assertLessEqual({*loaded, "core/stats/applicability_table.json",
                                   "skills/hep-statistics/scripts/resonance_search.py"}, set(p["tool_sha256"]))
 
     def test_high_count_fit_check(self):
@@ -248,6 +267,19 @@ class Verdicts(unittest.TestCase):
         r = self.counts(I_g0_checked=180, I_g0_check_data_failed=20)
         self.assertEqual((r["verdict"], r["fit_check_failed"], r["fit_check_short"]), ("FAIL-fit-check", ["I_g0"], []))
 
+    def test_many_left_out_data_sets_are_no_pass(self):
+        """More than 5% of the check_toys data sets left out by the grid: too few comparisons, inconclusive."""
+        for prereg in (COVERAGE, FITS):
+            self.assertEqual((prereg["check_toys"], prereg["check_excluded_max"]), (200, 10))
+        self.assertEqual(self.counts(K_nb1_checked=190, K_nb1_check_excluded=10)["verdict"], "PASS")
+        r = self.counts(K_nb1_checked=189, K_nb1_check_excluded=11)
+        self.assertEqual((r["verdict"], r["fit_check_left_out"], r["fit_check_short"]), ("inconclusive", ["K_nb1"], []))
+        fits = S.empty(FITS)
+        fits.update({f"{c['name']}_{x}": 200 for c in FITS["configurations"] for x in ("toys", "checked")})
+        self.assertEqual(S.verdict(FITS, fits)["verdict"], "fits-agree")
+        r = S.verdict(FITS, {**fits, "N_f45_checked": 189, "N_f45_check_excluded": 11})
+        self.assertEqual((r["verdict"], r["fit_check_left_out"]), ("inconclusive", ["N_f45"]))
+
     def test_run_completeness(self):
         base = S.empty(RUNS)
         base.update({k: RUNS["toys_per_configuration"] for k in base if k.endswith("_runs")})
@@ -270,6 +302,7 @@ class Preregistrations(unittest.TestCase):
         for p in (COVERAGE, RUNS, FITS):
             self.assertEqual(p["items"], S.n_items(p))
             self.assertEqual(p["items"] % p["chunk_size"], 0)
+        self.assertEqual((RUNS["chunk_size"], RUNS["items"] // RUNS["chunk_size"]), (7, 520))
         sz = S.sizing(RUNS)
         self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (14, 4))
         self.assertGreaterEqual(COVERAGE["toys_per_configuration"], S.sizing(COVERAGE)["n_min"])
