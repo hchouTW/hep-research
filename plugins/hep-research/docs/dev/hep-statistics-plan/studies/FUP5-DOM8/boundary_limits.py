@@ -1,21 +1,35 @@
 """FUP5-DOM8 studies of `resonance_search.py interference-interval` next to the expected-yield positivity bound, after
-the fix that accepts a minimum on that bound (user 2026-12-23, FUP4-DOM8 open issue 2, option (b)). Development record
+the fixes that accept a minimum on that bound and that search all of g_range on every free fit (user 2026-12-23,
+FUP4-DOM8 open issue 2, option (b); the search by the orchestrator's ruling of the same day). Development record
 (source repository only); not a command-line tool of the plugin. Two preregistrations use this script ("part"):
 
-coverage (boundary_coverage.prereg.json): the FUP4-DOM8 design at near-bound truths, one of them on the default grid
-  of the tool, two with a nuisance that moves the bound, and a few truths far from it. Item i is configuration
-  k = i % K, pseudo-experiment j = i // K. The outer draw (numpy default_rng(toy_seed(seed_outer + k, j))), the input of
-  a data set with an auxiliary value, and the test at the single grid value g_true are those of
-  studies/FUP4-DOM8/limit_coverage.py, whose functions are imported (its file is not edited):
+coverage (boundary_coverage.prereg.json): the FUP4-DOM8 design at near-bound truths, with and without a nuisance
+  that moves the bound, beyond the excluded interval in two models, and a few far from the bound.
+  Item i is configuration k = i % K, pseudo-experiment j = i // K. The outer draw (numpy
+  default_rng(toy_seed(seed_outer + k, j))), the input of a data set with an auxiliary value, and the test at the
+  single grid value g_true are those of studies/FUP4-DOM8/limit_coverage.py, whose functions are imported (its file is
+  not edited):
     fc:  intervals.neyman_grid(prob, "feldman-cousins", cl, [g_true], inner_toys, toy_seed(seed_fc + k, j), ensemble)
     cls: intervals.cls_scan(prob, _TwoSided(), cl, [g_true], inner_toys, toy_seed(seed_cls + k, j), ensemble)
   The two methods are evaluated independently: a failure of one does not skip the other (FUP4-DOM8 skipped CLs).
+  For the first check_toys pseudo-experiments of every configuration the fit is compared with an independent minimizer
+  (independent_check: own likelihood, dense scan in g, no code of the tool), on the data set that the item uses anyway:
+    check_worse  the tool's global minimum lies above the independent one by more than check_nll_tolerance
+    check_t      t at g_true differs by more than check_t_tolerance
+    check_failed the tool has no good conditional fit at g_true
+  One such data set fails the study. Reported only: check_lower (the tool lies lower) and check_g (equal likelihood,
+  g_hat differs by more than check_g_reported: two minima of equal depth).
 
 completeness (run_completeness.prereg.json): whole runs of the tool's command line at its default 41 grid values. Item i
   is run type q = i % (2 K) (configuration q // 2, construction fc or cls), pseudo-experiment j = i // (2 K); fc and cls
   of one configuration see the same data set. A run is fit-incomplete when it gives no result for a reason of the
-  fits: a failed fit on the data, any failed toy fit, a rejected input or an exception. An unresolved CLs value (no
-  background-only toy reaches t_obs: too few toys, a documented property of the construction) is counted on its own.
+  fits: a failed fit on the data, any failed toy fit, a rejected input or an exception. This is the only criterion,
+  and the verdict is named after it: "fit-complete", not "pass" or "complete".
+  An unresolved CLs value (no background-only toy reaches t_obs: too few toys, a documented property of the
+  construction at g values far from the data) ends a CLs run incomplete as well. For data away from g = 0 almost every
+  CLs run has some, so "the CLs run ends ok" could not pass by design and is no criterion. Reported beside the verdict
+  (cls_unresolved_share), never as a pass: the runs with an unresolved value, the unresolved grid values, and the runs
+  where the grid value nearest to g_true is one of them.
 
 Every preregistered item is in the denominator (ruling (a) of 2026-12-14). Classes of a coverage result (one
 configuration, one method; lo = C - delta, hi = C + delta, all-run coverage C_all, complete-run coverage C_ok):
@@ -25,10 +39,12 @@ configuration, one method; lo = C - delta, hi = C + delta, all-run coverage C_al
   incomplete   C_all < lo, at least min_complete_runs complete runs, C_ok >= lo: runs without a result explain it
   no-estimate  C_all < lo and fewer than min_complete_runs complete runs (zero included): C_ok is undefined or too
                uncertain; nothing is said about the coverage of the construction
-Run: boundary_limits.py derive|run|verdict --prereg P [--start A --stop B --out F | --merged M].
+`run` refuses when a file named in tool_sha256, base_script_sha256 or script_sha256 differs from the preregistration.
+Run: boundary_limits.py derive|left-out|run|verdict --prereg P [--start A --stop B --out F | --merged M].
 """
 import argparse
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -45,11 +61,41 @@ F4 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(F4)            # shapes, tool_input, expected, delta, derive; puts the plugin on sys.path
 
 METHODS = ("fc", "cls")
+CHECKS = ("checked", "check_worse", "check_t", "check_failed", "check_lower", "check_g")
+CHECK_FAILS = ("check_worse", "check_t", "check_failed")
 LOST = ("excluded", "observed_fit_failed", "toy_fits_failed", "error", "unresolved")   # reasons of no estimate
-COVERAGE_FIELDS = ("toys", "observed_on_bound") + tuple(f"{m}_{x}" for m in METHODS
+COVERAGE_FIELDS = ("toys", "observed_on_bound", *CHECKS) + tuple(f"{m}_{x}" for m in METHODS
                                                         for x in ("covered", *LOST, "failed_toys"))
 RUN_FIELDS = ("runs", "ok", "fit_incomplete", "data_fit_failed", "toy_fits_failed", "rejected", "error",
-              "unresolved_only", "failed_toys", "toy_fits_on_bound")
+              "unresolved_only", "failed_toys", "toy_fits_on_bound", "unresolved_values", "unresolved_at_truth")
+
+
+_background_input = F4.tool_input
+
+
+def tool_input(case: dict, observed: list, aux: float = 0.0) -> dict:
+    """As FUP4-DOM8's, with the nuisance of a case on the signal when it declares nuisance_on = "signal": the signal
+    response scales g^2 S + g I, so an auxiliary value aux is written into S and I and the width follows."""
+    if case.get("nuisance_on", "background") == "background":
+        return _background_input(case, observed, aux)
+    b, s, i, w = F4.shapes(case)
+    f = 1.0 + w * aux
+    return {"observed": [int(v) for v in observed], "background": b, "signal": [x * f for x in s],
+            "interference": [x * f for x in i], "g_range": list(case["g_range"]),
+            "nuisances": [{"name": "ks", "width": w / f, "applies_to": "signal"}]}
+
+
+F4.tool_input = tool_input              # this private copy of the module: derive and truth_rule_values use it too
+
+
+def check_hashes(prereg: dict) -> None:
+    """Stop unless the tool and the scripts are the preregistered files."""
+    wanted = [(F4.PLUGIN / p, h) for p, h in prereg["tool_sha256"].items()]
+    wanted += [(HERE / p, h) for p, h in {prereg["script"]: prereg["script_sha256"],
+                                          **prereg["base_script_sha256"]}.items()]
+    bad = [str(p) for p, h in wanted if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != h]
+    if bad:
+        sys.exit("sha256 differs from the preregistration, nothing was run: " + ", ".join(bad))
 
 
 def configurations(prereg: dict) -> list:
@@ -80,7 +126,109 @@ def draw(prereg: dict, k: int, j: int) -> dict:
     rng = np.random.default_rng(toy_seed(prereg["seed_outer"] + k, j))
     n = rng.poisson(F4.expected(case, c["g_true"], c["theta_true"]))
     aux = float(c["theta_true"] + rng.normal()) if case.get("nuisance_width") else 0.0
-    return F4.tool_input(case, list(n), aux)
+    return tool_input(case, list(n), aux)
+
+
+# ------------------------------------------------------------------------------------- independent minimizer
+def _response(theta, width: float):
+    """Normalization response 1 +- width, HistFactory code 4 (sixth-order polynomial inside |theta| < 1)."""
+    import numpy as np
+    up, down = 1.0 + width, 1.0 - width
+    rows = [[f(s, k) for k in range(1, 7)] for s in (1.0, -1.0) for f in (
+        lambda s, k: s ** k, lambda s, k: k * s ** (k - 1), lambda s, k: k * (k - 1) * s ** (k - 2))]
+    lu, ld = math.log(up), math.log(down)
+    c = np.linalg.solve(np.array(rows), [up - 1.0, up * lu, up * lu * lu, down - 1.0, -down * ld, down * ld * ld])
+    theta = np.asarray(theta, dtype=float)
+    inside = 1.0 + sum(c[k] * theta ** (k + 1) for k in range(6))
+    return np.where(theta >= 1.0, up ** np.maximum(theta, 1.0),
+                    np.where(theta <= -1.0, down ** np.maximum(-theta, 1.0), inside))
+
+
+def own_nll(doc: dict, g, theta):
+    """-ln L without constants of the tool input doc (auxiliary value 0) at arrays g and theta; inf where nu < 0."""
+    import numpy as np
+    g, theta = np.broadcast_arrays(np.asarray(g, dtype=float), np.asarray(theta, dtype=float))
+    b, s, i, n = (np.array(doc[k], dtype=float) for k in ("background", "signal", "interference", "observed"))
+    fb = fs = np.ones(g.shape)
+    for x in doc.get("nuisances", []):
+        if x["applies_to"] == "background":
+            fb = _response(theta, x["width"])
+        else:
+            fs = _response(theta, x["width"])
+    nu = b * fb[..., None] + (g[..., None] ** 2 * s + g[..., None] * i) * fs[..., None]
+    low = (nu < -1e-12 * b).any(-1)
+    nu = np.maximum(nu, 0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        logs = np.where(n > 0, n * np.log(nu), 0.0)
+    return np.where(low, np.inf, (nu - logs).sum(-1) + 0.5 * theta ** 2)
+
+
+def own_profile(doc: dict, g):
+    """(min over the nuisance, its position) at an array g: the allowed range by bisection, then golden section."""
+    import numpy as np
+    g = np.asarray(g, dtype=float)
+    if not doc.get("nuisances"):
+        return own_nll(doc, g, 0.0), np.zeros(g.shape)
+    side = 1.0 if doc["nuisances"][0]["applies_to"] == "background" else -1.0     # direction that raises a low yield
+    empty_doc = {**doc, "observed": [0] * len(doc["observed"])}                   # finite exactly where nu >= 0
+    good, bad = np.full(g.shape, 12.0 * side), np.full(g.shape, -12.0 * side)
+    everywhere = np.isfinite(own_nll(empty_doc, g, bad))
+    for _ in range(60):
+        mid = 0.5 * (good + bad)
+        ok = np.isfinite(own_nll(empty_doc, g, mid))
+        good, bad = np.where(ok, mid, good), np.where(ok, bad, mid)
+    edge = np.where(everywhere, -12.0 * side, good)
+    lo, hi = edge.copy(), np.full(g.shape, 12.0 * side)
+    q = (math.sqrt(5.0) - 1.0) / 2.0
+    for _ in range(60):
+        c, d = hi - q * (hi - lo), lo + q * (hi - lo)
+        fc, fd = own_nll(doc, g, c), own_nll(doc, g, d)
+        left = np.isfinite(fc) & (fc < fd)
+        lo, hi = np.where(left, lo, c), np.where(left, d, hi)
+    mid = 0.5 * (lo + hi)
+    fe, fm = own_nll(doc, g, edge), own_nll(doc, g, mid)
+    return np.where(fe <= fm, fe, fm), np.where(fe <= fm, edge, mid)
+
+
+def own_minimum(doc: dict) -> tuple:
+    """(g, -ln L) of the global minimum in g_range: 2801 points, every local minimum of the scan zoomed in."""
+    import numpy as np
+    lo, hi = doc["g_range"]
+    grid = np.linspace(lo, hi, 2801)
+    v = own_profile(doc, grid)[0]
+    left, right = np.concatenate(([np.inf], v[:-1])), np.concatenate((v[1:], [np.inf]))
+    best = (math.nan, math.inf)
+    for j in np.nonzero(np.isfinite(v) & (v <= left) & (v <= right) & (v < v.min() + 5.0))[0]:
+        x, f, h = float(grid[j]), float(v[j]), (hi - lo) / 2800.0
+        for _ in range(16):
+            near = np.clip(np.linspace(x - h, x + h, 21), lo, hi)
+            w = own_profile(doc, near)[0]
+            if w.min() <= f:
+                x, f = float(near[w.argmin()]), float(w.min())
+            h /= 4.0
+        if f < best[1]:
+            best = (x, f)
+    return best
+
+
+def independent_check(prereg: dict, doc: dict, prob, glob, g: float) -> dict:
+    """The CHECKS of one data set: the tool's fits evaluated in the own likelihood, against the own minimum."""
+    out = dict.fromkeys(CHECKS, 0)
+    out["checked"] = 1
+    g_own, low = own_minimum(doc)
+    at_tool = float(own_nll(doc, glob.x[0], glob.x[1] if len(glob.x) > 1 else 0.0))
+    tol = prereg["check_nll_tolerance"]
+    out["check_worse"] = int(not at_tool <= low + tol)
+    out["check_lower"] = int(at_tool < low - tol)
+    out["check_g"] = int(abs(at_tool - low) <= tol and abs(glob.x[0] - g_own) > prereg["check_g_reported"])
+    try:
+        t = prob.t_stat(None, g, glob)[0]
+    except Exception:  # noqa: BLE001  (a failed conditional fit, counted)
+        out["check_failed"] = 1
+        return out
+    own_t = 2.0 * (float(own_profile(doc, [g])[0][0]) - low)
+    out["check_t"] = int(not abs(t - own_t) <= prereg["check_t_tolerance"])
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ items
@@ -91,7 +239,8 @@ def coverage_item(prereg: dict, i: int, out: dict, tool) -> None:
     k, j = i % len(confs), i // len(confs)
     nm, g = confs[k]["name"], confs[k]["g_true"]
     out[f"{nm}_toys"] += 1
-    spec = tool.load_interference(draw(prereg, k, j), False)
+    doc = draw(prereg, k, j)
+    spec = tool.load_interference(doc, False)
     pt = spec["points"][0]
     if any(a < g < e for a, e in tool._excluded(spec["background"], pt["signal"], pt["interference"],
                                                 *spec["g_range"])):
@@ -105,6 +254,9 @@ def coverage_item(prereg: dict, i: int, out: dict, tool) -> None:
             out[f"{nm}_{m}_observed_fit_failed"] += 1
         return
     out[f"{nm}_observed_on_bound"] += int(tool._on_bound(glob))
+    if j < prereg["check_toys"]:
+        for x, v in independent_check(prereg, doc, prob, glob, g).items():
+            out[f"{nm}_{x}"] += v
     for m in METHODS:
         seed = toy_seed(prereg[f"seed_{m}"] + k, j)
         try:
@@ -154,6 +306,11 @@ def completeness_item(prereg: dict, i: int, out: dict, tool) -> None:
             return
     failed = res.get("failed_toys")
     out[f"{key}_toy_fits_on_bound"] += res.get("toy_fits_on_positivity_bound", 0)
+    lost = res.get("unresolved_g") or []
+    out[f"{key}_unresolved_values"] += len(lost)
+    if lost:
+        near = min((r["g"] for r in res["rows"]), key=lambda g: abs(g - configurations(prereg)[k]["g_true"]))
+        out[f"{key}_unresolved_at_truth"] += int(near in lost)
     if code == 2:
         out[f"{key}_rejected"] += 1
         out[f"{key}_fit_incomplete"] += 1
@@ -178,6 +335,7 @@ def run(prereg: dict, start: int, stop: int) -> dict:
         sys.exit("prereg items do not match configurations x toys_per_configuration")
     if not 0 <= start < stop <= prereg["items"]:
         sys.exit(f"items must satisfy 0 <= start < stop <= {prereg['items']}")
+    check_hashes(prereg)
     tool = F4._tool()
     out = empty(prereg)
     one = coverage_item if prereg["part"] == "coverage" else completeness_item
@@ -218,11 +376,33 @@ def derive(prereg: dict) -> dict:
     d = F4.derive({**prereg, "binomial_error_max": 0.01})
     truths = F4.truth_rule_values({**prereg, "binomial_error_max": 0.01})
     for c in configurations(prereg):
-        w = prereg["cases"][c["case"]].get("nuisance_width")
-        b = prereg["cases"][c["case"]]["background"]
-        low = d["configurations"][c["name"]]["min_expected_count"]
-        d["configurations"][c["name"]]["excluded_probability"] = F4.NORMAL.cdf(-low / (b * w)) if w else 0.0
+        case = prereg["cases"][c["case"]]
+        w = case.get("nuisance_width")
+        nu = F4.expected(case, c["g_true"], 0.0)
+        # one standard deviation of the auxiliary value moves the yield of a bin by w b, or by w |nu - b|
+        pulls = [v / (w * (case["background"] if case.get("nuisance_on") != "signal" else case["background"] - v))
+                 for v in nu if case.get("nuisance_on") != "signal" or v < case["background"]] if w else []
+        d["configurations"][c["name"]]["excluded_probability"] = F4.NORMAL.cdf(-min(pulls)) if pulls else 0.0
     return {"sizing": sizing(prereg), "cases": d["cases"], "configurations": d["configurations"], "truths": truths}
+
+
+def left_out_share(prereg: dict, case: str, width: float, multiple: float, draws: int, seed: int) -> dict:
+    """How often the grid rule leaves g_true out when g_true lies `multiple` sigma_g below the bound and the background
+    has a nuisance of this width: exactly, Phi(-nu_min / (b width)), and from `draws` auxiliary values. sigma_g is that
+    of the case with this nuisance. No fit and no study seed."""
+    import numpy as np
+    tool = F4._tool()
+    c = {**prereg["cases"][case], "nuisance_width": width}
+    b, s, i, _w = F4.shapes(c)
+    spec = tool.load_interference(tool_input(c, [int(round(x)) for x in b]), False)
+    sigma = tool._bind(spec, spec["points"][0], None)[1]["sigma_g"]
+    g = min(a for a, _e in tool._excluded(b, s, i, *c["g_range"]) if a > 0) - multiple * sigma
+    low = min(F4.expected(c, g, 0.0))
+    aux = np.random.default_rng(seed).normal(size=draws)
+    change = np.array(b)[None, :] * (width * aux)[:, None]
+    n = int((np.array(F4.expected(c, g, 0.0))[None, :] + change < 0.0).any(1).sum())
+    return {"case": case, "width": width, "sigma_g_below": multiple, "g_true": g, "exact": F4.NORMAL.cdf(
+        -low / (c["background"] * width)), "left_out": n, "draws": draws, "seed": seed}
 
 
 # --------------------------------------------------------------------------------------------- verdict
@@ -243,9 +423,11 @@ def classify(prereg: dict, method: str, n: int, covered: int, lost: int) -> dict
 
 
 def verdict_coverage(prereg: dict, counts: dict) -> dict:
-    rows, short = [], []
+    rows, short, checks = [], [], {}
     for c in configurations(prereg):
         nm = c["name"]
+        check = {x: counts.get(f"{nm}_{x}", 0) for x in CHECKS}
+        checks[nm] = check
         n = counts.get(f"{nm}_toys", 0)
         if n != prereg["toys_per_configuration"]:
             short.append(nm)
@@ -257,10 +439,12 @@ def verdict_coverage(prereg: dict, counts: dict) -> dict:
                          "observed_on_bound": counts.get(f"{nm}_observed_on_bound", 0),
                          **classify(prereg, m, n, k, sum(lost.values()))})
     by = {x: [r["result"] for r in rows if r["class"] == x] for x in ("coverage", "no-estimate", "incomplete", "over")}
-    v = "inconclusive" if short else "FAIL-coverage" if by["coverage"] else "FAIL-no-estimate" if by["no-estimate"] \
-        else "FAIL-incomplete" if by["incomplete"] else "PASS-FC-over-covers" if by["over"] else "PASS"
+    wrong = [nm for nm, x in checks.items() if any(x[f] for f in CHECK_FAILS)]
+    v = "inconclusive" if short else "FAIL-fit-check" if wrong else "FAIL-coverage" if by["coverage"] \
+        else "FAIL-no-estimate" if by["no-estimate"] else "FAIL-incomplete" if by["incomplete"] \
+        else "PASS-FC-over-covers" if by["over"] else "PASS"
     return {"study": prereg["study"], "sizing": sizing(prereg), "rows": rows, "classes": by, "short": short,
-            "verdict": v}
+            "fit_check": checks, "fit_check_failed": wrong, "verdict": v}
 
 
 def verdict_completeness(prereg: dict, counts: dict) -> dict:
@@ -272,10 +456,14 @@ def verdict_completeness(prereg: dict, counts: dict) -> dict:
             if r["runs"] != prereg["toys_per_configuration"]:
                 short.append(f"{c['name']}/{m}")
             rows.append({"result": f"{c['name']}/{m}", **r,
-                         "class": "pass" if r["fit_incomplete"] <= sz["allowed_fit_incomplete"] else "fit-incomplete"})
-    bad = [r["result"] for r in rows if r["class"] != "pass"]
+                         "class": "fit-complete" if r["fit_incomplete"] <= sz["allowed_fit_incomplete"]
+                         else "fit-incomplete"})
+    bad = [r["result"] for r in rows if r["class"] != "fit-complete"]
+    lost = {r["result"]: r["unresolved_only"] / r["runs"] if r["runs"] else None for r in rows
+            if r["result"].endswith("/cls")}
     return {"study": prereg["study"], "sizing": sz, "rows": rows, "fit_incomplete": bad, "short": short,
-            "verdict": "inconclusive" if short else "FAIL-fit-incomplete" if bad else "PASS"}
+            "cls_unresolved_share": lost,
+            "verdict": "inconclusive" if short else "FAIL-fit-incomplete" if bad else "fit-complete"}
 
 
 def verdict(prereg: dict, merged: dict) -> dict:
@@ -286,7 +474,7 @@ def verdict(prereg: dict, merged: dict) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("derive", "run", "verdict"):
+    for name in ("derive", "left-out", "run", "verdict"):
         p = sub.add_parser(name)
         p.add_argument("--prereg", required=True)
         if name == "run":
@@ -297,6 +485,10 @@ def main(argv=None) -> int:
             p.add_argument("--merged", required=True)
     args = parser.parse_args(argv)
     prereg = json.loads(Path(args.prereg).read_text(encoding="utf-8"))
+    if args.cmd == "left-out":
+        rows = [left_out_share(prereg, "J", w, m, 100000, 994401) for w in (0.01, 0.02, 0.05, 0.1) for m in (1.0, 3.0)]
+        print(json.dumps(rows, indent=1))
+        return 0
     if args.cmd == "run":
         Path(args.out).write_text(json.dumps(run(prereg, args.start, args.stop), indent=1) + "\n", encoding="utf-8")
         return 0

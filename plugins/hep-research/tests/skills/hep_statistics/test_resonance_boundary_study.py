@@ -37,7 +37,17 @@ def smoke(prereg, names, toys, inner):
     p["configurations"] = [c for c in p["configurations"] if c["name"] in names]
     p.update(toys_per_configuration=toys, inner_toys=inner, seed_outer=999501, seed_fc=999601, seed_cls=999701)
     p["items"] = S.n_items(p)
+    p["tool_sha256"] = {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in p["tool_sha256"]}
     return p
+
+
+def data_set(prereg, name, j=0):
+    """(tool input, problem, global fit, g_true) of one pseudo-experiment of a smoke copy."""
+    tool = S.F4._tool()
+    doc = S.draw(prereg, 0, j)
+    spec = tool.load_interference(doc, False)
+    prob = tool._bind(spec, spec["points"][0], prereg["ensemble"])[2]
+    return doc, prob, prob.fit(None, None), prereg["configurations"][0]["g_true"]
 
 
 @unittest.skipUnless(HAVE_NUMPY, "the tool's interval constructions need NumPy and SciPy")
@@ -58,6 +68,43 @@ class Items(unittest.TestCase):
         for m in S.METHODS:
             self.assertEqual((out[f"I_g0_{m}_runs"], out[f"I_g0_{m}_fit_incomplete"]), (1, 0))
             self.assertEqual(out[f"I_g0_{m}_ok"] + out[f"I_g0_{m}_unresolved_only"], 1)
+
+    def test_refuses_other_files(self):
+        """A tool or script that is not the preregistered one: nothing runs."""
+        p = smoke(COVERAGE, ("I_g0",), 1, 5)
+        S.check_hashes(p)
+        for field in ("tool_sha256", "base_script_sha256"):
+            q = copy.deepcopy(p)
+            q[field][next(iter(q[field]))] = "0" * 64
+            with self.assertRaisesRegex(SystemExit, "nothing was run"):
+                S.run(q, 0, 1)
+        with self.assertRaisesRegex(SystemExit, "boundary_limits.py"):
+            S.run({**p, "script_sha256": "0" * 64}, 0, 1)
+
+    def test_independent_fit_check(self):
+        """The tool agrees with the own minimizer without a nuisance, with each kind of nuisance and beyond the excluded
+        interval; a fit in the wrong minimum is seen."""
+        for name in ("J_nb1", "K_nb1", "L_nb1", "K_f1", "T_f0", "S_gp10"):
+            p = smoke(COVERAGE, (name,), 3, 5)
+            for j in range(3):
+                doc, prob, glob, g = data_set(p, name, j)
+                out = S.independent_check(p, doc, prob, glob, g)
+                self.assertEqual({x for x, v in out.items() if v} - {"check_g"}, {"checked"}, (name, j))
+        p = smoke(COVERAGE, ("J_f45",), 1, 5)
+        doc, prob, glob, g = data_set(p, "J_f45")
+        shallow = S.F4._tool()._intervals().Fit([0.65], glob.nll + 60.0, True)
+        out = S.independent_check(p, doc, prob, shallow, g)
+        self.assertEqual((out["check_worse"], out["check_lower"]), (1, 0))
+        out = S.independent_check(p, doc, prob, glob, g)
+        self.assertEqual((out["check_worse"], out["check_t"], out["check_failed"]), (0, 0, 0))
+
+    def test_signal_nuisance_input(self):
+        doc = S.tool_input(COVERAGE["cases"]["L"], [100] * 10, 2.0)
+        plain = S.tool_input(COVERAGE["cases"]["J"], [100] * 10)
+        self.assertEqual(doc["background"], plain["background"])
+        self.assertAlmostEqual(doc["interference"][4] / plain["interference"][4], 1.02)
+        self.assertAlmostEqual(doc["nuisances"][0]["width"], 0.01 / 1.02)
+        self.assertEqual(doc["nuisances"][0]["applies_to"], "signal")
 
     def test_a_failure_of_one_method_does_not_skip_the_other(self):
         from core.stats import intervals as iv
@@ -87,7 +134,6 @@ class Items(unittest.TestCase):
                 S.completeness_item(p, 1, out, tool)
             self.assertEqual(out[f"I_g0_cls_{field}"], 1, field)
             self.assertEqual(out["I_g0_cls_fit_incomplete"], int(field not in ("ok", "unresolved_only")), field)
-
 
     def test_unresolved_cls_values_are_reported(self):
         p = smoke(RUNS, ("J_f45",), 1, 4)
@@ -120,35 +166,42 @@ class Verdicts(unittest.TestCase):
 
     def test_pass_over_and_short(self):
         self.assertEqual(self.counts()["verdict"], "PASS")
-        self.assertEqual(self.counts(I_g0_cls_covered=2100)["verdict"], "PASS")
-        self.assertEqual(self.counts(I_g0_fc_covered=2090)["verdict"], "PASS-FC-over-covers")
-        self.assertEqual(self.counts(I_g0_toys=2099)["verdict"], "inconclusive")
+        self.assertEqual(self.counts(I_g0_cls_covered=2140)["verdict"], "PASS")
+        self.assertEqual(self.counts(I_g0_fc_covered=2130)["verdict"], "PASS-FC-over-covers")
+        self.assertEqual(self.counts(I_g0_toys=2139)["verdict"], "inconclusive")
 
     def test_undefined_complete_run_coverage_is_not_coverage(self):
-        for lost, covered in ((2100, 0), (2099, 0), (1700, 100)):   # none, one, 400 complete runs
+        for lost, covered in ((2140, 0), (2139, 0), (1740, 100)):   # none, one, 400 complete runs
             r = self.counts(J_nb1_fc_covered=covered, J_nb1_fc_toy_fits_failed=lost)
             self.assertEqual((r["verdict"], r["classes"]["no-estimate"], r["classes"]["coverage"]),
                              ("FAIL-no-estimate", ["J_nb1/fc"], []))
 
     def test_incomplete_and_coverage(self):
-        r = self.counts(J_nb3_cls_covered=1620, J_nb3_cls_unresolved=400)      # 1620 / 1700 = 0.953
+        r = self.counts(J_nb3_cls_covered=1660, J_nb3_cls_unresolved=400)      # 1660 / 1740 = 0.954
         self.assertEqual((r["verdict"], r["classes"]["incomplete"]), ("FAIL-incomplete", ["J_nb3/cls"]))
-        r = self.counts(J_nb3_cls_covered=1500, J_nb3_cls_unresolved=400)      # 1500 / 1700 = 0.882
+        r = self.counts(J_nb3_cls_covered=1500, J_nb3_cls_unresolved=400)      # 1500 / 1740 = 0.862
         self.assertEqual((r["verdict"], r["classes"]["coverage"]), ("FAIL-coverage", ["J_nb3/cls"]))
-        r = self.counts(J_nb3_cls_covered=1500, J_nb1_fc_covered=0, J_nb1_fc_error=2100)
+        r = self.counts(J_nb3_cls_covered=1500, J_nb1_fc_covered=0, J_nb1_fc_error=2140)
         self.assertEqual(r["verdict"], "FAIL-coverage")                        # precedence
-        self.assertEqual(self.counts(I_g0_fc_covered=1964)["verdict"], "PASS")   # 0.9352
-        self.assertEqual(self.counts(I_g0_fc_covered=1963)["verdict"], "FAIL-coverage")
+        self.assertEqual(self.counts(I_g0_fc_covered=2001)["verdict"], "PASS")   # 0.93505
+        self.assertEqual(self.counts(I_g0_fc_covered=2000)["verdict"], "FAIL-coverage")
+
+    def test_fit_check_fails_the_study(self):
+        for field in S.CHECK_FAILS:
+            r = self.counts(**{f"T_f0_{field}": 1, "J_nb3_cls_covered": 1500})
+            self.assertEqual((r["verdict"], r["fit_check_failed"]), ("FAIL-fit-check", ["T_f0"]))
+        self.assertEqual(self.counts(T_f0_check_g=3, T_f0_check_lower=1)["verdict"], "PASS")
 
     def test_run_completeness(self):
         base = S.empty(RUNS)
         base.update({k: RUNS["toys_per_configuration"] for k in base if k.endswith("_runs")})
-        self.assertEqual(S.verdict(RUNS, base)["verdict"], "PASS")
-        self.assertEqual(S.verdict(RUNS, {**base, "J_nb1_cls_unresolved_only": 250})["verdict"], "PASS")
-        self.assertEqual(S.verdict(RUNS, {**base, "J_nb1_cls_fit_incomplete": 4})["verdict"], "PASS")
+        self.assertEqual(S.verdict(RUNS, base)["verdict"], "fit-complete")
+        r = S.verdict(RUNS, {**base, "J_nb1_cls_unresolved_only": 195})
+        self.assertEqual((r["verdict"], r["cls_unresolved_share"]["J_nb1/cls"]), ("fit-complete", 0.75))
+        self.assertEqual(S.verdict(RUNS, {**base, "J_nb1_cls_fit_incomplete": 4})["verdict"], "fit-complete")
         r = S.verdict(RUNS, {**base, "J_nb1_cls_fit_incomplete": 5})
         self.assertEqual((r["verdict"], r["fit_incomplete"]), ("FAIL-fit-incomplete", ["J_nb1/cls"]))
-        self.assertEqual(S.verdict(RUNS, {**base, "K_nb1_fc_runs": 249})["verdict"], "inconclusive")
+        self.assertEqual(S.verdict(RUNS, {**base, "K_nb1_fc_runs": 259})["verdict"], "inconclusive")
 
 
 class Preregistrations(unittest.TestCase):
@@ -162,7 +215,7 @@ class Preregistrations(unittest.TestCase):
             self.assertEqual(p["items"], S.n_items(p))
             self.assertEqual(p["items"] % p["chunk_size"], 0)
         sz = S.sizing(RUNS)
-        self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (10, 4))
+        self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (14, 4))
         self.assertGreaterEqual(COVERAGE["toys_per_configuration"], S.sizing(COVERAGE)["n_min"])
 
     @unittest.skipUnless(HAVE_NUMPY, "the regime derivation binds the tool's model (NumPy)")
@@ -185,7 +238,7 @@ class Preregistrations(unittest.TestCase):
                 cut = tool._excluded(b, s, i, *p["cases"][c["case"]]["g_range"])
                 self.assertFalse(any(lo < c["g_true"] < hi for lo, hi in cut), c["name"])
                 far += any(0.0 < hi < c["g_true"] for _lo, hi in cut)
-            self.assertGreaterEqual(far, 1, p["study"])
+            self.assertGreaterEqual(far, 2, p["study"])
 
     def test_seed_ranges_are_free(self):
         own = {}
