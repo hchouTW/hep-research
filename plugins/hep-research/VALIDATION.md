@@ -7232,3 +7232,34 @@ Run identification (A9.6):
 - The content scan (NUL bytes, JSON, logs, attempts, manifest) is clean, and items 0-33791 each occur exactly once.
 - Every chunk took 696-831 s, MaxRSS at most 116 MB, 70.3 core-hours in all.
 - Timing: the verdict was computed at 07:29Z on 2026-12-21, before the 2-h windows of hpa-wn05 (08:43:30Z) and hpa-wn24 (08:44:51Z) closed; the recheck at 08:45:16Z found no drain event, so no chunk is suspect and the verdict stands.
+
+## 0.84.0 release check (2026-12-23, CI)
+
+Release commit `fbf0ec5b` on `release/0.84.0`, based on main `dd1a63f0` (PR #490 merged). Minor release (maintainer,
+standing approval for the hep-statistics task, 2026-12-16: "auto continue push, merge, and release"):
+- PR #490 (the second and last batch of the hep-statistics task's gate-4 follow-ups: the packages FUP4-DOM9,
+  FUP4-BENCH, FUP4-DOM1, FUP4-R3B, FUP4-DOM8 and FUP4-TESTS; head `96b242ac`);
+- `CORE_VERSION` 2.6.0 (from 2.5.0; additive); contracts 3.36.0, adapter and profile versions unchanged;
+- sci-fix advisories SFA-2026-086 and SFA-2026-087 came with PR #490; the maintainer signed off both ledger entries
+  on 2026-12-20.
+
+What changed on the release branch: version 0.84.0 in the same 15 files as 0.83.0; a CHANGELOG `0.84.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-086 and SFA-2026-087 get their `fixed` 0.84.0 event, their
+released `fixed_basis` and `modified` 2026-12-23; the ledger entries AMPLITUDE-FIT-FINITE-SAMPLE-BIAS and
+C90-FIT-DT-FIRST-ORDER-BIAS name release 0.84.0; the manifest window of the plugin's `.gitattributes` moves to
+0.58.0..0.84.0 (0.57.0 dropped); reference inventory and skill scripts regenerated, both unchanged. The release
+commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| gate 4 re-evaluated at `34c6f215` (Slurm jobs 8687359, 8787599, 8789018; before the merge of 0.83.0 and the test fix below) | passed with recorded conditions: 906 unit-test modules, 14,641 tests passed, no failure; one module timeout under load and one node file-system fault, both cleared by reruns |
+| CI `tests.yml`, `platforms.yml` and `guard.yml` on PR #490 at the head that was merged (`96b242ac`) | success (38 pass, 3 skipped; the macOS shards ran). An earlier head failed one macOS test, an exact comparison of two normal quantiles in `test_resonance_limit_coverage_study`; `96b242ac` compares them to 1e-12 |
+| local checks at `fbf0ec5b` (login host, Python 3.13.18): `check_packaging.py` (manifest window included), `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `measure_entrypoints.py --no-cli` | pass |
+| local `check_wiring.py`, ruff, mypy and unit-test modules | not run: a file-system fault made parts of the Python environment unreadable. This release relies on CI for them |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. `release_manifest.py check-published` was not run locally; the
+release PR relies on CI's run of it. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.84.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
