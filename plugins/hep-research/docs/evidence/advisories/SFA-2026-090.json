@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.85.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
     "fixed_commit": "e63a58872ac83ab838898e8819f83f1c5263b659",
-    "introduced_basis": "resonance_search.py added in 65575ed12 (hep-statistics DOM-8), first released in 0.82.0"
+    "introduced_basis": "resonance_search.py added in 65575ed12 (hep-statistics DOM-8), first released in 0.82.0",
+    "fixed_basis": "fixed on hepstats/fup5-dom8 (merged through hepstats/integration, PR #492), released in 0.85.0"
    }
   }
  ],
@@ -47,7 +51,7 @@
    "how_to_recognize": "an interference-interval JSON with toy-fits-failed in incomplete_reasons and a non-empty positivity[].excluded_g, an interference-test JSON with toys.failed > 0, or either with fit-converged failed on data that has an empty bin"
   }
  },
- "remedy": "Rerun with a version that has this fix and also RESONANCE-MISSED-GLOBAL-MINIMUM (SFA-2026-091), and compare g_hat and the accepted values. Do not rerun with a version that has only this fix (branch commits e63a58872 to 7d500ed69): there an incomplete run (exit 3) can become a completed one (exit 0) with a wrong g_hat and wrong accepted values, because a deeper minimum elsewhere in g is missed. Do not use the rows of an incomplete run. Still incomplete by design: CLs runs with cls-unresolved. A fit without a verified minimum still fails loudly (exit 1 on the data, toy-fits-failed in toys), for example on a very narrow allowed interval between two excluded ones. Fits at a fixed g are not checked against every evaluated point (10 of 14,768 reviewed t values were 4e-4 to 0.064 too high, which is 2e-4 to 0.032 in -ln L). Use a version that also has 8e112edee: the branch commits from 88fa4dd8f to 9944cf9de could still return a wrong minimum with exit 0. The coverage next to the bound has not been measured yet.",
+ "remedy": "Rerun with a version that has this fix and also RESONANCE-MISSED-GLOBAL-MINIMUM (SFA-2026-091), and compare g_hat and the accepted values. Do not rerun with a version that has only this fix (branch commits e63a58872 to 7d500ed69): there an incomplete run (exit 3) can become a completed one (exit 0) with a wrong g_hat and wrong accepted values, because a deeper minimum elsewhere in g is missed. Do not use the rows of an incomplete run. Still incomplete by design: CLs runs with cls-unresolved. A fit without a verified minimum still fails loudly (exit 1 on the data, toy-fits-failed in toys), for example on a very narrow allowed interval between two excluded ones. Fits at a fixed g are not checked against every evaluated point (10 of 14,768 reviewed t values were 4e-4 to 0.064 too high, which is 2e-4 to 0.032 in -ln L). Use a version that also has 8e112edee: the branch commits from 88fa4dd8f to 9944cf9de could still return a wrong minimum with exit 0. The coverage with the corrected fit, also next to the bound, passed a preregistered study on synthetic models with at most one nuisance (VALIDATION HEPSTATS-FUP5-DOM8-COVERAGE).",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/e63a58872ac83ab838898e8819f83f1c5263b659",
   "https://github.com/hchouTW/hep-research/commit/88fa4dd8fb1eb124766508b817451d5cd48da77e",

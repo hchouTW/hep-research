@@ -15030,7 +15030,8 @@
    "id": "RESONANCE-POSITIVITY-BOUNDARY-MINIMUM",
    "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: a fit whose minimum lies on the expected-yield positivity bound b f_b + (g^2 S + g I) f_s = 0 (a bin with no observed event) was reported as a failed fit: exit 1 on the data, and in toys the run ended incomplete (exit 3) with toy p-values computed without those toys, for one such toy at any grid value (default 41-point grid of the FUP4-DOM8 case I: g = 1.5, 0.29 sigma_g below the bound); such a minimum is now accepted under the first- and second-order KKT conditions on the bound, also when a nuisance moves it; and an end of g_range inside an excluded interval stayed a grid value, which ended the run (exit 1, exit 2 or a traceback), and is now left out (hep-statistics FUP5-DOM8, user decision 2026-12-23)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.85.0",
     "detail": "hep-statistics FUP5-DOM8"
    },
    "severity": "S2",
@@ -15184,7 +15185,8 @@
    "id": "RESONANCE-MISSED-GLOBAL-MINIMUM",
    "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: the global fit started near g = 0 and at -r / 2 only, so a deeper separate minimum in g was missed and the shallower g_hat was used without any warning, exit 0. (a) Data beyond an excluded interval (shapes without the exact symmetry): wrong accepted branches and statistics (FUP4-DOM8 case J, Asimov data of g = 4.5: g_hat 0.657 and accepted 0.625 and 4.475, although g = 4.5 fits better by 2 dNLL = 121.9). (b) Signal-dominated models with two nearly equal minima of opposite sign: g_hat of the wrong sign and a statistic too small by up to 0.7 in the compared data. (c) The accepted set itself could be wrong, not only g_hat: a g that the data exclude by a wide margin was accepted. (d) An event in a bin that reaches 0 at the end of an allowed interval puts a barrier beside the minimum, or many events or a wide g_range make the minimum narrow: the fit could stop too high in -ln L (by 0.002 to 2e6 in the compared data). A scan of g_range now gives a start for every well that it shows, and a free fit that ends above any evaluated point fails (hep-statistics FUP5-DOM8, orchestrator ruling 2026-12-23)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.85.0",
     "detail": "hep-statistics FUP5-DOM8"
    },
    "severity": "S1",
@@ -15370,7 +15372,8 @@
    "id": "RESONANCE-OUTER-BRANCH-END",
    "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval: allowed_branches_outer ended half a grid step beyond the outermost accepted grid value and was described as the range where the true branch end lies (up to the toy error). The next grid value is the first one known to be excluded, so the allowed region can go on beyond the half step: the outer range left out allowed g values, exit 0 (FUP4-DOM8 case J, data at g = 4.5, 500 toys: outer end 4.5625, g = 4.60 accepted with p = 0.072, 4.62 rejected). The outer end is now the next grid value that was tested and rejected, clipped to g_range and to the excluded intervals as before; an unresolved CLs value is passed over (hep-statistics FUP5-DOM8, user decision 2026-12-23)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.85.0",
     "detail": "hep-statistics FUP5-DOM8"
    },
    "severity": "S1",
