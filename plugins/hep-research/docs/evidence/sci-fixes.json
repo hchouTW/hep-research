@@ -15025,6 +15025,149 @@
     "date": "2026-12-20",
     "scope": "whole entry; C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "RESONANCE-POSITIVITY-BOUNDARY-MINIMUM",
+   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: a fit whose minimum lies on the expected-yield positivity bound b f_b + (g^2 S + g I) f_s = 0 (a bin with no observed event) was reported as a failed fit: exit 1 on the data, and in toys the run ended incomplete (exit 3) with toy p-values computed without those toys, for one such toy at any grid value (default 41-point grid of the FUP4-DOM8 case I: g = 1.5, 0.29 sigma_g below the bound); such a minimum is now accepted under the first- and second-order KKT conditions on the bound, also when a nuisance moves it; and an end of g_range inside an excluded interval stayed a grid value, which ended the run (exit 1, exit 2 or a traceback), and is now left out (hep-statistics FUP5-DOM8, user decision 2026-12-23)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FUP5-DOM8"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_default_grid_case_i_completes",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_minimum_on_the_bound_on_data",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_with_a_nuisance",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_exact_symmetry_on_the_bound"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy",
+     "basis": "third-party",
+     "detail": "SciPy: Poisson and normal log densities (scipy.stats), the edge nu = 0 of the background nuisance at each g by brentq, bounded minimization in the nuisance and in g by minimize_scalar; three data sets of the case-J shapes with a 10% background nuisance and an empty bin; the tool's depth below (g, nuisance) = (0, 0) agrees to 1e-6 and at least two of the minima lie on the bound",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e65755c829c5ae382a669afb249eb77a6b30f319",
+    "fix": "e63a58872ac83ab838898e8819f83f1c5263b659",
+    "follow_up": [
+     "b940ce5030ec21f3827636f52af15f26e68e0c9f",
+     "337d849bb67787634a593228d76383426c288ced"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_default_grid_case_i_completes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_minimum_on_the_bound_on_data",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_with_a_nuisance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_exact_symmetry_on_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "coverage next to the bound is not measured: the preregistered study studies/FUP5-DOM8 is a draft and has not run",
+    "the brute-force comparisons of the evidence test file use their own likelihood and code-4 response but no located source, so they count as behavioral",
+    "the likelihood composition and the code-4 response in the SciPy test are written in the test from the HistFactory definition",
+    "a deeper minimum beyond an excluded interval that no start reaches is not searched when a converged minimum was found (present at the parent as well; reported in FUP5-DOM8.md, open issue 1); runs with such data that ended incomplete before can now end ok with the shallower g_hat",
+    "runs with --theta-gen still keep an end of g_range beyond the bound in the grid (they could complete before, so they are left unchanged)",
+    "test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value is a regression test of the follow-up commit, not listed in evidence_tests",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Advisory SFA-2026-090 (draft). Defect present since DOM-8 (65575ed12, released 0.82.0), documented as a limitation there and in FUP4-DOM8 (verdict FAIL-coverage, open issue 2). The minimizer of core/stats is unchanged; the change is local to resonance_search.py. Runs that completed before: byte-identical in every compared run (VALIDATION HEPSTATS-FUP5-DOM8). Follow-up 337d849bb is the g_range-end part; its test fails on the parent and passes at the follow-up commit, not at the fix commit, so it has no parent record here (VALIDATION HEPSTATS-FUP5-DOM8 gives both results)."
   }
  ],
  "documentation_fixes": [

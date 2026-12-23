@@ -7263,3 +7263,34 @@ release PR relies on CI's run of it. Passing checks show software consistency, n
 
 Release manifest: `release-manifests/0.84.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEPSTATS-FUP5-DOM8 (2026-12-23, login node): a minimum on the expected-yield positivity bound (task hep-statistics FUP5-DOM8)
+
+Scope: `skills/hep-statistics/scripts/resonance_search.py` `interference-interval` and `interference-test`; sci-fix
+RESONANCE-POSITIVITY-BOUNDARY-MINIMUM (S2, draft, no maintainer sign-off), advisory SFA-2026-090. FORK = `e65755c82`
+(0.84.0), fix `e63a58872`, SciPy test `b940ce503`, `g_range`-end follow-up `337d849bb`. `core/` is unchanged. No
+coverage was measured and the capability grade is unchanged: the study `studies/FUP5-DOM8/` is a draft and has not run.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy | independent-implementation (SciPy) | fail (assertion: the fit fails: invalid_domain_nearby, line_search_stalled) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_default_grid_case_i_completes | behavioral | fail (assertion: exit 3 incomplete, 6 failed toys) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_minimum_on_the_bound_on_data | behavioral | fail (assertion: the fit fails) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_with_a_nuisance | behavioral (own brute-force likelihood) | fail (assertion: the fit fails) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_exact_symmetry_on_the_bound | invariant | fail (assertion: the fit fails) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value | behavioral | fail (assertion: exit 1) | fails at e63a58872; passes at the follow-up 337d849bb | no | S3-login |
+
+- **Parent runs.** The test file at `337d849bb` was copied into an export of FORK: 11 tests, 9 failures and 2 errors
+  (the 2 errors use the new `bound` attribute and are not evidence). At the head: 11 pass.
+- **Completed runs are unchanged.** Randomized command-line runs (540 calls: 180 inputs, `interference-interval` fc and
+  cls, `interference-test`; seeds 300-359): 343 completed at FORK, all byte-identical at the head; 79 of the 164
+  completed intervals had an excluded g interval. The calls of FORK's own 36 tests plus fixed extra runs (125 outputs):
+  every exit-0 output is byte-identical. Fit level (10,760 data sets): 10,305 converged global fits and 20,571 test
+  statistics are bit-identical, and 455 fits that failed now converge.
+- **Runs that did not complete.** In the same 540 calls FORK had 66 tracebacks, 65 exit 1, 1 exit 2 and 65 exit 3. The
+  head has no traceback, no exit 1 and no exit 2; 96 calls end exit 3, all for `cls-unresolved` (too few
+  background-only toys above t_obs, documented).
+- **Known defect, not fixed here.** With a different interference shape a deeper minimum beyond the excluded interval
+  can be missed, at FORK and at the head (`docs/dev/hep-statistics-plan/FUP5-DOM8.md`, open issue 1).
+
+Passing checks show software consistency, not physical validity.

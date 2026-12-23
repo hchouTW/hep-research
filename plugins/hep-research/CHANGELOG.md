@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- `resonance_search.py interference-interval` and `interference-test` (hep-statistics task FUP5-DOM8; sci-fix
+  RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, S2, advisory SFA-2026-090): a fit whose minimum lies on the expected-yield
+  positivity bound (a bin with no observed event where b + g^2 S + g I reaches 0) is now accepted when the first- and
+  second-order KKT conditions hold on the bound, also when a nuisance moves it. Before, such a fit on the data gave
+  exit 1, and one such toy at any grid value made the run incomplete (exit 3), which could happen on the default
+  41-point grid. The same search covers a minimum within 1e-4 of an end of `g_range`, a trial step where a nuisance
+  response overflows (before, a traceback) and a grid value that lies on the bound. An end of `g_range` inside an
+  excluded interval is no longer a grid value (before: exit 1, exit 2 or a traceback; runs with `--theta-gen` keep it). New output keys, present only when
+  they apply: `g_hat_on_positivity_bound`, `toy_fits_on_positivity_bound`, and the ledger item `boundary-minimum`.
+  Every compared run that completed before is byte-identical. The coverage next to the bound is not measured yet; the
+  study is a draft (`docs/dev/hep-statistics-plan/studies/FUP5-DOM8/`).
+
 ## 0.84.0 (2026-12-23)
 
 Minor release (PR #490, the second and last batch of the hep-statistics task's gate-4 follow-ups: the packages

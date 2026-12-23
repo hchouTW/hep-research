@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-090",
+ "published": "2026-12-23T00:00:00Z",
+ "modified": "2026-12-23T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "RESONANCE-POSITIVITY-BOUNDARY-MINIMUM"
+ ],
+ "summary": "resonance_search.py interference-interval and interference-test reported a fit whose minimum lies on the expected-yield positivity bound (a bin with no observed event where b + g^2 S + g I reaches 0) as failed. On the data the run failed (exit 1); in toys the run ended incomplete (exit 3) and its toy p-values, accepted grid values and branches were computed without those toys. It happens within about 2.5 sigma_g of the bound, at any grid value, so also on the default grid.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "fixed_commit": "e63a58872ac83ab838898e8819f83f1c5263b659",
+    "introduced_basis": "resonance_search.py added in 65575ed12 (hep-statistics DOM-8), first released in 0.82.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "status, failed_toys, rows (p, cls, accepted), allowed_branches and cls_limits of interference-interval",
+   "status, g_hat, q and local_p_toys of interference-test"
+  ],
+  "bias": "the toys that failed are those with an empty bin next to the bound, not a random subset, so the p-values printed by an incomplete run at such a grid value are conditioned on the other toys; the run said so (status incomplete, toy-fits-failed). In the compared runs every run that had completed is byte-identical.",
+  "trigger": "an input whose positivity block lists excluded g intervals (or whose nuisances can bring a bin to 0), with an expectation of a few events next to the bound"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "how_to_recognize": "an interference-interval JSON with toy-fits-failed in incomplete_reasons and a non-empty positivity[].excluded_g, an interference-test JSON with toys.failed > 0, or either with fit-converged failed on data that has an empty bin"
+  }
+ },
+ "remedy": "rerun with the fixed version; do not use the rows of an incomplete run. The coverage next to the bound has not been measured yet.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/e63a58872ac83ab838898e8819f83f1c5263b659"
+ ]
+}

@@ -90,7 +90,8 @@ keeps improving down to 0. This is a valid boundary minimum, not a failed fit, a
 likelihood falls neither along the bound nor away from it. A nuisance on the background or on the signal moves the
 bound, so the check is made on the moving bound, not at the nominal nuisances. The ledger then lists
 `boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
-intervals and the grid values left out are still those at the nominal nuisances.
+intervals and the grid values left out are still those at the nominal nuisances. With a wide nuisance this matters: a
+g next to the bound can be left out of the grid although a pull of the nuisance would allow it.
 
 With constant r the expectation is invariant under g -> -g - r, so g and -g - r cannot be distinguished: the test of
 g = 0 is also the test of g = -r and every exclusion holds for the pair.
