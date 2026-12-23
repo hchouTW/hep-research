@@ -258,13 +258,17 @@ GENERATOR_KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux", "uncon
 def constraint_rows(model) -> list:
     """(first parameter index, pdf type, width) per auxiliary datum in pyhf's auxdata order: width is the Gaussian
     sigma (normal) or the Poisson factor tau (poisson: aux ~ Poisson(tau theta)). Reads only model.config
-    (auxdata_order, par_slice, param_set(name).pdf_type, .sigmas, .factors), so a stand-in object can test it."""
+    (auxdata_order, par_slice, param_set(name).pdf_type, .sigmas if set, .factors), so a stand-in object can test it."""
     cfg = model.config
     out = []
     for name in cfg.auxdata_order:
         sl, ps = cfg.par_slice(name), cfg.param_set(name)
         kind = getattr(ps, "pdf_type", None)
-        widths = list(ps.sigmas) if kind == "normal" else list(ps.factors) if kind == "poisson" else None
+        if kind == "normal":    # pyhf sets no sigmas attribute when every width is 1 (normsys, histosys)
+            sigmas = getattr(ps, "sigmas", None)
+            widths = [1.0] * (sl.stop - sl.start) if sigmas is None else list(sigmas)
+        else:
+            widths = list(ps.factors) if kind == "poisson" else None
         if widths is None:
             raise ValueError(f"constraint of {name!r}: pdf type {kind!r} is neither normal nor poisson")
         for k, w in enumerate(widths):

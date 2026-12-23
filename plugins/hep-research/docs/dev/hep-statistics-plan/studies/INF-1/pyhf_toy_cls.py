@@ -76,7 +76,8 @@ def card(prereg):
                         "modifiers": [{"type": "constrained-normalization", "parameter": "alpha",
                                        "hi": m["hi"], "lo": m["lo"]}]})
     return {"poi": "mu", "ensemble": "conditional-fluctuated-aux", "channels": chans, "samples": samples,
-            "constraints": [{"parameter": "alpha", "form": "gaussian", "aux_id": "alpha-aux"}],
+            "constraints": [{"parameter": "alpha", "kind": "auxiliary-measurement", "form": "gaussian",
+                             "aux_id": "alpha-aux"}],
             "nll": {"family": "binned-poisson", "implementation": {"kind": "adapter", "ref": "pyhf-workspace"},
                     "constants": "full"}}
 
@@ -86,10 +87,14 @@ class Pyhf:
         import model_card  # noqa: F401  (registers pyhf-workspace; needs pyhf and NumPy)
         import numpy as np
         self.np = np
-        self.model = ms.from_document(card(prereg))
+        # the preregistered model bounds the POI below by 0; a card without a parameter table leaves it unbounded. The
+        # adapter refuses a table that is not in pyhf's own order
+        table = [{"name": "mu", "role": "poi", "init": 1.0, "lower": 0.0},
+                 {"name": "alpha", "role": "nuisance", "init": 0.0, "constraint": "alpha-aux"}]
+        self.model = ms.from_document(dict(card(prereg), parameters=table))
         lo = self.model.parameters[self.model.index("mu")].lower
         if lo is None or lo < 0:
-            raise SystemExit("pyhf: the POI must be bounded below by 0 (pyhf suggested bounds)")
+            raise SystemExit("pyhf: the POI must be bounded below by 0 (the preregistered model)")
         self.prob = iv.Problem(self.model, "mu")
         self.sel = xp.select(xp.registry(), "test-statistic", "q-tilde-mu", options={}, error=ValueError)
         self.glob = self.prob.fit()
