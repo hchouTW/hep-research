@@ -20,15 +20,15 @@ coverage (boundary_coverage.prereg.json): the FUP4-DOM8 design at near-bound tru
     check_data_failed  the fit on the data set failed
   One such data set fails the study. A data set that the tool's grid leaves g_true out of is not compared
   (check_excluded). checked + check_excluded + check_data_failed must equal check_toys in every configuration, and
-  check_excluded may be at most check_excluded_max; otherwise the verdict is inconclusive. Reported only: check_lower
-  (the tool lies lower) and check_g (equal likelihood, g_hat differs by more than check_g_reported: two minima of equal
-  depth).
+  check_excluded may be at most check_excluded_max; otherwise the configuration is not complete and nothing passes.
+  Reported only: check_lower (the tool lies lower) and check_g (equal likelihood, g_hat differs by more than
+  check_g_reported: two minima of equal depth).
 
-completeness (run_completeness.prereg.json): whole runs of the tool's command line at its default 41 grid values. Item i
-  is run type q = i % (2 K) (configuration q // 2, construction fc or cls), pseudo-experiment j = i // (2 K); fc and cls
-  of one configuration see the same data set. A run is fit-incomplete when it gives no result for a reason of the
-  fits: a failed fit on the data, any failed toy fit, a rejected input or an exception. This is the only criterion,
-  and the verdict is named after it: "fit-complete", not "pass" or "complete".
+completeness (run_completeness.prereg.json): whole runs of the tool's command line at its default 41 grid values. Item
+  i is run type q = run_order[i % (2 K)] (configuration q // 2, construction fc or cls), pseudo-experiment j = i // (2
+  K); fc and cls of one configuration see the same data set. A run is fit-incomplete when it gives no result for a
+  reason of the fits: a failed fit on the data, any failed toy fit, a rejected input or an exception. This is the only
+  criterion, and the verdict is named after it: "fit-complete", not "pass" or "complete".
   An unresolved CLs value (no background-only toy reaches t_obs: too few toys, a documented property of the
   construction at g values far from the data) ends a CLs run incomplete as well. For data away from g = 0 almost every
   CLs run has some, so "the CLs run ends ok" could not pass by design and is no criterion. Reported beside the verdict
@@ -37,6 +37,10 @@ completeness (run_completeness.prereg.json): whole runs of the tool's command li
 
 fit-check (high_count_fit_check.prereg.json): only that comparison, for models with many events or a wide g_range, whose
   coverage is not studied. Item i as in the coverage part; every pseudo-experiment is compared (check_toys).
+
+Verdicts: a proven failure outranks missing data. FAIL-fit-check needs one failed check; a failed coverage result needs
+all toys and a complete fit check of its own configuration; FAIL-fit-incomplete needs more fit-incomplete runs than
+allowed. Only without a proven failure do missing items make a verdict inconclusive.
 
 Every preregistered item is in the denominator (ruling (a) of 2026-12-14). Classes of a coverage result (one
 configuration, one method; lo = C - delta, hi = C + delta, all-run coverage C_all, complete-run coverage C_ok):
@@ -304,7 +308,7 @@ def coverage_item(prereg: dict, i: int, out: dict, tool) -> None:
 
 def completeness_item(prereg: dict, i: int, out: dict, tool) -> None:
     from core.stats.toy_ensemble import toy_seed
-    q, j = i % streams(prereg), i // streams(prereg)
+    q, j = prereg["run_order"][i % streams(prereg)], i // streams(prereg)
     k, m = q // len(METHODS), METHODS[q % len(METHODS)]
     key = f"{configurations(prereg)[k]['name']}_{m}"
     out[f"{key}_runs"] += 1
@@ -353,6 +357,8 @@ def run(prereg: dict, start: int, stop: int) -> dict:
         sys.exit(f"the preregistration is not frozen, nothing was run: status {prereg['status'][:40]!r}")
     if n_items(prereg) != prereg["items"]:
         sys.exit("prereg items do not match configurations x toys_per_configuration")
+    if prereg["part"] == "completeness" and sorted(prereg["run_order"]) != list(range(streams(prereg))):
+        sys.exit("run_order does not hold every run type once")
     if not 0 <= start < stop <= prereg["items"]:
         sys.exit(f"items must satisfy 0 <= start < stop <= {prereg['items']}")
     check_hashes(prereg)
@@ -461,7 +467,7 @@ def verdict_fit_check(prereg: dict, counts: dict) -> dict:
              if counts.get(f"{c['name']}_toys", 0) != prereg["toys_per_configuration"]]
     return {"study": prereg["study"], "sizing": sizing(prereg), "short": short, "fit_check": checks,
             "fit_check_failed": wrong, "fit_check_short": missing, "fit_check_left_out": left_out,
-            "verdict": "inconclusive" if short or missing or left_out else "FAIL-fit-check" if wrong else "fits-agree"}
+            "verdict": "FAIL-fit-check" if wrong else "inconclusive" if short or missing or left_out else "fits-agree"}
 
 
 def verdict_coverage(prereg: dict, counts: dict) -> dict:
@@ -480,10 +486,12 @@ def verdict_coverage(prereg: dict, counts: dict) -> dict:
                          **classify(prereg, m, n, k, sum(lost.values()))})
     by = {x: [r["result"] for r in rows if r["class"] == x] for x in ("coverage", "no-estimate", "incomplete", "over")}
     checks, wrong, missing, left_out = fit_check(prereg, counts)
-    v = "inconclusive" if short or missing or left_out else "FAIL-fit-check" if wrong \
-        else "FAIL-coverage" if by["coverage"] \
-        else "FAIL-no-estimate" if by["no-estimate"] else "FAIL-incomplete" if by["incomplete"] \
-        else "PASS-FC-over-covers" if by["over"] else "PASS"
+    # a failure counts as proven where the configuration has all its toys and a complete fit check
+    open_ = {*short, *missing, *left_out}
+    bad = {x: [r for r in by[x] if r.split("/")[0] not in open_] for x in ("coverage", "no-estimate", "incomplete")}
+    v = "FAIL-fit-check" if wrong else "FAIL-coverage" if bad["coverage"] \
+        else "FAIL-no-estimate" if bad["no-estimate"] else "FAIL-incomplete" if bad["incomplete"] \
+        else "inconclusive" if open_ else "PASS-FC-over-covers" if by["over"] else "PASS"
     return {"study": prereg["study"], "sizing": sizing(prereg), "rows": rows, "classes": by, "short": short,
             "fit_check": checks, "fit_check_failed": wrong, "fit_check_short": missing,
             "fit_check_left_out": left_out, "verdict": v}
@@ -501,11 +509,13 @@ def verdict_completeness(prereg: dict, counts: dict) -> dict:
                          "class": "fit-complete" if r["fit_incomplete"] <= sz["allowed_fit_incomplete"]
                          else "fit-incomplete"})
     bad = [r["result"] for r in rows if r["class"] != "fit-complete"]
+    # more than the allowed number of failures in at most N runs: runs that are still missing cannot undo it
+    proven = [r["result"] for r in rows if r["result"] in bad and r["runs"] <= prereg["toys_per_configuration"]]
     lost = {r["result"]: r["unresolved_only"] / r["runs"] if r["runs"] else None for r in rows
             if r["result"].endswith("/cls")}
     return {"study": prereg["study"], "sizing": sz, "rows": rows, "fit_incomplete": bad, "short": short,
             "cls_unresolved_share": lost,
-            "verdict": "inconclusive" if short else "FAIL-fit-incomplete" if bad else "fit-complete"}
+            "verdict": "FAIL-fit-incomplete" if proven else "inconclusive" if short else "fit-complete"}
 
 
 def verdict(prereg: dict, merged: dict) -> dict:

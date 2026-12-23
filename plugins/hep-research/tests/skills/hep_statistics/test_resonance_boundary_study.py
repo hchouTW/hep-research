@@ -41,6 +41,8 @@ def smoke(prereg, names, toys, inner):
     p.update(toys_per_configuration=toys, inner_toys=inner, seed_outer=999501, seed_fc=999601, seed_cls=999701,
              status="FROZEN: smoke copy")
     p["items"] = S.n_items(p)
+    if "run_order" in p:
+        p["run_order"] = list(range(S.streams(p)))
     p["tool_sha256"] = {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in p["tool_sha256"]}
     return p
 
@@ -82,6 +84,9 @@ class Items(unittest.TestCase):
             q[field][next(iter(q[field]))] = "0" * 64
             with self.assertRaisesRegex(SystemExit, "nothing was run"):
                 S.run(q, 0, 1)
+        q = {**smoke(RUNS, ("I_g0",), 1, 5), "run_order": [0, 0]}
+        with self.assertRaisesRegex(SystemExit, "run_order"):
+            S.run(q, 0, 1)
         with self.assertRaisesRegex(SystemExit, "boundary_limits.py"):
             S.run({**p, "script_sha256": "0" * 64}, 0, 1)
 
@@ -267,6 +272,31 @@ class Verdicts(unittest.TestCase):
         r = self.counts(I_g0_checked=180, I_g0_check_data_failed=20)
         self.assertEqual((r["verdict"], r["fit_check_failed"], r["fit_check_short"]), ("FAIL-fit-check", ["I_g0"], []))
 
+    def test_a_proven_failure_outranks_missing_data(self):
+        gone = {"I_g0_toys": 2100, "J_gm2_checked": 150, "K_g0_checked": 150, "K_g0_check_excluded": 50}
+        r = self.counts(**gone)
+        self.assertEqual((r["verdict"], r["short"], r["fit_check_short"], r["fit_check_left_out"]),
+                         ("inconclusive", ["I_g0"], ["J_gm2"], ["K_g0"]))
+        self.assertEqual(self.counts(**gone, T_f0_check_worse=1)["verdict"], "FAIL-fit-check")
+        self.assertEqual(self.counts(**gone, J_gm2_check_t=1)["verdict"], "FAIL-fit-check")     # in a short one too
+        self.assertEqual(self.counts(**gone, J_nb3_cls_covered=1500)["verdict"], "FAIL-coverage")
+        lost = {"J_nb1_fc_covered": 0, "J_nb1_fc_toy_fits_failed": 2140}
+        self.assertEqual(self.counts(**gone, **lost)["verdict"], "FAIL-no-estimate")
+        for name in ("I_g0", "J_gm2", "K_g0"):                          # an open configuration proves no under-coverage
+            r = self.counts(**gone, **{f"{name}_fc_covered": 1500})
+            self.assertEqual((r["verdict"], r["classes"]["coverage"]), ("inconclusive", [f"{name}/fc"]))
+        fits = S.empty(FITS)
+        fits.update({"H_nb1_toys": 40, "H_nb1_checked": 39, "H_nb1_check_data_failed": 1})
+        self.assertEqual(S.verdict(FITS, fits)["verdict"], "FAIL-fit-check")
+        self.assertEqual(S.verdict(FITS, {**fits, "H_nb1_check_data_failed": 0})["verdict"], "inconclusive")
+        runs = S.empty(RUNS)
+        self.assertEqual(S.verdict(RUNS, runs)["verdict"], "inconclusive")
+        runs.update({"K_nb1_fc_runs": 20, "K_nb1_fc_fit_incomplete": 4})
+        self.assertEqual(S.verdict(RUNS, runs)["verdict"], "inconclusive")
+        self.assertEqual(S.verdict(RUNS, {**runs, "K_nb1_fc_fit_incomplete": 5})["verdict"], "FAIL-fit-incomplete")
+        twice = {**runs, "K_nb1_fc_runs": 520, "K_nb1_fc_fit_incomplete": 6}                # merged twice: no proof
+        self.assertEqual(S.verdict(RUNS, twice)["verdict"], "inconclusive")
+
     def test_many_left_out_data_sets_are_no_pass(self):
         """More than 5% of the check_toys data sets left out by the grid: too few comparisons, inconclusive."""
         for prereg in (COVERAGE, FITS):
@@ -303,6 +333,10 @@ class Preregistrations(unittest.TestCase):
             self.assertEqual(p["items"], S.n_items(p))
             self.assertEqual(p["items"] % p["chunk_size"], 0)
         self.assertEqual((RUNS["chunk_size"], RUNS["items"] // RUNS["chunk_size"]), (7, 520))
+        names = [RUNS["configurations"][q // 2]["name"] for q in RUNS["run_order"]]
+        self.assertEqual(sorted(RUNS["run_order"]), list(range(14)))        # every run type once per pseudo-experiment
+        for half in (names[:7], names[7:]):                                 # the slow cases K and L in every chunk
+            self.assertEqual((half.count("K_nb1"), half.count("L_nb1")), (1, 1))
         sz = S.sizing(RUNS)
         self.assertEqual((sz["m"], sz["allowed_fit_incomplete"]), (14, 4))
         self.assertGreaterEqual(COVERAGE["toys_per_configuration"], S.sizing(COVERAGE)["n_min"])
