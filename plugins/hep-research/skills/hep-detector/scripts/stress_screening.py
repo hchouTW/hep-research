@@ -11,23 +11,28 @@ Commands (JSON input; an object may also hold its input under the name of the co
   The reference of a channel is the mean of its results before the stress. A channel fails when it leaves a limit, when it
   has a result before the stress and none after, or when it has no result in any run. A unit fails above
   max_failed_channels, and is incomplete, not passed, when a channel has a result after the stress and none before.
-  Significance, separately from the limits: DATA may give false_alarm_rate (per unit, default 0.05) and spread (channel,
-  pooled or robust, default channel). Half of the rate goes to the shift common to all channels of a unit (their mean
-  change; the median with spread robust), half to the single channels after its removal (with
-  spread channel: of the median of the other channels), each with Holm's correction over
-  channels and quantities. For R runs before the stress the change has the variance (1 + 1/R) s^2; Student-t throughout.
-  spread channel: s of each channel from its own runs, R - 1 degrees of freedom. It holds for channels of any stability and
-  needs many runs: smallest_significant_change gives the change, in units of s, that a single channel must exceed.
-  spread pooled or robust: one s for all channels of the unit, from their runs (robust: from the median channel spread, so
-  that a minority of unstable channels does not hide changes of the others). A declaration that all channels are equally
-  stable: if they are not, unstable channels are named without any change. The runs are tested for it (excess of large
-  differences, over all units, from 20 differences on); if it fails, rate_holds is false and the named channels are only
-  candidates. The test misses small samples and shared noise: in simulations without any change, 18 % of single units of 128
-  channels with a noise spread of 30 % were reported without the flag, and 10 % of units with one extra shift per chip.
-  The s of the common shift is pooled over the units with a similar number of channels (within 20 %), because all channels
-  of a unit give one value per run; the larger channel noise of a noisy unit is added. With few units and two runs only
-  huge common shifts are significant.
-  When runs of a channel agree exactly, the values are rounded: s is then at least half of the smallest step seen.
+  Significance, separately from the limits: DATA may give false_alarm_rate (per unit, default 0.05), spread (channel, pooled
+  or robust, default channel) and resolution ({quantity: step of the values}; in a unit also one step per channel). Half of
+  the rate goes to the shift common to all channels of a unit, half to the single channels after its removal, each with
+  Holm's correction over channels and quantities. For R runs before the stress the change has the variance (1 + 1/R) s^2;
+  Student-t throughout. All of it assumes Gaussian noise, independent between runs.
+  spread channel: every channel and every common shift is judged by the runs of its own unit alone, R - 1 degrees of freedom,
+  so channels and units may differ in stability. The common shift
+  is a mean with small weights for unstable or moved channels. It needs many runs: smallest_significant_change is the least change of a single channel, in units of its s, and
+  smallest_significant_common_shift that of all channels, in units of the quantity. noise_model tests the noise for long
+  tails (from 3 runs and 20 channels in all; with 3 runs it has little power). With fewer it is not checked, and long tails can give false findings: in
+  simulations of units with 8 channels and Student-t noise with 3 degrees of freedom, 9 % of the units at 5 runs and 16 % at 10.
+  spread pooled or robust: one s for all channels of a unit (robust: from the median channel spread, so that a minority of
+  unstable channels does not hide changes of the others), and the s of the common shift from all units with a similar number
+  of channels (within 20 %). A declaration that the channels are equally stable and that the units have the same
+  repeatability: if not, changes are reported that did not happen. noise_model tests this (from 20 differences between runs
+  on), but misses small samples and shared noise: in simulations without any change, 18 % of single units of 128 channels
+  with a noise spread of 30 % and 10 % of units with one extra shift per chip were reported without the flag; so were 14 %
+  and 36 % of units whose common shift varied 2 and 5 times more than that of the nine others, at 2 runs.
+  noise_model of a unit: rejected (its findings are only candidates), not rejected (no proof), or not checked.
+  Rounded values, for example ADC counts, need their resolution, times the gain for calibrated values; s is then at least half
+  of it. A quantity that looks rounded without one (runs agree exactly, or channels change by the same amount) is not tested
+  for significance. Rounding hidden by a calibration that differs between runs is not noticed: declare it.
   Channels without a result in every run are compared with the limits, but not tested for significance.
 - yield: tested, passed, confidence_level, batches? [{name, tested, passed}]. Central Clopper-Pearson interval of the
   yield and the one-sided upper limit of the failure probability, both exact and conservative, each at
@@ -72,10 +77,11 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 LABEL = "[General method]"
 SPREADS = ("channel", "pooled", "robust")
 MEDIAN_EFFICIENCY = 0.37     # of the median of |differences| for a Gaussian spread: sets its degrees of freedom
+LARGEST = 1e70               # fourth powers must stay finite
 LIMITS = ("absolute", "relative", "low", "high")
 SIMILAR_SIZE = 0.2           # units within this relative difference of the channel number share the s of the common shift
 OUTLIER = 5.0                # a failed channel this many robust spreads from the median change is left out of the common shift
-UNLIKE_CHANNELS = 0.01       # level of the test for channels that differ in stability
+NOISE_MODEL = 0.01           # level of each test of the assumptions on the noise
 
 
 class InputError(ValueError):
@@ -140,6 +146,8 @@ def _run(run, unit, quantities) -> dict:
         if any(v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)) for v in values):
             raise InputError(f"unit {unit}, {name}: finite numbers or null")
         out[name] = np.array([math.nan if v is None else v for v in values], float)
+        if (np.abs(out[name]) > LARGEST).any():
+            raise InputError(f"unit {unit}, {name}: values beyond {LARGEST:g} are outside the usable numerical range")
     return out
 
 
@@ -168,20 +176,22 @@ def two_sided(t, df) -> np.ndarray:
     return 2 * stats.t.sf(np.abs(t), df)
 
 
-def median_of_others(lines, use) -> np.ndarray:
-    """per line and channel, the median of the used channels without the channel itself: compared with a median that it
-    is part of, a channel in the middle would seem to have almost no spread"""
-    size = lines.shape[1]
-    if use.sum() < 2:
-        return np.zeros_like(lines)
-    values = np.sort(lines[:, use], axis=1)
-    m = values.shape[1]
-    out = np.repeat(np.median(values, axis=1)[:, None], size, axis=1)
-    rank = np.argsort(np.argsort(lines[:, use], axis=1, kind="stable"), axis=1, kind="stable")
-    low, high = (m - 2) // 2, (m - 1) // 2  # the middle of m - 1 values
-    rows = np.arange(len(lines))[:, None]
-    out[:, use] = (values[rows, low + (rank <= low)] + values[rows, high + (rank <= high)]) / 2
-    return out
+def common_weights(lines) -> np.ndarray:
+    """weights of the channels (columns) for their common shift, small for channels far from the others in any line
+
+    The lines are independent and equally distributed. The weights depend on them only through distances between channels,
+    which do not change when the lines are rotated into each other. So the weighted mean, and what is left of each channel, have
+    a direction in the space of the lines that is uniform for Gaussian noise, whatever the stability or correlation of the
+    channels: change over spread is then exactly Student-t. A median taken line by line does not have this property."""
+    weights, middle = np.full(lines.shape[1], 1 / lines.shape[1]), (lines.shape[1] - 1) // 2
+    for _ in range(12):
+        distance = ((lines - (lines @ weights)[:, None]) ** 2).sum(axis=0)
+        typical = float(np.partition(distance, middle)[middle])
+        if not typical > 0:
+            break
+        weights = typical / (typical + distance)
+        weights /= weights.sum()
+    return weights
 
 
 def separate(before, after, usable, spread) -> dict:
@@ -197,25 +207,49 @@ def separate(before, after, usable, spread) -> dict:
     contrast /= np.sqrt((contrast ** 2).sum(axis=1))[:, None]
     lines = np.vstack([contrast @ inner, change / math.sqrt(1 + 1 / runs)])
     use = usable if usable.any() else np.ones(len(change), bool)
-    center = np.median(lines[:, use], axis=1) if spread == "robust" else lines[:, use].mean(axis=1)
-    # with the spread of each channel, a median keeps the noise of unstable channels out of the others
-    rest = lines - (median_of_others(lines, use) if spread == "channel" else center[:, None])
+    weights = common_weights(lines[:, use]) if spread == "channel" else np.full(int(use.sum()), 1 / use.sum())
+    center = np.median(lines[:, use], axis=1) if spread == "robust" else lines[:, use] @ weights
+    rest = lines - center[:, None]
     m = int(use.sum())
     if spread == "pooled" and m > 1:  # variance of a channel after the mean of the m usable ones is taken off
         rest = rest / np.sqrt(np.where(use, 1 - 1 / m, 1 + 1 / m))
+    levels = inner - (inner[:, use] @ weights)[:, None] if len(change) > 1 else inner
     return {"change": change, "scale": math.sqrt(1 + 1 / runs), "shift": float(center[-1]), "shift_square": float((center[:-1] ** 2).sum()),
-            "rest": rest[-1], "squares": (rest[:-1] ** 2).sum(axis=0), "use": use, "differences": rest[:-1][:, use],
+            "levels": levels, "effective": 1 / float((weights ** 2).sum()), "rest": rest[-1], "squares": (rest[:-1] ** 2).sum(axis=0), "use": use, "differences": rest[:-1][:, use],
             "size": m, "runs_less_one": runs - 1}
 
 
-def rounding_step(blocks) -> float:
-    """smallest step between the values before the stress, 0 when no two runs of a channel agree"""
-    if not any((np.diff(np.sort(b, axis=0), axis=0) == 0).any() for b in blocks):
-        return 0.0
-    values = np.unique(np.concatenate([b.ravel() for b in blocks]))
-    steps = np.diff(values)
-    steps = steps[steps > 1e-9 * np.abs(values).max()]
-    return float(steps.min()) if len(steps) else 0.0
+def looks_rounded(before, after) -> bool:
+    """two runs of a channel agree, or two channels change by the same amount between two runs; constant channels aside"""
+    values = np.vstack([before, after])
+    values = values[:, (values != values[0]).any(axis=0)]
+    if not values.size:
+        return False
+    steps = np.sort(values[1:-1] - values[0], axis=1)
+    pairs = np.sort(values[:-1], axis=0)
+    tiny = 8 * np.finfo(float).eps * np.abs(values).max()
+    return bool((np.diff(steps, axis=1) <= tiny).any() or (np.diff(pairs, axis=0) <= tiny).any())
+
+
+def long_tails_p(parts) -> float | None:
+    """p-value of Gaussian noise within the channels: mean kurtosis of the runs of a channel (squared skewness for three
+    runs, whose kurtosis is constant), which does not depend on its spread"""
+    z, count = 0.0, 0
+    for part in parts:
+        x = part["levels"]
+        n = len(x)
+        x = x - x.mean(axis=0)
+        second = (x ** 2).mean(axis=0)
+        use = part["use"] & (second > 0) & (second * n / (n - 1) >= (2 * part["floor"]) ** 2)
+        if n < 3 or not use.any():
+            continue
+        shape = (x[:, use] ** 4).mean(axis=0) / second[use] ** 2
+        expected, variance = 3 * (n - 1) / (n + 1), 24 * n * (n - 2) * (n - 3) / ((n + 1) ** 2 * (n + 3) * (n + 5))
+        if n == 3:
+            shape, expected, variance = (x[:, use] ** 3).mean(axis=0) ** 2 / second[use] ** 3, 1 / 4, 1 / 32
+        z += float(((shape - expected) / math.sqrt(variance)).sum())
+        count += int(use.sum())
+    return float(stats.norm.sf(z / math.sqrt(count))) if count >= 20 else None
 
 
 def unlike_channels_p(parts) -> float | None:
@@ -225,11 +259,11 @@ def unlike_channels_p(parts) -> float | None:
     return float(stats.kurtosistest(values, alternative="greater").pvalue) if len(values) >= 20 else None
 
 
-def channel_p_values(part, runs, spread, alpha, floor) -> tuple[np.ndarray, np.ndarray, float, float]:
+def channel_p_values(part, runs, spread, alpha) -> tuple[np.ndarray, np.ndarray, float, float]:
     """p-values of the single channels, the unstable ones, the repeatability s and its degrees of freedom"""
-    squares, df = part["squares"][part["use"]], runs - 1
+    squares, df, floor = part["squares"][part["use"]], runs - 1, float(part["floor"].max())
     m = len(squares)
-    own = np.maximum(np.sqrt(part["squares"] / df), floor)
+    own = np.maximum(np.sqrt(part["squares"] / df), part["floor"])
     none = np.zeros(len(own), bool)
     mean = max(math.sqrt(squares.mean() / df), floor)
     if not mean > 0:
@@ -249,19 +283,43 @@ def channel_p_values(part, runs, spread, alpha, floor) -> tuple[np.ndarray, np.n
     return np.where(unstable, np.fmax(p, single), p), unstable, s, degrees
 
 
-def common_repeatability(parts, k, floor) -> tuple[float, float]:
-    """repeatability of the common shift of unit k, and its degrees of freedom (Satterthwaite for the sum of two variances)"""
+def common_repeatability(parts, k, spread) -> tuple[float, float, bool]:
+    """repeatability of the common shift of unit k, its degrees of freedom, and whether it is much larger than in the other units
+
+    spread channel: from the runs of the unit alone. Otherwise pooled over units of similar size (Satterthwaite for the sum of
+    two variances)."""
     def noise(part):  # variance of the mean from the noise of the single channels
         return float(part["squares"][part["use"]].mean()) / part["runs_less_one"] / part["size"]
     this = parts[k]
+    floor, own = float(this["floor"].max()), this["runs_less_one"]
+    if spread == "channel":
+        return max(math.sqrt(this["shift_square"] / own), floor / math.sqrt(this["effective"])), own, False
     near = [p for p in parts if abs(p["size"] - this["size"]) <= SIMILAR_SIZE * this["size"]]
     df = sum(p["runs_less_one"] for p in near)
     variance = sum(p["shift_square"] for p in near) / df
+    others = variance * df - this["shift_square"]
+    unlike = others > 0 and stats.f.sf(this["shift_square"] / own / (others / (df - own)), own, df - own) < NOISE_MODEL / len(near)
     excess = noise(this) - sum(noise(p) for p in near) / len(near) if this["size"] > 1 else 0.0
     if excess > 0:
-        df = (variance + excess) ** 2 / (variance ** 2 / df + excess ** 2 / ((this["size"] - 1) * this["runs_less_one"]))
+        squares = this["squares"][this["use"]]
+        freedom = float(squares.sum() ** 2 / (squares ** 2).sum()) * own  # near R - 1 when one unstable channel dominates
+        df = (variance + excess) ** 2 / (variance ** 2 / df + excess ** 2 / freedom)
         variance += excess
-    return max(math.sqrt(variance), floor / math.sqrt(this["size"])), df
+    return max(math.sqrt(variance), floor / math.sqrt(this["size"])), df, bool(unlike)
+
+
+def _resolution(doc, where, limits, size=None) -> dict:
+    """declared steps of the values: per quantity one number, or in a unit one number per channel"""
+    table = doc.get("resolution", {})
+    if not isinstance(table, dict) or set(table) - set(limits):
+        raise InputError(f"{where}: resolution needs an object with entries for {', '.join(limits)}")
+    out = {}
+    for name, value in table.items():
+        steps = value if size is not None and isinstance(value, list) else [value]
+        if len(steps) not in (1, size):
+            raise InputError(f"{where}: resolution of {name}: one number, or one per channel")
+        out[name] = np.array([_num({name: v}, name, low=0, strict=True) for v in steps])
+    return out
 
 
 def _named(flags) -> list[int]:
@@ -299,13 +357,13 @@ def _judge(name, runs, after, limits) -> tuple[dict, dict, np.ndarray]:
 
 
 def compare(doc, tolerances):
-    _known_keys(doc, ("units", "false_alarm_rate", "spread"), "input")
+    _known_keys(doc, ("units", "false_alarm_rate", "spread", "resolution"), "input")
     limits, allowed = read_tolerances(tolerances)
     alpha = _num(doc, "false_alarm_rate", 0.05, 0, 1, True)
     spread = doc.get("spread", "channel")
     if spread not in SPREADS:
         raise InputError(f"spread: one of {', '.join(SPREADS)}")
-    warnings, rows, parts, names = [], [], [], set()
+    warnings, rows, parts, names, resolution = [], [], [], set(), _resolution(doc, "input", limits)
     if "fixed_on" not in tolerances:
         warnings.append("tolerances: no fixed_on date, so nothing shows that they were fixed before the screening")
     for entry in _list(doc, "units"):
@@ -313,7 +371,7 @@ def compare(doc, tolerances):
         if not isinstance(name, str) or not name or name in names:
             raise InputError("units: each needs its own name in 'unit'")
         names.add(name)
-        _known_keys(entry, ("unit", "before", "after"), f"unit {name}")
+        _known_keys(entry, ("unit", "before", "after", "resolution"), f"unit {name}")
         first = _list(entry, "before", 2)[0]
         quantities = set(first) if isinstance(first, dict) else set()
         if quantities != set(limits):
@@ -325,28 +383,36 @@ def compare(doc, tolerances):
         row, complete, failed = _judge(name, runs, after, limits)
         row["verdict"] = "fail" if failed.sum() > allowed else "incomplete" if row["without_reference"] else "pass"
         rows.append(row)
-        parts.append(complete)
-    floor = {q: rounding_step([p[q][1] for p in parts if q in p]) / 2 for q in limits}
-    parts = [{q: {"channels": c, **separate(before, now, use, spread)} for q, (c, before, now, use) in p.items()} for p in parts]
-    unlike = {} if spread == "channel" else {q: unlike_channels_p([p[q] for p in parts if q in p]) for q in limits}
-    broken = {q for q, p in unlike.items() if p is not None and p < UNLIKE_CHANNELS}
+        step = {**resolution, **_resolution(entry, f"unit {name}", limits, row["channels"])}
+        parts.append({q: (channels, before, now, use, np.broadcast_to(step[q], row["channels"])[channels] / 2 if q in step else None)
+                      for q, (channels, before, now, use) in complete.items()})
+    rounded = {q for q in limits if any(p[q][4] is None and looks_rounded(p[q][1], p[q][2]) for p in parts if q in p)}
+    parts = [{q: {"channels": c, "floor": np.zeros(len(c)) if step is None else step, **separate(before, now, use, spread)}
+              for q, (c, before, now, use, step) in p.items() if q not in rounded} for p in parts]
+    test = long_tails_p if spread == "channel" else unlike_channels_p
+    noise_p = {q: test([p[q] for p in parts if q in p]) for q in limits}
     without, few = set(), set()
     for row, unit_parts in zip(rows, parts):
         shifts, singles, freedom = {}, [], {}
-        row.update(common_shifts=[], changed_channels=[], unstable_channels=[], repeatability={}, smallest_significant_change={})
+        row.update(common_shifts=[], changed_channels=[], unstable_channels=[], repeatability={}, smallest_significant_change={},
+                   smallest_significant_common_shift={})
+        unlike_unit = False
         tests = sum(len(p["channels"]) for p in unit_parts.values() if len(p["channels"]) > 1)
         for quantity, part in unit_parts.items():
             group = [p[quantity] for p in parts if quantity in p]
-            s, df = common_repeatability(group, next(i for i, p in enumerate(group) if p is part), floor[quantity])
+            s, df, unlike = common_repeatability(group, next(i for i, p in enumerate(group) if p is part), spread)
+            unlike_unit |= unlike
             if s > 0:
-                shifts[quantity], freedom[quantity] = float(two_sided(part["shift"] / s, df)), df
+                p = float(two_sided(part["shift"] / s, df))
+                row["smallest_significant_common_shift"][quantity] = float(stats.t.isf(alpha / 4 / len(unit_parts), df)) * s * part["scale"]
+                shifts[quantity], freedom[quantity] = p, df
                 if df < 5:
                     few.add(quantity)
             else:
                 without.add(quantity)
             if len(part["channels"]) < 2 or part["size"] < 2:
                 continue  # one channel: its change is the common shift
-            p, unstable, used, degrees = channel_p_values(part, part["runs_less_one"] + 1, spread, alpha / len(limits), floor[quantity])
+            p, unstable, used, degrees = channel_p_values(part, part["runs_less_one"] + 1, spread, alpha / len(limits))
             row["repeatability"][quantity] = used
             row["unstable_channels"] += [{"quantity": quantity, "channel": int(part["channels"][i])} for i in np.nonzero(unstable)[0]]
             if used > 0:
@@ -365,28 +431,31 @@ def compare(doc, tolerances):
                 row["changed_channels"].append({"quantity": quantity, "channel": int(part["channels"][i]), "change": float(part["change"][i]),
                                                 "after_common_shift": float(part["change"][i] - part["shift"] * part["scale"]), "adjusted_p": adjusted})
         row["significant_change"] = bool(row["common_shifts"] or row["changed_channels"])
-        row["rate_holds"] = not (row["unstable_channels"] or broken & set(row["repeatability"]))
-    if without:
-        warnings.append(f"{', '.join(sorted(without))}: no spread between the runs before the stress (rounded values?), so common shifts or "
-                        "single changes cannot be tested for significance: record more digits or repeat more often")
-    rounded = sorted(q for q in limits if floor[q] > 0)
+        ps = [noise_p[q] for q in unit_parts]
+        row["noise_model"] = ("rejected" if row["unstable_channels"] or unlike_unit or any(p is not None and p < NOISE_MODEL for p in ps)
+                              else "not checked" if not ps or None in ps else "not rejected")
     if rounded:
-        warnings.append(f"{', '.join(rounded)}: some runs of a channel agree exactly, so the values are taken as rounded and the repeatability as at "
-                        "least half of the smallest step")
+        warnings.append(f"{', '.join(sorted(rounded))}: NOT tested for significance: the values are rounded (runs agree exactly, or channels change by "
+                        "the same amount) and no resolution is given")
+    if without:
+        warnings.append(f"{', '.join(sorted(without))}: no spread between the runs before the stress, so common shifts or single changes cannot be "
+                        "tested for significance")
     if few:
         warnings.append(f"{', '.join(sorted(few))}: the repeatability of common shifts has fewer than 5 degrees of freedom: only large common "
-                        "shifts are significant; compare more similar units together or repeat the test before the stress more often")
+                        "shifts are significant (smallest_significant_common_shift); repeat the test before the stress more often")
     reach = max((v for r in rows for v in r["smallest_significant_change"].values()), default=0.0)
     if reach > 10:
         warnings.append(f"a single channel must change by up to {reach:.3g} repeatabilities to be significant: more runs before the stress are needed; "
                         "spread pooled needs fewer, but only if all channels are equally stable")
-    if spread != "channel":
-        warnings.append(f"spread {spread}: false_alarm_rate holds only if all channels of a unit are equally stable, with Gaussian and independent noise")
-        if any(p is None for p in unlike.values()):
-            warnings.append("equal stability of the channels not checked: fewer than 20 differences between runs")
-    if not all(r["rate_holds"] for r in rows):
-        warnings.append("the channels are not equally stable (rate_holds false): changed_channels are candidates, often without any change, and not "
-                        "significant at false_alarm_rate; use spread channel with more runs before the stress")
+    warnings.append("false_alarm_rate holds for Gaussian noise, independent between runs" + ("" if spread == "channel" else
+                    f"; spread {spread} also needs equally stable channels, and units with the same repeatability of the common shift"))
+    if any(r["noise_model"] == "not checked" for r in rows):
+        warnings.append("noise_model not checked: " + ("the shape of the noise needs 3 runs before the stress and 20 channels in all" if spread == "channel"
+                                                       else "equal stability needs 20 differences between runs"))
+    if any(r["noise_model"] == "rejected" for r in rows):
+        warnings.append("noise_model rejected (" + ("noise with long tails" if spread == "channel" else "channels or units not equally stable, or long tails")
+                        + "): changed_channels and common_shifts are candidates, often without any change, and not significant at false_alarm_rate"
+                        + ("" if spread == "channel" else "; use spread channel with more runs before the stress"))
     incomplete = [r["unit"] for r in rows if r["verdict"] == "incomplete"]
     if incomplete:
         warnings.append(f"{len(incomplete)} unit(s) with channels that have no result before the stress: not compared, so not passed")
@@ -394,12 +463,12 @@ def compare(doc, tolerances):
         warnings.append("channels without a result in one of the runs before the stress: compared with the limits, not tested for significance")
     if any(r["verdict"] == "pass" and r["failed_channels"] for r in rows):
         warnings.append("units passed with failed channels, as max_failed_channels allows")
-    changed = [r["unit"] for r in rows if r["verdict"] == "pass" and r["significant_change"] and r["rate_holds"]]
+    changed = [r["unit"] for r in rows if r["verdict"] == "pass" and r["significant_change"] and r["noise_model"] != "rejected"]
     if changed:
         warnings.append(f"{len(changed)} unit(s) within all limits changed significantly: a finding, not a pass without remarks")
     failed_units = [r["unit"] for r in rows if r["verdict"] == "fail"]
     return {"units": rows, "tested": len(rows), "passed": len(rows) - len(failed_units) - len(incomplete), "failed_units": failed_units,
-            "incomplete_units": incomplete, "false_alarm_rate": alpha, "spread": spread, "equal_stability_p": unlike,
+            "incomplete_units": incomplete, "false_alarm_rate": alpha, "spread": spread, "noise_model_p": noise_p, "not_tested_for_significance": sorted(rounded),
             "multiplicity": "Holm (core/stats/multiplicity.py), family-wise per unit",
             "tolerances_fixed_on": tolerances.get("fixed_on"), "max_failed_channels": allowed}, warnings
 

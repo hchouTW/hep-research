@@ -12,7 +12,8 @@
     "after": {"noise_e": [604, 613, null, 611, 742, 596], "pedestal_adc": [100.2, 101.4, null, 100.7, 100.4, 99.1]}}
   ],
   "false_alarm_rate": 0.05,
-  "spread": "pooled"
+  "spread": "pooled",
+  "resolution": {"noise_e": 1, "pedestal_adc": 0.1}
  },
  "yield": {"tested": 200, "passed": 197, "confidence_level": 0.95,
            "batches": [{"name": "A", "tested": 120, "passed": 119}, {"name": "B", "tested": 80, "passed": 78}]}

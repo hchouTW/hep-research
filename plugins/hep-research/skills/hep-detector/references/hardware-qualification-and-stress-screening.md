@@ -84,7 +84,8 @@ and screening together.
 4. **Repeatability is measured, not assumed.** Repeat the test before the screening, including the steps that differ
    later: reconnecting, reseating, another day. A single repeat is not a known sigma: it gives one degree of freedom, and
    H3 must use Student-t with it. Judge each channel by its own spread, from as many repeats as the smallest change of
-   interest needs. Pooling the repeat differences (H2) needs fewer repeats, but only for channels that are equally
+   interest needs; this still assumes Gaussian noise, and long tails give false findings the more, the more runs are used.
+   Pooling the repeat differences (H2) needs fewer repeats, but only for channels that are equally
    stable; check that first. A robust spread, for example from the median absolute deviation, keeps unstable channels
    from hiding changes of the others. It does not protect against false findings among the unstable channels themselves.
 5. **Many channels.** A unit with 1,000 channels and a rule of "three sigma" gives about three false findings per
@@ -177,12 +178,14 @@ angular distribution: 3.4 million events in about two months (arXiv:2510.13798, 
 
 `stress_screening.py compare --input DATA --tolerances FILE` compares each channel before and after a stress with the
 limits of FILE (its checksum goes to the output) and tests the changes with a repeat run, H1 to H4: the shift common to a
-unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit. By default each channel is
-judged by its own runs before the stress, and `smallest_significant_change` shows what these can resolve: with two runs
-almost nothing, with ten about six repeatabilities among 128 channels. `spread` `pooled` or `robust` declares equally
-stable channels; the tool tests this and marks the findings as candidates (`rate_holds` false) when it fails, but a
-moderate difference in a single unit can escape the test. The repeatability of a common shift comes from the runs of
-units of similar size, so with few units only large common shifts are significant. A channel without a result after the
+unit is tested once and removed, and Holm's correction holds the false-alarm rate per unit for Gaussian noise. By default
+each channel and each common shift is judged by the runs of its own unit, and `smallest_significant_change` and
+`smallest_significant_common_shift` show what these can resolve: with two runs almost nothing, with ten about six
+repeatabilities for one of 128 channels. `spread` `pooled` or `robust` needs fewer runs, but declares equally stable
+channels and units. `noise_model` says for each unit whether the assumptions were `rejected` (findings are candidates
+only), `not rejected`, or `not checked`; moderate departures, long tails with few channels and less stable single units
+can escape it. Give the `resolution` of rounded values such as ADC counts, times the gain of each channel after a
+calibration: a quantity that looks rounded without one is not tested for significance. A channel without a result after the
 stress fails; one without a result before it leaves the unit incomplete, not passed. `yield` gives H6 and H5
 with level and sidedness, in total and per batch. Synthetic examples: `assets/stress-screening.example.json`,
 `assets/stress-screening-tolerances.example.json`.

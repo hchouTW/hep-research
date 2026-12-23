@@ -26,7 +26,7 @@ class UnlikeUnits(unittest.TestCase):
             with self.subTest(size=size, factor=factor, spread=self.spread):
                 self.assertLessEqual(odd(units, [20261412, k, len(self.spread)], size, factor, others, self.spread), limit)
         original = base.screening.common_repeatability
-        with mock.patch.object(base.screening, "common_repeatability", lambda parts, k, floor: original([{**p, "size": 1} for p in parts], k, floor)):
+        with mock.patch.object(base.screening, "common_repeatability", lambda parts, k, spread: original([{**p, "size": 1} for p in parts], k, "pooled")):
             self.assertGreater(odd(200, [6], 8, 1, 128, self.spread), 0.2)
 
 
