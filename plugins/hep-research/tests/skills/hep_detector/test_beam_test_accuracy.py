@@ -1,7 +1,7 @@
 """beam_test_checks.py, second part: conditions found by the independent review. Oracles: own simulations (regression of
 the true position on simulated hits, coverage toys, injected slips with missing triggers), hand calculations for the
 terms that a single mutation could drop. Thresholds and seeds were registered before the code. The full
-count for integer signals runs with HEP_SLOW_TESTS=1. SYNTHETIC inputs."""
+counts for integer signals and for excluded data run with HEP_SLOW_TESTS=1. SYNTHETIC inputs."""
 import math
 import sys
 import unittest
@@ -130,26 +130,43 @@ def lose(doc, k, rng, first=0.0, second=0.0):
 
 
 class Synchronization(unittest.TestCase):
-    def test_offset_with_missing_triggers(self):
-        def good(first, second, seed, runs):
-            n = 0
-            for i in range(runs):
-                rng = np.random.default_rng([seed, 1, i])
-                out, _ = beam_checks.sync(lose(streams(1200, [seed, i]), 600, rng, first, second))
-                r = out["repairs"]
-                n += len(r) == 1 and r[0]["offset_rows"] == 1 and out["excluded_segments"] == [] \
-                    and abs(r[0]["first"]["row"]["dut"] - 600) <= 3
-            return n
-        for first, second in ((0.05, 0.0), (0.0, 0.05), (0.05, 0.05)):
-            with self.subTest(first=first, second=second):
-                self.assertGreaterEqual(good(first, second, 20261322, 100), 95)
+    CASES = ((0.05, 0.0), (0.0, 0.05), (0.05, 0.05))  # fraction of triggers missing in the first and the second stream
 
-        def matched_rows(rows, offset, size):  # the first version: offsets counted in matched events
-            place = np.arange(len(rows)) + offset
-            ok = (place >= 0) & (place < len(rows))
-            return np.where(ok, rows[np.clip(place, 0, len(rows) - 1)], -1)
-        with mock.patch.object(beam_checks, "shifted", matched_rows):
-            self.assertLess(good(0.05, 0.0, 5, 10), 5)
+    @staticmethod
+    def slipped(seed, case, runs):
+        """results for a slip of one own row at row 600 of the second stream, both streams with missing triggers"""
+        for i in range(runs):
+            rng = np.random.default_rng([seed, case, 1, i])
+            yield beam_checks.sync(lose(streams(1200, [seed, case, 0, i]), 600, rng, *Synchronization.CASES[case]))[0]
+
+    @staticmethod
+    def matched_rows(rows, offset, size):
+        """the first version of the tool: offsets counted in matched events, wrong if the first stream misses triggers"""
+        place = np.arange(len(rows)) + offset
+        ok = (place >= 0) & (place < len(rows))
+        return np.where(ok, rows[np.clip(place, 0, len(rows) - 1)], -1)
+
+    def test_offset_with_missing_triggers(self):
+        def right(case, seed, runs):
+            found = [out["repairs"] for out in self.slipped(seed, case, runs)]
+            return sum(len(r) == 1 and r[0]["offset_rows"] == 1 and abs(r[0]["first"]["row"]["dut"] - 600) <= 3 for r in found)
+        for case, missing in enumerate(self.CASES):
+            with self.subTest(missing=missing):
+                self.assertGreaterEqual(right(case, 20261328, 100), 99)
+        with mock.patch.object(beam_checks, "shifted", self.matched_rows):
+            self.assertLess(right(0, 5, 100), 99)
+
+    def test_data_excluded_by_chance(self):
+        def excluded(case, seed, runs):
+            return sum(bool(out["excluded_segments"]) for out in self.slipped(seed, case, runs)) / runs
+        runs, limit = (2000, 0.065) if SLOW else (200, 0.10)
+        for case, missing in enumerate(self.CASES):
+            with self.subTest(missing=missing):
+                self.assertLessEqual(excluded(case, 20261329, runs), limit)
+        with mock.patch.object(beam_checks.multiplicity, "adjust", lambda p, method: list(p)):
+            self.assertGreater(excluded(0, 6, 200), 0.10)
+        with mock.patch.object(beam_checks, "shifted", self.matched_rows):
+            self.assertGreater(excluded(0, 5, 50), 0.10)
 
     @staticmethod
     def half_lost(rho, length, seed):

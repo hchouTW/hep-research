@@ -32,7 +32,7 @@ packages:
     T5: {status: done, tests: {total: 34, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
     T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
     T7: {status: "attempt 2 passed at 20023fdf9: 907 modules, 0 failures, static 31 pass, reconcile ok", out: wp-bt/units-20023fdf9-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
-    T8: {status: "review received, fix round 1", content_head: 20023fdf9, fix_head: null, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 0, not_fixed: [], re_review: pending}
+    T8: {status: "fix round 1 done, re-review next", content_head: 20023fdf9, fix_head: "this commit", findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: pending}
   WP-HQ: {}
   WP-FX: {}
   WP-OP: {}
@@ -64,11 +64,11 @@ registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_
 decisions:                  # {when, package, decision, reason, principle: F2|F3|...}
   - {when: 2026-12-23, package: WP-BT, decision: "upper limit from one-sided limits of both widths instead of d + z s_d of Appendix C", reason: "the first-order form covers 0.91 to 0.94 at 3 to 10 % width errors (review R4)", principle: C4}
   - {when: 2026-12-23, package: WP-BT, decision: "K1-SYNC-UNMATCHED (failed, kept on record) replaced by K1-SYNC-REPAIR-UNMATCHED and K1-SYNC-EXCLUDED", reason: "it asked for fewer chance exclusions than the declared false-alarm rate allows; approved by the user after the failure was reported", principle: "gate rule, user decision"}
-fix_rounds_used: {}
+fix_rounds_used: {WP-BT: 1}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1}
-gates_failing: [K1-SYNC-UNMATCHED]
+gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-BT T7 (static part, unit array, slow array), then T8"
+next_action: "WP-BT T8: re-review of 20023fdf9..FIX_HEAD, rerun T6 gates and T7, merge"
 ```
 
 ## Log
@@ -94,3 +94,4 @@ next_action: "WP-BT T7 (static part, unit array, slow array), then T8"
 2026-12-23 | T8/WP-BT | fix round 1: R1 to R14 and R16 fixed, R15 deferred; 11 of 11 mutants killed; six of the seven new gates pass. K1-SYNC-UNMATCHED FAILED (92, 92, 94 of 100 against 95): offset and place were right in every run, the misses are single segments flagged by chance at the declared 5 % rate, so the criterion was set at the tool's own false-alarm rate. No code defect to fix; the gate is not changed; the user decides | this commit
 2026-12-23 | T8/WP-BT | correction: K1-SYNC-UNMATCHED gave 95, 92, 94 of 100, not 92, 92, 94; the first case passed, the gate failed on the other two. Trial runs with another seed (500 per case): 3 of 1500 repairs not right, 41 of 1500 runs with a segment excluded | this commit
 2026-12-23 | T8/WP-BT | user approved replacing K1-SYNC-UNMATCHED; the two replacement gates registered with new seeds before the test is changed | this commit
+2026-12-23 | T8/WP-BT | K1-SYNC-REPAIR-UNMATCHED and K1-SYNC-EXCLUDED passed on their first run (full count, 2000 per case). The faulty first version fails both when the first stream misses triggers (repairs right in 63 to 76 of 100, data excluded in 100 of 100); it gives the right answer when only the second stream does, as expected. Its check in the test first used the cut of the old combined gate (5 of 10) and failed; it now uses the limit of each gate | this commit
