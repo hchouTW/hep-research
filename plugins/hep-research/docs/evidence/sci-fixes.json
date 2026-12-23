@@ -15171,10 +15171,14 @@
     "test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value is a regression test of the follow-up commit, not listed in evidence_tests",
     "no mutant records (D2, not D3)",
     "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)",
     "runs with --theta-gen keep an end of g_range beyond the bound as a grid value when the model is valid there; otherwise they are rejected (exit 2) with that value"
    ],
-   "note": "Advisory SFA-2026-090 (draft). Defect present since DOM-8 (65575ed12, released 0.82.0), documented as a limitation there and in FUP4-DOM8 (verdict FAIL-coverage, open issue 2). The minimizer of core/stats is unchanged; the change is local to resonance_search.py. Runs that completed before: byte-identical in every compared run (VALIDATION HEPSTATS-FUP5-DOM8). Follow-up 337d849bb is the g_range-end part; its test fails on the parent and passes at the follow-up commit, not at the fix commit, so it has no parent record here (VALIDATION HEPSTATS-FUP5-DOM8 gives both results)."
+   "note": "Advisory SFA-2026-090 (draft). Defect present since DOM-8 (65575ed12, released 0.82.0), documented as a limitation there and in FUP4-DOM8 (verdict FAIL-coverage, open issue 2). The minimizer of core/stats is unchanged; the change is local to resonance_search.py. Runs that completed before: byte-identical in every compared run (VALIDATION HEPSTATS-FUP5-DOM8). Follow-up 337d849bb is the g_range-end part; its test fails on the parent and passes at the follow-up commit, not at the fix commit, so it has no parent record here (VALIDATION HEPSTATS-FUP5-DOM8 gives both results).",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-23",
+    "scope": "whole entry; S2, C2 D2, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "RESONANCE-MISSED-GLOBAL-MINIMUM",
@@ -15458,10 +15462,14 @@
     "with a nuisance, the allowed region can continue into an interval that is excluded only at the nominal nuisances; the outer end stops there, and no warning fires when the interval lies between two grid values (fourth review, one confirmed input)",
     "no mutant records (D2, not D3)",
     "the parent holds the earlier fixes of the same branch; the changed function is the same in 65575ed12, 0.82.0, 0.83.0 and 0.84.0",
-    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-092 (draft). S1 because the outer range was given as the place of the true end and left out allowed values without a warning. Accepted values, p-values, inner branch ends and CLs limits were right and do not change."
+   "note": "Advisory SFA-2026-092 (draft). S1 because the outer range was given as the place of the true end and left out allowed values without a warning. Accepted values, p-values, inner branch ends and CLs limits were right and do not change.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-23",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
