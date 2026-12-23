@@ -1391,7 +1391,13 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     lo, hi = spec["g_range"]
     grid = sorted(set([lo + (hi - lo) * k / (points - 1) for k in range(points)] + [0.0]))
     excl = pos[0]["excluded_g"]
-    inside = [prob.bound.usable(g, prob.nll_fn(None)) for g in grid if not any(a < g < c for a, c in excl)]
+    nll = prob.nll_fn(None)
+    inside = [prob.bound.usable(g, nll) for g in grid if not any(a < g < c for a, c in excl)]
+    if plug is None:
+        # an excluded interval cut at an end of g_range: that end is not on the bound but beyond it (no finite -ln L at
+        # the nominal nuisances, where toys are generated)
+        inside = [g for g in inside if g not in (lo, hi) or not any(g in e for e in excl)
+                  or math.isfinite(nll(prob.bound._at(g)))]
     glob = prob.fit(None, None)
     ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons})
     _bound_item(ctx, [glob])

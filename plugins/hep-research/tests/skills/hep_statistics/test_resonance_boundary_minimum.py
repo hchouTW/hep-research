@@ -234,6 +234,21 @@ class BoundaryMinimum(unittest.TestCase):
             on = next(r for r in out["rows"] if abs(r["g"] - 1.0) < 1e-9)
             self.assertEqual(on["accepted"], obs[0] == 0)
 
+    def test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value(self):
+        """b = 4, S = 1, I = -5 over [-1, 2]: the excluded interval (1, 4) is cut at g = 2, where the expectation is
+        negative; the grid leaves g = 2 out, with and without a nuisance, for both constructions."""
+        doc = {"background": [4.0, 100.0], "observed": [3, 97], "signal": [1.0, 0.0], "interference": [-5.0, -10.0],
+               "g_range": [-1.0, 2.0]}
+        for nuis in ([], [{"name": "k", "width": 0.1, "applies_to": "background"}]):
+            for how in ("fc", "cls"):
+                code, out = call(["interference-interval", "--construction", how, "--toys", "20", "--seed", "5",
+                                  "--points", "5", *self.ENS], {**doc, "nuisances": nuis})
+                self.assertIn(code, (0, 3), out)
+                self.assertEqual(out["failed_toys"], 0)
+                self.assertNotIn("toy-fits-failed", out.get("incomplete_reasons", []))
+                self.assertLess(max(r["g"] for r in out["rows"]), 1.0)
+                self.assertEqual(out["grid"]["excluded_by_positivity"], 2)      # 1.25 and 2
+
     def test_moving_bound_with_a_nuisance(self):
         """The bound moves with the nuisance: global and conditional fits against brute force, with minima on the
         bound away from its nominal position."""
