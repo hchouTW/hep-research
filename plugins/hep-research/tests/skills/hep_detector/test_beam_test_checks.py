@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
+from scipy import stats
 
 PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPTS = PLUGIN / "skills" / "hep-detector" / "scripts"
@@ -310,6 +311,18 @@ def charge_doc(c, seed, n=150, charges=(1, 2, 4, 6, 8, 12, 16), model="quenching
         {"Z": z, "signals": (10 * z * z / (1 + c * z * z) * (1 + rng.normal(0, 0.08, n))).tolist()} for z in charges]}
 
 
+def refused_and_covered(docs):
+    """runs refused, and runs whose slope interval holds the truth"""
+    refused = covered = 0
+    for i, doc in enumerate(docs):
+        try:
+            lo, hi = beam_checks.charge_scale(doc, seed=i)[0]["parameters"]["a"]["interval"]
+            covered += lo <= 10.13 <= hi
+        except beam_checks.Refused:
+            refused += 1
+    return refused, covered
+
+
 class ChargeScale(unittest.TestCase):
     def test_linear_data(self):
         out, _ = beam_checks.charge_scale(charge_doc(0.0, 21), seed=1)
@@ -357,6 +370,19 @@ class ChargeScale(unittest.TestCase):
         doc["evaluate_z"] = [26]
         rc, out = cli("charge-scale", doc)
         self.assertEqual((rc, out["status"]), (1, "refused"))
+
+    def test_long_tails(self):
+        runs, most, least = (100, 3, 88) if SLOW else (20, 1, 15)
+        for code, (shape, scale) in enumerate(((stats.landau, 5), (stats.moyal, 4))):
+            def doc(i):
+                rng = np.random.default_rng([20261382, code, i])
+                return {"model": "linear", "resamples": 100, "groups": [
+                    {"Z": z, "signals": np.rint(10.13 * z ** 2 + scale * (shape.rvs(size=1000, random_state=rng) - shape.median())).tolist()}
+                    for z in (1, 2, 4, 6, 8, 12)]}
+            with self.subTest(shape=shape.name):
+                refused, covered = refused_and_covered(doc(i) for i in range(runs))
+                self.assertLessEqual(refused, most)
+                self.assertGreaterEqual(covered, least)
 
 
 class Plan(unittest.TestCase):

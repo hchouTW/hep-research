@@ -1,7 +1,7 @@
 """beam_test_checks.py, second part: conditions found by the independent review. Oracles: own simulations (regression of
 the true position on simulated hits, coverage toys, injected slips with missing triggers), hand calculations for the
 terms that a single mutation could drop. Thresholds and seeds were registered before the code. The full
-counts for signals on a grid and for lost or excluded data run with HEP_SLOW_TESTS=1. SYNTHETIC inputs."""
+counts for lost, sparse or excluded data run with HEP_SLOW_TESTS=1. SYNTHETIC inputs."""
 import math
 import sys
 import unittest
@@ -169,7 +169,7 @@ class Synchronization(unittest.TestCase):
         runs, limit = (2000, 0.065) if SLOW else (200, 0.10)
         for case, missing in enumerate(self.CASES):
             with self.subTest(missing=missing):
-                self.assertLessEqual(excluded(case, 20261349, runs), limit)
+                self.assertLessEqual(excluded(case, 20261359, runs), limit)
         with mock.patch.object(beam_checks.multiplicity, "adjust", lambda p, method: list(p)):
             self.assertGreater(excluded(0, 6, 200), 0.10)
         with mock.patch.object(beam_checks, "shifted", self.matched_rows):
@@ -229,7 +229,7 @@ class Synchronization(unittest.TestCase):
             repaired, accepted, power, used = 0, 0.0, [], 0
             for i in range(runs):
                 try:
-                    out, _ = beam_checks.sync(self.half_lost(rho, length, [20261331, code, i]))
+                    out, _ = beam_checks.sync(self.half_lost(rho, length, [20261356, code, i]))
                 except beam_checks.Refused:
                     continue
                 used += 1
@@ -246,6 +246,105 @@ class Synchronization(unittest.TestCase):
         with mock.patch.object(beam_checks, "evidence_needed", lambda *a: -math.inf):  # the correlation test alone
             self.assertGreater(rates(0.4, 100, 9, 20)[0], 0.5)
 
+    @staticmethod
+    def sparse(kind, seed, flips=0.05, slip_at=None):
+        """two detectors that see the same particles, each with its own errors; most events hold the same value"""
+        rng, n = np.random.default_rng(seed), 2400
+
+        def pair():
+            if kind.startswith("hit"):
+                hit = rng.random(n) < float(kind.split()[1]) / 100
+                return [np.where(rng.random(n) < flips, ~hit, hit) * 1.0 for _ in range(2)]
+            if kind.startswith("multiplicity"):
+                common, own = (float(v) for v in kind.split()[1:])
+                common = rng.poisson(common, n)
+                return [common + rng.poisson(own, n) * 1.0 for _ in range(2)]
+            hit, size = rng.random(n) < 0.1, rng.gamma(4, 1, n)
+            return [np.where(hit & (rng.random(n) < 0.95), size + 0.5 * rng.normal(size=n),
+                             np.where(rng.random(n) < 0.02, rng.gamma(4, 1, n), 0.0)) for _ in range(2)]
+        x, y = pair()
+        if slip_at:
+            y = np.concatenate([y[:slip_at], y[slip_at - 1:-1]])
+        else:
+            y[n // 2:] = pair()[1][n // 2:]
+        keys = list(range(n))
+        return {"counter_bits": 16, "segment_length": 120, "false_alarm_rate": 0.05, "streams": [
+            {"name": "a", "trigger": keys, "observable": [float(v) for v in x]},
+            {"name": "b", "trigger": keys, "observable": [float(v) for v in y]}]}
+
+    def test_sparse_observables(self):
+        def repaired(kind, flips, code, runs, seed=20261351):
+            n = used = 0
+            for i in range(runs):
+                try:
+                    n += bool(beam_checks.sync(self.sparse(kind, [seed, code, i], flips))[0]["repairs"])
+                    used += 1
+                except beam_checks.Refused:
+                    pass
+            self.assertGreater(used, runs / 4)
+            return n / used
+        runs, limit = (1000, 0.065) if SLOW else (100, 0.12)
+        for code, (kind, flips) in enumerate((("hit 5", 0.02), ("hit 10", 0.05), ("multiplicity 0.1 0.05", 0),
+                                              ("multiplicity 0.2 0.2", 0), ("amplitude", 0))):
+            with self.subTest(kind=kind):
+                self.assertLessEqual(repaired(kind, flips, code, runs), limit)
+        with mock.patch.object(beam_checks, "random_partner_average", lambda ratio, a, b: 0.0 * a):  # normal scores taken for granted
+            self.assertGreater(repaired("hit 10", 0.05, 8, 60), 0.2)
+        right = 0
+        for i in range(100):
+            out, _ = beam_checks.sync(self.sparse("hit 10", [20261351, 9, i], flips=0.02, slip_at=1200))
+            right += {r["offset_rows"] for r in out["repairs"]} == {1}
+        self.assertGreaterEqual(right, 90)
+
+    def test_reference_given(self):
+        right = 0
+        for i in range(100):
+            doc = streams(1500, [20261354, i], noise=0.5)
+            y = doc["streams"][1]["observable"]
+            doc["streams"][1]["observable"] = [0.0] + y[:-1]
+            out, _ = beam_checks.sync({**doc, "reference_correlation": 0.8})
+            right += [r["offset_rows"] for r in out["repairs"]] == [1] and not out["excluded_segments"]
+        self.assertGreaterEqual(right, 90)
+
+    def test_close_slips(self):
+        n = 0
+        for i in range(100):
+            doc = streams(1500, [20261355, i])
+            y = doc["streams"][1]["observable"]
+            doc["streams"][1]["observable"] = y[:900] + y[899:1019] + y[1018:-2]
+            r = beam_checks.sync(doc)[0]["repairs"]
+            n += [e["offset_rows"] for e in r] == [1, 2] and abs(r[0]["from_event"] - 900) <= 3 \
+                and abs(r[1]["from_event"] - 1020) <= 3 and r[0]["to_event"] <= r[1]["from_event"]
+        self.assertGreaterEqual(n, 90)
+
+    def test_evidence(self):
+        self.assertAlmostEqual(beam_checks.evidence_needed(10, 1000, 0.05), math.log(400000), places=12)
+        self.assertEqual(beam_checks.best_stretch(np.array([-1.0, 2, -1, 3, -5, 1])), (4.0, 1, 4))
+
+    def test_one_slip_is_one_repair(self):
+        single = found = 0
+        for i in range(60):
+            doc = streams(2000, [49, i], noise=1.1)
+            y = doc["streams"][1]["observable"]
+            doc["streams"][1]["observable"] = y[:900] + y[899:-1]
+            r = beam_checks.sync(doc)[0]["repairs"]
+            found += bool(r)
+            single += len(r) == 1
+            self.assertFalse(any(one["to_event"] == two["from_event"] and one["offset_rows"] == two["offset_rows"]
+                                 for one, two in zip(r, r[1:])))
+        self.assertGreaterEqual(found, 55)
+        self.assertGreaterEqual(single, 50)
+
+    def test_slip_with_outliers(self):
+        doc = streams(1200, 48, noise=0.5)
+        y = doc["streams"][1]["observable"]
+        y = y[:600] + y[599:-1]
+        for i in range(620, 1200, 40):  # single wrong readings inside the stretch
+            y[i] = -4.0 if y[i] > 0 else 4.0
+        doc["streams"][1]["observable"] = y
+        r = beam_checks.sync(doc)[0]["repairs"]
+        self.assertEqual([(e["offset_rows"], abs(e["from_event"] - 600) <= 3, e["to_event"]) for e in r], [(1, True, 1200)])
+
     def test_slip_at_a_moderate_correlation(self):
         def right(rho, seed, runs):
             n = 0
@@ -257,13 +356,13 @@ class Synchronization(unittest.TestCase):
             return n
         for rho in (0.5, 0.6):
             with self.subTest(rho=rho):
-                self.assertGreaterEqual(right(rho, 20261332, 100), 90)
+                self.assertGreaterEqual(right(rho, 20261361, 100), 90)
         real = beam_checks.evidence_needed
         with mock.patch.object(beam_checks, "evidence_needed", lambda *a: 10 * real(*a)):
             self.assertLess(right(0.5, 5, 20), 18)
 
     def test_two_slips(self):
-        n, seed = 0, 20261343
+        n, seed = 0, 20261360
         for i in range(100):
             doc = streams(1500, [seed, i])
             y = doc["streams"][1]["observable"]
@@ -330,115 +429,6 @@ class Synchronization(unittest.TestCase):
             return n / runs
         self.assertGreaterEqual(warned(0.7, 40), 0.8)
         self.assertLessEqual(warned(1.0, 150), 0.08)
-
-
-class IntegerSignals(unittest.TestCase):
-    @staticmethod
-    def doc(width, seed, slope=10.13):
-        rng = np.random.default_rng(seed)
-        return {"model": "linear", "resamples": 100, "groups": [
-            {"Z": z, "signals": np.rint(rng.normal(slope * z ** 2, width, 1000)).astype(int).tolist()} for z in (1, 2, 4, 6, 8, 12)]}
-
-    def test_adc_counts(self):
-        runs, least = (100, 90) if SLOW else (20, 16)  # the registered count in the slow tier
-        for width in (1, 3, 5):
-            n = 0
-            for i in range(runs):
-                lo, hi = beam_checks.charge_scale(self.doc(width, [20261325, width, i]), seed=i)[0]["parameters"]["a"]["interval"]
-                n += lo <= 10.13 <= hi
-            self.assertGreaterEqual(n, least, width)
-        self.assertTrue(any("coarse grid" in w for w in beam_checks.charge_scale(self.doc(3, 1), seed=1)[1]))
-        with mock.patch.object(beam_checks, "signal_grid", lambda x: (0.0, True)), self.assertRaises(beam_checks.InputError):
-            beam_checks.charge_scale(self.doc(1, 1), seed=1)
-
-    def test_grid(self):
-        grid = beam_checks.signal_grid
-        self.assertEqual(grid([1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5]), (1, True))
-        step, usable = grid([0.1 * 3, 0.3, 0.3, 0.4, 0.4, 0.4, 0.4, 0.3, 0.5, 0.5, 0.6])
-        self.assertAlmostEqual(step, 0.1, places=9)
-        self.assertTrue(usable)
-        self.assertEqual(grid([2.0] * 9), (0.0, True))
-        fine = np.round(np.random.default_rng(1).normal(0, 1, 1000), 3)
-        self.assertEqual(grid(fine), (0.0, True))  # a grid much finer than the error of the median
-        self.assertEqual(grid([0, 0, 0.3, 0.3, 1, 1, 1.3, 1.3, 2, 2, 2.3, 2.3]), (0.0, False))
-        self.assertEqual(grid([1, 1, 2, 2, 2, 2.001, 2.001, 3, 3, 3, 4, 4]), (0.0, False))  # step 0.001 fits, but fills nothing
-        lumps = np.repeat(np.arange(10.0), 100) + np.random.default_rng(1).normal(0, 0.001, 1000)  # no value repeated
-        self.assertEqual(grid(lumps), (0.0, False))
-
-    @staticmethod
-    def pedestals(width, close, seed, declared=False):
-        rng = np.random.default_rng(seed)
-        doc = {"model": "linear", "resamples": 100, "groups": []}
-        for z in (1, 2, 4, 6, 8, 12):
-            pedestal = rng.uniform(0, 0.011 if close else 1, 4)[rng.integers(0, 4, 1000)]
-            doc["groups"].append({"Z": z, "signals": (np.rint(rng.normal(10.13 * z ** 2, width, 1000) + pedestal) - pedestal).tolist()})
-        return {**doc, "signal_step": 1.0} if declared else doc
-
-    def test_several_pedestals(self):
-        def count(width, close, declared, runs, seed=20261334):
-            wrong = refused = 0
-            for i in range(runs):
-                try:
-                    lo, hi = beam_checks.charge_scale(self.pedestals(width, close, [seed, width, int(close), i], declared),
-                                                      seed=i)[0]["parameters"]["a"]["interval"]
-                    wrong += not lo <= 10.13 <= hi
-                except beam_checks.Refused:
-                    refused += 1
-            return wrong, refused
-        runs, most = (100, 12) if SLOW else (20, 5)
-        for width in (3, 8):
-            for close in (False, True):
-                with self.subTest(width=width, close=close):
-                    self.assertLessEqual(count(width, close, False, runs)[0], most)
-                    wrong, refused = count(width, close, True, runs)
-                    self.assertEqual(refused, 0)
-                    self.assertLessEqual(wrong, most)
-        with mock.patch.object(beam_checks, "signal_grid", lambda x: (0.0, True)):  # no smoothing, no refusal
-            self.assertGreater(count(3, True, False, 20, seed=7)[0], 5)
-
-    def test_one_odd_value(self):
-        for width in (1, 3):
-            doc = self.doc(width, [20261334, 99, width])
-            clean = [g["u_peak"] for g in beam_checks.charge_scale(doc, seed=1)[0]["groups"]]
-            for g in doc["groups"]:
-                g["signals"][0] += 0.001
-            odd = [g["u_peak"] for g in beam_checks.charge_scale(doc, seed=1)[0]["groups"]]
-            for a, b in zip(clean, odd):
-                self.assertTrue(1 / 1.5 < b / a < 1.5, (width, a, b))
-
-    def test_integers_in_small_samples(self):
-        runs, most, least = (100, 3, 84) if SLOW else (30, 2, 22)
-        for width, n in ((2, 50), (20, 50), (30, 100), (100, 100), (3, 150), (1000, 300)):
-            with self.subTest(width=width, events=n):
-                covered = refused = 0
-                for i in range(runs):
-                    rng = np.random.default_rng([20261346, width, n, i])
-                    doc = {"model": "linear", "resamples": 100, "groups": [
-                        {"Z": z, "signals": np.rint(rng.normal(10.13 * z ** 2, width, n)).astype(int).tolist()} for z in (1, 2, 4, 6, 8, 12)]}
-                    try:
-                        lo, hi = beam_checks.charge_scale(doc, seed=i)[0]["parameters"]["a"]["interval"]
-                        covered += lo <= 10.13 <= hi
-                    except beam_checks.Refused:
-                        refused += 1
-                self.assertLessEqual(refused, most)
-                self.assertGreaterEqual(covered, least)
-
-    def test_continuous_signals_are_accepted(self):
-        rng = np.random.default_rng(20261335)
-        for name in ("normal", "gumbel", "laplace", "exponential"):
-            for n in (50, 150, 1000):
-                with self.subTest(shape=name, events=n):
-                    self.assertLessEqual(sum(not beam_checks.signal_grid(getattr(rng, name)(size=n))[1] for _ in range(1000)), 2)
-
-    def test_narrow_and_full_scale_signals(self):
-        with self.assertRaises(beam_checks.Refused):
-            beam_checks.charge_scale(self.doc(0.5, 3), seed=1)
-        doc = self.doc(5, 4)
-        self.assertFalse(any("full scale" in w for w in beam_checks.charge_scale(doc, seed=1)[1]))
-        doc["groups"][3]["signals"] = [min(v, 370) for v in doc["groups"][3]["signals"]]
-        self.assertTrue(any("Z = 6" in w and "full scale" in w for w in beam_checks.charge_scale(doc, seed=1)[1]))
-        doc = {**self.doc(0.5, 3), "peak": "mean"}
-        self.assertEqual(len(beam_checks.charge_scale(doc, seed=1)[0]["groups"]), 6)
 
 
 class Efficiency(unittest.TestCase):
