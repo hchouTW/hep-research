@@ -734,6 +734,7 @@ class _BoundSearch:
     MARGIN = 1e-12      # the bound is approached to this relative distance (rounding of nu_k at the bound)
     SCAN = 40           # intervals of the scan of g_range that sets the starts
     EDGE = 1e-9         # two points within this relative distance in g are the same
+    WELLS = 240         # intervals of the scan of g_range for separate minima (wells)
 
     def __init__(self, model, spec: dict, point: dict):
         from core.stats import model_spec as ms
@@ -748,6 +749,7 @@ class _BoundSearch:
             self.nuis.append((model.index(x["name"]), 1 if x["applies_to"] == "background" else -1, 1.0 + w, 1.0 - w,
                               ms.code4_poly(1.0 + w, 1.0 - w)))
         self.code4 = ms.code4_factor
+        self._grid = None
         self.solved = max(self.nuis, key=lambda q: q[2], default=None)      # the nuisance that y replaces (widest)
         if self.nuis:
             left = [[-x1, -x0, k] for x0, x1, k in reversed(_ceiling(self.b, self.s, self.i, -1.0, -self.lo))]
@@ -787,6 +789,73 @@ class _BoundSearch:
             if j != skip:
                 r *= self.code4(x[j], hi, lo, poly) ** sg
         return r
+
+    def _well_grid(self) -> dict:
+        """The part of the scan in wells() that no data set changes (made once): the g values (g_range uniformly, and
+        8 values in every interval that positivity separates, however short) and, with one nuisance or none, the
+        expected counts on them."""
+        if self._grid is None:
+            np = _np()
+            cut = _excluded(self.b, self.s, self.i, self.lo, self.hi)
+            ends = [self.lo] + [e for pair in cut for e in pair] + [self.hi]
+            g = np.unique(np.concatenate([np.linspace(self.lo, self.hi, self.WELLS + 1)] + [
+                a + (c - a) * (np.arange(8) + 0.5) / 8 for a, c in zip(ends[::2], ends[1::2]) if a < c]))
+            b, s, i = (np.asarray(v, float) for v in (self.b, self.s, self.i))
+            self._grid = {"g": g, "b": b, "h": g[:, None] ** 2 * s + g[:, None] * i, "t": np.linspace(-8.0, 8.0, 33)}
+            if len(self.nuis) < 2:
+                t = self._grid["t"][None, :] if self.nuis else np.zeros((1, 1))
+                self._grid["fixed"] = self._counts(np.broadcast_to(t, (len(g), t.shape[1])), 1.0, 1.0)
+        return self._grid
+
+    def _counts(self, t, fb: float, fs: float) -> tuple:
+        """(sum of nu, ln nu, allowed) at the scan's g (rows) and values t of the solved nuisance (columns); fb, fs:
+        the responses of the other nuisances."""
+        np = _np()
+        q = self._grid
+        if self.solved is not None:
+            _j, sg, hi, lo, poly = self.solved
+            r = np.where(np.abs(t) < 1.0, 1.0 + sum(c * t ** (k + 1) for k, c in enumerate(poly)),
+                         np.where(t >= 1.0, hi ** np.maximum(t, 1.0), lo ** np.maximum(-t, 1.0)))
+            fb, fs = (fb * r, fs) if sg > 0 else (fb, fs * r)
+        shape = (*t.shape, 1)
+        nu = np.broadcast_to(fb, t.shape).reshape(shape) * q["b"] \
+            + np.broadcast_to(fs, t.shape).reshape(shape) * q["h"][:, None, :]
+        return nu.sum(-1), np.log(np.maximum(nu, 1e-300)), nu.min(-1) >= 0.0
+
+    def wells(self, dataset) -> list:
+        """[(g below, g above, x)]: a point next to every local minimum in g of -ln L, minimized over the widest
+        nuisance (the others at their auxiliary values), on a scan of g_range. g^2 and g terms of several bins, and
+        the intervals that positivity separates, give minima that a fit started elsewhere does not reach."""
+        np = _np()
+        counts, aux = self.data(dataset)
+        n = np.asarray(counts, float)
+        q = self._well_grid()
+        base = [0.0] * self.n_par
+        for (j, _form, _w), a in zip(self.card.constraints, aux):
+            base[j] = float(a)
+        fb = fs = 1.0
+        for j, sg, hi, lo, poly in self.nuis:
+            if j != self.solved[0]:
+                r = self.code4(base[j], hi, lo, poly)
+                fb, fs = (fb * r, fs) if sg > 0 else (fb, fs * r)
+        a0 = base[self.solved[0]] if self.nuis else 0.0
+        rows = np.arange(len(q["g"]))
+        t = np.broadcast_to(q["t"], (len(rows), len(q["t"]))) if self.nuis else np.zeros((len(rows), 1))
+        for step in (0.5, 0.125, 0.03125) if self.nuis else (0.0,):
+            total, logs, ok = q["fixed"] if step in (0.5, 0.0) and "fixed" in q else self._counts(t, fb, fs)
+            v = np.where(ok, total - logs @ n + 0.5 * (t - a0) ** 2, np.inf)
+            k = v.argmin(1)
+            best, at = v[rows, k], t[rows, k]
+            t = at[:, None] + step * np.arange(-4, 5) / 4.0
+        out = []
+        for m in rows:
+            if best[m] < math.inf and (m == 0 or best[m] <= best[m - 1]) and (m == rows[-1] or best[m] <= best[m + 1]):
+                x = list(base)
+                x[self.p] = float(q["g"][m])
+                if self.nuis:
+                    x[self.solved[0]] = float(at[m])
+                out.append((float(q["g"][max(0, m - 1)]), float(q["g"][min(rows[-1], m + 1)]), x))
+        return out
 
     def _put(self, x: list, r: float) -> bool:
         """Set the solved nuisance of x so that R(theta) = r; False when no such value exists."""
@@ -1052,12 +1121,25 @@ def _make_signed(base):
                     best = r
             if best is None:
                 best = iv.Fit(base_x, math.inf, False, ["no_finite_start"])
+            # a fit from every other well: the starts above reach only the minima around g = 0 and -r / 2. The result
+            # changes only for a -ln L lower by more than DNLL_TOL
+            for g0, g1, x0 in self.bound.wells(dataset) if self.bound is not None else []:
+                v = f(x0)
+                if not math.isfinite(v):
+                    continue
+                if any(r.ok and g0 <= r.x[self.p] <= g1 and r.nll <= v + iv.DNLL_TOL for r in seen):
+                    continue
+                r = iv._bounded_fit(f, x0, self.free, self.lower, self.upper)
+                if not r.ok and v < r.nll:
+                    r = iv.Fit(x0, v, False, r.reasons)
+                seen.append(r)
+                if r.ok and (not best.ok or r.nll < best.nll - iv.DNLL_TOL):
+                    best = r
             # no converged start, or one that failed below the lowest converged minimum: the minimum can lie on the
             # positivity bound, or so close to an end of g_range (within BOUND_TOL, in units of g) that the fit was
             # pinned there and judged on the end
             low = [r for r in seen if not r.ok and (not best.ok or r.nll < best.nll - iv.DNLL_TOL)]
-            if self.bound is not None and low and (self.bound.possible(dataset)
-                                                   or any(self.p in r.at_bound for r in low)):
+            if self.bound is not None and low:
                 best = self.bound.global_fit(f, dataset, seen)
                 self._note(best)
             self.log.record(iv._Verdict(best))
