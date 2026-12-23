@@ -445,6 +445,22 @@ class FarMinimum(unittest.TestCase):
                          case_j())
         self.assertFalse(any("grid-too-coarse" in w for w in out.get("warnings", [])), out.get("warnings"))
 
+    def test_grid_too_coarse_beside_unresolved_values(self):
+        """Next to a CLs value that the toys do not resolve the remedy is more toys, not only a finer grid."""
+        def text(*accepted, limits=None):
+            rows = [{"g": float(k), "accepted": x} for k, x in enumerate(accepted)]
+            return rs._grid_warning(1.5, rows, [], limits)
+        plain, = text(True, False, False, True)
+        self.assertIn("use more --points", plain)
+        self.assertNotIn("--toys", plain)
+        for accepted, at in (((True, None, False), "g = 1. The"), ((True, None, None), "g = 1, 2. The")):
+            lost, = text(*accepted)
+            self.assertTrue(lost.startswith("grid-too-coarse"))
+            self.assertIn("use more --toys", lost)
+            self.assertIn(at, lost)
+        self.assertEqual(text(True, None, True), [])                    # the condition of the warning is unchanged
+        self.assertIn("--toys", text(True, None, True, limits={"upper_g": 1.2})[0])
+
     def test_count_warning(self):
         doc = {"background": [2e7, 1e7], "observed": [20000000, 10000000], "signal": [1e6, 0.0],
                "interference": [1e6, -1e6], "g_range": [-1.0, 1.0]}

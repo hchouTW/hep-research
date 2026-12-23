@@ -1910,9 +1910,13 @@ def _grid_warning(g_hat: float, rows: list, excluded: list, limits: dict | None)
         return []
     text = f"grid-too-coarse: g_hat = {g_hat:.6g} always belongs to the allowed set, "
     text += "but no grid value next to it is accepted" if alone else "but a limit read from the grid excludes it"
-    return [text + ("; " + "; ".join(wrong) if wrong else "") + ": the step is too large for these data. The branch "
-            "around g_hat is missing or cut in allowed_branches, allowed_branches_outer and empty; use more --points "
-            "or a narrower g_range"]
+    lost = sorted({r["g"] for r in sides if r is not None and r["accepted"] is None})
+    cause, remedy = "the step is too large for these data", "use more --points or a narrower g_range"
+    if lost:
+        cause = f"the toys do not resolve CLs at the next grid value g = {', '.join(f'{g:.6g}' for g in lost)}"
+        remedy = "use more --toys; more --points or a narrower g_range alone does not resolve it"
+    return [text + ("; " + "; ".join(wrong) if wrong else "") + f": {cause}. The branch around g_hat is missing or cut "
+            f"in allowed_branches, allowed_branches_outer and empty; {remedy}"]
 
 
 def _plug_in_ends(prob, nll, th: list, ends: list) -> None:
