@@ -7,7 +7,7 @@ base: {ref: origin/main, commit: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, plugi
 branch: task/hep-detector-practice
 worktrees: {integration: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-integration, WP-BT: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-bt, WP-HQ: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-hq, WP-FX: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-fx, WP-OP: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-wp-op}
 package_branches: {WP-BT: task/hep-detector-practice-wp-bt, WP-HQ: ..., WP-FX: ..., WP-OP: ...}
-package_ranges: {WP-BT: <PKG_START..merged head>, WP-HQ: ..., WP-FX: ..., WP-OP: ...}
+package_ranges: {WP-BT: "8b28e583a..the commit of this line", WP-HQ: ..., WP-FX: ..., WP-OP: ...}
 work_root: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research-practice-integration/.practice-work
 clone: /dicos_ui_home/hsinyichou/hep-detector-practice/hep-research                 # shared-path clone, if one was made (OQ-12 part 1)
 host: {os: AlmaLinux 9, python: 3.13.18, batch: slurm}   # no host name (C8)
@@ -21,6 +21,11 @@ slurm_jobs:   # {step, wp, job_id, array, resources, state, exit, resubmitted}
   - {step: T7, wp: wp-bt, job_id: 8849237, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", note: "at 54a4446e0: 908 modules, 0 failures"}
   - {step: T7, wp: wp-bt, job_id: 8849238, array: 1-2, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 54a4446e0: rc 0, 0"}
   - {step: T7, wp: wp-bt, job_id: 8836840, array: 1-1, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 1ed3493d5: rc 0"}
+  - {step: T7, wp: wp-bt, job_id: 8854010, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", note: "at 4ab9bc0f7: 909 modules, 0 failures"}
+  - {step: T7, wp: wp-bt, job_id: 8854011, array: 1-2, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 4ab9bc0f7: rc 0, 0"}
+  - {step: T7, wp: wp-bt, job_id: 8854021, array: 3, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 4ab9bc0f7, third module: rc 0"}
+  - {step: T7, wp: wp-bt, job_id: 8857128, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", note: "at 2f4aa3d30: 910 modules, 0 failures"}
+  - {step: T7, wp: wp-bt, job_id: 8857129, array: 1-4, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 2f4aa3d30: rc 0, 0, 0, 0"}
 main_checkout_t0: {head: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, porcelain_lines: 0}
 trigger_selection_on_base: false   # true / false, recorded in T0
 open_questions: {OQ-1: "default", OQ-2: "default", OQ-3: "default", OQ-4: "default", OQ-5: "default", OQ-6: "default", OQ-7: "default", OQ-8: "decided in the task file", OQ-9: "default", OQ-10: "decided in the task file", OQ-11: "default", OQ-12: "answered, see slurm_site and the log"}
@@ -33,8 +38,8 @@ packages:
     T4: {status: done, verified: [1603.09669, 2005.00310, 1204.1266, 1506.00229, 1807.09328, 2011.12730, 2102.04025, 1908.10652, 2007.06722, 2609.10804, 2110.01561, 1810.10784, 2107.11276], corrected: [], not_reverifiable: [], claims: "30 rows: 27 supported as written, 1 supported after rewording, 2 unsupported wordings removed"}
     T5: {status: done, tests: {total: 34, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
     T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
-    T7: {status: "attempt 2 passed at 20023fdf9: 907 modules, 0 failures, static 31 pass, reconcile ok", out: wp-bt/units-20023fdf9-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
-    T8: {status: "re-review 3 received; grid detection of charge-scale removed (user decision); T7 next", content_head: 20023fdf9, fix_head: 219ce7f77, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
+    T7: {status: "passed at 2f4aa3d30: 910 modules, 0 failures, static 31 pass, slow tier 4 of 4, reconcile ok", out: wp-bt/units-2f4aa3d30-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
+    T8: {status: "done: three fix rounds and re-reviews; the last change (removal of the grid detection) without an own review", content_head: 20023fdf9, fix_head: 2f4aa3d30, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
   WP-HQ: {}
   WP-FX: {}
   WP-OP: {}
@@ -95,7 +100,7 @@ fix_rounds_used: {WP-BT: 3}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-BT T8: re-review of 20023fdf9..FIX_HEAD, rerun T6 gates and T7, merge"
+next_action: "WP-HQ T2: coverage audit"
 ```
 
 ## Log
@@ -137,3 +142,4 @@ next_action: "WP-BT T8: re-review of 20023fdf9..FIX_HEAD, rerun T6 gates and T7,
 2026-12-23 | T8/WP-BT | fix round 3 done: P1 to P9 fixed; K1-PEAK-CHANNELS-R2 and K1-PEAK-LONG-TAIL-R2 pass, and every other registered count passes on this code (the parts of sync are unchanged since their full run). The check that removes the smoothing in K1-PEAK-GRID-F3 now also removes the gap term, which alone makes unsmoothed data safe. The signal tests moved to test_beam_test_signals (97 modules) and the long-tail test to test_beam_test_checks, so that each module stays below 60 s; 21 of 21 planted faults caught | this commit
 2026-12-23 | T8/WP-BT | T7 at 4ab9bc0f7 clean (909 modules, slow tier 3 of 3, static 31 of 31, reconcile ok). Re-review 3: 0 critical, 1 major (Q1, charge-scale without a declared step), 5 minor; no major defect in sync. Q1 leads to the removal decided before. The reviewer also ran K1-PEAK-CHANNELS on the final code with the seed that had failed: 87 of 100, still below 88, and 94 of 100 without the gap term at the R2 seed: the pass of K1-PEAK-CHANNELS-R2 was due to the seed and is no evidence for the gap term | this commit
 2026-12-23 | T8/WP-BT | grid detection and gap error of charge-scale removed; Q1 closed by it, Q3 fixed in part, Q2 and Q5 stated in the help, Q4 and Q6 obsolete. K1-PEAK-UNDECLARED, K1-PEAK-DECLARED and K1-PEAK-STEP-REPEAT pass at their first run with the registered seeds; 21 of 21 planted faults caught; the failing cases of the reviewer, run with the scripts of the reviewer: refused without a step, 55 to 57 of 60 covered with it. The removal had no independent review of its own (last round used). Pooled-channel tests in test_beam_test_pooled_channels (98 modules) | this commit
+2026-12-23 | T8/WP-BT | T7 at 2f4aa3d30 clean; package merged into task/hep-detector-practice by fast-forward. Only this record was changed after the tested commit | this commit
