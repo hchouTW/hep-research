@@ -256,6 +256,40 @@ class BoundaryMinimum(unittest.TestCase):
                 self.assertAlmostEqual(cond.nll, want, delta=1e-6)
             self.assertGreater(moved, 0, where)
 
+    def test_moving_bound_against_scipy(self):
+        """SciPy throughout: Poisson and normal densities (scipy.stats), the edge nu = 0 of the nuisance at each g
+        (brentq), bounded minimizers in the nuisance and in g (minimize_scalar). Same depth below g = nuisance = 0."""
+        from scipy import optimize, stats
+        doc = study_case(slope=0.6, nuisances=[{"name": "k", "width": 0.1, "applies_to": "background"}])
+        b, s, i = (np.array(doc[k]) for k in ("background", "signal", "interference"))
+        on = 0
+        for n, aux in (([111, 99, 78, 56, 0, 0, 28, 68, 80, 97], -0.9),
+                       ([107, 97, 87, 66, 18, 0, 26, 68, 95, 100], -0.7),
+                       ([105, 92, 104, 55, 17, 0, 21, 51, 99, 79], -0.2)):
+            def low(t, g):
+                return float((b * float(code4(t, 0.1)) + g * g * s + g * i).min())
+
+            def f(t, g, n=n, aux=aux):
+                nu = b * float(code4(t, 0.1)) + g * g * s + g * i
+                return -stats.poisson.logpmf(n, np.maximum(nu, 0.0)).sum() - stats.norm.logpdf(t, aux)
+
+            def profile(g):
+                edge = optimize.brentq(low, -30.0, 30.0, args=(g,), xtol=1e-13) + 1e-12
+                res = optimize.minimize_scalar(f, bounds=(edge, 8.0), args=(g,), method="bounded",
+                                               options={"xatol": 1e-9})
+                return min(res.fun, f(edge, g))
+            ref = min(optimize.minimize_scalar(profile, bounds=(g, g + 0.1), method="bounded",
+                                               options={"xatol": 1e-6}).fun
+                      for g in (1.1, 1.2, 1.3, 4.0, 4.1)) - f(0.0, 0.0)
+            _spec, (_m, _reg, prob) = bound(doc)
+            ds = {"observed": n, "aux": [aux]}
+            fit = prob.fit(ds)
+            self.assertTrue(fit.ok, fit.reasons)
+            depth = fit.nll - prob.nll_fn(ds)([0.0, 0.0])
+            self.assertAlmostEqual(depth, ref, delta=1e-6, msg=(n, fit.x))
+            on += fit.on_bound
+        self.assertGreaterEqual(on, 2)
+
     def test_two_bins_at_zero_together(self):
         """A vertex: two bins reach 0 at the same g and nuisance value, and the minimum lies there."""
         doc = {"background": [10.0, 10.0, 100.0, 100.0], "observed": [0, 0, 100, 200], "signal": [8.0, 0.0, 0.0, 0.0],
@@ -286,7 +320,7 @@ class BoundaryMinimum(unittest.TestCase):
         doc = study_case(slope=0.6, nuisances=[{"name": "k", "width": 0.1, "applies_to": "background"}])
         _spec, (_m, _reg, prob) = bound(doc)
         iv, search = rs._intervals(), prob.bound
-        n = [100] * 4 + [0, 0] + [100] * 4       # no event in the peak, no deficit beside it: g wants to leave the bound
+        n = [100] * 4 + [0, 0] + [100] * 4       # no event in the peak, no deficit beside it
         f = prob.nll_fn({"observed": n, "aux": [0.0]})
         piece = next(p for p in search.pieces if p[0] <= 1.2 <= p[1])
         x = [1.2, 0.0]
@@ -295,7 +329,8 @@ class BoundaryMinimum(unittest.TestCase):
 
         def h(u):
             return math.inf if any(lb is not None and v < lb for v, lb in zip(u, lower)) else f(to_x(u))
-        self.assertGreater(abs(h([u0[0] + 1e-3, 0.0]) - h([u0[0] - 1e-3, 0.0])) / 2e-3, 0.1)      # falls along the bound
+        slope = (h([u0[0] + 1e-3, 0.0]) - h([u0[0] - 1e-3, 0.0])) / 2e-3
+        self.assertGreater(abs(slope), 0.1)                             # the likelihood falls along the bound
         full = iv._bounded_fit(h, [u0[0], 0.0], [0, 1], lower, upper)
         self.assertTrue(full.ok)
         self.assertGreater(abs(full.x[0] - u0[0]), 1.0)                 # so the fit leaves that point
