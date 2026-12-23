@@ -384,7 +384,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `pdf-fit-statistics.md` | hep-statistics | 8.2 | yes | 6 | hep-theory | 3acfb97ac 2026-12-17 |
 | `python-api.md` | hep-statistics | 8.9 | no | 3 | - | 7fe79f840 2026-12-12 |
 | `resampling.md` | hep-statistics | 16.2 | no | 7 | - | 8560613a4 2026-12-10 |
-| `resonance-searches.md` | hep-statistics | 11.3 | no | 2 | - | 2102bda67 2026-12-23 |
+| `resonance-searches.md` | hep-statistics | 11.5 | no | 2 | - | 690e7a02a 2026-12-23 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.9 | yes | 3 | - | 55e0394d0 2026-12-20 |
 | `skill-scripts.md` | hep-statistics | 14.9 | no | 6 | - | c56c810c8 2026-12-19 |
