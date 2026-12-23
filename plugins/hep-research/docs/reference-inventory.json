@@ -1994,7 +1994,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6edcd9455 2026-12-23"
+   "last_commit": "1ed3493d5 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
@@ -2049,7 +2049,7 @@
     "hep-computing",
     "hep-statistics"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "1ed3493d5 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/calibration-residual-propagation.md",
@@ -2521,7 +2521,7 @@
     "hep-ml",
     "hep-theory"
    ],
-   "last_commit": "e661b3fde 2026-11-13"
+   "last_commit": "1ed3493d5 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-systems-overview.md",

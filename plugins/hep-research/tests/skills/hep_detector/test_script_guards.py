@@ -420,6 +420,8 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
              '--species', ASSETS / 'survival-species.example.json', '--xs', ASSETS / 'survival-xs.example.json'),
             ('survival_feeddown.py', 'compute', '--layers', ASSETS / 'survival-layers.example.json', '--species',
              ASSETS / 'survival-species.example.json', '--xs', self.write('sx_nan.json', '{"unit": "mb", "inelastic": {"B": {"C": NaN}}}')),
+            ('beam_test_checks.py', 'beam-spread', '--input', self.write('bt_nan.json', '{"sigma_measured": NaN}')),
+            ('beam_test_checks.py', 'beam-spread', '--input', self.write('bt_big.json', '{"sigma_measured": 1.2, "u_measured": 1e308, "sigma_beam": 0.5, "u_beam": 0.03, "gaussian": true}')),
             ('mix_period_responses.py', 'mix', '--period', f"e1={ASSETS / 'response-synthetic.example.json'}",
              '--weights', self.write('w_nan.json', '{"periods": {"e1": {"weight": [NaN, 1, 1]}}}'), '--artifact-id',
              'a', '--objective', 'o', '--out', self.tmp / 'm.json'),

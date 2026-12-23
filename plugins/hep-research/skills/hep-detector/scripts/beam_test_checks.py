@@ -109,10 +109,10 @@ def _num(doc, key, default=None, low=None, high=None, strict=False) -> float:
     return float(x)
 
 
-def _int(doc, key, default=None, low=0) -> int:
+def _int(doc, key, default=None, low=0, high=2 ** 64) -> int:
     x = doc.get(key, default) if isinstance(doc, dict) else None
-    if isinstance(x, bool) or not isinstance(x, int) or x < low:
-        raise InputError(f"{key}: an integer >= {low} is needed, got {x!r}")
+    if isinstance(x, bool) or not isinstance(x, int) or not low <= x <= high:
+        raise InputError(f"{key}: an integer from {low} to {high} is needed")
     return x
 
 
@@ -128,6 +128,14 @@ def _numbers(doc, key, low=1) -> np.ndarray:
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in x):
         raise InputError(f"{key}: every entry must be a finite number")
     return np.array(x, float)
+
+
+def _all_finite(x) -> bool:
+    if isinstance(x, dict):
+        return all(map(_all_finite, x.values()))
+    if isinstance(x, (list, tuple)):
+        return all(map(_all_finite, x))
+    return not isinstance(x, float) or math.isfinite(x)
 
 
 def _beta(doc, p) -> float:
@@ -357,7 +365,7 @@ def sync(doc, repair=True):
     length = _int(doc, "segment_length", low=20)
     alpha = _num(doc, "false_alarm_rate", None, 0, 1, True)
     if all("trigger" in s for s in two):
-        bits = _int(doc, "counter_bits", low=1)
+        bits = _int(doc, "counter_bits", low=1, high=64)
         gap = _int(doc, "max_gap", 2 ** bits // 2, low=1)
         keys = [unwrap(_list(s, "trigger"), bits, gap, n) for s, n in zip(two, names)]
         half = 2 ** bits // 2  # the streams start within half a period of each other
@@ -421,7 +429,7 @@ def sync(doc, repair=True):
            "test": "one-sided, Fisher z of the correlation, Holm over segments",
            "z_variance_times_n": unit, "false_alarm_rate": alpha}
     repairs, left, tried = [], flagged, set()
-    reach = _int(doc, "max_offset", 10, low=1)
+    reach = _int(doc, "max_offset", 10, low=1, high=10000)
 
     def cost(y):
         return np.where(np.isnan(y), 2.0, (a - np.nan_to_num(y)) ** 2)  # 2: expectation for unrelated scores
@@ -481,7 +489,7 @@ def charge_scale(doc, seed):
     if how not in ("median", "mean"):
         raise InputError("peak: median or mean")
     cl = _num(doc, "confidence_level", 0.95, 0, 1, True)
-    resamples = _int(doc, "resamples", 500, low=50)
+    resamples = _int(doc, "resamples", 500, low=50, high=100000)
     rng, rows = random.Random(seed), []
     for g in _list(doc, "groups", 1):
         charge, x = _num(g, "Z", low=0, strict=True), _numbers(g, "signals", 10).tolist()
@@ -676,13 +684,17 @@ def main(argv=None) -> int:
             result, warnings = charge_scale(doc, head["seed"])
         else:
             result, warnings = COMMANDS[args.command](doc)
+        if not _all_finite(result):
+            raise InputError("a result is not finite: the input values are outside the usable numerical range")
     except InputError as exc:
         head.update(status="rejected", error=str(exc))
+    except (OverflowError, ZeroDivisionError, np.linalg.LinAlgError) as exc:
+        head.update(status="rejected", error=f"the input values are outside the usable numerical range ({exc})")
     except Refused as exc:
         head.update(status="refused", error=str(exc))
     else:
         head.update(defaults_used=defaults, warnings=warnings, **result)
-    print(json.dumps(head, indent=1))
+    print(json.dumps(head, indent=1, allow_nan=False))
     return exit_code(head["status"])
 
 

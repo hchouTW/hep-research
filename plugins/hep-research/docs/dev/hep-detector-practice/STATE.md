@@ -17,6 +17,8 @@ slurm_jobs:   # {step, wp, job_id, array, resources, state, exit, resubmitted}
   - {step: T1, wp: baseline, job_id: 8835574, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: CANCELLED by the run, exit: null, note: "storage fault: metadata requests hung on the node; no result used"}
   - {step: T1, wp: baseline, job_id: 8835907, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: CANCELLED by the run, exit: null, note: "main had moved; restarted on the new BASE"}
   - {step: T1, wp: baseline, job_id: 8835911, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", resubmitted: false}
+  - {step: T7, wp: wp-bt, job_id: 8836839, array: 1-4, resources: "8 CPU, 16000M, 2 h", state: COMPLETED, exit: "0:0", note: "at 1ed3493d5; 4 one-sided test failures, fixed"}
+  - {step: T7, wp: wp-bt, job_id: 8836840, array: 1-1, resources: "1 CPU, 4000M, 20 min", state: COMPLETED, exit: "0:0", note: "slow tier at 1ed3493d5: rc 0"}
 main_checkout_t0: {head: dd1a63f0272df91161fd1c752ecbe4424aa3a65d, porcelain_lines: 0}
 trigger_selection_on_base: false   # true / false, recorded in T0
 open_questions: {OQ-1: "default", OQ-2: "default", OQ-3: "default", OQ-4: "default", OQ-5: "default", OQ-6: "default", OQ-7: "default", OQ-8: "decided in the task file", OQ-9: "default", OQ-10: "decided in the task file", OQ-11: "default", OQ-12: "answered, see slurm_site and the log"}
@@ -27,9 +29,9 @@ packages:
     T2: {status: done, counts: {C: 0, P: 6, M: 5}, reconciled_changes: [], found_not_written: []}
     T3: {status: done, markers: "13/13", check_rule: pass, sizes: {beam-test-measurements.md: 24212}, environment_cells: {environments_sourced: 5, none_found: GND}}
     T4: {status: done, verified: [1603.09669, 2005.00310, 1204.1266, 1506.00229, 1807.09328, 2011.12730, 2102.04025, 1908.10652, 2007.06722, 2609.10804, 2110.01561, 1810.10784, 2107.11276], corrected: [], not_reverifiable: [], claims: "30 rows: 27 supported as written, 1 supported after rewording, 2 unsupported wordings removed"}
-    T5: {status: done, tests: {total: 33, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
+    T5: {status: done, tests: {total: 34, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
     T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
-    T7: {status: pending, out: null, one_sided: [], slow_rc: {}}
+    T7: {status: "attempt 1 failed and fixed; attempt 2 follows", out: wp-bt/units-1ed3493d5-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
     T8: {status: pending, content_head: null, fix_head: null, findings: {critical: 0, major: 0, minor: 0, optional: 0}, fixed: 0, not_fixed: [], re_review: pending}
   WP-HQ: {}
   WP-FX: {}
@@ -75,3 +77,4 @@ next_action: "WP-BT T7 (static part, unit array, slow array), then T8"
 2026-12-23 | T5/WP-BT | beam_test_checks.py (K1) with 33 tests; fast tier about 54 s, slow bootstrap coverage 29 s; planner checked against direct sums (n = 7970 for 0.999 +- 0.0005; the task author's 7,974 came from a grid with step 9) | this commit
 2026-12-23 | T4/WP-BT | claim-source table (30 rows, work root wp-bt/claim-source-table.md): the irradiated-sensor example now names the second hypothesis of the authors; "commonest error" and "begins without notice" removed, no source supports them | this commit
 2026-12-23 | T6/WP-BT | wiring: hub and cross-link, README counts (75 references, 36 scripts, 95 test modules; 36 modules was out of date before this task), CHANGELOG, three routing cases, inventory; check_naming reported three new names in the tool and its test, renamed (no baseline entry added) | this commit
+2026-12-23 | T7/WP-BT | attempt 1: static 31 pass; 4 one-sided failures, all caused by this package: the new script was missing from three per-script test tables (guards, status labels, script count). A probe of extreme inputs then found crashes, non-strict JSON and one endless computation (counter_bits) in the tool; fixed (exit 2, rejected), 1,260 probed inputs clean, one test added. The next packages must register their scripts in the same tables | this commit

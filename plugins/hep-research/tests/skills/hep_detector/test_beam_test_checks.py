@@ -4,6 +4,7 @@ scattering, mapped Clopper-Pearson intervals, and seeded toys whose thresholds w
 written. Each negative control has a mutation test that breaks the logic and must fail the same check. The full toy
 counts of the slowest check run with HEP_SLOW_TESTS=1. All inputs are SYNTHETIC."""
 import contextlib
+import copy
 import importlib.util
 import io
 import json
@@ -449,6 +450,27 @@ class CommandLine(unittest.TestCase):
                     path.write_text(text, encoding="utf-8")
                     rc = beam_checks.main([command, "--input", str(path)])
                 self.assertEqual((rc, json.loads(printed.getvalue())["status"]), (2, "rejected"), (command, text))
+
+    def test_values_outside_the_numerical_range(self):
+        example = json.loads(ASSET.read_text(encoding="utf-8"))
+        cases = [("beam-spread", ("sigma_measured",), 1e-308), ("beam-spread", ("u_measured",), 1e308),
+                 ("dut-resolution", ("sigma_point",), 1e308), ("pointing", ("dut", "z_mm"), 1e308),
+                 ("pointing", ("momentum_gev",), 1e-308), ("momentum-scan", ("points", 0, "u_sigma"), 1e-308),
+                 ("plan", ("fractions", "live"), 1e-308), ("efficiency", ("on_track_windows",), 10 ** 400),
+                 ("sync", ("counter_bits",), 10 ** 400), ("charge-scale", ("groups", 0, "Z"), 1e308)]
+        for command, keys, value in cases:
+            doc = copy.deepcopy(example[command])
+            place = doc
+            for key in keys[:-1]:
+                place = place[key]
+            place[keys[-1]] = value
+            with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as printed:
+                path = Path(d) / "input.json"
+                path.write_text(json.dumps(doc), encoding="utf-8")
+                rc = beam_checks.main([command, "--input", str(path)])
+            out = json.loads(printed.getvalue(), parse_constant=self.fail)
+            self.assertEqual((rc, out["status"]), (2, "rejected"), (command, keys, out))
+            self.assertIn("error", out)
 
     def test_help_isolated(self):
         p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--help"], capture_output=True, text=True, timeout=60)
