@@ -1,0 +1,19 @@
+{
+ "note": "SYNTHETIC: invented numbers for stress_screening.py; two readout hybrids with six channels, two runs before a thermal cycling and one after.",
+ "compare": {
+  "units": [
+   {"unit": "H-001",
+    "before": [{"noise_e": [612, 598, 605, 621, 590, 607], "pedestal_adc": [101.2, 99.8, 100.4, 102.1, 98.9, 100.7]},
+               {"noise_e": [608, 601, 607, 617, 593, 604], "pedestal_adc": [101.0, 99.9, 100.7, 101.8, 99.1, 100.5]}],
+    "after": {"noise_e": [611, 600, 603, 620, 592, 608], "pedestal_adc": [101.3, 99.7, 100.5, 102.0, 98.8, 100.8]}},
+   {"unit": "H-002",
+    "before": [{"noise_e": [603, 615, 599, 610, 606, 595], "pedestal_adc": [100.1, 101.5, 99.4, 100.9, 100.2, 99.0]},
+               {"noise_e": [606, 612, 602, 608, 603, 598], "pedestal_adc": [100.3, 101.2, 99.6, 100.8, 100.5, 98.8]}],
+    "after": {"noise_e": [604, 613, null, 611, 742, 596], "pedestal_adc": [100.2, 101.4, null, 100.7, 100.4, 99.1]}}
+  ],
+  "false_alarm_rate": 0.05,
+  "spread": "pooled"
+ },
+ "yield": {"tested": 200, "passed": 197, "confidence_level": 0.95,
+           "batches": [{"name": "A", "tested": 120, "passed": 119}, {"name": "B", "tested": 80, "passed": 78}]}
+}
