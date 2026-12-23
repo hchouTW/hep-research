@@ -80,8 +80,8 @@ every correlation while each system alone still looks healthy.
 - **Desynchronization** shows as a loss of correlation, from some event on, in an observable that both systems record
   (track residuals, a common time). Test it per segment of declared length, at a declared false-alarm rate corrected
   for the number of segments. Segment length and correlation set what can be seen: state the probability to flag an
-  uncorrelated segment. A changing beam profile also lowers the correlation. A constant offset is repaired and tested
-  again; otherwise the segment is excluded, and the excluded fraction reported.
+  uncorrelated segment. A changing beam profile can also lower the correlation. Repair a constant offset only if the
+  moved data favour it after counting all offsets tried; else exclude the segment and report the fraction.
 - **Common live sample.** An event counts only if every system was live. The busy and dead time of each system define
   that sample; a reference tracker with a long integration window records tracks for which the DUT was not sensitive,
   and these look like inefficiency unless a device with the DUT's time resolution selects the tracks.

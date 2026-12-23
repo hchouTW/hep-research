@@ -214,7 +214,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `task-authoring-guide.md` | hep-computing | 11.9 | yes | 9 | - | 2295bf8b4 2026-12-05 |
 | `task-quality-checklist.md` | hep-computing | 3.0 | no | 4 | - | 351029c0b 2026-10-07 |
 | `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | 9257d7b5d 2026-10-15 |
-| `beam-test-measurements.md` | hep-detector | 24.5 | no | 3 | - | 1ed3493d5 2026-12-23 |
+| `beam-test-measurements.md` | hep-detector | 24.6 | no | 3 | - | feea7048f 2026-12-23 |
 | `calibration-and-alignment.md` | hep-detector | 23.3 | yes | 41 | hep-computing, hep-statistics | 1ed3493d5 2026-12-23 |
 | `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | 676356852 2026-11-19 |
 | `calorimeter-cluster-reconstruction.md` | hep-detector | 24.7 | no | 5 | - | ef0881a68 2026-11-29 |

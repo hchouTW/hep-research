@@ -32,11 +32,15 @@ Commands:
   value alone gives false alarms for other beam profiles. The rate holds for a stable spread of the observable: a
   narrowing beam lowers the correlation and looks like a loss (a changing spread gives a warning). detection_power is
   the smallest probability to flag one uncorrelated segment: warning below 0.9, refused below 0.5 (conventions).
-  A flagged stretch is repaired by a constant offset in the second stream's own rows if it then passes, else excluded.
+  A flagged stretch is repaired by a constant offset in the second stream's own rows if it then passes and the moved pairs
+  favour a correlation over none by a likelihood ratio above 2 max_offset events/false_alarm_rate, else excluded.
+  A slip in the first stream is not repaired when triggers are missing: swap the streams.
   offset_rows = o: the event matched to row j belongs to row j + o. from_event_range holds the start with about 95 %.
 - charge-scale: model (linear: S = a Z^2; quenching: S = a Z^2/(1 + c Z^2)), groups [{Z, signals}] with Z from
   detectors independent of the device, peak (median or mean), resamples, evaluate_z? (inside the measured range).
-  For the median, signals on a coarse grid (ADC counts) are spread uniformly over one step before the bootstrap.
+  For the median, signals on a coarse grid (ADC counts) are spread uniformly over one step before the bootstrap. The
+  step is signal_step? if declared (needed when pedestals were subtracted), else taken from a regular grid; signals on
+  separate values without a regular grid, or narrower than 0.8 steps, are refused.
 - plan: efficiency, half_width, confidence_level, probability, search_limit, fractions? {name: value},
   demonstrate? {efficiency, alpha}. Smallest n from which the Clopper-Pearson half-width stays <= half_width with the
   declared probability up to search_limit (exact binomial sums; no monotonic behaviour assumed).
@@ -46,7 +50,7 @@ Commands:
   probability, combined at their worst corners (conservative); with p known, the image of the interval of e.
 
 Output JSON: status (ok, refused, rejected), status_label, inputs, defaults_used, warnings, result fields.
-Exit codes: 0 ok; 1 refused (nothing to correlate, too little power to see a loss, extrapolation in Z, target beyond the search limit, clustered counts,
+Exit codes: 0 ok; 1 refused (signals too coarse for a median, nothing to correlate, too little power to see a loss, extrapolation in Z, target beyond the search limit, clustered counts,
 random probability not below 1); 2 bad input. Needs NumPy and SciPy.
 """
 from __future__ import annotations
@@ -87,6 +91,10 @@ SMALL_ANGLE_RAD = 0.1        # convention: above it the small-angle, straight-li
 SUBTRACTED_FRACTION = 0.5    # convention of the reference page: above it the difference of squares is flagged
 RELATIVE_ERROR = 0.1         # convention: above it the first-order propagation is flagged
 POWER_WARN, POWER_MIN = 0.9, 0.5  # conventions of sync: probability to flag one uncorrelated segment
+UNRELATED = 0.01            # sync: share of unrelated pairs allowed inside a stretch that is repaired
+TIED = 0.05                 # charge-scale: share of repeated values above which signals count as digitized
+ON_GRID, FILLED = 0.97, 0.6  # charge-scale: share of signals on the step; occupied points against those expected by chance
+NARROW = 0.8                # charge-scale: smallest spread in steps for which a median inside a step is quoted
 BETA_FLOOR = 0.95            # convention: below it the momentum dependence of the logarithm is flagged
 
 
@@ -300,7 +308,7 @@ def _subtraction(doc, total_keys, part_keys, name):
         warnings.append(f"the {name} is a fraction {out['subtracted_fraction']:.2f} of the measured variance: the "
                         "difference is unstable, use the upper limit")
     if u_total > RELATIVE_ERROR * total or u_part > RELATIVE_ERROR * part > 0:
-        warnings.append("a width is known to worse than 10 %: the first-order propagation is approximate")
+        warnings.append("a width is known to worse than 10 %: the first-order error of the difference and u_sigma are approximate (the upper limit is not affected)")
     return out, warnings
 
 
@@ -402,6 +410,19 @@ def _fisher(a, b) -> tuple[float, int]:
     return math.atanh(min(max(r, -1 + 1e-12), 1 - 1e-12)), n
 
 
+def evidence_needed(reach, events, alpha) -> float:
+    """log likelihood ratio a repair must reach: its chance without any correlation is below alpha over all offsets and starts"""
+    return math.log(2 * reach * events / alpha)
+
+
+def best_stretch(score) -> tuple[float, int, int]:
+    """largest sum of consecutive entries, with its start and its end (exclusive)"""
+    total = np.concatenate([[0.0], np.cumsum(score)])
+    lowest = np.minimum.accumulate(total)
+    end = int(np.argmax(total - lowest))
+    return float(total[end] - lowest[end]), int(np.argmin(total[:end + 1])), end
+
+
 def sync(doc, repair=True):
     warnings = []
     two = _list(doc, "streams", 2)
@@ -489,18 +510,15 @@ def sync(doc, repair=True):
     repairs, left, tried = [], flagged, set()
     reach = _int(doc, "max_offset", 10, low=1, high=10000)
 
-    def cost(y):
-        return np.where(np.isnan(y), 2.0, (a - np.nan_to_num(y)) ** 2)  # 2: expectation for unrelated scores
-
     def at(rows):
         return np.where(rows >= 0, b[rows], np.nan)
 
     rho = min(max(math.tanh(_fisher(a[:head], at(home)[:head])[0]), 0.01), 0.9999)
 
-    def log_density(y):
-        """of the scores of the first stream, given their partner"""
-        paired = -(a - rho * np.nan_to_num(y)) ** 2 / (2 * (1 - rho ** 2)) - math.log(1 - rho ** 2) / 2
-        return np.where(np.isnan(y), -a ** 2 / 2, paired)
+    def pair_evidence(y):
+        """log likelihood ratio of each pair, correlated against unrelated; a share of unrelated pairs bounds outliers"""
+        paired = a ** 2 / 2 - (a - rho * np.nan_to_num(y)) ** 2 / (2 * (1 - rho ** 2)) - math.log(1 - rho ** 2) / 2
+        return np.where(np.isnan(y), 0.0, np.logaddexp(math.log(1 - UNRELATED) + paired, math.log(UNRELATED)))
 
     def place(k):
         out = {"event": int(k), "row": {names[0]: int(index[k]), names[1]: int(home[k])}}
@@ -512,23 +530,23 @@ def sync(doc, repair=True):
         while last + 1 in left:
             last += 1
         tried.update(range(g, last + 1))
-        lo, hi = segments[max(g - 1, 0)][0], segments[last][1]
-        stop = segments[min(last + 1, len(segments) - 1)][1]
-        current_cost, best = cost(at(rows)), None
-        for o in [s * k for k in range(1, reach + 1) for s in (1, -1)]:
-            shifted_cost = cost(at(shifted(home, o, len(b))))
-            gain = np.append(np.cumsum((current_cost - shifted_cost)[lo:hi][::-1])[::-1], 0.0)  # gain of switching at each event
-            k = int(np.argmax(gain))
-            if best is None or gain[k] > best[0]:
-                best = (float(gain[k]), o, lo + k, shifted_cost)
-        _, o, _, shifted_cost = best
+        lo, stop = segments[max(g - 1, 0)][0], segments[min(last + 1, len(segments) - 1)][1]
+        best = max(((*best_stretch(pair_evidence(at(shifted(home, o, len(b))))[lo:stop]), o)
+                    for o in [s * k for k in range(1, reach + 1) for s in (1, -1)]), key=lambda e: e[0])
+        evidence, k, end, o = best[0], lo + best[1], lo + best[2], best[3]
+        if evidence < evidence_needed(reach, n, alpha):
+            continue
         moved = shifted(home, o, len(b))
-        support = np.cumsum((log_density(at(moved)) - log_density(at(rows)))[lo:hi][::-1])[::-1]
+        new, now = pair_evidence(at(moved)), pair_evidence(at(rows))
+        # events outside the stretch are right as they are, or unrelated; each change of state costs log(n)
+        def outside(total):
+            return np.maximum(total, 0.0) - math.log(n)
+        total = np.cumsum(new[k:stop]) + np.append(outside(np.cumsum(now[k + 1:stop][::-1])[::-1]), 0.0)
+        end = k + 1 + int(np.argmax(total))
+        support = np.cumsum(new[lo:end][::-1])[::-1] + np.append(0.0, outside(np.cumsum(now[lo:end - 1])))
         k, order = lo + int(np.argmax(support)), np.argsort(-support)
         chance = np.exp(support[order] - support[order[0]])
         likely = order[:int(np.searchsorted(np.cumsum(chance) / chance.sum(), 0.95)) + 1] + lo
-        tail = np.concatenate([[0.0], np.cumsum((current_cost - shifted_cost)[hi:stop])])
-        end = hi + int(np.argmax(tail))
         trial = rows.copy()
         trial[k:end] = moved[k:end]
         still = correlation_tests(trial)[2]
@@ -536,13 +554,14 @@ def sync(doc, repair=True):
             rows, left = trial, still
             repairs.append({"offset_rows": o, "from_event": k, "to_event": end, "first": place(k), "last": place(end - 1),
                             "from_event_range": [int(likely.min()), int(likely.max())]})
-            tried &= set(still)
-            if len(repairs) >= len(segments):
-                break
+            tried.clear()  # the rest may hold a second slip; ends, because every repair leaves fewer segments
     lost = sum(segments[i][1] - segments[i][0] for i in left)
-    out.update(repairs=repairs, excluded_segments=left, excluded_fraction=lost / n)
+    out.update(repairs=sorted(repairs, key=lambda e: e["from_event"]), excluded_segments=left, excluded_fraction=lost / n)
     if repairs or left:
         warnings.append(f"{len(flagged)} segment(s) lost the correlation: {len(repairs)} repair(s), {len(left)} excluded")
+    if left:
+        warnings.append("excluded segments: only slips of the second stream are searched; if the first one can have lost "
+                        "or repeated data, give the streams in the other order")
     return out, warnings
 
 
@@ -553,13 +572,41 @@ def peak(x, name, resamples, rng):
     return stat(x), resample.bootstrap_replicates(x, stat, resamples, rng)
 
 
-def coarse_step(x) -> float:
-    """step of signals that lie on a grid with repeated values, else 0"""
-    values = sorted(set(x))
-    if not 1 < len(values) < len(x) / 2:
-        return 0.0
-    fuzz = 1e-9 * max(abs(values[0]), abs(values[-1]))  # equal values that differ by rounding
-    return min((b - a for a, b in zip(values, values[1:]) if b - a > fuzz), default=0.0)
+def signal_grid(x) -> tuple[float, bool]:
+    """step of the grid on which signals lie (0: none that matters), and whether the median can be used at all
+
+    The bootstrap of a median needs values that are dense compared with its error. Checked in the central half of the
+    values: the largest gap against IQR/sqrt(n), about the error of the median."""
+    x = np.sort(np.asarray(x, dtype=float))
+    n = len(x)
+    lo, hi = np.quantile(x, (0.25, 0.75), method="lower")
+    if hi == lo:  # one value holds half of the events
+        lo, hi = x[0], x[-1]
+    fuzz = 1e-9 * max(abs(x[0]), abs(x[-1]))  # equal values that differ by rounding
+    first = np.concatenate([[True], np.diff(x) > fuzz])
+    values = x[first]
+    central = values[(values >= lo - fuzz) & (values <= hi + fuzz)]
+    if len(central) < 2:
+        return 0.0, True  # no spread: reported by the caller
+    largest, error = float(np.diff(central).max()), (hi - lo) / math.sqrt(n)
+    if len(values) > (1 - TIED) * n:  # continuous: random gaps, exceeded in about one of a million groups
+        return 0.0, bool(largest <= 4 * (hi - lo) * math.log(n * 1e6) / n)
+    if largest <= error / 2:
+        return 0.0, True
+    # the coarsest grid that holds nearly all signals; candidates: the most common distances and the smallest one
+    distances = np.diff(values)
+    _, where, seen = np.unique(np.rint(distances / (10 * fuzz)), return_index=True, return_counts=True)
+    candidates = distances[np.append(where[np.argsort(-seen, kind="stable")[:20]], where[0])]
+    ref = values[np.argmax(np.diff(np.append(np.nonzero(first)[0], n)))]
+    for step in sorted(set(candidates.tolist()), reverse=True):
+        k = (x - ref) / step
+        if np.mean(np.abs(k - np.rint(k)) < 1e-6 + 2 * fuzz / step) >= ON_GRID:
+            break
+    else:
+        return 0.0, False
+    points = (hi - lo) / step + 1  # filled as by chance, or do the signals use a part of the grid only?
+    expected = points * -math.expm1(-np.count_nonzero((x >= lo - fuzz) & (x <= hi + fuzz)) / points)
+    return (float(step), True) if len(central) >= FILLED * expected else (0.0, False)
 
 
 MODELS = {"linear": (("a",), lambda z, a: a * z ** 2),
@@ -571,6 +618,7 @@ def charge_scale(doc, seed):
     if doc.get("model") not in MODELS:
         raise InputError(f"model: one of {', '.join(MODELS)}")
     names, func = MODELS[doc["model"]]
+    declared = _num(doc, "signal_step", low=0, strict=True) if "signal_step" in doc else 0.0
     how = doc.get("peak", "median")
     if how not in ("median", "mean"):
         raise InputError("peak: median or mean")
@@ -579,7 +627,19 @@ def charge_scale(doc, seed):
     rng, rows, stepped = random.Random(seed), [], []
     for g in _list(doc, "groups", 1):
         charge, x = _num(g, "Z", low=0, strict=True), _numbers(g, "signals", 10).tolist()
-        step = coarse_step(x) if how == "median" else 0.0
+        largest = max(x)
+        top, below = x.count(largest), max((v for v in x if v < largest), default=largest)
+        if top >= max(5, 0.01 * len(x)) and top > x.count(below):
+            warnings.append(f"Z = {charge:g}: {top} of {len(x)} signals equal the largest one: if the readout is at full scale, "
+                            "the peak is too low")
+        step, usable = (declared, True) if declared else signal_grid(x)
+        if how == "mean":
+            step = 0.0
+        elif not usable:
+            raise Refused(f"Z = {charge:g}: the signals sit on separate values with gaps larger than the error of the median: "
+                          "declare signal_step (the ADC step, also after a pedestal subtraction) or use peak: mean")
+        if step and np.std(x) < NARROW * step:
+            raise Refused(f"Z = {charge:g}: the signals spread over less than {NARROW} steps: the peak inside a step is not measured")
         if step:
             smooth = random.Random(f"{seed}/{charge}")
             x = [v + step * (smooth.random() - 0.5) for v in x]

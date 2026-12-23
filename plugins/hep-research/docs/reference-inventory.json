@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 84,
-   "bytes": 1446025,
+   "bytes": 1446051,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1985,7 +1985,7 @@
   {
    "path": "skills/hep-detector/references/beam-test-measurements.md",
    "owner": "hep-detector",
-   "bytes": 24540,
+   "bytes": 24566,
    "lines": 318,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -1994,7 +1994,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1ed3493d5 2026-12-23"
+   "last_commit": "feea7048f 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",

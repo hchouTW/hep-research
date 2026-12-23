@@ -32,7 +32,7 @@ packages:
     T5: {status: done, tests: {total: 34, gates_passed: "8 of 8 (K1-SYNC-FALSE-ALARM on its rerun R2)"}, slow_modules: [tests.skills.hep_detector.test_beam_test_checks]}
     T6: {status: done, hub: detector-simulation.md, cross_link: calibration-and-alignment.md, growth_bytes: {detector-simulation.md: 133, calibration-and-alignment.md: 123}, routing_cases: [pr-bt-1, pr-bt-nat-1, pr-bt-nb-1], routing_part_bytes: 3984, new_inventory_warnings: 0}
     T7: {status: "attempt 2 passed at 20023fdf9: 907 modules, 0 failures, static 31 pass, reconcile ok", out: wp-bt/units-20023fdf9-1, one_sided: [test_script_guards EdgeCaseCliTests, test_hep_detector_audit StatusLabelTests (2), test_documented_output_claims DetectorScriptCount], fix_attempts: 1, slow_rc: {1: 0}}
-    T8: {status: "re-review 1 received, fix round 2", content_head: 20023fdf9, fix_head: 219ce7f77, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
+    T8: {status: "fix round 2 done, re-review 2 next", content_head: 20023fdf9, fix_head: 219ce7f77, findings: {critical: 1, major: 7, minor: 6, optional: 2}, fixed: 15, not_fixed: [R15 deferred], re_review: "1: R1-R7, R9-R14, R16 resolved, R8 partly, R15 deferred; new: 2 major, 5 minor, 1 optional"}
   WP-HQ: {}
   WP-FX: {}
   WP-OP: {}
@@ -73,6 +73,7 @@ registered_gates:           # {gate, thresholds, seeds, toys, false_fail, power_
 decisions:                  # {when, package, decision, reason, principle: F2|F3|...}
   - {when: 2026-12-23, package: WP-BT, decision: "upper limit from one-sided limits of both widths instead of d + z s_d of Appendix C", reason: "the first-order form covers 0.91 to 0.94 at 3 to 10 % width errors (review R4)", principle: C4}
   - {when: 2026-12-23, package: WP-BT, decision: "K1-SYNC-UNMATCHED (failed, kept on record) replaced by K1-SYNC-REPAIR-UNMATCHED and K1-SYNC-EXCLUDED", reason: "it asked for fewer chance exclusions than the declared false-alarm rate allows; approved by the user after the failure was reported", principle: "gate rule, user decision"}
+  - {when: 2026-12-23, package: WP-BT, decision: "sync repairs slips of the second stream only; a slip of the first one with missing triggers is excluded with the advice to swap the streams (N2)", reason: "safe side; both orders can be run", principle: F2}
   - {when: 2026-12-23, package: WP-BT, decision: "a second fix round and a second re-review (OQ-1 changed from 1 to 2 for this package)", reason: "re-review of 219ce7f77 found two major defects (N1, N3), both reproduced; approved by the user", principle: "user decision"}
 fix_rounds_used: {WP-BT: 2}
 gate_reruns: {K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1}
@@ -110,3 +111,4 @@ next_action: "WP-BT T8: re-review of 20023fdf9..FIX_HEAD, rerun T6 gates and T7,
 2026-12-23 | T8/WP-BT | fix round 2: the first version of the new repair ended some repairs one event early and K1-SYNC-EXCLUDED failed on it; start and end now come from a comparison of three states (moved, as before, unrelated) with a cost of log(n) per change; rerun registered as R2 with a new seed | this commit
 2026-12-23 | T8/WP-BT | fix round 2: a probe outside the gates showed that the new grid rule refused plain integer signals in small samples (100 of 100 runs at width 100 with 100 events); gate K1-PEAK-INTEGER-ACCEPT registered before the correction | this commit
 2026-12-23 | T8/WP-BT | fix round 2: K1-PEAK-INTEGER-ACCEPT failed on its first run (a rounded step, multiplied over a wide range, left the grid); step now taken from the measured distances; rerun registered as R2 with a new seed | this commit
+2026-12-23 | T8/WP-BT | fix round 2 done: N1, N3 to N8 fixed, N2 stated in help and warning; 15 of 15 new planted faults caught; all registered counts of the slow tier pass on this code; 480 extreme inputs clean | this commit
