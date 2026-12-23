@@ -1541,7 +1541,8 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     if (points + 1) * toys * (2 if construction == "cls" else 1) > MAX_TOY_FITS:
         raise SearchError(f"grid values x toys above {MAX_TOY_FITS}: partition the run")
     lo, hi = spec["g_range"]
-    grid = sorted(set([lo + (hi - lo) * k / (points - 1) for k in range(points)] + [0.0]))
+    # min: the last value can round to just above hi, where the model has no likelihood
+    grid = sorted(set([min(hi, lo + (hi - lo) * k / (points - 1)) for k in range(points)] + [0.0]))
     pulled = _reachable_left_out(spec, grid, plug)
     pos = _positivity(ctx, spec, pulled)
     if ctx.fired.get("physical-region-positive") == "refuse":

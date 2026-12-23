@@ -374,11 +374,26 @@ class BoundaryMinimum(unittest.TestCase):
                               "--points", "5", "--ensemble", "plug-in", "--theta-gen", "{}"], doc)
             self.assertEqual((code, out["status"]), (2, "rejected"))
             self.assertIn("g_range end g = 2 ", out["error"])
-        wide = {**doc, "g_range": [-1.0, 1.0625], "nuisances": [{"name": "k", "width": 0.1, "applies_to": "background"}]}
+        wide = {**doc, "g_range": [-1.0, 1.0625],
+                "nuisances": [{"name": "k", "width": 0.1, "applies_to": "background"}]}
         code, out = call(["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "5", "--points",
                           "5", "--ensemble", "plug-in", "--theta-gen", '{"k": 2.0}'], wide)
         self.assertEqual(code, 0, out)
         self.assertAlmostEqual(out["rows"][-1]["g"], 1.0625)
+
+    def test_last_grid_value_that_rounds_above_g_range(self):
+        lo, hi = -3.3130845534648454, 1.9528049189577223
+        self.assertGreater(lo + (hi - lo) * 8 / 8, hi)
+        doc = {"background": [50.0, 80.0], "observed": [52, 77], "signal": [5.0, 1.0], "interference": [3.0, -2.0],
+               "g_range": [lo, hi]}
+        code, out = call(["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "5", "--points",
+                          "9", *self.ENS], doc)
+        self.assertEqual((code, out["failed_toys"], out["rows"][-1]["g"]), (0, 0, hi), out)
+        beyond = {**doc, "background": [50.0, 8.0], "observed": [52, 7], "interference": [3.0, -8.0]}
+        code, out = call(["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "5", "--points",
+                          "9", "--ensemble", "plug-in", "--theta-gen", "{}"], beyond)
+        self.assertEqual(code, 2, out)                      # the end is recognized as the end of g_range
+        self.assertIn("g_range end g = 1.9528", out["error"])
 
     def test_genuine_failures_still_fail(self):
         doc = study_case(observed=[96, 104, 70, 35, 0, 0, 30, 68, 101, 99])
