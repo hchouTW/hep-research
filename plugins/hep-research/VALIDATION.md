@@ -7563,3 +7563,41 @@ Failures read from the tests runs
 
 Not corrected: the nightly macOS run failed on 2026-12-23 because GitHub had no macOS runner for two of its three
 shards. Passing checks show software consistency, not physical validity.
+
+## PYHF-PARAMETER-ORDER (2026-12-24, login node and GitHub CI): the pyhf adapter exchanged parameters
+
+Scope: `adapters/pyhf-combine/assets/model_card.py` `_model_spec_factory`; sci-fix PYHF-ADAPTER-PARAMETER-ORDER (S1 proposed, draft, no maintainer sign-off), advisory
+SFA-2026-093. Parent = `a164ef619` (tests only), fix `8cf497a4f`. Affected: 0.81.0 to 0.85.0, there only cards with free
+normalizations and without normalization uncertainties (those ended with an error).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy | independent-implementation (SciPy) | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_a_table_in_pyhf_order_gives_the_same_values | invariant | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_toys_are_generated_at_the_named_values | behavioral | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_the_conditional_fit_holds_the_poi | behavioral | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_nll_by_name_against_scipy | independent-implementation (SciPy) | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values | invariant | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names | behavioral | fail (assertion) | pass | no | S3-login |
+
+- **Parent with real pyhf 0.7.6:** tests run 51472168572, job optional (pyhf): at the nominal point -ln L is 1727.598
+  instead of 12.739 (SciPy).
+- **Fix with real pyhf 0.7.6:** tests run 51489102521, job optional (pyhf). The names in the stand-in changed in `9b4bc6dd7`
+  (naming rule), after the fix commit; no assertion changed. The review of 2026-12-24 found that
+  the first description of pyhf's order (type, then name) was wrong; the stand-in and the records were corrected, and
+  `test_free_normalizations_by_name_whatever_the_names` separates the two rules.
+- **Released effect:** card with mu and a free normalization b, counts 6600 and 7600, stand-in for pyhf: 0.85.0 gives
+  mu = 0.9333, b = 1.0667; the fixed adapter and the builtin likelihood give mu = 1.0667, b = 0.9333.
+
+### Weekly run against the latest releases
+The job `latest` was stopped at 60 minutes in every weekly run from 2026-11-16 to 2026-12-21, so the newest NumPy and
+SciPy had no complete result. The same tests now run in ten jobs (six module shards, three shards of the AMS-optionality
+check, the static checks). Tests run 51489102521 (`fdea595bd`): nine of the
+ten jobs pass, in 7 to 29 minutes. The job latest (units 4/6) fails on one test,
+`tests/adapters/test_photon_likelihood_multistart.py::WrongMaximumRecovered::test_multistart_recovers_the_higher_maximum`:
+it asks for exact equality of two ln L that differ by 2.8e-14, while the choice rule it tests ties values within 1e-6. The
+same job passed in run 51480380927. The test is not changed here (open item for hep-detector).
+
+Passing checks show software consistency, not physical validity.

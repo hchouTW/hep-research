@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix PYHF-ADAPTER-PARAMETER-ORDER (S1, advisory SFA-2026-093; affected 0.81.0 to 0.85.0): the `pyhf-workspace`
+  adapter of model-spec handed parameters to pyhf by position, while pyhf has its own order (by type, then by
+  first use over the alphabetical channels and samples). For a card without a parameter table, the poi and free normalizations could be exchanged with no error, in the likelihood and
+  in the toys. Parameters are now matched by name; a card with a parameter that its workspace does not have is refused.
+- CI: the weekly run against the latest NumPy and SciPy, which was stopped at its time limit every week since at least
+  2026-11-16, now runs in ten parallel jobs with larger limits; the tests are unchanged.
 - `adapters/pyhf-combine/assets/model_card.py` (`pyhf-workspace` adapter of model-spec): a model with a unit-width
   Gaussian constraint (every normalization uncertainty) no longer ends with an AttributeError when it is built with a
   real pyhf. pyhf sets no `sigmas` attribute there; the width is 1. The adapter failed loudly, so no result changes.
