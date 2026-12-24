@@ -2400,8 +2400,8 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   [--cl 0.95] [--points 41]`: the g values not excluded on a grid over `g_range`, by a Feldman-Cousins Neyman
   construction with the two-sided profile ratio or by CLs run separately for g >= 0 and g <= 0, both starting at
   g = 0; the allowed set is reported as its disjoint branches (`allowed_branches`, the outermost accepted grid values,
-  split at every gap and every excluded g interval), never as their hull, with the next
-  rejected grid values beyond them (`allowed_branches_outer`, stopped at `g_range` and at excluded intervals; an
+  split at every gap and every g interval that is not tested), never as their hull, with the next
+  rejected grid values beyond them (`allowed_branches_outer`, stopped at `g_range` and at intervals not tested; an
   unresolved value is passed over). A CLs value the toys do not resolve (no background-only toy reaches the observed
   statistic) is listed in `unresolved_g` and makes the run incomplete (exit 3). Each resolved CLs row carries its toy
   MC range (`cls_mc_interval`, the 95% Clopper-Pearson ends of CLs+b over those of CLb); `cls-mc-resolved` warns
@@ -2409,7 +2409,10 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   example at the partner branch of the exact symmetry) the single-crossing limit of that side is not reported
   (`cls_limits.not_reported`, `cls-single-crossing` warns): the allowed set is `allowed_branches`. Plug-in toys of
   every g are made at the `--theta-gen` nuisances (`generation`). `grid-edge` warns when a branch touches the grid
-  edge.
+  edge. A grid value excluded at the nominal nuisances that a pull within 2 prior widths allows, or whose statistic is
+  not above the chi2_2 quantile of `--cl`, is tested by the conditional ensembles, with toys at the conditional best fit
+  on the data (`excluded_at_nominal` and `theta_gen` in the row, `grid.untested_g`). Plug-in tests one within 2 widths
+  when its point allows it. `excluded-g-reachable` names those within 2 widths that are not tested.
 
 Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound
 listed in the ledger (`expected-yield-positive`, with the excluded g intervals); a declared `physical_region` that

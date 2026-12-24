@@ -70,12 +70,12 @@ shapes) understates it.
 Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
 sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
 sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
-Wald interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost
+Wald interval in g. Branches are split at every g interval that is not tested (positivity, see below). The tool gives the outermost
 accepted grid values (`allowed_branches`) and, beyond them, the next grid values that were rejected
-(`allowed_branches_outer`, stopped at `g_range` and at excluded intervals). The true end lies between the two, apart
-from the toy error, so use a step that is small against the precision you quote. This holds within the
-couplings allowed at the nominal nuisances: with a nuisance, the allowed region can continue into an interval that is
-excluded only at the nominal values, and the outer end stops at that interval. An unresolved CLs value does not
+(`allowed_branches_outer`, stopped at `g_range` and at intervals not tested). The true end lies between the two, apart
+from the toy error, so use a step that is small against the precision you quote. An outer end at an
+interval that is not tested is a limit of the grid, not a rejection: with a nuisance, the allowed region can continue
+into it. An unresolved CLs value does not
 bound a branch: the outer end goes on to the next rejected value, and the outer ranges of two branches can then
 overlap. Versions 0.82.0 to 0.84.0 put the outer end half a step out, where the true end can lie beyond it. The best
 fit `g_hat` always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the
@@ -100,10 +100,17 @@ keeps improving down to 0. This is a valid boundary minimum, not a failed fit, a
 likelihood falls neither along the bound nor away from it. A nuisance on the background or on the signal moves the
 bound, so the check is made on the moving bound, not at the nominal nuisances. The ledger then lists
 `boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
-intervals and the grid values left out are still those at the nominal nuisances. With a wide nuisance this matters: a
-g next to the bound can be left out of the grid although a pull of the nuisance would allow it. The tool warns
-(`excluded-g-reachable`) and names the grid values that nuisances within 2 prior widths would allow; it does not test
-them, so the interval may omit allowed values.
+intervals in the ledger are those at the nominal nuisances.
+
+With a wide nuisance, a g next to the bound can be excluded at the nominal nuisances and allowed by a pull. The
+conditional ensembles test such a grid value when the fit of the nuisances on the data converges there and either a
+pull within 2 prior widths allows it or its statistic is at most the chi2_2 quantile of `--cl` (5.99 at 0.95; larger
+values are rejected in any case). The toys are generated at that fit, which defines these ensembles. The row carries
+`excluded_at_nominal` and `theta_gen`, and `grid.untested_g` lists the g intervals that remain.
+The plug-in ensemble tests a g within 2 widths when its `--theta-gen` point allows it. `unconditional-prior` cannot: its toys draw
+nuisances that make the expectation negative there. A grid value left out for such a reason is named in the warning
+`excluded-g-reachable`: the interval may omit allowed values. An excluded interval that lies between two neighbouring
+grid values stays excluded without a warning; raise `--points` to put values into it. Versions up to 0.87.0 tested no g beyond the nominal bound.
 
 The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of
 opposite sign when the signal dominates. The tool scans `g_range` in every free fit, fits each of them and takes the
