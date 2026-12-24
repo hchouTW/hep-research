@@ -7902,6 +7902,31 @@ costs more with fewer toys (exact, no nuisances):
 The rule p = (k + 1) / (n + 1) would not under-cover; changing it changes results of a core tool and is open for the
 maintainer. Passing checks show software consistency, not physical validity.
 
+## NEYMAN-TOY-P-VALUE (2026-12-24, login node, E6): toy p-value (k + 1) / (n + 1) in the Neyman construction
+
+`core/stats/intervals.py neyman_grid` and `oscillation_stats.py global-scan` compare the toy p-value (k + 1) / (n + 1)
+with 1 - CL instead of k / n; the change was approved by the maintainer on 2026-12-24. Without nuisances data and toys are
+exchangeable at the true value, so the coverage is the share of the n + 1 ranks that is accepted. New module
+`tests/core/test_neyman_toy_p_value.py`, one new test in `test_oscillation_stats.py`; the parent is e971213c2 with both
+test files added.
+
+| Test | Oracle | Parent | Fix d9143faea |
+|---|---|---|---|
+| `test_every_rank_gives_at_least_the_nominal_coverage` | exhaustive: all ranks, 9 toy numbers, 4 levels | fail (assertion, 24 of 36) | pass |
+| `test_central_ordering_covers_with_two_tests` | exhaustive | fail (assertion, 28 of 36) | pass |
+| `test_p_value_matches_scipy_monte_carlo_test` | `scipy.stats.monte_carlo_test` (third party) | fail (assertion, 9 of 12) | pass |
+| `test_a_monotone_change_and_the_toy_order_change_nothing` | property | pass | pass |
+| `test_negative_control_the_earlier_rule_under_covers` | negative control | pass | pass |
+| `Scans::test_toy_p_value_counts_the_data_as_one_toy` | behavioral | fail (assertion) | pass |
+
+All 36 test modules that name the engine or its callers passed with the core change (run before the change of
+`global-scan`, whose module passes too, 34 tests). None of them had pinned the coverage of the rule. Not changed: CLs
+limits, exact constructions, and `isotope_fraction.py`, which has its own copy of the rule with the same decisions at its
+default 100 toys. The frozen coverage studies used the earlier rule and are not repeated; with 1000 toys the change is one
+rank in 1001. `CORE_VERSION` is unchanged, as for earlier corrections in `core/`. Grade C3 D3; the maintainer
+signed off the entry as recorded on 2026-12-24.
+Passing checks show software consistency, not physical validity.
+
 ## HEP-MEASUREMENT-STRENGTHENING — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: pyhf, iminuit, uproot, jsonschema, PyYAML, torch; host CLI checks skipped with `--no-cli`; version 0.86.0 + unreleased)
 
 Scope: validation design, correction chain, parameters and rare signals, DIS, citations and behaviour cases of

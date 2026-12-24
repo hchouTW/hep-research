@@ -1056,7 +1056,7 @@ def global_scan(exp: Experiment, args, options) -> tuple[dict, list]:
             vals = [v for _, o, v in res["rows"] if o == "ok" and v is not None and math.isfinite(v)]
             failed += res["generated"] - len(vals)
             k = sum(1 for v in vals if v >= t_obs - 1e-9)
-            pv = k / len(vals) if vals else None
+            pv = (k + 1) / (len(vals) + 1) if vals else None    # the data count as one more toy (intervals.neyman_grid)
             rows.append({"sin2_2theta": s, "dm2": m, "t_obs": t_obs, "k": k, "n": len(vals), "p": pv,
                          "accepted": pv is not None and pv > alpha})
     if sample:
