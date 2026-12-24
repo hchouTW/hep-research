@@ -8,7 +8,9 @@ statistical treatment of efficiencies in
 data-driven efficiency measurement in
 [triggers-luminosity-pileup.md](triggers-luminosity-pileup.md), and
 the response-matrix formalism in
-[response-and-forward-folding.md](response-and-forward-folding.md).
+[response-and-forward-folding.md](response-and-forward-folding.md). Efficiencies from data without a resonance, their
+data/MC factors versus the measured variable, over bins and in time: [inputs to absolute
+measurements](detector-inputs-to-absolute-measurements.md).
 
 ## Truth matching is a definition, not a measurement
 

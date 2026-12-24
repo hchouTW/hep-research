@@ -23,7 +23,9 @@ What is checked:
   for the files the PR #411 CI fix round changed, the values of job 7655492's manifest (a237d5a7…), but for
   `tests/adapters/test_photon_likelihood_topology.py`, changed again in the main full-run fix round after PR #411, the value of job
   7658281's manifest (e86bfafe…); for the files the recorded post-freeze changes of 2026-11-30 changed or added (photon_likelihood.py,
-  the example's run.py, test_photon_likelihood_stated_text.py), the values of job 8062865's manifest (692b818b…). One changed byte in any of them makes this test fail, until a new job of record runs the changed
+  the example's run.py, test_photon_likelihood_stated_text.py), the values of job 8062865's manifest (692b818b…); for
+  `tests/adapters/test_photon_likelihood_multistart.py`, changed on 2026-12-24 (tied maxima compared within tie_tolerance), the value of job
+  8910833's manifest (82e6b3fe…). One changed byte in any of them makes this test fail, until a new job of record runs the changed
   files and the pins and the record are renewed. Exempt: this module and the records it reads (`adapter.json`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `t09-closeout.md`). A file declared later without a pin fails too.
 - The VALIDATION table's test counts equal the test methods each declared module defines now; the module the post-freeze job A runs
@@ -72,7 +74,8 @@ TOOL_VERSIONS = (("Python 3.13.18", "NumPy 2.4.6", "SciPy 1.17.1"),)
 # 7655492's manifest (a237d5a7…); for test_photon_likelihood_topology.py, changed again in the main full-run fix round after PR #411
 # (the TwoSourceHarness skip condition needs recording_erfc()), the value of job 7658281's manifest (e86bfafe…).
 # For the files the recorded post-freeze changes of 2026-11-30 changed or added (decisions.md, "Recorded post-freeze changes, Job A"), the
-# values job 8062865 ran (its manifest 692b818b…, at 42d97e38; the job's RAN-SHA256 lines).
+# values job 8062865 ran (its manifest 692b818b…, at 42d97e38; the job's RAN-SHA256 lines). For test_photon_likelihood_multistart.py, changed
+# on 2026-12-24 (tied maxima compared within tie_tolerance), the value job 8910833 ran (its manifest 82e6b3fe…, at 0f2ed9c9).
 JOB_OF_RECORD_PINS: dict = {
     "adapters/photon-likelihood/assets/fixture_tools/t09_fixed_points.py": "652af9311ec9ef51c1a7d2da715180e134264314b715b3b86efde48170ee1081",
     "adapters/photon-likelihood/assets/fixture_tools/t09_fixture_files.py": "20640f670329b249c3f81317976f8e5ddaeea9957f7c2a7d50c88359d184f4ed",
@@ -102,7 +105,7 @@ JOB_OF_RECORD_PINS: dict = {
     "adapters/photon-likelihood/assets/t09-topology-2.budget.json": "104262a1bfb0f5403a075884d9acd5f5ccbf1fc012d5237b578297f4d98ed7df",
     "examples/reconstruction-photon-likelihood/run.py": "8c2e127c4506b06867feddb5c4db53ed12741b8f082bf360853f9e6028092a3f",
     "tests/adapters/test_photon_likelihood.py": "4a84003147fa7ad2b3e41b9ebb32ce4dcf2a2a9b40b67426ca3928b31f7b2472",
-    "tests/adapters/test_photon_likelihood_multistart.py": "f77444ede6b99af7ab05337e2d0e5c5d1c7a342c69cb3d29b7279bce9f3da214",
+    "tests/adapters/test_photon_likelihood_multistart.py": "9f09057755b2db45dfd8768abe94517ffa9dfe75e6297efcefefbf145fc128e8",
     "tests/adapters/test_photon_likelihood_negative.py": "58b0fec0ad352d67b38491b5aab70f9eee81da4113f94ececef15b2dfb14c049",
     "tests/adapters/test_photon_likelihood_stated_text.py": "1e48029edc890061858e99e0f74886c6ded30cd2822c08fab42327e286c7fe06",
     "tests/adapters/test_photon_likelihood_time.py": "41acddee43e0f102262dfdf9e4b92d74a6f4f41ac4d8dc4c64707db7829d569e",

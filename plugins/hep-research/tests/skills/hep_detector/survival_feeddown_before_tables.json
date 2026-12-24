@@ -1,0 +1,721 @@
+{
+ "note": "SYNTHETIC inputs and the output of survival_feeddown.py before cross-section tables were added (plugin 0.83.0); DIR stands for the folder",
+ "cases": [
+  {
+   "name": "example",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 0,
+   "output": "{\n \"status\": \"ok\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"defaults_used\": [\n  \"stage\",\n  \"status\"\n ],\n \"warnings\": [],\n \"label\": \"[General method]\",\n \"xs_source\": \"SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values\",\n \"xs_sha256\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n \"method\": \"P = exp(-sum x_k / lambda_k), 1/lambda = sum_i w_i N_A sigma_i / A_i; first-order feed-down N_heavy (1 - P_heavy) f\",\n \"species\": [\n  {\n   \"species\": \"B\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 40.199419759718126\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 104.18917216825672\n    }\n   ],\n   \"survival_probability\": 0.8880743815708317,\n   \"correction_factor\": 1.1260318062899117,\n   \"dP_dscale\": -0.10541423057912892\n  },\n  {\n   \"species\": \"C\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 37.913384741917156\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 97.39422615728344\n    }\n   ],\n   \"survival_probability\": 0.8815806974656494,\n   \"correction_factor\": 1.1343261063618795,\n   \"dP_dscale\": -0.11111331653704368\n  }\n ],\n \"feeddown\": [\n  {\n   \"from\": \"C\",\n   \"to\": \"B\",\n   \"fraction\": 0.12,\n   \"probability_per_arriving\": 0.014210316304122074,\n   \"events\": 14.210316304122074,\n   \"dN_dscale\": 13.333597984445241\n  }\n ],\n \"recipe_steps\": [\n  {\n   \"step_id\": \"feeddown-c-to-b\",\n   \"operator\": \"subtract_background\",\n   \"effect_keys\": {\n    \"fragmentation_feeddown\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-b\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-c\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:C\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  }\n ],\n \"effects\": {\n  \"survival\": \"contracts/vocab/effects.json survival\",\n  \"fragmentation_feeddown\": \"contracts/vocab/effects.json fragmentation_feeddown\"\n }\n}\n"
+  },
+  {
+   "name": "scale and stage",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [
+    "--scale-nuisance",
+    "0.07",
+    "--stage",
+    "inner-tracker",
+    "--status",
+    "synthetic"
+   ],
+   "exit_code": 0,
+   "output": "{\n \"status\": \"ok\",\n \"status_label\": \"synthetic\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": 0.07,\n  \"stage\": \"inner-tracker\",\n  \"status\": \"synthetic\"\n },\n \"defaults_used\": [],\n \"warnings\": [],\n \"label\": \"[General method]\",\n \"xs_source\": \"SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values\",\n \"xs_sha256\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n \"method\": \"P = exp(-sum x_k / lambda_k), 1/lambda = sum_i w_i N_A sigma_i / A_i; first-order feed-down N_heavy (1 - P_heavy) f\",\n \"species\": [\n  {\n   \"species\": \"B\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 40.199419759718126\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 104.18917216825672\n    }\n   ],\n   \"survival_probability\": 0.8880743815708317,\n   \"correction_factor\": 1.1260318062899117,\n   \"dP_dscale\": -0.10541423057912892,\n   \"scale_variation\": {\n    \"s\": 0.07,\n    \"down\": 0.8954841187764625,\n    \"up\": 0.8807259566814166\n   }\n  },\n  {\n   \"species\": \"C\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 37.913384741917156\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 97.39422615728344\n    }\n   ],\n   \"survival_probability\": 0.8815806974656494,\n   \"correction_factor\": 1.1343261063618795,\n   \"dP_dscale\": -0.11111331653704368,\n   \"scale_variation\": {\n    \"s\": 0.07,\n    \"down\": 0.8893930419779632,\n    \"up\": 0.873836975849961\n   }\n  }\n ],\n \"feeddown\": [\n  {\n   \"from\": \"C\",\n   \"to\": \"B\",\n   \"fraction\": 0.12,\n   \"probability_per_arriving\": 0.014210316304122074,\n   \"events\": 14.210316304122074,\n   \"dN_dscale\": 13.333597984445241\n  }\n ],\n \"recipe_steps\": [\n  {\n   \"step_id\": \"feeddown-c-to-b\",\n   \"operator\": \"subtract_background\",\n   \"effect_keys\": {\n    \"fragmentation_feeddown\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"inner-tracker\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-b\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"inner-tracker\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-c\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:C\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"inner-tracker\"\n    }\n   }\n  }\n ],\n \"effects\": {\n  \"survival\": \"contracts/vocab/effects.json survival\",\n  \"fragmentation_feeddown\": \"contracts/vocab/effects.json fragmentation_feeddown\"\n }\n}\n"
+  },
+  {
+   "name": "no source",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 0,
+   "output": "{\n \"status\": \"ok\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"defaults_used\": [\n  \"stage\",\n  \"status\"\n ],\n \"warnings\": [\n  \"the cross-section table names no source: output labelled unvalidated\"\n ],\n \"label\": \"[General method]\",\n \"xs_source\": null,\n \"xs_sha256\": \"936fce5b950ef9e16b631dd260df8c844632c87903d8fcc4b6ccd82eb7a5d437\",\n \"method\": \"P = exp(-sum x_k / lambda_k), 1/lambda = sum_i w_i N_A sigma_i / A_i; first-order feed-down N_heavy (1 - P_heavy) f\",\n \"species\": [\n  {\n   \"species\": \"B\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 40.199419759718126\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 104.18917216825672\n    }\n   ],\n   \"survival_probability\": 0.8880743815708317,\n   \"correction_factor\": 1.1260318062899117,\n   \"dP_dscale\": -0.10541423057912892\n  },\n  {\n   \"species\": \"C\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 37.913384741917156\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 97.39422615728344\n    }\n   ],\n   \"survival_probability\": 0.8815806974656494,\n   \"correction_factor\": 1.1343261063618795,\n   \"dP_dscale\": -0.11111331653704368\n  }\n ],\n \"feeddown\": [\n  {\n   \"from\": \"C\",\n   \"to\": \"B\",\n   \"fraction\": 0.12,\n   \"probability_per_arriving\": 0.014210316304122074,\n   \"events\": 14.210316304122074,\n   \"dN_dscale\": 13.333597984445241\n  }\n ],\n \"recipe_steps\": [\n  {\n   \"step_id\": \"feeddown-c-to-b\",\n   \"operator\": \"subtract_background\",\n   \"effect_keys\": {\n    \"fragmentation_feeddown\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"936fce5b950ef9e16b631dd260df8c844632c87903d8fcc4b6ccd82eb7a5d437\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-b\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"936fce5b950ef9e16b631dd260df8c844632c87903d8fcc4b6ccd82eb7a5d437\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-c\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:C\",\n     \"calibration_digest\": \"936fce5b950ef9e16b631dd260df8c844632c87903d8fcc4b6ccd82eb7a5d437\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  }\n ],\n \"effects\": {\n  \"survival\": \"contracts/vocab/effects.json survival\",\n  \"fragmentation_feeddown\": \"contracts/vocab/effects.json fragmentation_feeddown\"\n }\n}\n"
+  },
+  {
+   "name": "one species",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "species": [
+     {
+      "name": "B"
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 0,
+   "output": "{\n \"status\": \"ok\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"defaults_used\": [\n  \"stage\",\n  \"status\"\n ],\n \"warnings\": [\n  \"fragmentation C -> B skipped: both species must be listed\"\n ],\n \"label\": \"[General method]\",\n \"xs_source\": \"SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values\",\n \"xs_sha256\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n \"method\": \"P = exp(-sum x_k / lambda_k), 1/lambda = sum_i w_i N_A sigma_i / A_i; first-order feed-down N_heavy (1 - P_heavy) f\",\n \"species\": [\n  {\n   \"species\": \"B\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 40.199419759718126\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 104.18917216825672\n    }\n   ],\n   \"survival_probability\": 0.8880743815708317,\n   \"correction_factor\": 1.1260318062899117,\n   \"dP_dscale\": -0.10541423057912892\n  }\n ],\n \"feeddown\": [],\n \"recipe_steps\": [\n  {\n   \"step_id\": \"survival-b\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"29c25b9c423cc510ca919f583e11d8e73dcbe042a5bbe5112dfd43868b3fafdf\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  }\n ],\n \"effects\": {\n  \"survival\": \"contracts/vocab/effects.json survival\",\n  \"fragmentation_feeddown\": \"contracts/vocab/effects.json fragmentation_feeddown\"\n }\n}\n"
+  },
+  {
+   "name": "unknown species",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "species": [
+     {
+      "name": "Zz"
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 2,
+   "output": "{\n \"status\": \"rejected\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"error\": \"no inelastic cross sections for species 'Zz'\"\n}\n"
+  },
+  {
+   "name": "bad unit",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "barn",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 2,
+   "output": "{\n \"status\": \"rejected\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"error\": \"xs.unit must be one of ['b', 'cm2', 'mb']\"\n}\n"
+  },
+  {
+   "name": "negative",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": -3,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 2,
+   "output": "{\n \"status\": \"rejected\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"error\": \"xs.inelastic.B.C: must be >= 0\"\n}\n"
+  },
+  {
+   "name": "unknown entries are ignored",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    },
+    "axis": {
+     "variable": "x"
+    },
+    "interpolation": "none",
+    "points": [
+     1
+    ]
+   },
+   "options": [],
+   "exit_code": 0,
+   "output": "{\n \"status\": \"ok\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"defaults_used\": [\n  \"stage\",\n  \"status\"\n ],\n \"warnings\": [],\n \"label\": \"[General method]\",\n \"xs_source\": \"SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values\",\n \"xs_sha256\": \"1fd3293014d9cf202ac6bf56198a120328d5db33e7224321ab7a177477039f36\",\n \"method\": \"P = exp(-sum x_k / lambda_k), 1/lambda = sum_i w_i N_A sigma_i / A_i; first-order feed-down N_heavy (1 - P_heavy) f\",\n \"species\": [\n  {\n   \"species\": \"B\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 40.199419759718126\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 104.18917216825672\n    }\n   ],\n   \"survival_probability\": 0.8880743815708317,\n   \"correction_factor\": 1.1260318062899117,\n   \"dP_dscale\": -0.10541423057912892\n  },\n  {\n   \"species\": \"C\",\n   \"layers\": [\n    {\n     \"name\": \"upper-support\",\n     \"grammage_g_cm2\": 4.0,\n     \"interaction_length_g_cm2\": 37.913384741917156\n    },\n    {\n     \"name\": \"shield\",\n     \"grammage_g_cm2\": 2.0,\n     \"interaction_length_g_cm2\": 97.39422615728344\n    }\n   ],\n   \"survival_probability\": 0.8815806974656494,\n   \"correction_factor\": 1.1343261063618795,\n   \"dP_dscale\": -0.11111331653704368\n  }\n ],\n \"feeddown\": [\n  {\n   \"from\": \"C\",\n   \"to\": \"B\",\n   \"fraction\": 0.12,\n   \"probability_per_arriving\": 0.014210316304122074,\n   \"events\": 14.210316304122074,\n   \"dN_dscale\": 13.333597984445241\n  }\n ],\n \"recipe_steps\": [\n  {\n   \"step_id\": \"feeddown-c-to-b\",\n   \"operator\": \"subtract_background\",\n   \"effect_keys\": {\n    \"fragmentation_feeddown\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"1fd3293014d9cf202ac6bf56198a120328d5db33e7224321ab7a177477039f36\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-b\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:B\",\n     \"calibration_digest\": \"1fd3293014d9cf202ac6bf56198a120328d5db33e7224321ab7a177477039f36\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  },\n  {\n   \"step_id\": \"survival-c\",\n   \"operator\": \"divide_effective_exposure\",\n   \"effect_keys\": {\n    \"survival\": {\n     \"target_scope\": \"species:C\",\n     \"calibration_digest\": \"1fd3293014d9cf202ac6bf56198a120328d5db33e7224321ab7a177477039f36\",\n     \"variation_id\": \"nominal\",\n     \"stage\": \"top-of-instrument\"\n    }\n   }\n  }\n ],\n \"effects\": {\n  \"survival\": \"contracts/vocab/effects.json survival\",\n  \"fragmentation_feeddown\": \"contracts/vocab/effects.json fragmentation_feeddown\"\n }\n}\n"
+  },
+  {
+   "name": "fractions",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.5
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [],
+   "exit_code": 2,
+   "output": "{\n \"status\": \"rejected\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": null,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"error\": \"layers[0]: mass fractions sum to 0.6, not 1\"\n}\n"
+  },
+  {
+   "name": "scale too large",
+   "layers": {
+    "note": "SYNTHETIC: invented layers above a fictional detector's measuring layers; grammage in g/cm2, target mass numbers A in g/mol, mass fractions sum to 1 per layer.",
+    "layers": [
+     {
+      "name": "upper-support",
+      "grammage_g_cm2": 4.0,
+      "composition": [
+       {
+        "target": "C",
+        "A": 12.011,
+        "mass_fraction": 0.9
+       },
+       {
+        "target": "H",
+        "A": 1.008,
+        "mass_fraction": 0.1
+       }
+      ]
+     },
+     {
+      "name": "shield",
+      "grammage_g_cm2": 2.0,
+      "composition": [
+       {
+        "target": "Al",
+        "A": 26.98,
+        "mass_fraction": 1.0
+       }
+      ]
+     }
+    ]
+   },
+   "species": {
+    "note": "SYNTHETIC: species for survival_feeddown.py; arriving = count above the material (invented).",
+    "species": [
+     {
+      "name": "B"
+     },
+     {
+      "name": "C",
+      "arriving": 1000
+     }
+    ]
+   },
+   "xs": {
+    "source": "SYNTHETIC: invented round-number cross sections for tests and teaching; not measured values",
+    "unit": "mb",
+    "inelastic": {
+     "B": {
+      "C": 260.0,
+      "H": 220.0,
+      "Al": 430.0
+     },
+     "C": {
+      "C": 280.0,
+      "H": 230.0,
+      "Al": 460.0
+     }
+    },
+    "fragmentation_fraction": {
+     "C": {
+      "B": 0.12
+     }
+    }
+   },
+   "options": [
+    "--scale-nuisance",
+    "1.0"
+   ],
+   "exit_code": 2,
+   "output": "{\n \"status\": \"rejected\",\n \"status_label\": \"unvalidated\",\n \"inputs\": {\n  \"command\": \"compute\",\n  \"layers\": \"DIR/layers.json\",\n  \"species\": \"DIR/species.json\",\n  \"xs\": \"DIR/xs.json\",\n  \"scale_nuisance\": 1.0,\n  \"stage\": \"top-of-instrument\",\n  \"status\": \"unvalidated\"\n },\n \"error\": \"--scale-nuisance must be below 1\"\n}\n"
+  }
+ ]
+}

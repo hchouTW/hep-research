@@ -648,6 +648,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/beam_test_checks.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/build_response.py",
    "depth": 3,
    "skills": [
@@ -721,6 +728,20 @@
   },
   {
    "path": "skills/hep-detector/scripts/detector_atlas.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/efficiency_correction_factors.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/environment_response.py",
    "depth": 3,
    "skills": [
     "hep-detector"
@@ -842,6 +863,13 @@
   },
   {
    "path": "skills/hep-detector/scripts/stability_monitor.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/stress_screening.py",
    "depth": 3,
    "skills": [
     "hep-detector"
@@ -2205,6 +2233,12 @@
   },
   {
    "skill": "hep-detector",
+   "name": "efficiency.py",
+   "source": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md:67",
+   "matches": []
+  },
+  {
+   "skill": "hep-detector",
    "name": "fisher_forecast.py",
    "source": "skills/hep-detector/references/system-design-workflow.md:194",
    "matches": []
@@ -2648,8 +2682,8 @@
   }
  ],
  "counts": {
-  "scripts": 273,
-  "unresolved": 101,
+  "scripts": 277,
+  "unresolved": 102,
   "named_without_main": 51
  }
 }
