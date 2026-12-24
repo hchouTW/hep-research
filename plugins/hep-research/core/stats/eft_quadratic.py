@@ -216,7 +216,8 @@ def model_spec_document(model: dict, names: list | None = None, bounds: list | N
                     "constants": "theta-free-dropped", "dropped_terms": ["ln n!"]},
             "generator": {"provides": True, "rng": "python-random", "kinds": ["plug-in"]},
             "ensemble": "plug-in",
-            "metadata": {"provenance": {PROVENANCE_KEY: {"b": list(model["b"]), "I": model["I"], "Q": model["Q"]}}}}
+            "metadata": {"provenance": {PROVENANCE_KEY: {"b": list(model["b"]), "I": model["I"], "Q": model["Q"],
+                                                         "names": list(names)}}}}
 
 
 def _factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
@@ -255,9 +256,13 @@ def _factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
             return Toy([poisson_draw(rng, v) for v in nu], (), tuple(th))
         return generate
 
+    names = (form or {}).get("names")     # the coefficients' names in the order of I and Q; without them the table is read by position
+    if names is not None and (not isinstance(names, list) or len(names) != k or not all(isinstance(n, str) for n in names)):
+        raise ModelSpecError(f"{ADAPTER_ID}: metadata.provenance.{PROVENANCE_KEY}.names lists the {k} coefficient names")
+    names = None if names is None else tuple(names)
     params = parameters_from(doc["parameters"]) if doc.get("parameters") else None
     return Binding(nll_fn, dict(blocks), {"observed": [nb]}, magnitude_fn, generator, None, ("plug-in",),
-                   "python-random", None, {"tool": "eft_scan.py scan (quadratic form)", "coefficients": k}), params
+                   "python-random", None, {"tool": "eft_scan.py scan (quadratic form)", "coefficients": k}, names), params
 
 
 register_adapter(ADAPTER_ID, _factory)

@@ -2112,6 +2112,11 @@ def _plugin_components(out: dict) -> None:
 MODEL_SPEC_ID = "covariance-fit"
 MODEL_SPEC_MODELS = ("constant", "line", "exponential-normalized", "broken-power-law", "smoothly-broken-power-law",
                      "plugin")
+# parameter names as in the builtin gaussian-chi2 families; a table with these names may list them in any order, one
+# with other names is read in this order (a plugin's own order for a plugin)
+MODEL_SPEC_NAMES = {"constant": ("c",), "line": ("a", "b"),
+                    "broken-power-law": ("log_a", "gamma1", "gamma2", "log_xb"),
+                    "smoothly-broken-power-law": ("log_a", "gamma1", "gamma2", "log_xb")}
 
 
 def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
@@ -2162,7 +2167,7 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
                              f"{len(doc.get('parameters') or [])}")
     flat_shapes = {"x": list(x.shape), "y": [n], "cov": [n, n]}
     return Binding(nll, dict(blocks), flat_shapes, magnitude, generator, None, ("plug-in",), "numpy-pcg64", None,
-                   {"tool": "covariance_fit.py fit (plain chi2)", "model": name}), None
+                   {"tool": "covariance_fit.py fit (plain chi2)", "model": name}, MODEL_SPEC_NAMES.get(name)), None
 
 
 def register_model_spec_adapter() -> None:

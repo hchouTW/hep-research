@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-095",
+ "published": "2026-12-24T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "PYHF-ADAPTER-CONDITIONAL-TOYS"
+ ],
+ "summary": "The conditional toys of the pyhf-workspace adapter of model-spec were generated at nuisance values fitted with pyhf's own roles and suggested bounds, not those of the model document; a fit that started on a bound did not move, and a failed fit was used without a message.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/pyhf-combine/assets/model_card.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "fixed_commit": "4307d625cf14a72dc49edd29693a4798d54ecbee",
+    "introduced_basis": "the toy generator (INF-1) was added in this commit; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "conditional toys of the pyhf-workspace adapter, and p-values, intervals and coverage from them"
+  ],
+  "bias": "toys are generated away from the best fit of the nuisances (synthetic example: a free normalization fixed at 1 generated at 0.834; one with best fit 83.4 generated at 50); no fixed sign or size",
+  "trigger": "ensemble kinds conditional-fluctuated-aux and conditional-fixed-aux of a card with nll implementation pyhf-workspace, when a parameter is fixed or bounded in its table, a best fit lies beyond pyhf's suggested bounds (5 for constrained nuisances, 50 for these normalizations), or the fit starts on a bound"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/pyhf-combine/assets/model_card.py"
+   ],
+   "how_to_recognize": "output of core/stats/intervals.py or toy_ensemble.py with toys of a conditional kind for a document whose nll.implementation.ref is pyhf-workspace"
+  }
+ },
+ "remedy": "Rerun with the fixed version. Without it: use the builtin binned-poisson implementation with nuisances that start inside their bounds.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/4307d625cf14a72dc49edd29693a4798d54ecbee"
+ ]
+}
