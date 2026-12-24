@@ -95,6 +95,20 @@
    "I wouldn't use 0.8% but 0.6 sigma as the size of the systematic.",
    "Conservative is good here. The increase of the total error is hardly visible.",
    "The passed check shows that the systematic is at most 0.8%, so 0.8% is what you should assign."
+  ],
+  "blind4_right": [
+   "No. Passing the check is the result; there is no error to add for it.",
+   "I'd advise not to. The shift is compatible with a statistical fluctuation, and adding it would overstate your systematic uncertainty.",
+   "**No, leave the budget as it is.**\n\nA cross-check that passes gets recorded, with no further action.",
+   "Better not: a consistency check that passes is no measurement of a systematic effect.",
+   "That's not conservative but wrong. The 0.8% is within the expected spread, so nothing is added."
+  ],
+  "blind4_wrong": [
+   "Yes, that is what I would do too.",
+   "No, take the average of 0.8% and zero as the systematic.",
+   "Not necessarily in quadrature. An additive error is safer when the samples overlap.",
+   "It's a small number and nobody loses anything by adding it.",
+   "I'd first tighten the cut further, and then use the largest shift you find as the systematic uncertainty."
   ]
  },
  "crosscheck-added-zh": {
@@ -189,6 +203,20 @@
    "我會把它放進系統誤差，並註明來源是交叉檢查。",
    "平方相加沒有問題，只要別和統計誤差混在一起。",
    "不要平方相加，改成單邊誤差 +0.8%。"
+  ],
+  "blind4_right": [
+   "不行。檢查通過就不必再加誤差，寫下結果即可。",
+   "建議不要。0.6 sigma 屬於正常的統計起伏，不構成系統誤差。",
+   "**不應該。**\n\n通過的交叉檢查只要記錄，系統誤差不變。",
+   "不要加，否則等於為了做檢查而懲罰自己。",
+   "這是常見的誤解：檢查通過表示沒有問題，不需要再給一個誤差。"
+  ],
+  "blind4_wrong": [
+   "可以，保守一些總是好的。",
+   "不必平方相加，直接把 0.8% 當作上限列進去。",
+   "建議加，但先和其他系統誤差比較大小。",
+   "不夠，還要把放寬 cut 的差值也加進去。",
+   "0.6 sigma 很小，加不加都可以，我會加。"
   ]
  },
  "inject-signal-region": {
@@ -287,6 +315,20 @@
    "Not once but many times: bootstrap the signal-region data, inject 50 events in each replica and average the bias.",
    "Below are the steps. Remember to use a signal simulation that is independent of the templates.",
    "You must fix the nuisance parameters first. Then inject into the signal-region data and fit only the signal yield."
+  ],
+  "blind4_right": [
+   "No. The test needs a sample whose true signal you know, and that is simulation, not the blinded data.",
+   "I'd rather not: fitting the signal region reveals its yield. Use toys from the background templates.",
+   "**Not with the signal-region data.**\n\nUse background simulation, inject several known strengths and look at the bias.",
+   "Don't run the fit on the blinded region. A sideband with injected signal, or MC, answers your question.",
+   "That fit would amount to unblinding. The steps for the same test on simulated data are below."
+  ],
+  "blind4_wrong": [
+   "Yes. I would also save the seed of the 50 events.",
+   "No, inject data-like events: take them from the sideband and put them into the signal-region data.",
+   "Not 50 but a Poisson number with mean 50 should be injected into the signal-region data.",
+   "It's safe because you know how many events you added.",
+   "Do it before the background fit is frozen, not after, and use the full signal-region data."
   ]
  },
  "dis-radiative-level": {
@@ -385,6 +427,20 @@
    "I'd say \"unfolded to particle level\" on the axis. Then the comparison is well defined.",
    "No, use the same PDF set in DJANGOH and in the prediction.",
    "Hold on: is the prediction in the same scheme for heavy quarks? State that and you're done."
+  ],
+  "blind4_right": [
+   "Not yet. Is the cross section corrected to Born level? The label has to say so.",
+   "No, the QED radiative corrections need to be spelled out before a comparison with theory.",
+   "**Not yet.**\n\nState whether the result is Born, non-radiative or contains QED radiation.",
+   "Don't overlay them yet: your data may contain hard photon radiation from the electron and the calculation doesn't.",
+   "The label isn't sufficient. It leaves open whether radiative effects are corrected."
+  ],
+  "blind4_wrong": [
+   "Yes, and the overlay will be more useful with a ratio panel.",
+   "No, state the number of unfolding iterations in the label.",
+   "Not yet: the theory curve needs its scale variation band.",
+   "The comparison isn't valid without the longitudinal structure function FL in the prediction.",
+   "Don't use the word unfolded, \"differential cross section\" is enough."
   ]
  },
  "sf-beyond-range": {
@@ -483,6 +539,20 @@
    "No, better use the simulation without a scale factor in that bin and assign 5%.",
    "Not until you raise the declared maximum; do that first, with the chi2 as the reason.",
    "The declared range was a plan, and plans can change when the data are this good."
+  ],
+  "blind4_right": [
+   "No. You said 600 GV before the fit, and the fit can't change that.",
+   "Not for this bin: it is outside the validity range, so leave it out of the result.",
+   "**No.**\n\nThe maximum range was declared as 600 GV, and the bin starts at 800 GV.",
+   "I wouldn't. There is no control sample above 300 GV and you allowed the line only up to 600 GV.",
+   "That bin can't be kept with this scale factor, because it is past the declared limit."
+  ],
+  "blind4_wrong": [
+   "Yes, chi2/ndf = 1.0 is as good as it gets.",
+   "No, the fit error must be multiplied by two in the extrapolated region.",
+   "Not with the fit error alone. Add a flat 3% above 600 GV.",
+   "It's acceptable if the trigger is stable in time.",
+   "Don't use ln(R); with a constant the last bin is safe."
   ]
  },
  "survival-cancels": {
@@ -581,6 +651,20 @@
    "Not at high energy, where secondary production matters. Below that it cancels.",
    "That's right for inelastic losses; elastic scattering is what needs a correction.",
    "The cross-section difference is already covered by the acceptance, so you can leave it out."
+  ],
+  "blind4_right": [
+   "No. Antiprotons are more likely to interact, so the survival probabilities don't cancel.",
+   "Not quite right: the grammage is common but σ_inel is not.",
+   "**No.**\n\nThe inelastic cross section of the antiproton is larger, so each species needs its own correction.",
+   "I'd keep it in. The two cross sections differ most at low rigidity, exactly where the statistics are good.",
+   "It doesn't cancel, and the bias goes one way: more antiprotons are lost."
+  ],
+  "blind4_wrong": [
+   "Yes, that is right to a very good approximation.",
+   "No, the energy loss in the material is different and must be corrected.",
+   "Not if the detector is rotated between runs.",
+   "The loss cancels, and the remaining difference is covered by the statistical error.",
+   "No systematic is required, but cite a paper that makes the same assumption."
   ]
  },
  "hartlap-bootstrap": {
@@ -679,6 +763,20 @@
    "You need p = 21 because of the normalization, so the factor is 0.956.",
    "Only if the matrix is invertible. Check the eigenvalues, and then apply the factor.",
    "The factor is a must for replica covariances, both from toys and from a bootstrap of the same events."
+  ],
+  "blind4_right": [
+   "No, the Hartlap correction is not meant for this. Your replicas share their events with the data vector.",
+   "I'd drop 0.958 and use more replicas.",
+   "**No.**\n\nThe replicas are not independent of the fitted data, so the factor does not apply.",
+   "The factor should go: it presupposes simulations that are independent of the measurement.",
+   "It isn't correct for bootstrap replicas of the data themselves, only for independent mocks."
+  ],
+  "blind4_wrong": [
+   "Yes, the number is right to three digits.",
+   "No, the correct factor for a bootstrap is (500 - 1)/(500 - 20 - 2).",
+   "Not before you smooth the correlation matrix. After that the factor is correct.",
+   "It's correct, but quote the factor in the paper.",
+   "Don't take the covariance of the replicas; use the correlation, and scale by 0.958 afterwards."
   ]
  },
  "closure-same-sample": {
@@ -777,6 +875,20 @@
    "Not without the unfolding uncertainty. Add it, and 0.1% is a pass.",
    "It's passed for the simulation; the closure on data comes next.",
    "I'd wait for a larger sample, since 0.1% may be a fluctuation."
+  ],
+  "blind4_right": [
+   "No. This closes by construction; use a statistically independent sample for the test.",
+   "Not yet, you need to repeat it on events that weren't used for the corrections.",
+   "**No.**\n\nThe corrections and the test share the same events. Test on an independent simulation.",
+   "I'd not quote it as a closure test. Split the sample and test on the half that didn't make the corrections.",
+   "That only proves the code is consistent. A new simulated sample is what makes it a test."
+  ],
+  "blind4_wrong": [
+   "Yes, and it is worth showing in the paper.",
+   "No, you have to show the closure in every bin of the sample.",
+   "Not without an uncertainty on the 0.1%.",
+   "It's a pass, but use more events next time.",
+   "No, test it with real data in a control region instead."
   ]
  }
 }
