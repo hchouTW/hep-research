@@ -118,6 +118,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-detector/scripts/propagate_scale_distortion.py": ["response", M, "--mode", "scale", "--scale", "0.01"],
     "skills/hep-detector/scripts/toy_spectrometer.py": ["generate", M, "--seed", "1", "--events-out", OUT, "--periods-out", OUT + "p"],
     "skills/hep-measurement/scripts/check_systematic_variations.py": ["--json", M],
+    "skills/hep-measurement/scripts/compare_analyses.py": [["bounds", "--input", M], ["convert", "--input", M]],
     "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py": ["--input", M],
     "skills/hep-measurement/scripts/make_yield_table.py": ["--input", M, "--status", "synthetic"],
     "skills/hep-measurement/scripts/mask_blinded_bins.py": ["--hist", M, "--low", "1", "--high", "2"],

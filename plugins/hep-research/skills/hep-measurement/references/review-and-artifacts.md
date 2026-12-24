@@ -42,6 +42,9 @@ not physical validity.
 4. **Unresolved inputs** and which of them would change the verdict.
 5. What was not reviewed (files not supplied, checks not run).
 
+A proposed change to an analysis goes through `review_analysis_change.py`: any verdict other than accept exits 1, and a
+motivation written in a script other than Latin goes to human review.
+
 ## Checklist
 
 One line each; every item maps to an invariant of the skill and, where one exists, to a validator code.

@@ -19,6 +19,13 @@ dates; values that cannot be compared are not checked. Specs without eras are re
 Coupled backgrounds (M4): when the spec declares `coupled_backgrounds` ([{background, species, treatment, source}]),
 coupled.fixed_subtraction (warning) flags one subtracted as a fixed amount: the other species is measured at the same
 time, so fit them jointly or iterate (references/backgrounds.md, "Coupled species").
+Cross-checks: when the spec declares `cross_checks`, two warnings compare outcome and disposition:
+crosscheck.passed_folded_into_systematic (a passed check adds nothing to the systematic uncertainty) and
+crosscheck.disposition_mismatch (any other pair that does not fit). Values that are missing, unknown or outside the
+vocabulary are left to the validator.
+Method validation: when the spec declares `method_validation_plan`, methodval.threshold_missing (error) reports an entry
+with no threshold, and methodval.injection_plan_missing (warning) a blinded spec whose plan has no signal-injection,
+chain-closure or blinding-compatibility test (references/analysis-validation.md, "Injection and method closure").
 Output: JSON {"status", "verdict", "reason", "defects": [...ranked...], "unresolved": [...], "warnings": [...],
 "note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead.
 Exit codes: 0 verdict acceptable-with-open-inputs; 1 verdict blocked or needs-work (a finding); 2 unreadable or
@@ -63,6 +70,12 @@ BLOCKING = ('measurement.normalization_double_counted', 'measurement.duplicate_c
             'measurement.backgrounds_empty', 'status.conflict', 'status.not_propagated')
 OWNER = {'measurement.blinding_mask_missing': 'hep-measurement (mask from the collaboration policy)',
          'status.conflict': 'hep-measurement', 'measurement.normalization_double_counted': 'hep-measurement'}
+# Dispositions that fit each outcome of a cross-check (references/analysis-validation.md).
+CROSS_CHECK_DISPOSITIONS = {
+    'passed': ('passed-no-action',),
+    'inconclusive': ('inconclusive-recorded', 'investigated-resolved'),
+    'failed': ('investigated-resolved', 'real-effect-corrected', 'folded-into-systematic')}
+METHOD_TESTS_WHILE_BLINDED = ('signal-injection', 'chain-closure', 'blinding-compatibility')
 NOTE = ('draft from the contract validator: it checks consistency, not physical validity; a human review writes the '
         'physics judgement and may raise the verdict')
 
@@ -151,7 +164,56 @@ def coupled_findings(ext: dict) -> list[tuple[str, str, str, str]]:
     return out
 
 
-def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True) -> dict:
+def cross_check_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the cross-check rules; empty when the spec declares no cross_checks."""
+    out = []
+    checks = ext.get('cross_checks')
+    known = {d for fitting in CROSS_CHECK_DISPOSITIONS.values() for d in fitting}
+    for i, check in enumerate(checks if isinstance(checks, list) else []):
+        if not isinstance(check, dict):
+            continue
+        outcome, disposition = check.get('outcome'), check.get('disposition')
+        if not (isinstance(outcome, str) and outcome in CROSS_CHECK_DISPOSITIONS
+                and isinstance(disposition, str) and disposition in known):
+            continue  # absent, a missing marker or out of vocabulary: the validator reports it
+        field, name = f'$.extension.cross_checks[{i}]', check.get('name')
+        fitting = CROSS_CHECK_DISPOSITIONS[outcome]
+        if outcome == 'passed' and disposition == 'folded-into-systematic':
+            out.append(('warning', 'crosscheck.passed_folded_into_systematic', field,
+                        f"cross-check '{name}' passed, but its difference is added to the systematic uncertainty: a "
+                        'passed check is no evidence of an effect; record it with passed-no-action'))
+        elif disposition not in fitting:
+            out.append(('warning', 'crosscheck.disposition_mismatch', field,
+                        f"cross-check '{name}' has outcome '{outcome}' and disposition '{disposition}'; for this outcome "
+                        f"the disposition is {' or '.join(fitting)}"))
+    return out
+
+
+def method_validation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rules on the injection and closure plan; empty without a plan."""
+    plan = ext.get('method_validation_plan')
+    if not isinstance(plan, list) or not plan:
+        return []
+    out = []
+    for i, entry in enumerate(plan):
+        if not isinstance(entry, dict):
+            continue
+        threshold = entry.get('threshold', '')
+        if isinstance(threshold, str) and not threshold.strip():
+            out.append(('error', 'methodval.threshold_missing', f'$.extension.method_validation_plan[{i}]',
+                        f"test '{entry.get('test')}' has no threshold: state what counts as a pass before unblinding "
+                        '(unknown, listed in unresolved_inputs, while it is not decided)'))
+    blinding = ext.get('blinding')
+    if isinstance(blinding, dict) and blinding.get('blinded') is True and not any(
+            isinstance(e, dict) and e.get('test') in METHOD_TESTS_WHILE_BLINDED for e in plan):
+        out.append(('warning', 'methodval.injection_plan_missing', '$.extension.method_validation_plan',
+                    'the measurement is blinded and the plan has no signal-injection, chain-closure or '
+                    'blinding-compatibility test: nothing shows before unblinding that the method returns a known value'))
+    return out
+
+
+def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True,
+          cross_check_checks: bool = True, method_validation_checks: bool = True) -> dict:
     if not isinstance(doc, dict) or doc.get('artifact_type') != 'measurement-spec':
         raise ValueError('input is not a measurement-spec artifact')
     rep = validate_artifact(doc, vocab, strict=True)
@@ -160,6 +222,10 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
         found += era_findings(doc['extension'])
     if coupled_checks and isinstance(doc.get('extension'), dict):
         found += coupled_findings(doc['extension'])
+    if cross_check_checks and isinstance(doc.get('extension'), dict):
+        found += cross_check_findings(doc['extension'])
+    if method_validation_checks and isinstance(doc.get('extension'), dict):
+        found += method_validation_findings(doc['extension'])
     rank = {c: i for i, c in enumerate(BLOCKING)}
     errors = sorted((f for f in found if f[0] == 'error'), key=lambda f: (rank.get(f[1], len(BLOCKING)), f[2]))
     defects = [{'rank': i + 1, 'code': c, 'evidence': p, 'why': m,

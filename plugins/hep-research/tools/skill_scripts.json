@@ -306,6 +306,7 @@
    "path": "core/stats/poisson_bootstrap.py",
    "depth": 2,
    "skills": [
+    "hep-measurement",
     "hep-statistics"
    ]
   },
@@ -943,6 +944,13 @@
   },
   {
    "path": "skills/hep-measurement/scripts/collection_time.py",
+   "depth": 3,
+   "skills": [
+    "hep-measurement"
+   ]
+  },
+  {
+   "path": "skills/hep-measurement/scripts/compare_analyses.py",
    "depth": 3,
    "skills": [
     "hep-measurement"
@@ -2281,8 +2289,20 @@
   },
   {
    "skill": "hep-measurement",
+   "name": "background_functions.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:96",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
    "name": "covariance_fit.py",
-   "source": "skills/hep-measurement/references/hep-measurement-guide.md:108",
+   "source": "skills/hep-measurement/references/hep-measurement-guide.md:110",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "cutflow_compare.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:29",
    "matches": []
   },
   {
@@ -2300,7 +2320,7 @@
   {
    "skill": "hep-measurement",
    "name": "cutflow_stats.py",
-   "source": "skills/hep-measurement/references/systematics.md:56",
+   "source": "skills/hep-measurement/references/analysis-validation.md:26",
    "matches": []
   },
   {
@@ -2311,8 +2331,20 @@
   },
   {
    "skill": "hep-measurement",
+   "name": "fisher_forecast.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:32",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
    "name": "global_significance.py",
    "source": "skills/hep-measurement/references/analysis-design.md:127",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "multiple_testing.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:42",
    "matches": []
   },
   {
@@ -2682,8 +2714,8 @@
   }
  ],
  "counts": {
-  "scripts": 277,
-  "unresolved": 102,
+  "scripts": 278,
+  "unresolved": 106,
   "named_without_main": 51
  }
 }
