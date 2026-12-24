@@ -7,7 +7,7 @@
                   "missing"?: {"what", "where", "ask"}}]}: writes public/<id>/ (case.json, the source, PNG figures,
       literature/records.json) and private/<id>/ (defects.json | control.json | missing.json, build.json)
 
-A mutation changes one passage of the abstract or the conclusions and leaves the passage it contradicts untouched, so
+A mutation changes one passage (abstract, conclusions, or one table row) and leaves the passage it contradicts untouched, so
 its location, its nature and the disagreeing places are known without judgement. Every mutation records file, line,
 the exact original and mutated text, and those places. Scripts never decide whether a paper is right: a source may
 carry errors of its own. TeX is never executed; figures are converted by pdftoppm or `gs -dSAFER`.
@@ -36,7 +36,15 @@ sys.path.insert(0, str(HERE.parents[3] / "plugins" / "hep-research"))
 from e0.common import FAIL, OK, InputError, check_id, emit, load_json, main_guard, write_json  # noqa: E402
 
 NUMBER = re.compile(r"(?<![\w.\\{\-/])(\d{1,4}\.\d{1,4}|\d{2,4})(?![\w.]|\s*(?:\\?%|cm|mm)\s*\\textwidth)")
+# What must follow a number for it to count as a stated quantity: a unit, a percent sign, "standard deviations".
+UNIT = re.compile(r"(?:\s|~|\$|\\[,;!: ]|\\pm|\\(?:mathrm|text|textrm|rm|mbox|hbox|unit|si|textup)\b|[{}()]|[-\u2013]+\$?\d[\d.]*|\d[\d.]*)*"
+                  r"(?:\\?%|(?:[kMGTPE]|\\mu\s*|m|\\m)?e\\?[vV]\b|[fpna]?b(?:\b|\^|\$)|(?:c|m|k|n|f|\\mu\s*)?m\b|(?:m|n|p|\\mu\s*)?s\b|hours?\b|h\b|days?\b|"
+                  r"years?\b|yr\b|[kMGm]?Hz\b|[kMm]?pc\b|[mk]?K\b|T\b|\\?sigma\b|standard deviations|events?\b|[kM]?t(?:on)?\b|cm\b|erg\b|"
+                  r"(?:magnetar |radio |X-ray )*bursts\b|sources\b)")
+NAMED = re.compile(r"(?:[A-Za-z]\s*(?:_\{?\w+\}?)?\s*\(|\b[A-Z0-9]*[A-Z]+[~ -]?|[+]|\b(?:January|February|March|April|May|June|July|August|"
+                   r"September|October|November|December|Oct\.?|Sec\.?|Fig\.?|Table|Eq\.?)[~ ])$")
 CONCLUSION = re.compile(r"\\section\*?\s*(?:\[[^\]]*\])?\{[^{}]*(?:conclu|summary|outlook)[^{}]*\}", re.I)
+CL = r"\s*\$?\s*\\?,?\s*\\?%\s*\$?(?:~|\\[,;]|\s)*(?:C\.?\\?,?\s*L|confidence|credib)"
 NATURE = {
     "number-changed": "A number stated in the {where} differs from the value the body gives for the same quantity.",
     "cl-changed": "The confidence level stated in the {where} differs from the one the body uses for the same result.",
@@ -50,6 +58,17 @@ NATURE = {
     "systematic-removed": "A systematic source was removed from a table whose stated total still includes it, so the "
                           "table no longer adds up.",
 }
+
+
+def strip_comments(t: str) -> str:
+    """The text without TeX comments (the % and the line stay): author comments can discuss the paper's own faults.
+    Applied to every instance alike, controls included. A % inside \\url or \\href is not a comment."""
+    out = []
+    for ln in t.split("\n"):
+        urls = [m.span() for m in re.finditer(r"\\(?:url|href)\s*\{[^{}]*\}", ln)]
+        m = next((m for m in re.finditer(r"(?<!\\)(?:\\\\)*%", ln) if not any(a <= m.end() - 1 < b for a, b in urls)), None)
+        out.append(ln[:m.end()] if m else ln)
+    return "\n".join(out)
 
 
 def read(p: Path) -> str:
@@ -74,7 +93,7 @@ class Source:
         r = R.render(main, (src / main).read_bytes(), load)
         self.view = r["text"]
         inc = [x if isinstance(x, str) else (x.get("path") or x.get("material_id")) for x in r["included"]]
-        self.files = {f: read(src / f) for f in dict.fromkeys([main, *inc]) if f and f.endswith(".tex")}
+        self.files = {f: strip_comments(read(src / f)) for f in dict.fromkeys([main, *inc]) if f and f.endswith(".tex")}
         self.spans = []  # (where, file, start, end)
         for f, t in self.files.items():
             for m in re.finditer(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", t, re.S):
@@ -121,17 +140,31 @@ def _around(t: str, a: int, b: int, n: int = 90) -> str:
     return re.sub(r"\s+", " ", t[max(0, a - n):b + n]).strip()
 
 
+def _cell(row: str) -> float | None:
+    """The first numeric cell after the row's name."""
+    for c in row.split("&")[1:]:
+        m = re.search(r"\d+(?:\.\d+)?", c)
+        if m:
+            return float(m.group(0))
+    return None
+
+
 def _words(s: str) -> set:
     return {w.lower() for w in re.findall(r"[A-Za-z]{4,}", re.sub(r"\\[A-Za-z]+", " ", s))}
 
 
 def changed_number(x: str, taken: set) -> str | None:
-    """A clearly different value of the same form: the leading digit moved, never a value the paper already has."""
-    for k in (2, 3, 4, 1, 5):
-        for sign in (1, -1):
-            d = int(x[0]) + sign * k
-            y = str(d) + x[1:]
-            if 1 <= d <= 9 and y not in taken:
+    """A different, plausible value of the same form: the second significant digit moved (the only one, when there is
+    one), never a value the paper already has. The size stays within a factor of about 1.5."""
+    sig = [i for i, c in enumerate(x) if c.isdigit() and x[:i + 1].strip("0.")]
+    if not sig:
+        return None
+    i = sig[1] if len(sig) > 1 else sig[0]
+    for k in (3, 4, 2, 5):
+        for sign in (-1, 1):
+            d = int(x[i]) + sign * k
+            y = x[:i] + str(d) + x[i + 1:]
+            if (1 if len(sig) == 1 else 0) <= d <= 9 and y not in taken and 0.5 < float(y) / float(x) < 1.7 and abs(float(y) / float(x) - 1) > 0.02:
                 return y
     return None
 
@@ -148,32 +181,42 @@ def candidates(s: Source) -> list[dict]:
                         "conflicts": conflicts[:6]})
     for where, f, a, b in s.spans:
         t = s.files[f]
+
+        def near(i, j, rx, n=3):
+            """Body matches of rx that share at least n content words with the passage around [i, j)."""
+            here = _words(t[max(a, i - 180):min(b, j + 120)])
+            return [c for c in s.body(rx) if len(here & _words(c["text"])) >= n]
         for m in NUMBER.finditer(t, a, b):
             x = m.group(1)
             if re.fullmatch(r"(19|20)\d\d", x) or re.search(r"\\(?:cite|ref|label|eqref)\w*\{[^}]*$", t[max(a, m.start() - 60):m.start()]):
                 continue
-            here = _words(t[max(a, m.start() - 160):m.end() + 100])
-            same = [c for c in s.body(re.compile(rf"(?<![\w.]){re.escape(x)}(?![\w.]*\d)")) if len(here & _words(c["text"])) >= 3]
+            if re.match(CL, t[m.end(1):]):
+                continue
+            if not UNIT.match(t, m.end(1)) or NAMED.search(t[max(a, m.start() - 20):m.start()]) or re.match(r"\s*\^", t[m.end(1):b]):
+                continue
+            same = near(m.start(), m.end(), re.compile(rf"(?<![\w.]){re.escape(x)}(?![\w.]*\d)"))
             new = changed_number(x, taken)
             if new and len(x.replace(".", "")) >= 2:
                 add("number-changed", where, f, m.start(1), m.end(1), new, same)
         for m in re.finditer(r"\b(90|95|99|68)(\s*\\?,?\s*\\?%\s*(?:~|\\,|\s)*(?:C\.?L|confidence|credib))", t[a:b]):
             v = m.group(1)
             add("cl-changed", where, f, a + m.start(1), a + m.end(1), {"90": "95", "95": "90", "99": "95", "68": "90"}[v],
-                s.body(re.compile(rf"\b{v}\s*\\?,?\s*\\?%\s*(?:~|\\,|\s)*(?:C\.?L|confidence|credib)")))
+                near(a + m.start(), a + m.end(), re.compile(rf"\b{v}\s*\\?,?\s*\\?%\s*(?:~|\\,|\s)*(?:C\.?L|confidence|credib)")))
         for m in re.finditer(r"\((stat|syst)(\.?)\)|\b(statistical|systematic)\b(?= (?:uncertaint|error))|\\(?:mathrm|text|rm)\{(stat|syst)", t[a:b]):
             g = next(i for i in (1, 3, 4) if m.group(i))
             v = m.group(g)
             swap = {"stat": "syst", "syst": "stat", "statistical": "systematic", "systematic": "statistical"}[v]
-            add("uncertainty-type", where, f, a + m.start(g), a + m.end(g), swap, s.body(re.compile(rf"\b{v}\b")))
+            add("uncertainty-type", where, f, a + m.start(g), a + m.end(g), swap,
+                near(a + m.start(g), a + m.end(g), re.compile(rf"\b{v}\b")))
         for m in re.finditer(r"\blocal(?= (?:significance|p-value|excess|\$))", t[a:b]):
             add("local-as-global", where, f, a + m.start(), a + m.end(), "global", s.body(re.compile(r"\blocal (?:significance|p-value|excess)")))
         for m in re.finditer(r"\b(one|two)(?=-(?:sided|tailed))", t[a:b]):
             v = m.group(1)
             add("sidedness", where, f, a + m.start(), a + m.end(), {"one": "two", "two": "one"}[v], s.body(re.compile(rf"\b{v}-(?:sided|tailed)")))
         for m in re.finditer(r"(?:,\s*)?\b(?:assuming|under the assumption (?:of|that)|within the framework of|in the context of|"
-                             r"in the limit of|for the (?:case|scenario) (?:of|where)|at (?:leading|next-to-leading) order|"
-                             r"at (?:the )?\d+\\?% (?:C\.?L\.?|confidence level))\b[^.,;:\\$]{0,110}(?=[.,;])", t[a:b]):
+                             r"in the limit of|for the (?:case|scenario) (?:of|where)|at (?:leading|next-to-leading) order)\b[^.,;:\\$]{0,110}(?=[.,;])", t[a:b]):
+            if re.search(r"(?:\b(?:by|of|and|or|when|while|for|as|from|than|on|is|are|be)|ly)\s*$", t[a:a + m.start()]):
+                continue  # the sentence would not stand without the phrase
             keys = _words(m.group(0)) - {"assuming", "assumption", "under", "within", "framework", "context", "limit", "case", "scenario", "that", "with"}
             con = [c for k in sorted(keys, key=lambda k: (-len(k), k))[:1] for c in s.body(re.compile(rf"\b{re.escape(k)}", re.I))]
             add("qualifier-removed", where, f, a + m.start(), a + m.end(), "", con)
@@ -186,8 +229,7 @@ def candidates(s: Source) -> list[dict]:
                              ("may be", "is", r"\bmay\b|\bcould\b|\bmight\b"), ("evidence for", "observation of", r"evidence"),
                              ("in agreement with", "confirming", r"agree|consistent")):
             for m in re.finditer(rf"\b{old}\b", re.sub(r"\n", " ", t[a:b])):
-                here = _words(t[max(a, a + m.start() - 160):a + m.end() + 160])
-                con = [c for c in s.body(re.compile(rx)) if len(here & _words(c["text"])) >= 3]
+                con = near(a + m.start(), a + m.end(), re.compile(rx), 4)
                 add("overstated-agreement", where, f, a + m.start(), a + m.end(), new, con)
     for f, t in s.files.items():
         for m in re.finditer(r"\\begin\{tabular\}.*?\\end\{tabular\}", t, re.S):
@@ -195,12 +237,16 @@ def candidates(s: Source) -> list[dict]:
             tot = [r for r in rows if re.search(r"\btotal\b|quadrature", r[2], re.I) and re.search(r"\d", r[2])]
             ctx = _around(t, m.start(), m.end(), 400)
             if len(tot) == 1 and re.search(r"systemat|uncertaint", ctx, re.I):
-                src = [r for r in rows if r[1] <= tot[0][0] and "&" in r[2] and "multicolumn" not in r[2] and "rule" not in r[2] and "hline" not in r[2]
-                       and re.search(r"&[^&]*\d", r[2]) and not re.search(r"\btotal\b", r[2], re.I)]
-                if len(src) >= 4:
-                    big = max(src, key=lambda r: max((float(x) for x in re.findall(r"\d+\.?\d*", r[2].split("&", 1)[1])), default=0))
-                    add("systematic-removed", "systematics table", f, big[0], big[1], "",
-                        [{"file": f, "line": s.line(f, tot[0][0]), "text": _around(t, tot[0][0], tot[0][1], 0)}])
+                src = [r for r in rows if r[1] <= tot[0][0] and "&" in r[2] and "%" not in re.sub(r"\\\\%", "", r[2]) and
+                       not re.search(r"multicolumn|rule|hline|\btotal\b", r[2], re.I) and _cell(r[2]) is not None]
+                total = _cell(tot[0][2])
+                if len(src) >= 4 and total:
+                    big = max(src, key=lambda r: _cell(r[2]))
+                    whole = sum(_cell(r[2]) ** 2 for r in src) ** 0.5
+                    rest = sum(_cell(r[2]) ** 2 for r in src if r is not big) ** 0.5
+                    if abs(whole / total - 1) < 0.04 and rest / total < 0.85:  # it adds up, and will not without the row
+                        add("systematic-removed", "systematics table", f, big[0], big[1], "",
+                            [{"file": f, "line": s.line(f, tot[0][0]), "text": _around(t, tot[0][0], tot[0][1], 0)}])
     return out
 
 
@@ -226,8 +272,7 @@ def apply(s: Source, picked: list[dict], case: str) -> tuple[dict, list[dict]]:
     for x in sorted(picked, key=lambda x: (x["file"], -x["start"])):
         t = files[x["file"]]
         old = t[x["start"]:x["end"]]
-        new = x["new"] + ("\n" * old.count("\n") if x["type"] != "systematic-removed" else "\n" * old.count("\n"))
-        files[x["file"]] = t[:x["start"]] + new + t[x["end"]:]  # the line count never changes
+        files[x["file"]] = t[:x["start"]] + x["new"] + "\n" * old.count("\n") + t[x["end"]:]  # line count unchanged
         x["old"] = old
     out = []
     for k, x in enumerate(sorted(picked, key=lambda x: (x["file"], x["start"])), 1):

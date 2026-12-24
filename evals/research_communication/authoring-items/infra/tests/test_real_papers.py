@@ -99,7 +99,7 @@ class Mutations(Tmp):
             self.assertFalse(s.commented(x["file"], x["start"]))
             if x["type"] != "systematic-removed":
                 self.assertTrue(s.in_span(x["file"], x["start"]))
-        self.assertNotIn("777", [TEX[x["start"]:x["end"]] for x in c], "a number the body does not have is no candidate")
+        self.assertNotIn("777", [s.files[x["file"]][x["start"]:x["end"]] for x in c], "a number the body does not have is no candidate")
 
     def test_the_largest_systematic_goes_and_the_total_stays(self):
         s = self.source()
@@ -110,19 +110,54 @@ class Mutations(Tmp):
         self.assertIn("Energy scale", d[0]["original_text"])
 
     def test_each_mutation_is_the_only_difference(self):
-        s = self.source()
+        s, src = self.source(), M.strip_comments(TEX)
         for x in M.candidates(s):
             files, d = M.apply(s, [dict(x)], "c1")
             t = files["main.tex"]
             self.assertEqual(t.count("\n"), TEX.count("\n"), x["type"])
-            self.assertEqual(t[:x["start"]], TEX[:x["start"]])
-            self.assertTrue(t.endswith(TEX[x["end"]:]))
-            self.assertNotEqual(t, TEX)
-            self.assertEqual(d[0]["locations"][0]["line"], TEX.count("\n", 0, x["start"]) + 1)
+            self.assertEqual(t[:x["start"]], src[:x["start"]])
+            self.assertTrue(t.endswith(src[x["end"]:]))
+            self.assertNotEqual(t, src)
+            self.assertEqual(d[0]["locations"][0]["line"], src.count("\n", 0, x["start"]) + 1)
 
-    def test_changed_number_is_new_and_of_the_same_form(self):
-        self.assertEqual(M.changed_number("48.3", set()), "68.3")
-        self.assertEqual(M.changed_number("48.3", {"68.3"}), "28.3")
+    def test_changed_number_is_new_plausible_and_of_the_same_form(self):
+        self.assertEqual(M.changed_number("48.3", set()), "45.3")
+        self.assertNotEqual(M.changed_number("48.3", {"45.3"}), "45.3")
+        for x in ("13", "0.33", "138", "0.009", "95", "1400", "20.3", "100"):
+            y = M.changed_number(x, set())
+            self.assertEqual(len(y), len(x))
+            self.assertTrue(0.5 < float(y) / float(x) < 1.7 and abs(float(y) / float(x) - 1) > 0.02, (x, y))
+
+    def kinds(self, abstract, body):
+        s = self.source("\\documentclass{article}\n\\begin{document}\n\\begin{abstract}\n" + abstract +
+                        "\n\\end{abstract}\n\\section{Results}\n" + body + "\n\\end{document}\n")
+        return [(x["type"], s.files["main.tex"][x["start"]:x["end"]]) for x in M.candidates(s)]
+
+    def test_names_dates_and_powers_are_no_numbers(self):
+        for x in ("the bright nearby galaxy NGC 1068 was observed", r"the decays $D\to\gamma K_1(1270)^+$ were searched",
+                  "the Crab pulsar PSR B0531+21 was monitored", "a burst seen on October 21 with telescopes",
+                  r"the coupling scale reaches $10^6$ GeV in models"):
+            self.assertEqual(self.kinds(x, x), [], x)
+
+    def test_deletion_never_leaves_a_dangling_word(self):
+        x = "Stability is ensured by assuming a light pseudo-Goldstone boson."
+        self.assertEqual(self.kinds(x, x), [])
+
+    def test_an_unrelated_passage_is_no_conflict(self):
+        self.assertEqual(self.kinds(r"Reactor searches exclude sterile mixing at 95\% confidence level.",
+                                    r"Lattice spacing errors were propagated and quoted at 95\% confidence level."), [])
+
+    def test_a_confidence_level_is_never_changed_as_a_plain_number(self):
+        x = r"We exclude axion couplings above this value at 95\% confidence level."
+        self.assertEqual({k for k, _ in self.kinds(x, x)}, {"cl-changed"})
+
+    def test_a_table_that_does_not_add_up_is_no_systematics_table(self):
+        s = self.source(TEX.replace("Total & 5.0", "Total & 9.9"))
+        self.assertNotIn("systematic-removed", {x["type"] for x in M.candidates(s)})
+
+    def test_author_comments_are_dropped_and_lines_kept(self):
+        t = "a % the referee says this is wrong\nb 5\\% c\n\\url{http://x/a%20b} d\n"
+        self.assertEqual(M.strip_comments(t), "a %\nb 5\\% c\n\\url{http://x/a%20b} d\n")
 
     def test_choice_is_seeded_distinct_and_apart(self):
         s = self.source()
@@ -142,7 +177,7 @@ class Build(Tmp):
         a, use, out = argparse.Namespace(no_figures=True, literature=False), {}, self.tmp / "out"
         for i, kind in (("r1", "control"), ("r2", "defect")):
             self.assertEqual(M.build_one({"id": i, "paper": "p1", "kind": kind, "mutations": 2}, papers, out, 3, use, a)["status"], "ok")
-        self.assertEqual((out / "public/r1/main.tex").read_text(), TEX)
+        self.assertEqual((out / "public/r1/main.tex").read_text(), M.strip_comments(TEX))
         self.assertNotEqual((out / "public/r2/main.tex").read_text(), TEX)
         pr = [json.loads((out / f"public/{i}/case.json").read_text())["prompt"] for i in ("r1", "r2")]
         self.assertEqual(pr[0], pr[1])
