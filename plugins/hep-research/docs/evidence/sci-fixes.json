@@ -15482,7 +15482,8 @@
    "id": "PYHF-ADAPTER-PARAMETER-ORDER",
    "title": "adapters/pyhf-combine/assets/model_card.py pyhf-workspace adapter of model-spec: theta was handed to pyhf by position. pyhf orders parameters by modifier type, then by first use over the channels and samples in alphabetical order; a card without a parameter table keeps its own order (the poi first). When the two differ, parameters were exchanged with no error: with the poi mu on a sample signal and a free normalization on a sample background, the value of one was used as the other, in the likelihood and in the toys (example: best fit mu = 0.933 instead of 1.067). The adapter now reorders by name in the likelihood, the toy generator and its generation point, and refuses a card whose parameters are not those of its workspace",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.86.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -15690,7 +15691,7 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-093 (draft). S1 because the values of exchanged parameters were returned without a warning.",
+   "note": "Advisory SFA-2026-093. S1 because the values of exchanged parameters were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",
@@ -15701,7 +15702,8 @@
    "id": "MODEL-SPEC-PARAMETER-NAMES",
    "title": "core/stats/model_spec.py from_document: theta was handed to an implementation by position. When a parameter table lists the implementation's own names in another order, or a card without a table (poi first, then first use) goes to template-fit or likelihood-limits-shape, which order parameters differently, values were exchanged with no error in the likelihood and in the toys (example: template yields 20 and 22 instead of 22 and 20). Implementations now give their own names (Binding.names) and the values are matched by name; a table with other names is read by position, as documented",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.86.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -15951,18 +15953,19 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-094 (draft). S1 because the values of exchanged parameters were returned without a warning.",
+   "note": "Advisory SFA-2026-094. S1 because the values of exchanged parameters were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the changed reading of a table that uses an implementation's own names with another meaning"
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
    }
   },
   {
    "id": "PYHF-ADAPTER-CONDITIONAL-TOYS",
    "title": "adapters/pyhf-combine/assets/model_card.py toy_generator: the nuisances of the conditional toys were fitted with pyhf's own roles and suggested bounds instead of those of the model document (a fixed parameter was fitted; a fit stopped at 5 or 50), a fit that started on a bound did not move, and a failed fit was used without a message. The fit now uses the document's roles and bounds, releases a parameter from a bound unless the derivative there points outward, and is refused when it does not converge",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.86.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -16057,7 +16060,7 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-095 (draft). S1 because toys from a wrong generation point were returned without a warning.",
+   "note": "Advisory SFA-2026-095. S1 because toys from a wrong generation point were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",

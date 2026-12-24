@@ -1995,7 +1995,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "38e7ae23f 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
@@ -2052,7 +2052,7 @@
     "hep-computing",
     "hep-statistics"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "474cfd5c3 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/calibration-residual-propagation.md",
@@ -2249,7 +2249,7 @@
     "skills/hep-detector/references/resolution-shape-models.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-case-studies-and-checklists.md",
@@ -2332,7 +2332,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "e7aebe621 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/detector-measurement-framework.md",
@@ -2541,7 +2541,7 @@
     "hep-ml",
     "hep-theory"
    ],
-   "last_commit": "e661b3fde 2026-11-13"
+   "last_commit": "1ed3493d5 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-systems-overview.md",
@@ -2708,7 +2708,7 @@
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e2957da10 2026-10-25"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
@@ -2739,7 +2739,7 @@
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-waveform-processing.md",
@@ -2920,7 +2920,7 @@
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "85a15ab58 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
@@ -3159,7 +3159,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "c7cdc6dfc 2026-11-19"
+   "last_commit": "5f05ecd82 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
@@ -3172,7 +3172,7 @@
     "tests/skills/hep_detector/test_operating_condition_relations.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "117ee4bc0 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
@@ -3368,7 +3368,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "5e3b104ef 2026-10-29"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/resolution-shape-models.md",
@@ -3797,7 +3797,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "5380f6240 2026-11-21"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/system-design-workflow.md",
