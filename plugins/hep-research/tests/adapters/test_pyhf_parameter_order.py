@@ -109,10 +109,10 @@ def stand_in():
                 out += f * np.asarray(s["data"])
             return out
 
-        def logpdf(self, th, data):
+        def logpdf(self, th, counts):
             aux = [th[self.config.par_order.index(n)] for n in self.config.auxdata_order]
-            return [float(stats.poisson.logpmf(data[:2], self.expected_actualdata(th)).sum()
-                          + stats.norm.logpdf(np.asarray(data[2:]) - np.asarray(aux)).sum())]
+            return [float(stats.poisson.logpmf(counts[:2], self.expected_actualdata(th)).sum()
+                          + stats.norm.logpdf(np.asarray(counts[2:]) - np.asarray(aux)).sum())]
 
     class Workspace:
         def __init__(self, spec):
@@ -121,8 +121,9 @@ def stand_in():
         def model(self, **_):
             return Model(self.spec)
 
-        def data(self, model):
+        def observed_and_aux(self, model):
             return list(self.spec["observations"][0]["data"]) + [0.0] * len(model.config.auxdata_order)
+    setattr(Workspace, "data", Workspace.observed_and_aux)     # pyhf's own method name
     mod = types.ModuleType("pyhf")
     mod.Workspace, mod.set_backend, mod.__version__ = Workspace, lambda *a: None, "stand-in"
     return mod
