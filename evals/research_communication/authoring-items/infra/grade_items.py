@@ -25,6 +25,7 @@ import random
 import re
 import shutil
 import sys
+from difflib import SequenceMatcher
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,6 +139,25 @@ def cmd_run(a) -> int:
     return emit({"status": "ok" if code == OK else "findings", "runs": res}, code)
 
 
+def unsupported(v: dict, root: Path, label: str) -> str:
+    """Why the quote of verdict V is not in the file it names under ROOT ("" when it is). A figure needs no quote."""
+    root = root.resolve()
+    p = (root / re.sub(rf"^(?:/grading/)?(?:papers/)?(?:{label}/)?", "", str(v.get("file") or ""))).resolve()
+    if not (p.is_relative_to(root) and p.is_file()):
+        return "file not in the paper"
+    if p.suffix == ".png":
+        return ""
+    quote, text = norm(str(v.get("quote") or "")), p.read_text(encoding="utf-8", errors="replace")
+    if len(quote) < 8:  # a short one (a number, a name) proves nothing unless it stands at the cited line
+        at = v["line"] if isinstance(v.get("line"), int) else 0
+        text = "\n".join(text.split("\n")[max(at - 3, 0):at + 2]) if at > 0 else ""
+    text = norm(text)
+    if quote and quote in text:
+        return ""
+    run = SequenceMatcher(None, text, quote, autojunk=False).find_longest_match().size if len(quote) >= 12 else 0
+    return "" if run >= max(12, 0.75 * len(quote)) else "quote not found"  # a slip in copying, not another text
+
+
 def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
     """({ref: verdict entry}, problems) of one batch. ROOTS {paper label: folder}."""
     try:
@@ -160,19 +180,9 @@ def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
         if v.get("verdict") not in VERDICTS:
             bad.append(f"{i}: verdict value")
             continue
-        root = roots[it["paper"]].resolve()
-        name = re.sub(rf"^(?:/grading/)?(?:papers/)?(?:{it['paper']}/)?", "", str(v.get("file") or ""))
-        p = (root / name).resolve()
-        quote = norm(str(v.get("quote") or ""))
-        if not (p.is_relative_to(root) and p.is_file()):
-            bad.append(f"{i}: file not in the paper")
-        elif p.suffix != ".png":
-            text = p.read_text(encoding="utf-8", errors="replace")
-            if len(quote) < 8:  # a short one (a number, a name) proves nothing unless it stands at the cited line
-                at = v["line"] if isinstance(v.get("line"), int) else 0
-                text = "\n".join(text.split("\n")[max(at - 3, 0):at + 2]) if at > 0 else ""
-            if not quote or quote not in norm(text):
-                bad.append(f"{i}: quote not found")
+        why = unsupported(v, roots[it["paper"]], it["paper"])
+        if why:
+            bad.append(f"{i}: {why}")
         out[ref] = v
     return out, bad
 

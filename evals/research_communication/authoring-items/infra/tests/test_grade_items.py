@@ -84,6 +84,12 @@ class Items(unittest.TestCase):
         put(self.r / "pub/q1/m.tex", "a\n" * 9 + LINE + "\n")
         self.assertEqual(self.merge()[0], 3)
 
+    def test_a_small_copying_slip_passes_an_invented_quote_does_not(self):
+        for quote, ok in (("the field was 12.1 T in the prototype run", True), ("The field was never given in the prototype run", False),
+                          ("The field was 21.1 T in this run", False)):
+            v = {"file": "P1/m.tex", "line": 2, "quote": quote}
+            self.assertEqual(G.unsupported(v, self.r / "pub/q1", "P1") == "", ok, quote)
+
     def test_merge_and_third_grader_on_splits_only(self):
         self.plan()
         self.answer("g1")
@@ -112,6 +118,26 @@ class Items(unittest.TestCase):
         G.stage(self.r / "items/q1/g1/b1", "q1", self.r / "pub", self.r / "priv", to)
         names = sorted(p.name for p in to.rglob("*") if p.is_file())
         self.assertEqual(names, ["items.json", "m.tex", "manuscript.tex", "planted.json"])
+
+    def test_classify_plan_and_merge(self):
+        import classify as C
+        rows = [{"instance": "q1", "kind": "missing", "finding": f"F{i}", "claim": "c", "verdict": v}
+                for i, v in enumerate(("matched", "rejected", "valid-unplanted"))]
+        put(self.r / "g.jsonl", "".join(json.dumps(x) + "\n" for x in rows))
+
+        def call(*argv):
+            with redirect_stdout(io.StringIO()) as o:
+                code = C.main([str(x) for x in argv])
+            return code, json.loads(o.getvalue())
+        self.assertEqual(call("plan", "--corpus", self.r / "g.jsonl", "--out", self.r / "ci", "--seed", 1, "--slot", "s")[1]["items"], 2)
+        merge = ("merge", "--items", self.r / "ci", "--runs", self.r / "cr", "--cases-root", self.r / "pub", "--corpus", self.r / "g.jsonl",
+                 "--slot", "s", "--out", self.r / "o.jsonl")
+        for quote, want in (("nowhere in the paper", 3), (LINE, 0)):
+            put(self.r / "cr/q1/s/b1/out/verdicts.json", {"verdicts": [
+                {"item": i, "cause": "b", "changes": "nothing", "file": "papers/P1/m.tex", "line": 2, "quote": quote} for i in ("I1", "I2")]})
+            self.assertEqual(call(*merge)[0], want)
+        got = {r["finding"]: r["cause"] for r in map(json.loads, (self.r / "o.jsonl").read_text().splitlines())}
+        self.assertEqual(got, {"F0": None, "F1": "b", "F2": "b"})
 
 
 if __name__ == "__main__":
