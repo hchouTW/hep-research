@@ -200,6 +200,15 @@ class CrossCheck(unittest.TestCase):
         report = rms.validate_artifact(doc, None, strict=True)
         self.assertEqual([(f.code, f.path) for f in report.findings if f.severity == "error"], [])
 
+    def test_the_detector_page_agrees(self):
+        """Factors per bin are in use, and the procedure is on this page and not in hep-theory."""
+        page = " ".join((ROOT / "skills/hep-detector/references/dis-kinematic-reconstruction.md").read_text(
+            encoding="utf-8").split())
+        self.assertNotIn("rather than post-hoc", page)
+        self.assertNotIn("computed in hep-theory", page)
+        self.assertIn("do apply correction factors per bin, computed with such a generator", page)
+        self.assertIn("hep-measurement/references/dis-measurements.md#the-radiative-correction-in-the-chain", page)
+
     def test_the_effect_enters_once(self):
         listed, entries = words(r"List `(\w+)` in `observable.included_corrections` and give (\w+) chain entry")
         self.assertEqual((listed, entries), ("radiative_correction", "no"))     # with an entry: the error below
@@ -415,6 +424,10 @@ EQUAL = dict.fromkeys(itertools.product((1, -1), repeat=2), 1.0)
 
 
 class Asymmetry(unittest.TestCase):
+    def test_the_two_errors_have_two_models(self):
+        self.assertIn("as two sources, with their own [correlation models](systematics.md#a-correlation-model-for-"
+                      "each-source): a scale shift changes sign with A_LL", PAGE)
+
     def test_definition(self):
         luminosities = {(1, 1): 1.2, (-1, -1): 1.2, (1, -1): 0.8, (-1, 1): 0.8}
         states = state_yields(0.6, 0.5, 0.03, -0.02, 0.2, luminosities)
