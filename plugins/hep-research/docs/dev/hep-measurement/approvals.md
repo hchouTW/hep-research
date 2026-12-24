@@ -53,3 +53,7 @@ Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
 ## 2026-12-24, paid routing check (T10)
 
 - The author: "approve the paid routing check, auto continue". The question named: 72 requests on `claude-sonnet-5-5`, a limit of USD 10 in total including repeats. Spent: USD 6.90.
+
+## 2026-12-24, merge and release
+
+- The author: "auto continue with the merge and the release". This approves the merge of PR #508 and the release that ships it (0.89.0; 0.88.0 is a release of the hep-statistics task).

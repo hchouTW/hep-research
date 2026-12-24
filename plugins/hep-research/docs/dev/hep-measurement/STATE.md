@@ -20,7 +20,7 @@ steps:
   T7: {status: done, review: {findings: {critical: 0, major: 3, minor: 7}, re_review: {critical: 0, major: 0, minor: 2}}, tested: 7a6f588ce, merge_commit: b1d363721}
   T8: {status: done}
   T9: {status: done, bundle: "<work root>/bundle/hep-measurement.bundle"}
-  T10: {status: in-progress, notes: "checks and routing done; pull request and merge into main left", tested: 6ff8a8158}
+  T10: {status: in-progress, notes: "checks and routing done; pull request and merge into main left", tested: 6a1076b3d}
 packages:
   WP-0: {status: merged, branch: task/hep-measurement-wp-0, branch_point: 009bf3a06, card_sha256: fae1265eb0e28be0d2d2dfce6e93b1b7f9cfb62af1da3b06eb0c86bd316e52aa, head: 6744c64c5, review: {findings: {critical: 0, major: 0, minor: 5}, fixed: 4, not_fixed: [loose unresolved_inputs match]}, merge_commit: ffef94d25}
   WP-A: {status: merged, branch: task/hep-measurement-wp-a, branch_point: a26d31d9d, card_sha256: 0716809b3e05e1cbd7aa0ce38f69faa4e693cc188ca5538852b7386517738226, head: 7e2c32881, review: {findings: {critical: 0, major: 4, minor: 12}, fixed: 16, not_fixed: []}, merge_commit: 9da19ee2c}
@@ -33,7 +33,7 @@ packages:
   WP-I2: {status: merged, branch: task/hep-measurement-wp-i2, branch_point: 076b34298, card_sha256: f36ac11ab0998d4498813094c55d87044ca323127c637f34f88435bb5ff70e49, head: 0ca60538e, review: {findings: {critical: 0, major: 4, minor: 8}, fixed: 10, not_fixed: ["pattern of the scale-factor case, known limit accepted by the author", "Hartlap text of hep-statistics, follow-up"]}, notes: "second fix round and one known limit approved by the author", merge_commit: 5b11e8339}
 stops: []
 exceptions: ["C2, test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes: a failure of its timing check does not block (author, 2026-12-24)"]
-next_action: "T10: pull request, merge when its checks are green; a release needs the approval of the author"
+next_action: "T10: pull request, merge when its checks are green; then release 0.89.0 (approved by the author)"
 ```
 
 ## Log
@@ -108,3 +108,5 @@ next_action: "T10: pull request, merge when its checks are green; a release need
 - **Full run of `6ff8a8158`** (jobs 8989274 to 8989276, 4.88 core-hours): 16,576 tests, 1 failed, the timing check of the exception. Slow tier (job 8989281): 171 tests, 0 failed.
 - **Paid routing check:** 67 of 72, details in `VALIDATION.md` and `evals/routing/README.md`.
 - Core-hours so far, from the accounting: 143 of 1,000.
+- Release 0.88.0 of the hep-statistics task (`35a8f7240`) merged as `6a1076b3d`; conflicts only in version lines, CHANGELOG and VALIDATION. **Full run of `6a1076b3d`** (jobs 8989636 to 8989638, 5.67 core-hours): 16,578 tests, 0 failed. Slow tier (job 8989643): 171 tests, 0 failed. Snapshot identical.
+- Core-hours in the end: 149 of 1,000.

@@ -8003,6 +8003,9 @@ byte-identical to `main`, and all five misses are first choices. It does cover t
 loaded, where the guide changed. Three misses were frequent in earlier runs. `d-ms-accept-2` passed 3 of 3 repeats.
 `b-ms-transform-2` passed 5 of 5 runs in October and now missed 4 of 4; the cause is not known, and it is a follow-up.
 
+After release 0.88.0 was merged into the branch (`6a1076b3d`), the full run had 16,578 tests and 0 failed, the timing
+check included; the slow tier 171 tests and 0 failed; the 160 artifacts have the same findings as before.
+
 ### Packages
 
 Each package had a card registered before the runs it judges, an independent review and a full run without open failures,
