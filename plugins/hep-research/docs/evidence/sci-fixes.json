@@ -16048,6 +16048,122 @@
     "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
    "note": "Advisory SFA-2026-095 (draft, no maintainer sign-off yet). S1 because toys from a wrong generation point were returned without a warning."
+  },
+  {
+   "id": "BUILTIN-CONDITIONAL-TOYS",
+   "title": "core/stats/model_spec.py builtin binned-poisson: the nuisances of the conditional toys were fitted with newton_fit, which cannot leave a bound nor converge on one, and its verdict was ignored. Nuisances that started on a bound stayed there, and when the best fit of one lies on a bound the others could stop early. A fit that newton_fit does not accept is now repeated within the bounds of the parameter table (fit_diagnostics.bounded_minimum) and refused when that does not converge",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.optimize.brentq root of the analytic derivative of the Poisson likelihood, written in the test, within 1e-5",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0ae1b03d911e91f7a3587d7bb5f8f6f1f707f3fc",
+    "fix": "96a1c39c1db0d1ea9d75a3adc8efbc6fdde215c7",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy)",
+    "a local fit: for a likelihood with several minima the one reached from the start is used",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/builtin-toys-start-on-bound branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-096 (draft, no maintainer sign-off yet). S1 because toys from a wrong generation point were returned without a warning."
   }
  ],
  "documentation_fixes": [

@@ -18,6 +18,10 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix PYHF-ADAPTER-CONDITIONAL-TOYS (S1, advisory SFA-2026-095; affected 0.81.0 to 0.85.0): conditional toys of the
   `pyhf-workspace` adapter ignored fixed parameters and bounds of the table, could stay at a bound, and used a failed
   fit. The fit is now bounded by the table, and refused when it does not converge.
+- sci-fix BUILTIN-CONDITIONAL-TOYS (S1, advisory SFA-2026-096; affected 0.81.0 to 0.85.0): conditional toys of the
+  builtin `binned-poisson` model could be generated away from the best fit of the nuisances, when one started on a
+  bound of the parameter table or has its best fit on one. The fit is now repeated within the bounds when needed, and
+  refused when it does not converge. Toys whose fit converged inside the bounds are unchanged.
 - CI: the weekly run against the latest NumPy and SciPy, which was stopped at its time limit every week since at least
   2026-11-16, now runs in ten parallel jobs with larger limits; the tests are unchanged.
 - `adapters/pyhf-combine/assets/model_card.py` (`pyhf-workspace` adapter of model-spec): a model with a unit-width

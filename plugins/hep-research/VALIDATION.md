@@ -7636,3 +7636,25 @@ Scope: sci-fix MODEL-SPEC-PARAMETER-NAMES (`core/stats/model_spec.py` and the im
   mean, 1.5e-6 of the error against a limit of 1e-6) with the same value on the unfixed code.
 
 Passing checks show software consistency, not physical validity.
+
+## BUILTIN-CONDITIONAL-TOYS (2026-12-24, login node): conditional toys of the builtin model within the bounds
+
+Scope: sci-fix BUILTIN-CONDITIONAL-TOYS (`core/stats/model_spec.py`, `core/stats/fit_diagnostics.py`; advisory SFA-2026-096; parent `0ae1b03d9`, fix
+`96a1c39c1`). S1 proposed, draft, no maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions | behavioral | fail (assertion) | pass | no | S3-login |
+
+- **Random models:** 1860 cards with 1 to 3 nuisances (free, Gaussian, log-normal, Poisson; bounds and starts on bounds)
+  against SciPy (L-BFGS-B and Nelder-Mead, four starts; -ln L within 1e-3): fixed code 1860 right, none refused; unfixed
+  code 1135 wrong (931 of 956 that start on a bound, 204 of 904 that start inside).
+- **Unchanged cases:** the 640 cards whose first fit converges inside the bounds give the identical generation point.
+- **Photon multistart test:** `test_multistart_recovers_the_higher_maximum` asked for exact equality of the reported
+  ln L and the highest of the tied starts (2.8e-14 apart on some runners); it now allows `tie_tolerance` (1e-6), the
+  limit within which the code itself counts starts as tied. The code is unchanged.
+
+Passing checks show software consistency, not physical validity.
