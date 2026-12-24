@@ -35,7 +35,7 @@ A user who measures a parameter finds the calibration chain that replaces the co
 ## Technical Approach
 
 1. OQ-1, OQ-5, OQ-6, OQ-8 and OQ-9 apply. D2: the survival tool of hep-detector is used as it is.
-2. Sources are read in the full text before they are cited: arXiv:2005.11122 for the antinucleus cross section; arXiv:1112.4896 (masses), arXiv:1402.2554 (lifetimes), arXiv:1304.4741 (mixing), arXiv:1605.09768 and arXiv:1503.07089 (asymmetries) for item 5a. A number that is only in a figure is not quoted.
+2. Sources are read in the full text before they are cited: arXiv:2005.11122 for the antinucleus cross section; arXiv:1112.4896 (masses), arXiv:1402.2554 (lifetimes), arXiv:1304.4741 (mixing), arXiv:1605.09768 and arXiv:1503.07089 (asymmetries) for item 5a. A number that is only in a figure is quoted only as an approximate reading, and labelled so.
 3. Formulas on the pages are derived here and checked by an independent calculation: the shift of an invariant mass under a common momentum scale against a finite difference of four-vectors; the lifetime bias of a linear efficiency against a numerical maximum of the likelihood; the asymmetry errors against finite differences.
 4. The rule runs when `proxy_species` names a species. A missing marker in `proxy_species` or `evidence_ids` is left to the validator.
 5. The openings of the behaviour case are written before its pattern, and the number that the first pattern misjudges is recorded.
@@ -85,7 +85,7 @@ Budgets and gates.
 ## Open Questions
 
 - Known before registration: no pilot was run. The sources were read before this card, and no pattern, rule or test existed.
-- Risk: the values of the antideuteron cross section are only in a figure of the paper. The example then uses invented cross sections and only the published factor.
+- Risk: the values of the antideuteron cross section are only in a figure of the paper. The example then uses approximate readings of the figure, labelled so, next to the published factor.
 - Risk: a pattern cannot judge physics. It is written for the openings that a reader would expect; the reviewer tries new ones.
 - Stop: an existing spec changes its review result (C3), or the byte allocation cannot be met without cutting a pinned text.
 
