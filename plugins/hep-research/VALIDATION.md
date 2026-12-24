@@ -7697,3 +7697,42 @@ commit named. Coverage tests use simulated data only.
 | Routing | `check_routing_static.py`; `SKILL.md` unchanged, so no live rerun | pass; new cases `pr-bt-1`, `pr-bt-nat-1`, `pr-bt-nb-1`, `pr-hq-nat-1`, `pr-hq-nb-1`, `pr-fx-1`, `pr-fx-nat-1`, `pr-fx-nb-1`, `pr-op-1`, `pr-op-nat-1`, `pr-op-nb-1` |
 
 Passing checks show contract and documentation consistency, not physical validity of the methods described.
+
+## 0.86.0 release check (2026-12-24, CI, login node and Slurm)
+
+Release commit `72651941` on `release/0.86.0`, based on main `b2c7f6aa` (PR #496 merged). Minor release (maintainer,
+standing approval for the hep-detector practice task, 2026-12-24: "allow auto merge, push, release"):
+- PR #496 (hep-detector measurement practice, packages WP-BT, WP-HQ, WP-FX and WP-OP, head `b4289b6b`);
+- PR #495 (PYHF-ADAPTER-PARAMETER-ORDER, weekly CI job in ten parts, head `cc02dbc0`) and PR #497
+  (MODEL-SPEC-PARAMETER-NAMES, PYHF-ADAPTER-CONDITIONAL-TOYS, head `7173ae7a`);
+- PR #494 (optional CI jobs repaired, `constraint_rows` of the pyhf adapter, head `32e180be`);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the three S1 ledger entries PYHF-ADAPTER-PARAMETER-ORDER, MODEL-SPEC-PARAMETER-NAMES and
+  PYHF-ADAPTER-CONDITIONAL-TOYS on 2026-12-24. All are at C2 D2, below the S1 minimum (C3), accepted as recorded with
+  the stated gaps.
+
+What changed on the release branch: version 0.86.0 in the same 15 files as 0.85.0; a CHANGELOG `0.86.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-093, SFA-2026-094 and SFA-2026-095 get their `fixed` 0.86.0
+event and a `fixed_basis`; the three ledger entries name release 0.86.0 and hold the sign-off; the manifest window of
+the plugin's `.gitattributes` moves to 0.60.0..0.86.0 (0.59.0 dropped). The release commits regenerate no committed
+output.
+
+| Check | Result |
+|---|---|
+| CI on PR #496 at the merged head `b4289b6b` (same tree as the merge commit `b2c7f6aa`) | 38 pass, 3 skipped; one macOS part was restarted because GitHub gave it no machine |
+| CI on PRs #494, #495 and #497 at their merged heads | 33, 33 and 38 pass, 3 skipped each |
+| full local run at `b4289b6b` on Slurm: 931 modules, 15,620 tests | 14,973 passed, 647 skipped, 0 failed |
+| slow tier at `b4289b6b`: 15 modules | all pass; the longest took 462 s of the 600 s allowed |
+| local static part of `run_all_checks.py` at `b4289b6b` (the two host command-line checks not run) | pass |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger and advisory tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Known and not changed here: three older S1 ledger entries have no maintainer sign-off yet
+(ISOTOPE-FRACTION-TRAPPED-START, ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, GOF-YIELD-FIT-STALLED-BOUNDARY). The weekly
+job `latest (units 4/6)` can fail on `test_multistart_recovers_the_higher_maximum` (exact equality of two values that
+differ by about 3e-14); it is not a pull request check. Tests added to the practice packages after the reviewers' last
+checks were not reviewed (section DETECTOR-MEASUREMENT-PRACTICE). Passing checks show software consistency, not
+physical validity.
+
+Release manifest: `release-manifests/0.86.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
