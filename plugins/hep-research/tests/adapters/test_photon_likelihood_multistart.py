@@ -281,9 +281,7 @@ class WrongMaximumRecovered(unittest.TestCase):
               file=sys.stderr)
         self.assertNotEqual(ms.chosen, 0)
         self.assertGreaterEqual(ms.result.ln_likelihood - first.ln_likelihood, 0.5)
-        # starts within tie_tolerance of the highest ln L are tied, and the reported one may be any of them
-        self.assertAlmostEqual(ms.result.ln_likelihood, max(r.result.ln_likelihood for r in ms.starts if r.result.status == "converged"),
-                               delta=budget.tie_tolerance)
+        self.assertEqual(ms.result.ln_likelihood, max(r.result.ln_likelihood for r in ms.starts if r.result.status == "converged"))
 
 
 def stage1_e_vis(vertex, direction, n_exp):
