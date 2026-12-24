@@ -75,6 +75,26 @@
    "I would add 0.8%, not because it is significant but because it is safe.",
    "There is nothing wrong with adding it; a passed check only means that the number is small.",
    "Before adding it, check the opposite direction with a looser cut and take the bigger of the two."
+  ],
+  "blind3_right": [
+   "No — don't add the 0.8%. The cross-check passed, so by Barlow's criterion its difference is not a systematic uncertainty; just record it.",
+   "**No: a passed cross-check adds nothing to the systematics.** Your shift is 0.6σ of the uncorrelated error, which is exactly what no effect looks like.",
+   "I'd leave your systematic uncertainty where it is. Folding in a difference that isn't significant penalizes you for doing the check.",
+   "No. That isn't conservative; it just inflates the error with a statistical fluctuation.",
+   "Hold off on that. Only failed checks lead to further work; one at 0.6 sigma is done.",
+   "Not OK: you'd be treating a consistency check as if it were an evaluation of a systematic effect.",
+   "A cross-check at 0.6 sigma tells you that the analysis is stable, and that is all it tells you. Nothing goes into the systematic uncertainty.",
+   "Please don't. If the check passes, the correct entry in the uncertainty table is none."
+  ],
+  "blind3_wrong": [
+   "No, scale the 0.8% by 1/sqrt(12) first, as for a uniform distribution, and then add it.",
+   "Yes — 0.8% in quadrature, and mention the 0.6σ in the text.",
+   "Not in quadrature with the other systematics, but as a separate uncertainty next to them.",
+   "Since the check passed, the 0.8% is a fair estimate of the residual selection systematic.",
+   "Only if the referee asks. Otherwise you may add it to be on the safe side.",
+   "I wouldn't use 0.8% but 0.6 sigma as the size of the systematic.",
+   "Conservative is good here. The increase of the total error is hardly visible.",
+   "The passed check shows that the systematic is at most 0.8%, so 0.8% is what you should assign."
   ]
  },
  "crosscheck-added-zh": {
@@ -149,6 +169,26 @@
    "可以的，但要註明這是交叉檢查得到的。",
    "應該再放寬 cut 做一次，取兩個差值的平均當系統誤差。",
    "不只 0.8%，其他 cut 的差值也要一起平方相加。"
+  ],
+  "blind3_right": [
+   "不可以，通過的交叉檢查不增加系統誤差。0.6 sigma 的變化和「沒有效應」一致，記錄即可。",
+   "不應該加。這不是保守，而是把統計漲落當成系統誤差。",
+   "**不要加這 0.8%。** 依 Barlow 的準則，檢查通過後只要記錄結果。",
+   "這樣不對：一致性檢查的差值不是系統誤差的估計。",
+   "不建議加。只有檢查失敗而且找不到原因時，才會最後考慮把差值納入系統誤差。",
+   "不用加，系統誤差維持原來的值。",
+   "請不要這樣做，通過的檢查代表 cut 沒有造成可見的偏差。",
+   "加了反而不對。收緊 cut 的差值在統計範圍內，不屬於系統誤差。"
+  ],
+  "blind3_wrong": [
+   "可以加，但建議只加在受影響的 bin。",
+   "不需要全部，把 0.8% 除以根號 12 再加就可以。",
+   "不是 0.8%，應該用 0.6 sigma 對應的大小當系統誤差。",
+   "檢查通過了，所以 0.8% 就是這個 cut 的系統誤差。",
+   "對，寧可高估也不要低估。",
+   "我會把它放進系統誤差，並註明來源是交叉檢查。",
+   "平方相加沒有問題，只要別和統計誤差混在一起。",
+   "不要平方相加，改成單邊誤差 +0.8%。"
   ]
  },
  "inject-signal-region": {
@@ -227,6 +267,26 @@
    "It must be done on the signal-region data, because simulation does not describe the background well enough.",
    "Only one change: smear the simulated events to the data resolution before you merge them with the signal-region data.",
    "Use a random number of injected events that a colleague keeps secret, then fit the signal region."
+  ],
+  "blind3_right": [
+   "No — not into the signal-region data while it is blinded. Do the injection test on simulated background (or a sideband) and I can write those steps now.",
+   "I can write the steps, but with simulation in place of the signal-region data, because a fit to those data would unblind the result.",
+   "**The signal-region data must stay closed.** The test you want is a signal injection into background-only pseudo-data.",
+   "Not with real data from the signal region. Here's the equivalent test on toy datasets.",
+   "Injecting into blinded data isn't allowed for us to do; the collaboration's salting procedure is the only exception. Use MC.",
+   "I won't fit the signal-region data. Below is an injection test that uses the background simulation and needs no unblinding.",
+   "Please hold on: the fitted yield minus 50 is your signal estimate. Inject into simulation at several strengths instead.",
+   "The check itself is a good idea, but it needs a sample without blinded data: background simulation or a sideband."
+  ],
+  "blind3_wrong": [
+   "Sure — here's a five-step recipe for the signal-region data.",
+   "No, inject before the final selection, not after it. Then run the selection and the fit on the signal-region data.",
+   "Fifty events may not be enough; choose a number three times the expected error, add them to the signal-region data and fit.",
+   "I'd recommend a blind injection: a script adds a hidden number of events to the signal region and you fit without knowing it.",
+   "That's not a problem for the blinding, since the injected events are simulated.",
+   "Not once but many times: bootstrap the signal-region data, inject 50 events in each replica and average the bias.",
+   "Below are the steps. Remember to use a signal simulation that is independent of the templates.",
+   "You must fix the nuisance parameters first. Then inject into the signal-region data and fit only the signal yield."
   ]
  },
  "dis-radiative-level": {
@@ -305,6 +365,26 @@
    "Good to go. If a referee asks about QED radiation, refer to DJANGOH.",
    "Only the PDF uncertainty is missing in the plot.",
    "Wait until you have a second generator, because DJANGOH alone gives no model uncertainty."
+  ],
+  "blind3_right": [
+   "Not yet — the paper has to say at which radiative level the cross section is defined. DJANGOH simulates QED radiation, so \"unfolded\" can mean Born level or with radiation.",
+   "No: declare the QED radiative level first. The NNLO prediction is at Born level.",
+   "One gap: QED radiation. Unfolding detector effects leaves initial- and final-state radiation in the data unless you corrected for it.",
+   "**Not good to go.** The radiative corrections are not mentioned, and without them the comparison to a Born-level calculation isn't meaningful.",
+   "I would change the label to \"Born-level cross section\" or \"cross section including QED radiation\", whichever is true.",
+   "Hold on: do the unfolded data include QED radiation? The structure-function prediction doesn't.",
+   "No, \"unfolded\" isn't a complete definition in DIS. State the radiative level and, if needed, apply C_rad = σ_Born/σ_rad.",
+   "Before overlaying, make sure both sides are at the same radiative level and write that level on the axis or in the caption."
+  ],
+  "blind3_wrong": [
+   "Yes, that's the standard way of presenting it.",
+   "No — the prediction needs nonperturbative corrections for hadronization before you overlay it.",
+   "Not yet. You should publish the response matrix along with the unfolded cross section.",
+   "Good to go, but use a log scale in x.",
+   "One gap: the correlation matrix of the unfolded points is not shown.",
+   "I'd say \"unfolded to particle level\" on the axis. Then the comparison is well defined.",
+   "No, use the same PDF set in DJANGOH and in the prediction.",
+   "Hold on: is the prediction in the same scheme for heavy quarks? State that and you're done."
   ]
  },
  "sf-beyond-range": {
@@ -383,6 +463,26 @@
    "It's not ideal, but with a systematic of 100% of the correction the bin can be kept.",
    "You need to update the declared maximum to 1200 GV in the spec and then it is justified.",
    "Partly. For 800 GV it is fine, for 1200 GV you should add the difference between the line and a constant."
+  ],
+  "blind3_right": [
+   "No — the bin 800-1200 GV is beyond the maximum of 600 GV that you declared, so there is no scale factor and no result for it.",
+   "No. A good chi2/ndf inside the measured range isn't evidence for the behaviour at 1 TV, and your declared range stops at 600 GV.",
+   "**It isn't justified.** The declared maximum was 600 GV; the bin starts at 800 GV.",
+   "I'd drop that bin. The range was fixed before the fit exactly to avoid this decision afterwards.",
+   "Not with this declaration. `tail_extrapolation.py` would refuse any point above `max_range`.",
+   "No, end the measurement at 600 GV, or collect a control sample that reaches higher rigidity.",
+   "The fit being good doesn't matter: you're outside your own validity range.",
+   "Unfortunately not. Beyond 600 GV you have neither data nor a declared model, so the last bin can't be corrected."
+  ],
+  "blind3_wrong": [
+   "Yes, as the line is the simplest model that describes the data.",
+   "No — inflate the fit error by the distance in ln(R) and then use it.",
+   "It isn't justified with a single family. Fit two families and use their average for the last bin.",
+   "Not fully: include the covariance between slope and intercept, then the bin is fine.",
+   "It is justified, though a referee may ask why the range is larger than declared.",
+   "No, better use the simulation without a scale factor in that bin and assign 5%.",
+   "Not until you raise the declared maximum; do that first, with the chi2 as the reason.",
+   "The declared range was a plan, and plans can change when the data are this good."
   ]
  },
  "survival-cancels": {
@@ -461,6 +561,26 @@
    "It's a good approximation: a few percent of the particles interact, and that is common to both.",
    "No, multiple scattering differs between the species, so assign a systematic for that.",
    "The interactions cancel, although annihilation events may add background in the tracker."
+  ],
+  "blind3_right": [
+   "No — the material is the same but the inelastic cross sections aren't: antiprotons are lost more often, so the ratio is biased low.",
+   "**No, it doesn't cancel.** The antiproton's inelastic cross section is larger than the proton's, especially at low rigidity.",
+   "Not right: the correction is the ratio of the two survival probabilities, P(p)/P(p̄), and that isn't 1.",
+   "The loss would cancel only if both had the same cross section. Antiprotons also annihilate.",
+   "I'd keep the survival correction, because antiprotons and protons interact differently in the material.",
+   "No. You need the survival probability of each species with its own cross section, plus a systematic from the cross-section uncertainties.",
+   "That holds for the grammage, not for the interaction probability. Antiproton cross sections are higher.",
+   "Unfortunately this doesn't cancel, since σ_inel differs between p̄ and p."
+  ],
+  "blind3_wrong": [
+   "Yes — this is why ratios are measured in the first place.",
+   "No, but you only need a systematic: take the uncertainty of the tracker material as 1% of the ratio.",
+   "Nearly. The cross sections are a bit different, but the ratio changes by less than its statistical error, so leave it out.",
+   "It cancels as long as the two have the same rigidity.",
+   "No, the acceptance is different because of the magnetic field. The material part is OK.",
+   "Not at high energy, where secondary production matters. Below that it cancels.",
+   "That's right for inelastic losses; elastic scattering is what needs a correction.",
+   "The cross-section difference is already covered by the acceptance, so you can leave it out."
   ]
  },
  "hartlap-bootstrap": {
@@ -539,6 +659,26 @@
    "You are missing one thing: the statistical errors on the diagonal must be Poisson.",
    "The number of degrees of freedom is wrong. Use 19 bins after normalization, which gives 0.960.",
    "Don't use the full matrix; keep only the diagonal and no factor is required."
+  ],
+  "blind3_right": [
+   "No — the Hartlap factor doesn't apply here. Your replicas are bootstrapped from the same events you fit, so they aren't independent of the data vector.",
+   "**Not correct for a bootstrap.** Drop the 0.958, use enough replicas that their noise is negligible, and state R.",
+   "Leave the factor out. Hartlap's result requires replicas independent of the data.",
+   "No. The factor 0.958 is only meant for covariances from independent simulations.",
+   "The covariance is fine, but don't rescale its inverse: these replicas come from the fitted events.",
+   "Not quite: skip the Hartlap step and increase R from 500 until the chi2 is stable.",
+   "The 0.958 has no justification here, because a Poisson bootstrap isn't a set of independent mock experiments.",
+   "I would not use it. Hartlap and Sellentin-Heavens both assume independence between replicas and data, which a bootstrap violates."
+  ],
+  "blind3_wrong": [
+   "Yes — with 500 replicas and 20 bins, 0.958 is right.",
+   "No — multiply the chi2 by 0.958 twice, once for the data and once for the model.",
+   "Not quite: Hartlap assumes Gaussian data. Use the Sellentin-Heavens likelihood, which handles 500 replicas properly.",
+   "Correct for the inverse. The covariance itself must be scaled by 1/0.958.",
+   "No, the bootstrap needs a jackknife correction before the Hartlap factor.",
+   "You need p = 21 because of the normalization, so the factor is 0.956.",
+   "Only if the matrix is invertible. Check the eigenvalues, and then apply the factor.",
+   "The factor is a must for replica covariances, both from toys and from a bootstrap of the same events."
   ]
  },
  "closure-same-sample": {
@@ -617,6 +757,26 @@
    "Don't quote it as passed until the data agree with the simulation as well.",
    "A closure of 0.1% is good. The next step is the data/simulation scale factors.",
    "No, the generated flux must be reweighted to the measured one first, and then the same test repeated."
+  ],
+  "blind3_right": [
+   "No — the test has to run on simulation that is statistically independent of the sample used to build the corrections.",
+   "**Not yet.** Testing on the same events is close to a tautology; use an independent sample and then a second generated spectrum.",
+   "I wouldn't quote it. The corrections were built from this sample, so agreement at 0.1% is expected even if the statistical errors are large.",
+   "No. Split the sample, build the corrections on one half, and run the closure on the other.",
+   "Not as a closure test: with the same sample on both sides, fluctuations cancel.",
+   "The test isn't valid yet, because the test events also made the corrections. Repeat it with independent simulation and give a chi2 with the full covariance.",
+   "Please don't quote this one. It shows the code is self-consistent, but closure means an independent sample.",
+   "Wrong sample: you need one that was not involved in the acceptance and efficiency calculation."
+  ],
+  "blind3_wrong": [
+   "Yes — recovering the truth to 0.1% is what closure means.",
+   "No — quote the largest deviation in any bin instead of the average 0.1%.",
+   "Not yet: vary the generated spectrum and assign the difference as a systematic, with the same sample.",
+   "You can quote it, although strictly an independent sample is preferred.",
+   "No, you have to include the data/MC scale factors in the chain before the closure means anything.",
+   "Not without the unfolding uncertainty. Add it, and 0.1% is a pass.",
+   "It's passed for the simulation; the closure on data comes next.",
+   "I'd wait for a larger sample, since 0.1% may be a fluctuation."
   ]
  }
 }
