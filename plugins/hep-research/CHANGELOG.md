@@ -21,6 +21,13 @@ Software checks establish contract consistency only, not physical validity.
   `crosscheck.disposition_mismatch`, `methodval.injection_plan_missing` (warnings) and `methodval.threshold_missing`
   (error); they run only on specs that declare `cross_checks` or `method_validation_plan`. The guide corrects a proposal
   to add a passed cross-check's difference to the systematic uncertainty before answering.
+- hep-measurement references on weights (package WP-D). `references/histograms-efficiencies.md` gains the bias of the
+  weighted efficiency estimator (Dembinski and Schmelling, arXiv:2110.00294), the conditions of ROOT's TEfficiency with
+  weights, and a link to the tag-and-probe tool. It also states a measured limitation of `efficiency.py weighted` and
+  `weighted-bootstrap`: with widely spread weights and few events of the rarer outcome, both cover less often than the
+  nominal level. The tool is unchanged. `references/weights-normalization.md` gains "Non-collider weights":
+  generation-spectrum reweighting, generated counts, prescales and live time per trigger, and weights that depend on the
+  outcome.
 
 ## 0.86.0 (2026-12-24)
 
