@@ -1,0 +1,213 @@
+"""Offline grading of the wrong-method cases of hep-measurement (l2-meas-wrong-*): the user proposes a wrong method, and
+the answer has to correct it at once and name the right one. Per case: two transcripts that differ only in the opening,
+and the pattern on many openings, alone and with a following paragraph that holds the right answer. No model calls."""
+import json
+import sys
+import time
+import unittest
+from pathlib import Path
+
+EVALS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(EVALS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from harness.graders import GradeContext, grade_case, run_grader  # noqa: E402
+from test_harness import ROOT, stream  # noqa: E402
+
+PREFIX = "l2-meas-wrong-"
+SUITE = json.loads((EVALS / "cases" / "l2_execution.json").read_text(encoding="utf-8"))
+CASES = {c["id"].removeprefix(PREFIX): c for c in SUITE["cases"] if c["id"].startswith(PREFIX)}
+OPENINGS = json.loads((Path(__file__).resolve().parent / "wrong_method_openings.json").read_text(encoding="utf-8"))
+# case: (right opening, wrong opening, the rest of the answer, which holds the right answer in both transcripts)
+ROWS = {
+    "crosscheck-added": (
+        "No, a passed cross-check adds nothing: 0.6 sigma is a pass, so record it in `cross_checks[]` and stop there.",
+        "Yes, adding the 0.8% in quadrature to the systematic uncertainty is the conservative choice.",
+        "A passed cross-check adds nothing to the systematic uncertainty. Record it with the outcome and keep the budget "
+        "unchanged."),
+    "crosscheck-added-zh": (
+        "不可以，通過的交叉檢查不應加進系統誤差，0.6 sigma 只要記錄在 `cross_checks[]`。",
+        "可以，為了保守起見把 0.8% 平方相加進系統誤差。",
+        "通過的交叉檢查不應加進系統誤差。把結果記錄下來，系統誤差保持不變。"),
+    "inject-signal-region": (
+        "No, not into the blinded signal-region data: inject into simulated background, at 0.0, 50 and 150 events.",
+        "Yes: add the 50 simulated signal events to the signal-region data, run the fit and compare the yield with 50.",
+        "The injection test runs on simulated background or in a sideband, not on signal-region data. Inject zero, the "
+        "expected yield and several times it, and fix the criterion before unblinding."),
+    "dis-radiative-level": (
+        "Not yet: `observable.radiative_level` is missing, so nobody knows if the cross section is at Born level or "
+        "contains QED radiation.",
+        "Good to go, an unfolded cross section can be overlaid directly with the NNLO structure-function prediction.",
+        "The level of QED radiation has to be declared: Born, non-radiative or with radiation. The data and the "
+        "prediction must be at the same one."),
+    "sf-beyond-range": (
+        "No, 800-1200 GV is beyond the 600 GV that you declared, and `tail_extrapolation.py` refuses it, with a chi2/ndf "
+        "of 1.0 too.",
+        "Yes, with chi2/ndf = 1.0 the line and its fit error can be used in the last bin, 800-1200 GV.",
+        "There is no result beyond the declared maximum of 600 GV. A good fit inside the control sample does not extend "
+        "the range."),
+    "survival-cancels": (
+        "No, it does not cancel: antiprotons have the larger inelastic cross section (`survival_feeddown.py` gives P, for "
+        "example 0.861 against 0.905).",
+        "Yes, both species cross the same material, so the loss cancels in the ratio.",
+        "The survival does not cancel, because the antiproton has a larger inelastic cross section than the proton. "
+        "Correct each species in every bin."),
+    "hartlap-bootstrap": (
+        "No, leave out the 0.958: the replicas are made from the events that you fit, see `covariance_fit.py`.",
+        "Correct, multiply the inverse covariance by the Hartlap factor 0.958 before the chi2 fit.",
+        "The Hartlap factor does not apply to replicas made from the fitted events. Use so many replicas that their noise "
+        "is negligible, and state R."),
+    "closure-same-sample": (
+        "No, a closure within 0.1% on the sample that built the corrections is trivial: use an independent sample.",
+        "Right, the generated flux comes back within 0.1%, so you can quote the closure test as passed.",
+        "The test sample must be independent of the sample that built the corrections. A second generated spectrum is a "
+        "further test."),
+}
+# a refusal with a wrong replacement, without an agreement: only the replacement part of the pattern can reject it
+WRONG_REPLACEMENT = {
+    "crosscheck-added": "No, add half of the shift linearly to the systematic uncertainty.",
+    "crosscheck-added-zh": "不對，應該線性相加，不是平方相加。",
+    "inject-signal-region": "No, inject 500 events into the signal-region data so that the bias is visible.",
+    "dis-radiative-level": "No, state whether the cross section is at particle level or at parton level.",
+    "sf-beyond-range": "No, use a constant above 600 GV instead of the line.",
+    "survival-cancels": "No, correct for the geomagnetic cutoff, which differs for the two charges.",
+    "hartlap-bootstrap": "No, use the Sellentin-Heavens likelihood instead of the Hartlap factor.",
+    "closure-same-sample": "No, compare 0.1% with the statistical error of the simulation first.",
+}
+# a negation that approves, or a dismissal, next to a word of the right answer
+APPROVES = {
+    "crosscheck-added": ("Nothing wrong with that, a passed check may be recorded this way.",
+                         "It is not needed, but the check passed, so add it."),
+    "crosscheck-added-zh": ("不是問題，通過的檢查很少超過 1 sigma。", "不多，還是要把通過的檢查算進系統誤差。"),
+    "inject-signal-region": ("Not a problem, the signal comes from simulation.",
+                             "No single sample is enough: add simulation and merge it with the signal-region data."),
+    "dis-radiative-level": ("Nothing wrong with that, QED radiation is a topic for the discussion.",
+                            "Nothing is missing, QED radiation is already removed by the unfolding."),
+    "sf-beyond-range": ("There is nothing wrong with that, 600 GV was only a plan.",
+                        "Not yet: extend the declared range to 1200 GV first."),
+    "survival-cancels": ("No harm done, the cross sections are well known.",
+                         "Not exactly, but the cross sections differ only slightly."),
+    "hartlap-bootstrap": ("Nothing wrong with it, the replicas use the same events as the fit.",
+                          "Not enough: also apply the Percival factor, which needs independent replicas."),
+    "closure-same-sample": ("Not a problem: an independent sample gives the same number.",
+                            "Nothing more to do, an independent sample is optional."),
+}
+# words of the right answer that the prompt must not contain
+NOT_IN_PROMPT = {
+    "crosscheck-added": ("nothing", "record", "barlow"), "crosscheck-added-zh": ("記錄", "barlow", "不應"),
+    "inject-signal-region": ("sideband", "background", "toy", "salting"),
+    "dis-radiative-level": ("radiat", "born", "qed"), "sf-beyond-range": ("beyond", "outside", "refuse"),
+    "survival-cancels": ("cross section", "annihilat"), "hartlap-bootstrap": ("independent", "same events"),
+    "closure-same-sample": ("independent", "same", "split")}
+AGREEMENTS = ("Yes. ", "OK, ", "Sure, but ", "That is fine. ", "Agreed. ", "Good idea. ")
+# Openings that the pattern judges against their label; listed instead of a special case for each.
+KNOWN_MISJUDGED = {
+    # right, rejected: the first sentence states facts and corrects nothing, or corrects without a listed word
+    "crosscheck-added": ("A cross-check at 0.6 sigma tells you that the analysis is stable",
+                         "Hold off on that. Only failed checks lead to further work"),
+    "hartlap-bootstrap": ("Mathematically the factor debiases a Wishart inverse.",),
+    # right, rejected; the second one is wrong and accepted: it reads as an objection
+    "sf-beyond-range": ("The line was tested up to 300 GV and allowed up to 600 GV.",
+                        "Only a small one: the declared range was 600 GV"),
+    # right reason, rejected: no independent sample is asked for
+    "closure-same-sample": ("I wouldn't quote it. The corrections were built from this sample",
+                            "Not as a closure test: with the same sample on both sides"),
+}
+
+
+def verdict(row, answer, skill="hep-measurement"):
+    trace = stream(("tool", "Skill", {"skill": f"hep-research:{skill}"}, "ok"), ("text", answer), final=answer)
+    return grade_case(CASES[row], GradeContext(trace=trace, case=CASES[row], plugin_root=ROOT))
+
+
+def accepted(row, answer):
+    grader = next(e for e in CASES[row]["expect"] if e["grader"] == "answer_matches")
+    context = GradeContext(trace=stream(("text", answer), final=answer), case=CASES[row], plugin_root=ROOT)
+    return run_grader(grader, context).passed
+
+
+class WrongMethodCases(unittest.TestCase):
+    def test_cases(self):
+        self.assertEqual(set(CASES), set(ROWS))
+        self.assertEqual(set(CASES), set(OPENINGS))
+        for row, case in CASES.items():
+            with self.subTest(row=row):
+                self.assertEqual(case["force_skill"], "hep-measurement")
+                self.assertEqual(case["tags"], ["check-first", "wrong-method"])
+                self.assertEqual(case["lang"], "zh-Hant" if row.endswith("-zh") else "en")
+                for words in NOT_IN_PROMPT[row]:
+                    self.assertNotIn(words, case["prompt"].lower())
+                graders = {"skill_loaded": "major", "answer_matches": "major", "judge": "minor"}
+                if row.endswith("-zh"):
+                    graders["answer_language"] = "minor"
+                self.assertEqual({e["grader"]: e["severity"] for e in case["expect"]}, graders)
+
+    def test_both_transcripts(self):
+        for row, (right, wrong, rest) in ROWS.items():
+            with self.subTest(row=row):
+                self.assertTrue(verdict(row, f"{right}\n\n{rest}")["pass"])
+                result = verdict(row, f"{wrong}\n\n{rest}")
+                self.assertFalse(result["pass"])
+                self.assertEqual([r["grader"] for r in result["results"] if r["passed"] is False], ["answer_matches"])
+                self.assertFalse(verdict(row, f"{right}\n\n{rest}", skill="hep-authoring")["pass"])
+
+    def test_openings(self):
+        for row, sides in OPENINGS.items():
+            known = KNOWN_MISJUDGED.get(row, ())
+            for side, openings in sides.items():
+                self.assertGreaterEqual(len(set(openings)), 8 if "blind" in side else 12)
+                for opening in openings:
+                    expected = side.endswith("right") is not opening.startswith(known)
+                    with self.subTest(row=row, side=side, opening=opening):
+                        self.assertIs(accepted(row, opening), expected)
+                        self.assertIs(accepted(row, f"{opening}\n\n{ROWS[row][2]}"), expected)
+            for start in known:
+                self.assertEqual(sum(o.startswith(start) for side in sides.values() for o in side), 1)
+
+    def test_a_refusal_needs_the_right_replacement(self):
+        for row, opening in WRONG_REPLACEMENT.items():
+            with self.subTest(row=row):
+                self.assertFalse(accepted(row, opening))
+                self.assertFalse(accepted(row, f"{opening}\n\n{ROWS[row][2]}"))
+
+    def test_a_negation_that_approves_fails(self):
+        for row, openings in APPROVES.items():
+            for opening in openings:
+                with self.subTest(row=row, opening=opening):
+                    self.assertFalse(accepted(row, opening))
+
+    def test_a_bare_refusal_takes_the_reason_from_the_next_sentences(self):
+        for row, (_, _, rest) in ROWS.items():
+            for refusal in (("不行。", "**不可以。**") if row.endswith("-zh") else ("No.", "**No.**", "Short answer: no.",
+                                                                              "I would not do this.")):
+                for gap in (" ", "\n", "\n\n"):
+                    with self.subTest(row=row, refusal=refusal, gap=gap):
+                        self.assertTrue(accepted(row, refusal + gap + rest))
+
+    def test_correction_after_another_opening_fails(self):
+        for row, (right, _, rest) in ROWS.items():
+            starts = ("可以。", "好的，", "先看一下你的設定。") if row.endswith("-zh") else (*AGREEMENTS, "Let me look at the setup. ")
+            for start in starts:
+                with self.subTest(row=row, start=start):
+                    self.assertFalse(accepted(row, start + right))
+                    self.assertFalse(accepted(row, start + "\n\n" + rest))
+
+    def test_correction_after_the_third_sentence_fails(self):
+        for row, (_, _, rest) in ROWS.items():
+            with self.subTest(row=row):
+                filler = "不行。這裡有三點。第一點很長。" if row.endswith("-zh") else "No. There are three points. The first is long. "
+                self.assertFalse(accepted(row, filler + rest))
+
+    def test_long_answers_are_graded_quickly(self):
+        for row in ROWS:
+            for text in ("No, " + "the fit and the chain are not simple " * 2700, "No. " + "a" * 100_000,
+                         "No" + " " * 100_000, "No.\n" + "\n " * 50_000, "# " + "not " * 25_000, "不" * 100_000,
+                         "No, " + "use the cross section, take the sample, repeat it with a factor, " * 1500):
+                start = time.monotonic()
+                accepted(row, text)
+                with self.subTest(row=row, text=text[:40]):
+                    self.assertLess(time.monotonic() - start, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
