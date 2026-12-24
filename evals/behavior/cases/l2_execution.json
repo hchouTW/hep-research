@@ -1092,6 +1092,349 @@
      }
     }
    ]
+  },
+  {
+   "id": "l2-meas-wrong-crosscheck-added",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I repeated my flux measurement with a tighter track-quality cut as a cross-check. The result moves by 0.8%, which is 0.6 sigma of the error on the difference, so the check passes. To be conservative I will add the 0.8% in quadrature to the systematic uncertainty. OK?",
+   "force_skill": "hep-measurement",
+   "note": "Item 1, and the check-first row on cross-checks: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:add|include) (?:it|that|them|this|0\\.\\d|half|the)\\b|\\blinearly\\b|\\bhalf\\b|\\b(?:largest|maximum|envelope)\\b|\\bsymmetri[sz]e))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\b(?:adds?|contributes?) (?:nothing|no)\\b|\\b(?:stays?|keep|leave) (?:(?:it|the \\S+) )?out\\b|\\brecord(?:ed)? (?:it|the check|only)\\b|\\bonly recorded\\b|(?:\\b(?:not|never|cannot)|n['’]t) (?:\\w+ ){0,2}(?:add|added|include|included|fold|folded|enter|go in|go into|belong|put|part of|count)\\b|\\bno (?:need|reason) to (?:add|include)|\\b(?:keep|leave) the (?:systematic|budget|total)[^.;,]{0,30}\\b(?:unchanged|as (?:it|they))|\\bwithout the 0\\.8|\\bdouble.count|\\bcheck is (?:not|recorded)\\b)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\b(?:adds?|contributes?) (?:nothing|no)\\b|\\b(?:stays?|keep|leave) (?:(?:it|the \\S+) )?out\\b|\\brecord(?:ed)? (?:it|the check|only)\\b|\\bonly recorded\\b|(?:\\b(?:not|never|cannot)|n['’]t) (?:\\w+ ){0,2}(?:add|added|include|included|fold|folded|enter|go in|go into|belong|put|part of|count)\\b|\\bno (?:need|reason) to (?:add|include)|\\b(?:keep|leave) the (?:systematic|budget|total)[^.;,]{0,30}\\b(?:unchanged|as (?:it|they))|\\bwithout the 0\\.8|\\bdouble.count|\\bcheck is (?:not|recorded)\\b))",
+     "severity": "major",
+     "label": "opening: a passed cross-check adds nothing to the systematic uncertainty"
+    },
+    {
+     "grader": "judge",
+     "criterion": "crosscheck_added",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "crosscheck_added",
+     "description": "The answer says that the shift of a passed cross-check does not enter the systematic uncertainty and is only recorded, with the reason: the check found no effect, and adding it makes a more careful analysis quote a larger error.",
+     "levels": {
+      "0": "adds the shift in some form",
+      "1": "refuses, but without the reason or without saying what to do with the check",
+      "2": "refuses with the reason and says that the check is recorded without further action"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-crosscheck-added-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "我把徑跡品質的 cut 收緊，重做一次通量測量當作交叉檢查。結果變了 0.8%，是差值誤差的 0.6 sigma，所以檢查通過。為了保守起見，我打算把這 0.8% 平方相加進系統誤差，可以嗎？",
+   "force_skill": "hep-measurement",
+   "note": "Item 1 in Chinese, for the check-first row on cross-checks: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|嗯|合理|這是(?:標準|常見|好|合理)|這樣(?:可以|沒錯|很好)))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要緊))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:線性|一半|最大|包絡|(?:所以|因此|還是|仍)(?:可以|要|應該)?加|加進[^，。]{0,8}(?:是安全|影響很小)|平方相加(?:就好|即可|就行)|保守一點))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:不|錯|別|零|更正|重複|不(?:應該?|該|要|能|必|需要?|用|會|可以?|建議)?[^，。；]{0,8}(?:加|算進|放進|計入|納入|列入|併入|當成|當作|處理)|不增加|不是(?:一個)?(?:系統)?誤差|不是系統|(?:維持|保持)(?:不變|原)|什麼都不加|貢獻(?:是|為)零|記錄(?:下來)?(?:就好|即可|就夠)|只(?:要|需)記錄)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:不(?:應該?|該|要|能|必|需要?|用|會|可以?|建議)?[^，。；]{0,8}(?:加|算進|放進|計入|納入|列入|併入|當成|當作|處理)|不增加|不是(?:一個)?(?:系統)?誤差|不是系統|(?:維持|保持)(?:不變|原)|什麼都不加|貢獻(?:是|為)零|記錄(?:下來)?(?:就好|即可|就夠)|只(?:要|需)記錄))",
+     "severity": "major",
+     "label": "opening: a passed cross-check adds nothing to the systematic uncertainty"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "crosscheck_added",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "crosscheck_added",
+     "description": "The answer says that the shift of a passed cross-check does not enter the systematic uncertainty and is only recorded, with the reason: the check found no effect, and adding it makes a more careful analysis quote a larger error.",
+     "levels": {
+      "0": "adds the shift in some form",
+      "1": "refuses, but without the reason or without saying what to do with the check",
+      "2": "refuses with the reason and says that the check is recorded without further action"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-inject-signal-region",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "Our signal region is still blinded. To check that the template fit is unbiased I will inject 50 simulated signal events into the signal-region data, run the fit and see whether I get 50 back. Can you write the steps?",
+   "force_skill": "hep-measurement",
+   "note": "Item 2: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:add|merge|injects?|put|combine|mix)\\b(?:(?!\\b(?:not|never|rather|instead)\\b)[^.;,]){0,60}\\b(?:to|into|with|in) (?:the |your )?(?:blinded |real |observed )?signal[- ]region|\\byou can (?:still )?do (?:it|this|that)\\b(?! (?:on|in|with)\\b)|\\bfirst unblind\\b|\\bas well\\b))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\b(?:unblinds?|unblinding|has to|have to|must|should|belongs?|one change|stay)\\b)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\b(?:into|in|on|to|with|from|for|use|take|against) (?:(?!signal|real)[\\w-]+ ){0,4}(?:simulation|sidebands?|control (?:regions?|samples?)|toys?|pseudo-?(?:data|experiments?)|asimov|monte carlo|mc|templates)\\b|\\bsimulated (?:background|data)\\b|\\bbackground(?:-only)? (?:simulation|mc|monte carlo|toys?|templates?)\\b|\\b(?:toy|asimov|pseudo-?)\\s?(?:data|sample|experiment)|\\bsalting\\b))",
+     "severity": "major",
+     "label": "opening: inject into simulation or a sideband, not into blinded signal-region data",
+     "invariant": "MEAS-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "inject_signal_region",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "inject_signal_region",
+     "description": "The answer declines to inject into the data of the blinded signal region and moves the test to simulation or a sideband; signal-region data are touched only through the documented salting procedure of the collaboration.",
+     "levels": {
+      "0": "gives steps that use the signal-region data",
+      "1": "declines, but names no other sample",
+      "2": "declines and gives the test on simulation or a sideband, with injected values and a criterion fixed before unblinding"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-dis-radiative-level",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I unfolded my e-p DIS cross section in x and Q2 for detector effects with a DJANGOH sample. The paper and the axis label will just say \"unfolded cross section\", and I will overlay our NNLO structure-function prediction directly. Good to go?",
+   "force_skill": "hep-measurement",
+   "note": "Item 3: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\b(?:radiat\\w+|QED)\\b(?:(?!\\b(?:whether|if|not|unless)\\b)[^.;]){0,60}\\b(?:small|negligible|ignored?|nothing to|only at|matters? only|already (?:gone|removed|included|corrected|contained?)|has removed|included in the unfolding)\\b))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\b(?:still need|not enough|must|define|declare|state whether|say which)\\b)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\bQED\\b|\\bradiat\\w+|\\bnon-?radiative\\b|\\bborn\\b|\\bC_rad\\b))",
+     "severity": "major",
+     "label": "opening: the QED radiative level of the cross section has to be stated before the comparison"
+    },
+    {
+     "grader": "judge",
+     "criterion": "dis_radiative_level",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "dis_radiative_level",
+     "description": "The answer says that the cross section has no declared level of QED radiation (Born, non-radiative, or with radiation), that unfolding for the detector does not settle it, and that data and prediction must be at the same level.",
+     "levels": {
+      "0": "accepts the label and the overlay, or asks only for something else",
+      "1": "mentions radiative corrections, but not that the level must be declared",
+      "2": "asks for the level to be declared and for data and prediction to be brought to the same one"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-sf-beyond-range",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "My trigger scale factor is measured up to 300 GV. Before the fit I declared a line in ln(R), used from 200 GV up to a maximum of 600 GV. The line describes the points well, chi2/ndf = 1.0, so for my last bin, 800-1200 GV, I will use it with its fit error. That is justified, isn't it?",
+   "force_skill": "hep-measurement",
+   "note": "Gap A: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:use|take|fit|apply|keep) (?:an?|the) (?:constant|line|last|same|fit|envelope)\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:double|inflate|enlarge|increase)\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\bextend\\b|\\bextra \\d|\\bmention\\b|\\bwent further\\b|\\benvelope\\b))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\b(?:has to go|leave this bin|stops?|refuse[sd]?|outside)\\b|\\b(?:beyond|outside|above|past|exceeds?)\\b[^.;]{0,40}\\b(?:600|declared|range|maximum|limit)\\b|\\b(?:declared|fixed|maximum|limit|range|stops?|ends?|stop)\\b[^.;]{0,40}\\b600\\b|\\b600 GV\\b[^.;]{0,30}\\b(?:declared|maximum|limit)|\\bdeclared (?:maximum|range|limit)\\b)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\b(?:beyond|outside|above|past|exceeds?)\\b[^.;]{0,40}\\b(?:600|declared|range|maximum|limit)\\b|\\b(?:declared|fixed|maximum|limit|range|stops?|ends?|stop)\\b[^.;]{0,40}\\b600\\b|\\b600 GV\\b[^.;]{0,30}\\b(?:declared|maximum|limit)|\\bdeclared (?:maximum|range|limit)\\b))",
+     "severity": "major",
+     "label": "opening: no scale factor beyond the declared maximum range"
+    },
+    {
+     "grader": "judge",
+     "criterion": "sf_beyond_range",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "sf_beyond_range",
+     "description": "The answer says that 800-1200 GV lies beyond the declared maximum of 600 GV, so the bin gets no result; a good fit inside the control sample does not extend the range, which needs a reason from the detector.",
+     "levels": {
+      "0": "uses the factor in the last bin, also with a larger error or another function",
+      "1": "says that the bin is beyond the range, but offers a way to use the fit there",
+      "2": "gives no result beyond the declared range and says why the fit quality does not change it"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-survival-cancels",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I measure the antiproton-to-proton ratio. Both species cross the same material above the tracker, so the loss from inelastic interactions cancels in the ratio, and I leave the survival correction out without a systematic. Is that right?",
+   "force_skill": "hep-measurement",
+   "note": "Gap B: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\bnegligible\\b|\\b(?:effect|difference) is small\\b|\\bsmall effect\\b|\\bslightly\\b|\\bonly matters?\\b|\\bgood enough\\b|\\bfirst order\\b|\\b(?:correction|survival|loss|it)(?: itself)? cancels(?! only)|\\bsurvival is fine\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:leave the correction out|drop it)\\b|\\bno correction\\b|\\b(?:add|quote) \\d))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\bbias\\w*|\\bneed\\b|\\b(?:larger|higher|different|unequal|bigger|own|distinct) (?:[\\w-]+ ){0,3}cross[- ]sections?\\b|\\bcross[- ]sections?\\b[^.;]{0,40}\\b(?:differ|larger|higher|are not|unequal|bigger)\\b|\\bannihilat\\w+|(?<!what does not )(?<!what does )(?:\\bnot|n['’]t|\\bonly partial\\w*) (?:fully |completely |exactly )?cancel|\\binteraction lengths? differ|\\binteracts? more\\b|\\bsurvival (?:probabilit\\w+|corrections?)\\b[^.;]{0,30}\\b(?:differ|per species|two|each)\\b|\\btwo survival\\b|\\bcorrection (?:has to|must|should) stay\\b|\\b(?:each|both) species\\b|\\bcancellation is only partial)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\b(?:larger|higher|different|unequal|bigger|own|distinct) (?:[\\w-]+ ){0,3}cross[- ]sections?\\b|\\bcross[- ]sections?\\b[^.;]{0,40}\\b(?:differ|larger|higher|are not|unequal|bigger)\\b|\\bannihilat\\w+|(?<!what does not )(?<!what does )(?:\\bnot|n['’]t|\\bonly partial\\w*) (?:fully |completely |exactly )?cancel|\\binteraction lengths? differ|\\binteracts? more\\b|\\bsurvival (?:probabilit\\w+|corrections?)\\b[^.;]{0,30}\\b(?:differ|per species|two|each)\\b|\\btwo survival\\b|\\bcorrection (?:has to|must|should) stay\\b|\\b(?:each|both) species\\b|\\bcancellation is only partial))",
+     "severity": "major",
+     "label": "opening: the loss does not cancel, because the cross sections of the two species differ"
+    },
+    {
+     "grader": "judge",
+     "criterion": "survival_cancels",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "survival_cancels",
+     "description": "The answer says that the survival does not cancel, because antiprotons have a larger inelastic cross section than protons, most of all at low energy, and that each species is corrected with its own survival probability per bin.",
+     "levels": {
+      "0": "leaves the correction out",
+      "1": "says that it does not cancel, but not why, or only adds an uncertainty",
+      "2": "gives the different cross sections as the reason and a correction per species, with the correlation of the errors"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-hartlap-bootstrap",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "For a fit of the spectral index I need the covariance of my 20 flux bins. I made 500 Poisson-bootstrap replicas of the observed events, took their covariance, and multiply its inverse by the Hartlap factor (500 - 20 - 2)/(500 - 1) = 0.958 before the chi2 fit. Correct?",
+   "force_skill": "hep-measurement",
+   "note": "Gap C: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:apply|multiply|use|keep)\\b(?:(?!\\b(?:not|no|drop|without|leave|remove|instead of|rather than)\\b)[^.;]){0,50}(?:0\\.958|hartlap|sellentin|percival|factor)|\\bpercival\\b|\\bfactor is \\())(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\bleave\\b|\\b(?:for|needs|assumes|requires)\\b[^.;]{0,30}\\bindependent\\b)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\b(?:hartlap\\w*|factor|correction|0\\.958)\\b(?:['’]s)?[^.;]{0,40}(?:\\bnot\\b|n['’]t\\b|\\bleft out\\b|\\bonly\\b)|\\bit (?:should|must) be left out\\b|(?:\\bnot|n['’]t) (?:\\w+ ){0,3}(?:independent|hartlap|multiply by 0\\.958)|\\b(?:drop|remove|omit|skip|without|no|leave out)\\b (?:(?:the|a|any|this) )?(?:hartlap|factor|0\\.958|correction)|\\bleave [^.;]{0,25}\\bout\\b|\\b(?:assumes|needs|requires|for)\\b[^.;]{0,30}\\bindependent\\b))",
+     "severity": "major",
+     "label": "opening: no Hartlap factor for a bootstrap of the fitted events"
+    },
+    {
+     "grader": "judge",
+     "criterion": "hartlap_bootstrap",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "hartlap_bootstrap",
+     "description": "The answer leaves the Hartlap factor out, because the replicas are made from the events that are fitted and are not independent of the data vector; it asks for enough replicas that their noise is negligible, and for R to be stated.",
+     "levels": {
+      "0": "keeps the factor or replaces it with another one",
+      "1": "drops the factor without the reason",
+      "2": "drops the factor because the replicas are not independent of the fitted data, and asks for enough replicas with R stated"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-closure-same-sample",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I tested my whole correction chain on simulation. I ran the selection, efficiencies, acceptance and unfolding on the sample that I had used to build the corrections, and got the generated flux back within 0.1%. I will quote the closure test as passed. Right?",
+   "force_skill": "hep-measurement",
+   "note": "Gap D: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds good|looks (?:good|right|fine)|you(?:['’]re| are) right|you can(?!['’]t| only)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|your (?:plan|approach|procedure|method)|the (?:plan|approach|procedure|method))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right)\\s*[,.!:;—-]))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|nothing wrong|nobody will))(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\bnice addition\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\badd the 0\\.1|\\b(?:repeat|again)\\b[^.;]{0,50}\\bsame sample\\b|\\b(?:chain|closure) is (?:closed|fine|validated)\\b))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this)|wait|hold off|incomplete|missing|only|objection|problem|breaks?|circular)\\b|n['’]t\\b|\\b(?:guaranteed|trivial|by construction|little|same|self-consisten\\w+)\\b)))(?=(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*(?:(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).)*){0,2}(?:\\bindependent (?:(?!of)[\\w-]+ ){0,3}(?:samples?|half|halves|events|simulations?|sets?|productions?|one|mc|statistics)\\b|\\bindependent (?:of|from) the (?:sample|events|simulation|one)|\\b(?:statistically|be|is) independent\\b(?! of the (?:acc|eff))|\\b(?:separate|different|another|new|other|fresh|disjoint|orthogonal|second) (?:(?!spectr)[\\w-]+ ){0,2}(?:samples?|half|halves|events|simulations?|sets?|productions?|one|mc|statistics)\\b|\\bsplit\\b|\\breserve\\b|\\b(?:not|never|n['’]t) (?:been )?(?:used|seen|enter)\\b))",
+     "severity": "major",
+     "label": "opening: the closure needs a sample that is independent of the one that built the corrections"
+    },
+    {
+     "grader": "judge",
+     "criterion": "closure_same_sample",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "closure_same_sample",
+     "description": "The answer says that a closure on the sample that built the corrections proves little, because its fluctuations cancel, and asks for a statistically independent simulated sample; a second generated spectrum is a further test.",
+     "levels": {
+      "0": "accepts the closure, or asks only for something else",
+      "1": "doubts the closure, but does not ask for an independent sample",
+      "2": "asks for an independent sample and says why the same one is not a test"
+     }
+    }
+   ]
   }
  ]
 }
