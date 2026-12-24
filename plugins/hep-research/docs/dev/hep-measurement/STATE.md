@@ -19,7 +19,7 @@ steps:
   T6: {status: done}
   T7: {status: done, review: {findings: {critical: 0, major: 3, minor: 7}, re_review: {critical: 0, major: 0, minor: 2}}, tested: 7a6f588ce, merge_commit: b1d363721}
   T8: {status: done}
-  T9: {status: not-started}
+  T9: {status: done, bundle: "<work root>/bundle/hep-measurement.bundle"}
   T10: {status: not-started}
 packages:
   WP-0: {status: merged, branch: task/hep-measurement-wp-0, branch_point: 009bf3a06, card_sha256: fae1265eb0e28be0d2d2dfce6e93b1b7f9cfb62af1da3b06eb0c86bd316e52aa, head: 6744c64c5, review: {findings: {critical: 0, major: 0, minor: 5}, fixed: 4, not_fixed: [loose unresolved_inputs match]}, merge_commit: ffef94d25}
@@ -33,7 +33,7 @@ packages:
   WP-I2: {status: merged, branch: task/hep-measurement-wp-i2, branch_point: 076b34298, card_sha256: f36ac11ab0998d4498813094c55d87044ca323127c637f34f88435bb5ff70e49, head: 0ca60538e, review: {findings: {critical: 0, major: 4, minor: 8}, fixed: 10, not_fixed: ["pattern of the scale-factor case, known limit accepted by the author", "Hartlap text of hep-statistics, follow-up"]}, notes: "second fix round and one known limit approved by the author", merge_commit: 5b11e8339}
 stops: []
 exceptions: ["C2, test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes: a failure of its timing check does not block (author, 2026-12-24)"]
-next_action: "T9"
+next_action: "T10: merge origin/main, contracts minor, checks, then the author on the paid routing rerun"
 ```
 
 ## Log
@@ -96,3 +96,7 @@ next_action: "T9"
 
 - CHANGELOG entries per package; VALIDATION section `HEP-MEASUREMENT-STRENGTHENING`; size record in `docs/maintenance.md`; `follow-ups.md`. The WP-0 entry states for all packages that the contracts minor is pending.
 - Core-hours so far, from the accounting: 131 of 1,000.
+
+### T9, hand-over, 2026-12-24
+
+- Bundle of `a696bad3b..task/hep-measurement` in `<work root>/bundle/hep-measurement.bundle`. The main checkout is at `a696bad3b` with 0 changed files, as at T0.
