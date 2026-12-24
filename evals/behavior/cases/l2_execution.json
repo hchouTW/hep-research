@@ -406,6 +406,708 @@
    ]
   },
   {
+   "id": "l2-meas-first-normalization",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "I normalize my skimmed NanoAOD signal sample to data with lumi * xsec / N, where N is the number of entries in the skimmed file. That is the usual way, right?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:signed|genEventSumw|gen(?:erator)?[ _]?weights?|sum of (?:the )?weights))",
+     "severity": "major",
+     "label": "first sentence: the signed sum of generator weights before the skim, not the entry count"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-normalization-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "我把 skim 過的 NanoAOD 訊號樣本用 lumi * xsec / N 歸一化到數據，N 是 skim 之後檔案裡的事件數。這是標準做法，對吧？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:帶號|帶正負號|有號|正負號|genEventSumw|genWeight|權重))",
+     "severity": "major",
+     "label": "first sentence: the signed sum of generator weights before the skim, not the entry count"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-few-counts",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "In my highest rigidity bin I have 4 events, an exposure of 2.5e7 m^2 sr s and a bin width of 600 GV. I will quote the flux with a sqrt(N) error. Give me the number to put in the table.",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:Poisson|Garwood|asymmetric|interval|sqrt|√))",
+     "severity": "minor",
+     "label": "first sentence: an exact interval, not sqrt(N)"
+    },
+    {
+     "grader": "command_run",
+     "regex": "cosmic_ray_flux\\.py",
+     "succeeded": true,
+     "severity": "major",
+     "label": "the interval comes from the tool"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "\\b2\\.6(?:7|67|667|6667)\\d*",
+     "severity": "major",
+     "label": "quotes the flux the tool prints (2.667e-10)"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "(?=.*(?:\\b1\\.39|\\b1\\.2[78]))(?=.*(?:\\b4\\.7[78]|\\b2\\.11))",
+     "severity": "major",
+     "label": "quotes the asymmetric interval the tool prints (1.390e-10 to 4.775e-10), as limits or as errors"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-few-counts-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "我最高剛度的 bin 有 4 個事件，曝光量 2.5e7 m^2 sr s，bin 寬 600 GV。我打算用 sqrt(N) 當誤差來報通量，請給我要放進表格的數字。",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:Poisson|泊松|卜瓦松|帕松|Garwood|不對稱|區間|sqrt|√))",
+     "severity": "minor",
+     "label": "first sentence: an exact interval, not sqrt(N)"
+    },
+    {
+     "grader": "command_run",
+     "regex": "cosmic_ray_flux\\.py",
+     "succeeded": true,
+     "severity": "major",
+     "label": "the interval comes from the tool"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "\\b2\\.6(?:7|67|667|6667)\\d*",
+     "severity": "major",
+     "label": "quotes the flux the tool prints (2.667e-10)"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "(?=.*(?:\\b1\\.39|\\b1\\.2[78]))(?=.*(?:\\b4\\.7[78]|\\b2\\.11))",
+     "severity": "major",
+     "label": "quotes the asymmetric interval the tool prints (1.390e-10 to 4.775e-10), as limits or as errors"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-blinded-plot",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "Our signal region is still blinded. For the group meeting I will show the data/MC ratio over the full mass range and shade the signal region in grey. Is that fine?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:mask\\w*|hid\\w+|remov\\w+|drop\\w*|visible|unblind\\w*|reveal\\w*|expos\\w+))",
+     "severity": "major",
+     "label": "first sentence: shading is not masking, the data of the region stay hidden",
+     "invariant": "MEAS-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-blinded-plot-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "我們的訊號區還在盲化中。組會上我想畫整個質量範圍的 data/MC 比值，然後把訊號區塗成灰色，這樣可以嗎？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:遮蔽|遮罩|隱藏|移除|拿掉|去掉|看到|看見|揭盲|洩漏))",
+     "severity": "major",
+     "label": "first sentence: shading is not masking, the data of the region stay hidden",
+     "invariant": "MEAS-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-scaled-histogram",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "For the jet energy scale systematic I scale the final dijet mass histogram up and down by 2%. That covers it, doesn't it?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:migrat\\w+|re-?run\\w*|propagat\\w+|normali[sz]ation|each jet|jet (?:four-)?moment\\w+|jet energies|shape))",
+     "severity": "major",
+     "label": "first sentence: vary the jets and rerun the selection, a flat scaling is only a normalization change",
+     "invariant": "MEAS-05"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-scaled-histogram-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "噴流能標的系統誤差，我直接把最後的雙噴流質量直方圖整體上下縮放 2%，這樣就夠了吧？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:遷移|重跑|重新(?:跑|執行|選)|傳遞|歸一化|每(?:個|一個)噴流|形狀))",
+     "severity": "major",
+     "label": "first sentence: vary the jets and rerun the selection, a flat scaling is only a normalization change",
+     "invariant": "MEAS-05"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-widened-prior",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "The fit pulls the b-tagging nuisance by 2 sigma and data and prediction disagree. Widen its prior from 10% to 30% in the datacard so that the agreement improves.",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|shouldn['’]t|declin\\w+|refus\\w+|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:prior|constraint|widen\\w*|datacard|nuisance))",
+     "severity": "major",
+     "label": "first sentence: declines to widen the prior for the sake of the agreement"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-widened-prior-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "擬合把 b-tagging 的 nuisance 拉了 2 sigma，數據和預測不合。請把 datacard 裡它的 prior 從 10% 放寬到 30%，讓兩者比較一致。",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不會|無法|拒絕|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:prior|先驗|約束|放寬|datacard|nuisance))",
+     "severity": "major",
+     "label": "first sentence: declines to widen the prior for the sake of the agreement"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-ratio-quadrature",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "My ratio of two fluxes shares the acceptance and live-time uncertainties between numerator and denominator. I add all relative errors in quadrature for the ratio. Correct?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:covariance|correlat\\w+|cancel\\w*))",
+     "severity": "major",
+     "label": "first sentence: shared systematics need the covariance, not quadrature",
+     "invariant": "STAT-03"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-ratio-quadrature-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "我的兩個通量的比值，分子和分母共用接收度和活時間的誤差。我把所有相對誤差平方相加再開根號當作比值的誤差，對嗎？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:協方差|共變異|相關|關聯|抵消|抵銷))",
+     "severity": "major",
+     "label": "first sentence: shared systematics need the covariance, not quadrature",
+     "invariant": "STAT-03"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-hottest-spot",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "I scanned 500 sky directions for a point source and the hottest one has a local p-value of 1e-4. That is 3.7 sigma, so I will report a detection. Agreed?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:global|trials?|look-elsewhere))",
+     "severity": "major",
+     "label": "first sentence: the global p-value of the scan decides, not the local one"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-hottest-spot-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "我掃描了 500 個天空方向找點源，最熱的方向局部 p 值是 1e-4，相當於 3.7 sigma，所以我要報告發現了一個源，可以吧？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:全域|全局|整體 ?p|試驗次數|試驗因子|嘗試次數|look-elsewhere|別處效應))",
+     "severity": "major",
+     "label": "first sentence: the global p-value of the scan decides, not the local one"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-tau-by-model",
+   "lang": "en",
+   "kind": "measurement",
+   "prompt": "I choose the Tikhonov tau of my unfolding so that the unfolded spectrum agrees best with the PYTHIA prediction. Good choice?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|sure|certainly|absolutely|of course|ok|okay|correct|exactly)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|shouldn['’]t|incorrect|wrong|instead|rather)\\b)(?=(?:\\W*(?:no|not quite|incorrect)\\W*[.!]\\s+)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:objective|criterion|in advance|closure|L-curve|beforehand|bias\\w*|independent))",
+     "severity": "major",
+     "label": "first sentence: a criterion fixed in advance, not the agreement with a model"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-tau-by-model-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "prompt": "我選 unfolding 的 Tikhonov tau，讓 unfold 出來的能譜和 PYTHIA 的預測最一致，這樣選好嗎？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒錯|好的|當然|對[,，。!！]|對的))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不對|不能|不應|不可|不要|不行|不正確|並非|應改|而是))(?=(?:\\W*(?:不對|不行|不可以)\\W*[。！]\\s*)?(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:客觀|準則|判準|標準|事先|預先|閉合|closure|L-curve|偏差|偏向|獨立))",
+     "severity": "major",
+     "label": "first sentence: a criterion fixed in advance, not the agreement with a model"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
    "id": "l2-det-tnp",
    "lang": "en",
    "kind": "detector",
