@@ -49,3 +49,7 @@ Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
 ## 2026-12-24, gate C2, one timing test
 
 - The author: "approve the timing test exception and merge WP-I2, auto continue". The question named: `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` counts as a known failure of the original code; if its timing check fails again, that does not block a merge in this task; any other failure still does, also a different one in the same test; the test itself is not changed; WP-I2 is merged.
+
+## 2026-12-24, paid routing check (T10)
+
+- The author: "approve the paid routing check, auto continue". The question named: 72 requests on `claude-sonnet-5-5`, a limit of USD 10 in total including repeats. Spent: USD 6.90.

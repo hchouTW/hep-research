@@ -7932,7 +7932,7 @@ Passing checks show software consistency, not physical validity.
 Scope: validation design, correction chain, parameters and rare signals, DIS, citations and behaviour cases of
 hep-measurement, from branch `task/hep-measurement` at base `a696bad3b`. Nine packages and a review of the whole branch.
 Logs, registered cards, studies, dispositions and approvals are in `docs/dev/hep-measurement/`. All studies use
-simulated data. No paid model run was made.
+simulated data. The only paid model run is the routing check below.
 
 ### Whole branch (tested at `7a6f588ce`, the tree of the merge commit `b1d363721`)
 
@@ -7946,8 +7946,24 @@ simulated data. No paid model run was made.
 | Load budgets | `measure_entrypoints.py` | `SKILL.md` 9,386 bytes, unchanged; quick load 25,567 of 25,600 bytes |
 
 One test outside this task fails by chance: `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` asserts
-that a time saving measured on the spot is above 0. It failed in 2 full runs of the packages. On the base commit it fails
+that a time saving measured on the spot is above 0. It failed in 2 full runs of the packages and in the last run below.
+On the base commit it fails
 4 of 96 times with 6 processes on 12 CPUs and 24 of 96 times with 24 processes. The author approved an exception for it.
+
+### Merge with `main` (tested at `6ff8a8158`: `main` at `043bde7a4`, contracts 3.37.0)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Static checks | `run_all_checks.py --part static` | 31 pass, 2 host checks skipped |
+| Unit and AMS-optional suites | Slurm, four shards and two parts | 947 modules, 16,576 tests, 15,919 passed, 656 skipped, 1 failed: the timing check named above (-0.32 core-minutes), covered by the exception. `700cc930b`, before the last merge of `main`: 16,570 tests, 0 failed |
+| Slow tier | the same eight modules | 171 tests, 0 failed, 0 skipped |
+| Existing artifacts | snapshot at `700cc930b` against `main` at `50d7b9ea6`, 160 files | findings identical |
+| Live routing | 72 cases that involve hep-measurement, `claude-sonnet-5-5`, Claude Code 2.1.358 | 67 of 72, 0 loading violations; with six repeats USD 6.90 |
+
+The routing check cannot show an effect of this work on the first skill chosen: every `SKILL.md` and manifest is
+byte-identical to `main`, and all five misses are first choices. It does cover the reading after hep-measurement is
+loaded, where the guide changed. Three misses were frequent in earlier runs. `d-ms-accept-2` passed 3 of 3 repeats.
+`b-ms-transform-2` passed 5 of 5 runs in October and now missed 4 of 4; the cause is not known, and it is a follow-up.
 
 ### Packages
 
