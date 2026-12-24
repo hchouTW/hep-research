@@ -16267,7 +16267,12 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/auxiliary-by-name branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-097 (draft, no maintainer sign-off yet). S1 because the values of exchanged auxiliary measurements were returned without a warning."
+   "note": "Advisory SFA-2026-097 (draft). S1 because the values of exchanged auxiliary measurements were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the refusal of a list in the implementation's own order when the document's constraints have another order"
+   }
   }
  ],
  "documentation_fixes": [

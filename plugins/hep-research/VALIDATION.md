@@ -7677,5 +7677,8 @@ maintainer sign-off.
   order of the constraints give -ln L = -81.21 where SciPy gives -86.21. Fixed code: the other 4 are accepted and
   unchanged, these 4 are refused, and all 8 agree with SciPy when the values are given by name.
 - `fisher_forecast.py` passed its own values as a list in the builtin's order (right before and now); it gives names.
+- **Affected modules:** 116 of 116 pass, and the static part of the checks.
+- **Sign-off (2026-12-24):** after the text above was written, the maintainer signed off MODEL-SPEC-AUXILIARY-ORDER as recorded, with
+  the stated gaps (`review` in `docs/evidence/sci-fixes.json`).
 
 Passing checks show software consistency, not physical validity.
