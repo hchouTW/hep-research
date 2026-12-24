@@ -4,7 +4,7 @@ Reviewer: a fresh-context agent that did not write the package, on commit `2166b
 
 | Finding | Rank | Verified how | Disposition | Commit |
 | --- | --- | --- | --- | --- |
-| F1 two criteria of the card not met as registered | major, process | own simulation with other code and another seed: mean -2 ln(lambda) 157, none of 1000 accepted; quadrupole divided by 2.4: 32.1 and 7 accepted; d = sqrt(3) a_10 | **open: waits for the author.** Both are marked BLOCKED in the log, with the reviewer's numbers. The card is unchanged | c |
+| F1 two criteria of the card not met as registered | major, process | own simulation with other code and another seed: mean -2 ln(lambda) 157, none of 1000 accepted; quadrupole divided by 2.4: 32.1 and 7 accepted; d = sqrt(3) a_10 | resolved: the author approved a replacement for each criterion on 2026-12-24; the card is registered again, the original criteria stay in the log as not met | c |
 | F2 "before looking" reads as a rule of Billoir and Deligny | minor | paper, abstract and Sec. 5.5 | fixed: "Our rule" in its own sentence, the paper cited for the reason | a |
 | F3 L too low is not the only cause of a shift at L + 1 | minor | isotropic sky, exposure wrong by 0.1 sin^2(delta): false dipole 0.076, p = 8e-4 at L + 1 with 100,000 events | fixed: "L too low or exposure wrong"; new test | a |
 | F4 Linsley without a mark in `anisotropy.py` and its contract | minor | read; the module docstring is the text of `--help` | follow-up for all three places: the contract is out of scope and the module docstring changes output text | c |

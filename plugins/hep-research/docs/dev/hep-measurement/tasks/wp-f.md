@@ -54,8 +54,8 @@ Each of the five papers has a source record that says at which level it was read
 - `cosmic-ray-measurements.md`: at most 220 bytes added, all changes of this package together. `SKILL.md` and the guide: 0 bytes.
 - Error growth with a hole in the exposure (latitude -35 deg, zenith angle up to 60 deg, nside 16): the standard deviation of a_10 per event grows by a factor above 2 at each step from L = 1 to L = 6 (paper, Sec. 5.1).
 - The same exposure plus 0.1 times its mirror image, so without a hole: the standard deviation at L = 8 is less than 1.05 times that at L = 3 (paper, Sec. 5.3 and Fig. 6).
-- Leakage: for the intensity 1 + 0.1 sin^2(theta) - 0.2 cos^2(theta) on the exposure with the hole, the fit with L = 1 gives a dipole amplitude between 0.04 and 0.06 (paper, Sec. 5.5: about 5%), and the fit with L = 2 gives less than 1e-9.
-- `lmax-sensitivity` on the expected counts of that sky with 100,000 events: smallest p below 0.01 at L = 1 and above 0.01 at L = 2.
+- Leakage: for the intensity 1 + 0.1 sin^2(theta) - 0.2 cos^2(theta) on the exposure with the hole, the fit with L = 1 gives the dipole amplitude of an independent weighted fit to a relative 1% (replaces the band 0.04 to 0.06, see the log), and the fit with L = 2 gives less than 1e-9.
+- `lmax-sensitivity` on the expected counts of that sky with 100,000 events: at L = 1 the refit at L + 1 has p below 0.01; at L = 2 the refit at L + 1 has p above 0.01 (replaces "smallest p above 0.01 at L = 2", see the log).
 - Two discs, formula read from the page: equal to the overlap integral within 1e-6 (relative) at four geometries; within 4 standard errors of a Monte Carlo at three geometries (200,000 tracks each, seed 20261224); 0.4367 cm^2 sr within 5e-5 for radii 0.95 cm and separation 4.08 cm, the value printed in a Caltech report of 1981.
 - Each new test fails on a broken variant, listed in the execution log.
 

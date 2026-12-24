@@ -39,9 +39,9 @@ The publisher page of Linsley offered the article through the institute's subscr
 
 Met: the source records; the byte limits; the growth with a hole (steps 2.32, 2.52, 2.68, 2.78, 2.84); the levelling off without one (1.020); the leakage at L = 2 (below 1e-13); the discs.
 
-**Not met as registered, two items. BLOCKED: waits for the author.** The card is unchanged, no band was moved, and neither item counts as passed. The tests check something else in their place, chosen after the run.
+**Not met as registered, two items.** Neither counts as passed. The author approved a replacement for each on 2026-12-24 (`approvals.md`); both were chosen after the results were seen. See "Card registered again".
 
-1. **Dipole from a pure quadrupole at L = 1, band 0.04 to 0.06. BLOCKED: waits for the author.**
+1. **Dipole from a pure quadrupole at L = 1, band 0.04 to 0.06. Not met, replaced.**
    - The tool gives 0.206. An independent weighted fit in one dimension gives 0.206 as well, so the tool is right for the sky as printed in the paper.
    - The card applied the paper's 5% to the dipole d. The paper does not name the quantity ("an artefact amplitude of about 5%", Sec. 5.5); its units and its Fig. 8 fit a_10, not d, and d is sqrt(3) larger. Read this way, the band could not be met even if the paper were right. In units of a_10 the result is 0.119, not about 5%.
    - The paper also has 8 of 1000 samples accepted at -2 ln(lambda) < 11.07. That needs a quadrupole 2.4 times weaker than the printed one, and then a_10 is 0.0525 (0.053 by maximum likelihood). So the two results of the paper agree with each other and not with its formula.
@@ -49,7 +49,7 @@ Met: the source records; the byte limits; the growth with a hole (steps 2.32, 2.
    - Reviewer's independent numbers: own fit 0.2064, maximum likelihood 0.214 (a_10 = 0.119 and 0.123). 1000 simulated samples of 100,000 events for the printed sky give a mean -2 ln(lambda) of 155, smallest 84, none accepted; the paper has 25 to 35 and 8 accepted. With the quadrupole divided by 2.4: mean 31, 12 accepted, a_10 0.054. The reviewer concludes that the paper's example is inconsistent with itself.
    - Repeated here with other code and seed 20261225: mean 157, smallest 86.5, none accepted, a_10 0.123; divided by 2.4: mean 32.1, 7 accepted, a_10 0.053.
    - The page quotes no size. The test compares the tool with the independent fit.
-2. **`lmax-sensitivity` silent at the right L. BLOCKED: waits for the author.**
+2. **`lmax-sensitivity` silent at the right L. Not met, replaced.**
    - The check takes the smaller p of the refits at L - 1 and L + 1. At L = 2 the refit at L = 1 is wrong on purpose and moves the dipole, so the warning fires although L = 2 is right. The refit at L = 3 does not move it.
    - Reviewer's independent result: L - 1 must move the dipole when a quadrupole is really there, so silence at the right L cannot be expected; p = 1.3e-27 at L = 1 and 1.0 at L = 3. The run here gave the same (1e-27 and 1).
    - The page says which refit means what. With 1000 events and L = 1 the false dipole of 0.206 gives p = 0.70 and no warning, hence "silence is no proof".
@@ -90,4 +90,19 @@ The checks of the section "Checks before the review" and the WP-G test module `t
 
 Bytes: `cosmic-ray-measurements.md` 24,514 (+220 of 220); `correction-chain.md` 23,107 (+163); `SKILL.md` and the guide have no change from this package.
 
-Open: the full suites (C1, C2) and the two criteria marked BLOCKED.
+Open at that point: the full suites (C1, C2) and the two criteria not met.
+
+## Card registered again, 2026-12-24
+
+SHA-256 `d2fda2b8572c421843cd993e470e76ef19ad9a65de4521e82a3a38d182b3505c`. Two criteria replaced with the author's approval; everything else is unchanged.
+
+| Registered first | Observed | Replacement | Observed |
+| --- | --- | --- | --- |
+| false dipole at L = 1 between 0.04 and 0.06 | 0.206, not met | agrees with an independent weighted fit to 1% | met |
+| smallest p of `lmax-sensitivity` above 0.01 at L = 2 | 1e-27 from the refit at L = 1, not met | the refit at L + 1 has p above 0.01 at L = 2 | p = 1, met |
+
+Reason: the first criterion used a number of the paper that does not fit the sky printed there; the second asked for something that the check cannot do. The replacements are not blind.
+
+## Full runs
+
+- `e10947f11` (jobs 8944637 to 8944639, 5.43 core-hours): 16,531 tests, 1 failed: `test_g4sim_digi_assess`, `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes`. It asserts that a measured time saving is above 0 (observed -0.09 core-minutes). This package does not touch that code. The test passed three of three times alone.
