@@ -16544,6 +16544,185 @@
     "date": "2026-12-24",
     "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the refusal of a list in the implementation's own order when the document's constraints have another order"
    }
+  },
+  {
+   "id": "NEYMAN-TOY-P-VALUE",
+   "title": "intervals.py neyman_grid (neyman on a toy model, the boundary route of wald and profile, interference-interval --construction fc of resonance_search.py, interval and raster of oscillation_stats.py) and the global-scan of oscillation_stats.py accepted a parameter value when the toy p-value k / n exceeded 1 - CL, which under-covers for a finite number of toys: 0.941 at CL 0.95 and 0.980 at CL 0.99 with 100 toys, 0.949 at CL 0.95 with 1000 (no nuisances, exact); the p-value is now (k + 1) / (n + 1), the data counted as one more toy",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics follow-ups"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_a_monotone_change_and_the_toy_order_change_nothing",
+    "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_central_ordering_covers_with_two_tests",
+    "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+    "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_negative_control_the_earlier_rule_under_covers",
+    "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+    "tests/skills/hep_statistics/test_oscillation_stats.py::Scans::test_toy_p_value_counts_the_data_as_one_toy"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+     "basis": "exhaustive",
+     "detail": "every rank k = 0..n of the data among n toys, for nine toy numbers (19 to 1000) and four confidence levels, fed to neyman_grid; the ranks are equally likely without nuisances, so the accepted share is the exact coverage; it must lie in [CL, CL + 1 / (n + 1)]",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_central_ordering_covers_with_two_tests",
+     "basis": "exhaustive",
+     "detail": "the same for the central ordering, two one-sided tests at (1 - CL) / 2: coverage in [CL, CL + 2 / (n + 1)]",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+     "basis": "third-party",
+     "detail": "scipy.stats.monte_carlo_test on the same observed and toy statistics (19, 100 and 1000 toys, four observed values each), whose p-value is defined as (k + 1) / (n + 1); equal within 1e-12",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e971213c2728bcee05f927234f5dfc2265186811",
+    "fix": "d9143faea38a66733ef5a8eda419c02cb19f9e8f",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "NEYMAN-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_central_ordering_covers_with_two_tests",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "NEYMAN-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "NEYMAN-TOY-P-VALUE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_oscillation_stats.py::Scans::test_toy_p_value_counts_the_data_as_one_toy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "NEYMAN-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_a_monotone_change_and_the_toy_order_change_nothing",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "NEYMAN-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_negative_control_the_earlier_rule_under_covers",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "NEYMAN-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/intervals.py::neyman_grid",
+     "mutation": "revert",
+     "detail": "p = k / n restored (the parent's line, the only code change of neyman_grid)",
+     "killed_by": [
+      "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+      "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_central_ordering_covers_with_two_tests",
+      "tests/core/test_neyman_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test"
+     ]
+    }
+   ],
+   "gaps": [
+    "the tests give neyman_grid its statistics: toy generation and fits are not tested here; the exact statement holds without nuisances, and with nuisances the conditional toys make it approximate",
+    "the global-scan of oscillation_stats.py is checked against its own printed k and n, not by a coverage calculation",
+    "coverage studies run with the earlier rule (HEPSTATS-FUP5-DOM8-COVERAGE and those of DOM-6 and DOM-8) are not repeated; with 1000 toys the change is one rank in 1001",
+    "CLs limits (cls_scan), one-sided p-values of other tools and the isotope_fraction.py copy of the rule (the same decisions at its default 100 toys) are unchanged",
+    "the fix commit is on the fix/toy-accept-rule branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Found when the average coverage of the interference-interval study (0.9470) was explained: VALIDATION HEPSTATS-FOLLOWUPS-081. The maintainer approved the change of the rule on 2026-12-24. Accepted sets can only grow. VALIDATION NEYMAN-TOY-P-VALUE."
   }
  ],
  "documentation_fixes": [

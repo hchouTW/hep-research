@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix NEYMAN-TOY-P-VALUE (S1, advisory SFA-2026-098; affected 0.81.0 to 0.87.0): toy-based Neyman and Feldman-Cousins
+  intervals accepted a value when k / n of the toys exceeded 1 - CL, which covers slightly less than stated: 0.941 at CL
+  0.95 with 100 toys, 0.949 with 1000. The toy p-value is now (k + 1) / (n + 1). **Changed results:** printed toy p-values
+  grow slightly, and accepted sets can only grow. It applies to `core/stats/intervals.py` (`neyman` with toys, and `wald`
+  and `profile` routed to it), `resonance_search.py interference-interval --construction fc` and `oscillation_stats.py`.
+
 - SFA-2026-072 to SFA-2026-084 now name 0.81.0 as the fixed release (they named none, so later versions were still listed
   as affected), and 15 ledger entries name that release. No fix changes.
 - Test only: the weighted-mean check of `covariance_fit.py fit` allows 2e-4 of the error instead of 1e-6, which rounding
