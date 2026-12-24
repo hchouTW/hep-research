@@ -1148,7 +1148,8 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   non-increasing in the background as in the published tables (Feldman and Cousins 1998, Sec. IV.A) unless
   `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
   models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
-  MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`).
+  MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`). The toy
+  p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, so few toys do not under-cover.
   An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
   is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
   the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts

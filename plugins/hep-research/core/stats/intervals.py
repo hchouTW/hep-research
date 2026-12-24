@@ -14,7 +14,8 @@ Subcommands:
            (two-sided: z = Phi^-1((1 + cl)/2); one-sided upper or lower: z = Phi^-1(cl), the q-mu form).
   neyman   Neyman construction on a POI grid: at each grid value the critical value of the ordering's statistic from
            toys generated at that value (nuisances as the declared ensemble says), accepted when the toy p-value
-           exceeds 1 - cl. Orderings (R8 ordering point): feldman-cousins (the two-sided profile likelihood ratio
+           (k + 1) / (n + 1) exceeds 1 - cl, k of n usable toys at or above the observed statistic: the data count as
+           one more toy, so the finite number of toys causes no under-coverage. Orderings (R8 ordering point): feldman-cousins (the two-sided profile likelihood ratio
            with the bounded MLE: Feldman-Cousins, the profile construction with nuisances), upper (the one-sided
            statistic of --statistic: an upper limit), central (two one-sided tests at (1 - cl)/2 each). A single-bin
            Poisson count with a known background (a binned-poisson card with one bin, no nuisance) is constructed
@@ -583,7 +584,9 @@ def _count_check(budget: int) -> None:
 def neyman_grid(prob: Problem, ordering: str, cl: float, grid: list, toys: int, seed: int, kind: str,
                 plug=None, stat_sel=None, sample=None) -> dict:
     """Toy Neyman construction on a POI grid (general models). Returns rows (mu, statistic on the data, toy
-    p-values, accepted) and the accepted set's ends."""
+    p-values, accepted) and the accepted set's ends. The toy p-value is (k + 1) / (n + 1): without nuisances data and
+    toys are exchangeable at the true mu, so P(p <= alpha) <= alpha for every number of toys; k / n > alpha gave a
+    coverage of 0.941 at CL 0.95 with 100 toys."""
     alpha = 1.0 - cl
     rows = []
     failed = 0
@@ -605,7 +608,7 @@ def neyman_grid(prob: Problem, ordering: str, cl: float, grid: list, toys: int, 
             vals = _ok_values(res)
             failed += res["generated"] - len(vals)
             k = sum(1 for v in vals if v >= t_obs - 1e-9)
-            pv[part] = {"t_obs": t_obs, "k": k, "n": len(vals), "p": (k / len(vals)) if vals else None,
+            pv[part] = {"t_obs": t_obs, "k": k, "n": len(vals), "p": ((k + 1) / (len(vals) + 1)) if vals else None,
                         "failed": res["generated"] - len(vals)}
         if ordering == "central":
             acc = all(pv[s]["p"] is not None and pv[s]["p"] > alpha / 2.0 for s in parts)
