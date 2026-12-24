@@ -157,7 +157,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3, WP-FX: 3, WP-OP: 1}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-OP fix round 1, T7, re-review"
+next_action: "await user: second fix round for WP-OP (OP-N1, OP-N2 critical, OP-N3 major)"
 ```
 
 ## Log
@@ -242,3 +242,4 @@ next_action: "WP-OP fix round 1, T7, re-review"
 2026-12-24 | T3 to T6/WP-OP | page operating-conditions-and-environmental-corrections.md (OP1, OP2, OP4, relations O1 to O9 each with a test), environment_response.py (K4), hub, cross-link, README counts, CHANGELOG, three routing cases, inventory. K4-COVERAGE, K4-FLAG, K4-REFUSE and K4-ROUND-TRIP pass at full size on the first run with the registered seeds; layering, wiring, routing, naming, retired names pass | this commit
 2026-12-24 | T7, T8/WP-OP | 474cfd5c3: static checks, slow tier and three shards clean; one failure, tests.tools.test_subprocess_timeouts (a call without timeout in the new test module). Independent review: OP-R1 critical (few readings or a gap give a wrong coefficient without a flag), OP-R2 major (no real dependence: a coefficient that excludes zero in up to 0.23), OP-R3 major (10 of 29 planted faults not caught), 8 minor or optional. All accepted. Gates K4-SPARSE and K4-NO-DEPENDENCE registered, new seeds for K4-COVERAGE and K4-FLAG, before the fixes are in the repository; the fixes were tried outside it with other seeds | this commit
 2026-12-24 | fix round 1/WP-OP | OP-R1 to OP-R11 fixed (gaps and density of the readings, significance of the dependence, ten missing tests, wording, relation O10). K4-COVERAGE, K4-FLAG (seeds 20261613, 20261614), K4-SPARSE and K4-NO-DEPENDENCE pass at full size, first run. Planted faults: unchanged copy passes, 102 of 103 caught, one without effect | this commit
+2026-12-24 | T7, re-review/WP-OP | d35e624b6: static checks, slow tier, three shards clean; shard 3 one failure, tests.adapters.test_g4sim_digi_assess (measured saving of run time -0.003 core minutes; code not touched by this task; passes when repeated, 29 of 29). Re-review: OP-R2 to OP-R11 resolved, OP-R1 partly; new: OP-N1 critical (apply accepts readings up to three times sparser than the fit without a flag), OP-N2 critical (readings in close pairs hide their spacing), OP-N3 major (8 of 17 planted faults in the new code not caught), OP-N4, OP-N5 minor, OP-N6 optional. OQ-1 default (one round) used: stop, second round needs the user | this commit
