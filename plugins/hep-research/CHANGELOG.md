@@ -48,8 +48,8 @@ Software checks establish contract consistency only, not physical validity.
   is fixed first: with an unseen part of the sky the errors grow exponentially with it (Billoir and Deligny,
   arXiv:0710.2290), and what the `lmax-sensitivity` warning of `sky_anisotropy.py` means at L + 1 and at L - 1. Sommers
   2001 is no longer cited for the joint fit, which that paper does not support. In `references/correction-chain.md` the
-  acceptance of two coaxial discs is derived and tested from the page. Linsley 1975 and Sullivan 1971 have no open copy
-  and stay `to-verify`. No script changes.
+  acceptance of two coaxial discs is derived and tested from the page. For Linsley 1975 and Sullivan 1971 no open copy
+  was found; they stay `to-verify`. No script changes.
 
 ## 0.86.0 (2026-12-24)
 

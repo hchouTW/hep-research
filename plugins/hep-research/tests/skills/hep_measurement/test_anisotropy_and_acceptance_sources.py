@@ -74,7 +74,14 @@ class MaximumMultipoleOrder(unittest.TestCase):
 
     def test_errors_grow_exponentially_only_with_a_hole_in_the_exposure(self):
         item = bullet(reference('cosmic-ray-measurements.md'), 'Partial sky.')
-        self.assertIn('if part of the sky is unseen, errors grow exponentially with L and the data give no maximum L', item)
+        rule, reason = item.split(' Fit all orders jointly: ')
+        self.assertTrue(rule.endswith('Our rule: fix the maximum order L before looking.'), rule)
+        self.assertIn('if part of the sky is unseen, errors grow exponentially with L and the data give no maximum L '
+                      '(Billoir & Deligny, JCAP 02 (2008) 009).', reason)
+        self.assertNotIn('Sommers', item)  # the paper says that a partial sky measures no multipole
+        claims = json.loads(RECORD.read_text(encoding='utf-8'))['extension']['claims']
+        self.assertIn('exposure is zero somewhere, the variance of each fitted multipole coefficient grows '
+                      'exponentially with L', claims['item6:C01']['claim'])
         hole, covered = self.exposure(0.0), self.exposure(0.1)
         self.assertEqual((min(hole.exposure) == 0, min(covered.exposure) > 0), (True, True))
         errors = [self.error_of_a10(hole, order) for order in range(1, 7)]
@@ -84,9 +91,9 @@ class MaximumMultipoleOrder(unittest.TestCase):
 
     def test_a_quadrupole_leaks_into_the_dipole_and_the_warning_sees_it(self):
         item = bullet(reference('cosmic-ray-measurements.md'), 'Partial sky.')
-        self.assertIn('a quadrupole leaks into the dipole estimate', item)
-        named = re.findall(r'warns \(`([\w-]+)`\) if the dipole moves too much at L \+ 1 \(L too low\) or L - 1 '
-                           r'\(L - 1 too low\); silence is no proof', item)
+        self.assertIn('a quadrupole leaks into the dipole.', item)
+        named = re.findall(r'warns \(`([\w-]+)`\) if the dipole moves too much at L \+ 1 '
+                           r'\(L too low or exposure wrong\) or L - 1 \(L - 1 too low\); silence is no proof', item)
         self.assertEqual(len(named), 1)
         contract = json.loads((ROOT / 'contracts/tool_contracts/sky_anisotropy.json').read_text(encoding='utf-8'))
         conditions = [c for operation in contract['operations'] for c in operation['applicability']['conditions']
@@ -109,6 +116,18 @@ class MaximumMultipoleOrder(unittest.TestCase):
         self.assertEqual(fired[100000, 1], [2])  # L = 1 is too low: the refit at L + 1 moves the dipole
         self.assertEqual(fired[100000, 2], [1])  # L = 2 is right: only the refit at L - 1 moves it
         self.assertEqual(fired[1000, 1], [])  # too few events: L = 1 is wrong and nothing is reported
+
+    def test_a_wrong_exposure_moves_the_dipole_too(self):
+        """An isotropic sky with L = 1, which is enough, seen with an exposure that the map gets wrong."""
+        item = bullet(reference('cosmic-ray-measurements.md'), 'Partial sky.')
+        self.assertIn('L + 1 (L too low or exposure wrong)', item)
+        hole = self.exposure(0.0)
+        for error, fires in ((0.0, False), (0.1, True)):
+            counts = hole.exposure * (1 + error * hole.vectors[0][:, 2] ** 2)
+            counts = counts * 100000 / counts.sum()
+            fit = self.sky.multipole_fit(hole, counts, 1)
+            row, = self.sky._lmax_sensitivity(hole, counts, 1, fit)
+            self.assertEqual((row['lmax'], row['p_gaussian_limit'] < 0.01), (2, fires))
 
 
 def printed_disc_formula():

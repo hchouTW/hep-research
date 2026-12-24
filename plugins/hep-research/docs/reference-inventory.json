@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 13,
-   "bytes": 188800,
+   "bytes": 188806,
    "uncited": 0
   },
   "hep-ml": {
@@ -4168,12 +4168,12 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "624634e6d 2026-12-24"
+   "last_commit": "815ab1fd1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 24508,
+   "bytes": 24514,
    "lines": 234,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4193,7 +4193,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "9bfd33115 2026-12-24"
+   "last_commit": "815ab1fd1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
