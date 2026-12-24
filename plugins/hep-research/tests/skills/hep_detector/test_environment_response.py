@@ -458,12 +458,12 @@ class Apply(unittest.TestCase):
         self.assertGreater(count, 0)
         self.assertTrue(any("too few readings" in w and f"for {count} points" in w for w in out["warnings"]), out["warnings"])
         self.assertLess(np.mean([(row["interpolation_error"] or 0) > 0.1 for row in out["series"]]), 0.1)
-        response = {**self.doc["response"], "time": [t for t in self.doc["response"]["time"] if not 32 < t < 58]}  # one point at the outage does not warn
-        response["time"] = sorted([*response["time"], 45.0])
-        response.update(value=[100.0] * len(response["time"]), sigma=[0.5] * len(response["time"]))
-        out = cli("apply", self.later_input(environment=outage, response=response), fitted)[1]
-        self.assertGreater(max(row["interpolation_error"] or 0 for row in out["series"]), 0.3)
-        self.assertFalse(any("too few readings" in w for w in out["warnings"]))
+        for number, warned in ((1, False), (9, True)):  # points at the outage, of about 250: the warning starts above 1 %
+            time = sorted([*(t for t in self.doc["response"]["time"] if not 32 < t < 58), *np.linspace(45, 46, number)])
+            response = {"name": "gain", "unit": "1", "time": time, "value": [100.0] * len(time)}
+            out = cli("apply", self.later_input(environment=outage, response=response), fitted)[1]
+            self.assertGreater(max(row["interpolation_error"] or 0 for row in out["series"]), 0.3)
+            self.assertEqual(any(f"for {number} points" in w and "too few readings" in w for w in out["warnings"]), warned)
         few = {**self.doc["environment"], "time": [-10, 40, 90, 140], "value": [18, 20, 22, 24], "max_gap": 60}
         self.assertTrue(any("fewer than 5 readings" in w for w in cli("apply", self.later_input(environment=few), fitted)[1]["warnings"]))
 

@@ -60,6 +60,8 @@ packages:
     T4: {status: done, verified: [1709.03735, 1604.08060, 0906.5497, 2007.07624, 1405.3768, 2103.13777, 1206.1896], corrected: [], not_reverifiable: [], claims: "13 rows, all supported, standard, derived or general"}
     T5: {status: done, tests: {total: 31, gates_passed: "4 of 4, first run"}, slow_modules: [test_environment_response_coverage]}
     T6: {status: done, hub: "calibration-and-alignment.md (registered)", cross_link: calibration-and-alignment.md, growth_bytes: {calibration-and-alignment.md: 178}, routing_cases: [pr-op-1, pr-op-nat-1, pr-op-nb-1]}
+    T7: {status: done, commit: c7175f04f, jobs: [8898073, 8898074], static: "exit 0", reconcile: ok, slow: "coverage 534 s, readings 167 s"}
+    T8: {status: done, reviewer: independent, rounds: 4, critical_open: 0, major_open: 0}
 T9: {status: pending, exports: {}}
 hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task), reconstruction-performance-and-truth-matching.md (WP-FX), calibration-and-alignment.md (WP-OP)]
 stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_start, reason}
@@ -162,7 +164,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3, WP-FX: 3, WP-OP: 4}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-OP fix round 4, T7, short check"
+next_action: "T9: records, export; then push, PR, merge (approved by the user after gates and CI)"
 ```
 
 ## Log
@@ -252,5 +254,6 @@ next_action: "WP-OP fix round 4, T7, short check"
 2026-12-24 | fix round 2/WP-OP | OP-N1 to OP-N6 fixed: density of the readings judged by time, in fit and for every point of apply; closed-form tests; new slow module test_environment_response_readings. All K4 gates pass at full size, first run with the registered seeds. Planted faults: unchanged copy passes, all caught but one without effect | this commit
 2026-12-24 | T7, short check/WP-OP | f531f09c5: full test run clean (jobs 8896575, 8896576; reconcile ok). Short check: OP-N1 to OP-N6 resolved, no critical finding; OP-S1 major (bursts of three or more readings weaken the density check), OP-S2, OP-S3 minor, OP-S4 optional. Fix round 3 under the user's "allow auto run Still open"; extended gates registered with new seeds before the fix is in the repository; tried outside it with other seeds. The other K4 gates judge code that does not change and keep their seeds | this commit
 2026-12-24 | fix round 3/WP-OP | OP-S1 to OP-S4 fixed: readings closer than a quarter of the usual spacing count as one in the density check; linear run time; limits of the widened interval stated in the help and on the page; one rule for the warning of apply. K4-SPARSE and K4-LATER-READINGS pass at full size, first run with the registered seeds. Planted faults: unchanged copy passes, all caught but one without effect | this commit
-2026-12-24 | T7, short check/WP-OP | 117ee4bc0: full test run clean (jobs 8897256, 8897257; reconcile ok). Short check: OP-S2 to OP-S4 resolved, OP-S1 (major) open for wide bursts and for dense, then sparse readings, because the two thinned selections can meet; OP-T1 optional. Fix round 4 under the user's "allow auto run Still open": the second selection takes the readings inside the steps of the first. Search over 134,400 random patterns and phases without noise (work root, wp-op/search): left are cycles read less than twice and one pattern at the limit (displacement 1.1, estimate 0.50). Gates registered with new seeds before the fix is in the repository | this commit
+2026-12-24 | T7, short check/WP-OP | 117ee4bc0: full test run clean (jobs 8897256, 8897257; reconcile ok). Short check: OP-S2 to OP-S4 resolved, OP-S1 (major) open for wide bursts and for dense, then sparse readings, because the two thinned selections can meet; OP-T1 optional. Fix round 4 under the user's "allow auto run Still open": the second selection takes the readings inside the steps of the first. Search over 134,400 random patterns and phases without noise (work root, wp-op/search): left are patterns with at least one interval of half a cycle or more, where the density check can miss the error and chi-square or autocorrelation has to flag it, and one pattern at the limit (displacement 1.1, estimate 0.50). Gates registered with new seeds before the fix is in the repository | this commit
 2026-12-24 | fix round 4/WP-OP | OP-S1 fixed by construction, OP-T1 done (warning above 1 % of the points). K4-SPARSE and K4-LATER-READINGS pass at full size, first run with the registered seeds. Planted faults: unchanged copy passes, all caught but one without effect | this commit
+2026-12-24 | T7, T8/WP-OP | c7175f04f: full test run clean. Short check: OP-S1 and OP-T1 resolved, no critical or major finding open; OP-U1 optional (test of the 1 % rule from the other side) added here, tests only. WP-OP ready to merge | this commit
