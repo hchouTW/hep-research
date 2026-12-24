@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.87.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
     "fixed_commit": "96a1c39c1db0d1ea9d75a3adc8efbc6fdde215c7",
-    "introduced_basis": "the builtin toy generator was added in this commit; first release that contains it"
+    "introduced_basis": "the builtin toy generator was added in this commit; first release that contains it",
+    "fixed_basis": "fixed on fix/builtin-toys-start-on-bound (PR #498), released in 0.87.0"
    }
   }
  ],

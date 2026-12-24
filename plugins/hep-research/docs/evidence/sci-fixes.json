@@ -16071,7 +16071,8 @@
    "id": "BUILTIN-CONDITIONAL-TOYS",
    "title": "core/stats/model_spec.py builtin binned-poisson: the nuisances of the conditional toys were fitted with newton_fit, which cannot leave a bound nor converge on one, and its verdict was ignored. Nuisances that started on a bound stayed there, and when the best fit of one lies on a bound the others could stop early. A fit that newton_fit does not accept is now repeated within the bounds of the parameter table (fit_diagnostics.bounded_minimum) and refused when that does not converge",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.87.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -16181,7 +16182,7 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/builtin-toys-start-on-bound branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-096 (draft). S1 because toys from a wrong generation point were returned without a warning.",
+   "note": "Advisory SFA-2026-096. S1 because toys from a wrong generation point were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",
@@ -16192,7 +16193,8 @@
    "id": "MODEL-SPEC-AUXILIARY-ORDER",
    "title": "core/stats/model_spec.py from_document: a list of auxiliary values (data block aux) was read in the order of the implementation (builtin binned-poisson: first use in the samples; likelihood-limits-shape: the background's nuisance, then the signal's), which was not documented and can differ from the document's constraints, so values were exchanged with no error; pyhf-workspace ignored the block. The values are now given by the name of the constrained parameter, and a list is accepted only when its order is not ambiguous",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.87.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -16270,7 +16272,7 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/auxiliary-by-name branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-097 (draft). S1 because the values of exchanged auxiliary measurements were returned without a warning.",
+   "note": "Advisory SFA-2026-097. S1 because the values of exchanged auxiliary measurements were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",

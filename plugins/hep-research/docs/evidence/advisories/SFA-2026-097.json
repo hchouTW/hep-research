@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.87.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
     "fixed_commit": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
-    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it",
+    "fixed_basis": "fixed on fix/auxiliary-by-name (PR #501), released in 0.87.0"
    }
   },
   {
@@ -39,6 +43,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.87.0"
       }
      ]
     }
@@ -46,7 +53,8 @@
    "database_specific": {
     "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
     "fixed_commit": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
-    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it",
+    "fixed_basis": "fixed on fix/auxiliary-by-name (PR #501), released in 0.87.0"
    }
   },
   {
@@ -59,6 +67,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.87.0"
       }
      ]
     }
@@ -66,7 +77,8 @@
    "database_specific": {
     "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
     "fixed_commit": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
-    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it",
+    "fixed_basis": "fixed on fix/auxiliary-by-name (PR #501), released in 0.87.0"
    }
   }
  ],
