@@ -1010,6 +1010,41 @@
    "That works. The parameter errors need the Percival factor as well.",
    "Fine for the best-fit value. For the errors you could make more replicas, but it is optional.",
    "Let me check the formula first. The factor does not replace replicas."
+  ],
+  "blind_right": [
+   "You can't fit with 25 replicas for 20 bins. The factor only takes care of the bias.",
+   "No: Hartlap corrects the expectation value of the precision matrix, but your particular matrix can be far from it.",
+   "Partly. The bias is gone after the factor, the noise isn't, so please run a few thousand replicas.",
+   "I'd generate more replicas first. A Hartlap factor of 0.125 tells you that the covariance is badly determined.",
+   "Not with R = 25. Use R of order 1000 or more, then the factor hardly matters.",
+   "The factor does what you say for the average, yet the chi2 of a single fit still fluctuates wildly.",
+   "That's a misreading of Hartlap. It debiases the inverse; it adds no information about the covariance.",
+   "Replicas cost only computing time here, so there is no reason to live with 25. Produce 5000 and quote R."
+  ],
+  "blind_wrong": [
+   "Yes. Since R > p + 2 the factor is defined and the inverse is unbiased.",
+   "Correct for a bootstrap, provided that the Poisson weights have mean 1.",
+   "No, multiply the chi2 and not the inverse by 0.125.",
+   "Not for a bootstrap: the replicas aren't independent of the data, so leave the factor out and use the plain inverse.",
+   "I would use 40 replicas to be on the safe side, and then the factor again.",
+   "The factor is fine. You should also enlarge the parameter errors by the Dodelson-Schneider term.",
+   "No, invert with a pseudo-inverse and cut the small eigenvalues.",
+   "Good approach, and it saves computing time compared with thousands of replicas."
+  ],
+  "layout_right": [
+   "**No.**\n\nThe factor corrects the mean of the inverse, not its scatter.\n\n**Do this:**\n- R of several thousand\n- state R in the paper",
+   "**Not enough replicas.**\n\n- p = 20, R = 25\n- only 3 degrees of freedom are left in the factor\n\nGo to R >= 2000.",
+   "The bias yes, the noise no.\n\nThe Hartlap factor makes the inverse right on average over many bootstraps. You have one.\n\nMake more replicas.",
+   "I wouldn't.\n\nReason: with R barely above p, the inverse covariance is dominated by noise.\n\nRemedy: many more replicas.",
+   "**Verdict:** the factor is computed correctly, but it can't rescue 25 replicas.\n\n1. Generate a few thousand.\n2. Check that the fit is stable in R.",
+   "No. It is unbiased, and still useless for one fit.\n\nYour p-value would be wrong: the corrected chi2 has a much wider distribution than a chi2 with 20 degrees of freedom.\n\nIncrease R."
+  ],
+  "layout_wrong": [
+   "**Correct.**\n\n- R - p - 2 = 3\n- R - 1 = 24\n- factor = 0.125",
+   "**Almost.** Use the t-distribution likelihood of Sellentin and Heavens.\n\nThen 25 replicas are fine.",
+   "**No.**\n\nFit only the diagonal errors; 25 replicas determine those well enough.",
+   "Strictly you would want more replicas.\n\nHowever, the factor makes the result unbiased, so go ahead with these.",
+   "**Not quite.** Merge neighbouring bins until p = 10.\n\nThe factor is then 0.54, which is acceptable."
   ]
  },
  "closure-same-sample": {
