@@ -678,14 +678,14 @@ def _sf_fit(m, name, idx) -> dict:
                              "bins"}
 
 
-def _sf_goodness(m, fit) -> float | None:
-    """p-value of the factors in the control region against the fit; None without degrees of freedom. The likelihood ratio
+def _sf_goodness(m, fit) -> tuple[float, float | None]:
+    """Statistic and p-value of the factors in the control region against the fit; None without degrees of freedom. The likelihood ratio
     (or chi-square) of the fit; with systematics, the chi-square of the residuals with their full covariance."""
     import numpy as np
     from scipy.stats import chi2
     idx = fit["bins"]
     if not fit["freedom"] or not m["syst"][np.ix_(idx, idx)].any():
-        return fit["p_value"]
+        return fit["statistic"], fit["p_value"]
     x = m["x"][idx]
     fitted = fit["value"](fit["theta"], x)
     stat = m["stat"][np.ix_(idx, idx)] if m["counts"] is None else np.diag(_binomial_variance(fitted, *m["counts"][:, idx]))
@@ -694,7 +694,8 @@ def _sf_goodness(m, fit) -> float | None:
     values, vectors = np.linalg.eigh((covariance + covariance.T) / 2)
     used = slice(len(idx) - fit["freedom"], None)  # the fit removes one direction per parameter
     along = vectors[:, used].T @ (m["values"][idx] - fitted)
-    return float(chi2.sf((along ** 2 / values[used]).sum(), fit["freedom"]))
+    statistic = float((along ** 2 / values[used]).sum())
+    return statistic, float(chi2.sf(statistic, fit["freedom"]))
 
 
 def _sf_predict(m, fit, x):
@@ -751,7 +752,7 @@ def _analyse_sf(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
         check = _sf_validate(m, name) if m["vr"] is not None else None
         entry: dict = {"fit": {"converged": fit["ok"]}, "validation": check, "points": None}
         if fit["ok"]:
-            fit["p_value"] = _sf_goodness(m, fit)
+            fit["statistic"], fit["p_value"] = _sf_goodness(m, fit)
             entry["fit"].update(parameters=fit["theta"], covariance=fit["cov"], statistic=fit["statistic"],
                                 degrees_of_freedom=fit["freedom"], p_value=fit["p_value"])
             if fit["p_value"] is not None and fit["p_value"] < SF_FIT_LEVEL:

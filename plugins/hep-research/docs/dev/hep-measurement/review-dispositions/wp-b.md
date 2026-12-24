@@ -14,3 +14,13 @@ Reviewer: a fresh-context agent that did not write the package, on commit `e5c5b
 | B-8 bin positions for log families | minor | fixed: said in the script and on the page |
 | B-9 "background estimate" for a correction factor | minor | fixed |
 | B-10 wording; pointer in a page of hep-detector | minor | wording fixed; the pointer is a follow-up |
+
+## Re-review of the fixes (commit `1ef72432c`)
+
+All 10 findings resolved; no critical or major finding, 3 new minor ones.
+
+| Finding | Disposition |
+| --- | --- |
+| R-1 a validation with few events passes and shows nothing | fixed: the page says to compare its `sigma` with the deviation that matters |
+| R-2 `statistic` and `p_value` do not belong together with systematics | fixed: the statistic is the one that gave the p-value |
+| R-3 three variants of the goodness of fit not caught | fixed: values against an independent formula, zero degrees of freedom |

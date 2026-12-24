@@ -80,7 +80,8 @@ default in mode `binned` is the middle of each bin. Then:
 
 - **Look at both tests.** The validation tests the mean deviation of the bins left out, so deviations of opposite sign
   cancel. The goodness of fit sees those; a warning (`sf-fit-describes-factors`) means the family does not describe the
-  measured factors, and it should not be extrapolated.
+  measured factors, and it should not be extrapolated. Compare the `sigma` of the validation with the deviation that
+  would matter to you: a pass with a large `sigma`, from bins with few events, shows nothing.
 
 - **In the chain.** Multiply the simulated efficiency by the factor once: measured factors below `start`, fitted ones
   from there on. Do not smooth the measured factors and keep their independent errors.

@@ -293,6 +293,44 @@ class Extrapolation(unittest.TestCase):
         self.assertAlmostEqual(float(np.mean(p_values)), 0.5, delta=4 / math.sqrt(12 * 400))
         self.assertLess(np.mean(np.array(p_values) < 0.01), 0.03)
 
+    def test_goodness_of_fit_values(self):
+        """Against the chi-square of contrasts orthogonal to a constant, with comparable statistical and systematic errors."""
+        from scipy.linalg import null_space
+        from scipy.stats import chi2
+        contrast = null_space(np.ones((1, 8))).T
+        size = 0.005
+        values = np.array([1.003, 0.996, 1.008, 0.991, 1.002, 1.011, 0.994, 1.001])
+
+        def expected(measured, variance):
+            vector = contrast @ measured
+            return vector @ np.linalg.solve(contrast @ np.diag(variance) @ contrast.T, vector)
+        source = {"edges": EDGES, "x": self.x.tolist(), "values": values.tolist(),
+                  "covariance": (size ** 2 * np.eye(8)).tolist(), "systematics": {"a": (size ** 2 * np.eye(8)).tolist()}}
+        chosen = {"models": ["constant"], "nominal": "constant"}
+        fit = self.extrapolate(correction_factors=..., factors=source, **chosen)["models"]["constant"]["fit"]
+        statistic = expected(values, np.full(8, 2 * size ** 2))
+        self.assertAlmostEqual(fit["statistic"], statistic, places=9)
+        self.assertAlmostEqual(fit["p_value"], chi2.sf(statistic, 7), places=9)
+        document = self.factors(slope=0.0, systematics=[{"name": "a", "sigma": [size] * 8, "correlation": "none"}])
+        fit = self.extrapolate(**chosen)["models"]["constant"]["fit"]
+        r, variance, measured = fit["parameters"][0], [], []
+        for entry in document["bins"]:
+            k, n, m, w = entry["data"]["pass"], entry["data"]["total"], entry["mc"]["pass"], entry["mc"]["total"]
+            e = self.best_efficiency(r, k, n, m, w)[1]
+            variance.append(r ** 2 * ((1 - r * e) / (n * r * e) + (1 - e) / (w * e)) + size ** 2)
+            measured.append(k / n / (m / w))
+        # equal to second order only: the binomial fit is not exactly linear in the factors
+        self.assertAlmostEqual(fit["statistic"] / expected(np.array(measured), np.array(variance)), 1, delta=2e-3)
+
+    def test_no_degree_of_freedom_is_not_checked(self):
+        source = {"edges": [1, 4, 16, 64], "x": [2, 8, 32], "values": [1, 0.99, 0.98],
+                  "covariance": (0.005 ** 2 * np.eye(3)).tolist()}
+        result = self.extrapolate(correction_factors=..., factors=source, control_region=[1, 64], validation_region=...,
+                                  start=16, max_range=128, evaluate_at=[32], models=["log-quadratic"],
+                                  nominal="log-quadratic")
+        self.assertIsNone(result["models"]["log-quadratic"]["fit"]["p_value"])
+        self.assertEqual(self.condition(result, "sf-fit-describes-factors"), "not-checked")
+
     def test_goodness_of_fit_of_counts_with_systematics(self):
         rng, p_values = np.random.default_rng(20261229), []
         document = self.factors(slope=0.0, systematics=[{"name": "a", "sigma": [0.02] * 8, "correlation": "none"}])
