@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-084",
  "published": "2026-12-14T00:00:00Z",
- "modified": "2026-12-14T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "SHAPE-NUISANCE-BOUND"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.6.11"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "9f1ee4a9f5810a846000181423ee50e22d487029",
     "fixed_commit": "b6edb739ba28577e491133c699545a2b63b90d78",
-    "introduced_basis": "the fit verdicts that judge every _ShapeModel fit by the interior criterion (and fail one whose central differences leave the domain, invalid_domain_nearby) were added by 9f1ee4a9f (audit F01-F03, T01-T05), first released in 0.6.11"
+    "introduced_basis": "the fit verdicts that judge every _ShapeModel fit by the interior criterion (and fail one whose central differences leave the domain, invalid_domain_nearby) were added by 9f1ee4a9f (audit F01-F03, T01-T05), first released in 0.6.11",
+    "fixed_basis": "fixed in b6edb739b with the follow-up ac56a8717 (hep-statistics FIX-SHAPE-LIMIT-INNERFIT), first released in 0.81.0"
    }
   }
  ],
