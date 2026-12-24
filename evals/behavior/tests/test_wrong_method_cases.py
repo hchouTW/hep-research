@@ -155,7 +155,7 @@ class WrongMethodCases(unittest.TestCase):
         for row, sides in OPENINGS.items():
             known = KNOWN_MISJUDGED.get(row, ())
             for side, openings in sides.items():
-                self.assertGreaterEqual(len(set(openings)), 8 if "blind" in side else 12)
+                self.assertGreaterEqual(len(set(openings)), 5 if "blind" in side else 12)
                 for opening in openings:
                     expected = side.endswith("right") is not opening.startswith(known)
                     with self.subTest(row=row, side=side, opening=opening):

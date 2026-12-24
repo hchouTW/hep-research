@@ -103,7 +103,7 @@ invariants.json ──────┴────────── coverage ◄
 |---|---|---|
 | 每次 commit（CI） | `unittest evals/behavior/tests`、`validate`、`coverage` | 免費 |
 | 改 description | `--preset selection`，Haiku 與 Sonnet 各一次，再用 `compare` 和上一版配對比較 | 約 1,260 次 |
-| 改 SKILL.md 或 profile | `--preset boundary` 與 `--preset execution` | 約 165 + 195 次 |
+| 改 SKILL.md 或 profile | `--preset boundary` 與 `--preset execution` | 約 165 + 312 次 |
 | 改契約或交接 | `--preset composition` | 約 48 次 |
 | 改 blinding 相關 | `--preset authority` | 約 80 次 |
 | 發版 | `--preset release`，開保留集，跑 judge，`report --gate` | 約 1,550 次 |

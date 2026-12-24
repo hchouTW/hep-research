@@ -51,6 +51,12 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-theory/references/event-generation.md` gains "QED radiation in lepton scattering".
   `review_measurement_spec.py` gains `dis.radiative_level_invalid` (error) for an `observable.radiative_level` that is
   not `born`, `non-radiative` or `with-radiation`; a spec without the field is reviewed as before.
+- hep-measurement behaviour cases for wrong methods (package WP-I2). Eight cases `l2-meas-wrong-*` in
+  `evals/behavior/cases/l2_execution.json`: a passed cross-check added to the systematic uncertainty (English and
+  Chinese), signal injected into blinded signal-region data, a DIS cross section without its radiative level, a scale
+  factor used beyond its declared range, a survival correction dropped from an antiproton-to-proton ratio, the Hartlap
+  factor on a bootstrap of the fitted events, and a closure test on the sample that built the corrections. They are
+  graded offline; no model was run. Nothing in the plugin changes.
 
 ## 0.86.0 (2026-12-24)
 
