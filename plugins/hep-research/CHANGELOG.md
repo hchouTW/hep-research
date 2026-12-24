@@ -44,6 +44,12 @@ Software checks establish contract consistency only, not physical validity.
   factor by factor, and the absorption of an antinucleus with a published cross-section range (arXiv:2005.11122).
   `review_measurement_spec.py` gains `signal.efficiency_unvalidated` (warning): a correction with `proxy_species` and
   without `evidence_ids`. One behaviour case, `l2-meas-mass-efficiency-chain`.
+- hep-measurement citations (package WP-F). `references/cosmic-ray-measurements.md` says why the maximum multipole order
+  is fixed first: with an unseen part of the sky the errors grow exponentially with it (Billoir and Deligny,
+  arXiv:0710.2290), and what the `lmax-sensitivity` warning of `sky_anisotropy.py` means at L + 1 and at L - 1. Sommers
+  2001 is no longer cited for the joint fit, which that paper does not support. In `references/correction-chain.md` the
+  acceptance of two coaxial discs is derived and tested from the page. Linsley 1975 and Sullivan 1971 have no open copy
+  and stay `to-verify`. No script changes.
 
 ## 0.86.0 (2026-12-24)
 

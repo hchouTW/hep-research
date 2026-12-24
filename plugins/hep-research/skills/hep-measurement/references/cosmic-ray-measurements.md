@@ -127,7 +127,7 @@ back through a field model, and state the model and epoch.
 
 ### Estimators
 
-- **Harmonic analysis** (Linsley, Phys. Rev. Lett. 34 (1975) 1530): with right ascensions `alpha_i` and weights
+- **Harmonic analysis** (Linsley, PRL 34 (1975) 1530; to-verify): with right ascensions `alpha_i` and weights
   `w_i = 1 / omega(alpha_i)` that correct the relative exposure in right ascension, `a = (2/W) sum w_i cos alpha_i`,
   `b = (2/W) sum w_i sin alpha_i`, `W = sum w_i`, amplitude `r = sqrt(a^2 + b^2)`, phase `phi = atan2(b, a)`. Under
   isotropy, for large N and uniform exposure, a and b are Gaussian with variance `2/N` each, so r follows the Rayleigh
@@ -145,8 +145,10 @@ back through a field model, and state the model and epoch.
   for uniform exposure each Cartesian component has variance about `3/N` (Inferred from `Var(3 u_x) = 3` per event).
   Directions where `omega = 0` make the estimator undefined.
 - **Partial sky.** With incomplete coverage the multipoles couple: a quadrupole leaks into the dipole estimate.
-  Fix the maximum multipole order before looking and estimate the coefficients jointly (Sommers 2001; Billoir &
-  Deligny, JCAP 02 (2008) 009).
+  Fix the maximum order L before looking and fit the coefficients jointly (Billoir & Deligny, JCAP 02 (2008) 009):
+  if part of the sky is unseen, errors grow exponentially with L and the data give no maximum L.
+  `sky_anisotropy.py` warns (`lmax-sensitivity`) if the dipole moves too much at L + 1 (L too low) or L - 1 (L - 1 too
+  low); silence is no proof.
 - **Amplitude bias.** r is positive by construction, so for a small true amplitude it is biased upward: under isotropy
   and uniform exposure its mean is `sqrt(pi/N)`. For a true amplitude s, r follows the Rice distribution with the same
   width; the phase is meaningful only when s is well above that width.
