@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.86.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "fixed_commit": "4307d625cf14a72dc49edd29693a4798d54ecbee",
-    "introduced_basis": "the toy generator (INF-1) was added in this commit; first release that contains it"
+    "introduced_basis": "the toy generator (INF-1) was added in this commit; first release that contains it",
+    "fixed_basis": "fixed on fix/model-parameter-order (PR #497), released in 0.86.0"
    }
   }
  ],

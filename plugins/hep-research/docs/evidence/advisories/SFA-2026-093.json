@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.86.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
     "fixed_commit": "8cf497a4f6b3230db7b00d7dfbf8cafcbe8d88c4",
-    "introduced_basis": "the model-spec adapter was added to model_card.py in 918e88722 (hep-statistics R1b), first released in 0.81.0; model_card.py itself is older, and its own commands (fit, closure) read parameters by name and are not affected"
+    "introduced_basis": "the model-spec adapter was added to model_card.py in 918e88722 (hep-statistics R1b), first released in 0.81.0; model_card.py itself is older, and its own commands (fit, closure) read parameters by name and are not affected",
+    "fixed_basis": "fixed on fix/pyhf-parameter-order (PR #495), released in 0.86.0"
    }
   }
  ],
