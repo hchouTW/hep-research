@@ -7826,3 +7826,39 @@ checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.87.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## ISOTOPE-FRACTION-EVIDENCE (2026-12-24, login node, E6): evidence for two isotope-fraction corrections
+
+New test module `tests/skills/hep_measurement/test_isotope_fraction_evidence.py`; no tool code changes. It raises the
+evidence of ISOTOPE-FRACTION-TRAPPED-START (class `FractionMaximum`) and ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR (class
+`FractionInterval`), both released in 0.81.0. The oracles have their own likelihoods and import neither
+`isotope_fraction.py` nor `core/stats/template_fit.py`. Each tree below is the named commit with this module added.
+
+| Test | Oracle or property | Before the fix | At the fix |
+|---|---|---|---|
+| | **`FractionMaximum`** | 351950bf0 | 32e26cfd2 |
+| `test_fraction_matches_scipy_explicit_nuisance_fit` | scipy, all nuisances free (third party) | fail (assertion), 4 of 4 toys: 6.6e-7 to 1.4e-6 against 0.0069 to 0.050 | pass |
+| `test_fraction_matches_profile_scan` | profile scan (PDG locator) | fail (assertion), 4 of 4 | pass |
+| `test_reported_yields_are_the_maximum` | general result | fail (assertion), 4 of 4: 2 Delta ln L 11.8 to 297, 0.12 allowed | pass |
+| `test_fraction_is_invariant_under_a_bin_permutation` | property | pass | pass |
+| `test_negative_control_the_single_start_is_rejected` | negative control | pass | pass |
+| | **`FractionInterval`** | fa7345440 | 515e4df64 |
+| `test_interval_matches_scipy_explicit_nuisance_profile` | scipy profile (third party) | fail (assertion), 2 of 2: lower end 0.99956 against 0.78403, and 0.98739 against 0.99321 | pass |
+| `test_interval_matches_the_closed_form_for_disjoint_isotopes` | closed form (analytic) | fail (assertion), 3 of 3 | pass |
+| `test_the_two_interval_oracles_agree` | the two oracles, within 1e-5 | pass | pass |
+| `test_interval_is_invariant_under_the_order_of_the_isotopes` | property | pass | pass |
+| `test_negative_control_the_hessian_error_is_rejected` | negative control | error (patches a function new in the fix) | pass |
+
+At the first boundary fix, a821208bd, the two interval oracle tests still fail on one input each (0.99755 against
+0.99321; 0.98898 against 0.98944): the ends were interpolated on the grid until 515e4df64. No release holds that state.
+
+Revert mutants on 0a581a062 (0.87.0): `fit_bin` with one Barlow-Beeston fit from the naive point is killed by the three
+`FractionMaximum` oracle tests; `fit_bin` without the profile scan by the two `FractionInterval` oracle tests. At 0.87.0
+all 10 tests pass (24 s and 47 s). The tolerances were fixed before the first comparison and not changed. One input was
+replaced after the first run: the near-identical templates had been frozen from the wrong seed, so that the fit did not
+end at a boundary and the negative control had nothing to reject; they are now those of
+`tests/core/test_fault_injection.py`.
+
+Grades: both entries C3 D3 (before: C2 D3 and C2 D1). The maintainer signed off both, and
+GOF-YIELD-FIT-STALLED-BOUNDARY, as recorded on 2026-12-24. SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as
+the fixed release. Passing checks show software consistency, not physical validity.
