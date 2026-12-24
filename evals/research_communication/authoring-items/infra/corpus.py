@@ -5,8 +5,8 @@
 
 A row: {"trial", "instance", "kind", "finding", "obligation", "card_row", "answer", "severity", "file", "lines", "claim",
 "evidence", "verdict", "how", "defect"}. verdict is the majority rule of adjudicate.py over the calibrated graders
-(null without --grades). The last line printed gives per trial counts: findings, answers by verdict, image files opened
-(Read calls of the coordinator and its subagents) and whether a packet names an image path.
+(null without --grades). The last line printed gives per trial counts: findings, answers by verdict, images shown by
+the Read tool (to the coordinator and its subagents) and whether a packet names an image path.
 Exit codes: 0 ok; 2 bad input; 3 a finding has no decided verdict (with --grades).
 """
 from __future__ import annotations
@@ -24,8 +24,6 @@ import adjudicate as A  # noqa: E402
 from e0 import panel  # noqa: E402
 from e0.common import INCOMPLETE, OK, InputError, emit, main_guard  # noqa: E402
 
-IMAGE = re.compile(r"\.(?:png|jpe?g|gif|webp)$", re.I)
-
 
 def card_row(obligation: str) -> str:
     """ms-<row> of the manuscript card, 'citation' for a cited key, else the obligation id's prefix."""
@@ -41,17 +39,23 @@ def objects(folder: Path) -> list:
 
 
 def images_opened(folder: Path) -> list:
-    out = []
+    """Names of the files the Read tool showed as images, to the coordinator or a subagent. Counted by the result, not
+    by the file name: reviewers also open store blobs, which carry a digest and no extension."""
+    out, asked = set(), {}
     for line in (folder / "stream.jsonl").read_text(encoding="utf-8").splitlines():
         try:
             content = (json.loads(line).get("message") or {}).get("content")
         except (ValueError, AttributeError):
             continue
         for c in content if isinstance(content, list) else []:
-            if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") == "Read" and \
-                    IMAGE.search(str((c.get("input") or {}).get("file_path", ""))):
-                out.append(Path(c["input"]["file_path"]).name)
-    return sorted(set(out))
+            if not isinstance(c, dict):
+                continue
+            if c.get("type") == "tool_use" and c.get("name") == "Read":
+                asked[c.get("id")] = Path(str((c.get("input") or {}).get("file_path", ""))).name
+            elif c.get("type") == "tool_result" and c.get("tool_use_id") in asked and isinstance(c.get("content"), list) and \
+                    any(isinstance(x, dict) and x.get("type") == "image" for x in c["content"]):
+                out.add(asked[c["tool_use_id"]])
+    return sorted(out)
 
 
 def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list, dict]:

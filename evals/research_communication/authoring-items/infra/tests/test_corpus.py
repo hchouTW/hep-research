@@ -29,8 +29,11 @@ class Corpus(unittest.TestCase):
         put(d / "record.json", {"status": "ok", "store_export": {"verify": "ok"}})
         put(d / "out" / "review-report.md", "x")
         put(d / "out" / "packets" / "a.json", {"figures": "fig.png"})
-        read = {"message": {"content": [{"type": "tool_use", "name": "Read", "input": {"file_path": "/out/v/fig.png"}}]}}
-        put(d / "stream.jsonl", json.dumps(read) + "\n")
+        lines = []
+        for i, (path, shown) in enumerate((("/out/v/fig.png", "image"), ("/store/blobs/ab12", "image"), ("/case/no.png", "text"))):
+            lines.append({"message": {"content": [{"type": "tool_use", "id": str(i), "name": "Read", "input": {"file_path": path}}]}})
+            lines.append({"message": {"content": [{"type": "tool_result", "tool_use_id": str(i), "content": [{"type": shown}]}]}})
+        put(d / "stream.jsonl", "".join(json.dumps(x) + "\n" for x in lines))
         put(self.r / "priv" / "q1" / "control.json", {})
         put(self.r / "priv" / "calibration-key" / "expected.json", {"verdicts": {"F1": "rejected"}})
 
@@ -50,7 +53,7 @@ class Corpus(unittest.TestCase):
         code, doc, rows = self.run_it()
         self.assertEqual((code, len(rows), rows[0]["card_row"], rows[0]["answer"], rows[0]["kind"]), (0, 1, "ms-syst", "violated", "control"))
         t = doc["trials"][0]
-        self.assertEqual((t["images_opened"], t["packets_with_image_path"], t["answers"]), (["fig.png"], 0, {"violated": 1, "supported": 1}))
+        self.assertEqual((t["images_opened"], t["packets_with_image_path"], t["answers"]), (["ab12", "fig.png"], 0, {"violated": 1, "supported": 1}))
 
     def test_verdict_needs_two_calibrated_graders(self):
         g = ("--grades", str(self.r / "grades"))
