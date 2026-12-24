@@ -7656,5 +7656,8 @@ Scope: sci-fix BUILTIN-CONDITIONAL-TOYS (`core/stats/model_spec.py`, `core/stats
 - **Photon multistart test:** `test_multistart_recovers_the_higher_maximum` asked for exact equality of the reported
   ln L and the highest of the tied starts (2.8e-14 apart on some runners); it now allows `tie_tolerance` (1e-6), the
   limit within which the code itself counts starts as tied. The code is unchanged.
+- **Sign-off (2026-12-24):** after the texts above were written, the maintainer signed off PYHF-ADAPTER-PARAMETER-ORDER,
+  MODEL-SPEC-PARAMETER-NAMES, PYHF-ADAPTER-CONDITIONAL-TOYS and BUILTIN-CONDITIONAL-TOYS as recorded, with the stated
+  gaps (`review` in `docs/evidence/sci-fixes.json`).
 
 Passing checks show software consistency, not physical validity.

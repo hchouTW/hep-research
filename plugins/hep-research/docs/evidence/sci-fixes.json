@@ -15690,7 +15690,12 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-093 (draft, no maintainer sign-off yet). S1 because the values of exchanged parameters were returned without a warning."
+   "note": "Advisory SFA-2026-093 (draft). S1 because the values of exchanged parameters were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "MODEL-SPEC-PARAMETER-NAMES",
@@ -15946,7 +15951,12 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-094 (draft, no maintainer sign-off yet). S1 because the values of exchanged parameters were returned without a warning."
+   "note": "Advisory SFA-2026-094 (draft). S1 because the values of exchanged parameters were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the changed reading of a table that uses an implementation's own names with another meaning"
+   }
   },
   {
    "id": "PYHF-ADAPTER-CONDITIONAL-TOYS",
@@ -16047,7 +16057,12 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-095 (draft, no maintainer sign-off yet). S1 because toys from a wrong generation point were returned without a warning."
+   "note": "Advisory SFA-2026-095 (draft). S1 because toys from a wrong generation point were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "BUILTIN-CONDITIONAL-TOYS",
@@ -16163,7 +16178,12 @@
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/builtin-toys-start-on-bound branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Advisory SFA-2026-096 (draft, no maintainer sign-off yet). S1 because toys from a wrong generation point were returned without a warning."
+   "note": "Advisory SFA-2026-096 (draft). S1 because toys from a wrong generation point were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
