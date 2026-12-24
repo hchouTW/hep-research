@@ -12,6 +12,9 @@ Software checks establish contract consistency only, not physical validity.
   and `profile` routed to it), `resonance_search.py interference-interval --construction fc` and `oscillation_stats.py`.
   The maintainer signed off the correction.
 
+- CI and tests only: the workflow `platforms-rerun` restarts nightly macOS jobs that GitHub gave no machine, at most three
+  times and never after a real failure. `test_detsim_run` waits until a pid file has its text, and `test_g4sim_digi_fuzz`
+  runs only on Linux x86_64, the one platform on which `g4sim_digi` is validated.
 - SFA-2026-072 to SFA-2026-084 now name 0.81.0 as the fixed release (they named none, so later versions were still listed
   as affected), and 15 ledger entries name that release. No fix changes.
 - Test only: the weighted-mean check of `covariance_fit.py fit` allows 2e-4 of the error instead of 1e-6, which rounding

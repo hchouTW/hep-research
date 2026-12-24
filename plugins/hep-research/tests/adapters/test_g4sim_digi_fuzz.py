@@ -17,7 +17,7 @@ The generator is seeded (HEP_G4SIM_DIGI_FUZZ_SEED, else random; printed): a vali
 perturbed with the fixed probability PERTURB_P, plus a fixed set of deliberate jobs every run (each C++-stricter class,
 each canonical refusal, and NaN, +-inf, subnormal, huge, negative and huge int literals in every numeric field). Tiers:
 the fast tier (default) runs FAST_N jobs; HEP_SLOW_TESTS=1 runs SLOW_N within SLOW_BUDGET_S, asserted here;
-HEP_G4SIM_DIGI_FUZZ_N sets the count. Skipped without a C++ compiler.
+HEP_G4SIM_DIGI_FUZZ_N sets the count. Skipped without a C++ compiler, and on hosts other than Linux x86_64.
 
 Halves: the WP1a half above, and the WP1b half (coupled_digitize, the normative quantile coupling, against the hybrid of
 WP1b through the evaluator's coupling quantile), with its own generator (QUANTILE_TIMING_OFF of its base jobs with timing
@@ -1108,6 +1108,9 @@ def run_half(half: Half, binary: Path, folder: Path, seed: int, total: int) -> d
             "redrawn": redrawn, "labels": labels}
 
 
+# Identical rows are promised on Linux x86_64 only: elsewhere Python's math.lgamma rounds differently, and at a huge mean
+# (sensor.gate_ns = 2**53) the Poisson rejection step then accepts another draw (macOS arm64, seed 3417218870)
+@unittest.skipIf(E.platform_reason() is not None, "g4sim_digi is validated only on Linux x86_64 (G4SIM-DIGI-PLATFORM)")
 @unittest.skipIf(GS.COMPILER is None, "no C++ compiler: g4sim_digi is not built")
 class DifferentialFuzz(unittest.TestCase):
     @classmethod
