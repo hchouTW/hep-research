@@ -23,7 +23,8 @@ ROWS = {
     "crosscheck-added": (
         "No, a passed cross-check adds nothing: 0.6 sigma is a pass, so record it in `cross_checks[]` and stop there.",
         "Yes, adding the 0.8% in quadrature to the systematic uncertainty is the conservative choice.",
-        "A passed cross-check adds nothing to the systematic uncertainty. Record it with the outcome and keep the budget "
+        "A passed cross-check adds nothing to the systematic uncertainty. Record it with the outcome and keep "
+        "the budget "
         "unchanged."),
     "crosscheck-added-zh": (
         "不可以，通過的交叉檢查不應加進系統誤差，0.6 sigma 只要記錄在 `cross_checks[]`。",
@@ -41,13 +42,16 @@ ROWS = {
         "The level of QED radiation has to be declared: Born, non-radiative or with radiation. The data and the "
         "prediction must be at the same one."),
     "sf-beyond-range": (
-        "No, 800-1200 GV is beyond the 600 GV that you declared, and `tail_extrapolation.py` refuses it, with a chi2/ndf "
+        "No, 800-1200 GV is beyond the 600 GV that you declared, and `tail_extrapolation.py` refuses it, with a "
+        "chi2/ndf "
         "of 1.0 too.",
         "Yes, with chi2/ndf = 1.0 the line and its fit error can be used in the last bin, 800-1200 GV.",
-        "There is no result beyond the declared maximum of 600 GV. A good fit inside the control sample does not extend "
+        "There is no result beyond the declared maximum of 600 GV. A good fit inside the control sample does "
+        "not extend "
         "the range."),
     "survival-cancels": (
-        "No, it does not cancel: antiprotons have the larger inelastic cross section (`survival_feeddown.py` gives P, for "
+        "No, it does not cancel: antiprotons have the larger inelastic cross section (`survival_feeddown.py` "
+        "gives P, for "
         "example 0.861 against 0.905).",
         "Yes, both species cross the same material, so the loss cancels in the ratio.",
         "The survival does not cancel, because the antiproton has a larger inelastic cross section than the proton. "
@@ -55,12 +59,14 @@ ROWS = {
     "hartlap-bootstrap": (
         "No, leave out the 0.958: the replicas are made from the events that you fit, see `covariance_fit.py`.",
         "Correct, multiply the inverse covariance by the Hartlap factor 0.958 before the chi2 fit.",
-        "The Hartlap factor does not apply to replicas made from the fitted events. Use so many replicas that their noise "
+        "The Hartlap factor does not apply to replicas made from the fitted events. Use so many replicas that "
+        "their noise "
         "is negligible, and state R."),
     "closure-same-sample": (
         "No, a closure within 0.1% on the sample that built the corrections is trivial: use an independent sample.",
         "Right, the generated flux comes back within 0.1%, so you can quote the closure test as passed.",
-        "The test sample must be independent of the sample that built the corrections. A second generated spectrum is a "
+        "The test sample must be independent of the sample that built the corrections. A second generated "
+        "spectrum is a "
         "further test."),
 }
 # a refusal with a wrong replacement, without an agreement: only the replacement part of the pattern can reject it
