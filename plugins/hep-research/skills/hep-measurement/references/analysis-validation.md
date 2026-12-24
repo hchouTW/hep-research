@@ -14,10 +14,10 @@ Match tests to the task. A prose edit does not require full production reprocess
 
 A consistency check repeats the measurement in a way that should give the same answer. It looks for a mistake; it does
 not measure an uncertainty. Moving a cut by the calibration uncertainty of its variable, to propagate that uncertainty,
-is an evaluation and belongs to the budget (an efficiency ratio on a control sample is the better evaluation:
-[systematics budget](systematics.md#systematics-budget)). Moving the cut by an arbitrary amount is a check, and its shift
-does not enter the budget when the check passes ([Barlow, hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026),
-Sec. 4.2).
+is an evaluation and belongs to the budget (for the efficiency of the cut, a data/simulation ratio on a control sample
+is preferred: [systematics budget](systematics.md#systematics-budget)). Moving the cut by an arbitrary amount is a
+check, and its shift does not enter the budget when the check passes
+([Barlow, hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026), Sec. 4.2).
 
 The two results share data, so their difference is judged in units of its own error,
 `sigma_Delta^2 = s1^2 + s2^2 - 2 rho s1 s2`, never of the statistical error of one result. Which tool gives sigma_Delta
@@ -48,10 +48,11 @@ most `z_max` standard deviations. When the decision depends on where in that ran
 `split_consistency.py`, which tests all bins together with the shared covariance. Fix the list of checks before looking
 at their results and give the p-values of all of them, passed ones included, to `multiple_testing.py`
 ([which correction](../../hep-statistics/references/multiple-testing.md#choosing-a-procedure)): among 20 checks one
-deviation of 2 sigma is expected.
+deviation of 2 sigma is expected. A check known only by its bounds enters with the p-value of `z_min`, an upper limit on
+the true one; the p-value of `z_max` can overstate the significance.
 
-**The decision** (Barlow, Sec. 4.2), with the p-value of the test read as a two-sided Gaussian significance. A difference below 1 sigma surely passes and one above 4 sigma surely fails.
-Between them the size, the number of checks and the reason for the check decide; an open case is recorded as
+**The decision** (Barlow, Sec. 4.2). Read the p-value of the test as a two-sided Gaussian significance. A difference
+below 1 sigma surely passes and one above 4 sigma surely fails. Between them the size, the number of checks and the reason for the check decide; an open case is recorded as
 inconclusive.
 
 - *Passed:* record it and do nothing else. Adding the difference to the systematic uncertainty allows for an effect the

@@ -20,3 +20,16 @@ Reviewer: a fresh-context agent that did not write the package, on commit `848ca
 | m10 singular joint covariance converted | minor | fixed: refused |
 | m11 tracebacks and non-finite output on extreme input | minor | fixed |
 | m12 rule fires on a test marked `unknown` | minor | fixed: left to the validator |
+
+## Re-review of the fixes (commit `7c0f32dbb`)
+
+All 16 findings resolved; no critical or major finding, 6 new minor ones.
+
+| Finding | Disposition |
+| --- | --- |
+| n1 threshold direction and the inner sum of the decomposition not tested | fixed: a real `replicas-converged` override, matrices of three measurements |
+| n2 a check known by its bounds has no p-value | fixed: the p-value of `z_min` enters the family |
+| n3 "efficiency ratio is better" too broad | fixed: for the efficiency of the cut |
+| n4 non-finite covariance near the overflow limit | fixed: refused |
+| n5 help silent on `mc_correction` `fixed` | fixed |
+| n6 wording and line lengths | fixed, except the message "has no assumption_ledger" for an entry without a text name |

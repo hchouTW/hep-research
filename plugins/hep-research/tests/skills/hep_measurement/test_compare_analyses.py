@@ -89,7 +89,10 @@ class Bounds(unittest.TestCase):
         far["analyses"][0]["values"], far["analyses"][1]["values"] = [1.7e308], [-1.7e308]
         steep["analyses"][0].update(values=[1e300], sigmas=[1e-10])
         steep["analyses"][1]["sigmas"] = [2e-10]
-        for doc in (far, steep):
+        wide = methods()  # equal values, but the upper bound is infinite
+        for one in wide["analyses"]:
+            one.update(values=[1.0], sigmas=[1.7e308])
+        for doc in (far, steep, wide):
             with self.assertRaises(ca.InputError):
                 ca.run_bounds(doc)
 
@@ -273,6 +276,11 @@ class Convert(unittest.TestCase):
                 self.assertEqual(source["status"], "ok", source)
                 with self.assertRaisesRegex(ca.Refused, "bootstrap-counts-sufficient"):
                     ca.run_convert(source, split)
+        few = dict(self.replicas, measurements=[dict(m, replicas=m["replicas"][:200]) for m in self.replicas["measurements"]])
+        source = self.covariance(few, overrides=[{"condition": "replicas-converged", "value": 0.2, "justification": "SYNTHETIC"}])
+        self.assertEqual(source["status"], "ok", str(source)[:500])
+        with self.assertRaisesRegex(ca.Refused, "replicas-converged"):  # here a larger threshold is the looser one
+            ca.run_convert(source, split)
         strict = self.covariance(self.replicas, overrides=[{"condition": "bootstrap-counts-sufficient", "value": 50,
                                                             "justification": "SYNTHETIC"}])
         ca.run_convert(strict, split)
@@ -281,6 +289,15 @@ class Convert(unittest.TestCase):
         with self.assertRaisesRegex(ca.Refused, "large-sample"):
             ca.run_convert(self.variation(tight, overrides=[{"condition": "large-sample", "value": 1,
                                                              "justification": "SYNTHETIC"}]), None)
+
+    def test_positive_definite(self):
+        self.assertTrue(ca._positive_definite([[4.0, 1.0, 1.0], [1.0, 1.0, 0.2], [1.0, 0.2, 1.0]]))
+        for off, expected in ((0.49, True), (0.51, False)):  # every pair alone is fine; the limit for three is 1/2
+            matrix = [[1.0, -off, -off], [-off, 1.0, -off], [-off, -off, 1.0]]
+            self.assertIs(ca._positive_definite(matrix), expected)
+        self.assertTrue(ca._positive_definite([[1.0, 0.9, 0.9], [0.9, 1.0, 0.7], [0.9, 0.7, 1.0]]))
+        self.assertFalse(ca._positive_definite([[1.0, 0.9, 0.9], [0.9, 1.0, 0.6], [0.9, 0.6, 1.0]]))
+        self.assertFalse(ca._positive_definite([[float("inf"), 0.0], [0.0, 1.0]]))
 
     def test_singular_covariance_is_refused(self):
         source = self.variation(self.related("overlap", correlation=1.0, mc_correlation=1.0, value=10.9, sigma=0.62))

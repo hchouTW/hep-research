@@ -23,9 +23,10 @@ convert  the JSON output of cutflow_stats.py variation, or of poisson_bootstrap.
          returns it. Only a bootstrap output can give more than one bin. --split ID NAME [NAME ...], given twice, says
          which measurements form each split, bin by bin; it may be left out when the source holds only two. A source
          that is incomplete, that switched method, or whose assumption ledger holds a failed precondition is refused,
-         also when the user overrode the failure or loosened its threshold (poisson_bootstrap.py covariance reports weights-through-chain as
-         failed until it is declared with --applicability). A precondition the source did not check, or took from the user's
-         declaration, is passed on as a warning. A joint covariance that is not positive definite is refused.
+         also when the user overrode the failure or loosened its threshold (poisson_bootstrap.py covariance reports
+         weights-through-chain as failed until it is declared with --applicability; cutflow_stats.py variation reports
+         the declaration mc_correction "fixed" as failed: use its own z then). A precondition the source did not
+         check, or took from the user's declaration, is passed on as a warning. A joint covariance that is not positive definite is refused.
 
 No verdict is given: split_consistency.py tests the difference, multiple_testing.py corrects for the number of checks.
 Status: --status (default unvalidated) labels the inputs and is echoed as status_label. Standard library only.
@@ -152,8 +153,8 @@ def run_bounds(doc: dict) -> dict:
         for name, s in zip(ids, (s1, s2)):
             if s0 > s * (1.0 + SIGMA_0_ROUNDING):
                 raise Refused(f"bin {i}: sigma_0 = {s0:g} is larger than the error {s:g} of {name}, but no unbiased "
-                              "estimator is below the Cramer-Rao bound: sigma_0 was evaluated at other parameter values "
-                              "than the errors, or an error, sigma_0 or the assumption of no bias is wrong")
+                              "estimator is below the Cramer-Rao bound: sigma_0 was evaluated at other parameter "
+                              "values than the errors, or an error, sigma_0 or the assumption of no bias is wrong")
         lower, upper = barlow_bounds(s1, s2, s0)
         delta = values[0][i] - values[1][i]
         if not math.isfinite(delta) or not math.isfinite(upper):
@@ -202,7 +203,8 @@ def _preconditions(doc: dict) -> list[str]:
                       + "; ".join(f"{e['name']} ({e.get('note') or 'no reason given'})" for e in failed))
     loosened = [e["name"] for e in ledger if _loosened(e)]
     if loosened:
-        raise Refused(f"the threshold of {loosened} was loosened for the source run: rerun it with the declared threshold")
+        raise Refused(f"the threshold of {loosened} was loosened for the source run: rerun it with the declared "
+                      "threshold")
     if doc.get("status") != "ok":
         why = doc.get("incomplete_reasons") or doc.get("error")
         raise Refused(f"the source run has status {doc.get('status')!r} ({why}): only a completed run is converted")
@@ -280,7 +282,7 @@ def _splits(names: list, given: list | None) -> list[tuple[str, list]]:
 def _positive_definite(m: list) -> bool:
     """Cholesky decomposition of the correlation matrix succeeds."""
     n = len(m)
-    if any(m[i][i] <= 0 for i in range(n)):
+    if not all(math.isfinite(v) for row in m for v in row) or any(m[i][i] <= 0 for i in range(n)):
         return False
     scale = [math.sqrt(m[i][i]) for i in range(n)]
     low = [[0.0] * n for _ in range(n)]
