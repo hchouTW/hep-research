@@ -5,7 +5,7 @@
  "operations": [
   {
    "operation_id": "extrapolate",
-   "summary": "extrapolation of a falling background tail from a control region into a signal region: Poisson maximum-likelihood fits of the declared model families, validation of each on a pseudo signal region, the envelope over the models that pass and the handover to cls-limit and profile-cls",
+   "summary": "extrapolation of a falling background tail from a control region into a signal region: Poisson maximum-likelihood fits of the declared model families, validation of each on a pseudo signal region, the envelope over the models that pass and the handover to cls-limit and profile-cls; with target sf, the extrapolation of a data/MC correction factor beyond its control sample (binomial or chi-square fits, validation, envelope, covariance sources for build_covariance.py)",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -34,7 +34,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": true,
-     "constraint": "JSON: edges, counts, control_region, validation_region, signal_region, models, nominal, max_extrapolation, validation_alpha, cl, envelope_prescription?, plugin? (module --help)"
+     "constraint": "JSON: edges, counts, control_region, validation_region, signal_region, models, nominal, max_extrapolation, validation_alpha, cl, envelope_prescription?, plugin?; or target sf: correction_factors or factors, control_region, validation_region, start, max_range, evaluate_at, models, nominal, validation_alpha, cl, envelope_prescription?, plugin? (module --help)"
     },
     {
      "name": "allow_plugin",
@@ -90,7 +90,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "the nominal model's fit failed or it failed its validation (nominal-validated)"
+     "meaning": "the nominal model's fit failed or it failed its validation (nominal-validated); or refused (status refused, target sf only): a point lies beyond max_range (sf-range-within-max-range), no value is given"
     },
     {
      "exit_code": 2,
@@ -148,6 +148,24 @@
        "overridable": false
       },
       "reason": "with fewer than two models passing their validation the envelope has zero width (or is empty) by construction: the model uncertainty was not assessed"
+     },
+     {
+      "id": "sf-range-within-max-range",
+      "check": {
+       "computed": "target_sf_points_within_max_range",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "target sf: a point lies beyond the declared max_range of the correction-factor extrapolation, so no value is given (always true for a background tail)"
+     },
+     {
+      "id": "sf-fit-describes-factors",
+      "check": {
+       "computed": "nominal_sf_fit_describes_factors",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "target sf: the nominal family does not describe the factors in the control region (p-value below 0.01, systematics included); the validation tests only their mean deviation and can miss this (always true for a background tail)"
      }
     ],
     "shared": {
@@ -167,6 +185,7 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_tail_extrapolation.py",
+     "tests/skills/hep_statistics/test_sf_extrapolation.py",
      "tests/core/test_step0_robust.py"
     ]
    }

@@ -21,3 +21,13 @@ Only the author's own words count. Messages of agents and job notifications are 
 **Not approved, ask first:** the release that contains this task; paid model runs (OQ-9 and the live routing rerun of T10); a larger budget or longer jobs; any change to Part B.
 
 Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
+
+## 2026-12-24, WP-I1
+
+- The author: "approve the second fix round for WP-I1, auto continue". This covers the second fix round, one short check by the reviewer with new sentences, and the merge into the integration branch once the full test run passes.
+- Not answered in the same message: the replacement of WP-F's two criteria. WP-F stays blocked.
+
+## 2026-12-24, WP-F
+
+- The author: "approve replacing WP-F's two criteria and the merge, auto continue". The question named the replacements: the tool must agree with an independent fit; a refit with one order more must not shift the dipole at the right order. The merge into the integration branch follows once the full test run passes.
+- The original criteria stay on record as not met. Both replacements were chosen after the results were seen.

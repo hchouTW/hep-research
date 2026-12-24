@@ -14,7 +14,7 @@ Measurement design and verdict-first measurement review for particle and astropa
 - Measurement review: verdict first, ranked defects, unresolved inputs; review of a spec or of an analysis change.
 - Cosmic-ray measurements: absolute flux, flux and isotope ratios, time-dependent flux, rare-event searches, anisotropy design (dipole amplitude and phase, directional exposure, upper limits on the amplitude).
 - Rare-event and neutrino measurements: exposure in kg y or t y and live time, region-of-interest choice without unblinding, salting and blinding, background budget, energy scale and quenching, flux, cross section, near/far extrapolation, presentation.
-- Command-line helpers for acceptance, collection time, systematic variations, yield and systematics tables, a counting reference, a ratio of two yields, blinded-bin masking, spec and change review, cosmic-ray quantities and the naming inventories (see Input and output specifications).
+- Command-line helpers for acceptance, collection time, systematic variations, yield and systematics tables, a counting reference, a ratio of two yields, two analyses of the same data, blinded-bin masking, spec and change review, cosmic-ray quantities and the naming inventories (see Input and output specifications).
 
 ## Triggering conditions
 
@@ -48,16 +48,18 @@ hep-measurement/
 
 | Path | Content |
 |---|---|
-| `SKILL.md` | entry point: invariants, workflow, context resolution, resources, handoffs; its front matter carries the routing description and it stays under 8 KiB |
-| `references/` | twelve method references, routed from `hep-measurement-guide.md` (the code-level pipeline material is hep-computing's analysis-data-pipelines.md) |
-| `scripts/` | twenty command-line helpers (acceptance from generation records, anisotropy in right ascension, systematic variations, yield and systematics tables, counting reference, ratio of two yields, blinded-bin masking, analysis-change and spec review, collection time, cosmic-ray helpers, the solar modulation model library (force field, energy-dependent force field, charge-sign-dependent Cholis 2016), spectral-variable transformation, isotope fractions, the naming extractor for samples, regions and variations) |
+| `SKILL.md` | entry point: invariants, workflow, context resolution, resources, handoffs; its front matter carries the routing description and it stays under 12 KiB (12,288 bytes) |
+| `references/` | fourteen method references, routed from `hep-measurement-guide.md` (the code-level pipeline material is hep-computing's analysis-data-pipelines.md) |
+| `scripts/` | twenty-one command-line helpers (acceptance from generation records, anisotropy in right ascension, comparison of two analyses of the same data, systematic variations, yield and systematics tables, counting reference, ratio of two yields, blinded-bin masking, analysis-change and spec review, collection time, cosmic-ray helpers, the solar modulation model library (force field, energy-dependent force field, charge-sign-dependent Cholis 2016), spectral-variable transformation, isotope fractions, the naming extractor for samples, regions and variations) |
 | `assets/` | the `measurement-spec` template and its field guide, a synthetic cosmic-ray worked spec, the systematics ledger (CSV), the report template, the measurement-review template and a synthetic review example, a synthetic cosmic-ray spectrum example, an isotope-fraction example |
 
 References, starting from `references/hep-measurement-guide.md` (one reference per question):
 
-- analysis design (triggers, optimization, look-elsewhere at the design stage, blinding), review and deliverables, weights and normalization, histograms and efficiencies, backgrounds, systematics, measurement definitions (unfolding and combination methods belong to hep-statistics), analysis validation, correction chain.
+- analysis design (triggers, optimization, look-elsewhere at the design stage, blinding), review and deliverables, weights and normalization, histograms and efficiencies, backgrounds, systematics, measurement definitions (unfolding and combination methods belong to hep-statistics), analysis validation (cross-checks, null tests, injection and closure), correction chain.
 - `references/cosmic-ray-measurements.md`: indexes the cosmic-ray measurement types by linking existing sections and adds the anisotropy measurement design; the statistics of amplitude limits belong to hep-statistics; time-bin covariance and binned-series inference link to hep-statistics' time-series-inference reference; status `documented`.
+- `references/dis-measurements.md`: DIS measurements and beam-polarization asymmetries; status `documented`.
 - `references/rare-event-and-neutrino-measurements.md`: rare-event searches and neutrino measurements; status `documented`.
+- `references/rare-signal-efficiency.md`: the signal efficiency of a species without a control sample: which neighbouring species supports which factor, absorption with a cited cross-section range, and the hand-over to the limit.
 
 ## Input and output specifications
 
@@ -85,7 +87,7 @@ exit 2              invalid input
 exit 3              incomplete (or a missing optional package)
 ```
 
-Script coverage (descriptions, not file names): the acceptance from generation records (generation factor times the selected fraction, Clopper-Pearson per bin), systematic variations, yield and systematics tables, a Poisson counting reference, a ratio of two yields, blinded-bin masking (synthetic data and tests only), analysis-change and spec review, collection time per era and bin (live time above the cutoff, with partial accumulation and merge), cosmic-ray helpers (flux from counts, power-law fit, first-harmonic anisotropy with exposure and spurious-modulation checks, geomagnetic cutoff, force-field modulation), the transformation of a flux to another spectral variable with an isotope composition, isotope fractions from mass templates, and the naming extractor.
+Script coverage (descriptions, not file names): the acceptance from generation records (generation factor times the selected fraction, Clopper-Pearson per bin), systematic variations, yield and systematics tables, a Poisson counting reference, a ratio of two yields, Barlow's bounds on the difference of two methods and the conversion of overlap covariances for the consistency test, blinded-bin masking (synthetic data and tests only), analysis-change and spec review, collection time per era and bin (live time above the cutoff, with partial accumulation and merge), cosmic-ray helpers (flux from counts, power-law fit, first-harmonic anisotropy with exposure and spurious-modulation checks, geomagnetic cutoff, force-field modulation), the transformation of a flux to another spectral variable with an isotope composition, isotope fractions from mass templates, and the naming extractor.
 
 ## Setup requirements
 
@@ -110,7 +112,7 @@ Script coverage (descriptions, not file names): the acceptance from generation r
 
 ## Validation
 
-- `tests/skills/hep_measurement/`: 33 test modules (one per script or reference family, including the CLI contract, the reference links and the worked examples of the method references).
+- `tests/skills/hep_measurement/`: 45 test modules (one per script or reference family, including the CLI contract, the reference links and the worked examples of the method references).
 - Journey examples under the plugin's `examples/`: the synthetic flux-ratio (`examples/ams-flux-ratio/`) and collider-angular (`examples/collider-angular/`) examples start here.
 - What is and is not validated: `docs/capability-matrix.md`; the evidence: `VALIDATION.md`.
 

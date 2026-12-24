@@ -12,6 +12,51 @@ Software checks establish contract consistency only, not physical validity.
   that already used one of these names with another shape (for example `proposed_scheme` as an object), or a near-miss
   of one (`crosschecks`), can now get an error where it had a warning or nothing. The contracts minor (`CV-MEAS`) is
   pending and applied at the merge.
+- hep-measurement validation design (package WP-A). `references/analysis-validation.md` gains three sections: which
+  hep-statistics tool judges which cross-check and what to do with a passed or failed one (Barlow, hep-ex/0207026,
+  Sec. 4), a null-test list, and injection and closure tests fixed before unblinding. New script
+  `skills/hep-measurement/scripts/compare_analyses.py`: Barlow's bounds on the error of the difference of two methods on
+  the same data, and the conversion of `cutflow_stats.py variation` and `poisson_bootstrap.py covariance` outputs into
+  `split_consistency.py` input. `review_measurement_spec.py` gains `crosscheck.passed_folded_into_systematic`,
+  `crosscheck.disposition_mismatch`, `methodval.injection_plan_missing` (warnings) and `methodval.threshold_missing`
+  (error); they run only on specs that declare `cross_checks` or `method_validation_plan`. The guide corrects a proposal
+  to add a passed cross-check's difference to the systematic uncertainty before answering.
+- hep-measurement references on weights (package WP-D). `references/histograms-efficiencies.md` gains the bias of the
+  weighted efficiency estimator (Dembinski and Schmelling, arXiv:2110.00294), the conditions of ROOT's TEfficiency with
+  weights, and a link to the tag-and-probe tool. It also states a measured limitation of `efficiency.py weighted` and
+  `weighted-bootstrap`: with few events of the rarer outcome both can cover less often than the nominal level, more so
+  with widely spread weights. The tool is unchanged. `references/weights-normalization.md` gains "Non-collider weights":
+  generation-spectrum reweighting, generated counts, prescales and live time per trigger, and weights that depend on the
+  outcome.
+- hep-measurement correction chain (package WP-B). `references/correction-chain.md` gains the extrapolation of a
+  data/simulation correction factor beyond its control sample and the survival in the material for any species;
+  `references/systematics.md` a correlation model for each source of `build_covariance.py` and the limit of the Hartlap
+  factor; `references/analysis-validation.md` the closure of the whole correction chain with directed tests.
+  `skills/hep-statistics/scripts/tail_extrapolation.py` accepts `"target": "sf"`: it fits a correction factor, validates
+  each family, gives values with their covariance and refuses points beyond the declared `max_range` (condition
+  `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails give the same numbers as before.
+  `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
+  `proposed_scheme` lists only).
+- hep-measurement parameters and rare signals (package WP-E). `references/measurements-and-unfolding.md` gains "Parameter
+  measurements": for a mass, a lifetime or an asymmetry a calibration chain takes the place of the efficiency chain, with
+  the distortions of the fitted distribution, fit-model bias, and offset against scale uncertainties. New reference
+  `references/rare-signal-efficiency.md`: the efficiency of a signal without a control sample, from neighbouring species
+  factor by factor, and the absorption of an antinucleus with a published cross-section range (arXiv:2005.11122).
+  `review_measurement_spec.py` gains `signal.efficiency_unvalidated` (warning): a correction with `proxy_species` and
+  without `evidence_ids`. One behaviour case, `l2-meas-mass-efficiency-chain`.
+- hep-measurement DIS and polarization reference (package WP-G). New page
+  `skills/hep-measurement/references/dis-measurements.md`: the radiative level, the place of the QED radiative
+  correction in the chain, binning, backgrounds, normalization, and beam-polarization asymmetries (relative luminosity
+  as an offset, polarization as a scale, null tests, dilution, radiative corrections) for colliders and fixed targets.
+  `skills/hep-theory/references/event-generation.md` gains "QED radiation in lepton scattering".
+  `review_measurement_spec.py` gains `dis.radiative_level_invalid` (error) for an `observable.radiative_level` that is
+  not `born`, `non-radiative` or `with-radiation`; a spec without the field is reviewed as before.
+- hep-measurement citations (package WP-F). `references/cosmic-ray-measurements.md` says why the maximum multipole order
+  is fixed first: with an unseen part of the sky the errors grow exponentially with it (Billoir and Deligny,
+  arXiv:0710.2290), and what the `lmax-sensitivity` warning of `sky_anisotropy.py` means at L + 1 and at L - 1. Sommers
+  2001 is no longer cited for the joint fit, which that paper does not support. In `references/correction-chain.md` the
+  acceptance of two coaxial discs is derived and tested from the page. For Linsley 1975 and Sullivan 1971 no open copy
+  was found; they stay `to-verify`. No script changes.
 
 ## 0.86.0 (2026-12-24)
 
