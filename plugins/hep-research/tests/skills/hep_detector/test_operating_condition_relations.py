@@ -1,4 +1,4 @@
-"""Relations O1 to O9 of operating-conditions-and-environmental-corrections.md against direct integration, simulation and the printed examples."""
+"""Relations O1 to O10 of operating-conditions-and-environmental-corrections.md against direct integration, simulation and the printed examples."""
 import math
 import unittest
 from pathlib import Path
@@ -85,6 +85,22 @@ class Relations(unittest.TestCase):
         kept = np.arange(10) >= 3
         self.assertAlmostEqual((rate * exposure)[kept].sum() / exposure.sum() / rate, exposure[kept].sum() / exposure.sum(), places=14)
         self.assertAlmostEqual((rate * exposure)[kept].sum() / exposure[kept].sum(), rate, places=14)
+
+    def test_few_readings(self):
+        """O10: least-squares coefficient against a daily cycle joined by straight lines between readings every h hours"""
+        time = np.linspace(0, 24 * 300, 200001)
+        for hours, percent in ((3, 5), (6, 22)):
+            for phase in (0.0, 0.7):
+                def cycle(t):
+                    return np.sin(2 * np.pi * t / 24 + phase)
+                knots = np.arange(0, 24 * 300 + hours, hours)
+                x = np.interp(time, knots, cycle(knots))
+                b = np.polyfit(x, cycle(time), 1)[0]
+                exact = 3 * np.sinc(hours / 24) ** 2 / (2 + math.cos(2 * math.pi * hours / 24))
+                self.assertAlmostEqual(b, exact, delta=2e-4)
+            self.assertEqual(round(100 * (exact - 1)), percent)
+        self.assertAlmostEqual((math.pi / 24) ** 2 / 3 / (3 * np.sinc(1 / 24) ** 2 / (2 + math.cos(math.pi / 12)) - 1), 1, delta=0.01)
+        self.printed("read every 3 h gives a coefficient 5 % too large, every 6 h 22 %", "`3 sinc^2(h/P)/(2 + cos(2 pi h/P))`", "`1 + (pi h/P)^2/3`")
 
 
 if __name__ == "__main__":

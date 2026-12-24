@@ -26,12 +26,13 @@ low-energy.
 | O6 | noise of variance `s^2` in the readings: `b` is smaller by `var(X)/(var(X) + s^2)` | large samples, no lag | standard |
 | O7 | residuals with autocorrelation `r` from one point to the next (first-order autoregressive): the variance of `b` is larger by `(1 + r)/(1 - r)` | long series, `X` changing slowly | standard |
 | O8 | one shift per interval `T`, from tracks at rate `R` with residual width `s`, while the module moves at speed `v`: `sigma^2 = s^2/(R T) + v^2 T^2/12`, smallest at `T^3 = 6 s^2/(R v^2)` | steady motion, independent tracks, no other degree of freedom | derived here |
-| O9 | events of bad periods removed, exposure kept: the rate is too low by the kept fraction of the exposure | exact for a constant rate | derived here |
+| O9 | events of bad periods removed, exposure kept: the rate comes out multiplied by the kept fraction of the exposure | exact for a constant rate | derived here |
+| O10 | cycle of period `P` read every `h`, readings joined by straight lines: the variable is flattened, and `b` is multiplied by `3 sinc^2(h/P)/(2 + cos(2 pi h/P))`, about `1 + (pi h/P)^2/3`, with `sinc(x) = sin(pi x)/(pi x)` | sine, evenly spaced readings, `h` below `P/2` | derived here |
 
 <!-- example: synthetic numbers -->
 O3: a daily cycle and `tau = 3 h` give `w tau = 0.79`: the response is late by 2.5 h, and a fit without the lag finds 62 % of
 the coefficient. O8: `s = 50 um`, 10 tracks per minute and `v = 0.05 um` per minute give intervals of 84 minutes and
-2.1 um; with 20 minutes it would be 3.5 um.
+2.1 um; with 20 minutes it would be 3.5 um. O10: a daily cycle read every 3 h gives a coefficient 5 % too large, every 6 h 22 %.
 <!-- /example -->
 
 ## Measuring a dependence
@@ -56,14 +57,19 @@ the coefficient. O8: `s = 50 um`, 10 tracks per minute and `v = 0.05 um` per min
    amplifies their noise: do not; place a faster sensor, or use only periods of slow change.
 3. **Check that the lag is `identifiable`.** The variable must change on time scales comparable to the lag. A ramp does not show
    it (O4), nor does a cycle much longer than the lag. If the profile of chi-square against the lag is flat, take the lag from a
-   dedicated test (a step of the heater) and state it as an input.
-4. **Look at the correlation with time.** Seasons, ageing and gas purity also change with time. If `X` and `t` are correlated, the
+   dedicated test (a step of the heater) and state it as an input. The same holds for a weak dependence: without a significant one the
+   lag has no meaning, and the best of many lags gives a coefficient away from zero by chance.
+4. **Read the variable often** compared with its fastest change and with the lag (O10). Compare the result with that from every second
+   reading. Do not join readings across an outage: leave out the points whose lag window touches it. A cycle shorter than two
+   reading intervals stays invisible.
+5. **Look at the correlation with time.** Seasons, ageing and gas purity also change with time. If `X` and `t` are correlated, the
    coefficient is `confounded` with every other drift (O5): fit a time term, and report the correlation. The time term
    costs precision; a period in which `X` goes up and down again gives it back.
-5. **Test the residuals.** An acceptable chi-square does not show that they are independent: a missing variable or a
+6. **Test the residuals.** An acceptable chi-square does not show that they are independent: a missing variable or a
    wrong lag leaves residuals that resemble their neighbours, and the interval is too short (O7). Look for steps with the
    tools of the calibration page: a step is a change of hardware or of settings, and needs a new era, not a new coefficient.
-6. **Do not correct outside the validity range.** Flag these points; extend the measurement or exclude them.
+   Residuals against `X_lag` show whether the response is linear.
+7. **Do not correct outside the validity range.** Flag these points; extend the measurement or exclude them.
 
 When several time scales act, one coefficient each for the slow and the fast part is an alternative to a lag model: the
 daily mean, and the deviation from it.
@@ -76,7 +82,7 @@ used only 2 to 9 degrees C, because beyond it the calorimeter had not reached th
 included (arXiv:1604.08060, p. 4): the coefficient belongs to the conditions of its measurement. The Pierre Auger
 Observatory fits its event rate with separate coefficients for the daily mean of the air density, -1.99 +- 0.04 per kg m^-3,
 and for the deviation from it, -0.53 +- 0.05 per kg m^-3 (arXiv:0906.5497, pp. 14, 16). There it is mostly the
-shower that changes, not the detector.
+shower that changes, not the detector (p. 21).
 <!-- /example -->
 
 ## Alignment that follows the conditions
@@ -113,8 +119,8 @@ baseline together. There are two ways out:
   does not depend on the rate.
 
 In both cases events and exposure, or luminosity, must use the `same choice`: remove whole periods from both (O9), as in the
-[correction chain](../../hep-measurement/references/correction-chain.md). A veto of single events cannot be
-followed by the exposure; a veto of time windows can. Extend the window beyond the visible disturbance: baselines and
+[correction chain](../../hep-measurement/references/correction-chain.md). A veto of single events is not
+contained in the exposure: its loss must be measured separately, for example with random triggers. A veto of time windows is. Extend the window beyond the visible disturbance: baselines and
 temperatures need time to recover.
 
 <!-- example: ATLAS, GERDA, Fermi-LAT -->
@@ -151,7 +157,11 @@ data in the South Atlantic Anomaly, about 15 % of the time (arXiv:1206.1896, p. 
 `environment_response.py fit --input DATA` fits O1 with the lag model `delay` or `first-order`: intervals of the coefficient,
 profiled over the lag, and of the lag, chi-square and autocorrelation of the residuals. It refuses a lag that the data do not
 show, flags intervals that are too short because of correlated residuals (`inflate` applies O7), and warns of a missing
-time term. `environment_response.py apply --fit FIT --input NEW` corrects a new series and gives no value outside the validity
+time term. It leaves out points at gaps of the readings, flags readings too sparse for the coefficient (O10), and refuses a
+dependence that is not significant after the search over the lags. Limits, conventions of this page that `thresholds` changes: p-value
+of the fit 0.01, autocorrelation 0.1, change of chi-square over the lags 4, correlation with time 0.5, warm-up 5 time constants,
+gap 3 median spacings, displacement 0.5 standard errors, p-value of no dependence 0.01. The inflation comes out too small
+for short series of a slow variable. `environment_response.py apply --fit FIT --input NEW` corrects a new series and gives no value outside the validity
 range. `--residuals FILE` writes a table for `stability_monitor.py`. The readings are taken as free of noise (O6).
 Synthetic example: `assets/environment-response.example.json`.
 

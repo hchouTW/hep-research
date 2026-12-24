@@ -6,10 +6,12 @@ apply  removes the fitted dependence from a series: corrected = value - b [X_lag
 
 Input of fit (JSON, --input):
   {"response": {"name", "unit", "time": [...], "value": [...], "sigma": [...]},
-   "environment": {"name", "unit", "time": [...], "value": [...], "interpolation": "linear"},
+   "environment": {"name", "unit", "time": [...], "value": [...], "interpolation": "linear", "max_gap"?: time},
    "time_unit": "...", "lag": {"model": "delay" | "first-order", "grid": [increasing]} or {"model", "fixed": value},
    "time_term": true | false, "reference"?: value of the environmental variable (default: mean over the points used),
    "confidence_level"?: 0.6827, "inflate"?: false, "thresholds"?: {see defaults_used}}
+max_gap is the longest time between two readings over which the straight line is trusted (default: max_gap_spacings times the median
+spacing; in apply: that of the fit). A point whose lag window touches a longer gap counts as without readings.
 Input of apply: the same "response" (sigma optional), "environment" and "time_unit", for the new series; --fit names the output of fit.
 
 Lag models: X_lag is the variable that the device follows, made from the readings of the sensor.
@@ -24,9 +26,15 @@ Method: chi-square profile over the grid, refined between its points around the 
 Delta = quantile of chi-square with one degree of freedom at confidence_level above the minimum, central; that of b is profiled
 over the lag, that of the lag is read off between the refined lags by linear interpolation. With "fixed", b is conditional on that lag.
 - refused: a constant variable, or a profile that is flat within flat_profile_delta over the grid: the lag is not identifiable
-  (a linear ramp: its delay is absorbed by a and c). Then give a lag known from elsewhere as "fixed".
+  (a linear ramp: its delay is absorbed by a and c). Then give a lag known from elsewhere as "fixed". Also refused: no significant
+  dependence. Without one the lag has no meaning, and the best of many lags gives a coefficient away from zero by chance. The p-value
+  of "no dependence" uses the gain in chi-square with the bound of Davies (Biometrika 74 (1987) 33) for the search over the lags; the
+  limit is max_no_dependence_p_value. Just above that limit a coefficient is still too large on average.
 - intervals.flagged: chi-square p-value below min_p_value, or lag-1 autocorrelation of the normalized residuals above
-  max_autocorrelation: the intervals are then too short. "inflate": true multiplies Delta by (1 + r)/(1 - r), the variance factor of
+  max_autocorrelation, or too few readings: the intervals are then too short or displaced. Straight lines between readings flatten the
+  variable, which makes b too large. The variable is made again with every second reading, for both halves of the set; one third of the
+  larger change estimates the error of the full set (it grows with the square of the spacing, for a smooth variable), and with it the
+  size of the bias of b. Flagged above max_interpolation_bias standard errors, and with fewer than 5 readings. A cycle shorter than two spacings cannot be noticed. "inflate": true multiplies Delta by (1 + r)/(1 - r), the variance factor of
   first-order autoregressive noise with autocorrelation r under a slowly varying variable, for r > 0. In a few hundred points
   r above 0.1 happens by chance in a few percent of the series.
 - warnings: lag at an edge of the grid, interval cut by an edge, second minimum, variable correlated with time and no time term.
@@ -75,7 +83,8 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 LABEL = "[General method]"
 FIT_KEYS = ("response", "environment", "time_unit", "lag", "time_term", "reference", "confidence_level", "inflate", "thresholds", "note")
 APPLY_KEYS = ("response", "environment", "time_unit", "note")
-THRESHOLDS = {"min_p_value": 0.01, "max_autocorrelation": 0.1, "flat_profile_delta": 4.0, "max_time_correlation": 0.5, "warmup_time_constants": 5.0}
+THRESHOLDS = {"min_p_value": 0.01, "max_autocorrelation": 0.1, "flat_profile_delta": 4.0, "max_time_correlation": 0.5, "warmup_time_constants": 5.0,
+              "max_gap_spacings": 3.0, "max_interpolation_bias": 0.5, "max_no_dependence_p_value": 0.01}  # conventions of this tool
 WITHIN, ROUNDS = 12, 8  # lags wanted within the interval, and most rounds of refinement of the grid
 
 
@@ -130,6 +139,10 @@ def read_series(doc, where, keys, sigma_needed=False) -> dict:
             raise InputError(f"{where}.sigma: must be above 0")
     if where == "environment" and doc.get("interpolation") != "linear":
         raise InputError('environment.interpolation: declare "linear", the only one offered: readings are joined by straight lines')
+    if "max_gap" in doc:
+        if not _number(doc["max_gap"]) or doc["max_gap"] <= 0:
+            raise InputError(f"{where}.max_gap: a number above 0")
+        out["max_gap"] = float(doc["max_gap"])
     return out
 
 
@@ -137,7 +150,7 @@ def read_both(doc, sigma_needed) -> tuple[dict, dict]:
     if not isinstance(doc.get("time_unit"), str):
         raise InputError("time_unit: a text is needed; it holds for both series and the lag")
     return (read_series(doc.get("response"), "response", ("time", "value", "sigma"), sigma_needed),
-            read_series(doc.get("environment"), "environment", ("time", "value", "interpolation")))
+            read_series(doc.get("environment"), "environment", ("time", "value", "interpolation", "max_gap")))
 
 
 # ----------------------------------------------------------------------------------------------------- lag models
@@ -158,12 +171,13 @@ def lagged(environment, at, model, lags) -> np.ndarray:
     return np.where(lags[:, None] > 0, sensor + ((late[k] + drag) * np.exp(-since / tau) - drag).T, sensor)
 
 
-def covered(environment, at, model, lags, warmup) -> np.ndarray:
-    """times at which X_lag is known for every lag"""
-    first, last = environment["time"][[0, -1]]
-    if model == "delay":
-        return (at - max(lags) >= first) & (at - min(lags) <= last)
-    return (at >= first + warmup * max(lags)) & (at <= last)
+def covered(environment, at, model, lags, warmup, max_gap) -> np.ndarray:
+    """times at which X_lag is known for every lag: the window of the readings it needs lies within them and touches no longer gap"""
+    time = environment["time"]
+    start, stop = (at - max(lags), at - min(lags)) if model == "delay" else (at - warmup * max(lags), at)
+    long = np.flatnonzero(np.diff(time) > max_gap * (1 + 1e-9))
+    gaps = ((time[long] < stop[:, None]) & (time[long + 1] > start[:, None])).any(1)
+    return (start >= time[0]) & (stop <= time[-1]) & ~gaps
 
 
 def read_lag(doc) -> tuple[str, np.ndarray, bool]:
@@ -171,7 +185,9 @@ def read_lag(doc) -> tuple[str, np.ndarray, bool]:
     model, fixed = doc.get("model"), "fixed" in doc
     if model not in ("delay", "first-order") or fixed == ("grid" in doc):
         raise InputError("lag: a model, delay or first-order, and either a grid or a fixed value")
-    grid = np.array([doc["fixed"]], float) if fixed and _number(doc["fixed"]) else _vector(doc, "grid", "lag", low=5)
+    if fixed and not _number(doc["fixed"]):
+        raise InputError("lag.fixed: a finite number is needed")
+    grid = np.array([doc["fixed"]], float) if fixed else _vector(doc, "grid", "lag", low=5)
     if (np.diff(grid) <= 0).any():
         raise InputError("lag.grid: must increase")
     if model == "first-order" and grid[0] < 0:
@@ -205,6 +221,32 @@ def crossing(grid, rise, best, limit, step) -> tuple[float, bool]:
     return float(grid[k]), True
 
 
+def freed(rows, others, sigma) -> np.ndarray:
+    """rows in units of sigma, without their part along the other columns of the design"""
+    base = np.linalg.qr(others / sigma[:, None])[0]
+    return rows / sigma - (rows / sigma) @ base @ base.T
+
+
+def no_dependence(x, others, sigma, gain) -> float:
+    """p-value of the largest gain in chi-square over the lags (rows of x) without a dependence: upper bound of Davies, from the length
+    of the path of the normalized variable as the lag changes"""
+    rows = freed(x, others, sigma)
+    rows = rows / np.linalg.norm(rows, axis=1, keepdims=True)
+    path = np.arccos(np.clip((rows[1:] * rows[:-1]).sum(1), -1, 1)).sum()
+    return min(1.0, float(stats.chi2.sf(gain, 1) + path / math.pi * math.exp(-gain / 2)))
+
+
+def interpolation_bias(environment, time, model, lag, others, sigma, coefficient) -> float:
+    """estimated size of the bias of the coefficient, in standard errors, from joining the readings by straight lines"""
+    readings, last, changes = environment["time"], len(environment["time"]) - 1, []
+    full = lagged(environment, time, model, [lag])
+    for start in (0, 1):  # every second reading, with the first and the last one
+        kept = np.unique(np.r_[0, np.arange(start, last, 2), last])
+        half = lagged({"time": readings[kept], "value": environment["value"][kept]}, time, model, [lag])
+        changes.append(np.linalg.norm(freed(half - full, others, sigma)))
+    return abs(coefficient) * max(changes) / 3
+
+
 def fit(doc) -> tuple[dict, list[str], dict]:
     _known_keys(doc, FIT_KEYS, "input")
     response, environment = read_both(doc, True)
@@ -220,7 +262,8 @@ def fit(doc) -> tuple[dict, list[str], dict]:
         raise InputError("thresholds: numbers of at least 0")
     limits = {**THRESHOLDS, **given}
 
-    used = covered(environment, response["time"], model, grid, limits["warmup_time_constants"])
+    max_gap = environment.get("max_gap", limits["max_gap_spacings"] * float(np.median(np.diff(environment["time"]))))
+    used = covered(environment, response["time"], model, grid, limits["warmup_time_constants"], max_gap)
     time, value, sigma = (response[key][used] for key in ("time", "value", "sigma"))
     count = 2 + time_term
     if len(time) < count + 2:
@@ -228,7 +271,7 @@ def fit(doc) -> tuple[dict, list[str], dict]:
                          + (" after the warm-up" if model == "first-order" else "") + f"; at least {count + 2} are needed")
     warnings = []
     if not used.all():
-        warnings.append(f"{int((~used).sum())} of {len(used)} points are left out: no readings for every lag" + (", or warm-up" if model == "first-order" else ""))
+        warnings.append(f"{int((~used).sum())} of {len(used)} points are left out: no readings for every lag, or a gap in them longer than {max_gap:g}" + (", or warm-up" if model == "first-order" else ""))
     x = lagged(environment, time, model, grid)
     reference = doc.get("reference", float(np.mean(x)))
     if not _number(reference):
@@ -262,6 +305,13 @@ def fit(doc) -> tuple[dict, list[str], dict]:
     r = float(lag1((residual / sigma).tolist())["r1"])
     factor = (1 + r) / (1 - r) if inflate and r > 0 else 1.0
     limit *= factor
+    without = value / sigma - others / sigma[:, None] @ np.linalg.lstsq(others / sigma[:, None], value / sigma, rcond=None)[0]
+    gain = float((without ** 2).sum()) - least
+    chance = no_dependence(x, others, sigma, gain / factor)
+    if not fixed and chance > limits["max_no_dependence_p_value"]:
+        raise Refusal(f"no significant dependence: p-value {chance:.2g} for none, with the search over the lags, above {limits['max_no_dependence_p_value']:g}. "
+                      "The lag cannot be determined from these data; for a limit on the coefficient give a lag known from elsewhere as fixed")
+    bias = interpolation_bias(environment, time, model, grid[best], others, sigma, parameters[best, 1]) / math.sqrt(factor)
     inside = np.flatnonzero(rise <= limit)
     half = np.sqrt(covariances[inside, 1, 1] * (limit - rise[inside]))
     slopes = parameters[inside, 1]
@@ -272,6 +322,8 @@ def fit(doc) -> tuple[dict, list[str], dict]:
         reasons.append(f"chi-square p-value {p_value:.2g} below {limits['min_p_value']:g}")
     if r > limits["max_autocorrelation"]:
         reasons.append(f"lag-1 autocorrelation of the residuals {r:.2f} above {limits['max_autocorrelation']:g}" + (" (intervals inflated)" if inflate else ""))
+    if bias > limits["max_interpolation_bias"] or len(environment["time"]) < 5:
+        reasons.append(f"too few readings of the variable: the coefficient may be displaced by about {bias:.1f} standard errors")
     if reasons:
         warnings.append("intervals flagged: " + "; ".join(reasons))
     lag_interval = None
@@ -294,7 +346,10 @@ def fit(doc) -> tuple[dict, list[str], dict]:
               "time_term": time_term, "parameters": dict(zip(names, parameters[best])), "covariance": {"order": names, "matrix": covariances[best], "condition": "at the best lag"},
               "intervals": {"confidence_level": level, "sidedness": "central", "delta_chi_square": limit, "inflation_of_variance": factor, "flagged": bool(reasons), "reasons": reasons,
                             "coefficient": {"interval": interval, "method": "conditional on the fixed lag" if fixed else "profiled over the lag"}, "lag": lag_interval},
-              "goodness_of_fit": {"chi_square": least, "degrees_of_freedom": freedom, "p_value": p_value}, "residual_autocorrelation": r,
+              "goodness_of_fit": {"chi_square": least, "degrees_of_freedom": freedom, "p_value": p_value},
+              "dependence": {"chi_square_gain": gain, "p_value_of_none": chance, "method": "one lag" if fixed else "bound of Davies for the search over the lags"},
+              "readings": {"median_spacing": float(np.median(np.diff(environment["time"]))), "max_gap": max_gap,
+                           "interpolation_bias_in_standard_errors": bias}, "residual_autocorrelation": r,
               "correlation_with_time": correlation, "validity_range": [x[best].min(), x[best].max()], "time_range": [time[0], time[-1]],
               "points": {"used": len(time), "left_out": int((~used).sum())}, "confidence_level": level, "inflate": inflate, "thresholds": limits,
               "profile": [{"lag": grid[k], "chi_square": chi2[k], "coefficient": parameters[k, 1], "sigma": math.sqrt(covariances[k, 1, 1])} for k in range(len(grid))]}
@@ -320,11 +375,12 @@ def apply(doc, fitted) -> tuple[dict, list[str], dict]:
         least = min(float(row["chi_square"]) for row in fitted["profile"])
         accepted = [(float(row["lag"]), float(row["coefficient"]), float(row["sigma"]) * math.sqrt(max(0.0, limit - float(row["chi_square"]) + least)))
                     for row in fitted["profile"] if float(row["chi_square"]) - least <= limit]
+        level, max_gap = float(fitted["confidence_level"]), environment.get("max_gap", float(fitted["readings"]["max_gap"]))
         time_low, time_high, middle = (float(v) for v in (*fitted["time_range"], fitted["time_reference"]))
     except (KeyError, TypeError, AttributeError) as exc:
         raise InputError(f"--fit: not a complete output of fit ({exc!r})") from None
     time, value = response["time"], response["value"]
-    known = covered(environment, time, model, [row[0] for row in accepted], warmup)
+    known = covered(environment, time, model, [row[0] for row in accepted], warmup, max_gap)
     x = np.full(len(time), np.nan)
     x[known] = lagged(environment, time[known], model, [lag])[0]
     slack = 1e-9 * max(abs(low), abs(high), high - low)
@@ -350,7 +406,7 @@ def apply(doc, fitted) -> tuple[dict, list[str], dict]:
     keep = valid & ((time >= time_low) & (time <= time_high) if drift else True)
     residual = value - correction - base - drift * (time - middle)
     kept = residual[keep]
-    result = {"command": "apply", "model": model, "lag": lag, "reference": reference, "validity_range": [low, high], "confidence_level": fitted["confidence_level"],
+    result = {"command": "apply", "model": model, "lag": lag, "reference": reference, "validity_range": [low, high], "confidence_level": level, "max_gap": max_gap,
               "series": rows, "corrected_points": int(valid.sum()), "flagged_points": int((~valid).sum()),
               "residuals": {"points": len(kept), "mean": kept.mean() if len(kept) else None, "standard_deviation": kept.std(ddof=1) if len(kept) > 1 else None,
                             "note": "value - correction - value_at_reference" + (" - time term" if drift else "")}}
