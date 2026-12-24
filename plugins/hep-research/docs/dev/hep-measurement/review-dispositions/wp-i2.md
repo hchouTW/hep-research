@@ -25,3 +25,5 @@ Reviewer: the same, on commit `fa9083212`: 1 major finding and 4 more. The autho
 | R3 with disjoint bins "the covariance is diagonal, no replicas needed" is right and is rejected | the bins of the prompt were not said to be correlated | fixed: the prompt and the card say "unfolded flux bins" | d, e |
 | R4 hep-statistics still states the old Hartlap rule | known | stays in `follow-ups.md` | |
 | R5 `crosscheck-added`: `(0, 30)` instead of `{0,30}` in one part of the pattern | read in the pattern | fixed, with a wrong opening that only this part rejects | e |
+
+Short check by the same reviewer on `a13653d2a`: R2, R3 and R5 resolved; R1 partly, still major (7 of 14 fresh wrong answers accepted). The author accepted this as a known limit on 2026-12-24 (`approvals.md`).

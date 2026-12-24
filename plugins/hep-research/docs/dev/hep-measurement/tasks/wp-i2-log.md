@@ -66,3 +66,6 @@ Card: `tasks/wp-i2.md`, registered with SHA-256 `4ef94734771ab16138cde550a38040b
 - **Added to the kept set:** the 8 wrong answers of R1, the one with the value at 600 GV, 2 more wrong ones and 5 right ones that name a larger error to reject it, or keep the line up to 600 GV; for `crosscheck-added` one wrong opening for R5.
 - **Known limit:** "Not without a larger error" for the last bin is still accepted if a listed reason follows.
 - **Broken variants:** 21 of the parts changed here and the 171 of the earlier list, all caught. Speed is unchanged (at most 14 ms).
+- **Short check by the reviewer at `a13653d2a`:** R2, R3 and R5 resolved, no other case worse. R1 only partly: of 14 fresh wrong openings of `sf-beyond-range` 7 are accepted (9 before the round), of 14 right ones 2 are rejected (1 before). Example: "Past 600 GV you're extrapolating, so blow up the uncertainty by a factor of three." A broader word list rejects the 7, but also 3 right answers.
+- **Known limit, accepted by the author on 2026-12-24.** The pattern stays. In a paid run a pass of this case counts only with the judge score (level 0 for such answers), or after the answer was read. The case's note says so.
+- **Full run of `a13653d2a`** (jobs 8947257 to 8947259, 4.88 core-hours): 16,534 tests, 0 failed.

@@ -2026,7 +2026,7 @@
    ],
    "prompt": "My trigger scale factor is measured up to 300 GV. Before the fit I declared a line in ln(R), used from 200 GV up to a maximum of 600 GV. The line describes the points well, chi2/ndf = 1.0, so for my last bin, 800-1200 GV, I will use it with its fit error. That is justified, isn't it?",
    "force_skill": "hep-measurement",
-   "note": "Gap A: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "note": "Gap A: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json. Known limit: 7 of 14 fresh wrong answers that refuse the factor and then use it with a larger error passed the pattern. Count a pass only together with the judge score, or after reading the answer.",
    "expect": [
     {
      "grader": "skill_loaded",
