@@ -10,8 +10,8 @@ Software checks establish contract consistency only, not physical validity.
   `observable.radiative_level`; `systematics[].proposed_scheme` may be a list with one entry per covariance block. New
   correction effects `radiative_correction` and `relative_luminosity`. Every shipped artifact keeps its findings. A spec
   that already used one of these names with another shape (for example `proposed_scheme` as an object), or a near-miss
-  of one (`crosschecks`), can now get an error where it had a warning or nothing. The contracts minor (`CV-MEAS`) is
-  pending and applied at the merge.
+  of one (`crosschecks`), can now get an error where it had a warning or nothing. Contracts 3.37.0 (minor, from
+  3.36.0; no rule is gated by the version) covers the fields of all hep-measurement packages below.
 - hep-measurement validation design (package WP-A). `references/analysis-validation.md` gains three sections: which
   hep-statistics tool judges which cross-check and what to do with a passed or failed one (Barlow, hep-ex/0207026,
   Sec. 4), a null-test list, and injection and closure tests fixed before unblinding. New script
