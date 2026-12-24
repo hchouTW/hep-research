@@ -112,7 +112,7 @@ Script coverage (descriptions, not file names): the acceptance from generation r
 
 ## Validation
 
-- `tests/skills/hep_measurement/`: 44 test modules (one per script or reference family, including the CLI contract, the reference links and the worked examples of the method references).
+- `tests/skills/hep_measurement/`: 45 test modules (one per script or reference family, including the CLI contract, the reference links and the worked examples of the method references).
 - Journey examples under the plugin's `examples/`: the synthetic flux-ratio (`examples/ams-flux-ratio/`) and collider-angular (`examples/collider-angular/`) examples start here.
 - What is and is not validated: `docs/capability-matrix.md`; the evidence: `VALIDATION.md`.
 

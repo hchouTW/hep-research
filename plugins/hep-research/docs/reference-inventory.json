@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 212894,
+   "bytes": 213277,
    "uncited": 0
   },
   "hep-ml": {
@@ -4132,8 +4132,8 @@
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
    "owner": "hep-measurement",
-   "bytes": 22944,
-   "lines": 268,
+   "bytes": 23107,
+   "lines": 269,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
@@ -4159,6 +4159,7 @@
     "skills/hep-statistics/scripts/cutflow_factorization.py",
     "skills/hep-theory/references/nuclear-cross-sections.md",
     "tests/skills/hep_detector/test_survival_feeddown.py",
+    "tests/skills/hep_measurement/test_anisotropy_and_acceptance_sources.py",
     "tests/skills/hep_measurement/test_chain_rules.py",
     "tests/skills/hep_measurement/test_coupled_backgrounds_m4.py",
     "tests/skills/hep_measurement/test_method_references.py",
@@ -4171,13 +4172,13 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "624634e6d 2026-12-24"
+   "last_commit": "815ab1fd1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 24294,
-   "lines": 232,
+   "bytes": 24514,
+   "lines": 234,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
@@ -4187,6 +4188,7 @@
     "skills/hep-measurement/scripts/anisotropy.py",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/scripts/sky_anisotropy.py",
+    "tests/skills/hep_measurement/test_anisotropy_and_acceptance_sources.py",
     "tests/skills/hep_measurement/test_rare_signal_efficiency.py",
     "tests/skills/test_doc_consistency.py",
     "tools/skill_scripts.json"
@@ -4195,7 +4197,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "58b6cf6e9 2026-12-17"
+   "last_commit": "cfed06a95 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/dis-measurements.md",
@@ -4240,7 +4242,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "1b45eff1b 2026-12-24"
+   "last_commit": "1f3bba571 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -4298,7 +4300,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "7a5849546 2026-10-17"
+   "last_commit": "e4d0ea2f9 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
@@ -4339,7 +4341,7 @@
     "tests/skills/hep_measurement/test_rare_signal_efficiency.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "e4d0ea2f9 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/review-and-artifacts.md",
