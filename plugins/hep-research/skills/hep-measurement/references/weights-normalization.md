@@ -63,8 +63,9 @@ represent a target density `t(x)` with the weight `w = t(x_true)/g(x_true)`.
 - If every generated particle is forced to interact, as is usual for neutrinos, multiply w by its interaction
   probability: the cross section times the number of targets per area along its path, when this is much smaller than 1
   ([neutrinos](rare-event-and-neutrino-measurements.md#neutrino-measurements-flux-cross-section-and-nearfar)).
-- A test beam has no flux through a surface: normalize to the number of beam particles on the detector,
-  `w = N_beam t(x_true) / (N_gen g(x_true))`.
+- A test beam has no flux through a surface: normalize to the number of beam particles,
+  `w = N_beam t(x_true) / (N_gen g(x_true))`, with `t` normalized to 1 like `g`. Count N_beam and N_gen at the same
+  place, for example both on the beam trigger counter.
 - For samples i with the same surface and angular law but different ranges or spectra, use `sum_i N_i g_i(x_true)` in
   place of `N_gen g(x_true)`, with `g_i = 0` outside the range of sample i. This counts an overlap of the ranges once.
 - Give the effective count (above, "Negative weights") per analysis bin. The value for the whole sample says little

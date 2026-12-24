@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 154111,
+   "bytes": 154220,
    "uncited": 0
   },
   "hep-ml": {
@@ -4363,8 +4363,8 @@
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
    "owner": "hep-measurement",
-   "bytes": 9808,
-   "lines": 113,
+   "bytes": 9917,
+   "lines": 114,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/analysis-data-pipelines.md",

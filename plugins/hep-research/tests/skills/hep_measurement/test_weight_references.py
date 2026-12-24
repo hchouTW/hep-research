@@ -96,6 +96,7 @@ class WeightedEfficiencyBias(unittest.TestCase):
         self.assertEqual(len(printed), 10)
         methods = ('weighted', 'weighted-bootstrap', 'kish-reference')
         self.assertIn("| `weighted` | `weighted-bootstrap` | Wilson at Kish's count (diagnostic) |", page)
+        self.assertIn('It is usable only when the weights are independent of passing', page)
         for efficiency, events, spread, *coverages in printed:
             row = [r for r in rows if r['spread'] == float(spread)
                    and r['efficiency'] == float(efficiency) and r['events'] == int(events)][0]
@@ -183,11 +184,12 @@ class NonColliderWeights(unittest.TestCase):
         self.assertIn('multiply w by its interaction probability: the cross section times', self.page)
 
     def test_printed_beam_normalization(self):
-        source = printed_formula(self.page, r'particles on the detector, `w = ([^`]+)`')
+        source = printed_formula(self.page, r'number of beam particles, `w = ([^`]+)`')
         names = {'__builtins__': {}, 'N_beam': 700.0, 'N_gen': 50.0, 't': lambda x: x ** -2 / 0.9,
                  'g': lambda x: 1 / (x * math.log(10))}
         total = 50.0 * midpoint(lambda x: names['g'](x) * eval(source, dict(names, x_true=x)), 1, 10)
         self.assertAlmostEqual(total, 700.0, places=4)
+        self.assertIn('with `t` normalized to 1 like `g`. Count N_beam and N_gen at the same place', self.page)
 
     def test_prescale_enters_once(self):
         rate, prescales, exposures = 0.5, (10, 40), (3.0e4, 8.0e4)

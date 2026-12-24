@@ -11,3 +11,11 @@ Reviewer: a fresh-context agent that did not write the package, on commit `7fa22
 | F5 the tests do not check the page as printed | minor | fixed: the printed formulas are evaluated, the table, the range and the 2% come from the result file; numerical test of the flux normalization; every listed variant now fails |
 | F6 Kish's count and the default level of the tag-and-probe script | minor | fixed |
 | F7 regeneration of `tools/skill_scripts.json` not in the log | minor | fixed |
+
+## Re-review of the fixes (commit `a3fa99f2a`)
+
+All 7 findings resolved; one new minor finding.
+
+| Finding | Disposition |
+| --- | --- |
+| N1 test-beam formula: place of counting and normalization of t not stated | fixed: both stated on the page and pinned in the test |
