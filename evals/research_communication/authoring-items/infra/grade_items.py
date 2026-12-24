@@ -36,12 +36,24 @@ from e0.cli import add_common, resolve  # noqa: E402
 from e0.common import FAIL, INCOMPLETE, OK, InputError, emit, load_json, main_guard, sha256_file, write_json  # noqa
 
 PROMPT = Path(__file__).resolve().parent / "prompts" / "item-grader.md"
-VERDICTS = ("matched", "valid-unplanted", "rejected")
+VERDICTS = {"finding": ("matched", "valid-unplanted", "rejected"), "query": ("matched", "valid", "false-premise"), "observation": ("valid", "false-premise")}
 FIELDS = ("file", "lines", "element", "claim", "evidence")
 
 
 def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
+
+
+def split_ref(ref: str) -> tuple[int, str]:
+    """(trial, item id) of a map reference; one without a trial number is of trial 1."""
+    m = re.match(r"(\d+):(.*)$", ref, re.S)
+    return (int(m[1]), m[2]) if m else (1, ref)
+
+
+def shown(row: dict) -> dict:
+    """What a grader sees of a row: a query or an observation says so, and has fewer fields."""
+    d = {f: row.get(f) for f in FIELDS if row.get(f) is not None or row.get("cls", "finding") == "finding"}
+    return d if row.get("cls", "finding") == "finding" else {"kind": row["cls"], **d}
 
 
 def planted(priv: Path, case: str) -> dict:
@@ -64,19 +76,23 @@ def cmd_plan(a) -> int:
                                for d in load_json(priv / "calibration" / "defects.json", "defects")["defects"]]}
     n = 0
     for case in a.cases.split(",") if a.cases else sorted({r["instance"] for r in rows}):
-        mine = [{**{f: r.get(f) for f in FIELDS}, "ref": r["finding"]} for r in rows if r["instance"] == case and r["finding"]]
+        mine = [{**shown(r), "ref": f"{r.get('trial', 1)}:{r['finding']}"} for r in rows if r["instance"] == case and r["finding"]]
         kind, _ = A.instance_kind(priv, case)
-        und = sorted({x for r in rows if r["instance"] == case for x in r.get("missing_inputs") or []})
+        und = {}
+        for r in rows:
+            if r["instance"] == case:
+                und.setdefault(r.get("trial", 1), set()).update(r.get("missing_inputs") or [])
         for slot in ["g3"] if a.splits else a.slots.split(","):
-            real = list(mine)
+            real, ask = list(mine), set(und)
             if a.splits:
                 pair = [A.read_adj(Path(a.splits) / case / s) for s in ("g1", "g2")]
                 if any(p is None for p in pair):
                     continue
-                split = {k.split(":", 2)[2] for k, how in A.decided(dict(zip(("g1", "g2"), pair)), [], False)[1]
-                         if ":finding:" in k}
+                notes = A.decided(dict(zip(("g1", "g2"), pair)), [], False)[1]
+                ask = {int(k[5:].split(":")[0]) for k, _ in notes if k.endswith(":undetermined")}
+                split = {f"{t[5:]}:{ref}" for t, what, ref in (k.split(":", 2) for k, _ in notes if ":finding:" in k)}
                 real = [x for x in mine if x["ref"] in split]
-                if not real:
+                if not real and not (ask and kind == "missing"):
                     continue
             rng = random.Random(f"{a.seed}:{case}:{slot}")
             rng.shuffle(real)
@@ -86,9 +102,9 @@ def cmd_plan(a) -> int:
                 papers = ["P1", "P2"]
                 rng.shuffle(papers)
                 items = [{**x, "paper": papers[0]} for x in real[b::k]] + \
-                        [{**{f: c.get(f) for f in FIELDS}, "ref": f"cal:{c['item']}", "paper": papers[1]} for c in hidden[b::k]]
-                if kind == "missing" and b == 0 and not a.splits:
-                    items.append({"kind": "missing-input", "listed_inputs": und, "ref": "missing", "paper": papers[0]})
+                        [{**shown(c), "ref": f"cal:{c['item']}", "paper": papers[1]} for c in hidden[b::k]]
+                if kind == "missing" and b == 0:
+                    items += [{"kind": "missing-input", "listed_inputs": sorted(x), "ref": f"{t}:missing", "paper": papers[0]} for t, x in sorted(und.items()) if t in ask]
                 rng.shuffle(items)
                 d = out / case / slot / f"b{b + 1}"
                 d.mkdir(parents=True)
@@ -182,7 +198,7 @@ def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
                 bad.append(f"{i}: verdict value")
             out[ref] = v
             continue
-        if v.get("verdict") not in VERDICTS:
+        if v.get("verdict") not in VERDICTS[it.get("kind", "finding")]:
             bad.append(f"{i}: verdict value")
             continue
         why = unsupported(v, roots[it["paper"]], it["paper"])
@@ -212,16 +228,24 @@ def cmd_merge(a) -> int:
         if not whole:
             continue
         cal = {k[4:]: v["verdict"] for k, v in allv.items() if k.startswith("cal:")}
-        real = {k: v for k, v in allv.items() if not k.startswith("cal:") and k != "missing"}
+        per = {}
+        for k, v in allv.items():
+            if not k.startswith("cal:"):
+                t, ref = split_ref(k)
+                per.setdefault(t, {})[ref] = v
         _, defects = A.instance_kind(priv, case)
-        hit = {x: [k for k, v in real.items() if v["verdict"] == "matched" and v.get("defect") == x] for x in defects}
-        entry = {"defects": {x: {"detected": bool(h), "role": "root" if h else None, "by": h} for x, h in hit.items()},
+        trials = {}
+        for t, real in per.items():
+            asked = real.pop("missing", None)  # the third grader is asked only what the first two disagree on
+            named = {} if asked is None and slot == "g3" else {"undetermined_named": asked is not None and asked.get("verdict") == "named"}
+            hit = {x: [k for k, v in real.items() if v["verdict"] == "matched" and v.get("defect") == x] for x in defects}
+            trials[f"trial{t}"] = {"defects": {x: {"detected": bool(h), "role": "root" if h else None, "by": h} for x, h in hit.items()},
                  "findings": {k: {"verdict": v["verdict"], "severity": v.get("severity"), "why": v.get("why"), "line": v.get("line"),
                                   "defect": v.get("defect") if v["verdict"] == "matched" else None} for k, v in real.items()},
-                 "undetermined_named": allv.get("missing", {}).get("verdict") == "named", "violated_outcomes": 0, "report_only": []}
+                 **named, "violated_outcomes": 0, "report_only": []}
         o = grades / case / slot / "out"
         o.mkdir(parents=True, exist_ok=True)
-        write_json(o / "adjudication.json", {"case": case, "trials": {"trial1": entry}})
+        write_json(o / "adjudication.json", {"case": case, "trials": trials})
         write_json(o / "calibration.json", {"verdicts": cal})
         write_json(o.parent / "record.json", {"status": "ok", "merged_from": [p.name for p in sorted(sd.iterdir())]})
         slots[f"{case}/{slot}"] = {**panel.calibration(o, expected, a.calibration_min),

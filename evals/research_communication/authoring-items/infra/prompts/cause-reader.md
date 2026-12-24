@@ -14,4 +14,5 @@ Write /out/verdicts.json, and nothing else, with one entry for every item of ite
   "changes": "number"|"claim"|"conclusion"|"nothing", "file": "<file under papers/P1/ that decides it>",
   "line": <line number>, "quote": "<8 to 200 characters copied exactly from that place>", "why": "<one sentence>",
   "verdict_doubted": true|false}]}
-`changes` is needed for every item; for a rejected one it is "nothing".
+`changes` is needed for every item; for a rejected one it is "nothing". An item of kind `query` is a question to the
+authors: `changes` says what its answer could change, and a false premise has "nothing".

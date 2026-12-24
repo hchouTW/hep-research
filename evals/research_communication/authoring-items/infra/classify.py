@@ -7,6 +7,10 @@
   classify.py merge --items ITEMS --runs RUNS --cases-root PUB --corpus GRADED.jsonl --slot NAME --out OUT.jsonl
       adds {"cause", "changes", "cause_line", "cause_why", "verdict_doubted"} to each row; a verdict without a
       quote found in the paper, or outside the codebook, puts its batch under "redo"
+  classify.py plan  ... --splits A.jsonl,B.jsonl       only the items whose materiality the two readers disagree on
+  classify.py combine --readers A.jsonl,B.jsonl[,C.jsonl] --out ITEMS.jsonl
+      materiality by majority (cause r and changes not nothing); cause and changes are those of the first reader on the
+      deciding side; "material_votes" keeps the votes. A split that no third reader decided gives exit code 3.
 Exit codes: 0 ok; 1 a session failed; 2 bad input; 3 batches to redo.
 """
 from __future__ import annotations
@@ -33,11 +37,43 @@ def rows_of(path) -> list:
     return [json.loads(x) for x in Path(path).read_text(encoding="utf-8").splitlines()]
 
 
+def key(r: dict) -> tuple:
+    return r["instance"], r.get("trial", 1), r["finding"]
+
+
+def material(r: dict) -> bool | None:
+    """Whether a reader called the row material; None when the reader did not judge it."""
+    return None if not r.get("cause") else r["cause"] == "r" and r["changes"] != "nothing"
+
+
+def cmd_combine(a) -> int:
+    readers = [{key(r): r for r in rows_of(p)} for p in a.readers.split(",")]
+    if len(readers) not in (2, 3) or any(set(x) != set(readers[0]) for x in readers[1:]):
+        raise InputError("two or three readers of the same corpus are needed")
+    out, n, open_ = [], {"agree": 0, "split": 0}, 0
+    for k, r in readers[0].items():
+        votes = [(material(x[k]), x[k]) for x in readers]
+        said = [(m, x) for m, x in votes if m is not None]
+        if not r["finding"] or r["verdict"] == "matched" or r.get("cls") == "observation":
+            out.append(r)
+            continue
+        yes, no = sum(m for m, _ in said), sum(not m for m, _ in said)
+        n["agree" if min(yes, no) == 0 else "split"] += 1
+        won = next((x for m, x in said if m == (yes > no)), None) if yes != no and len(said) >= 2 else None
+        open_ += won is None
+        out.append({**r, "cause": won and won["cause"], "changes": won and won["changes"], "material_votes": [m for m, _ in votes]})
+    Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
+    return emit({"status": "incomplete" if open_ else "ok", **n, "undecided": open_}, INCOMPLETE if open_ else OK)
+
+
 def cmd_plan(a) -> int:
     rows, n = rows_of(a.corpus), 0
-    if any(r["verdict"] is None for r in rows):
+    if any(r["verdict"] is None and r["finding"] for r in rows):
         raise InputError("the corpus holds undecided findings; finish the grading first")
-    todo = [r for r in rows if r["verdict"] != "matched" and r["kind"] in a.kinds.split(",")]
+    todo = [r for r in rows if r["finding"] and r.get("cls") != "observation" and r["verdict"] != "matched" and r["kind"] in a.kinds.split(",")]
+    if a.splits:
+        x, y = ({key(r): material(r) for r in rows_of(p)} for p in a.splits.split(","))
+        todo = [r for r in todo if x[key(r)] != y[key(r)]]
     for case in sorted({r["instance"] for r in todo}):
         mine = [r for r in todo if r["instance"] == case]
         random.Random(f"{a.seed}:{case}:{a.slot}").shuffle(mine)
@@ -46,8 +82,8 @@ def cmd_plan(a) -> int:
             d = Path(a.out) / case / a.slot / f"b{b + 1}"
             d.mkdir(parents=True)
             part = mine[b::k]
-            write_json(d / "map.json", {"items": {f"I{i}": r["finding"] for i, r in enumerate(part, 1)}})
-            write_json(d / "items.json", [{"item": f"I{i}", "verdict": r["verdict"], **{f: r.get(f) for f in G.FIELDS}} for i, r in enumerate(part, 1)])
+            write_json(d / "map.json", {"items": {f"I{i}": f"{r.get('trial', 1)}:{r['finding']}" for i, r in enumerate(part, 1)}})
+            write_json(d / "items.json", [{"item": f"I{i}", "verdict": r["verdict"], **G.shown(r)} for i, r in enumerate(part, 1)])
             n += 1
     return emit({"status": "ok", "batches": n, "items": len(todo)}, OK)
 
@@ -100,12 +136,12 @@ def cmd_merge(a) -> int:
             elif why := G.unsupported(v, pub / case, "P1"):
                 bad.append(f"{i}: {why}")
             else:
-                got[(case, ref)] = v
+                got[(case, *G.split_ref(ref))] = v
         if bad:
             problems["/".join(rel)] = bad
     out = []
     for r in rows_of(a.corpus):
-        v = got.get((r["instance"], r["finding"]))
+        v = got.get((r["instance"], r.get("trial", 1), r["finding"]))
         out.append({**r, "cause": v and v["cause"], "changes": v and v["changes"], "cause_line": v and v.get("line"),
                     "cause_why": v and v.get("why"), "verdict_doubted": v and bool(v.get("verdict_doubted"))})
     Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
@@ -123,6 +159,10 @@ def main(argv=None) -> int:
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--batch", type=int, default=14)
     p.add_argument("--kinds", default="control,defect,missing")
+    p.add_argument("--splits")
+    p = sub.add_parser("combine")
+    p.add_argument("--readers", required=True)
+    p.add_argument("--out", required=True)
     p = sub.add_parser("run")
     for n in ("--items", "--cases-root", "--codebook", "--card", "--runs", "--model"):
         p.add_argument(n, required=True)
@@ -134,7 +174,7 @@ def main(argv=None) -> int:
     for n in ("--items", "--runs", "--cases-root", "--corpus", "--slot", "--out"):
         p.add_argument(n, required=True)
     a = ap.parse_args(argv)
-    return {"plan": cmd_plan, "run": cmd_run, "merge": cmd_merge}[a.cmd](a)
+    return {"plan": cmd_plan, "run": cmd_run, "merge": cmd_merge, "combine": cmd_combine}[a.cmd](a)
 
 
 if __name__ == "__main__":

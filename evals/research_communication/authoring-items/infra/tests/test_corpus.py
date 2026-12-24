@@ -66,6 +66,41 @@ class Corpus(unittest.TestCase):
         self.grader("g2", "valid-unplanted")
         self.assertEqual(self.run_it(*g)[0], 3)
 
+    def test_queries_observations_and_verification_states(self):
+        d = self.r / "out" / "q1__trial1"
+        f = [{"id": f"F{i}", "obligation_id": "ms-syst", "severity": "major", "claim": "c"} for i in (1, 2, 3)]
+        why = "Read all.\n[query: material] Which value of B entered?\n[query: minor] Which version?\n  [observation] Long sentence.\n[query] no flag\nsee [observation] inline"
+        judge = [{"finding_id": x, "kind": "finding_assessment", "verdict": v} for x, v in (("F1", "supported"), ("F2", "refuted"))]
+        put(d / "store-export.json", {"commits": [{"objects": [{"id": "rec", "findings": f, "answers": [{"id": "N1", "obligation_id": "ms-syst", "verdict": "violated", "finding_ids": ["F1", "F2", "F3"], "reasoning": why}]},
+                                                                  {"id": "v", "type": "verification", "judgments": judge}]}]})
+        put(d / "out" / "review-report.md", "target R2, achieved R1\n- finding F1: supported\n- finding F2: disputed\n- finding F3: candidate\n")
+        put(d / "out" / "triage.json", {"rows": [{"row": "ms-blind", "decision": "not-applicable", "reason": "theory"}]})
+        _, doc, rows = self.run_it("--trials-out", str(self.r / "t.jsonl"))
+        got = {r["finding"]: (r["cls"], r["material_flag"], r["adoption"]) for r in rows}
+        self.assertEqual(got, {"N1-i1": ("query", "material", "unverified"), "N1-i2": ("query", "minor", "unverified"), "N1-i3": ("observation", None, "unverified"),
+                               "F1": ("finding", None, "verified"), "F2": ("finding", None, "not-adopted"), "F3": ("finding", None, "unverified")})
+        t = json.loads((self.r / "t.jsonl").read_text())
+        self.assertEqual((t["arm"], t["status"], t["tier"], t["triage"], t["images_shown"]), ("A", "ok", "R1", {"ms-blind": "not-applicable"}, 2))
+
+    def test_two_arms_are_numbered_together_and_joined_only_in_the_trial_rows(self):
+        import shutil
+        for t in (1, 2, 3):
+            for arm in "AB":
+                if (arm, t) != ("B", 3):  # planned and never finished
+                    shutil.copytree(self.r / "out/q1__trial1", self.r / arm / f"q1__trial{t}")
+            put(self.r / "plan.json", {"plan": [{"case": "q1", "trial": x} for x in (1, 2, 3)]})
+        r = self.r
+        argv = ["--outputs", f"A={r / 'A'}", "--outputs", f"B={r / 'B'}", "--plan", f"A={r / 'plan.json'}", "--plan", f"B={r / 'plan.json'}", "--private", str(r / "priv"), "--out", str(r / "c.jsonl"), "--trials-out", str(r / "t.jsonl")]
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(corpus.main(argv), 2)  # no seed
+            self.assertEqual(corpus.main([*argv, "--seed", "s"]), 0)
+        rows, trials = ([json.loads(x) for x in (r / n).read_text().splitlines()] for n in ("c.jsonl", "t.jsonl"))
+        self.assertNotIn("arm", rows[0])
+        self.assertEqual(sorted(t["trial"] for t in trials), [1, 2, 3, 4, 5, 6])
+        lost = [t for t in trials if t["status"] == "failed"]
+        self.assertEqual((len(lost), lost[0]["arm"]), (1, "B"))
+        self.assertEqual({x["trial"] for x in rows}, set(range(1, 7)) - {lost[0]["trial"]})
+
     def test_card_rows(self):
         self.assertEqual([corpus.card_row(x) for x in ("ms-stat", "cit-Foo2020", "inf-x", "ms-statement")], ["ms-stat", "citation", "inf", "ms"])
 

@@ -7,9 +7,10 @@ TRIALS: one row per planned trial, {"arm", "instance", "trial", "kind": control|
 "source"?, "language"?, "length"?, "defects"?: {id: MC class}, "defect_rows"?: {id: card row}, "triage"?: {card row:
 applies|not-applicable|covered-elsewhere}, "figures"?, "images_shown"?, "undetermined_named"?, "interruptions"?,
 "cost_usd"?, "dispatches"?, "tier"?, "isolated"?}.
-ITEMS: one row per item a reviewer submitted, {"arm", "instance", "trial", "finding", "cls": finding|query|observation
+ITEMS: one row per item a reviewer submitted (corpus.py, classify.py), {"instance", "trial", "finding", "cls": finding|query|observation
 (default finding), "material_flag"?: material|minor (queries), "severity", "adoption"?: verified|unverified|not-adopted
-(default unverified), "verdict", "cause", "changes", "defect"?}. The arm is joined to an item here and nowhere earlier.
+(default unverified), "verdict", "cause", "changes", "defect"?}. The arm is joined to an item here, by
+instance and trial number, and nowhere earlier; a row with finding null is skipped.
 
 The main measure is the BURDEN of a control trial: the findings its report presents (not-adopted ones excluded) that are
 rejected or immaterial (material: cause r and `changes` not nothing). Next to it: the sensitivity burden (plus
@@ -190,9 +191,15 @@ def main(argv=None) -> int:
         if k in known or t["kind"] not in ("control", "defect", "missing") or t["status"] not in ("ok", "failed") or (t["kind"] == "defect" and not t.get("defects")):
             raise InputError(f"trial row {k} is repeated or incomplete")
         known[k] = t
+    arm_of = {}
+    for arm, i, t in known:
+        if arm_of.setdefault((i, t), arm) != arm:
+            arm_of[i, t] = None  # the same number in both arms: the items must name their arm
     by, open_items = {k: [] for k in known}, 0
     for r in items:
-        r = {"cls": "finding", "adoption": "unverified", "material_flag": None, "defect": None, **r}
+        if r.get("finding", "") is None:
+            continue
+        r = {"arm": arm_of.get((r["instance"], r["trial"])), "cls": "finding", "adoption": "unverified", "material_flag": None, "defect": None, **r}
         k = (r["arm"], r["instance"], r["trial"])
         if k not in known or r["cls"] not in CLASSES:
             raise InputError(f"item {r.get('finding')} belongs to no planned trial or has an unknown class")

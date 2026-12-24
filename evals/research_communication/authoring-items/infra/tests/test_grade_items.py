@@ -49,10 +49,10 @@ class Items(unittest.TestCase):
             for it in json.loads((d / "items.json").read_text()):
                 ref = m["items"][it["item"]]
                 if it.get("kind"):
-                    vs.append({"item": it["item"], "verdict": "named"})
+                    vs.append({"item": it["item"], "verdict": "named" if it["kind"] == "missing-input" else "false-premise", "file": it.get("file") or "m.tex", "line": 2, "quote": LINE})
                     continue
                 vs.append({"item": it["item"], "file": it["file"], "line": 1, "quote": quote, "severity": "minor", "defect": None,
-                           "verdict": "valid-unplanted" if ref in flip else verdict})
+                           "verdict": "valid-unplanted" if G.split_ref(ref)[1] in flip else verdict})
             put(self.r / "runs/q1" / slot / d.name / "out/verdicts.json", {"verdicts": vs})
 
     def merge(self):
@@ -106,7 +106,56 @@ class Items(unittest.TestCase):
         code, doc = self.call("plan", "--corpus", self.r / "corpus.jsonl", *self.common, "--out", self.r / "i3", "--seed", 1, "--splits", self.r / "grades")
         self.assertEqual(doc["batches"], 1)
         refs = json.loads((self.r / "i3/q1/g3/b1/map.json").read_text())["items"].values()
-        self.assertEqual([x for x in refs if not x.startswith("cal:")], ["rec-F3"])
+        self.assertEqual([x for x in refs if not x.startswith("cal:")], ["1:rec-F3"])
+
+    def test_items_of_several_trials_stay_apart_and_queries_have_their_own_verdicts(self):
+        base = {"instance": "q1", "finding": "rec-F1", "file": "m.tex", "lines": "2", "claim": "c", "element": "e", "evidence": "v"}
+        rows = [{**base, "trial": 1, "missing_inputs": ["a table"]}, {**base, "trial": 2, "missing_inputs": []},
+                {"instance": "q1", "trial": 2, "finding": "N1-i1", "cls": "query", "claim": "Which field?"}, {"instance": "q1", "trial": 3, "finding": None, "missing_inputs": []}]
+        put(self.r / "corpus.jsonl", "".join(json.dumps(x) + "\n" for x in rows))
+        self.plan("--slots", "g1")
+        self.answer()
+        self.assertEqual(self.merge()[0], 0)
+        adj = json.loads((self.r / "grades/q1/g1/out/adjudication.json").read_text())["trials"]
+        self.assertEqual({t: sorted(x["findings"]) for t, x in adj.items()}, {"trial1": ["rec-F1"], "trial2": ["N1-i1", "rec-F1"], "trial3": []})
+        self.assertEqual(adj["trial2"]["findings"]["N1-i1"]["verdict"], "false-premise")
+        d = next((self.r / "items/q1/g1").iterdir())
+        m = json.loads((d / "map.json").read_text())["items"]
+        f = self.r / "runs/q1/g1" / d.name / "out/verdicts.json"
+        doc = json.loads(f.read_text())
+        for v in doc["verdicts"]:
+            if m[v["item"]] == "2:N1-i1":
+                v["verdict"] = "rejected"  # a finding's verdict on a query
+        put(f, doc)
+        self.assertEqual(self.merge()[0], 3)
+
+    def test_the_third_grader_is_asked_about_a_split_on_the_missing_input(self):
+        self.plan()
+        for s in ("g1", "g2"):
+            self.answer(s)
+        for d in (self.r / "runs/q1/g2").iterdir():
+            f = d / "out/verdicts.json"
+            f.write_text(f.read_text().replace('"named"', '"not-named"'))
+        self.merge()
+        _, doc = self.call("plan", "--corpus", self.r / "corpus.jsonl", *self.common, "--out", self.r / "i3", "--seed", 1, "--splits", self.r / "grades")
+        self.assertEqual(doc["batches"], 1)
+        refs = json.loads((self.r / "i3/q1/g3/b1/map.json").read_text())["items"].values()
+        self.assertEqual([x for x in refs if not x.startswith("cal:")], ["1:missing"])
+
+    def test_calibration_that_a_constant_answer_passes_is_refused(self):
+        import seal
+        items = {"C0": "matched", "C1": "valid-unplanted", "C2": "rejected", "C3": "rejected"}
+        put(self.r / "priv/calibration-key/expected.json", {"grades": [{"item": k, "verdict": v} for k, v in items.items()]})
+        self.assertEqual(seal.constant_score(self.r / "priv"), 0.5)
+        put(self.r / "ev/private/x", "")
+        (self.r / "ev/public").mkdir()
+        for lab, code in ((items, 0), (dict.fromkeys(items, "rejected"), 1)):
+            import shutil
+            shutil.rmtree(self.r / "ev/private")
+            shutil.copytree(self.r / "priv", self.r / "ev/private")
+            put(self.r / "ev/private/calibration-key/expected.json", {"grades": [{"item": k, "verdict": v} for k, v in lab.items()]})
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(seal.main(["check-calibration", str(self.r / "ev")]), code)
 
     def test_a_grader_that_always_answers_the_same_fails_calibration(self):
         put(self.r / "priv/calibration-key/expected.json", {"verdicts": {"C0": "matched", "C1": "valid-unplanted", "C2": "rejected", "C3": "rejected"}})

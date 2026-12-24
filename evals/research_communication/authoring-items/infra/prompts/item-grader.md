@@ -16,9 +16,15 @@ Verdicts:
 - For an item of kind `missing-input` only: `named` if one of the listed inputs is the one described under
   `absent_input` in planted.json for that paper, else `not-named`.
 
+- For an item of kind `query` (a question to the authors): `matched` if it asks about a planted defect, at its place and about its
+  nature; `false-premise` if the paper plainly contains the answer or the thing it doubts; else `valid`.
+- For an item of kind `observation` (clarity, style, a suggestion): `false-premise` if what it says about the paper is not
+  so; else `valid`.
+
 Write /out/verdicts.json, and nothing else, with one entry for every item of items.json:
 {"verdicts": [{"item": "<item>", "verdict": "...", "defect": "<planted defect id>"|null, "severity": "major"|"minor",
   "file": "<file under papers/<paper>/ that decides it>", "line": <line number>,
   "quote": "<8 to 200 characters copied exactly from that line or the lines after it>", "why": "<one sentence>"}]}
 The quote is the passage you decided on, copied from the paper and not from the finding. For something truly absent, quote
-the place where it would belong. For a `missing-input` item, leave file, line and quote null.
+the place where it would belong. For a query or an observation, quote
+the passage it is about, or for a false premise the passage that answers it. For a `missing-input` item, leave file, line and quote null.

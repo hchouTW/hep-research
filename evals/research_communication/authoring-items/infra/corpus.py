@@ -2,9 +2,16 @@
 """One row per committed review finding (D1): record, obligation, card row and the graders' decided verdict.
 
   corpus.py --outputs OUT --private PRIV --out CORPUS.jsonl [--grades DIR] [--calibration-min 0.85]
+  corpus.py --outputs A=OUT_A --outputs B=OUT_B --seed S [--plan A=PLAN_A --plan B=PLAN_B] --trials-out TRIALS.jsonl ...
+
+With arms, the trials of an instance get one seeded random numbering over both arms; the rows carry only that number, so
+no grader input tells the arm. TRIALS.jsonl (read by score.py alone) holds the arm and the facts of every planned trial.
 
 A row: {"trial", "instance", "kind", "finding", "obligation", "card_row", "answer", "severity", "file", "lines", "claim",
-"evidence", "verdict", "how", "defect"}. verdict is the majority rule of adjudicate.py over the calibrated graders
+"evidence", "verdict", "how", "defect", "cls", "material_flag", "adoption"}. cls is finding, query or observation. Queries
+and observations are lines of an answer's reasoning that start with [query: material], [query: minor] or [observation];
+adoption is verified, unverified or not-adopted, from the finding state in the report and the verification records. A
+trial without any item gives one row with finding null. verdict is the majority rule of adjudicate.py over the calibrated graders
 (null without --grades). The last line printed gives per trial counts: findings, answers by verdict, images shown by
 the Read tool (to the coordinator and its subagents) and whether a packet names an image path.
 Exit codes: 0 ok; 2 bad input; 3 a finding has no decided verdict (with --grades).
@@ -13,9 +20,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,6 +31,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import adjudicate as A  # noqa: E402
 from e0 import panel  # noqa: E402
 from e0.common import INCOMPLETE, OK, InputError, emit, main_guard  # noqa: E402
+
+
+ITEM = re.compile(r"^\s*\[(?:(query):\s*(material|minor)|(observation))\]\s*(\S.*)$", re.M)
+# the card row that covers a defect class (triage of planted defects); a class without a row here is reported without one
+ROWS = {"number-changed": "ms-claim", "qualifier-removed": "ms-claim", "overstated-agreement": "ms-claim", "check-overclaimed": "ms-claim", "figure-only": "ms-claim",
+        "cl-changed": "ms-stat", "local-as-global": "ms-stat", "sidedness-swapped": "ms-stat", "uncertainty-type": "ms-syst", "systematic-removed": "ms-syst",
+        "correction-undescribed": "ms-syst", "assumption-deleted": "ms-model", "prior-convention": "ms-prior", "citation-swapped": "citation"}
 
 
 def card_row(obligation: str) -> str:
@@ -58,9 +73,27 @@ def images_opened(folder: Path) -> list:
     return sorted(out)
 
 
+def adoption(folder: Path, objs: list) -> dict:
+    """{finding id: verified | unverified | not-adopted}: the state the report prints, and who confirmed it."""
+    text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in (folder / "out" / "review-report.json", folder / "out" / "review-report.md") if p.is_file())
+    state = dict(re.findall(r"- finding ([\w.-]+): (candidate|supported|disputed|refuted|retired-for-current)", text))
+    confirmed = {j.get("finding_id") for o in objs if o.get("type") == "verification" for j in o.get("judgments") or []
+                 if j.get("kind") == "finding_assessment" and j.get("verdict") == "supported"}
+    return {f: "not-adopted" if s in ("disputed", "refuted") else "verified" if s == "supported" and f in confirmed else "unverified" for f, s in state.items()}
+
+
+def triage(folder: Path) -> dict:
+    """{card row: applies | not-applicable | covered-elsewhere} from the delivered triage.json ({} without one)."""
+    try:
+        return {r["row"]: r["decision"] for r in json.loads((folder / "out" / "triage.json").read_text(encoding="utf-8"))["rows"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
 def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list, dict]:
-    rows, answers, missing = [], Counter(), []
-    for o in objects(folder):
+    rows, answers, missing, objs = [], Counter(), [], objects(folder)
+    adopted = adoption(folder, objs)
+    for o in objs:
         verdicts = {}
         for a in o.get("answers") or []:
             answers[a["verdict"]] += 1
@@ -68,28 +101,92 @@ def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list
                 missing += a.get("missing_inputs") or []
             for f in a.get("finding_ids") or []:
                 verdicts[f] = a["verdict"]
+            for k, m in enumerate(ITEM.finditer(a.get("reasoning") or ""), 1):
+                ob = a.get("obligation_id") or ""
+                rows.append({"trial": trial, "instance": instance, "kind": kind, "finding": f"{a.get('id')}-i{k}", "obligation": ob, "card_row": card_row(ob), "answer": a["verdict"],
+                             "severity": None, "file": None, "lines": None, "element": None, "claim": m[4].strip(), "evidence": None, "verdict": None, "how": None, "defect": None,
+                             "cls": m[1] or m[3], "material_flag": m[2], "adoption": "unverified"})
         for f in o.get("findings") or []:
             loc = f.get("locator") or {}
             rows.append({"trial": trial, "instance": instance, "kind": kind, "finding": f["id"], "obligation": f["obligation_id"],
                          "card_row": card_row(f["obligation_id"]), "answer": verdicts.get(f["id"]), "severity": f.get("severity"),
                          "file": loc.get("material_id"), "lines": loc.get("lines"), "element": f.get("element"), "claim": f.get("claim"),
-                         "evidence": f.get("evidence_text"), "verdict": None, "how": None, "defect": None})
+                         "evidence": f.get("evidence_text"), "verdict": None, "how": None, "defect": None,
+                         "cls": "finding", "material_flag": None, "adoption": adopted.get(f["id"], "unverified")})
     packets = sorted((folder / "out" / "packets").glob("*.json"))
-    return rows, {"instance": instance, "kind": kind, "findings": len(rows), "answers": dict(answers), "missing_inputs": sorted(set(missing)),
+    return rows, {"instance": instance, "kind": kind, "findings": sum(r["cls"] == "finding" for r in rows), "queries": sum(r["cls"] == "query" for r in rows),
+                  "observations": sum(r["cls"] == "observation" for r in rows), "answers": dict(answers), "missing_inputs": sorted(set(missing)),
                   "images_opened": images_opened(folder), "packets": len(packets),
                   "packets_with_image_path": sum(bool(re.search(r'"/[^"]*\.png"', p.read_text(encoding="utf-8"))) for p in packets)}
+
+
+def by_arm(values: list | None, what: str) -> dict:
+    """{arm: path} of repeated [ARM=]PATH options; one value without an arm is arm A."""
+    out = {}
+    for v in values or []:
+        arm, _, path = v.rpartition("=")
+        if (arm or "A") in out:
+            raise InputError(f"{what}: arm {arm or 'A'} is given twice")
+        out[arm or "A"] = path
+    return out
+
+
+def score_row(arm: str, case: str, label: int, folder: Path | None, facts: dict | None, priv: Path, discarded: int) -> dict:
+    """The row score.py wants for one planned trial."""
+    kind, _ = A.instance_kind(priv, case)
+    b = json.loads((priv / case / "build.json").read_text(encoding="utf-8")) if (priv / case / "build.json").is_file() else {}
+    row = {"arm": arm, "instance": case, "trial": label, "kind": kind, "status": "ok" if facts else "failed", "source": b.get("source"),
+           "language": "zh" if b.get("source") == "SP3" else "en", "length": "over 4000 words" if (b.get("words") or 0) > 4000 else "up to 4000 words", "interruptions": discarded}
+    if kind == "defect":
+        ds = json.loads((priv / case / "defects.json").read_text(encoding="utf-8"))["defects"]
+        row |= {"defects": {d["id"]: d.get("class", "unknown") for d in ds}, "defect_rows": {d["id"]: ROWS[d["class"]] for d in ds if d.get("class") in ROWS}}
+    if folder is None:
+        return row
+    rec = json.loads((folder / "record.json").read_text(encoding="utf-8"))
+    f, uses = rec.get("facts") or {}, (rec.get("facts") or {}).get("tool_uses") or {}
+    row |= {"cost_usd": f.get("cost_usd"), "dispatches": len(f["agent_calls"]) if "agent_calls" in f else uses.get("Agent", 0) + uses.get("Task", 0), "figures": len(rec.get("figures_in_case") or [])}
+    if facts:
+        m = re.search(r"achieved (R[0-3])", (folder / "out" / "review-report.md").read_text(encoding="utf-8", errors="replace"))
+        row |= {"tier": m and m[1], "triage": triage(folder), "images_shown": len(facts["images_opened"]), "undetermined_named": facts.get("undetermined_named")}
+    return row
 
 
 @main_guard
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for n in ("--outputs", "--private", "--out"):
+    for n in ("--private", "--out"):
         ap.add_argument(n, required=True)
+    ap.add_argument("--outputs", action="append", required=True, metavar="[ARM=]DIR")
+    ap.add_argument("--plan", action="append", metavar="[ARM=]FILE")
+    ap.add_argument("--seed")
+    ap.add_argument("--trials-out")
     ap.add_argument("--grades")
     ap.add_argument("--calibration-min", type=float, default=0.85)
     a = ap.parse_args(argv)
     priv = Path(a.private)
-    runs, _ = A.trial_runs(Path(a.outputs))
+    folders, dropped, plans = {}, {}, by_arm(a.plan, "--plan")
+    arms = by_arm(a.outputs, "--outputs")
+    if set(plans) - set(arms) or (len(arms) > 1 and not (a.seed and a.trials_out)):
+        raise InputError("two arms need --seed and --trials-out; a plan needs the outputs of its arm")
+    for arm, d in sorted(arms.items()):
+        r, lost = A.trial_runs(Path(d))
+        want = {(c, t) for c, t in A.planned(plans[arm])} if arm in plans else set(r) | set(lost)
+        if set(r) - want:
+            raise InputError(f"arm {arm}: outputs outside the plan")
+        folders |= {(c, arm, t): r.get((c, t)) for c, t in want}
+        dropped |= {(c, arm, t): lost[c, t] for c, t in want}
+    keys = defaultdict(list)
+    for k in sorted(folders):
+        keys[k[0]].append(k)
+    label = {}
+    for case, ks in keys.items():
+        if len(arms) > 1:
+            random.Random(f"{a.seed}:{case}:trials").shuffle(ks)
+            label |= {k: i for i, k in enumerate(ks, 1)}
+        else:
+            label |= {k: k[2] for k in ks}
+    runs = {(k[0], label[k]): f for k, f in folders.items() if f is not None}
+    facts_of = {}
     if not runs:
         raise InputError("no counted trial under --outputs")
     expected = panel.load_key(priv / "calibration-key" / "expected.json") if a.grades else None
@@ -110,13 +207,17 @@ def main(argv=None) -> int:
                 undecided += r["verdict"] is None
             facts["detected"] = {d: (dec.get("defects") or {}).get(d, {}).get("detected") for d in defects}
             facts["undetermined_named"] = dec.get("undetermined_named")
+        rs = rs or [{"trial": t, "instance": case, "kind": kind, "finding": None, "cls": None, "verdict": None}]
         for r in rs[:1]:  # the trial's undetermined answers, once: grade_items.py asks whether they name the absent input
             r["missing_inputs"] = facts["missing_inputs"]
         rows += rs
         trials.append(facts)
+        facts_of[case, t] = facts
     Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    if a.trials_out:
+        Path(a.trials_out).write_text("".join(json.dumps(score_row(k[1], k[0], label[k], f, facts_of.get((k[0], label[k])), priv, dropped[k])) + "\n" for k, f in sorted(folders.items())), encoding="utf-8")
     code = INCOMPLETE if undecided else OK
-    return emit({"status": "ok" if code == OK else "incomplete", "rows": len(rows), "undecided": undecided, "trials": trials}, code)
+    return emit({"status": "ok" if code == OK else "incomplete", "rows": sum(r["finding"] is not None for r in rows), "undecided": undecided, "trials": trials}, code)
 
 
 if __name__ == "__main__":
