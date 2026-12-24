@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- CI and tests only: the workflow `platforms-rerun` restarts nightly macOS jobs that GitHub gave no machine, at most three
+  times and never after a real failure. `test_detsim_run` waits until a pid file has its text, and `test_g4sim_digi_fuzz`
+  runs only on Linux x86_64, the one platform on which `g4sim_digi` is validated.
+
 - Evidence for two isotope-fraction corrections released in 0.81.0 (ISOTOPE-FRACTION-TRAPPED-START and
   ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, S1): new tests against scipy fits with their own likelihood, a closed form,
   and the behavior before each fix (`tests/skills/hep_measurement/test_isotope_fraction_evidence.py`). Both are now
