@@ -57,3 +57,11 @@ Met: the source records; the byte limits; the growth with a hole (steps 2.32, 2.
 
 - Proposal 2 says that "with non-uniform exposure or unseen regions of sky" the variance blows up. The paper limits this to unseen regions. The page follows the paper.
 - Proposal 3 calls `lmax-sensitivity` "the check that L was fixed well". It can show that L is too low. It fires at a right L as well, and it cannot confirm one.
+
+## Checks before the review, at `7803b81ef`
+
+Exit code 0 each: `check_layering.py`, `check_naming.py`, `check_wiring.py --since 6c096bff6`, `reference_inventory.py --check`, `skill_scripts.py --check`, `check_packaging.py`, `check_routing_static.py`, `measure_entrypoints.py`, `lint_task.py`; the modules `test_method_references`, `test_reference_links` (three), `test_routing_tables`, `test_one_owner_per_topic_x2`, `test_doc_consistency`, `test_skill_scripts`, `test_subprocess_timeouts`, `test_reference_overlap_error`, `test_sky_anisotropy`, all of `tests/skills/hep_citations`, the anisotropy, acceptance, weight and rare-signal modules of hep-measurement, and the new module. Snapshot: identical (`<work root>/wp-f/snapshots/head.json`).
+
+Bytes: `cosmic-ray-measurements.md` 24,294 to 24,508 (+214 of 220; 68 below the soft limit); `correction-chain.md` 22,944 to 23,107 (+163); `SKILL.md` and the guide unchanged.
+
+Open: the full suites (C1, C2), the independent review (C13), and the two criteria of the card that are not met as registered.
