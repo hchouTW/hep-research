@@ -18,6 +18,10 @@ Software checks establish contract consistency only, not physical validity.
   value is next to the nominal bound: the toys are drawn at the tool's own conditional best fit, and
   `generation.tool_fit_g` lists these g. Runs that gave a result are unchanged. The warning `excluded-g-reachable` now
   also names a g that needs a pull above 2 prior widths and whose fit failed.
+- robust-fix BUILTIN-FACTOR-OVERFLOW (S4): the builtin binned-poisson model of `core/stats/model_spec.py` ended in an
+  `OverflowError` when a fit step tried a nuisance value so large that its normalization factor overflows, for example
+  42 observed events where 120 are expected with a 20% background uncertainty. Such a step now counts as outside the
+  domain and is rejected. Runs that gave a result before are unchanged.
 - sci-fix NEYMAN-TOY-P-VALUE (S1, advisory SFA-2026-098; affected 0.81.0 to 0.87.0): toy-based Neyman and Feldman-Cousins
   intervals accepted a value when k / n of the toys exceeded 1 - CL, which covers slightly less than stated: 0.941 at CL
   0.95 with 100 toys, 0.949 with 1000. The toy p-value is now (k + 1) / (n + 1). **Changed results:** printed toy p-values
