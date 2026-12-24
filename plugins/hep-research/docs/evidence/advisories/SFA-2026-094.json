@@ -1,0 +1,194 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-094",
+ "published": "2026-12-24T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MODEL-SPEC-PARAMETER-NAMES"
+ ],
+ "summary": "model-spec (core/stats/model_spec.py) handed parameters to an implementation by position. A parameter table that lists the implementation's own names in another order, or a card without a table evaluated by template-fit or likelihood-limits-shape, had its values exchanged with no error, in fits, intervals, limits, tests and toys.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/model_spec.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/model_adapters.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "examples/stats-benchmarks/coverage-grid/run.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/modulation_series_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ea72de5e516b49e6b6a8b7f8c02841e191b708de",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/eft_quadratic.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "87bf97e366cb8479250bf5fbe393e1713d1d7de2",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/hessian_profiling.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "87bf97e366cb8479250bf5fbe393e1713d1d7de2",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
+    "fixed_commit": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "every result of a model-spec tool on an affected document: best fit, interval, limit, p-value, toys"
+  ],
+  "bias": "the values of two or more parameters are exchanged (synthetic example at 0.85.0: template yields A = 20, B = 22 instead of A = 22, B = 20); no fixed sign or size",
+  "trigger": "a parameter table with the implementation's own names in another order (gaussian-chi2, covariance-fit, eft-quadratic, hessian-profiling, amplitude and decay-time fits, modulation-series, counting-on-off); or a card without a table for template-fit or likelihood-limits-shape whose samples list a background before the signal, or a nuisance of the signal"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/model_spec.py"
+   ],
+   "how_to_recognize": "output of a model-spec tool for a document of the kinds in the trigger"
+  }
+ },
+ "remedy": "Rerun with the fixed version. Without it: list the parameters in the implementation's own order, and for template-fit and likelihood-limits-shape use the builtin binned-poisson implementation.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d940065b2f1e6f45597faeda597e4aa43a012f5c"
+ ]
+}

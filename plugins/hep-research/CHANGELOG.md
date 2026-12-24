@@ -9,6 +9,15 @@ Software checks establish contract consistency only, not physical validity.
   adapter of model-spec handed parameters to pyhf by position, while pyhf has its own order (by type, then by
   first use over the alphabetical channels and samples). For a card without a parameter table, the poi and free normalizations could be exchanged with no error, in the likelihood and
   in the toys. Parameters are now matched by name; a card with a parameter that its workspace does not have is refused.
+- sci-fix MODEL-SPEC-PARAMETER-NAMES (S1, advisory SFA-2026-094; affected 0.81.0 to 0.85.0): model-spec handed
+  parameters to an implementation by position, so a table in another order, or a card without a table for
+  `template-fit` and `likelihood-limits-shape`, could exchange parameters with no error. They are now matched by name
+  when the table uses the implementation's own names. **Changed reading:** a table that used those names with another
+  meaning (a line with `b` listed first as the intercept) now gives another value; `eft-quadratic` documents store the
+  coefficient names, and those without them are read by position as before.
+- sci-fix PYHF-ADAPTER-CONDITIONAL-TOYS (S1, advisory SFA-2026-095; affected 0.81.0 to 0.85.0): conditional toys of the
+  `pyhf-workspace` adapter ignored fixed parameters and bounds of the table, could stay at a bound, and used a failed
+  fit. The fit is now bounded by the table, and refused when it does not converge.
 - CI: the weekly run against the latest NumPy and SciPy, which was stopped at its time limit every week since at least
   2026-11-16, now runs in ten parallel jobs with larger limits; the tests are unchanged.
 - `adapters/pyhf-combine/assets/model_card.py` (`pyhf-workspace` adapter of model-spec): a model with a unit-width
