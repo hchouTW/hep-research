@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix NEYMAN-TOY-P-VALUE (S1, advisory SFA-2026-098; affected 0.81.0 to 0.87.0): toy-based Neyman and Feldman-Cousins
+  intervals accepted a value when k / n of the toys exceeded 1 - CL, which covers slightly less than stated: 0.941 at CL
+  0.95 with 100 toys, 0.949 with 1000. The toy p-value is now (k + 1) / (n + 1). **Changed results:** printed toy p-values
+  grow slightly, and accepted sets can only grow. It applies to `core/stats/intervals.py` (`neyman` with toys, and `wald`
+  and `profile` routed to it), `resonance_search.py interference-interval --construction fc` and `oscillation_stats.py`.
+  The maintainer signed off the correction.
+
 - CI and tests only: the workflow `platforms-rerun` restarts nightly macOS jobs that GitHub gave no machine, at most three
   times and never after a real failure. `test_detsim_run` waits until a pid file has its text, and `test_g4sim_digi_fuzz`
   runs only on Linux x86_64, the one platform on which `g4sim_digi` is validated.

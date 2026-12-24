@@ -1,0 +1,75 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-098",
+ "published": "2026-12-24T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "NEYMAN-TOY-P-VALUE"
+ ],
+ "summary": "Toy-based Neyman and Feldman-Cousins intervals accepted a parameter value when k / n of the toys exceeded 1 - CL. With a finite number of toys n this covers less than the stated level, so intervals can be slightly too narrow.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "fixed_commit": "d9143faea38a66733ef5a8eda419c02cb19f9e8f",
+    "introduced_basis": "the file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/oscillation_stats.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+    "fixed_commit": "d9143faea38a66733ef5a8eda419c02cb19f9e8f",
+    "introduced_basis": "the file was added in this commit; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "accepted sets, interval ends and toy p-values of toy-based Neyman constructions"
+  ],
+  "bias": "exact coverage without nuisances: CL 0.95 gives 0.9406 with 100 toys, 0.9453 with 200, 0.9481 with 500, 0.9491 with 1000; CL 0.99 gives 0.9802, 0.9851, 0.9880, 0.9890; CL 0.90 is not below 0.90; printed p-values are too small by (1 - p) / (n + 1)",
+  "trigger": "a toy-based interval of intervals.py (neyman, or wald and profile routed to it at a boundary), of resonance_search.py interference-interval --construction fc, or of oscillation_stats.py (interval, raster, global-scan), when a tested value has exactly the one rank whose decision changes; exact constructions without toys and CLs limits are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "how_to_recognize": "a toy p-value printed next to k and n that equals k / n; a rejected value with 1 - CL below (k + 1) / (n + 1) would now be accepted"
+  }
+ },
+ "remedy": "Rerun with the fixed version, or recompute (k + 1) / (n + 1) from the printed k and n and accept where it exceeds 1 - CL. With 1000 or more toys the effect is below 0.001 in coverage at CL 0.95.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d9143faea38a66733ef5a8eda419c02cb19f9e8f"
+ ]
+}
