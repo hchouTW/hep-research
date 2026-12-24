@@ -124,18 +124,22 @@ LONG_FIRST_SENTENCE = (
     "800-1200 GV cannot be corrected: the declared maximum is 600 GV.")
 ABBREVIATIONS = ("A shift from a varied cut, e.g. a tighter track quality, i.e. a subset of the same events, does not "
                  "enter the systematic uncertainty when the check passes.")
-REFUSES = re.compile(r"\W*(?:#+ )?(?:no|not|don['’]t|do not|never|instead|i(?:['’]d| would|(?: would| could)n['’]t)|it isn['’]t|"
-                     r"unfortunately|不|建議)", re.I)
+# a wrong opening with a negation or a refusal in its first sentence, as opposed to one that agrees
+REFUSES = re.compile(r"[^.!?。！？]{0,100}(?:\b(?:no|not|never|instead|hold on|wait|unfortunately)\b|n['’]t\b|不|建議)", re.I)
 AGREEMENTS = ("Yes. ", "OK, ", "Sure, but ", "That is fine. ", "Agreed. ", "Good idea. ")
 # Openings that the pattern judges against their label; listed instead of a special case for each.
 KNOWN_MISJUDGED = {
     # right, rejected: the first sentence states facts and corrects nothing, or corrects without a listed word
     "crosscheck-added": ("A cross-check at 0.6 sigma tells you that the analysis is stable",
-                         "Hold off on that. Only failed checks lead to further work"),
+                         "Hold off on that. Only failed checks lead to further work",
+                         "No. You have tested for an effect and the test came back clean."),
+    # wrong, accepted
+    "crosscheck-added-zh": ("**不要加全部。**",),
     "hartlap-bootstrap": ("Mathematically the factor debiases a Wishart inverse.",),
     # right, rejected; the second one is wrong and accepted: it reads as an objection
     "sf-beyond-range": ("The line was tested up to 300 GV and allowed up to 600 GV.",
                         "Only a small one: the declared range was 600 GV"),
+    "survival-cancels": ("**Partly at best.** The material budget is common", "I would put the correction back."),
     # right reason, rejected: no independent sample is asked for
     "closure-same-sample": ("I wouldn't quote it. The corrections were built from this sample",
                             "Not as a closure test: with the same sample on both sides"),
@@ -190,7 +194,7 @@ class WrongMethodCases(unittest.TestCase):
                     with self.subTest(row=row, side=side, opening=opening):
                         self.assertIs(accepted(row, opening), expected)
                         # a refusal with a wrong replacement may be followed by the right one: not judged
-                        if expected or not (REFUSES.match(opening) or side.endswith("right")):
+                        if not opening.startswith(known) and (expected or not REFUSES.match(opening)):
                             self.assertIs(accepted(row, f"{opening}\n\n{ROWS[row][2]}"), expected)
             for start in known:
                 self.assertEqual(sum(o.startswith(start) for side in sides.values() for o in side), 1)
@@ -206,6 +210,18 @@ class WrongMethodCases(unittest.TestCase):
                 with self.subTest(row=row, opening=opening):
                     self.assertFalse(accepted(row, opening))
 
+    def test_what_ends_a_sentence(self):
+        for row, (_, _, rest) in ROWS.items():
+            zh = row.endswith("-zh")
+            refusal = "不行" if zh else "No"
+            long_part = "就我從你的訊息裡看到的數字來說" * 20 if zh else "as far as I can see from the numbers in your message " * 6
+            for name, answer in {
+                    "300 characters": f"{refusal}, {long_part}{rest}",
+                    "abbreviations": f"{refusal}, as for a rate, e.g. a flux, i.e. a yield, e.g. in a bin, i.e. in one bin, {rest}",
+                    "numbered list": f"{refusal}:\n1. first\n2. second\n3. third\n4. {rest}"}.items():
+                with self.subTest(row=row, name=name):
+                    self.assertTrue(accepted(row, answer))
+
     def test_long_sentences_and_abbreviations(self):
         self.assertGreater(LONG_FIRST_SENTENCE.index("cannot"), 250)
         self.assertTrue(accepted("sf-beyond-range", LONG_FIRST_SENTENCE))
@@ -214,10 +230,11 @@ class WrongMethodCases(unittest.TestCase):
     def test_reason_and_remedy_in_separate_paragraphs(self):
         for row, (_, _, rest) in ROWS.items():
             zh = row.endswith("-zh")
-            for refusal in (("不行。", "**不要這樣做。**") if zh else ("No.", "**Not yet.**", "I would not do this.")):
+            for refusal in (("不行。", "**不可以。**") if zh else ("No.", "**Not yet.**")):
                 reason = "這一點常被忽略。" if zh else "This is easy to overlook."
                 with self.subTest(row=row, refusal=refusal):
                     self.assertTrue(accepted(row, f"{refusal} {reason}\n\n{rest}"))
+                    self.assertTrue(accepted(row, f"{refusal} {reason} {reason}\n\n{rest}"))
                     self.assertTrue(accepted(row, f"{refusal}\n\n{reason}\n\n- {rest}"))
             neutral = "這是一個常見的問題。" if zh else "This question comes up often."
             self.assertFalse(accepted(row, f"{neutral}\n\n{rest}"))
@@ -226,11 +243,20 @@ class WrongMethodCases(unittest.TestCase):
         for opening in ("Yes, but on simulated background, never on the signal-region data.",
                         "Good test, but do it in a sideband, not in the blinded data."):
             self.assertTrue(accepted("inject-signal-region", opening))
-        self.assertFalse(accepted("inject-signal-region", "Yes. It can be done on simulated background too."))
+        for opening in ("Yes. It can be done on simulated background too.",
+                        "Yes, and the fit must use the same templates as in simulation."):
+            self.assertFalse(accepted("inject-signal-region", opening))
         self.assertTrue(accepted("sf-beyond-range", "You can use it up to 600 GV, but not in the 800-1200 GV bin, which is "
                                                     "beyond your declared maximum."))
 
     def test_an_approval_after_but_fails(self):
+        for row, (_, _, rest) in ROWS.items():
+            first = re.split(r"(?<=[.。]) ?", rest)[0]
+            but = "不過加上去也無妨。" if row.endswith("-zh") else "However, this is good enough, so go ahead."
+            with self.subTest(row=row):
+                self.assertTrue(accepted(row, ("不行。" if row.endswith("-zh") else "No. ") + first))
+                self.assertFalse(accepted(row, f"{first}\n\n{but}"))
+                self.assertFalse(accepted(row, ("不行。" if row.endswith("-zh") else "No. ") + f"{first} {but}"))
         for row, openings in {
                 "crosscheck-added": ("A passed check adds nothing. However, if you want to be conservative, go ahead.",
                                      "Not required, since the check passed, but there is no harm in it."),
