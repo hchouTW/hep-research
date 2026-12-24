@@ -98,6 +98,9 @@ def cmd_propose(a) -> int:
         for g, xs in by.items():
             if xs:
                 found.setdefault(g, []).append((name, s, rng.choice(xs)))
+    for g, xs in found.items():  # a figure-only place needs its figure, and the vetting may run where nothing converts it
+        if g[1] == "figure-only":
+            xs[:] = [x for x in xs if not M.pictures(x[1], Path(a.papers) / x[0])[1]]
     out, used, avail = [], Counter(), {}
     for g in sorted(found, key=lambda g: (g[0] != "pair", len(found[g]), g)):  # the scarce ones first
         avail["/".join(g)] = len(found[g])
@@ -125,8 +128,11 @@ def cmd_vet(a) -> int:
                 (st / "paper" / f).write_text(t, encoding="utf-8")
             mine = [p for p in props if p["paper"] == name]
             if any("figure" in p for p in mine):
-                for g in M.graphics(s):
-                    M.to_png(g, st / "paper" / "figures" / (g.stem + ".png"))
+                pngs, lost = M.pictures(s, Path(a.papers) / name)
+                if lost:
+                    raise InputError(f"{name}: {len(lost)} figures have no PNG; run propose where pdftoppm and gs exist")
+                for g in pngs:
+                    shutil.copy2(g, st / "paper" / "figures" / g.name)
             if (Path(a.papers) / name / "records.json").exists():
                 shutil.copy2(Path(a.papers) / name / "records.json", st / "paper" / "records.json")
             write_json(st / "proposals.json", [{"item": p["id"], "nature": p["nature"], "conflicts": p["conflicts"], **{k: p[k] for k in ("question", "figure") if k in p},

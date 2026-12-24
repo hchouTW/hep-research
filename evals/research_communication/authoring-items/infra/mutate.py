@@ -24,7 +24,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.parse
 from pathlib import Path
@@ -367,6 +366,22 @@ def to_png(p: Path, dest: Path, px: int = 1400) -> bool:
         return False
 
 
+def pictures(s: Source, paper: Path) -> tuple[list[Path], list[str]]:
+    """(PNG files, names that could not be converted), made once and kept in PAPER/png: compute nodes have no converter."""
+    d, index = paper / "png", paper / "png" / "index.json"
+    if not index.exists():
+        d.mkdir(exist_ok=True)
+        good, lost = [], []
+        for p in graphics(s):
+            q = d / (p.stem + ".png")
+            if q.name in good:
+                q = d / (p.parent.name + "_" + p.stem + ".png")
+            (good if to_png(p, q) else lost).append(q.name)
+        write_json(index, {"png": good, "lost": lost})
+    x = load_json(index, "figure index")
+    return [d / n for n in x["png"]], x["lost"]
+
+
 def cited_scope(s: Source, limit: int) -> list[str]:
     """The first `limit` distinct keys cited after the abstract, in reading order: the request's citation scope."""
     keys = [k.strip() for t in s.files.values() for m in re.finditer(r"\\cite\w*\*?\s*(?:\[[^\]]*\]\s*)*\{([^{}]+)\}", t) if "%" not in t[t.rfind("\n", 0, m.start()) + 1:m.start()]
@@ -483,17 +498,10 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
         q = pub / p.relative_to(s.src)
         q.parent.mkdir(parents=True, exist_ok=True)
         q.write_text(strip_comments(read(p)) if p.suffix == ".bbl" else read(p), encoding="utf-8")
-    figs, lost = [], []
-    for p in ([] if a.no_figures else graphics(s)):
+    figs, lost = ([], []) if a.no_figures or not s.main.endswith(".tex") else pictures(s, papers / e["paper"])
+    for p in figs:
         (pub / "figures").mkdir(exist_ok=True)
-        q = pub / "figures" / (p.stem + ".png")
-        if q.exists():
-            q = pub / "figures" / (p.parent.name + "_" + p.stem + ".png")
-        with tempfile.TemporaryDirectory() as td:
-            tmp = Path(td) / "f.png"
-            (figs if to_png(p, tmp) else lost).append(q.name)
-            if tmp.is_file():
-                shutil.copyfile(tmp, q)
+        shutil.copyfile(p, pub / "figures" / p.name)
     keys, recs = cached_literature(s, papers / e["paper"]) if a.literature and s.main.endswith(".tex") else ([], [])
     cites = ""
     if recs:
