@@ -81,3 +81,13 @@ Findings and dispositions: `review-dispositions/wp-f.md`.
 
 - **A wrong exposure moves the dipole at L + 1 too.** Isotropic sky, L = 1, true exposure 1 + 0.1 sin^2(delta) times the map: false dipole 0.076; p of the refit at L = 2 is 0.64 with 10,000 events, 8e-4 with 100,000 and 4e-36 with 1,000,000. The page names both causes.
 - **Read level.** The places of Sommers and of Billoir and Deligny are complete now: both papers were read whole. While this was checked, the entry of Ahlers and Mertsch turned out too wide. Sec. 5 and Appendix A were read only at their start, and Sec. 2 before 2.1, most of Sec. 3.1 and Sec. 4 not at all. The entry is corrected. No statement of a page rests on the unread parts.
+
+## Checks after the merge of the integration branch, at `caf5fe090`
+
+Merged: `task/hep-measurement` at `a83b4532f` (contains WP-G). Conflicts in the CHANGELOG and the follow-ups: both entries kept. The inventories and `tools/skill_scripts.json` are regenerated; the README of hep-measurement counts 45 test modules.
+
+The checks of the section "Checks before the review" and the WP-G test module `test_dis_measurements`: exit code 0 each. All 25 broken variants are detected. Snapshot: identical, 160 files.
+
+Bytes: `cosmic-ray-measurements.md` 24,514 (+220 of 220); `correction-chain.md` 23,107 (+163); `SKILL.md` and the guide have no change from this package.
+
+Open: the full suites (C1, C2) and the two criteria marked BLOCKED.
