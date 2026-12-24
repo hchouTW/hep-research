@@ -18,6 +18,7 @@ profile namespace (`<ns>:<field>`), never as new top-level keys.
 | `observable.variables[]` | `name`, `unit`, and `edges` or `points` | Both unit and binning required |
 | `observable.phase_space` | `definition` (truth-level objects and cuts), `fiducial`, optional structured `cuts` | Required; a missing marker is unresolved |
 | `observable.level`, `frame` | Result level (`particle-fiducial`, `detector`, `unfolded`, or a profile level such as top of instrument) and frame | Both required |
+| `observable.radiative_level` (optional, lepton scattering) | `born`, `non-radiative` or `with-radiation`: the QED radiation in the published number; state its content in `phase_space.definition` or `conventions` (see `references/dis-measurements.md`, "Radiative level") | Review: any other or a blank value is an error (`dis.radiative_level_invalid`); leave the field out when there is no QED radiative level |
 | `observable.normalization` | `kind` from the core vocabulary or a profile extension, plus `value` or `ref` | `value: 0` needs `"exact_zero": true`; `shape-only` carries no numeric value |
 | `observable.included_corrections` | Corrections already inside the observable (for example a published unfolded spectrum) | None may repeat a chain item |
 | `period` | `{start, end}` or a list of them | `end` not before `start` |

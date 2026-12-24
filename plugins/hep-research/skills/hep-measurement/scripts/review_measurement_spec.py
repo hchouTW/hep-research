@@ -31,6 +31,9 @@ Extrapolated corrections: sfextrap.range_undeclared (error) reports a `correctio
 Covariance schemes: covscheme.model_invalid (warning) reports a `systematics[].proposed_scheme` list with
 a model that build_covariance.py does not have, a parameter that is missing or belongs to another model, or variance
 fractions that do not add up to 1. Parameter values are left to build_covariance.py; a text is not checked.
+Radiative level: dis.radiative_level_invalid (error) reports an `observable.radiative_level` that is blank or not one of
+born, non-radiative and with-radiation (references/dis-measurements.md, "Radiative level"). `unknown` and `not-provided`
+are left to the validator, and so is a value that is no text.
 Output: JSON {"status", "verdict", "reason", "defects": [...ranked...], "unresolved": [...], "warnings": [...],
 "note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead.
 Exit codes: 0 verdict acceptable-with-open-inputs; 1 verdict blocked or needs-work (a finding); 2 unreadable or
@@ -85,6 +88,7 @@ MISSING_MARKERS = ('unknown', 'not-provided')  # reported by the validator
 # models of hep-statistics' build_covariance.py with the key of their parameter
 COVARIANCE_MODELS = {'none': None, 'full': None, 'length': 'length', 'log10-gauss': 'length', 'exp-time': 'tau',
                      'ar1': 'rho', 'antisymmetric': 'pivot', 'matrix': 'correlation'}
+RADIATIVE_LEVELS = ('born', 'non-radiative', 'with-radiation')
 NOTE = ('draft from the contract validator: it checks consistency, not physical validity; a human review writes the '
         'physics judgement and may raise the verdict')
 
@@ -284,9 +288,21 @@ def covariance_scheme_findings(ext: dict) -> list[tuple[str, str, str, str]]:
     return out
 
 
+def radiative_level_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on observable.radiative_level; empty when it is not declared."""
+    observable = ext.get('observable')
+    level = observable.get('radiative_level') if isinstance(observable, dict) else None
+    if not isinstance(level, str) or level in RADIATIVE_LEVELS or level in MISSING_MARKERS:
+        return []
+    return [('error', 'dis.radiative_level_invalid', '$.extension.observable.radiative_level',
+             f"the radiative level {level!r} is not one of {', '.join(RADIATIVE_LEVELS)}: without it the result cannot "
+             'be compared with a prediction; leave the field out when the measurement has no QED radiative level')]
+
+
 def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True,
           cross_check_checks: bool = True, method_validation_checks: bool = True,
-          extrapolation_checks: bool = True, covariance_scheme_checks: bool = True) -> dict:
+          extrapolation_checks: bool = True, covariance_scheme_checks: bool = True,
+          radiative_level_checks: bool = True) -> dict:
     if not isinstance(doc, dict) or doc.get('artifact_type') != 'measurement-spec':
         raise ValueError('input is not a measurement-spec artifact')
     rep = validate_artifact(doc, vocab, strict=True)
@@ -303,6 +319,8 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
         found += extrapolation_findings(doc['extension'])
     if covariance_scheme_checks and isinstance(doc.get('extension'), dict):
         found += covariance_scheme_findings(doc['extension'])
+    if radiative_level_checks and isinstance(doc.get('extension'), dict):
+        found += radiative_level_findings(doc['extension'])
     rank = {c: i for i, c in enumerate(BLOCKING)}
     errors = sorted((f for f in found if f[0] == 'error'), key=lambda f: (rank.get(f[1], len(BLOCKING)), f[2]))
     defects = [{'rank': i + 1, 'code': c, 'evidence': p, 'why': m,
