@@ -42,7 +42,8 @@ outcomes, followed by ledger_items(), are the "assumption_ledger" of its output.
 CLI: python3 core/stats/model_spec.py check --model FILE [--dataset FILE] [--allow-plugin] [--applicability FILE]
 binds the document (the adapters of core/stats/model_adapters.py registered; validate it first with contracts.validate,
 which core does not import) and prints the parameter table, -ln L and its magnitude at the init column, the data hash,
-the generator kinds and stream and the assumption ledger, labeled [General method].
+the generator kinds and stream and the assumption ledger, labeled [General method]. In --dataset the auxiliary values
+are given by name, {"aux": {"PARAMETER": VALUE, ...}}; a list whose order is ambiguous is refused.
 Exit codes: 0 ok; 2 rejected input (a reject condition fired, or the document, the dataset or an argument is invalid);
 3 the applicability declaration is missing.
 Standard library only (NumPy is not needed by any builtin).
@@ -83,6 +84,7 @@ PROPERTY_NAMES = ("extended", "weighted_events", "boundary_parameters", "nll_fin
                   "degenerate_directions")
 CHI2_FAMILIES = {"constant": ("c",), "line": ("a", "b"), "broken-power-law": ("log_a", "gamma1", "gamma2", "log_xb")}
 LEDGER_SOURCE = "model-spec"
+AUX = "aux"                     # the data block of the auxiliary values, one per constrained parameter
 
 
 class ModelSpecError(ValueError):
@@ -129,6 +131,7 @@ class Binding:
     aux_block: str | None = None                          # name of the block that holds the auxiliary observables
     notes: dict | None = None
     names: tuple | None = None      # the implementation's own parameter names, in the order it reads theta
+    aux_names: tuple | None = None  # the constrained parameter of each auxiliary value, in the order it reads them
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -189,6 +192,29 @@ def normalize_blocks(blocks: Mapping) -> tuple[dict, dict]:
         flat[name] = _flatten(value, shape)
         shapes[name] = shape
     return flat, shapes
+
+
+def _aux_by_name(values: Mapping, order: tuple | None) -> list:
+    """The auxiliary values, given by the name of the constrained parameter, in the implementation's order."""
+    if order is None:
+        raise ModelSpecError("this implementation does not name its auxiliary values: give aux as a list in its "
+                             "documented order")
+    missing, unknown = [n for n in order if n not in values], sorted(str(n) for n in set(values) - set(order))
+    if missing or unknown:
+        raise ModelSpecError(f"aux by name needs one value per constrained parameter: missing {missing}, unknown {unknown}")
+    return [_number(values[n], f"aux.{n}") for n in order]
+
+
+def _check_aux_list(doc: dict, values: list, order: tuple) -> None:
+    """A plain list has no names. It is accepted when its order cannot matter (one value, or equal values) or when the
+    document's constraints list the parameters in the order in which the implementation reads them."""
+    if len(values) != len(order):
+        raise ModelSpecError(f"aux has {len(values)} values, the model {len(order)} constrained parameters {list(order)}")
+    listed = [c.get("parameter") for c in doc.get("constraints", []) if c.get("parameter") in order]
+    if len(set(values)) > 1 and listed != list(order):
+        raise ModelSpecError(f"the order of the aux list is ambiguous: the document's constraints list {listed}, this "
+                             f"implementation reads {list(order)}. Give the values by name: "
+                             '{"aux": {' + ", ".join(f'"{n}": ...' for n in order) + "}}")
 
 
 def data_sha256(blocks: Mapping, shapes: Mapping | None = None) -> str:
@@ -300,6 +326,8 @@ class ModelSpec:
     def _blocks(self, dataset) -> dict:
         if dataset is None:
             return self.blocks
+        if isinstance(dataset.get(AUX), Mapping) and self._binding.aux_block == AUX:
+            dataset = {**dataset, AUX: _aux_by_name(dataset[AUX], self.aux_names)}
         flat, shapes = normalize_blocks(dataset)
         merged = dict(self.blocks)
         for k, v in flat.items():
@@ -354,6 +382,8 @@ class ModelSpec:
         if kind not in self._binding.kinds:
             raise EnsembleError(f"this model generates the kinds {list(self._binding.kinds)}, not {kind!r}")
         th = self.theta(theta)
+        if isinstance(aux_obs, Mapping):
+            aux_obs = _aux_by_name(aux_obs, self.aux_names)
         return self._binding.generator(kind, th, None if aux_obs is None else [float(v) for v in aux_obs])
 
     @property
@@ -363,6 +393,12 @@ class ModelSpec:
     @property
     def rng(self) -> str:
         return self._binding.rng
+
+    @property
+    def aux_names(self) -> tuple | None:
+        """The constrained parameter of each auxiliary value, in the order the implementation reads them: the order of
+        a plain list given to nll() or toy_generator(). None when the implementation does not name them."""
+        return self._binding.aux_names
 
     def aux_obs(self) -> list:
         name = self._binding.aux_block
@@ -708,8 +744,8 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             return Toy(main, tuple(aux), tuple(t))
         return generate
 
-    return Binding(nll, flat, shapes, magnitude, generator, None, ENSEMBLE_KINDS, "python-random", "aux",
-                   {"family": "binned-poisson"})
+    return Binding(nll, flat, shapes, magnitude, generator, None, ENSEMBLE_KINDS, "python-random", AUX,
+                   {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints))
 
 
 def _bb_bin(n: float, p: list, m: list) -> tuple[float, float]:
@@ -886,7 +922,8 @@ def _load_plugin(ref: str, base_dir) -> Callable:
 
 def from_document(doc: dict, *, allow_plugin: bool = False, base_dir=None, dataset=None) -> ModelSpec:
     """Bind a validated model-spec document (card form or spec form). dataset overrides or supplies data blocks;
-    a declared nll.data_sha256 must match the bound blocks."""
+    a declared nll.data_sha256 must match the bound blocks. The auxiliary values aux are given by name, {parameter:
+    value}, or as a list when its order is not ambiguous (_check_aux_list)."""
     if not isinstance(doc, dict):
         raise ModelSpecError("a model-spec document is a JSON object")
     if "schema" in doc and doc["schema"] != SCHEMA:
@@ -905,6 +942,13 @@ def from_document(doc: dict, *, allow_plugin: bool = False, base_dir=None, datas
         raise ModelSpecError(f"nll.implementation.kind must be one of {IMPLEMENTATION_KINDS} with a ref")
     if nll_block.get("precision", "float64") != "float64":
         raise ModelSpecError("nll.precision must be float64")
+    by_name = isinstance((dataset or {}).get(AUX), Mapping)
+    if by_name:       # bound once without them to learn the order
+        given = cast(Mapping, dataset)
+        rest = {k: v for k, v in given.items() if k != AUX}
+        unpinned = dict(doc, nll={k: v for k, v in nll_block.items() if k != "data_sha256"})
+        order = from_document(unpinned, allow_plugin=allow_plugin, base_dir=base_dir, dataset=rest).aux_names
+        dataset = {**rest, AUX: _aux_by_name(given[AUX], order)}
     blocks, _ = normalize_blocks(dataset or {})
     params = parameters_from(doc["parameters"]) if "parameters" in doc else (
         _card_parameters(doc) if "channels" in doc else None)
@@ -942,6 +986,8 @@ def from_document(doc: dict, *, allow_plugin: bool = False, base_dir=None, datas
         binding = Binding(lambda th, b: fn(th, b), blocks, normalize_blocks(dataset or {})[1])
     else:
         raise ModelSpecError("an opaque model is a callable: use from_callable()")
+    if AUX in blocks and binding.aux_names is not None and not by_name:
+        _check_aux_list(doc, blocks[AUX], binding.aux_names)
     binding = _declared_generator(doc.get("generator"), _match_parameters(binding, params))
     want = nll_block.get("data_sha256")
     if want is not None and binding.blocks and data_sha256(binding.blocks, binding.shapes) != want:
