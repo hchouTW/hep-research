@@ -44,7 +44,9 @@
 #              guard says (tools/platform_checks.py old-python: AC2-AC4, the root case through sudo), and the real
 #              3.9 byte-compiles every skill script (tests/tools/test_python_compat.py)
 #   latest     weekly and on demand: the latest releases (no lock) and the slow tier (HEP_SLOW_TESTS=1), with a
-#              1800 s module limit (HEP_MODULE_TIMEOUT): the slowest slow-tier module takes about 545 s alone
+#              1800 s module limit (HEP_MODULE_TIMEOUT): the slowest slow-tier module takes about 545 s alone. The
+#              modules run in six shards and the other checks in their own job: together they need more than the hour
+#              one job has (every weekly run from 2026-11-16 to 2026-12-21 was stopped at the limit)
 # Actions are pinned to commit SHAs; the comment names the release. pip downloads are cached (setup-python, keyed on
 # the lock file); a cache hit only saves downloads: the pinned set is installed and every test runs on every run.
 name: tests
@@ -713,8 +715,20 @@ jobs:
 
   latest:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    name: latest (${{ matrix.part.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - {name: "units 1/6", key: units-1, args: "--part units --shard 1/6"}
+          - {name: "units 2/6", key: units-2, args: "--part units --shard 2/6"}
+          - {name: "units 3/6", key: units-3, args: "--part units --shard 3/6"}
+          - {name: "units 4/6", key: units-4, args: "--part units --shard 4/6"}
+          - {name: "units 5/6", key: units-5, args: "--part units --shard 5/6"}
+          - {name: "units 6/6", key: units-6, args: "--part units --shard 6/6"}
+          - {name: "checks", key: checks, args: "--part checks"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -722,15 +736,15 @@ jobs:
           python-version: "3.13"
       - name: Install the latest releases (no lock)
         run: python -m pip install --upgrade numpy scipy matplotlib sympy hypothesis
-      - name: Unit tests including the slow tier
+      - name: ${{ matrix.part.name }} including the slow tier
         env:
           HEP_SLOW_TESTS: "1"
           # tests.examples.test_stats_benchmarks alone takes about 525-545 s in the slow tier, near the default 600 s
           # per-module limit; under parallel load it timed out. A larger limit, not fewer toys or looser tolerances.
           HEP_MODULE_TIMEOUT: "1800"
-        run: python tools/run_all_checks.py --no-cli --jobs 4 --out ../../check-runs
+        run: python tools/run_all_checks.py --no-cli --jobs 4 ${{ matrix.part.args }} --out ../../check-runs --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: check-run-latest
+          name: check-run-latest-${{ matrix.part.key }}
           path: check-runs/
