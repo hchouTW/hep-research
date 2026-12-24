@@ -158,7 +158,8 @@ data in the South Atlantic Anomaly, about 15 % of the time (arXiv:1206.1896, p. 
 profiled over the lag, and of the lag, chi-square and autocorrelation of the residuals. It refuses a lag that the data do not
 show, flags intervals that are too short because of correlated residuals (`inflate` applies O7), and warns of a missing
 time term. It leaves out points at gaps of the readings, flags readings too sparse for the coefficient (O10; rounding or
-noise of the readings can trigger it in long series), widens the interval of a correction by the error of joining the new readings, and refuses a
+noise of the readings can trigger it in long series), widens the interval of a correction by the error of joining the new readings (only an estimate, which can miss a large part of the true corrections, with
+fewer than about six readings per cycle or across an outage declared as trusted), and refuses a
 dependence that is not significant after the search over the lags. Limits, conventions of this page that `thresholds` changes: p-value
 of the fit 0.01, autocorrelation 0.1, change of chi-square over the lags 4, correlation with time 0.5, warm-up 5 time constants,
 gap 3 times the usual spacing (give `max_gap` for regular outages or irregular readings), displacement 0.5 standard errors, p-value of no dependence 0.01. The inflation comes out too small

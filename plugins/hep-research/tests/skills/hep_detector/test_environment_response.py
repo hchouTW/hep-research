@@ -351,12 +351,16 @@ class Fit(unittest.TestCase):
                 (np.array([0, 0.1, 6, 6.1, 12, 12.1, 18, 18.1, 24, 24.1]), ([0, 4, 8, 9], [0, 2, 6, 9]), 5.9),  # pairs do not hide the spacing
                 (np.array([0.0, 1, 2, 3, 4, 40, 41, 42, 43, 44]), ([0, 2, 4, 5, 7, 9], [0, 1, 3, 4, 5, 6, 8, 9]), 1),
                 (np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16]), ([0, 2, 4, 6, 8], [0, 1, 3, 6, 8]), 3),
-                (np.array([0.0, 3, 6, 9, 10, 11, 12, 13, 14, 15, 16]), ([0, 2, 6, 8, 10], [0, 1, 3, 5, 7, 9, 10]), 3)):
+                (np.array([0.0, 3, 6, 9, 10, 11, 12, 13, 14, 15, 16]), ([0, 2, 6, 8, 10], [0, 1, 3, 5, 7, 9, 10]), 3),
+                (np.array([b + k for b in (0, 6, 12, 18, 24) for k in (0, 0.1, 0.2)]), ([0, 6, 12, 14], [0, 3, 9, 14]), 5.8),  # bursts
+                (np.array([0, 0.1, 0.2, 6, 12, 18, 24, 30]), ([0, 4, 6, 7], [0, 3, 5, 7]), 6)):
             with self.subTest(time=time):
                 got = tool.thinned(time, 20)
                 self.assertEqual([list(kept) for kept in got], [list(kept) for kept in selections])
                 if spacing != 1 or time[-1] < 20:
                     self.assertAlmostEqual(tool.usual_spacing(time), spacing)
+        time = np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16])  # cubes: 112 in all, 448 and 568 when thinned
+        np.testing.assert_allclose(tool.error_per_change(time, 20), [112 / (448 - 112), 112 / (568 - 112)])
         long = np.arange(4001.0)
         np.testing.assert_allclose(tool.error_per_change(long, 3), 1 / 3, rtol=1e-3)
         np.testing.assert_allclose(tool.error_per_change(np.r_[long, long + 9000], 3), 1 / 3, rtol=1e-3)  # a gap does not count
@@ -442,6 +446,15 @@ class Apply(unittest.TestCase):
                 halves = [np.interp(at, time[k::2], value[k::2]) for k in (0, 1)]
                 self.assertAlmostEqual(row["interpolation_error"], 1.2 / 2 * max(abs(h - row["x_lag"]) for h in halves) * abs(fitted["parameters"]["coefficient"]) / 1.2, places=9)
                 self.assertGreaterEqual(1.1 * row["interpolation_error"], abs(fitted["parameters"]["coefficient"] * (np.interp(at, READINGS, cycle) - row["x_lag"])))
+        kept = (READINGS <= 40) | (READINGS >= 46)  # an outage declared as trusted: few points, large error
+        outage = {**self.doc["environment"], "time": READINGS[kept].tolist(), "value": cycle[kept].tolist(), "max_gap": 7}
+        out = cli("apply", self.later_input(environment=outage), fitted)[1]
+        rows = [row for row in out["series"] if row["flag"] is None]
+        usual = np.median([(row["correction_interval"][1] - row["correction_interval"][0]) / 2 - row["interpolation_error"] for row in rows])
+        count = sum(row["interpolation_error"] > usual for row in rows)
+        self.assertGreater(count, 0)
+        self.assertTrue(any("too few readings" in w and f"for {count} points" in w for w in out["warnings"]), out["warnings"])
+        self.assertLess(np.mean([(row["interpolation_error"] or 0) > 0.1 for row in out["series"]]), 0.1)
         few = {**self.doc["environment"], "time": [-10, 40, 90, 140], "value": [18, 20, 22, 24], "max_gap": 60}
         self.assertTrue(any("fewer than 5 readings" in w for w in cli("apply", self.later_input(environment=few), fitted)[1]["warnings"]))
 

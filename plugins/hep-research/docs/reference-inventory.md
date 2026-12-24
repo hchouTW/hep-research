@@ -268,7 +268,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `noble-liquid-neutrino-and-rare-event-detectors.md` | hep-detector | 24.6 | no | 21 | - | 1121f8582 2026-11-29 |
 | `non-collider-muon-detection.md` | hep-detector | 30.5 | no | 3 | - | ef0881a68 2026-11-29 |
 | `nuclear-interactions-in-detector-material.md` | hep-detector | 7.3 | yes | 7 | hep-theory | 5f05ecd82 2026-12-24 |
-| `operating-conditions-and-environmental-corrections.md` | hep-detector | 16.5 | no | 2 | - | d35e624b6 2026-12-24 |
+| `operating-conditions-and-environmental-corrections.md` | hep-detector | 16.7 | no | 2 | - | f531f09c5 2026-12-24 |
 | `particle-identification.md` | hep-detector | 19.9 | yes | 38 | hep-measurement | a11144ef5 2026-11-29 |
 | `performance-metrics-and-residual-diagnostics.md` | hep-detector | 22.0 | no | 16 | - | ef0881a68 2026-11-29 |
 | `photon-likelihood-reconstruction.md` | hep-detector | 18.2 | yes | 12 | - | 56c5fd5bd 2026-11-19 |

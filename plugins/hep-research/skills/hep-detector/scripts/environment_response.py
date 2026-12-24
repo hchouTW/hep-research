@@ -44,7 +44,9 @@ Assumptions: Gaussian uncertainties sigma, readings of the variable without nois
 Output JSON: status (ok, refused, rejected), status_label, inputs, defaults_used, warnings; for fit: parameters, covariance (at the
 best lag), intervals, goodness_of_fit, residual_autocorrelation, correlation_with_time, validity_range (of X_lag), points, profile; for
 apply: points with x_lag, corrected, correction, correction_interval (over all accepted lags, widened on
-both sides by interpolation_error, the error that joining the new readings can make: |b| times half the change with thinner readings), flag. A point outside the
+both sides by interpolation_error, the error that joining the new readings can make: |b| times half the change with thinner readings;
+with fewer than about six readings per cycle, or across an outage declared as trusted, this is only an estimate, and a large part of
+the true corrections can lie outside), flag. A point outside the
 validity range or the readings is flagged and gets no corrected value. --residuals FILE writes time,residual,error as CSV,
 to be read by stability_monitor.py --time-column time --value-column residual --error-column error.
 Exit codes: 0 ok; 1 refused; 2 bad input. Needs NumPy and SciPy.
@@ -230,22 +232,33 @@ def usual_spacing(time) -> float:
 
 
 def thinned(time, max_gap) -> list[np.ndarray]:
-    """two selections of readings, shifted by half a step; each step is at least twice the longest interval in it. Ends of gaps are kept"""
-    ends = np.flatnonzero(np.diff(time) > max_gap * (1 + 1e-9))
-    chains = [[], []]
+    """two selections of readings, shifted by half a step; each step is at least twice the longest interval in it. Readings closer than a
+    quarter of the usual spacing count as one, so that bursts do not hide it. Ends of gaps are kept"""
+    step = np.diff(time)
+    trusted = step <= max_gap * (1 + 1e-9)
+    close = usual_spacing(np.r_[0, np.cumsum(step[trusted])]) / 4 if trusted.any() else 0.0
+    ends = np.flatnonzero(~trusted)
+    selections = [[], []]
     for first, last in zip(np.r_[0, ends + 1], np.r_[ends, len(time) - 1]):
+        single = [first]
+        for k in range(first + 1, last + 1):
+            if time[k] - time[single[-1]] >= close:
+                single.append(k)
+        at = time[single]
+
         def chain(k):
             kept, longest = [k], 0.0
-            for j in range(k + 1, last + 1):
-                longest = max(longest, time[j] - time[j - 1])
-                if time[j] - time[kept[-1]] >= 2 * longest * (1 - 1e-9):
-                    kept, longest = [*kept, j], 0.0
+            for m in range(k + 1, len(at)):
+                longest = max(longest, at[m] - at[m - 1])
+                if at[m] - at[kept[-1]] >= 2 * longest * (1 - 1e-9):
+                    kept.append(m)
+                    longest = 0.0
             return kept
-        steps = chain(first)
-        middle = (time[steps[0]] + time[steps[1] if len(steps) > 1 else last]) / 2
-        for selection, kept in zip(chains, (steps, chain(first + int(np.abs(time[first:last + 1] - middle).argmin())))):
-            selection.extend([first, *kept, last])
-    return [np.unique(selection) for selection in chains]
+        steps = chain(0)
+        middle = (at[0] + (at[steps[1]] if len(steps) > 1 else at[-1])) / 2
+        for selection, kept in zip(selections, (steps, chain(int(np.abs(at - middle).argmin())))):
+            selection.extend([first, *(single[m] for m in kept), last])
+    return [np.unique(selection) for selection in selections]
 
 
 def interpolation_changes(environment, at, model, lag, max_gap) -> np.ndarray:
@@ -439,10 +452,10 @@ def apply(doc, fitted) -> tuple[dict, list[str], dict]:
                         f"{fitted['environment']['name']} from {low:g} to {high:g} {fitted['environment']['unit']}")
     if (~known).any():
         warnings.append(f"{int((~known).sum())} points have no readings for their lag: outside the readings, or at a gap in them longer than {max_gap:g} (environment.max_gap)")
-    wide = valid & (error > (edges[1] - edges[0]) / 4)
-    if wide.sum() > 0.1 * valid.sum() or len(environment["time"]) < 5:
-        warnings.append(f"too few readings of the variable, or rounded or noisy ones: for {int(wide.sum())} points the error of joining them makes more than half of the correction interval, which may still be too short"
-                        + (", and fewer than 5 readings cannot be tested" if len(environment["time"]) < 5 else ""))
+    large = valid & (error > (np.median((edges[1] - edges[0])[valid] / 2 - error[valid]) if valid.any() else 0))
+    if large.any() or len(environment["time"]) < 5:
+        warnings.append(f"too few readings of the variable, or rounded or noisy ones: for {int(large.sum())} points the error of joining them is larger than the usual uncertainty of "
+                        "the correction, and the correction interval may still be too short" + (", and fewer than 5 readings cannot be tested" if len(environment["time"]) < 5 else ""))
     if fitted["intervals"].get("flagged"):
         warnings.append("the intervals of the fit are flagged: " + "; ".join(map(str, fitted["intervals"].get("reasons", []))))
     if drift and ((time < time_low) | (time > time_high)).any():
