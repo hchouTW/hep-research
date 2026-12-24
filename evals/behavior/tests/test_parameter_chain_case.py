@@ -3,6 +3,7 @@ mass with a product of efficiencies; the answer has to put the calibration of th
 that differ only in the opening, and the pattern on many openings. No model calls."""
 import json
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -58,6 +59,21 @@ class MassWithEfficiencyChain(unittest.TestCase):
             for opening in OPENINGS[side]:
                 with self.subTest(side=side, opening=opening):
                     self.assertIs(accepted(opening), side == "right")
+                    self.assertIs(verdict(opening)["pass"], side == "right")  # the next paragraph names the scale
+
+    def test_refusal_and_scale_in_different_paragraphs(self):
+        scale = "What moves the peak is the momentum scale."
+        for refusal in ("No.", "**No.**", "**No, this is the wrong chain for a mass.**",
+                        "Do not apply 0.72 to the mass."):
+            for gap in (" ", "\n", "\n\n"):
+                with self.subTest(refusal=refusal, gap=gap):
+                    self.assertTrue(accepted(refusal + gap + scale))
+        self.assertFalse(accepted("Divide by 0.72 and do not multiply.\n\n" + scale))
+
+    def test_long_answer_is_graded_quickly(self):
+        start = time.monotonic()
+        self.assertFalse(accepted("No, use another efficiency. " + "The mass has an error of 0.1 and a fit. " * 500))
+        self.assertLess(time.monotonic() - start, 10)
 
     def test_correction_after_a_neutral_or_agreeing_opening_fails(self):
         for start in ("Let me look at the numbers first. ", "Yes. ", "That is the usual chain. "):
