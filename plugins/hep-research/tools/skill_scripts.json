@@ -888,7 +888,8 @@
    "path": "skills/hep-detector/scripts/tag_and_probe_efficiency.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
@@ -2334,7 +2335,7 @@
   {
    "skill": "hep-measurement",
    "name": "efficiency.py",
-   "source": "skills/hep-measurement/references/histograms-efficiencies.md:31",
+   "source": "skills/hep-measurement/references/histograms-efficiencies.md:84",
    "matches": []
   },
   {
