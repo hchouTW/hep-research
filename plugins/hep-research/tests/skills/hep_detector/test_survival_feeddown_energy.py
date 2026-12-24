@@ -223,7 +223,8 @@ class EnergyTables(unittest.TestCase):
                 with contextlib.redirect_stdout(text):
                     code = survival.main([*args, *case["options"]])
                 self.assertEqual(code, case["exit_code"])
-                found, expected = text.getvalue().replace(str(Path(d)), "DIR"), case["output"]
+                # the output holds the path as JSON writes it: other than ASCII characters escaped
+                found, expected = text.getvalue().replace(json.dumps(d)[1:-1], "DIR"), case["output"]
                 if found != expected:
                     self.assertEqual(json.dumps(rounded(json.loads(found))), json.dumps(rounded(json.loads(expected))))
 
