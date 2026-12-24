@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- SFA-2026-072 to SFA-2026-084 now name 0.81.0 as the fixed release (they named none, so later versions were still listed
+  as affected), and 15 ledger entries name that release. No fix changes.
+- Test only: the weighted-mean check of `covariance_fit.py fit` allows 2e-4 of the error instead of 1e-6, which rounding
+  of a large chi2 can exceed. VALIDATION HEPSTATS-FOLLOWUPS-081 also explains the slightly low average coverage of the
+  `interference-interval` study: the accept rule k / n > 1 - CL gives 0.9491 with 1000 toys, and 0.941 with 100.
+
 - Evidence for two isotope-fraction corrections released in 0.81.0 (ISOTOPE-FRACTION-TRAPPED-START and
   ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, S1): new tests against scipy fits with their own likelihood, a closed form,
   and the behavior before each fix (`tests/skills/hep_measurement/test_isotope_fraction_evidence.py`). Both are now

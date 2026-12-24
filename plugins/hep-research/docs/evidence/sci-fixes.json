@@ -12983,7 +12983,8 @@
    "id": "COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED",
    "title": "combine_measurements.py combined measurements through a near-singular joint covariance (smallest correlation eigenvalue about 1e-12) with status combined and no warning; it now reports joint_covariance_conditioning, warns above a condition number of 1e10 and records the declared condition joint-covariance-conditioning (hep-statistics R7b, R7a escape E1)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13050,7 +13051,8 @@
    "id": "LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED",
    "title": "look_elsewhere.py reported the asymptotic (half-chi2) local p-value and the Gross-Vitells global p-value built on it without a warning when the expected background under the signal is far below the asymptotic regime; it now warns when that background is below 10 [Proposal] (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13099,7 +13101,8 @@
    "id": "TOY-FAILURE-RATE-UNWARNED",
    "title": "toy_ensemble.coverage, coverage_gate and template_fit.py bb-toys and wbb-toys reported coverage and toy results without a warning when the failed (or failed plus skipped) toys exceed the binomial standard error at nominal, so a coverage pass could rest on failures counted as covering; they now warn (threshold [Proposal]) (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13181,7 +13184,8 @@
    "id": "WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS",
    "title": "template_fit.py wbb-fit reported status converged for weighted templates with very few effective entries, where the Barlow-Beeston weighted treatment is not reliable; it now reports converged-with-warnings with small_effective_samples when a template has fewer than 10 [Proposal] Kish effective entries (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13230,7 +13234,8 @@
    "id": "CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED",
    "title": "calorimeter_resolution.py --shape-fit dropped the fit's hessian_ill_conditioned warning, so an ill-conditioned shape fit read as a clean one; it now carries the fit's warnings in minimizer.warnings (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13278,7 +13283,8 @@
    "id": "COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED",
    "title": "covariance_fit.py fitted nonlinear models (exponential-normalized, broken power laws, plugin) from one start and reported a fit trapped in a local minimum with status ok and no warning (for example a = 3.37, chi2 2023, where the global minimum is a = 1.30, chi2 25.4); a single-start nonlinear fit with p below 1e-3 [Proposal] now carries a warning, judged on the reported p-value (hep-statistics R7b, escape E3)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13348,7 +13354,8 @@
    "id": "VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED",
    "title": "contracts/validate.py's stats.unidentified_point_estimate check did not recognize point-estimate keys with other case, stacked or prefixed decorations (MU_HAT, mu_hat_err, sigma_mu, err_mu), so an unidentified parameter's point estimate under such a key passed without the finding; they are now recognized (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13540,7 +13547,8 @@
    "id": "COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED",
    "title": "covariance_fit.py fitted nonlinear models (exponential-normalized, broken power laws, plugin) from the user start only and reported a fit trapped in a local minimum whose fit is still acceptable with status ok and no warning (R7b escape E3b: sigma 1.5, start 3.0, a = 3.06, chi2 33.9, p 0.019, where the global minimum is a = 1.31, chi2 25.4); a nonlinear model whose free parameters all have finite bounds is now fitted from max(2d, 16) deterministic starts with the user start included and the lowest minimum reported, and a nonlinear fit from one start (open bounds, the plain form, or \"multistart\": false) carries a single-start warning (hep-statistics FIX-MULTISTART, user decision 2026-12-10)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-MULTISTART"
    },
    "severity": "S2",
@@ -13646,7 +13654,8 @@
    "id": "BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT",
    "title": "build_covariance.py dataset and series entered the two sides of an asymmetric uncertainty (a \"<name> (+)\" / \"<name> (-)\" pair of dataset-record components, the convention the HEPData adapter and import_published_table.py write) as two independent symmetric sources of C and returned status ok; they now refuse (exit 2, rejected) such a pair, and a lone side marked gaussian false, unless dataset excludes both sides (hep-statistics R9 F3, user decision 2026-12-10)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R9 F3"
    },
    "severity": "S2",
@@ -13696,7 +13705,8 @@
    "id": "PDF-REWEIGHTING-NEFF-OVERFLOW",
    "title": "pdf_reweighting.py computed N_eff = exp((1/N) sum w log(N / w)) with N / w evaluated directly, so a weight below N / 1.8e308 (subnormal or close to it, for example a Giele-Keller weight exp(-chi2/2) about 700 or more units of chi2/2 below the largest) overflowed N / w to inf and N_eff (and alternative_method.N_eff) was reported as inf: the N_eff check then passed (in released versions only the user's --min-neff warning; the default N_eff < 10 warning and its effective-replicas ledger items are new in hep-statistics T2, unreleased), so a replica set dominated by one replica was reweighted with status ok and no warning (in the n_data = 20, v0 = 1e-6 negative benchmark one of 1000 replicas holds all but 4e-6 of the weight: N_eff inf instead of 1.00005); it now sums log(N) - log(w), finite for every positive weight; inputs without subnormal weights change only by rounding (at most 4e-15 relative) (hep-statistics T2-F1)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics T2-F1"
    },
    "severity": "S2",
@@ -13780,7 +13790,8 @@
    "id": "HEPDATA-EXPORT-LONE-SIDE-DROPPED",
    "title": "hepdata_export.py left one side of a non-Gaussian asymmetric uncertainty (a \"<name> (+)\" or \"<name> (-)\" dataset-record or prediction component with gaussian false and per-bin values) out of the HEPData table without a message and reported status written, when it was given without its other side or when its other side was not marked gaussian false (with \"(-)\" flagged and \"(+)\" not, it failed with KeyError '+' instead); it now refuses both (exit 1, Refused, naming the components) (FIX-HEPDATA-EXPORT-LONE, hep-statistics R9 follow-up F2, user decisions 2026-12-10 and 2026-12-13); follow-up FIX-HEPDATA-EXPORT-O3O4 (user 2026-12-14) also refuses a gaussian false pair whose other side has no per-bin values (both sides left out with exit 0, or KeyError '+') and a side of such a pair given twice (two asymerror entries, or the first values overwritten without a message)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "HEPData adapter FIX-HEPDATA-EXPORT-LONE"
    },
    "severity": "S2",
@@ -13872,7 +13883,8 @@
    "id": "GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM",
    "title": "geant4_run.py table wrote the coverage-0.90 central interval of its figure of merit (f4-results uncertainty, minus and plus half-widths) as one non-Gaussian dataset-record component \"statistical (+) replica spread, coverage 0.90\" holding (minus + plus) / 2, an asymmetric interval symmetrized without a statement; it now writes the \"statistical and replica spread (coverage 0.90) (+)\" / \"(-)\" pair, each side as computed (FIX-GEANT4-ASYM, hep-statistics R9 follow-up F1, user decision 2026-12-10)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "Geant4 adapter FIX-GEANT4-ASYM"
    },
    "severity": "S2",
@@ -13921,7 +13933,8 @@
    "id": "SHAPE-FACTOR-OVERFLOW",
    "title": "likelihood_limits.py shape-significance, shape-limit, shape-gof and contour: a fit step that proposed a huge nuisance value for a log-normal normalization, or a hi/lo normalization with code1, or with code4 at |theta| >= 1, made _ShapeModel._factor raise OverflowError, which escaped newton_fit and main (a traceback and exit 1, no JSON, against the contract's declared failure states); the factor is now +inf and the NLL INVALID there, so the fit backs off or is judged failed (FIX-SHAPE-FACTOR-OVERFLOW, hep-statistics T2-F3 option (c))",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-SHAPE-FACTOR-OVERFLOW"
    },
    "severity": "S4",
@@ -14067,7 +14080,8 @@
    "id": "TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE",
    "title": "tail_extrapolation.py printed the envelope numbers (low, high, interval and, with a prescription, gaussian_sigma) over the models that passed their validation also on a failed run (the nominal model's fit or validation failed; status failed, exit 1, ledger fail on nominal-validated), so a failed run with another passing model carried an envelope.interval that is not a background estimate and undercovers (T2-F5 tail_coverage2, exponential truth with three families: 81 of 127 failed runs printed one, covering the true signal-region expectation in 0.136 of them at cl 0.6827 and 0.235 at 0.95); on a failed run these fields are now null, the envelope note says why and the one-model zero-width warning is not given; passing runs are unchanged byte for byte (FIX-TAIL-ENVELOPE-FAILED, T2-F5 review r1 C2/N2, user 2026-12-14)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-TAIL-ENVELOPE-FAILED"
    },
    "severity": "S2",
@@ -14118,7 +14132,8 @@
    "id": "SHAPE-NUISANCE-BOUND",
    "title": "likelihood_limits.py shape-limit, shape-significance and shape-gof: a _ShapeModel fit whose minimum lies where a Gaussian- or gamma-constrained linear normalization factor 1 + sigma theta reaches 0 stopped against that edge and was judged failed by the interior verdict (invalid_domain_nearby, line_search_stalled), so the run was reported failed or incomplete; such a fit now ends on the bound when the other parameters refitted there converge, its -ln L is not above the stopped fit's by more than DNLL_TOL, mu >= 0, and the first- and second-order KKT conditions hold; with two to four linear factors every combination of bounds is tried and the lowest kept, and a refit with another linear factor near 0 or a runaway mu-hat stays failed (FIX-SHAPE-LIMIT-INNERFIT, hep-statistics T2-F2 option (b))",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-SHAPE-LIMIT-INNERFIT"
    },
    "severity": "S2",
