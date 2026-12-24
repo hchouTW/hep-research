@@ -7926,3 +7926,14 @@ default 100 toys. The frozen coverage studies used the earlier rule and are not 
 rank in 1001. `CORE_VERSION` is unchanged, as for earlier corrections in `core/`. Grade C3 D3; the maintainer
 signed off the entry as recorded on 2026-12-24.
 Passing checks show software consistency, not physical validity.
+
+## BUILTIN-FACTOR-OVERFLOW (2026-12-24, login node, E6): a fit step that overflows a normalization factor is rejected
+
+`_Card.expected` of `core/stats/model_spec.py` returns +inf where hi ** t, lo ** -t or exp(w t) overflows, so -ln L is +inf
+there, as `likelihood_limits._ShapeModel._factor` does. `code4_factor` itself still raises: `resonance_search.py` handles
+that. Two new tests in `tests/core/test_builtin_conditional_toys.py`: the conditional nuisance of a one-bin model (42
+observed, 30 + 90 expected, 20% normalization, gaussian and lognormal) against the root of the analytic derivative
+(`scipy.optimize.brentq`, 1e-4), and -ln L = +inf at theta = 1e6. On the parent c71c1a3ac the gaussian fit (both ensemble
+kinds) and both evaluations end in `OverflowError`; the lognormal fit passes there too. The `interference-interval` run that
+showed the fault now ends with exit 0.
+Passing checks show software consistency, not physical validity.
