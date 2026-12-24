@@ -345,6 +345,14 @@ class Scans(unittest.TestCase):
         self.assertEqual(mixing["result"], "pass")                 # dm2 undefined at zero mixing: no edge warning
         self.assertTrue(all(r["accepted"] for r in glo["rows"] if r["sin2_2theta"] == 0.0))
 
+    def test_toy_p_value_counts_the_data_as_one_toy(self):
+        """(k + 1) / (n + 1) (NEYMAN-TOY-P-VALUE): k / n under-covers for a finite number of toys. The raster takes its
+        p-values from core/stats/intervals.py neyman_grid (tests/core/test_neyman_toy_p_value.py)."""
+        _, out = cli("global-scan", self.DOC, *self.ARGS)
+        for r in out["rows"]:
+            self.assertAlmostEqual(r["p"], (r["k"] + 1) / (r["n"] + 1), delta=1e-12)
+            self.assertEqual(r["accepted"], r["p"] > 1.0 - out["cl"])
+
     def test_global_scan_determinism(self):
         _, a = cli("global-scan", self.DOC, *self.ARGS)
         _, b = cli("global-scan", self.DOC, *self.ARGS)
