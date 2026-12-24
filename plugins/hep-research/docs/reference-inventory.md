@@ -12,7 +12,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-citations | 11 | 97 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1504 | 0 |
-| hep-measurement | 12 | 145 | 0 |
+| hep-measurement | 12 | 152 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 624 | 0 |
@@ -204,7 +204,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `risk-and-quality.md` | hep-computing | 7.4 | no | 3 | - | 2295bf8b4 2026-12-05 |
 | `root-balanced-design-guidelines.md` | hep-computing | 37.3 | yes | 10 | - | 56a5a6c91 2026-10-23 |
 | `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | 9257d7b5d 2026-10-15 |
-| `root-usage-patterns.md` | hep-computing | 7.0 | yes | 6 | hep-ml | 16214af17 2026-10-26 |
+| `root-usage-patterns.md` | hep-computing | 7.0 | yes | 7 | hep-measurement, hep-ml | 16214af17 2026-10-26 |
 | `semantic-naming.md` | hep-computing | 17.5 | yes | 42 | hep-authoring, hep-citations, hep-detector, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 7be56d2bc 2026-10-26 |
 | `sensor-and-gas-simulation-operations.md` | hep-computing | 23.8 | no | 5 | hep-detector | 53f6129bb 2026-12-05 |
 | `software-architecture.md` | hep-computing | 7.8 | no | 4 | - | 351029c0b 2026-10-07 |
@@ -300,19 +300,19 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `tracking-and-vertexing.md` | hep-detector | 23.7 | yes | 29 | hep-citations | 80db57adc 2026-11-30 |
 | `transition-radiation-detectors.md` | hep-detector | 21.3 | no | 6 | - | ef0881a68 2026-11-29 |
 | `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
-| `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 19 | - | a1267715b 2026-10-25 |
-| `analysis-design.md` | hep-measurement | 16.7 | yes | 24 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
-| `analysis-validation.md` | hep-measurement | 14.2 | yes | 11 | hep-computing, hep-detector | 7c0f32dbb 2026-12-24 |
+| `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 21 | hep-measurement | a1267715b 2026-10-25 |
+| `analysis-design.md` | hep-measurement | 16.7 | yes | 25 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
+| `analysis-validation.md` | hep-measurement | 14.2 | yes | 11 | hep-computing, hep-detector | 7e2c32881 2026-12-24 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 30 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
-| `correction-chain.md` | hep-measurement | 17.1 | yes | 21 | hep-detector, hep-statistics, hep-theory | c0745bc91 2026-12-10 |
+| `correction-chain.md` | hep-measurement | 17.1 | yes | 22 | hep-detector, hep-statistics, hep-theory | c0745bc91 2026-12-10 |
 | `cosmic-ray-measurements.md` | hep-measurement | 24.2 | yes | 9 | hep-detector, hep-statistics | 58b6cf6e9 2026-12-17 |
 | `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 11 | hep-detector | 5922f2545 2026-12-24 |
-| `histograms-efficiencies.md` | hep-measurement | 5.4 | yes | 14 | hep-computing, hep-detector, hep-statistics | 6284adad3 2026-12-07 |
+| `histograms-efficiencies.md` | hep-measurement | 8.3 | yes | 16 | hep-computing, hep-detector, hep-statistics | e40f57f67 2026-12-24 |
 | `measurements-and-unfolding.md` | hep-measurement | 7.5 | yes | 12 | hep-detector, hep-statistics | 7a5849546 2026-10-17 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.3 | no | 7 | hep-detector, hep-statistics | cc351b0bb 2026-12-17 |
 | `review-and-artifacts.md` | hep-measurement | 10.3 | yes | 11 | - | 5922f2545 2026-12-24 |
 | `systematics.md` | hep-measurement | 12.1 | yes | 45 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 7469816f9 2026-12-12 |
-| `weights-normalization.md` | hep-measurement | 4.7 | yes | 13 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 31fa14988 2026-12-10 |
+| `weights-normalization.md` | hep-measurement | 8.7 | yes | 14 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | e40f57f67 2026-12-24 |
 | `ablation-and-design-review.md` | hep-ml | 2.3 | no | 13 | hep-authoring | 9257d7b5d 2026-10-15 |
 | `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | 9257d7b5d 2026-10-15 |
 | `checkpointing.md` | hep-ml | 6.0 | no | 5 | - | 9257d7b5d 2026-10-15 |
