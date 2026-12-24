@@ -26,3 +26,5 @@ Branch point: `a26d31d9d`; snapshot `<work root>/wp-a/snapshots/base.json` (SHA 
 | Package gate | pass | the two test modules |
 
 Merge commit `9da19ee2c`, the same tree as `7e2c32881`.
+
+- **Broken variants at `7e2c32881`.** 81 variants of the script and the four rules: every one is caught by the two test modules, and the unchanged code passes.
