@@ -60,6 +60,12 @@ Starting points, each to be justified with evidence (the granularity of the dete
 - **Rigidity or energy scale:** propagate the shift to every bin, delta_i, and use sigma_i = |delta_i|. `full` when all
   shifts have one sign; `antisymmetric` with the pivot where the sign changes once; `matrix` with R_ij = s_i s_j
   (s_i the sign of delta_i, +1 for zero) when it changes more often. Each gives the covariance delta_i delta_j.
+- **Asymmetry:** two sources. An offset common to all bins (relative luminosity, detection asymmetry) is `full`. A
+  scale error (polarization, dilution) shifts bin i by the same fraction of A_i, so delta_i changes sign where A does.
+  As for the energy scale: `full` only if A has one sign in all bins, `antisymmetric` if it changes sign once, else
+  `matrix`. sigma_i carries no sign, so `full` gives two bins of opposite sign a covariance of the wrong sign. Synthetic
+  example: A = (-0.02, 0.05, 0.10) with a scale error of 6.6% has a covariance of -4.36e-6 between the first two bins;
+  `full` gives +4.36e-6.
 - **Unfolding:** the statistical covariance of the unfolding itself (often negative between neighbours) as `matrix`; the
   uncertainty of the response model as a smooth shape.
 - **Fitted correction factors:** the covariance of the fit, as `matrix`

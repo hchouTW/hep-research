@@ -123,7 +123,10 @@ unfolding. It says nothing about the data/simulation corrections.
 
 Let r be recovered minus generated, and V the full covariance: the test sample, the samples that built the corrections,
 and the correlations from the unfolding. If the truth is the number of events generated in the test sample itself, r has
-no Poisson variance from it: subtract Phi_i from the diagonal of the test sample's part of V. Two kinds of test decide:
+no Poisson variance from it: subtract Phi_i from the diagonal of the test sample's part of V. This holds for unweighted
+events and a result in counts. With weighted events subtract the sum of w^2 over the events generated in bin i,
+provided that within a bin the weight is independent of what the detector does with the event. For a result that is c_i
+times the counts (a flux), multiply what is subtracted by c_i^2. Two kinds of test decide:
 
 1. **All bins together:** chi-square of r with V against the number of bins, at the level alpha_chi2.
 2. **One directed test per possible mistake,** with the shift vector d that it would cause: z = (d^T V^-1 r) /
