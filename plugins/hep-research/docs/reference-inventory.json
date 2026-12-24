@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 151953,
+   "bytes": 154111,
    "uncited": 0
   },
   "hep-ml": {
@@ -3290,9 +3290,11 @@
     "skills/hep-detector/references/detector-systems-overview.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
+    "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md"
    ],
    "cited_by_other_skills": [
+    "hep-measurement",
     "hep-ml"
    ],
    "last_commit": "9257d7b5d 2026-10-15"
@@ -4198,8 +4200,8 @@
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
    "owner": "hep-measurement",
-   "bytes": 8253,
-   "lines": 74,
+   "bytes": 9332,
+   "lines": 93,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -4224,7 +4226,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "e40f57f67 2026-12-24"
+   "last_commit": "587d4078a 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
@@ -4263,6 +4265,7 @@
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/references/analysis-validation.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "tests/skills/hep_measurement/test_rare_event_m10.py",
     "tools/skill_scripts.json"
@@ -4360,8 +4363,8 @@
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
    "owner": "hep-measurement",
-   "bytes": 8729,
-   "lines": 100,
+   "bytes": 9808,
+   "lines": 113,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/analysis-data-pipelines.md",
@@ -4386,7 +4389,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "e40f57f67 2026-12-24"
+   "last_commit": "587d4078a 2026-12-24"
   },
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
