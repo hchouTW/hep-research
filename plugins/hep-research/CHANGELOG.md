@@ -22,6 +22,10 @@ Software checks establish contract consistency only, not physical validity.
   builtin `binned-poisson` model could be generated away from the best fit of the nuisances, when one started on a
   bound of the parameter table or has its best fit on one. The fit is now repeated within the bounds when needed, and
   refused when it does not converge. Toys whose fit converged inside the bounds are unchanged.
+- sci-fix MODEL-SPEC-AUXILIARY-ORDER (S1, advisory SFA-2026-097; affected 0.81.0 to 0.85.0): a list of auxiliary values
+  (`aux` in `--dataset`) was read in an undocumented order that differs between implementations, and ignored by
+  `pyhf-workspace`. The values can now be given by name, `{"aux": {"alpha": 0.5, "beta": -2.0}}`. **Changed input:** a
+  list of different values is refused when the document's `constraints` have another order than the implementation.
 - CI: the weekly run against the latest NumPy and SciPy, which was stopped at its time limit every week since at least
   2026-11-16, now runs in ten parallel jobs with larger limits; the tests are unchanged.
 - `adapters/pyhf-combine/assets/model_card.py` (`pyhf-workspace` adapter of model-spec): a model with a unit-width

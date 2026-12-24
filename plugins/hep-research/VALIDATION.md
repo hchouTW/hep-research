@@ -7661,3 +7661,21 @@ Scope: sci-fix BUILTIN-CONDITIONAL-TOYS (`core/stats/model_spec.py`, `core/stats
   gaps (`review` in `docs/evidence/sci-fixes.json`).
 
 Passing checks show software consistency, not physical validity.
+
+## MODEL-SPEC-AUXILIARY-ORDER (2026-12-24, login node): auxiliary values by name
+
+Scope: sci-fix MODEL-SPEC-AUXILIARY-ORDER (`core/stats/model_spec.py`, `core/stats/model_adapters.py`,
+`adapters/pyhf-combine/assets/model_card.py`; advisory SFA-2026-097; parent `ca965ca48`, fix `df5bfe6e7`). S1 proposed, draft, no
+maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order | independent-implementation | fail (assertion) | pass | no | S3-login |
+
+- **Cases:** two implementations, both sample orders, both orders of the constraints. Unfixed code: 4 of 8 lists in the
+  order of the constraints give -ln L = -81.21 where SciPy gives -86.21. Fixed code: the other 4 are accepted and
+  unchanged, these 4 are refused, and all 8 agree with SciPy when the values are given by name.
+- `fisher_forecast.py` passed its own values as a list in the builtin's order (right before and now); it gives names.
+
+Passing checks show software consistency, not physical validity.

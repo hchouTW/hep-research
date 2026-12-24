@@ -1,0 +1,95 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-097",
+ "published": "2026-12-24T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MODEL-SPEC-AUXILIARY-ORDER"
+ ],
+ "summary": "User-supplied auxiliary values of a model-spec model (data block aux, a list) were read in an undocumented order that differs between implementations, so the values of two or more constrained parameters could be exchanged with no error. The pyhf-workspace adapter ignored the block.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/model_spec.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/model_adapters.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  },
+  {
+   "paths": [
+    "adapters/pyhf-combine/assets/model_card.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
+    "introduced_basis": "the model-spec implementation of this file was added in this commit; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "every result of a model-spec tool run with user-supplied auxiliary values: best fit, interval, limit, p-value, toys"
+  ],
+  "bias": "the auxiliary values are exchanged, or ignored by pyhf-workspace (synthetic example: -ln L = -81.21 instead of -86.21); no fixed sign or size",
+  "trigger": "--dataset or dataset with a list aux of two or more different values, when the implementation's order (binned-poisson: first use in the samples; likelihood-limits-shape: background, then signal) is not the one the user assumed; any aux block with pyhf-workspace. The default values are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/toy_ensemble.py",
+    "core/stats/model_spec.py"
+   ],
+   "how_to_recognize": "a run with a dataset that holds a list aux of two or more different values"
+  }
+ },
+ "remedy": "Rerun with the fixed version and give the values by name. Without it: give the list in the order named in the trigger, and for pyhf-workspace put the values in pyhf_data in pyhf's auxdata order.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/df5bfe6e749f58a2f8b377108fdef8475ef92529"
+ ]
+}
