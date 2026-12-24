@@ -70,9 +70,9 @@ A cosmic-ray level such as top of instrument comes from the bound profile's voca
 
 - Mass, lifetime, frequency (`quantity` `parameter`): `"normalization": {"kind": "shape-only"}` without a `value`. The
   variable is the fitted one, with the fit range as `edges`, and `"bin_semantics": "bin-integrated"`. `unit` is that of
-  the parameter. The vocabulary has no level for a parameter; the closest is `"level": "particle-fiducial"`, if the
-  fit accounts for the calibration and the resolution. State in `phase_space.definition` that the value does not depend
-  on the phase space.
+  the parameter. No core level fits a parameter. Write `"level": "particle-fiducial"` as a placeholder, set
+  `phase_space.fiducial` to `false`, and state in `phase_space.definition` that the value is corrected for calibration
+  and resolution and does not depend on a phase space.
 - Asymmetry in bins of a variable: `"normalization": {"kind": "shape-only"}` without a `value`,
   `"bin_semantics": "bin-averaged"`, and `"level": "particle-fiducial"` after the corrections for the detector, or
   `"level": "detector"` for a raw asymmetry.

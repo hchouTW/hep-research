@@ -293,7 +293,8 @@ class InTheSpec(unittest.TestCase):
         extension["estimand"] = f"SYNTHETIC: a {quantity} of a decay, fitted in bins of the first variable, at rest"
         extension["observable"] = {
             "quantity": quantity, "variables": [{"name": "mass", "unit": "GeV", "edges": edges}], "unit": "GeV",
-            "phase_space": {"definition": "synthetic: the value does not depend on the phase space"},
+            "phase_space": {"definition": "synthetic: corrected for calibration and resolution, for any phase space",
+                            "fiducial": False},
             "frame": "laboratory", **observable}
         extension["corrections"] = []
         extension["backgrounds"][0]["closure"] = "synthetic: sidebands"

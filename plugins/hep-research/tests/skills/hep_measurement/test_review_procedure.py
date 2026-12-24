@@ -92,6 +92,19 @@ class ReviewScriptTests(unittest.TestCase):
         self.assertEqual(printed, [line for line in template.splitlines()
                                    if line.startswith('## ') and line != '## Proposals'])
 
+    def test_markdown_keeps_user_text_on_one_line(self):
+        """A line break in a name must not start a heading, and a bar must not split a cell of the table."""
+        sys.path.insert(0, str(SKILL / 'scripts'))
+        import review_measurement_spec as rms
+        name = 'a|b\n\n## Verdict'
+        finding = {'field': name, 'evidence': name, 'message': name, 'why': name, 'owner': name, 'code': 'c', 'rank': 1}
+        text = rms.markdown({'verdict': 'blocked', 'reason': 'r', 'note': 'n', 'defects': [finding],
+                             'warnings': [finding], 'unresolved': [finding]}, name, 'synthetic')
+        self.assertEqual([line for line in text.splitlines() if line == '## Verdict'], ['## Verdict'])
+        row = next(line for line in text.splitlines() if line.startswith('| 1 |'))
+        self.assertEqual(len(re.findall(r'(?<!\\)\|', row)), 5)
+        self.assertTrue(text.startswith('# Measurement review: a|b ## Verdict\n'))
+
     def test_checklist_names_every_rule_of_the_script(self):
         page = (SKILL / 'references' / 'review-and-artifacts.md').read_text(encoding='utf-8')
         checklist = page.split('\n## Checklist\n')[1].split('\n## ')[0]

@@ -371,16 +371,25 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
             'warnings': warnings, 'note': NOTE}
 
 
+def _one_line(text) -> str:
+    """User text for a Markdown line: a line break in a name must not start a heading or a table row."""
+    return ' '.join(str(text).split())
+
+
+def _cell(text) -> str:
+    return _one_line(text).replace('|', '\\|')
+
+
 def markdown(review: dict, name: str, status: str) -> str:
-    lines = [f'# Measurement review: {name}', '', f'Status of the reviewed material: {status}.', '', '## Verdict', '',
+    lines = [f'# Measurement review: {_one_line(name)}', '', f'Status of the reviewed material: {status}.', '', '## Verdict', '',
              f"`{review['verdict']}` - {review['reason']}.", '', '## Defects, largest impact first', '',
              '| # | Evidence | Why it moves the result | Owner |', '|---|---|---|---|']
-    lines += [f"| {d['rank']} | `{d['evidence']}` ({d['code']}) | {d['why']} | {d['owner']} |" for d in review['defects']]
+    lines += [f"| {d['rank']} | `{_cell(d['evidence'])}` ({d['code']}) | {_cell(d['why'])} | {_cell(d['owner'])} |" for d in review['defects']]
     if review['warnings']:  # they do not change the verdict; the section is left out when there are none
         lines += ['', '## Warnings', '']
-        lines += [f"- `{w['field']}` ({w['code']}): {w['message']}" for w in review['warnings']]
+        lines += [f"- `{_one_line(w['field'])}` ({w['code']}): {_one_line(w['message'])}" for w in review['warnings']]
     lines += ['', '## Unresolved inputs', '']
-    lines += [f"- `{u['field']}`: {u['message']}" for u in review['unresolved']] or ['- none']
+    lines += [f"- `{_one_line(u['field'])}`: {_one_line(u['message'])}" for u in review['unresolved']] or ['- none']
     lines += ['', '## Not reviewed', '', f"- {review['note']}", '']
     return '\n'.join(lines)
 

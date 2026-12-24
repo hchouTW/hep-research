@@ -2615,7 +2615,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "28ad9ffa2 2026-11-12"
+   "last_commit": "3261a0e80 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/event-reconstruction.md",
@@ -4082,7 +4082,7 @@
     "hep-computing",
     "hep-detector"
    ],
-   "last_commit": "1ef72432c 2026-12-24"
+   "last_commit": "c5d4be4c1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
@@ -4220,7 +4220,7 @@
     "hep-detector",
     "hep-theory"
    ],
-   "last_commit": "839c78a66 2026-12-24"
+   "last_commit": "c5d4be4c1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -4304,7 +4304,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "e4d0ea2f9 2026-12-24"
+   "last_commit": "c5d4be4c1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
@@ -4367,7 +4367,7 @@
     "tests/skills/test_review_question_tables.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5922f2545 2026-12-24"
+   "last_commit": "db24ab996 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/systematics.md",
@@ -4434,7 +4434,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "1ef72432c 2026-12-24"
+   "last_commit": "c5d4be4c1 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
