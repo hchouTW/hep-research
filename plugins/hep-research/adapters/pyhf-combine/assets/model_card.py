@@ -212,9 +212,10 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     """model-spec adapter of a card through its pyhf workspace (to_pyhf, normsys code4, NumPy backend in float64):
     -ln L = -model.logpdf, which keeps every constant (ln n!, Gaussian normalizations: nll.constants full). Optional
     dependency: without pyhf the adapter refuses (ModelSpecError) and its tests skip. A document's parameter table must
-    use pyhf's names in pyhf's order (par_order: by modifier type, then name). A card without a table keeps the card's
-    order (the poi first, core/stats/model_spec.py), and theta is reordered here by name for pyhf, also in the toys;
-    the auxiliary data stay in pyhf's auxdata order."""
+    use pyhf's names in pyhf's order (par_order: by modifier type, then by first use over the channels and samples in
+    alphabetical order; the refusal prints it). A card without a table keeps the card's order (the poi first,
+    core/stats/model_spec.py), and theta is reordered here by name for pyhf, also in the toys; the auxiliary data stay
+    in pyhf's auxdata order."""
     from core.stats.model_spec import Binding, ModelSpecError, Toy, _card_parameters
     try:
         import numpy as np

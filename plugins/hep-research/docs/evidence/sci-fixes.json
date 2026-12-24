@@ -15477,6 +15477,220 @@
     "date": "2026-12-23",
     "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "PYHF-ADAPTER-PARAMETER-ORDER",
+   "title": "adapters/pyhf-combine/assets/model_card.py pyhf-workspace adapter of model-spec: theta was handed to pyhf by position. pyhf orders parameters by modifier type, then by first use over the channels and samples in alphabetical order; a card without a parameter table keeps its own order (the poi first). When the two differ, parameters were exchanged with no error: with the poi mu on a sample signal and a free normalization on a sample background, the value of one was used as the other, in the likelihood and in the toys (example: best fit mu = 0.933 instead of 1.067). The adapter now reorders by name in the likelihood, the toy generator and its generation point, and refuses a card whose parameters are not those of its workspace",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_a_table_in_pyhf_order_gives_the_same_values",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_toys_are_generated_at_the_named_values",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_the_conditional_fit_holds_the_poi",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_nll_by_name_against_scipy",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson and norm log densities at expected counts written out in the test (six points; normalization nuisances at 0 and +-1 only, where the factor is 1, hi or lo by definition) against the adapter with pyhf 0.7.6, within 1e-8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "a164ef619859e8573ff46746ef1ee6873c04777a",
+    "fix": "8cf497a4f6b3230db7b00d7dfbf8cafcbe8d88c4",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_a_table_in_pyhf_order_gives_the_same_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_toys_are_generated_at_the_named_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_the_conditional_fit_holds_the_poi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_nll_by_name_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy); the expected counts are written in the test from the card's definition",
+    "the RealPyhf tests run only where pyhf is installed (CI jobs optional (pyhf) and stats-backends); StandIn checks the bookkeeping with a stand-in for pyhf",
+    "the parent already holds the repair of PR #494; in 0.81.0 to 0.85.0 a card with a normalization uncertainty ended with an AttributeError, so there only cards with free normalizations and no such uncertainty are affected",
+    "the released effect was measured at 0.85.0 with the stand-in, not with pyhf",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-093 (draft, no maintainer sign-off yet). S1 because the values of exchanged parameters were returned without a warning."
   }
  ],
  "documentation_fixes": [

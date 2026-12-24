@@ -1,8 +1,9 @@
 """pyhf-workspace adapter of model-spec (adapters/pyhf-combine/assets/model_card.py): parameters keep their meaning.
 
-pyhf orders parameters by modifier type (normfactor before normsys) and then by name; a card without a parameter table
-keeps the card's own order (the poi first). The adapter handed theta over by position, so a free normalization "b"
-sorted before the poi "mu" was evaluated as the poi, with no error.
+pyhf orders parameters by modifier type (normfactor before normsys) and then by first use, going through the channels
+and samples in alphabetical order; a card without a parameter table keeps the card's own order (the poi first). The
+adapter handed theta over by position, so a free normalization on a sample "background" was evaluated as the poi of a
+sample "signal", with no error.
 
 Oracle: scipy.stats Poisson and normal densities of a two-bin model whose expected counts are written out here. The
 normalization nuisances are evaluated at 0 and +-1 only, where the factor is 1, hi or lo by definition of normsys, so no
@@ -74,10 +75,12 @@ def stand_in():
     """The few pyhf calls of the adapter, with parameters ordered as pyhf 0.7.6 does."""
     class Config:
         def __init__(self, spec):
-            mods = {(m["type"] != "normfactor", m["name"]) for c in spec["channels"] for s in c["samples"]
-                    for m in s["modifiers"]}
-            self.par_order = [n for _, n in sorted(mods)]
-            self.auxdata_order = [n for constrained, n in sorted(mods) if constrained]
+            free, constrained = {}, {}      # dicts keep the order of first use
+            for c in sorted(spec["channels"], key=lambda c: c["name"]):
+                for s in sorted(c["samples"], key=lambda s: s["name"]):
+                    for m in sorted(s["modifiers"], key=lambda m: m["name"]):
+                        (free if m["type"] == "normfactor" else constrained)[m["name"]] = None
+            self.par_order, self.auxdata_order = [*free, *constrained], list(constrained)
             self.poi_name = spec["measurements"][0]["config"]["poi"]
 
         def par_slice(self, name):
@@ -129,7 +132,33 @@ def stand_in():
     return mod
 
 
+def free_card(rng, names=("mu", "nu_b"), samples=("signal", "background")):
+    """Two-bin card with free normalizations only: names[i] scales samples[i]; samples listed in this order."""
+    yields = {n: [float(rng.integers(500, 5000)), float(rng.integers(500, 5000))] for n in names}
+    doc = card()
+    doc.update(constraints=[], samples=[
+        {"name": s, "channel": "c", "yields": yields[n],
+         "modifiers": [{"type": "poi" if n == "mu" else "free-normalization", "parameter": n}]}
+        for n, s in zip(names, samples)])
+    return doc, yields
+
+
 class Order:
+    def test_free_normalizations_by_name_whatever_the_names(self):
+        """The sample names decide pyhf's order, not the parameter names: signal and background, then random names."""
+        from core.stats import model_spec as ms
+        import model_card  # noqa: F401
+        rng = np.random.default_rng(20261224)
+        cases = [free_card(rng)] + [free_card(rng, ("mu", *rng.permutation(["a", "k", "z"])),
+                                              tuple(rng.permutation(["p", "q", "r", "t"]))) for _ in range(20)]
+        for k, (doc, yields) in enumerate(cases):
+            m = ms.from_document(doc)
+            point = {n: float(rng.uniform(0.5, 1.5)) for n in m.names}
+            want = -sum(stats.poisson.logpmf(n, sum(point[p] * yields[p][i] for p in yields))
+                        for i, n in enumerate(OBSERVED))
+            with self.subTest(case=k, samples=[s["name"] for s in doc["samples"]]):
+                self.assertAlmostEqual(m.nll(point), float(want), delta=1e-8)
+
     def model(self, table=None):
         from core.stats import model_spec as ms
         import model_card  # noqa: F401  (registers the adapter)
@@ -181,6 +210,16 @@ class RealPyhf(Order, unittest.TestCase):
         import pyhf
         model = pyhf.Workspace(model_card.to_pyhf(card())).model()
         self.assertEqual(tuple(model.config.par_order), PYHF_ORDER)
+        rng = np.random.default_rng(5)
+        cards = [card(), free_card(rng)[0]] + [free_card(rng, ("mu", "a", "z"), tuple(rng.permutation(["p", "q", "r"])))[0]
+                                               for _ in range(6)]
+        for doc in cards:
+            spec = model_card.to_pyhf(doc)
+            real, own = pyhf.Workspace(spec).model().config, stand_in().Workspace(spec).model().config
+            with self.subTest(samples=[s["name"] for s in doc["samples"]]):
+                self.assertEqual(list(real.par_order), own.par_order)
+                self.assertEqual(list(real.auxdata_order), own.auxdata_order)
+        self.assertEqual(list(pyhf.Workspace(model_card.to_pyhf(cards[1])).model().config.par_order), ["nu_b", "mu"])
 
 
 if __name__ == "__main__":
