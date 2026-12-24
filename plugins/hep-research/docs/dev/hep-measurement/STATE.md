@@ -14,7 +14,7 @@ steps:
   T1: {status: done, baseline: {static: {pass: all, fail: 0, skip: 2 host checks}, units: {passed: 14973, failed: 0, errors: 0, skipped: 647, modules: 931}, ams_optional: pass, failing_ids_file: baseline/failing_ids.txt (empty), snapshot: baseline/snapshot.json, routing_part_bytes: {hep-measurement: 3347}, skill_md_bytes: {hep-measurement: 9386}}}
   T2: {status: done}
   T3: {status: in-progress}
-  T4: {status: not-started}
+  T4: {status: in-progress}
   T5: {status: not-started}
   T6: {status: not-started}
   T7: {status: not-started}
@@ -23,16 +23,16 @@ steps:
   T10: {status: not-started}
 packages:
   WP-0: {status: merged, branch: task/hep-measurement-wp-0, branch_point: 009bf3a06, card_sha256: fae1265eb0e28be0d2d2dfce6e93b1b7f9cfb62af1da3b06eb0c86bd316e52aa, head: 6744c64c5, review: {findings: {critical: 0, major: 0, minor: 5}, fixed: 4, not_fixed: [loose unresolved_inputs match]}, merge_commit: ffef94d25}
-  WP-A: {status: in-progress, branch: task/hep-measurement-wp-a}
-  WP-B: {status: not-started}
-  WP-D: {status: not-started}
+  WP-A: {status: merged, branch: task/hep-measurement-wp-a, branch_point: a26d31d9d, card_sha256: 0716809b3e05e1cbd7aa0ce38f69faa4e693cc188ca5538852b7386517738226, head: 7e2c32881, review: {findings: {critical: 0, major: 4, minor: 12}, fixed: 16, not_fixed: []}, merge_commit: 9da19ee2c}
+  WP-B: {status: in-progress, branch: task/hep-measurement-wp-b}
+  WP-D: {status: in-progress, branch: task/hep-measurement-wp-d}
   WP-E: {status: not-started}
   WP-F: {status: not-started}
   WP-G: {status: not-started}
-  WP-I1: {status: not-started}
+  WP-I1: {status: in-progress, branch: task/hep-measurement-wp-i1, notes: "2 major findings partly resolved after the fix round; a second round is asked for"}
   WP-I2: {status: not-started}
 stops: []
-next_action: "WP-A"
+next_action: "WP-B, WP-D; WP-I1 after the author's answer"
 ```
 
 ## Log
@@ -63,3 +63,8 @@ next_action: "WP-A"
 ### T2, WP-0 merged, 2026-12-24
 
 - Merge commit `ffef94d25`, the same tree as the tested package head `6744c64c5`. Gates in `tasks/wp-0-log.md`. Core-hours so far: 11 of 1,000.
+
+### T3, WP-A merged, 2026-12-24
+
+- Merge commit `9da19ee2c`, the same tree as the tested package head `7e2c32881`. Gates in `tasks/wp-a-log.md`. Three full runs (one failed): 16.6 core-hours; total so far 28 of 1,000.
+- WP-I1: after the one fix round (OQ-1) two major findings are only partly resolved. A second round needs the author.
