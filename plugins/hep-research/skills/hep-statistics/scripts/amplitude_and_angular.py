@@ -1335,7 +1335,8 @@ def _amplitude_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
         return mdl.nll(th)
     shapes = {k: list(shp[k]) for k in need}
     return Binding(value, blocks, shapes, None, None, None, (), "python-random", None,
-                   {"tool": f"{ENTRY} amplitude-fit"}), params
+                   {"tool": f"{ENTRY} amplitude-fit"},
+                   tuple(f"{part}_{c}" for c in am["components"][1:] for part in ("re", "im"))), params
 
 
 def _decay_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
@@ -1371,7 +1372,7 @@ def _decay_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
         return mdl.nll(np.asarray(th, float))
     shapes_ = {k: [len(v)] for k, v in blocks.items()}
     return Binding(value, blocks, shapes_, None, None, None, (), "python-random", None,
-                   {"tool": f"{ENTRY} time-fit"}), params
+                   {"tool": f"{ENTRY} time-fit"}, tuple(m["free"])), params
 
 
 def register_model_spec_adapters() -> bool:

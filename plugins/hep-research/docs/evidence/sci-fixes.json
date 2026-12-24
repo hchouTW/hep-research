@@ -15691,6 +15691,363 @@
     "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
    ],
    "note": "Advisory SFA-2026-093 (draft, no maintainer sign-off yet). S1 because the values of exchanged parameters were returned without a warning."
+  },
+  {
+   "id": "MODEL-SPEC-PARAMETER-NAMES",
+   "title": "core/stats/model_spec.py from_document: theta was handed to an implementation by position. When a parameter table lists the implementation's own names in another order, or a card without a table (poi first, then first use) goes to template-fit or likelihood-limits-shape, which order parameters differently, values were exchanged with no error in the likelihood and in the toys (example: template yields 20 and 22 instead of 22 and 20). Implementations now give their own names (Binding.names) and the values are matched by name; a table with other names is read by position, as documented",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_builtin_gaussian_chi2",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_covariance_fit",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_line_fit_gives_the_closed_form_solution",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_counting_on_off",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_eft_quadratic",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_hessian_profiling",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_amplitude_and_decay_time",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_modulation_series",
+    "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_toys_follow_the_names",
+    "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_template_fit_yields",
+    "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_nuisances",
+    "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_toys_generate_at_the_named_nuisances"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_nuisances",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson and norm log densities at expected counts written out in the test (nuisances at +-1 only, where the factor is hi or lo by definition), within 1e-6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "25fe900bc318a1015e52c294a0b59429cc4d503e",
+    "fix": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_builtin_gaussian_chi2",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_covariance_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_line_fit_gives_the_closed_form_solution",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_counting_on_off",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_eft_quadratic",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_hessian_profiling",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_amplitude_and_decay_time",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_modulation_series",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_toys_follow_the_names",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_template_fit_yields",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_nuisances",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_toys_generate_at_the_named_nuisances",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: the expected values are written in the test from SciPy, NumPy and closed forms; one independent kind is recorded",
+    "tail-extrapolation defines no names and is still read by position (documented)",
+    "a table whose names are not the implementation's own cannot be matched and is read by position without a message",
+    "an eft-quadratic document written before the names were stored is read by position",
+    "a table that uses an implementation's own names with another meaning (line with b listed first as the intercept) changes value",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-094 (draft, no maintainer sign-off yet). S1 because the values of exchanged parameters were returned without a warning."
+  },
+  {
+   "id": "PYHF-ADAPTER-CONDITIONAL-TOYS",
+   "title": "adapters/pyhf-combine/assets/model_card.py toy_generator: the nuisances of the conditional toys were fitted with pyhf's own roles and suggested bounds instead of those of the model document (a fixed parameter was fitted; a fit stopped at 5 or 50), a fit that started on a bound did not move, and a failed fit was used without a message. The fit now uses the document's roles and bounds, releases a parameter from a bound unless the derivative there points outward, and is refused when it does not converge",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_use_the_roles_and_bounds_of_the_table",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_not_stopped_at_the_limits_of_pyhf",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_start_on_a_bound_is_released"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_not_stopped_at_the_limits_of_pyhf",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.optimize.brentq root of the analytic derivative of the Poisson likelihood, written in the test, within 1e-2",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "d940065b2f1e6f45597faeda597e4aa43a012f5c",
+    "fix": "4307d625cf14a72dc49edd29693a4798d54ecbee",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_use_the_roles_and_bounds_of_the_table",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_not_stopped_at_the_limits_of_pyhf",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_start_on_a_bound_is_released",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-PARAMETER-NAMES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy)",
+    "measured with the tests' stand-in for pyhf; real pyhf runs the same code only in the CI job optional (pyhf)",
+    "a local fit: for a likelihood with several minima the one reached from the start is used",
+    "the builtin binned-poisson toys have the same start-on-a-bound defect, not changed here",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-095 (draft, no maintainer sign-off yet). S1 because toys from a wrong generation point were returned without a warning."
   }
  ],
  "documentation_fixes": [

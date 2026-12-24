@@ -7602,6 +7602,41 @@ same job passed in run 51480380927. The test is not changed here (open item for 
 
 Passing checks show software consistency, not physical validity.
 
+## MODEL-SPEC-PARAMETER-NAMES (2026-12-24, login node): parameters matched by name, conditional toys of the pyhf adapter
+
+Scope: sci-fix MODEL-SPEC-PARAMETER-NAMES (`core/stats/model_spec.py` and the implementations; advisory SFA-2026-094; parent
+`25fe900bc`, fix `d940065b2`) and PYHF-ADAPTER-CONDITIONAL-TOYS (`adapters/pyhf-combine/assets/model_card.py`; advisory SFA-2026-095; parent
+`d940065b2`, fix `4307d625c`). Both S1 proposed, draft, no maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_builtin_gaussian_chi2 | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_covariance_fit | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_line_fit_gives_the_closed_form_solution | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_counting_on_off | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_eft_quadratic | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_hessian_profiling | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_amplitude_and_decay_time | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_modulation_series | invariant | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_toys_follow_the_names | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_template_fit_yields | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_nuisances | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_toys_generate_at_the_named_nuisances | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_use_the_roles_and_bounds_of_the_table | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_not_stopped_at_the_limits_of_pyhf | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_start_on_a_bound_is_released | behavioral | fail (assertion) | pass | no | S3-login |
+
+- **Unchanged cases (review of 2026-12-24):** 73 documents, fixed against unfixed code: likelihoods, magnitudes and
+  seeded toys are bit-identical except for tables in another order and cards without a table (and one kind of old EFT
+  document, whose former reading was restored after the review).
+- **Conditional fit:** the first version held a parameter at a bound without checking the derivative there; the review
+  found 6 of 250 random cards wrong. The bounded fit agrees with SciPy (L-BFGS-B, several starts; -ln L within 1e-3) on
+  1800 of 1800 random cards with 1 to 3 nuisances, a quarter of them started on a bound.
+- **Affected modules:** 64 of 65 pass; `tests.core.test_properties_step0` fails on one stored random example (weighted
+  mean, 1.5e-6 of the error against a limit of 1e-6) with the same value on the unfixed code.
+
+Passing checks show software consistency, not physical validity.
+
 ## DETECTOR-MEASUREMENT-PRACTICE — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: uproot, awkward, iminuit, pyhf, arviz, torch, PyROOT, h5py, pandas, emcee, jsonschema, PyYAML; host CLI checks skipped with `--no-cli`; version 0.83.0 + unreleased)
 
 Scope: hep-detector practice of measurements (four pages, four new scripts, one extended script, eleven routing cases), from

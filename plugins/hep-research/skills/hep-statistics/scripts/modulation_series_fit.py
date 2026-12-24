@@ -3217,7 +3217,7 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
         return generate
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ("unconditional-prior",), "numpy-pcg64", None,
-                   {"tool": "modulation_series_fit.py closure (Fitter.nll)", "closure": st}), params
+                   {"tool": "modulation_series_fit.py closure (Fitter.nll)", "closure": st}, tuple(names)), params
 
 
 def closure_model_spec(cfg: dict, base: Path):

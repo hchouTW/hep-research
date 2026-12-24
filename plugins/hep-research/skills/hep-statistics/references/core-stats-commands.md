@@ -814,6 +814,12 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   mean a; a flat prior would give shape tau a + 1), `binned-poisson-bb` (Barlow-Beeston with the MC counts
   in the data block `mc_counts`) and `gaussian-chi2/<constant|line|broken-power-law>` (data blocks `x`, `y`, `cov`).
   They share no code with the tools, so comparing a tool with its builtin twin checks both.
+- Order of the parameter table: free when the names are the implementation's own; each value goes to the parameter of
+  its name (`gaussian-chi2` and `covariance-fit`: `c`; `a`, `b` for a + b x; `log_a`, `gamma1`, `gamma2`, `log_xb`;
+  `counting-on-off`: `s`, `b`; the names a tool writes into its own documents otherwise; an `eft-quadratic` document
+  without `names` in its form is read by position). Under other names the table is
+  read by position in that order, since such names cannot be matched. `tail-extrapolation` and plugins are always read by
+  position; `unbinned-gauss-exp` and `pyhf-workspace` refuse a table in another order.
 - Adapters (`kind: adapter`, registered when their module is imported): `likelihood-limits-shape` (integer counts
   only) and `template-fit` (`model_adapters.py` in `core/stats`; for Barlow-Beeston a yield of exactly 0 is +inf,
   since `template_fit`'s likelihood is discontinuous there), `covariance-fit` (`covariance_fit.py`; its model in

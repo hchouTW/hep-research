@@ -301,7 +301,8 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
         return 0.5 * float(np.sum(np.abs(chi)) + np.sum(pen))
 
     return Binding(nll, dict(blocks), {"data": [y0.size]}, magnitude, None, None, (), "numpy-pcg64", None,
-                   {"tool": "hessian_profiling.py (linear profiling)", "eigenvectors": int(n_ev)}), None
+                   {"tool": "hessian_profiling.py (linear profiling)", "eigenvectors": int(n_ev)},
+                   tuple(f"w{k + 1}" for k in range(n_ev))), None
 
 
 def register_model_spec_adapter() -> None:
