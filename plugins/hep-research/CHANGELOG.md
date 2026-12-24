@@ -62,6 +62,14 @@ Software checks establish contract consistency only, not physical validity.
 - Behaviour cases for hep-measurement's "Check first" table (package WP-I1): 16 cases in
   `evals/behavior/cases/l2_execution.json`, one per row in English and in Traditional Chinese (tag `check-first`). Each
   asks for a mistake of the table; the answer has to correct it at the start.
+- hep-measurement behaviour cases for wrong methods (package WP-I2). Eight cases `l2-meas-wrong-*` in
+  `evals/behavior/cases/l2_execution.json`: a passed cross-check added to the systematic uncertainty (English and
+  Chinese), signal injected into blinded signal-region data, a DIS cross section without its radiative level, a scale
+  factor used beyond its declared range, a survival correction dropped from an antiproton-to-proton ratio, 25
+  bootstrap replicas for 20 bins with the Hartlap factor said to make up for the small number, and a closure test on
+  the sample that built the corrections. They are graded offline; no model was run. `references/systematics.md` is
+  corrected: the Hartlap factor does remove the average bias of the inverse of a bootstrap covariance, but it does not
+  replace replicas. `tests/skills/hep_measurement/test_bootstrap_inverse.py` computes both statements.
 - hep-measurement whole-branch review. `review_measurement_spec.py --markdown` prints the warnings, which were only in
   the JSON output; a review without warnings prints as before. `references/systematics.md` gives the correlation model
   of an asymmetry's scale error, which changes sign with the asymmetry. The pages say how to blind a fitted value with

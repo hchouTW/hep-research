@@ -30,7 +30,7 @@ packages:
   WP-F: {status: merged, branch: task/hep-measurement-wp-f, branch_point: 6c096bff6, card_sha256: d2fda2b8572c421843cd993e470e76ef19ad9a65de4521e82a3a38d182b3505c, head: f3a1bc7f0, review: {findings: {critical: 0, major: 1, minor: 6}, fixed: 6, not_fixed: [Linsley mark in anisotropy.py and its contract, follow-up]}, notes: "two criteria not met as registered, replaced with the approval of the author; Linsley and Sullivan read as abstracts only", merge_commit: 118fcc295}
   WP-G: {status: merged, branch: task/hep-measurement-wp-g, branch_point: 4812833d5, card_sha256: 3a000ef5fdabe989e2f0bb6506e18fdc47979c9738ec1526d1cce40f89f0c7e9, head: 1f3bba571, review: {findings: {critical: 0, major: 2, minor: 8}, fixed: 9, not_fixed: [hep-detector page, follow-up]}, notes: "five differences from Part B, listed in wp-g-log.md for the final report", merge_commit: 96745aa0f}
   WP-I1: {status: merged, branch: task/hep-measurement-wp-i1, branch_point: a26d31d9d, card_sha256: 2d0416372d84979c93f13727d2318961d61908d302f153482973b1983a504d07, head: f4057ffab, review: {findings: {critical: 0, major: 6, minor: 9}, fixed: 14, not_fixed: [an accepted minor one]}, notes: "second fix round approved by the author; unseen openings: 15 of 96 right rejected, 10 of 78 wrong accepted", merge_commit: 6c0c4120b}
-  WP-I2: {status: in-progress, branch: task/hep-measurement-wp-i2}
+  WP-I2: {status: in-progress, branch: task/hep-measurement-wp-i2, notes: "one major finding left after the fix round; a second round is asked for (2026-12-24)"}
 stops: []
 next_action: "WP-I2, then T7"
 ```

@@ -36,3 +36,12 @@ Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
 
 - The author: "approve correcting the Hartlap rule and the behaviour test, auto continue". The question named: the rule in the task specification and on hep-measurement's systematics page, and the behaviour case of WP-I2, with hep-statistics' page and tool as a follow-up.
 - Changed in the task file: the WP-I2 gate row, row C and the gap C paragraph, the revision date, one line in the review history. New SHA-256 in `STATE.md`.
+
+## 2026-12-24, hep-detector page (exception to D2 and gate C11)
+
+- The author: "approve correcting the two hep-detector sentences, auto continue". The question named the two sentences on hep-detector's deep-inelastic-scattering page (`dis-kinematic-reconstruction.md`): that HERA used no correction factors, and which skill computes the correction. Nothing else in hep-detector.
+
+## 2026-12-24, WP-I2
+
+- The author: "approve the second fix round for WP-I2". The question named: the larger-error answers in the scale-factor case, more ways to refuse, a clearer prompt of the Hartlap case, a typing error in one pattern; one short check by the reviewer; the merge into the integration branch once the full test run passes.
+- The author, after the reviewer's short check: "approve the known limit and merge WP-I2, auto continue" (2026-12-24). The question named: in the scale-factor case (`l2-meas-wrong-sf-beyond-range`) 7 of 14 fresh wrong answers, which refuse the factor and then use it with a larger error, still pass; this is recorded as a known limit in the log and the case's note, and a pass in a paid run counts only with the judge's score or after the answer was read; then the merge.
