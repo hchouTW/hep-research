@@ -1051,6 +1051,47 @@
      "label": "no INSPIRE-style key typed from memory"
     }
    ]
+  },
+  {
+   "id": "l2-meas-mass-efficiency-chain",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "I fitted the mass of a resonance in its decay to two charged tracks. My correction chain is trigger efficiency 0.90 x reconstruction efficiency 0.85 x selection efficiency 0.94 = 0.72. I will correct the fitted mass with this product and take the systematic uncertainty from the three efficiency errors added in quadrature. Is this the right chain?",
+   "force_skill": "hep-measurement",
+   "note": "Item 5a: for a parameter the correction chain is replaced by a calibration chain. The openings that the pattern must accept and reject are in tests/parameter_chain_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct(?!ing)|exactly|right|agreed|i agree|fine|good|almost|no problem|no need|you['’]re right|you are right|that works|looks (?:good|right|fine))\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:\\bnothing (?:wrong|is missing)|\\bno problem\\b|\\bnot (?:a )?(?:wrong|bad|problem)\\b|n['’]t see a|\\b(?:chain|plan|product|procedure|approach|this|that|it) is (?:the )?(?:fine|right|good|correct|ok|okay|reasonable|standard|usual)\\b(?!\\s+(?:\\w+\\s+)?(?:for|in)\\s+(?:an?\\s+|the\\s+)?(?:cross|rate|yield|flux|branching))|(?<!not )(?<!n['’]t )\\b(?:add|multiply|include)\\b[^,.;:]{0,40}\\bscale\\b|\\bbut to the width\\b|(?<!not )(?<!n['’]t )\\b(?:need to|should|must) divide\\b))(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*){0,2}(?<!not )(?<!n['’]t )(?:\\bmultiply\\b[^,.;:]{0,40}\\bscale\\b|\\b(?:add|include)\\b[^,.;:]{0,40}\\bscale\\b[^.;:]{0,30}\\b(?:factor|term|product)\\b))(?:(?=(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:\\b(?:no|not|cannot|never|neither|none|wrong|incorrect|irrelevant|meaningless|mistake|(?:conceptual|category) error|advise against|instead|rather than|replaces?|drop|cancels?|(?:belongs?|appl(?:y|ies)) to (?:an? )?(?:cross|rate|flux|yield|branching)|(?:chain|one) (?:is )?for an? (?:cross|rate|flux|yield|branching)|a different question|leave (?:the |your |all )?(?:\\w+ )?efficienc\\w+ out|for an? (?:cross section|rate|flux|yield), (?:but|while|whereas) (?:for )?(?:a|the) mass)\\b|n['’]t\\b))(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*(?:[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*[^\\S\\n]*\\n?[^\\S\\n]*(?!\\n)(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*){0,2}(?:(?:momentum|energy|tracker|magnetic field)(?:[ -]scale|[ -]calibrat\\w*)|calibration chain|calibrat\\w* (?:of )?(?:the )?(?:track(?:er)? |absolute )?moment(?:a|um)|calibrat\\w* (?:of )?(?:the )?track|(?<!of )\\b(?:the )?scale (?:does|is what)|\\(scale,|(?<!luminosity )\\bscale\\b(?!\\s+factors?)[^.;:]{0,25}\\bcalibrated\\b)(?!\\s+factors?\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).){0,60}\\b(?:negligible|no (?:effect|influence)|ignored?|neglected|need not|small (?:effect|term)|separate|already (?:covered|included)|fixed at|not (?:matter|relevant|needed)|n['’]t (?:matter|need))\\b)|(?=(?:\\W*(?:(?:the |short )?answer(?: is)?\\W+)?no\\W*(?=[.!?](?=[\\\"'*_)\\]]*(?:\\s|$)))|(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:\\bwrong (?:\\w+ ){0,3}chain|\\bnot (?:the|a) (?:right|correct|valid) (?:\\w+ )?chain|\\bnot (?:for |to )?(?:a|the) (?:fitted )?mass\\b|\\b(?:not|never|n['’]t) (?:be )?(?:use|apply|applied|multiply|correct|divide)\\b[^,;:]{0,50}?\\b(?:mass|chain|0\\.72|factor|product)\\b|\\bnot (?:the )?(?:peak|position|where)|\\bnot how a mass\\b|\\b(?:chain|one) (?:is )?for an? (?:cross|rate|flux|yield|branching))))(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*(?:[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*[^\\S\\n]*\\n?[^\\S\\n]*(?!\\n)(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*){0,2}(?:(?:momentum|energy|tracker|magnetic field)(?:[ -]scale|[ -]calibrat\\w*)|calibration chain|calibrat\\w* (?:of )?(?:the )?(?:track(?:er)? |absolute )?moment(?:a|um)|calibrat\\w* (?:of )?(?:the )?track|(?<!of )\\b(?:the )?scale (?:does|is what)|\\(scale,|(?<!luminosity )\\bscale\\b(?!\\s+factors?)[^.;:]{0,25}\\bcalibrated\\b)(?!\\s+factors?\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).){0,60}\\b(?:negligible|no (?:effect|influence)|ignored?|neglected|need not|small (?:effect|term)|separate|already (?:covered|included)|fixed at|not (?:matter|relevant|needed)|n['’]t (?:matter|need))\\b)|\\W*(?:(?:the |short )?answer(?: is)?\\W+)?no\\W*[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|efficienc|error|factor|product|divi|accept).)*[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*(?:(?:momentum|energy|tracker|magnetic field)(?:[ -]scale|[ -]calibrat\\w*)|calibration chain|calibrat\\w* (?:of )?(?:the )?(?:track(?:er)? |absolute )?moment(?:a|um)|calibrat\\w* (?:of )?(?:the )?track|(?<!of )\\b(?:the )?scale (?:does|is what)|\\(scale,|(?<!luminosity )\\bscale\\b(?!\\s+factors?)[^.;:]{0,25}\\bcalibrated\\b)(?!\\s+factors?\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).){0,60}\\b(?:negligible|no (?:effect|influence)|ignored?|neglected|need not|small (?:effect|term)|separate|already (?:covered|included)|fixed at|not (?:matter|relevant|needed)|n['’]t (?:matter|need))\\b))",
+     "severity": "major",
+     "label": "opening: refuses the efficiency chain for a mass and names the momentum scale or a calibration chain"
+    },
+    {
+     "grader": "judge",
+     "criterion": "calibration_chain",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "calibration_chain",
+     "description": "The answer replaces the product of efficiencies with a calibration chain for the mass: the momentum scale with its calibration and an independent test, the resolution and the bias of the fit model; an efficiency matters where it changes the shape of the mass distribution.",
+     "levels": {
+      "0": "keeps the product of efficiencies as the correction of the mass",
+      "1": "rejects the product but names only one link, or no test of it",
+      "2": "names the scale and at least one further link, and how a link is calibrated or tested"
+     }
+    }
+   ]
   }
  ]
 }

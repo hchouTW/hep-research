@@ -37,6 +37,13 @@ Software checks establish contract consistency only, not physical validity.
   `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails give the same numbers as before.
   `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
   `proposed_scheme` lists only).
+- hep-measurement parameters and rare signals (package WP-E). `references/measurements-and-unfolding.md` gains "Parameter
+  measurements": for a mass, a lifetime or an asymmetry a calibration chain takes the place of the efficiency chain, with
+  the distortions of the fitted distribution, fit-model bias, and offset against scale uncertainties. New reference
+  `references/rare-signal-efficiency.md`: the efficiency of a signal without a control sample, from neighbouring species
+  factor by factor, and the absorption of an antinucleus with a published cross-section range (arXiv:2005.11122).
+  `review_measurement_spec.py` gains `signal.efficiency_unvalidated` (warning): a correction with `proxy_species` and
+  without `evidence_ids`. One behaviour case, `l2-meas-mass-efficiency-chain`.
 
 ## 0.86.0 (2026-12-24)
 
