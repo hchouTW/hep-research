@@ -109,6 +109,7 @@ class Mutations(Tmp):
         self.assertNotIn("Energy scale", files["main.tex"])
         self.assertIn("Total & 5.0", files["main.tex"])
         self.assertIn("Energy scale", d[0]["original_text"])
+        self.assertIn("Energy scale", s.files["main.tex"].split("\n")[d[0]["locations"][0]["line"] - 1])
 
     def test_each_mutation_is_the_only_difference(self):
         s, src = self.source(), M.strip_comments(TEX)
@@ -202,6 +203,13 @@ class Build(Tmp):
         self.assertEqual([x["class"] for x in d], ["local-as-global"])
         with self.assertRaises(M.InputError):
             M.build_one({**e, "id": "r2", "vetted": ["cl-changed:main.tex:1:95"]}, self.tmp / "papers", self.tmp / "out", 1, {}, a)
+
+    def test_figures_from_includegraphics_and_overpic(self):
+        s = self.source(TEX.replace("The local significance", r"\includegraphics[width=1cm]{a}\begin{overpic}[width=1cm]{p/b.png}\end{overpic} The local significance", 1))
+        (s.src / "p").mkdir()
+        for f in ("a.pdf", "p/b.png"):
+            (s.src / f).write_bytes(b"x")
+        self.assertEqual([p.name for p in M.graphics(s)], ["a.pdf", "b.png"])
 
     def test_literature_records_and_the_citation_scope(self):
         src = self.tmp / "papers" / "p1" / "src"

@@ -233,7 +233,7 @@ def candidates(s: Source) -> list[dict]:
                 add("overstated-agreement", where, f, a + m.start(), a + m.end(), new, con)
     for f, t in s.files.items():
         for m in re.finditer(r"\\begin\{tabular\}.*?\\end\{tabular\}", t, re.S):
-            rows = [(m.start() + r.start(), m.start() + r.end(), r.group(0)) for r in re.finditer(r"[^\\]*(?:\\(?!\\)[^\\]*)*\\\\", m.group(0))]
+            rows = [(m.start() + r.start(), m.start() + r.end(), r.group(0)) for r in re.finditer(r"(?=\S)[^\\]*(?:\\(?!\\)[^\\]*)*\\\\", m.group(0))]
             tot = [r for r in rows if re.search(r"\btotal\b|quadrature", r[2], re.I) and re.search(r"\d", r[2])]
             ctx = _around(t, m.start(), m.end(), 400)
             if len(tot) == 1 and re.search(r"systemat|uncertaint", ctx, re.I):
@@ -297,7 +297,7 @@ def graphics(s: Source) -> list[Path]:
     dirs = ["."] + [d for t in s.files.values() for g in re.findall(r"\\graphicspath\s*\{((?:\s*\{[^{}]*\})+)\s*\}", t) for d in re.findall(r"\{([^{}]*)\}", g)]
     out = []
     for t in s.files.values():
-        for m in re.finditer(r"\\(?:includegraphics|plotone)\*?\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}", t):
+        for m in re.finditer(r"\\(?:includegraphics|plotone|begin\{overpic\})\*?\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}", t):
             for d in dirs:
                 p = s.src / d / m.group(1).strip().strip('"')
                 hit = next((q for q in [p, *(p.with_name(p.name + e) for e in (".pdf", ".png", ".jpg", ".jpeg", ".eps", ".ps"))] if q.is_file()), None)
