@@ -7584,7 +7584,7 @@ normalizations and without normalization uncertainties (those ended with an erro
 
 - **Parent with real pyhf 0.7.6:** tests run 51472168572, job optional (pyhf): at the nominal point -ln L is 1727.598
   instead of 12.739 (SciPy).
-- **Fix with real pyhf 0.7.6:** tests run @RUN@, job optional (pyhf). The names in the stand-in changed in `9b4bc6dd7`
+- **Fix with real pyhf 0.7.6:** tests run 51489102521, job optional (pyhf). The names in the stand-in changed in `9b4bc6dd7`
   (naming rule), after the fix commit; no assertion changed. The review of 2026-12-24 found that
   the first description of pyhf's order (type, then name) was wrong; the stand-in and the records were corrected, and
   `test_free_normalizations_by_name_whatever_the_names` separates the two rules.
@@ -7594,6 +7594,10 @@ normalizations and without normalization uncertainties (those ended with an erro
 ### Weekly run against the latest releases
 The job `latest` was stopped at 60 minutes in every weekly run from 2026-11-16 to 2026-12-21, so the newest NumPy and
 SciPy had no complete result. The same tests now run in ten jobs (six module shards, three shards of the AMS-optionality
-check, the static checks). @LATEST@
+check, the static checks). Tests run 51489102521 (`fdea595bd`): nine of the
+ten jobs pass, in 7 to 29 minutes. The job latest (units 4/6) fails on one test,
+`tests/adapters/test_photon_likelihood_multistart.py::WrongMaximumRecovered::test_multistart_recovers_the_higher_maximum`:
+it asks for exact equality of two ln L that differ by 2.8e-14, while the choice rule it tests ties values within 1e-6. The
+same job passed in run 51480380927. The test is not changed here (open item for hep-detector).
 
 Passing checks show software consistency, not physical validity.
