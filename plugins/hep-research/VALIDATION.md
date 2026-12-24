@@ -7859,6 +7859,6 @@ replaced after the first run: the near-identical templates had been frozen from 
 end at a boundary and the negative control had nothing to reject; they are now those of
 `tests/core/test_fault_injection.py`.
 
-Grades: both entries C3 D3 (before: C2 D3 and C2 D1). They have no maintainer sign-off yet. The maintainer signed
-GOF-YIELD-FIT-STALLED-BOUNDARY as recorded on 2026-12-24. SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as
+Grades: both entries C3 D3 (before: C2 D3 and C2 D1). The maintainer signed off both, and
+GOF-YIELD-FIT-STALLED-BOUNDARY, as recorded on 2026-12-24. SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as
 the fixed release. Passing checks show software consistency, not physical validity.

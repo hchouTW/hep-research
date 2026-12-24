@@ -12497,8 +12497,7 @@
     "the profile scan, the scipy oracle and the toys were written for CHARGECONF-TEMPLATE-MAXIMUM and STATS-BB-FIT-TRAPPED-START with the same AI assistant as the fix, and are loaded unchanged; scipy counts as third party with the caveat that the product of Poisson terms is coded in the oracle file",
     "four toys (the SFA-2026-063 reproducer's off cases), two isotopes and no background; C4 is not claimed",
     "the tolerances (0.35 sigma, 2 Delta ln L = 0.12) are those of tests/core/test_stats_bb_fit_maximum.py (the start margin 0.05 in ln L of template_fit._fit_bb plus the Nelder-Mead spread): a fit trapped less deeply is not found by the fix or by these tests; the tests call fit_bin directly, not the fit CLI",
-    "the fix shares template_fit._fit_bb, so the evidence also depends on STATS-BB-FIT-TRAPPED-START's fix; the equal-split start is not exercised here (as there)",
-    "no maintainer sign-off (review)"
+    "the fix shares template_fit._fit_bb, so the evidence also depends on STATS-BB-FIT-TRAPPED-START's fix; the equal-split start is not exercised here (as there)"
    ],
    "note": "hep-statistics R7a (numerical-guard core, fault injection). Found by the R7a fault-injection suite: skills/hep-measurement/scripts/isotope_fraction.py fit_bin ran the naive fit and then one Barlow-Beeston fit (template_fit._fit_yields_full 'bb') from the naive yields, the start pattern SFA-2026-063 removed from template_fit.bb_fit, and the gap STATS-BB-FIT-TRAPPED-START lists ('isotope_fraction.py shares the start pattern: not reproduced, not changed'). Fix 32e26cfd2: fit_bin calls template_fit._fit_bb (the naive start, the floored naive start and the equal split; the deepest maximum kept). In the same commit, and not part of this entry, the fit CLI warns when a bin's fit outcome is not converged. Parent record: the evidence test file copied into the parent tree 351950bf0 (the method, no adaptation): fails by assertion (fraction 1.37e-6 against the oracle's 6.89e-3, sigma 1.64e-3); passes on the fix 32e26cfd2 and on the branch head. Revert mutant (fit_bin's single _fit_yields_full 'bb' call restored on the branch head) killed by the same test. VALIDATION HEPSTATS-R7A-SCIFIX-ISOTOPE. Evidence raised 2026-12-24 (tests/skills/hep_measurement/test_isotope_fraction_evidence.py, FractionMaximum): the four toys of the reproducer against the scipy explicit-nuisance fit, the profile scan and the general result that no point exceeds the maximum, a bin-permutation property and a negative control. On the parent 351950bf0 with the test module added the three oracle tests fail by assertion on every toy (fractions 6.6e-7 to 1.4e-6 against 0.0069 to 0.050; 2 Delta ln L 11.8 to 297); all pass on the fix 32e26cfd2 and at 0.87.0. VALIDATION ISOTOPE-FRACTION-EVIDENCE.",
    "independence": [
@@ -12693,7 +12692,12 @@
       "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_reported_yields_are_the_maximum"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR",
@@ -12731,8 +12735,7 @@
     "the fix column of the ISOTOPE-FRACTION-EVIDENCE records is the result at the last follow-up 515e4df64: at the first fix commit a821208bd both oracle tests still fail, on one input each (interval ends interpolated on the grid); the older ProfileIntervalEnds records name the result at a821208bd. All these commits were first released in 0.81.0",
     "the older ProfileIntervalEnds tests are no longer counted as independent: they use the repository's own Barlow-Beeston likelihood and error on the parent (profile_interval_68 is an output new in the fix)",
     "at a valid boundary minimum the interval checked here is the asymptotic Delta(-ln L) = 0.5 interval, labelled by the bin warning, not a toy-calibrated or Feldman-Cousins one",
-    "brackets come from a 21-point grid: a narrow excursion between grid points is not seen (the interval only widens; follow-up M1)",
-    "no maintainer sign-off (review)"
+    "brackets come from a 21-point grid: a narrow excursion between grid points is not seen (the interval only widens; follow-up M1)"
    ],
    "note": "hep-statistics R7b (numerical guards, phase 2). Found by R7a's fault injection (escape E2). Fix a821208bd: fraction_identifiability profile-scans each fraction where the Hessian cannot judge it; follow-ups d49bfefd4 (reflected coordinates, two-start inner fit, inconclusive verdicts, one-isotope bins not scanned; step-8 review B1) and 515e4df64 (each interval end located on the profile by bisection; step-8 re-review B1). Parent records: the head test files copied into a full-tree export of the parent fa7345440 (the method, no adaptation). VALIDATION HEPSTATS-R7B-SCIFIX. Evidence raised 2026-12-24 (tests/skills/hep_measurement/test_isotope_fraction_evidence.py, FractionInterval): the reported interval (before the fix: value +- error) against a scipy profile with its own likelihood and against a closed form, an isotope-order property and a negative control. On the parent fa7345440 with the test module added both oracle tests fail by assertion on every input (for example a lower end of 0.99956 against 0.78403); the negative control errors there because it patches a function new in the fix. All pass at 515e4df64 and at 0.87.0. VALIDATION ISOTOPE-FRACTION-EVIDENCE.",
    "independence": [
@@ -12969,7 +12972,12 @@
       "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_the_closed_form_for_disjoint_isotopes"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED",

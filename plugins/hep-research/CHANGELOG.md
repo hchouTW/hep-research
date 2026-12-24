@@ -10,7 +10,8 @@ Software checks establish contract consistency only, not physical validity.
   and the behavior before each fix (`tests/skills/hep_measurement/test_isotope_fraction_evidence.py`). Both are now
   graded C3 D3. No tool code or output changes.
 - SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as the fixed release; they named none, so later versions
-  were still listed as affected. The maintainer signed off GOF-YIELD-FIT-STALLED-BOUNDARY.
+  were still listed as affected. The maintainer signed off the three
+  corrections.
 
 ## 0.87.0 (2026-12-24)
 
