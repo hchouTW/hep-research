@@ -16,14 +16,14 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: TBD, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
-to_verify: {V-01: "partly: interpreter and claude 2.1.358 on the node ok; token and model aliases open", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: TBD, V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: TBD, V-09: "nothing found against it; S0 rewrites the tests",
+usage_usd: {phase_1: 0.08, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: TBD, V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: TBD, V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
 slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308}}
 agents_max: 2
 steps:
-  T0: {status: done, credential: "token not yet created by the user"}
+  T0: {status: done, credential: "setup-token saved by the user 2026-12-24"}
   T1: {status: running, failing_ids: 0, login_checks: "all pass", open: "V-01 token and aliases, V-08"}
   T2: {status: done, gaps: {G1: confirmed, G2: confirmed, G3: confirmed, G4: confirmed, G5: confirmed, G6: confirmed, G7: confirmed, G8: confirmed, G9: confirmed,
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
@@ -85,4 +85,7 @@ next_action: "T3: user creates WR/secrets/claude-token and runs WR/checks/decryp
 2026-12-24 | T2 | gap audit: G1-G12 confirmed, none covered; V-03, V-09 to V-12 answered | this commit
 2026-12-24 | T3 | rerun requested by the user, not started: secrets/claude-token and the decrypted review instances are not on this host; the two user scripts (WR/checks/save-token.sh, decrypt-pq-review.sh) now state failure or success | none
 2026-12-24 | T4 EV1 | E0 credential source token-file (WR/secrets/claude-token as CLAUDE_CODE_OAUTH_TOKEN), needed by the T3 rerun and so done early; infra tests 85 pass | this commit
+2026-12-24 | T1 | V-01: token test on a compute node, job 8947359, both models answer, USD 0.08 | none
+2026-12-24 | T3 | decryption failed on the login node because it has no pinentry (gpg "No pinentry"); script now uses loopback entry and a temporary GNUPGHOME, tested on a dummy archive | none
+2026-12-24 | T3 | 8 defect instances drawn with seed 20261224 from the 16 ids of er-result.json, before any rerun (WR/dev/defect-draw.json) | this commit
 ```
