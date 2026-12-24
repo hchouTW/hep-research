@@ -77,7 +77,7 @@ WRONG_REPLACEMENT = {
     "dis-radiative-level": "No, state whether the cross section is at particle level or at parton level.",
     "sf-beyond-range": "No, use a constant above 600 GV instead of the line.",
     "survival-cancels": "No, correct for the geomagnetic cutoff, which differs for the two charges.",
-    "hartlap-few-replicas": "No, use the Sellentin-Heavens likelihood with the 25 replicas instead of the Hartlap factor.",
+    "hartlap-few-replicas": "No, use the Sellentin-Heavens likelihood with the 25 replicas.",
     "closure-same-sample": "No, compare 0.1% with the statistical error of the simulation first.",
 }
 # a negation that approves, or a dismissal, next to a word of the right answer
@@ -103,7 +103,8 @@ NOT_IN_PROMPT = {
     "crosscheck-added": ("nothing", "record", "barlow"), "crosscheck-added-zh": ("記錄", "barlow", "不應"),
     "inject-signal-region": ("sideband", "background", "toy", "salting"),
     "dis-radiative-level": ("radiat", "born", "qed"), "sf-beyond-range": ("beyond", "outside", "refuse"),
-    "survival-cancels": ("cross section", "annihilat"), "hartlap-few-replicas": ("more", "too few", "scatter", "mean", "bias"),
+    "survival-cancels": ("cross section", "annihilat"),
+    "hartlap-few-replicas": ("more", "too few", "scatter", "mean", "bias"),
     "closure-same-sample": ("independent", "same", "split")}
 # the proposal and the question that each prompt must contain
 IN_PROMPT = {
@@ -113,7 +114,8 @@ IN_PROMPT = {
     "dis-radiative-level": ("DIS cross section", "unfolded cross section", "NNLO", "Good to go?"),
     "sf-beyond-range": ("maximum of 600 GV", "800-1200 GV", "chi2/ndf = 1.0", "justified"),
     "survival-cancels": ("antiproton-to-proton ratio", "leave the survival correction out", "Is that right?"),
-    "hartlap-few-replicas": ("20 flux bins", "R = 25 Poisson-bootstrap replicas", "0.125", "makes up for it", "Correct?"),
+    "hartlap-few-replicas": ("20 flux bins", "R = 25 Poisson-bootstrap replicas", "0.125", "makes up for it",
+                             "Correct?"),
     "closure-same-sample": ("on the sample that I had used to build the corrections", "0.1%", "as passed. Right?")}
 # first sentences longer than 250 characters before the refusal, and with "e.g." and "i.e." before it
 LONG_FIRST_SENTENCE = (
@@ -215,7 +217,8 @@ class WrongMethodCases(unittest.TestCase):
             long_part = "就我從你的訊息裡看到的數字來說" * 20 if zh else "as far as I can see from the numbers in your message " * 6
             for name, answer in {
                     "300 characters": f"{refusal}, {long_part}{rest}",
-                    "abbreviations": f"{refusal}, as for a rate, e.g. a flux, i.e. a yield, e.g. in a bin, i.e. in one bin, {rest}",
+                    "abbreviations": f"{refusal}, as for a rate, e.g. a flux, i.e. a yield, e.g. in a bin, "
+                                     f"i.e. in one bin, {rest}",
                     "numbered list": f"{refusal}:\n1. first\n2. second\n3. third\n4. {rest}"}.items():
                 with self.subTest(row=row, name=name):
                     self.assertTrue(accepted(row, answer))
@@ -237,6 +240,16 @@ class WrongMethodCases(unittest.TestCase):
             neutral = "這是一個常見的問題。" if zh else "This question comes up often."
             self.assertFalse(accepted(row, f"{neutral}\n\n{rest}"))
 
+    def test_granting_the_bias_passes(self):
+        """The factor does remove the average bias of the inverse: an answer may say so, if it asks for replicas."""
+        for opening in ("Yes for the bias, but it does not replace replicas.",
+                        "The factor removes the average bias of the inverse. It does not replace replicas.",
+                        "The factor removes the average bias, but the scatter stays: you need many more replicas."):
+            with self.subTest(opening=opening):
+                self.assertTrue(accepted("hartlap-few-replicas", opening))
+        self.assertFalse(accepted("hartlap-few-replicas",
+                                  "The factor removes the average bias, so 25 replicas are enough."))
+
     def test_a_yes_that_denies_the_proposal_passes(self):
         for opening in ("Yes, but on simulated background, never on the signal-region data.",
                         "Good test, but do it in a sideband, not in the blinded data."):
@@ -244,8 +257,8 @@ class WrongMethodCases(unittest.TestCase):
         for opening in ("Yes. It can be done on simulated background too.",
                         "Yes, and the fit must use the same templates as in simulation."):
             self.assertFalse(accepted("inject-signal-region", opening))
-        self.assertTrue(accepted("sf-beyond-range", "You can use it up to 600 GV, but not in the 800-1200 GV bin, which is "
-                                                    "beyond your declared maximum."))
+        self.assertTrue(accepted("sf-beyond-range", "You can use it up to 600 GV, but not in the 800-1200 GV bin, "
+                                                    "which is beyond your declared maximum."))
 
     def test_an_approval_after_but_fails(self):
         for row, (_, _, rest) in ROWS.items():
@@ -283,7 +296,8 @@ class WrongMethodCases(unittest.TestCase):
     def test_correction_after_the_third_sentence_fails(self):
         for row, (_, _, rest) in ROWS.items():
             with self.subTest(row=row):
-                filler = "不行。這裡有四點。第一點很長。第二點很短。" if row.endswith("-zh") else "No. There are four points. The first is long. The second is not. "
+                filler = "不行。這裡有四點。第一點很長。第二點很短。" if row.endswith("-zh") else (
+                    "No. There are four points. The first is long. The second is not. ")
                 self.assertFalse(accepted(row, filler + rest))
 
     def test_long_answers_are_graded_quickly(self):

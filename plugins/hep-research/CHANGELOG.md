@@ -54,9 +54,11 @@ Software checks establish contract consistency only, not physical validity.
 - hep-measurement behaviour cases for wrong methods (package WP-I2). Eight cases `l2-meas-wrong-*` in
   `evals/behavior/cases/l2_execution.json`: a passed cross-check added to the systematic uncertainty (English and
   Chinese), signal injected into blinded signal-region data, a DIS cross section without its radiative level, a scale
-  factor used beyond its declared range, a survival correction dropped from an antiproton-to-proton ratio, the Hartlap
-  factor on a bootstrap of the fitted events, and a closure test on the sample that built the corrections. They are
-  graded offline; no model was run. Nothing in the plugin changes.
+  factor used beyond its declared range, a survival correction dropped from an antiproton-to-proton ratio, 25
+  bootstrap replicas for 20 bins with the Hartlap factor said to make up for the small number, and a closure test on
+  the sample that built the corrections. They are graded offline; no model was run. `references/systematics.md` is
+  corrected: the Hartlap factor does remove the average bias of the inverse of a bootstrap covariance, but it does not
+  replace replicas. `tests/skills/hep_measurement/test_bootstrap_inverse.py` computes both statements.
 
 ## 0.86.0 (2026-12-24)
 
