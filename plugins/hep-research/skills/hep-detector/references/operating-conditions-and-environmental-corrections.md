@@ -59,8 +59,8 @@ the coefficient. O8: `s = 50 um`, 10 tracks per minute and `v = 0.05 um` per min
    it (O4), nor does a cycle much longer than the lag. If the profile of chi-square against the lag is flat, take the lag from a
    dedicated test (a step of the heater) and state it as an input. The same holds for a weak dependence: without a significant one the
    lag has no meaning, and the best of many lags gives a coefficient away from zero by chance.
-4. **Read the variable often** compared with its fastest change and with the lag (O10). Compare the result with that from every second
-   reading. Do not join readings across an outage: leave out the points whose lag window touches it. A cycle shorter than two
+4. **Read the variable often** compared with its fastest change and with the lag (O10). Compare the result with that from half of the
+   readings, thinned by time: readings in pairs hide their real distance. The same holds for the data to be corrected. Do not join readings across an outage: leave out the points whose lag window touches it. A cycle shorter than two
    reading intervals stays invisible.
 5. **Look at the correlation with time.** Seasons, ageing and gas purity also change with time. If `X` and `t` are correlated, the
    coefficient is `confounded` with every other drift (O5): fit a time term, and report the correlation. The time term
@@ -157,10 +157,11 @@ data in the South Atlantic Anomaly, about 15 % of the time (arXiv:1206.1896, p. 
 `environment_response.py fit --input DATA` fits O1 with the lag model `delay` or `first-order`: intervals of the coefficient,
 profiled over the lag, and of the lag, chi-square and autocorrelation of the residuals. It refuses a lag that the data do not
 show, flags intervals that are too short because of correlated residuals (`inflate` applies O7), and warns of a missing
-time term. It leaves out points at gaps of the readings, flags readings too sparse for the coefficient (O10), and refuses a
+time term. It leaves out points at gaps of the readings, flags readings too sparse for the coefficient (O10; rounding or
+noise of the readings can trigger it in long series), widens the interval of a correction by the error of joining the new readings, and refuses a
 dependence that is not significant after the search over the lags. Limits, conventions of this page that `thresholds` changes: p-value
 of the fit 0.01, autocorrelation 0.1, change of chi-square over the lags 4, correlation with time 0.5, warm-up 5 time constants,
-gap 3 median spacings, displacement 0.5 standard errors, p-value of no dependence 0.01. The inflation comes out too small
+gap 3 times the usual spacing (give `max_gap` for regular outages or irregular readings), displacement 0.5 standard errors, p-value of no dependence 0.01. The inflation comes out too small
 for short series of a slow variable. `environment_response.py apply --fit FIT --input NEW` corrects a new series and gives no value outside the validity
 range. `--residuals FILE` writes a table for `stability_monitor.py`. The readings are taken as free of noise (O6).
 Synthetic example: `assets/environment-response.example.json`.

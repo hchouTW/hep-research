@@ -10,8 +10,8 @@ Input of fit (JSON, --input):
    "time_unit": "...", "lag": {"model": "delay" | "first-order", "grid": [increasing]} or {"model", "fixed": value},
    "time_term": true | false, "reference"?: value of the environmental variable (default: mean over the points used),
    "confidence_level"?: 0.6827, "inflate"?: false, "thresholds"?: {see defaults_used}}
-max_gap is the longest time between two readings over which the straight line is trusted (default: max_gap_spacings times the median
-spacing; in apply: that of the fit). A point whose lag window touches a longer gap counts as without readings.
+max_gap is the longest time between two readings over which the straight line is trusted (default: max_gap_spacings times the
+spacing in which half of the time is spent; in apply: that of the fit). Give it if there are regular outages. A point whose lag window touches a longer gap counts as without readings.
 Input of apply: the same "response" (sigma optional), "environment" and "time_unit", for the new series; --fit names the output of fit.
 
 Lag models: X_lag is the variable that the device follows, made from the readings of the sensor.
@@ -32,9 +32,10 @@ over the lag, that of the lag is read off between the refined lags by linear int
   limit is max_no_dependence_p_value. Just above that limit a coefficient is still too large on average.
 - intervals.flagged: chi-square p-value below min_p_value, or lag-1 autocorrelation of the normalized residuals above
   max_autocorrelation, or too few readings: the intervals are then too short or displaced. Straight lines between readings flatten the
-  variable, which makes b too large. The variable is made again with every second reading, for both halves of the set; one third of the
-  larger change estimates the error of the full set (it grows with the square of the spacing, for a smooth variable), and with it the
-  size of the bias of b. Flagged above max_interpolation_bias standard errors, and with fewer than 5 readings. A cycle shorter than two spacings cannot be noticed. "inflate": true multiplies Delta by (1 + r)/(1 - r), the variance factor of
+  variable, which makes b too large. The variable is made again from thinner readings, twice, with every step at least two of the
+  longest intervals in it. For a smooth variable the mean error is proportional to the sum of the cubes of the intervals; the larger
+  change, scaled by that (one third for even spacing), estimates the error of the full set, and with it the size of the bias of b. Flagged above max_interpolation_bias standard errors, and with fewer
+  than 5 readings. Rounded or noisy readings raise it too. A cycle shorter than two spacings cannot be noticed. "inflate": true multiplies Delta by (1 + r)/(1 - r), the variance factor of
   first-order autoregressive noise with autocorrelation r under a slowly varying variable, for r > 0. In a few hundred points
   r above 0.1 happens by chance in a few percent of the series.
 - warnings: lag at an edge of the grid, interval cut by an edge, second minimum, variable correlated with time and no time term.
@@ -42,7 +43,8 @@ Assumptions: Gaussian uncertainties sigma, readings of the variable without nois
 
 Output JSON: status (ok, refused, rejected), status_label, inputs, defaults_used, warnings; for fit: parameters, covariance (at the
 best lag), intervals, goodness_of_fit, residual_autocorrelation, correlation_with_time, validity_range (of X_lag), points, profile; for
-apply: points with x_lag, corrected, correction, correction_interval (over all accepted lags), flag. A point outside the
+apply: points with x_lag, corrected, correction, correction_interval (over all accepted lags, widened on
+both sides by interpolation_error, the error that joining the new readings can make: |b| times half the change with thinner readings), flag. A point outside the
 validity range or the readings is flagged and gets no corrected value. --residuals FILE writes time,residual,error as CSV,
 to be read by stability_monitor.py --time-column time --value-column residual --error-column error.
 Exit codes: 0 ok; 1 refused; 2 bad input. Needs NumPy and SciPy.
@@ -221,6 +223,37 @@ def crossing(grid, rise, best, limit, step) -> tuple[float, bool]:
     return float(grid[k]), True
 
 
+def usual_spacing(time) -> float:
+    """half of the time lies in intervals of at least this length; unlike the median interval, it is not lowered by readings in pairs"""
+    step = np.sort(np.diff(time))
+    return float(step[np.searchsorted(np.cumsum(step), step.sum() / 2)])
+
+
+def thinned(time, max_gap) -> list[np.ndarray]:
+    """two selections of readings, shifted by half a step; each step is at least twice the longest interval in it. Ends of gaps are kept"""
+    ends = np.flatnonzero(np.diff(time) > max_gap * (1 + 1e-9))
+    chains = [[], []]
+    for first, last in zip(np.r_[0, ends + 1], np.r_[ends, len(time) - 1]):
+        def chain(k):
+            kept, longest = [k], 0.0
+            for j in range(k + 1, last + 1):
+                longest = max(longest, time[j] - time[j - 1])
+                if time[j] - time[kept[-1]] >= 2 * longest * (1 - 1e-9):
+                    kept, longest = [*kept, j], 0.0
+            return kept
+        steps = chain(first)
+        middle = (time[steps[0]] + time[steps[1] if len(steps) > 1 else last]) / 2
+        for selection, kept in zip(chains, (steps, chain(first + int(np.abs(time[first:last + 1] - middle).argmin())))):
+            selection.extend([first, *kept, last])
+    return [np.unique(selection) for selection in chains]
+
+
+def interpolation_changes(environment, at, model, lag, max_gap) -> np.ndarray:
+    """changes of X_lag at the times at when the readings are thinned (rows: the two selections)"""
+    full = lagged(environment, at, model, [lag])[0]
+    return np.stack([lagged({key: environment[key][kept] for key in ("time", "value")}, at, model, [lag])[0] - full for kept in thinned(environment["time"], max_gap)])
+
+
 def freed(rows, others, sigma) -> np.ndarray:
     """rows in units of sigma, without their part along the other columns of the design"""
     base = np.linalg.qr(others / sigma[:, None])[0]
@@ -236,15 +269,18 @@ def no_dependence(x, others, sigma, gain) -> float:
     return min(1.0, float(stats.chi2.sf(gain, 1) + path / math.pi * math.exp(-gain / 2)))
 
 
-def interpolation_bias(environment, time, model, lag, others, sigma, coefficient) -> float:
+def error_per_change(time, max_gap) -> np.ndarray:
+    """mean error of the readings joined by straight lines, relative to its increase in each thinned selection, for a smooth variable:
+    the error in an interval d is proportional to d^2, its share of the time to d"""
+    step = np.diff(time)
+    trusted = step <= max_gap * (1 + 1e-9)
+    whole, gaps = (step[trusted] ** 3).sum(), (step[~trusted] ** 3).sum()
+    return np.array([whole / max((np.diff(time[kept]) ** 3).sum() - gaps - whole, whole) for kept in thinned(time, max_gap)])
+
+
+def interpolation_bias(changes, others, sigma, coefficient) -> float:
     """estimated size of the bias of the coefficient, in standard errors, from joining the readings by straight lines"""
-    readings, last, changes = environment["time"], len(environment["time"]) - 1, []
-    full = lagged(environment, time, model, [lag])
-    for start in (0, 1):  # every second reading, with the first and the last one
-        kept = np.unique(np.r_[0, np.arange(start, last, 2), last])
-        half = lagged({"time": readings[kept], "value": environment["value"][kept]}, time, model, [lag])
-        changes.append(np.linalg.norm(freed(half - full, others, sigma)))
-    return abs(coefficient) * max(changes) / 3
+    return float(abs(coefficient) * np.linalg.norm(freed(changes, others, sigma), axis=1).max())
 
 
 def fit(doc) -> tuple[dict, list[str], dict]:
@@ -262,17 +298,19 @@ def fit(doc) -> tuple[dict, list[str], dict]:
         raise InputError("thresholds: numbers of at least 0")
     limits = {**THRESHOLDS, **given}
 
-    max_gap = environment.get("max_gap", limits["max_gap_spacings"] * float(np.median(np.diff(environment["time"]))))
+    max_gap = environment.get("max_gap", limits["max_gap_spacings"] * usual_spacing(environment["time"]))
     used = covered(environment, response["time"], model, grid, limits["warmup_time_constants"], max_gap)
     time, value, sigma = (response[key][used] for key in ("time", "value", "sigma"))
     count = 2 + time_term
     if len(time) < count + 2:
         raise InputError(f"only {len(time)} points of the response have readings for every lag of the grid"
-                         + (" after the warm-up" if model == "first-order" else "") + f"; at least {count + 2} are needed")
+                         + (" after the warm-up" if model == "first-order" else "") + f"; at least {count + 2} are needed. "
+                         f"Readings more than {max_gap:g} apart count as a gap; environment.max_gap changes this limit")
     warnings = []
     if not used.all():
         warnings.append(f"{int((~used).sum())} of {len(used)} points are left out: no readings for every lag, or a gap in them longer than {max_gap:g}" + (", or warm-up" if model == "first-order" else ""))
     x = lagged(environment, time, model, grid)
+    between = np.interp(np.arange(4 * len(grid) - 3) / 4, np.arange(len(grid)), grid)  # for the path of the variable between the lags given
     reference = doc.get("reference", float(np.mean(x)))
     if not _number(reference):
         raise InputError("reference: a number")
@@ -307,11 +345,11 @@ def fit(doc) -> tuple[dict, list[str], dict]:
     limit *= factor
     without = value / sigma - others / sigma[:, None] @ np.linalg.lstsq(others / sigma[:, None], value / sigma, rcond=None)[0]
     gain = float((without ** 2).sum()) - least
-    chance = no_dependence(x, others, sigma, gain / factor)
+    chance = no_dependence(lagged(environment, time, model, between), others, sigma, gain / factor)
     if not fixed and chance > limits["max_no_dependence_p_value"]:
         raise Refusal(f"no significant dependence: p-value {chance:.2g} for none, with the search over the lags, above {limits['max_no_dependence_p_value']:g}. "
                       "The lag cannot be determined from these data; for a limit on the coefficient give a lag known from elsewhere as fixed")
-    bias = interpolation_bias(environment, time, model, grid[best], others, sigma, parameters[best, 1]) / math.sqrt(factor)
+    bias = interpolation_bias(interpolation_changes(environment, time, model, grid[best], max_gap) * error_per_change(environment["time"], max_gap)[:, None], others, sigma, parameters[best, 1]) / math.sqrt(factor)
     inside = np.flatnonzero(rise <= limit)
     half = np.sqrt(covariances[inside, 1, 1] * (limit - rise[inside]))
     slopes = parameters[inside, 1]
@@ -323,7 +361,7 @@ def fit(doc) -> tuple[dict, list[str], dict]:
     if r > limits["max_autocorrelation"]:
         reasons.append(f"lag-1 autocorrelation of the residuals {r:.2f} above {limits['max_autocorrelation']:g}" + (" (intervals inflated)" if inflate else ""))
     if bias > limits["max_interpolation_bias"] or len(environment["time"]) < 5:
-        reasons.append(f"too few readings of the variable: the coefficient may be displaced by about {bias:.1f} standard errors")
+        reasons.append(f"too few readings of the variable, or rounded or noisy ones: the coefficient may be displaced by about {bias:.1f} standard errors")
     if reasons:
         warnings.append("intervals flagged: " + "; ".join(reasons))
     lag_interval = None
@@ -348,7 +386,7 @@ def fit(doc) -> tuple[dict, list[str], dict]:
                             "coefficient": {"interval": interval, "method": "conditional on the fixed lag" if fixed else "profiled over the lag"}, "lag": lag_interval},
               "goodness_of_fit": {"chi_square": least, "degrees_of_freedom": freedom, "p_value": p_value},
               "dependence": {"chi_square_gain": gain, "p_value_of_none": chance, "method": "one lag" if fixed else "bound of Davies for the search over the lags"},
-              "readings": {"median_spacing": float(np.median(np.diff(environment["time"]))), "max_gap": max_gap,
+              "readings": {"usual_spacing": usual_spacing(environment["time"]), "max_gap": max_gap,
                            "interpolation_bias_in_standard_errors": bias}, "residual_autocorrelation": r,
               "correlation_with_time": correlation, "validity_range": [x[best].min(), x[best].max()], "time_range": [time[0], time[-1]],
               "points": {"used": len(time), "left_out": int((~used).sum())}, "confidence_level": level, "inflate": inflate, "thresholds": limits,
@@ -386,18 +424,25 @@ def apply(doc, fitted) -> tuple[dict, list[str], dict]:
     slack = 1e-9 * max(abs(low), abs(high), high - low)
     valid = known & (x >= low - slack) & (x <= high + slack)
     correction = slope * (x - reference)
-    edges = np.full((2, len(time)), np.nan)
+    edges, error = np.full((2, len(time)), np.nan), np.zeros(len(time))
     if known.any():
         shifts = [(b + side * half) * (lagged(environment, time[known], model, [tau])[0] - reference) for tau, b, half in accepted for side in (-1, 1)]
-        edges[:, known] = np.min(shifts, axis=0), np.max(shifts, axis=0)
+        error[known] = abs(slope) * np.abs(interpolation_changes(environment, time[known], model, lag, max_gap)).max(0) / 2
+        edges[:, known] = np.min(shifts, axis=0) - error[known], np.max(shifts, axis=0) + error[known]
     flags = np.where(~known, "no readings for the lag", np.where(valid, "", "outside the validity range"))
     rows = [{"time": time[i], "value": value[i], "x_lag": x[i] if known[i] else None, "corrected": value[i] - correction[i] if valid[i] else None,
-             "correction": correction[i] if valid[i] else None, "correction_interval": edges[:, i] if valid[i] else None, "flag": str(flags[i]) or None}
+             "correction": correction[i] if valid[i] else None, "correction_interval": edges[:, i] if valid[i] else None, "interpolation_error": error[i] if valid[i] else None, "flag": str(flags[i]) or None}
             for i in range(len(time))]
     warnings = []
     if not valid.all():
         warnings.append(f"{int((~valid).sum())} of {len(time)} points get no corrected value (see their flags): the coefficient was measured for "
                         f"{fitted['environment']['name']} from {low:g} to {high:g} {fitted['environment']['unit']}")
+    if (~known).any():
+        warnings.append(f"{int((~known).sum())} points have no readings for their lag: outside the readings, or at a gap in them longer than {max_gap:g} (environment.max_gap)")
+    wide = valid & (error > (edges[1] - edges[0]) / 4)
+    if wide.sum() > 0.1 * valid.sum() or len(environment["time"]) < 5:
+        warnings.append(f"too few readings of the variable, or rounded or noisy ones: for {int(wide.sum())} points the error of joining them makes more than half of the correction interval, which may still be too short"
+                        + (", and fewer than 5 readings cannot be tested" if len(environment["time"]) < 5 else ""))
     if fitted["intervals"].get("flagged"):
         warnings.append("the intervals of the fit are flagged: " + "; ".join(map(str, fitted["intervals"].get("reasons", []))))
     if drift and ((time < time_low) | (time > time_high)).any():

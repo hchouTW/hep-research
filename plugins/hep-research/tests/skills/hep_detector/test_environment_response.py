@@ -257,7 +257,7 @@ class Fit(unittest.TestCase):
                 out, warnings, series = tool.fit(gapped)
                 np.testing.assert_allclose(series["time"], time[(time <= first) | (time >= last)])
                 self.assertTrue(any("gap in them longer than 0.75" in w for w in warnings))
-                self.assertEqual(out["readings"], {**out["readings"], "median_spacing": 0.25, "max_gap": 0.75})
+                self.assertEqual(out["readings"], {**out["readings"], "usual_spacing": 0.25, "max_gap": 0.75})
                 short = (READINGS <= 40) | (READINGS >= 41)  # 1 h without readings is longer than three spacings, too
                 left = tool.fit({**gapped, "environment": {**environment, "time": READINGS[short].tolist(), "value": np.array(doc["environment"]["value"])[short].tolist()}})[0]
                 self.assertGreater(left["points"]["left_out"], 0)
@@ -278,6 +278,8 @@ class Fit(unittest.TestCase):
                 out = tool.fit(doc)[0]
                 self.assertEqual(any("too few readings" in reason for reason in out["intervals"]["reasons"]), flagged)
                 shift = out["parameters"]["coefficient"] / COEFFICIENT
+                displaced = (shift - 1) * abs(COEFFICIENT) / math.sqrt(out["covariance"]["matrix"][1][1])
+                self.assertAlmostEqual(out["readings"]["interpolation_bias_in_standard_errors"] / displaced, 1, delta=0.2) if hours == 3 else None
                 self.assertAlmostEqual(shift, 3 * np.sinc(hours / 24) ** 2 / (2 + math.cos(math.pi * hours / 12)), delta=0.01)
         few = {**doc, "environment": {**doc["environment"], "time": [-10, 40, 90, 140], "value": [18, 20, 22, 24], "max_gap": 60}, "lag": {"model": "delay", "fixed": 0}}
         self.assertLess(tool.fit(few)[0]["readings"]["interpolation_bias_in_standard_errors"], 1e-6)  # a straight line hides it: too few readings to tell
@@ -305,6 +307,59 @@ class Fit(unittest.TestCase):
         gain = (out["parameters"]["coefficient"] ** 2) / out["covariance"]["matrix"][1][1]
         self.assertAlmostEqual(out["dependence"]["chi_square_gain"], gain, places=8)
         self.assertAlmostEqual(out["dependence"]["p_value_of_none"], stats.chi2.sf(gain, 1), places=10)
+
+    def test_significance_with_inflation(self):
+        """correlated noise and no dependence: the gain counts in units of the inflated variance"""
+        rng = np.random.default_rng(22)
+        doc, noise = document(rng, "delay", inflate=True), rng.normal(0, 0.5, 100)
+        for k in range(1, 100):
+            noise[k] = 0.6 * noise[k - 1] + 0.8 * noise[k]
+        flat = {**doc, "response": {**doc["response"], "value": (100 + noise).tolist()}, "thresholds": {"flat_profile_delta": 0}}
+        with self.assertRaisesRegex(tool.Refusal, "no significant dependence"):
+            tool.fit(flat)
+        out = tool.fit({**flat, "lag": {"model": "delay", "fixed": 1}})[0]
+        self.assertGreater(out["intervals"]["inflation_of_variance"], 2)
+        self.assertAlmostEqual(out["dependence"]["p_value_of_none"], stats.chi2.sf(out["dependence"]["chi_square_gain"] / out["intervals"]["inflation_of_variance"], 1), places=10)
+
+    def test_bound_for_the_search_over_the_lags(self):
+        """a variable that turns by a known angle: path length and bound by hand; the scale of each row and the other columns do not matter"""
+        time = np.arange(40.0)
+        others = np.stack([np.ones(40), time], axis=1)
+        first, second = np.linalg.qr(np.concatenate([others, np.random.default_rng(23).normal(0, 1, (40, 2))], axis=1))[0][:, 2:].T
+        angle = np.linspace(0, 1.3, 14)[:, None]
+        x = (np.cos(angle) * first + np.sin(angle) * second) * np.linspace(1, 9, 14)[:, None] + 5 + 0.3 * time
+        for gain in (4.0, 12.0):
+            self.assertAlmostEqual(tool.no_dependence(x, others, np.full(40, 0.7), gain), math.erfc(math.sqrt(gain / 2)) + 1.3 / math.pi * math.exp(-gain / 2), places=10)
+        changes = np.stack([0.2 * first + 3 - 0.1 * time, 0.1 * second])
+        self.assertAlmostEqual(tool.interpolation_bias(changes, others, np.full(40, 0.7), -1.5), 1.5 * 0.2 / 0.7, places=10)
+
+    def test_path_between_coarse_lags(self):
+        """lags 4 h apart miss the path of a variable that changes every hour: the p-value uses the lags between, too"""
+        doc = document(np.random.default_rng(24), "delay")
+        doc["environment"]["value"] = (20 + np.interp(READINGS, READINGS[::4], np.random.default_rng(25).normal(0, 2, len(READINGS[::4])))).tolist()
+        environment, time = {"time": READINGS, "value": np.array(doc["environment"]["value"])}, np.array(doc["response"]["time"])
+        time = np.linspace(0, 130, 100)  # with readings 8 h later
+        doc["response"]["time"] = time.tolist()
+        doc["response"]["value"] = (100 + 0.4 * (tool.lagged(environment, time, "delay", [0])[0] - 20) + np.random.default_rng(26).normal(0, 0.5, 100)).tolist()
+        out = tool.fit({**doc, "lag": {"model": "delay", "grid": [-8, -4, 0, 4, 8]}})[0]
+        x = tool.lagged(environment, time, "delay", np.arange(-8, 8.5, 1))
+        self.assertAlmostEqual(out["dependence"]["p_value_of_none"] / tool.no_dependence(x, np.ones((100, 1)), np.full(100, 0.5), out["dependence"]["chi_square_gain"]), 1, places=6)
+
+    def test_thinner_readings(self):
+        for time, selections, spacing in (
+                (np.arange(9.0), ([0, 2, 4, 6, 8], [0, 1, 3, 5, 7, 8]), 1),
+                (np.array([0, 0.1, 6, 6.1, 12, 12.1, 18, 18.1, 24, 24.1]), ([0, 4, 8, 9], [0, 2, 6, 9]), 5.9),  # pairs do not hide the spacing
+                (np.array([0.0, 1, 2, 3, 4, 40, 41, 42, 43, 44]), ([0, 2, 4, 5, 7, 9], [0, 1, 3, 4, 5, 6, 8, 9]), 1),
+                (np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16]), ([0, 2, 4, 6, 8], [0, 1, 3, 6, 8]), 3),
+                (np.array([0.0, 3, 6, 9, 10, 11, 12, 13, 14, 15, 16]), ([0, 2, 6, 8, 10], [0, 1, 3, 5, 7, 9, 10]), 3)):
+            with self.subTest(time=time):
+                got = tool.thinned(time, 20)
+                self.assertEqual([list(kept) for kept in got], [list(kept) for kept in selections])
+                if spacing != 1 or time[-1] < 20:
+                    self.assertAlmostEqual(tool.usual_spacing(time), spacing)
+        long = np.arange(4001.0)
+        np.testing.assert_allclose(tool.error_per_change(long, 3), 1 / 3, rtol=1e-3)
+        np.testing.assert_allclose(tool.error_per_change(np.r_[long, long + 9000], 3), 1 / 3, rtol=1e-3)  # a gap does not count
 
     def test_no_inflation_for_negative_autocorrelation(self):
         doc = document(np.random.default_rng(13), inflate=True)
@@ -347,7 +402,8 @@ class Apply(unittest.TestCase):
         fitted = cli("fit", {**self.doc, "lag": {"model": "first-order", "fixed": 2}})[1]
         sigma, coefficient = math.sqrt(fitted["covariance"]["matrix"][1][1]), fitted["parameters"]["coefficient"]
         for row in cli("apply", self.later_input(), fitted)[1]["series"][::20]:
-            expected = sorted((coefficient + side * sigma) * (row["x_lag"] - 20) for side in (-1, 1))
+            low, high = sorted((coefficient + side * sigma) * (row["x_lag"] - 20) for side in (-1, 1))
+            expected = low - row["interpolation_error"], high + row["interpolation_error"]
             np.testing.assert_allclose(row["correction_interval"], expected, rtol=1e-4)
 
     def test_correction_interval_over_the_accepted_lags(self):
@@ -358,7 +414,7 @@ class Apply(unittest.TestCase):
         rows = cli("apply", self.later_input(), self.fitted)[1]["series"][::20]
         x = tool.lagged(environment, np.array([row["time"] for row in rows]), "first-order", [a["lag"] for a in accepted]) - 20
         ends = [[(a["coefficient"] + side * a["sigma"] * math.sqrt(limit - a["chi_square"] + least)) * v for a, v in zip(accepted, column) for side in (-1, 1)] for column in x.T]
-        np.testing.assert_allclose([row["correction_interval"] for row in rows], [(min(e), max(e)) for e in ends], rtol=1e-9)
+        np.testing.assert_allclose([row["correction_interval"] for row in rows], [(min(e) - row["interpolation_error"], max(e) + row["interpolation_error"]) for e, row in zip(ends, rows)], rtol=1e-9)
 
     def test_window_of_all_accepted_lags(self):
         """the correction interval needs readings for every accepted lag, with the warm-up, although the best lag is shorter"""
@@ -371,10 +427,30 @@ class Apply(unittest.TestCase):
         rows = cli("apply", self.later_input(environment=environment, response=response), self.fitted)[1]["series"]
         self.assertEqual([row["flag"] == "no readings for the lag" for row in rows], (time < 5 * longest).tolist())
 
+    def test_error_of_sparse_later_readings(self):
+        """readings every 3 h: the change with readings every 6 h, for both selections, bounds the error of a smooth variable to second order"""
+        fitted = cli("fit", {**self.doc, "lag": {"model": "delay", "fixed": 2}})[1]
+        cycle = 20 + 3 * np.sin(2 * np.pi * READINGS / 24)
+        for step, wide in ((1, False), (12, True)):
+            time, value = READINGS[::step], cycle[::step]
+            environment = {**self.doc["environment"], "time": time.tolist(), "value": value.tolist(), "max_gap": 3}
+            out = cli("apply", self.later_input(environment=environment), fitted)[1]
+            self.assertEqual(any("too few readings" in w for w in out["warnings"]), wide)
+            self.assertEqual(out["max_gap"], 3)
+            for row in [row for row in out["series"][60:200:7] if row["flag"] is None]:
+                at = row["time"] - 2
+                halves = [np.interp(at, time[k::2], value[k::2]) for k in (0, 1)]
+                self.assertAlmostEqual(row["interpolation_error"], 1.2 / 2 * max(abs(h - row["x_lag"]) for h in halves) * abs(fitted["parameters"]["coefficient"]) / 1.2, places=9)
+                self.assertGreaterEqual(1.1 * row["interpolation_error"], abs(fitted["parameters"]["coefficient"] * (np.interp(at, READINGS, cycle) - row["x_lag"])))
+        few = {**self.doc["environment"], "time": [-10, 40, 90, 140], "value": [18, 20, 22, 24], "max_gap": 60}
+        self.assertTrue(any("fewer than 5 readings" in w for w in cli("apply", self.later_input(environment=few), fitted)[1]["warnings"]))
+
     def test_gap_in_the_later_readings(self):
         kept = (READINGS <= 40) | (READINGS >= 78)
         environment = {**self.doc["environment"], "time": READINGS[kept].tolist(), "value": np.array(self.doc["environment"]["value"])[kept].tolist()}
         out = cli("apply", self.later_input(environment=environment), self.fitted)[1]
+        self.assertEqual(out["max_gap"], 0.75)
+        self.assertTrue(any("at a gap in them longer than 0.75" in w for w in out["warnings"]))
         flags = {row["time"]: row["flag"] for row in out["series"]}
         self.assertTrue(all(flag == "no readings for the lag" for time, flag in flags.items() if 40 < time < 85))
         self.assertTrue(all(flag is None for time, flag in flags.items() if time <= 40 or time > 95))
@@ -440,9 +516,9 @@ class Guards(unittest.TestCase):
                               ("sigma", {"response": {key: v for key, v in response.items() if key != "sigma"}}), ("interpolation", {"environment": {**environment, "interpolation": "spline"}}),
                               ("not negative", {"lag": {"model": "first-order", "grid": [-1, 0, 1, 2, 3]}}), ("either a grid or a fixed", {"lag": {"model": "delay", "grid": [0, 1, 2, 3, 4], "fixed": 1}}),
                               ("at least 5", {"lag": {"model": "delay", "grid": [0, 1]}}), ("must increase", {"lag": {"model": "delay", "grid": [0, 2, 1, 3, 4]}}),
-                              ("lag.fixed", {"lag": {"model": "delay", "fixed": "a"}}), ("max_gap", {"environment": {**environment, "max_gap": 0}}),
+                              ("lag.fixed", {"lag": {"model": "delay", "fixed": "a"}}), ("max_gap: a number above 0", {"environment": {**environment, "max_gap": 0}}),
                               ("time_term", {"time_term": None}), ("confidence_level", {"confidence_level": 1}), ("thresholds", {"thresholds": {"min_p_value": -1}}),
-                              ("unknown entries", {"tau": 1}), ("time_unit", {"time_unit": 3}), ("have readings", {"lag": {"model": "delay", "grid": [0, 1, 2, 3, 500]}})):
+                              ("unknown entries", {"tau": 1}), ("time_unit", {"time_unit": 3}), ("max_gap changes this limit", {"lag": {"model": "delay", "grid": [0, 1, 2, 3, 500]}})):
             with self.subTest(text=text, changes=str(changes)[:80]):
                 code, out = cli("fit", {**doc, **changes})
                 self.assertEqual((code, out["status"]), (2, "rejected"))

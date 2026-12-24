@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 87,
-   "bytes": 1503953,
+   "bytes": 1504269,
    "uncited": 0
   },
   "hep-measurement": {
@@ -3164,15 +3164,15 @@
   {
    "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
    "owner": "hep-detector",
-   "bytes": 16209,
-   "lines": 198,
+   "bytes": 16525,
+   "lines": 199,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
     "tests/skills/hep_detector/test_operating_condition_relations.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "474cfd5c3 2026-12-24"
+   "last_commit": "d35e624b6 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
