@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-079",
  "published": "2026-12-10T00:00:00Z",
- "modified": "2026-12-10T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.77.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "f65482c81046a45457126ba9c43169860d0d2868",
     "fixed_commit": "effa083d9bf447adbe6a1de470ea6275a6146cf4",
-    "introduced_basis": "build_covariance.py exists in 0.76.0, but its record-driven dataset and series builds (build_dataset, build_series), where the defect lives, were added by f65482c81 (cr-flux-fits H2), first released in 0.77.0; 0.76.0's build and scan take no dataset-record columns"
+    "introduced_basis": "build_covariance.py exists in 0.76.0, but its record-driven dataset and series builds (build_dataset, build_series), where the defect lives, were added by f65482c81 (cr-flux-fits H2), first released in 0.77.0; 0.76.0's build and scan take no dataset-record columns",
+    "fixed_basis": "fixed in effa083d9 with the follow-up fae5f963f (hep-statistics R9 F3), first released in 0.81.0"
    }
   }
  ],
