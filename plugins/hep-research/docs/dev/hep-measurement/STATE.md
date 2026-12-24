@@ -15,8 +15,8 @@ steps:
   T2: {status: done}
   T3: {status: in-progress}
   T4: {status: done}
-  T5: {status: in-progress}
-  T6: {status: not-started}
+  T5: {status: done}
+  T6: {status: in-progress}
   T7: {status: not-started}
   T8: {status: not-started}
   T9: {status: not-started}
@@ -27,12 +27,12 @@ packages:
   WP-B: {status: merged, branch: task/hep-measurement-wp-b, branch_point: c10dfd087, card_sha256: 0bd8c2cc964918e0bcf5259dee367c09c87f82213e317c7073be48f09c654552, head: 624634e6d, review: {findings: {critical: 0, major: 3, minor: 7}, fixed: 10, not_fixed: [pointer in a hep-detector page, follow-up]}, merge_commit: d2746a6a7}
   WP-D: {status: merged, branch: task/hep-measurement-wp-d, branch_point: c10dfd087, card_sha256: 8504f4d8393dab5a974942d3a39a0be085f156e963bb4d78035be7936a3fac46, head: 257c5ccb4, review: {findings: {critical: 0, major: 3, minor: 4}, fixed: 7, not_fixed: []}, notes: "registered coverage study: 50 of 156 results below the band, recorded; tool unchanged", merge_commit: ceaa27371}
   WP-E: {status: merged, branch: task/hep-measurement-wp-e, branch_point: 4812833d5, card_sha256: 483707aa0d2d89fe530a7496d905a873644ab30eb2202f33f407c5c0d4cd5e0e, head: 9351c1eca, review: {findings: {critical: 0, major: 5, minor: 8}, fixed: 13, not_fixed: []}, notes: "card registered again once (approximate readings of a figure), no threshold changed", merge_commit: be08317c8}
-  WP-F: {status: not-started}
-  WP-G: {status: in-progress, branch: task/hep-measurement-wp-g}
+  WP-F: {status: in-progress, branch: task/hep-measurement-wp-f}
+  WP-G: {status: merged, branch: task/hep-measurement-wp-g, branch_point: 4812833d5, card_sha256: 3a000ef5fdabe989e2f0bb6506e18fdc47979c9738ec1526d1cce40f89f0c7e9, head: 1f3bba571, review: {findings: {critical: 0, major: 2, minor: 8}, fixed: 9, not_fixed: [hep-detector page, follow-up]}, notes: "five differences from Part B, listed in wp-g-log.md for the final report", merge_commit: 96745aa0f}
   WP-I1: {status: in-progress, branch: task/hep-measurement-wp-i1, notes: "2 major findings partly resolved after the fix round; a second round is asked for"}
-  WP-I2: {status: not-started}
+  WP-I2: {status: in-progress, branch: task/hep-measurement-wp-i2}
 stops: []
-next_action: "WP-E and WP-G; WP-I1 after the author's answer"
+next_action: "WP-F and WP-I2; WP-I1 after the author's answer"
 ```
 
 ## Log
@@ -68,3 +68,9 @@ next_action: "WP-E and WP-G; WP-I1 after the author's answer"
 
 - Merge commit `9da19ee2c`, the same tree as the tested package head `7e2c32881`. Gates in `tasks/wp-a-log.md`. Three full runs (one failed): 16.6 core-hours; total so far 28 of 1,000.
 - WP-I1: after the one fix round (OQ-1) two major findings are only partly resolved. A second round needs the author.
+
+### T5, WP-E and WP-G merged, 2026-12-24
+
+- WP-E merge commit `be08317c8`, WP-G merge commit `96745aa0f`; each has the same tree as its tested package head. Gates in `tasks/wp-e-log.md` and `tasks/wp-g-log.md`.
+- hep-measurement quick load: 25,567 of 25,600 bytes. The remaining packages may not add to `SKILL.md` or the guide.
+- A re-review was held for both packages; its minor points were fixed without another review.
