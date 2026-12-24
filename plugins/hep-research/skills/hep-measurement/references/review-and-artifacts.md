@@ -38,9 +38,11 @@ not physical validity.
    why it moves the result and in which direction if known, the smallest fix, and the owning skill when the fix is
    not hep-measurement (response: hep-detector; likelihood and correlations encoded in it: hep-statistics; code:
    hep-computing).
-3. **Proposals**, labelled `[Proposal]`, kept apart from defects.
-4. **Unresolved inputs** and which of them would change the verdict.
-5. What was not reviewed (files not supplied, checks not run).
+3. **Warnings** of `review_measurement_spec.py`, if any: each is judged by the reviewer and either becomes a defect or
+   stays a warning.
+4. **Proposals**, labelled `[Proposal]`, kept apart from defects.
+5. **Unresolved inputs** and which of them would change the verdict.
+6. What was not reviewed (files not supplied, checks not run).
 
 A proposed change to an analysis goes through `review_analysis_change.py`: any verdict other than accept exits 1, and a
 motivation written in a script other than Latin goes to human review.
@@ -62,6 +64,12 @@ One line each; every item maps to an invariant of the skill and, where one exist
 - Each systematic names its physical effect and `applied_via` (`measurement.applied_via_missing`).
 - The blinding mask is defined and respected in plots, ratios, logs, caches and reports
   (`measurement.blinding_mask_missing`); rules in [analysis design](analysis-design.md#blinding).
+- If declared: the disposition of each cross-check fits its outcome (`crosscheck.passed_folded_into_systematic`,
+  `crosscheck.disposition_mismatch`); each entry of the method validation plan has a threshold, and a blinded spec plans
+  an injection or closure test (`methodval.threshold_missing`, `methodval.injection_plan_missing`).
+- If declared: an extrapolated correction states its range (`sfextrap.range_undeclared`), a proxy species its evidence
+  (`signal.efficiency_unvalidated`), a covariance scheme a valid model (`covscheme.model_invalid`), and a
+  lepton-scattering result its radiative level (`dis.radiative_level_invalid`).
 - Status labels (synthetic, Asimov, observed) are carried on everything derived.
 - Unknowns are `unknown` or `not-provided` and listed, never zero (`measurement.zero_value`,
   `measurement.unresolved_not_listed`).
