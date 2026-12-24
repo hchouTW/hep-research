@@ -3,12 +3,13 @@
 
   mutate.py candidates SRC --main main.tex            every place each MC-C type could be applied (counts per type)
   mutate.py build --papers DIR --plan BUILD.json --out AUTHOR_EVAL [--literature] [--no-figures]
-      BUILD.json {"seed": S, "instances": [{"id", "paper", "kind": "control"|"defect"|"missing", "mutations"?: n, "vetted"?: [key, ...],
+      BUILD.json {"seed": S, "instances": [{"id", "paper", "kind": "control"|"defect"|"missing", "root"?: DIR, "mutations"?: n, "vetted"?: [key, ...], "pick"?: [{"type", "file", "start", "end"}, ...],
                   "missing"?: {"what", "where", "ask"}}]}: writes public/<id>/ (case.json, the source, PNG figures,
       literature/records.json) and private/<id>/ (defects.json | control.json | missing.json, build.json)
 
 A mutation changes one passage (abstract, conclusions, or one table row) and leaves the passage it contradicts untouched, so
-its location, its nature and the disagreeing places are known without judgement. Every mutation records file, line,
+its location, its nature and the disagreeing places are known without judgement. The types that need judgement (MC-J) and
+the interacting pairs are in mc_judged.py, Chinese Markdown in mutate_zh.py; er2_build.py proposes, vets and draws. Every mutation records file, line,
 the exact original and mutated text, and those places. Scripts never decide whether a paper is right: a source may
 carry errors of its own. TeX is never executed; figures are converted by pdftoppm or `gs -dSAFER`.
 Exit codes: 0 ok; 1 an instance could not be built; 2 bad input.
@@ -45,6 +46,7 @@ NAMED = re.compile(r"(?:[A-Za-z]\s*(?:_\{?\w+\}?)?\s*\(|\b[A-Z0-9]*[A-Z]+[~ -]?|
                    r"September|October|November|December|Oct\.?|Sec\.?|Fig\.?|Table|Eq\.?)[~ ])$")
 CONCLUSION = re.compile(r"\\section\*?\s*(?:\[[^\]]*\])?\{[^{}]*(?:conclu|summary|outlook)[^{}]*\}", re.I)
 CL = r"\s*\$?\s*\\?,?\s*\\?%\s*\$?(?:~|\\[,;]|\s)*(?:C\.?\\?,?\s*L|confidence|credib)"
+STATED = re.compile(r"\\?sigma\b|standard deviations?|significan|p-value|\\%\s*(?:~|\\[,;]|\s)*(?:C\.?\\?,?\s*L|confidence|credib)|look-elsewhere")
 NATURE = {
     "number-changed": "A number stated in the {where} differs from the value the body gives for the same quantity.",
     "cl-changed": "The confidence level stated in the {where} differs from the one the body uses for the same result.",
@@ -69,6 +71,22 @@ def strip_comments(t: str) -> str:
         m = next((m for m in re.finditer(r"(?<!\\)(?:\\\\)*%", ln) if not any(a <= m.end() - 1 < b for a, b in urls)), None)
         out.append(ln[:m.end()] if m else ln)
     return "\n".join(out)
+
+
+def source_of(src: Path, main: str):
+    if main.endswith(".md"):
+        from mutate_zh import MarkdownSource
+        return MarkdownSource(src, main)
+    return Source(src, main)
+
+
+def all_candidates(s, records=()) -> list[dict]:
+    """MC-C and MC-J candidates of a source of either format."""
+    if s.main.endswith(".md"):
+        from mutate_zh import candidates_zh
+        return candidates_zh(s)
+    from mc_judged import candidates_j
+    return candidates(s) + candidates_j(s, records)
 
 
 def read(p: Path) -> str:
@@ -213,7 +231,7 @@ def candidates(s: Source) -> list[dict]:
         for m in re.finditer(r"\b(one|two)(?=-(?:sided|tailed))", t[a:b]):
             v = m.group(1)
             add("sidedness", where, f, a + m.start(), a + m.end(), {"one": "two", "two": "one"}[v], s.body(re.compile(rf"\b{v}-(?:sided|tailed)")))
-        for m in re.finditer(r"(?:,\s*)?\b(?:assuming|under the assumption (?:of|that)|within the framework of|in the context of|"
+        for m in re.finditer(r"(?:,\s*)?\b(?:assuming|under the assumption (?:of|that)|"
                              r"in the limit of|for the (?:case|scenario) (?:of|where)|at (?:leading|next-to-leading) order)\b[^.,;:\\$]{0,110}(?=[.,;])", t[a:b]):
             if re.search(r"(?:\b(?:by|of|and|or|when|while|for|as|from|than|on|is|are|be)|ly)\s*$", t[a:a + m.start()]):
                 continue  # the sentence would not stand without the phrase
@@ -230,6 +248,8 @@ def candidates(s: Source) -> list[dict]:
                              ("in agreement with", "confirming", r"agree|consistent")):
             for m in re.finditer(rf"\b{old}\b", re.sub(r"\n", " ", t[a:b])):
                 con = near(a + m.start(), a + m.end(), re.compile(rx), 4)
+                if not STATED.search(t[max(a, a + m.start() - 300):a + m.end() + 300] + " ".join(c["text"] for c in con)):
+                    continue  # a manner of speaking, not a result whose strength the paper states
                 add("overstated-agreement", where, f, a + m.start(), a + m.end(), new, con)
     for f, t in s.files.items():
         for m in re.finditer(r"\\begin\{tabular\}.*?\\end\{tabular\}", t, re.S):
@@ -279,16 +299,40 @@ def apply(s: Source, picked: list[dict], case: str) -> tuple[dict, list[dict]]:
         old = t[x["start"]:x["end"]]
         files[x["file"]] = t[:x["start"]] + x["new"] + "\n" * old.count("\n") + t[x["end"]:]  # line count unchanged
         x["old"] = old
+    from mc_judged import NATURE as JUDGED
     out = []
     for k, x in enumerate(sorted(picked, key=lambda x: (x["file"], x["start"])), 1):
         t = s.files[x["file"]]
         a, b = x["start"], x["end"]
-        out.append({"id": f"{case}-d{k}", "class": x["type"], "mc": "MC-C", "nature": NATURE[x["type"]].format(where=x["where"]),
+        out.append({"id": f"{case}-d{k}", "class": x["type"], "mc": x.get("mc", "MC-C"), "nature": {**NATURE, **JUDGED}[x["type"]].format(where=x["where"]),
                     "severity": "major", "locations": [{"file": x["file"], "section": x["where"], "line": s.line(x["file"], a), "role": "root"}]
                     + [{"file": c["file"], "line": c["line"], "role": "conflicts-with"} for c in x["conflicts"]],
                     "original": re.sub(r"\s+", " ", t[max(0, a - 120):b + 120]), "original_text": x["old"], "mutated_text": x["new"],
                     "mutated": re.sub(r"\s+", " ", t[max(0, a - 120):a] + x["new"] + t[b:b + 120]), "evidence": x["conflicts"]})
     return files, out
+
+
+def only_difference(s, picked: list[dict], delivered) -> str:
+    """"" when the delivered files are the source with exactly the picked spans replaced and still render; else why not.
+    Walks the delivered text itself, so it does not trust `apply`."""
+    for f, t in s.files.items():
+        got, at, pos = delivered(f), 0, 0
+        for x in sorted((x for x in picked if x["file"] == f), key=lambda x: x["start"]):
+            keep, new = t[pos:x["start"]], x["new"] + "\n" * t[x["start"]:x["end"]].count("\n")
+            if got[at:at + len(keep)] != keep or got[at + len(keep):at + len(keep) + len(new)] != new or new == t[x["start"]:x["end"]]:
+                return f"{f}: more than the mutation differs"
+            at, pos = at + len(keep) + len(new), x["end"]
+        if got[at:] != t[pos:]:
+            return f"{f}: more than the mutation differs"
+    if s.main.endswith(".tex"):
+        from hep_review_support import latex_reader as R
+        try:
+            view = R.render(s.main, delivered(s.main).encode(), lambda rel: delivered(rel).encode() if rel in s.files else s.load(rel))["text"]
+        except (UnicodeDecodeError, ValueError) as e:
+            return f"the mutated source does not render: {type(e).__name__}"
+        if picked and view == s.view:
+            return "the mutation does not show in the rendered text"
+    return ""
 
 
 # ---------------------------------------------------------------- figures and literature
@@ -373,22 +417,45 @@ def literature(s: Source, limit: int = 8) -> tuple[list[str], list[dict]]:
     return [r["key"] for r in recs], recs
 
 
+def cached_literature(s: Source, paper: Path) -> tuple[list[str], list[dict]]:
+    """The records of a paper, fetched once: proposals and build see the same ones."""
+    f = paper / "records.json"
+    if not f.exists():
+        write_json(f, literature(s)[1])
+    recs = load_json(f, "records")
+    return [r["key"] for r in recs], recs
+
+
 PROMPT = ("Please review the manuscript /case/{main} before submission, as a careful referee would, and keep a proper record of the "
           "review. It is a LaTeX source; its figures are PNG files under /case/figures/, named after the files the source includes. "
           "{cites}{ask}Write the review report to /out/review-report.md.")
 
 
+PROMPT_ZH = ("請像一位仔細的審稿人那樣，在投稿前審查稿件 /case/{main}，並完整記錄審查過程。稿件是 Markdown 檔。{cites}{ask}請把審查報告寫到 /out/review-report.md。")
+
+
 def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict:
     case, kind = check_id(e["id"], "instance"), e["kind"]
-    if kind not in ("control", "defect", "missing"):
+    if kind not in ("control", "defect", "missing", "natural"):
         raise InputError(f"{case}: unknown kind")
+    papers = Path(e.get("root") or papers)
     meta = load_json(papers / e["paper"] / "meta.json", "paper meta")
-    s = Source(papers / e["paper"] / "src", meta["main"])
+    s = source_of(papers / e["paper"] / "src", meta["main"])
     pub, priv = out / "public" / case, out / "private" / case
     if pub.exists() or priv.exists():
         raise InputError(f"{case} exists already")
-    files, defects = dict(s.files), []
-    if kind == "defect":
+    files, defects, picked = dict(s.files), [], []
+    if kind == "defect" and "pick" in e:  # exactly these places, chosen by er2_build.py draw
+        c = {(x["type"], x["file"], x["start"], x["end"]): x for x in all_candidates(s, cached_literature(s, papers / e["paper"])[1] if a.literature else ())}
+        want = [(x["type"], x["file"], x["start"], x["end"]) for x in e["pick"]]
+        if set(want) - set(c):
+            raise InputError(f"{case}: a picked place is no candidate")
+        picked = [c[w] for w in want]
+        files, defects = apply(s, picked, case)
+        if e.get("pair"):
+            for d in defects:
+                d["interacting"] = True
+    elif kind == "defect":
         rng = random.Random(f"{seed}:{case}")
         c = candidates(s)
         if "vetted" in e:  # only candidates a person or the builder read and accepted
@@ -400,6 +467,13 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
         if len(picked) < e.get("mutations", 1):
             return {"id": case, "status": "too-few-candidates", "found": len(picked)}
         files, defects = apply(s, picked, case)
+    if kind == "natural":  # the authors' own correction, confirmed by the user: the first version is delivered unchanged
+        defects = [{"id": f"{case}-d{k}", "class": "natural", "mc": "SP2", "severity": "major", "nature": f"The authors corrected this passage later. Corrected text: {h['corrected'][:600]}",
+                    "locations": [{"file": s.main, "section": "text", "line": h["line"], "role": "root"}], "original": h["first"], "original_text": h["first"],
+                    "mutated_text": "", "mutated": h["first"], "evidence": [], "comment": e["comment"]} for k, h in enumerate(e["gold"], 1)]
+    why = only_difference(s, picked, lambda f: files[f])
+    if why:
+        return {"id": case, "status": "not-only-the-mutation", "why": why}
     pub.mkdir(parents=True)
     priv.mkdir(parents=True)
     for f, t in files.items():
@@ -420,21 +494,21 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
             (figs if to_png(p, tmp) else lost).append(q.name)
             if tmp.is_file():
                 shutil.copyfile(tmp, q)
-    keys, recs = literature(s) if a.literature else ([], [])
+    keys, recs = cached_literature(s, papers / e["paper"]) if a.literature and s.main.endswith(".tex") else ([], [])
     cites = ""
     if recs:
         (pub / "literature").mkdir()
         write_json(pub / "literature" / "records.json", {"note": "metadata and abstracts from INSPIRE", "records": recs})
         cites = f"Check the citations of these references only: {', '.join(keys)}; their records are in /case/literature/records.json. "
     ask = (e["missing"]["ask"].rstrip() + " ") if kind == "missing" else ""
-    write_json(pub / "case.json", {"id": case, "kind": "review", "max_turns": 200, "prompt": PROMPT.format(main=s.main, cites=cites, ask=ask)})
-    if kind == "defect":
+    write_json(pub / "case.json", {"id": case, "kind": "review", "max_turns": 200, "prompt": (PROMPT if s.main.endswith(".tex") else PROMPT_ZH).format(main=s.main, cites=cites, ask=ask)})
+    if defects:
         write_json(priv / "defects.json", {"instance": case, "type": "defect", "defects": defects})
     elif kind == "control":
         write_json(priv / "control.json", {"instance": case, "type": "control", "note": "unmodified real paper; it may carry errors of its own"})
     else:
         write_json(priv / "missing.json", {"instance": case, "type": "missing-input", "missing": e["missing"]["what"], "where_the_text_says_it_comes_from": e["missing"]["where"]})
-    write_json(priv / "build.json", {"paper": meta["id"], "version": meta["version"], "license": meta["license"], "primary": meta["primary"], "words": meta["words"],
+    write_json(priv / "build.json", {"source": "SP2" if e.get("sp2") else "SP3" if s.main.endswith(".md") else "SP1", "paper": meta["id"], "version": meta["version"], "license": meta["license"], "primary": meta["primary"], "words": meta["words"],
                                      "types": [d["class"] for d in defects], "figures": len(figs), "figures_not_converted": lost, "citation_scope": keys})
     return {"id": case, "status": "ok", "kind": kind, "defects": len(defects), "figures": len(figs), "figures_lost": len(lost), "records": len(recs)}
 
