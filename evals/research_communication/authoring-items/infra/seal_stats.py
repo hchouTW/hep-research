@@ -120,7 +120,7 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     out = (cmd_seal(Path(a.author), Path(a.out), a.expect, a.prefix) if a.cmd == "seal"
            else cmd_verify(Path(a.author), Path(a.commitments)))
-    print(json.dumps(out, indent=1))
+    print(json.dumps(out))  # one line, as every tool of this folder
     return 0 if out["status"] == "ok" else 1
 
 
