@@ -7862,3 +7862,42 @@ end at a boundary and the negative control had nothing to reject; they are now t
 Grades: both entries C3 D3 (before: C2 D3 and C2 D1). The maintainer signed off both, and
 GOF-YIELD-FIT-STALLED-BOUNDARY, as recorded on 2026-12-24. SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as
 the fixed release. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FOLLOWUPS-081 (2026-12-24, login node, E6): records of 0.81.0, a test tolerance, the average FC coverage
+
+No tool code changes.
+
+**Records.** 15 ledger entries still said "unreleased" and 13 advisories (SFA-2026-072 to SFA-2026-084) named no fixed
+release. `git tag --contains` gives `hep-research--v0.81.0` as the first release for the fix and every follow-up commit
+of each of them; entries and advisories now say so. No advisory has an open range any more.
+
+**`test_constant_fit_with_a_diagonal_covariance_is_the_weighted_mean`.** The test allowed a miss of 1e-6 of the standard
+error and failed for rare inputs. The minimizer takes its gradient from differences of chi2, so rounding of chi2 limits
+where it stops: for points hundreds of errors apart (chi2 up to 3.2e5 in this test) about 4e-5 of the error is expected.
+In 39863 random inputs drawn towards the extremes, 17419 missed by more than 1e-6 and the largest miss was 4.4e-5. The
+limit is now 2e-4, and two inputs that failed the old limit are always run. The effect on a result is negligible.
+
+**Average FC coverage of HEPSTATS-FUP5-DOM8-COVERAGE** (0.9470 over 17 truths, 2.6 standard errors below 0.95, "the
+cause was not studied"). `core/stats/intervals.py neyman_grid` accepts a value when k / n > 1 - CL, k of n toys at or
+above the observed statistic. The observed data and the toys of a model without nuisances are exchangeable at the true
+value, so k takes each of the n + 1 values equally often (ties only raise the coverage). With n = 1000 and CL = 0.95 the
+51 values k <= 50 are rejected, and the expected coverage is 950 / 1001 = 0.94905.
+
+| Truths | Covered | Coverage | Standard errors from 0.95 | From 0.94905 |
+|---|---|---|---|---|
+| all 17 | 34453 / 36380 | 0.9470 | -2.6 | -1.75 |
+| 12 without nuisances | 24313 / 25680 | 0.9468 | | -1.66 |
+| 5 with a nuisance (exchangeability only approximate) | 10140 / 10700 | 0.9477 | | -0.65 |
+
+The rule explains a third of the difference and the rest is compatible with chance; for the 12 truths without nuisances
+no lower expected coverage is possible. This was computed after the study and does not change its verdict. The same rule
+costs more with fewer toys (exact, no nuisances):
+
+| CL | 100 toys | 200 | 500 | 1000 | 2000 |
+|---|---|---|---|---|---|
+| 0.90 | 0.9010 | 0.9005 | 0.9002 | 0.9001 | 0.9000 |
+| 0.95 | 0.9406 | 0.9453 | 0.9481 | 0.9491 | 0.9495 |
+| 0.99 | 0.9802 | 0.9851 | 0.9880 | 0.9890 | 0.9895 |
+
+The rule p = (k + 1) / (n + 1) would not under-cover; changing it changes results of a core tool and is open for the
+maintainer. Passing checks show software consistency, not physical validity.
