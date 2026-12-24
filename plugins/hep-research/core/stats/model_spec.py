@@ -614,16 +614,22 @@ class _Card:
         self.aux_nominal = [1.0 if form == "poisson" else 0.0 for _, form, _ in self.constraints]
 
     def expected(self, th: list) -> list:
+        """Expected counts. A factor too large for a float (at a huge value that a fit step proposed) is +inf, which
+        nll treats as outside the domain, so the step is rejected (as likelihood_limits._ShapeModel._factor)."""
         nu = [0.0] * self.nbins
         for off, ys, mods in self.samples:
             f = 1.0
             for kind, i, extra in mods:
-                if kind == "scale":
-                    f *= th[i]
-                elif kind == "code4":
-                    f *= code4_factor(th[i], *extra)
-                else:
-                    f *= math.exp(extra * th[i])
+                try:
+                    if kind == "scale":
+                        f *= th[i]
+                    elif kind == "code4":
+                        f *= code4_factor(th[i], *extra)
+                    else:
+                        f *= math.exp(extra * th[i])
+                except OverflowError:
+                    f = math.inf
+                    break
             for k, y in enumerate(ys):
                 nu[off + k] += f * y
         return nu

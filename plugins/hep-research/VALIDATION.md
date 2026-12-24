@@ -7927,6 +7927,44 @@ rank in 1001. `CORE_VERSION` is unchanged, as for earlier corrections in `core/`
 signed off the entry as recorded on 2026-12-24.
 Passing checks show software consistency, not physical validity.
 
+## BUILTIN-FACTOR-OVERFLOW (2026-12-24, login node, E6): a fit step that overflows a normalization factor is rejected
+
+`_Card.expected` of `core/stats/model_spec.py` returns +inf where hi ** t, lo ** -t or exp(w t) overflows, so -ln L is +inf
+there, as `likelihood_limits._ShapeModel._factor` does. `code4_factor` itself still raises: `resonance_search.py` handles
+that. Two new tests in `tests/core/test_builtin_conditional_toys.py`: the conditional nuisance of a one-bin model (42
+observed, 30 + 90 expected, 20% normalization, gaussian and lognormal) against the root of the analytic derivative
+(`scipy.optimize.brentq`, 1e-4), and -ln L = +inf at theta = 1e6. On the parent c71c1a3ac the gaussian fit (both ensemble
+kinds) and both evaluations end in `OverflowError`; the lognormal fit passes there too. The `interference-interval` run that
+showed the fault now ends with exit 0.
+Passing checks show software consistency, not physical validity.
+
+## 0.88.0 release check (2026-12-24, CI and login node)
+
+Release commit `dc9b6184` on `release/0.88.0`, based on main `3f8d69df` (PR #507 merged). Minor release (maintainer,
+standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #503 (evidence and sign-off of three older S1 entries), PR #504 (fixed release named in 13 advisories), PR #505
+  (macOS CI and two tests), PR #506 (NEYMAN-TOY-P-VALUE) and PR #507 (BUILTIN-FACTOR-OVERFLOW, S4);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entry NEYMAN-TOY-P-VALUE (C3 D3) on 2026-12-24. No S1 entry is unsigned.
+
+What changed on the release branch: version 0.88.0 in the same 15 files as 0.87.0; a CHANGELOG `0.88.0` section made
+from the former `Unreleased` entries; advisory SFA-2026-098 gets its `fixed` 0.88.0 event and a `fixed_basis`; its ledger
+entry names release 0.88.0; the manifest window of the plugin's `.gitattributes` moves to 0.62.0..0.88.0 (0.61.0 dropped).
+The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PRs #503, #504 and #505 at their merged heads | 33 pass, 3 skipped each |
+| CI on PRs #506 and #507 at `c71c1a3a` and `19d60442` | 38 pass, 3 skipped each; macOS parts were restarted because GitHub gave them no machine |
+| full macOS run 51620209779 on the branch of PR #505 | pass after one part was restarted |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory and release-manifest tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.88.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
 ## HEP-MEASUREMENT-STRENGTHENING — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: pyhf, iminuit, uproot, jsonschema, PyYAML, torch; host CLI checks skipped with `--no-cli`; version 0.86.0 + unreleased)
 
 Scope: validation design, correction chain, parameters and rare signals, DIS, citations and behaviour cases of
