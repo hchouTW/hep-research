@@ -31,6 +31,9 @@ Extrapolated corrections: sfextrap.range_undeclared (error) reports a `correctio
 Covariance schemes: covscheme.model_invalid (warning) reports a `systematics[].proposed_scheme` list with
 a model that build_covariance.py does not have, a parameter that is missing or belongs to another model, or variance
 fractions that do not add up to 1. Parameter values are left to build_covariance.py; a text is not checked.
+Proxy species: when a correction declares `proxy_species` (species with a control sample that stand in for a signal
+species without one), signal.efficiency_unvalidated (warning) reports one without `evidence_ids`: nothing then shows that
+the factor was tested on them (references/rare-signal-efficiency.md).
 Radiative level: dis.radiative_level_invalid (error) reports an `observable.radiative_level` that is blank or not one of
 born, non-radiative and with-radiation (references/dis-measurements.md, "Radiative level"). `unknown` and `not-provided`
 are left to the validator, and so is a value that is no text.
@@ -63,7 +66,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root, also under python3 -I
-from contracts.validate import validate_artifact  # noqa: E402
+from contracts.validate import PLACEHOLDER_TOKENS, validate_artifact  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
@@ -288,6 +291,30 @@ def covariance_scheme_findings(ext: dict) -> list[tuple[str, str, str, str]]:
     return out
 
 
+def _named(value) -> list[str]:
+    """The texts in a text or a list of texts that state something: no blank, no placeholder, no 'not-applicable'."""
+    texts = [t for t in (value if isinstance(value, list) else [value]) if isinstance(t, str)]
+    return [t for t in texts if t.strip() and t.strip().lower() not in PLACEHOLDER_TOKENS | {'not-applicable'}]
+
+
+def proxy_species_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on factors that rest on a proxy species; empty without one."""
+    out = []
+    corrections = ext.get('corrections')
+    for i, correction in enumerate(corrections if isinstance(corrections, list) else []):
+        if not isinstance(correction, dict):
+            continue
+        # The validator reports a missing marker written exactly; ' unknown ' or 'Unknown' is reported here.
+        species = [n.strip() for n in _named(correction.get('proxy_species')) if n not in MISSING_MARKERS]
+        evidence = [e for e in _named(correction.get('evidence_ids'))
+                    if e in MISSING_MARKERS or e.strip().lower() not in MISSING_MARKERS]
+        if species and not evidence:
+            out.append(('warning', 'signal.efficiency_unvalidated', f'$.extension.corrections[{i}]',
+                        f"the correction '{correction.get('effect_id')}' rests on {', '.join(species)} but names no "
+                        'evidence_ids: cite the study that tested this factor on them'))
+    return out
+
+
 def radiative_level_findings(ext: dict) -> list[tuple[str, str, str, str]]:
     """(severity, code, field, message) of the rule on observable.radiative_level; empty when it is not declared."""
     observable = ext.get('observable')
@@ -302,7 +329,7 @@ def radiative_level_findings(ext: dict) -> list[tuple[str, str, str, str]]:
 def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True,
           cross_check_checks: bool = True, method_validation_checks: bool = True,
           extrapolation_checks: bool = True, covariance_scheme_checks: bool = True,
-          radiative_level_checks: bool = True) -> dict:
+          proxy_species_checks: bool = True, radiative_level_checks: bool = True) -> dict:
     if not isinstance(doc, dict) or doc.get('artifact_type') != 'measurement-spec':
         raise ValueError('input is not a measurement-spec artifact')
     rep = validate_artifact(doc, vocab, strict=True)
@@ -319,6 +346,8 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
         found += extrapolation_findings(doc['extension'])
     if covariance_scheme_checks and isinstance(doc.get('extension'), dict):
         found += covariance_scheme_findings(doc['extension'])
+    if proxy_species_checks and isinstance(doc.get('extension'), dict):
+        found += proxy_species_findings(doc['extension'])
     if radiative_level_checks and isinstance(doc.get('extension'), dict):
         found += radiative_level_findings(doc['extension'])
     rank = {c: i for i, c in enumerate(BLOCKING)}

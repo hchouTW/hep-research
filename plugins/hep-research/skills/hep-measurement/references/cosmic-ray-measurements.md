@@ -70,6 +70,7 @@ profile, never from this file.
 | Background from misidentified abundant species | [Backgrounds, antiparticles](backgrounds.md#antiparticles-and-charge-sign-confusion), [sidebands](backgrounds.md#sidebands-and-data-driven-shapes) |
 | Selection optimized without seeing the signal region | [Selection optimization](analysis-design.md#selection-optimization-without-bias), [blinding](analysis-design.md#blinding) |
 | Trials over bins, species or windows fixed in advance | [Look-elsewhere at the design stage](analysis-design.md#look-elsewhere-at-the-design-stage) |
+| Signal efficiency without a control sample | [Rare-signal efficiency](rare-signal-efficiency.md) |
 | Upper limits and significance | hep-statistics: [CLs and upper limits](../../hep-statistics/references/inference-recipes.md#cls-and-upper-limits), [astroparticle look-elsewhere](../../hep-statistics/references/astroparticle-statistics.md#the-look-elsewhere-effect-in-its-astroparticle-forms) |
 
 ## Anisotropy

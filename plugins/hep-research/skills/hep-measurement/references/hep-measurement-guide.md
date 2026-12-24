@@ -18,14 +18,14 @@ Links are relative to this file.
 | Time-dependent measurements: per-period exposure, Bartels rotations, efficiency drift | [Correction chain, time dependence](correction-chain.md#time-dependent-measurements) |
 | Nuclei and isotopes: survival probability, fragmentation feed-down, charge-ladder leakage | [Correction chain, nuclei](correction-chain.md#nuclei-and-isotopes) |
 | Neutrino and fixed-target: POT, near/far extrapolation, target absorption, empty-target subtraction | [Correction chain, neutrino and fixed target](correction-chain.md#neutrino-and-fixed-target-specifics) |
-| Rare events and neutrinos: exposure, ROI, salting, backgrounds, quenching, near/far | [Rare events and neutrinos](rare-event-and-neutrino-measurements.md) |
+| Rare events and neutrinos: exposure, ROI, salting, backgrounds, quenching, near/far | [Rare events and neutrinos](rare-event-and-neutrino-measurements.md), [efficiency](rare-signal-efficiency.md) |
 | DIS, beam spin | [DIS](dis-measurements.md) |
 | Luminosity, cross sections, signed weights, cutflows | [Normalization](weights-normalization.md) |
 | Histograms, efficiencies, covariance, plotting | [Histograms and uncertainties](histograms-efficiencies.md) |
 | Control regions, ABCD, fake rates, sidebands, transfer factors | [Background estimation](backgrounds.md) |
 | Antiparticle backgrounds: charge-sign confusion, species-specific effects, misidentified-proton templates | [Backgrounds, antiparticles](backgrounds.md#antiparticles-and-charge-sign-confusion) |
 | Physical sources of systematics, correlation evidence, variation registry | [Systematics](systematics.md) |
-| Estimand sentence, truth-level and fiducial definitions, result levels; cross sections, response, unfolding inputs, combinations | [Measurements and unfolding](measurements-and-unfolding.md) |
+| Estimand sentence, truth and fiducial definitions, result levels; parameters, cross sections, response, unfolding inputs, combinations | [Measurements and unfolding](measurements-and-unfolding.md) |
 | Steeply falling spectra: spillover, forward-fold or unfold, binning, resolution tails | [Measurements, spillover](measurements-and-unfolding.md#steeply-falling-spectra-and-spillover) |
 | Debugging, verification, preservation, review checks | [Validation](analysis-validation.md) |
 
