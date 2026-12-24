@@ -15,8 +15,8 @@ Data and MC must have been selected identically, and be independent of each othe
 
 Method: factor = eff_data / eff_mc.
 - variances are symmetric approximations: eff (1 - eff)/n for counts; [(1 - eff)^2 S_pass + eff^2 S_fail]/W^2 for weights
-  (S sums of squared weights, W sum of weights), the first-order propagation, valid for any positive weights once at least
-  200 effective events, (sum w)^2 / sum w^2, pass and as many fail. With fewer it is often too small for broad weights; then
+  (S sums of squared weights, W sum of weights), the first-order propagation, once at least 200 effective events,
+  (sum w)^2 / sum w^2, pass and as many fail. With fewer it is often too small for broad weights; then
   eff (1 - eff) S_all/W^2 is used if larger. That one assumes weights independent of passing and is too large if the passing
   events have the larger weights; a warning says when it is more than twice the first. variance_form names the form per bin.
   A bin with no or only passing events in one sample has the variance zero there; instead, as a stated surrogate, it gets
@@ -27,10 +27,13 @@ Method: factor = eff_data / eff_mc.
   each bin free (weighted MC: effective counts eff (1 - eff)/variance). Covariance of the parameters from the expected
   information, of the factors J C J^T: fully correlated for a constant. Goodness of fit: deviance against free
   efficiencies in every bin, chi-square with bins - parameters degrees of freedom, approximate for small counts.
-  parameter_intervals.approximate is true for few events, or when the weights of the passing or failing MC events are larger than
+  parameter_intervals.approximate is true for few events, when the first-order variance is used although the other one is
+  more than 1.5 times larger (right only if the passing events really have the larger weights), or when the weights of the passing or failing MC events are larger than
   those of the others and few of them dominate; the interval can then be much too short: in trials with efficiency 0.98,
-  1000 events and failing weights 6 times larger, a 95 % interval covered 49 %. Weights so rare that the sample has none of
-  them cannot be noticed.
+  1000 events and failing weights 6 times larger, a 95 % interval covered 49 %. Very broad or rare heavy weights are not safe
+  with many events either: with log-normal weights of width 1.5 and 20000 to 40000 events it covered 91 to 94 %, with one
+  event in 1000 of weight 100 62 to 92 %, and not every such interval is marked. Weights so rare that the sample has none of them
+  cannot be noticed.
   The same events give the factors in one mode or in the other, never in both.
 - systematics (model choice, bias of the reference sample) are added as separate components of the covariance.
 - a bin without events, or with MC efficiency zero, has no factor. Values of evaluate_at outside the range of the bins used
@@ -86,6 +89,7 @@ FEW = 5.0  # expected passing or failing events below which the chi-square appro
 NUMEROUS = 200.0  # effective passing and failing MC events from which on the first-order variance is used for any weights
 FRAGILE_RATIO = 1.1  # below that number: first-order variance above the other one by this factor, larger weights on one side
 CAUTIOUS_RATIO = 2.0  # below that number: other variance above the first-order one by this factor, possibly too large
+ASSUMED_RATIO = 1.5  # from that number on: other variance above the first-order one by this factor, right only under an assumption
 ROUNDING = 1e-7  # relative rounding error of a sum of weights, single precision
 STEPS = 100
 CONDITION = 1e10  # of the scaled information matrix, above which the parameters are not determined
@@ -138,7 +142,7 @@ def read_counts(doc, where, size) -> dict:
     with np.errstate(divide="ignore", invalid="ignore"):
         eff = k / n
         return {"eff": eff, "variance": eff * (1 - eff) / n, "events": n, "columns": {"pass": k, "total": n}, "weighted": False,
-                "fragile": np.zeros(size, bool), "excess": np.zeros(size, bool)}
+                "fragile": np.zeros(size, bool), "excess": np.zeros(size, bool), "assumed": np.zeros(size, bool)}
 
 
 def read_mc(doc, size) -> dict:
@@ -176,10 +180,12 @@ def read_mc(doc, size) -> dict:
         raise InputError("mc: sums of weights and of squared weights do not fit together for positive weights" + rounded)
     p, p2 = np.minimum(p, w), np.minimum(p2, w2)
     f, f2 = w - p, w2 - p2  # failing events
-    if (f2 > (f + ROUNDING * (w + p)) ** 2 + ROUNDING * (w2 + p2)).any() or ((f > 1e-6 * w) & (f2 <= 0)).any():
+    error, error2 = ROUNDING * (w + p), ROUNDING * (w2 + p2)
+    if (f2 > (f + error) ** 2 + error2).any() or ((f > error) & (f2 <= 0) & (f * f > 10 * error2)).any():
         raise InputError("mc: the sums of weights and of squared weights of the failing events (all minus passing) do not fit together for positive weights" + rounded)
-    none = (f <= 0) | (f2 <= 0)  # no failing event, up to rounding
-    p, p2, f, f2 = np.where(none, w, p), np.where(none, w2, p2), np.where(none, 0.0, f), np.where(none, 0.0, f2)
+    none = (f <= 0) | ((f2 <= 0) & (f <= error))  # no failing event, up to rounding
+    p, p2, f = np.where(none, w, p), np.where(none, w2, p2), np.where(none, 0.0, f)
+    f2 = np.where(none, 0.0, np.where(f2 <= 0, f * f, f2))  # squares lost in the rounding: one event, the largest possible value
     with np.errstate(divide="ignore", invalid="ignore"):
         eff = p / w
         passing, failing = (1 - eff) ** 2 * p2 / w ** 2, eff ** 2 * f2 / w ** 2
@@ -192,6 +198,7 @@ def read_mc(doc, size) -> dict:
         effective = np.where(together > 0, eff * (1 - eff) / variance, w * w / w2)
     return {"eff": eff, "variance": variance, "events": effective, "columns": columns, "weighted": True,
             "cautious": cautious, "excess": cautious & (together > CAUTIOUS_RATIO * separate),
+            "assumed": numerous & (together > ASSUMED_RATIO * separate),
             "fragile": (separate > FRAGILE_RATIO * together) & (dominant < NUMEROUS)}
 
 
@@ -368,6 +375,11 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
         warnings.append(f"mc: in bins {excess} fewer than {NUMEROUS:g} effective events pass or fail, and the variance used is more than {CAUTIOUS_RATIO:g} "
                         "times the first-order one: right if the weights are independent of passing, too large (and the goodness of fit too "
                         "insensitive) if the passing events have the larger weights; use more MC events")
+    assumed = [int(i) for i in used if mc["assumed"][i]]
+    if assumed:
+        warnings.append(f"mc: in bins {assumed} the first-order variance is used, and the one for weights independent of passing is more than {ASSUMED_RATIO:g} "
+                        "times larger: right if the passing events really have the larger weights; too small if the weights are independent of "
+                        "passing and heavy failing events are missing by chance. The sums cannot tell: look at the weights of both groups")
     inside = (wanted >= edges[used[0]]) & (wanted <= edges[used[-1] + 1])
     result = {"mode": mode, "variable": variable, "edges": edges, "x": x, "bins": rows, "confidence_level": level}
 
@@ -403,7 +415,7 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
         result["fit"] = {"model": model, "form": "sum_j parameter_j t^j, t = " + ("ln(x / x_reference)" if logarithmic else "x - x_reference" if model == "linear" else "0"),
                          "x_reference": reference if model != "constant" else None, "parameters": best["parameters"], "covariance": covariance,
                          "parameter_intervals": {"intervals": np.stack([best["parameters"] - half, best["parameters"] + half], axis=1), "level": level,
-                                                 "method": "Wald, expected information", "sidedness": "central", "approximate": bool(least < FEW or fragile)},
+                                                 "method": "Wald, expected information", "sidedness": "central", "approximate": bool(least < FEW or fragile or assumed)},
                          "mc_effective_events": big_m, "fitted_range": [edges[used[0]], edges[used[-1] + 1]],
                          "goodness_of_fit": {"statistic": "deviance", "value": deviance, "degrees_of_freedom": freedom, "p_value": p_value}}
         points = basis(model, wanted[inside], reference) if inside.any() else np.zeros((0, MODELS[model]))
@@ -457,7 +469,7 @@ def main(argv=None) -> int:
         result, warnings = correction_factors(doc)
         defaults = {key: _plain(result[key]) for key in ("x", "confidence_level") if key not in doc}
         defaults["thresholds"] = {"first_order_variance_from_effective_events": NUMEROUS, "variance_ratio_fragile": FRAGILE_RATIO,
-                                  "variance_ratio_cautious": CAUTIOUS_RATIO, "approximate_below_expected_events": FEW}
+                                  "variance_ratio_cautious": CAUTIOUS_RATIO, "variance_ratio_assumed": ASSUMED_RATIO, "approximate_below_expected_events": FEW}
         if "--status" not in given:
             defaults["status"] = args.status
         text = json.dumps({**head, "defaults_used": defaults, "warnings": warnings, **_plain(result)}, indent=1, allow_nan=False)

@@ -219,3 +219,4 @@ next_action: "WP-FX T8: fix round 3 (P1 to P4, approved by the user), T7, short 
 2026-12-24 | T7/WP-FX | 5f05ecd82 clean (jobs 8890989, 8890990): units 4 of 4, slow tier rc 0, static pass, reconcile ok | 5f05ecd82
 2026-12-24 | T8/WP-FX | short check of 5f05ecd82: no critical; N1, N2, N4 to N7 closed, N3 partly; new: 1 major (P1: above 200 effective events a few rare heavy weights still give intervals that are too short, partly without a mark; reproduced: coverage 0.62 to 0.93 at 0.95), 3 minor. The approved rounds are used; the user decides | this commit
 2026-12-24 | T8/WP-FX | third fix round and a short check approved by the user. Gate K3-RARE-WEIGHTS registered before the fix | this commit
+2026-12-24 | T8/WP-FX | fix round 3: P1 to P4 fixed. K3-RARE-WEIGHTS (seed 20261504), K3-PASSING-WEIGHTS, K3-WEIGHTED-COVERAGE, K3-COVERAGE, K3-GOODNESS and K3-REFIT pass at full size; 99 of 99 planted faults caught | this commit

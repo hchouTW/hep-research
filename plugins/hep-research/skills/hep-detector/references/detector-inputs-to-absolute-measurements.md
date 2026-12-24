@@ -214,7 +214,8 @@ goodness of fit), not both. Systematic components are added with a declared corr
 only passing events gets a stated surrogate variance, never zero. Points beyond the bins used are listed without a
 number: extrapolation is your step. Broad weights in simulation leave few effective failing events: the tool then warns, and
 marks intervals that can be too short `approximate`. With fewer than 200 effective passing or failing events it takes the
-larger of two variances and warns if that may be much too large. Use more events. For intervals of efficiencies it names the commands. Synthetic example:
+larger of two variances and warns if that may be much too large. Rare heavy weights (samples mixed with very different weights) can make
+intervals too short even with many events: look at the weights. For intervals of efficiencies it names the commands. Synthetic example:
 `assets/efficiency-correction-factors.example.json`. `survival_feeddown.py compute --points POINTS` gives survival at each
 point from tables of cross sections; `stability_monitor.py` tests a series of factors.
 

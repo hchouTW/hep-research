@@ -143,15 +143,26 @@ class Binned(Correction):
     def test_sums_in_single_precision(self):
         rng = np.random.default_rng(6)
         for k in range(300):
-            failing = k % 3  # with none and one the relations hold only up to rounding
-            passing = [rng.lognormal(0, 1, int(rng.integers(1, 5000))) for _ in range(5)]
-            fails = [rng.lognormal(0, 1, failing) for _ in range(5)]
+            width, failing = 0.5 + k % 5 / 4, k % 3  # with none and one the relations hold only up to rounding
+            passing = [rng.lognormal(0, width, int(10 ** rng.uniform(0, 5))) for _ in range(5)]
+            fails = [rng.lognormal(0, width, failing) for _ in range(5)]
             sums = {"pass_sumw": [p.sum() for p in passing], "pass_sumw2": [(p * p).sum() for p in passing],
                     "total_sumw": [p.sum() + f.sum() for p, f in zip(passing, fails)], "total_sumw2": [(p * p).sum() + (f * f).sum() for p, f in zip(passing, fails)]}
             bins = result({**BASE, "mc": {**{key: np.array(v, np.float32).tolist() for key, v in sums.items()}, "all_weights_positive": True}})["bins"]
             for i, row in enumerate(bins):
                 self.assertTrue(row["mc"]["efficiency_variance"] > 0)
                 self.assertAlmostEqual(row["mc"]["efficiency"], sums["pass_sumw"][i] / sums["total_sumw"][i], delta=3e-7)
+        one = edited(BASE, edges=[0, 1], data={"pass": [80], "total": [100]})
+        # single precision: the squared weight 1e-4 of one failing event is lost in the sum 1e4 of all, its weight 0.01 is not
+        lost = result({**one, "mc": {"pass_sumw": [1e4], "pass_sumw2": [1e4], "total_sumw": [1e4 + 0.01], "total_sumw2": [1e4], "all_weights_positive": True}})["bins"][0]["mc"]
+        self.assertAlmostEqual(lost["efficiency"], 1e4 / (1e4 + 0.01), places=14)
+        self.assertAlmostEqual(lost["efficiency_variance"] / (1e4 * 0.01 * 1e4 / (1e4 + 0.01) ** 4), 1, places=8)
+        # a difference as small as the rounding of both sums: every event passes
+        for changes in ({"total_sumw": [1e4 + 1e-4]}, {"total_sumw2": [1e4 + 1e-4]}):
+            mc = {"pass_sumw": [1e4], "pass_sumw2": [1e4], "total_sumw": [1e4], "total_sumw2": [1e4], "all_weights_positive": True, **changes}
+            row = result({**one, "mc": mc})["bins"][0]["mc"]
+            self.assertEqual((row["efficiency"], row["variance_form"]), (1, "surrogate"))
+            self.assertGreater(row["efficiency_variance"], 1e-9)
         printed = {"pass_sumw": [900.0], "pass_sumw2": [900.0], "total_sumw": [901.0], "total_sumw2": [901.1], "all_weights_positive": True}
         self.ends(2, "in full precision", {**edited(BASE, edges=[0, 1], data={"pass": [80], "total": [100]}), "mc": printed})
 
@@ -286,16 +297,20 @@ class Model(Correction):
             self.assertLess(self.toys([1], 400, ("constant", (0.98,), 0.9, 500, 500), 0.6827)[0], 0.6127)
 
 
-    def weighted_toys(self, seed, toys, efficiency, events, widths, ratio=1.0, model="constant"):
+    def weighted_toys(self, seed, toys, efficiency, events, widths, ratio=1.0, model="constant", rare=None):
         """fractions of experiments: intervals at 95 % and 68.27 % that contain the truth, misses at 95 % without a mark, model rejected at 5 %, warned
 
-        widths: of the log-normal weights of passing and failing events; ratio: mean weight of failing events over that of passing ones"""
-        rng, count = np.random.default_rng(seed), np.zeros(5)
+        widths: of the log-normal weights of passing and failing events; ratio: mean weight of failing events over that of passing ones; rare
+        (fraction, weight): weight 1 and a few heavy ones instead. The last fraction counts the notice on the assumption about the weights"""
+        rng, count = np.random.default_rng(seed), np.zeros(6)
         chance = efficiency * ratio / (1 - efficiency + efficiency * ratio)  # so that the weighted efficiency is the declared one
         for _ in range(toys):
             passing = rng.random((5, events)) < chance
-            width = np.where(passing, *widths)
-            w = np.exp(rng.normal(0, 1, (5, events)) * width - width ** 2 / 2) * np.where(passing, 1, ratio)
+            if rare:
+                w = np.where(rng.random((5, events)) < rare[0], float(rare[1]), 1.0)
+            else:
+                width = np.where(passing, *widths)
+                w = np.exp(rng.normal(0, 1, (5, events)) * width - width ** 2 / 2) * np.where(passing, 1, ratio)
             sums = {"pass_sumw": (w * passing).sum(1), "pass_sumw2": (w * w * passing).sum(1), "total_sumw": w.sum(1), "total_sumw2": (w * w).sum(1)}
             out, warnings = factors.correction_factors({**MODEL, "model": model, "data": {"pass": rng.binomial(50000, efficiency, 5).tolist(), "total": [50000] * 5},
                                                         "mc": {**{key: v.tolist() for key, v in sums.items()}, "all_weights_positive": True}})
@@ -303,7 +318,8 @@ class Model(Correction):
             distance = abs(fit["parameters"][-1] - (model == "constant")) / math.sqrt(fit["covariance"][-1, -1])
             wide = distance <= stats.norm.isf(0.025)
             count += (wide, distance <= stats.norm.isf(0.3173 / 2), not wide and not fit["parameter_intervals"]["approximate"],
-                      fit["goodness_of_fit"]["p_value"] < 0.05, any("times the first-order one" in text for text in warnings))
+                      fit["goodness_of_fit"]["p_value"] < 0.05, any("times the first-order one" in text for text in warnings),
+                      any("missing by chance" in text for text in warnings))
         return count / toys
 
     def test_coverage_with_broad_weights(self):
@@ -320,6 +336,21 @@ class Model(Correction):
         with mock.patch.object(factors, "NUMEROUS", 0.0):  # first-order variance at any number of events
             self.assertLess(self.weighted_toys([2], 300, 0.98, 1000, (1.0, 1.0))[0], 0.88)
 
+    def test_rare_heavy_weights_are_marked(self):
+        """intervals can be too short with more than 200 effective events; what counts here is that they say so"""
+        same = (1.0, 1.0)
+        cases = [(0.9, 20000, same, 1.0, "constant", (0.001, 100)), (0.9, 20000, same, 1.0, "constant", (0.001, 30)), (0.9, 60000, same, 1.0, "constant", (0.0003, 100)),
+                 (0.95, 40000, same, 1.0, "constant", (0.001, 100)), (0.9, 40000, (1.5, 1.5))]
+        for k, case in enumerate(cases if SLOW else cases[:1]):
+            with self.subTest(case=case):
+                toys = 300 if not SLOW else 1000 if case[1] >= 40000 else 2000
+                self.assertLessEqual(self.weighted_toys([20261504, k], toys, *case)[2], 0.045)
+        for k, width in enumerate((0.5, 1.0) if SLOW else ()):
+            with self.subTest(width=width):
+                self.assertLessEqual(self.weighted_toys([20261504, 100 + k], 2000, 0.9, 20000, (width, width))[5], 0.01)
+        with mock.patch.object(factors, "ASSUMED_RATIO", 1e9):  # no notice
+            self.assertGreater(self.weighted_toys([4], 300, *cases[0])[2], 0.045)
+
     def test_coverage_with_larger_passing_weights(self):
         toys, at_95, at_68, rejected = (2000, (0.925, 0.975), (0.638, 0.728), (0.03, 0.075)) if SLOW else (300, (0.91, 0.985), (0.60, 0.77), (0.015, 0.10))
         near, one = (0.2, 0.2), (1.0, 0.01)
@@ -327,21 +358,21 @@ class Model(Correction):
                   (0.9, 4000, near, 1 / 3, "log-linear"), (0.9, 20000, (1.0, 1.0), 1.0, "log-linear")]
         for k, case in enumerate(enough if SLOW else enough[:1]):
             with self.subTest(case=case):
-                inside, narrow, _, bad, _ = self.weighted_toys([20261503, k], toys, *case)
+                inside, narrow, _, bad, *_ = self.weighted_toys([20261503, k], toys, *case)
                 for value, (low, high) in ((inside, at_95), (narrow, at_68), (bad, rejected)):
                     self.assertGreaterEqual(value, low)
                     self.assertLessEqual(value, high)
         if SLOW:
             for k, case in enumerate([(0.9, 500, near, 1 / 3), (0.7, 1000, near, 0.1), (0.95, 1000, one)]):
                 with self.subTest(few=case):
-                    inside, *_, warned = self.weighted_toys([20261503, 100 + k], toys, *case)
+                    inside, _, _, _, warned, _ = self.weighted_toys([20261503, 100 + k], toys, *case)
                     self.assertGreaterEqual(inside, 0.925)
                     self.assertGreaterEqual(warned, 0.5)
             inside, _, silent, *_ = self.weighted_toys([20261503, 200], toys, 0.9, 20000, (1.5, 1.5))
             self.assertGreaterEqual(inside, 0.885)
             self.assertLessEqual(silent, 0.075)
         with mock.patch.object(factors, "NUMEROUS", 1e9):  # the larger variance at any number of events
-            inside, _, _, bad, _ = self.weighted_toys([3], 300, *enough[0])
+            inside, _, _, bad, *_ = self.weighted_toys([3], 300, *enough[0])
             self.assertGreater(inside, 0.985)
             self.assertLess(bad, 0.015)
 
@@ -461,7 +492,10 @@ class Guards(Correction):
         for text, expected, doc in (
                 ("few large weights", True, {**heavy, **many}), ("few events", True, MODEL), ("many events", False, {**MODEL, **many}),
                 ("few failing events of equal weight", False, {**MODEL, **many, "mc": {"pass_weights": [[1.0] * 500] * 5, "fail_weights": [[1.0] * 30] * 5}}),
-                ("many failing events of larger weight", False, {**MODEL, **many, "mc": {"pass_weights": [[1.0] * 5000] * 5, "fail_weights": [[2.0] * 300] * 5}})):
+                ("many failing events of larger weight", False, {**MODEL, **many, "mc": {"pass_weights": [[1.0] * 5000] * 5, "fail_weights": [[2.0] * 300] * 5}}),
+                ("100 failing events of larger weight", True, {**MODEL, **many, "mc": {"pass_weights": [[1.0] * 5000] * 5, "fail_weights": [[2.0] * 100] * 5}}),
+                ("many passing events of weight 3", True, {**MODEL, **many, "mc": {"pass_weights": [[3.0] * 1000] * 5, "fail_weights": [[1.0] * 300] * 5}}),
+                ("many passing events of weight 1.2", False, {**MODEL, **many, "mc": {"pass_weights": [[1.2] * 1000] * 5, "fail_weights": [[1.0] * 300] * 5}})):
             with self.subTest(text=text):
                 self.assertIs(result(doc)["fit"]["parameter_intervals"]["approximate"], expected)
         declared = {**BASE, "evaluate_at": [3.0], "systematics": [{"name": "a", "sigma": [0.1] * 5, "correlation": "none"}]}
@@ -480,7 +514,7 @@ class Guards(Correction):
         defaults = cli(BASE)[1]["defaults_used"]
         self.assertEqual(defaults["status"], "unvalidated")
         self.assertEqual(defaults["thresholds"], {"first_order_variance_from_effective_events": 200, "variance_ratio_fragile": 1.1,
-                                                  "variance_ratio_cautious": 2, "approximate_below_expected_events": 5})
+                                                  "variance_ratio_cautious": 2, "variance_ratio_assumed": 1.5, "approximate_below_expected_events": 5})
         self.assertIn("efficiency.py", out["intervals_from"]["factor"])
         self.assertTrue((PLUGIN / factors.EFFICIENCY).is_file())
 

@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 86,
-   "bytes": 1487447,
+   "bytes": 1487566,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2320,8 +2320,8 @@
   {
    "path": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
    "owner": "hep-detector",
-   "bytes": 21713,
-   "lines": 267,
+   "bytes": 21832,
+   "lines": 268,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -2331,7 +2331,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f9f0f3a74 2026-12-23"
+   "last_commit": "5f05ecd82 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/detector-measurement-framework.md",
@@ -3156,7 +3156,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "f9f0f3a74 2026-12-23"
+   "last_commit": "5f05ecd82 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
