@@ -7637,6 +7637,67 @@ Scope: sci-fix MODEL-SPEC-PARAMETER-NAMES (`core/stats/model_spec.py` and the im
 
 Passing checks show software consistency, not physical validity.
 
+## DETECTOR-MEASUREMENT-PRACTICE — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: uproot, awkward, iminuit, pyhf, arviz, torch, PyROOT, h5py, pandas, emcee, jsonschema, PyYAML; host CLI checks skipped with `--no-cli`; version 0.83.0 + unreleased)
+
+Scope: hep-detector practice of measurements (four pages, four new scripts, one extended script, eleven routing cases), from
+branch `task/hep-detector-practice` at base `dd1a63f02`. The numbers below were measured in this run, each package at the
+commit named. Coverage tests use simulated data only.
+
+### WP-BT, beam tests (tested at `2f4aa3d30`)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Scope from coverage | `docs/dev/hep-detector-practice/coverage-audit.md`, counts recomputed by its script | 11 rows: C 0, P 6, M 5 before; all C after writing |
+| Citations | 13 papers read, records compared | 13 verified, 0 corrected; 30 claims checked, 2 unsupported wordings removed |
+| Independent review | one reviewer; review, three fix rounds, three re-reviews | review: 1 critical, 7 major, 6 minor, 2 optional; the re-reviews found 5 further major findings, one caused by a fix. No critical or major finding is open; 1 optional deferred. The last change, removal of the grid detection from `charge-scale`, had no independent review of its own |
+| Tools: `beam_test_checks.py` | closed forms, coverage toys, planted faults | all gates in force pass with registered seeds. Several gates failed on their first run and were rerun after a code fix with a new seed (listed in `STATE.md`); K1-SYNC-UNMATCHED failed as registered (95, 92, 94 of 100, limit 95) and was replaced with the user's approval. 21 of 21 planted faults of the last round caught |
+| Environment coverage | table of the page | sourced cells in 5 environments; none found for GND |
+| Tests | `run_all_checks.py`, four shards, static and slow tier, reconciled | 910 modules, 0 failures; slow tier 4 of 4 |
+
+### WP-HQ, hardware qualification (tested at `45a73d161`)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Scope from coverage | as above | 5 rows: C 0, P 2, M 3 before; all C after writing |
+| Citations | 2 standards and 6 papers read | all verified; the text of one erratum (JINST 20 E12001) was not obtained, as the page states |
+| Independent review | one reviewer; review, three fix rounds, two re-reviews and a short check | review: 3 critical, 2 major, 3 minor, 1 optional; the re-reviews found 1 further critical and 3 major. None is open; the limits left are stated in the help |
+| Tools: `stress_screening.py` | false-alarm and power gates, hand calculations, planted faults | all K2 gates in force pass at full size with registered seeds; K2-POWER-OWN-SPREAD failed once (76 of 100, limit 80) and passed after a code fix with a new seed |
+| Environment coverage | table of the page | sourced cells in 4 environments; none found for GND and NUC |
+| Tests | as above | 918 modules, 0 failures; slow tier 8 of 8 |
+
+### WP-FX, inputs to absolute measurements (tested at `c40b3ed53`)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Scope from coverage | as above | 6 rows: C 0, P 5, M 1 before; all C after writing |
+| Citations | 13 papers read, INSPIRE-HEP records | 13 verified, 0 corrected; 22 claims checked |
+| Independent review | one reviewer; review, three fix rounds, a re-review and two short checks | review: 1 critical, 4 major, 5 minor, 1 optional; later checks found 2 further major. None is open. The tests added after the last check were not reviewed |
+| Tools: `efficiency_correction_factors.py`, `survival_feeddown.py --points` | coverage toys, regression against the earlier output, planted faults | all K3 and K5 gates pass. The planted-fault runs of fix rounds 2 and 3 were invalid (the test module did not load in the copies); repeated with an unchanged copy as control: 95 of 99 caught, four tests added, then 99 of 99 |
+| Environment coverage | table of the page | sourced cells in 5 environments; none found for NUC |
+| Tests | as above | 921 modules, 0 failures; slow tier 1 of 1 |
+
+### WP-OP, operating conditions (tested at `c7175f04f`)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Scope from coverage | as above; the table of this package was added at T9 | 3 rows: C 0, P 3, M 0 before; all C after writing |
+| Citations | 7 papers read | 7 verified, 0 corrected; 13 claims checked |
+| Independent review | one reviewer; review, four fix rounds, a re-review and three short checks | review: 1 critical, 2 major, 8 minor or optional; later checks found 2 further critical and 2 major. None is open. The test added after the last check was not reviewed |
+| Tools: `environment_response.py` | coverage toys, sparse and irregular readings, closed forms, planted faults with an unchanged copy as control | all K4 gates pass at full size on the first run of each registered version; every planted fault caught except one without effect |
+| Known limits | search over 134,400 reading patterns and phases without noise | left are patterns with an interval of half a cycle or more, where the density check can miss the error and chi-square or autocorrelation has to flag it, and one pattern at the limit |
+| Environment coverage | table of the page | sourced cells in 4 environments; none found for FXT and NUC |
+| Tests | as above | 925 modules, 0 failures; slow tier 2 of 2, the longer module 534 s of the 600 s allowed |
+
+### All packages
+
+| Item | Evidence | Result |
+|---|---|---|
+| Wiring and layering | `check_wiring.py`, `check_layering.py`, `check_instruction_text.py`, `check_ownership.py`, `check_naming.py` | pass; `reconstruction-performance-and-truth-matching.md` and `calibration-and-alignment.md` newly registered as hubs in `tools/wiring_known_gaps.json` |
+| Reference budget | `reference_inventory.py --check`; page sizes | pass; new pages 24,566, 17,762, 21,832 and 16,683 B (limit 24,576 B) |
+| Routing | `check_routing_static.py`; `SKILL.md` unchanged, so no live rerun | pass; new cases `pr-bt-1`, `pr-bt-nat-1`, `pr-bt-nb-1`, `pr-hq-nat-1`, `pr-hq-nb-1`, `pr-fx-1`, `pr-fx-nat-1`, `pr-fx-nb-1`, `pr-op-1`, `pr-op-nat-1`, `pr-op-nb-1` |
+
+Passing checks show contract and documentation consistency, not physical validity of the methods described.
+
 ## BUILTIN-CONDITIONAL-TOYS (2026-12-24, login node): conditional toys of the builtin model within the bounds
 
 Scope: sci-fix BUILTIN-CONDITIONAL-TOYS (`core/stats/model_spec.py`, `core/stats/fit_diagnostics.py`; advisory SFA-2026-096; parent `0ae1b03d9`, fix

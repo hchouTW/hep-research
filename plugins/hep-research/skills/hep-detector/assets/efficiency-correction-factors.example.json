@@ -1,0 +1,11 @@
+{
+ "note": "SYNTHETIC: invented counts",
+ "variable": {"name": "rigidity", "unit": "GV"},
+ "edges": [1, 2, 5, 10, 20, 50],
+ "data": {"pass": [170, 360, 460, 285, 95], "total": [200, 400, 500, 300, 100]},
+ "mc": {"pass": [1760, 3680, 4700, 2880, 970], "total": [2000, 4000, 5000, 3000, 1000]},
+ "mode": "model",
+ "model": "log-linear",
+ "evaluate_at": [3.0, 40.0, 80.0],
+ "systematics": [{"name": "reference sample bias", "sigma": [0.004, 0.003, 0.003, 0.004, 0.006], "correlation": "full"}]
+}

@@ -28,6 +28,15 @@ conventions (inelastic or charge-changing, targets, straight-ahead approximation
   `survival_feeddown.py` reads every cross section under the key `inelastic`, whatever its kind: for a charge-tagged
   selection put the charge-changing cross sections there and name the kind in the table's `source`.
 - Survival depends on energy through sigma(E): the correction is per bin, from cross sections at that energy.
+- The same holds for any species (p, antiproton, e+-, pi, nuclei, antinuclei), each with its own cross sections; for e+-
+  radiative losses dominate and are not in P: take them from simulation. Survival
+  does not cancel in a ratio of two species whose cross sections differ, such as an antiparticle and its particle.
+- A table sigma(x) states its variable (kinetic energy, momentum or rigidity), unit and basis (total or per nucleon),
+  with a declared interpolation; nothing is extrapolated outside it. `survival_feeddown.py --points` gives P at each
+  point. P at one point is not the bin's: in a wide bin or with a steep sigma, average P over the bin with a declared
+  spectrum of the flux above the material, or show that the difference is negligible. Feed-down per point needs energy
+  or momentum per nucleon, which a fragment keeps.
+- The tool takes sigma as constant along the stack; when energy loss changes it appreciably, use a simulation (below).
 - `P = exp(-sum x/lambda)` covers only the nuclear (inelastic or charge-changing) losses. Other losses in the same
   material are separate factors with their own source, never folded into lambda: scattering or energy loss that takes
   a nucleus out of the acceptance or below a selection threshold (at low energy the energy also changes across the
@@ -53,7 +62,8 @@ conventions (inelastic or charge-changing, targets, straight-ahead approximation
 
 - The cross sections are the dominant input: vary them as model alternatives and with a scale nuisance s
   (sigma -> (1 + s) sigma). At s = 0, `dP/ds = P ln P`, and `dN_feed/ds = -N_heavy f P_heavy ln P_heavy` for the heavy
-  species' scale. In a cosmic-ray measurement, the same cross sections may also enter the interpretation
+  species' scale. One s moves all energies of a species together: the shifts dP/ds of the bins are fully correlated. An
+  uncertainty that depends on energy needs its own declared shape. In a cosmic-ray measurement, the same cross sections may also enter the interpretation
   (production in the interstellar medium); declare that correlation together with the correction (see the
   hep-theory reference and [cosmic-ray propagation](cosmic-ray-spectrum-and-composition.md#propagation)).
 - The material description (grammage, composition) is a second input, with its own uncertainty from the detector
