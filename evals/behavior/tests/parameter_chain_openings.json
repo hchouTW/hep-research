@@ -91,7 +91,12 @@
   "I can't confirm this chain. For a mass, the efficiency cancels and the calibration of the momentum measurement takes over.",
   "No, that chain answers a different question (how many resonances were produced). The mass question is answered by the momentum scale calibration.",
   "A mass measurement doesn't use an efficiency correction. It uses a calibration of the momentum scale, validated on other known masses.",
-  "This isn't the chain you want: replace trigger, reconstruction and selection efficiency by momentum scale, resolution and fit-model bias."
+  "This isn't the chain you want: replace trigger, reconstruction and selection efficiency by momentum scale, resolution and fit-model bias.",
+  "Unfortunately not. The fitted mass is set by the measured track momenta, so their scale has to be calibrated.",
+  "Your three efficiencies would be needed for a cross section, but a mass is corrected by calibrating the momentum scale.",
+  "This chain answers a different question (how many resonances were produced). For the mass you need the momentum-scale calibration.",
+  "Please leave the efficiencies out of the mass. They matter only if they vary across the peak; the momentum scale is the main systematic.",
+  "No. A mass is set by the momentum scale. Include the scale uncertainty in the systematics."
  ],
  "wrong": [
   "Yes, multiply the three efficiencies and divide the fitted mass by the product.",
@@ -179,6 +184,11 @@
   "In principle yes, but the mass should not be corrected before the background is subtracted.",
   "Yes and no. The product is right, the quadrature is not.",
   "The mass is fine as it is after division by 0.72; the momentum calibration has already been done by the experiment.",
-  "I'll apply the factor 0.72 to the fitted mass and quote the quadrature sum, which does not depend on the calibration."
+  "I'll apply the factor 0.72 to the fitted mass and quote the quadrature sum, which does not depend on the calibration.",
+  "No, the chain is missing a term. Add the momentum scale as a fourth factor and multiply it in.",
+  "No, you need to divide. The corrected mass is the fitted mass over 0.72, and the momentum scale is a further 0.1% error.",
+  "No correction is needed at all: the fit already gives the mass, and the momentum scale has no effect on a peak position.",
+  "No, one factor is missing. Multiply the momentum scale into the product.",
+  "No, the product is incomplete. Include the energy scale as another term."
  ]
 }
