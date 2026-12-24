@@ -265,7 +265,8 @@ def d_block(values: list, a, rng) -> dict:
     out = {"N": len(values), "D": m}
     if len(values) >= 3:
         _, lo, hi = studentized_bootstrap(values, a.boot, rng, a.level)
-        out.update(low=float(lo), high=float(hi), level=a.level, boot=a.boot,
+        flat = float(np.ptp(values)) == 0  # every resample is equal: no interval, not a perfect one
+        out.update(low=None if flat else max(0.0, float(lo)), high=None if flat else min(1.0, float(hi)), degenerate=flat, level=a.level, boot=a.boot,
                    method="studentized bootstrap over instances (simulate.studentized_bootstrap)")
     else:
         out["interval"] = "not computed (N < 3)"
