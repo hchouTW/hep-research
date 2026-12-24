@@ -17,3 +17,12 @@ Reviewer: a fresh-context agent that did not write the package, on commit `dd014
 | 7 stale number of runs in the design document | minor | fixed: 375 |
 | 8 no way to select the cases | minor | fixed: tag `check-first`; an overall L2 rate is not comparable with results from before this package |
 | 9 Chinese terms | minor | fixed |
+
+## Re-review of `23653eeae` and second fix round
+
+M4 and M5 were only partly resolved: 33 of 103 new right openings rejected, 9 of 71 new wrong ones accepted. The author approved a second fix round on 2026-12-24.
+
+| Finding | Disposition |
+| --- | --- |
+| M4 correct openings rejected | patterns widened; 5 of the 103 are still rejected |
+| M5 wrong openings accepted | vetoes added; none of the 71 is accepted |

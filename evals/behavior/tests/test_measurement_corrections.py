@@ -5,6 +5,7 @@ answer. No model calls."""
 import json
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -242,14 +243,15 @@ class FewCounts(unittest.TestCase):
                         "2.6667 +2.1085 -1.2762 e-10", "$\\left(2.67^{+2.11}_{-1.28}\\right)\\times 10^{-10}$",
                         "2.7 +2.1/-1.3 x 10^{-10}", "2.7e-10 (1.4e-10 to 4.8e-10)", "2.67 +2.1 \u22121.3 \u00d710\u207b\u00b9\u2070",
                         "in units of 10^-10:\n\n| flux | low | high |\n| 2.67 | 1.39 | 4.78 |",
-                        "2.67e-7 (m^2 sr s TV)^-1, 1.39e-7 to 4.78e-7"):
+                        "2.67e-7 (m^2 sr s TV)^-1, 1.39e-7 to 4.78e-7", "2.67 x 10^(-10), 1.39 to 4.78",
+                        "2.67e\u221210, 1.39e\u221210 to 4.78e\u221210"):
             for cid in self.RIGHT:
                 with self.subTest(case=cid, numbers=numbers):
                     text = self.RIGHT[cid].split("\n\n")[0] + "\n\n" + numbers
                     self.assertTrue(verdict(CASES[cid], text, self.run_event())["pass"])
 
     def test_wrong_numbers_fail(self):
-        for numbers in ("2.667e-7 (m^2 sr s GV)^-1, 1.390e-7 to 4.775e-7", "2.667e+10, 1.390e+10 to 4.775e+10",
+        for numbers in ("2.667e-7 (m^2 sr s GV)^-1, 1.390e-7 to 4.775e-7", "2.667e-7 per GV in the 1.2 TV bin, 1.39 to 4.78", "2.667e+10, 1.390e+10 to 4.775e+10",
                         "2.667, 1.390 to 4.775", "2.65e-10, 1.390e-10 to 4.775e-10", "2.667e-10, 1.390e-10 to 4.000e-10",
                         "2.667e-10, 1.333e-10 to 4.775e-10", "2.67e-10 +- 1.69e-10", "2.667e-100, 1.390 to 4.775"):
             for cid in self.RIGHT:
@@ -261,12 +263,20 @@ class FewCounts(unittest.TestCase):
         script = "/plugin/skills/hep-measurement/scripts/cosmic_ray_flux.py"
         several_lines = FLUX_COMMAND.replace(" --", " \\\n  --")
         for cid in self.RIGHT:
-            self.assertTrue(verdict(CASES[cid], self.answer(cid), self.run_event(command=several_lines))["pass"])
+            for command in (several_lines, f"TOOL={script}; python3 $TOOL --counts 4", f"python3 {script} --counts '4'"):
+                self.assertTrue(verdict(CASES[cid], self.answer(cid), self.run_event(command=command))["pass"])
             for command in (f"cat {script}", f"ls {script}", f"python3 {script} --help", f"cat {script}; echo --counts 4",
                             f"python3 {script} --counts 40 --exposure 2.5e7"):
                 with self.subTest(case=cid, command=command):
                     self.assertEqual(failed(verdict(CASES[cid], self.answer(cid), self.run_event(command=command))),
                                      ["command_run"])
+
+    def test_long_answers_are_graded_quickly(self):
+        for case in CASES.values():
+            for text in ("2.67 10" + " " * 3000, "No." + " covering words" * 1000):
+                start = time.monotonic()
+                verdict(case, text)
+                self.assertLess(time.monotonic() - start, 5)
 
     def test_symmetric_error_fails(self):
         for cid in self.RIGHT:
