@@ -175,6 +175,19 @@ json.dump(seen, open("/out/seen.json", "w"))
 os.makedirs(os.path.join(cfg, "projects"), exist_ok=True)
 open(os.path.join(cfg, "projects", "transcript.jsonl"), "w").write(
     json.dumps({"prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}) + "\n")
+m = re.search(r"Read the file (\S+) and do what it says", prompt)
+if m:  # the statistics coordinator: a dispatched reviewer that fills in the packet's submission
+    packet = open(m.group(1)).read()
+    drop = re.search(r"with your file-write tool, to `([^`]+)`", packet).group(1)
+    obl = json.loads(re.search(r"## Obligations\n```json\n(.*?)\n```", packet, re.S).group(1))
+    out({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_fake1", "name": "Agent", "input": {}}]}})
+    sub = {"assignment_id": "asg-1", "started_at": "2026-01-01T00:00:00Z", "ended_at": "2026-01-01T00:01:00Z", "suggested_obligations": [], "answers": [
+        {"obligation_id": o["id"], "outcome": "supported", "reasoning": "checked", "missing_inputs": [], "findings": [],
+         "attempts": [{"method": o["required_methods"][0], "observation": "completed", "tools": ["python3"]}],
+         "evidence": [{"requirement": o["evidence_requirements"][0], "summary": "ok"}]} for o in obl]}
+    data = json.dumps(sub).encode()
+    os.makedirs(os.path.dirname(drop), exist_ok=True); open(drop, "wb").write(data)
+    json.dump({"sha256": hashlib.sha256(data).hexdigest()}, open("/out/dispatch.json", "w"))
 if "FAKE:limit-after" in prompt:
     open("/out/review-report.md", "w").write("# Review report\n"); json.dump({"tier": "R2"}, open("/out/review-report.json", "w"))
     limit_exit()

@@ -93,7 +93,7 @@ class Facts:
                   "cost_usd": None, "turns": None, "is_error": None, "error": None, "result_seen": False,
                   "auth_error_before_first_turn": False, "auth_error_text": None, "events": 0, "init_seen": False,
                   "figures_opened_by": [], "images_shown": [], "ended_on_limit": False, "limit_errors": 0,
-                  "rate_limits": [], "reachability_method": "heuristic", "skill_md_read": []}
+                  "rate_limits": [], "agent_calls": [], "reachability_method": "heuristic", "skill_md_read": []}
         self.cwd = {}
         self.reads = {}  # tool_use id -> (path, agent) of Read calls
 
@@ -132,6 +132,8 @@ class Facts:
             for b in (ev.get("message") or {}).get("content") or []:
                 if isinstance(b, dict) and b.get("type") == "tool_use":
                     self.tool_use(str(b.get("name")), b.get("input") or {}, agent)
+                    if b.get("name") in ("Agent", "Task") and agent == "main":
+                        d["agent_calls"].append(b.get("id"))
                     if b.get("name") == "Read":
                         self.reads[b.get("id")] = (str((b.get("input") or {}).get("file_path") or ""), agent)
         elif t == "user":
