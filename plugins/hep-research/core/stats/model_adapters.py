@@ -148,7 +148,9 @@ def _shape_factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
     pnames = [p.name for p in params]
     if doc.get("poi") not in pnames or any(nm not in pnames for nm in names):
         raise ModelSpecError(f"{SHAPE_ID}: the parameter table must name the poi and every constrained normalization")
-    return _shape_binding(shape_input, names, pnames.index(doc["poi"]), [pnames.index(nm) for nm in names], blocks), params
+    binding = _shape_binding(shape_input, names, pnames.index(doc["poi"]), [pnames.index(nm) for nm in names], blocks)
+    binding.names = tuple(pnames)     # a card without a table has the card's order, not this one
+    return binding, params
 
 
 def shape_spec(shape_input: dict, *, poi: str = "mu") -> ModelSpec:
@@ -257,7 +259,7 @@ def _template_factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
         return generate
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ("plug-in",), "python-random", None,
-                   {"tool": f"core/stats/template_fit.py {ll_fn.__name__}"}), params
+                   {"tool": f"core/stats/template_fit.py {ll_fn.__name__}"}, tuple(pnames)), params
 
 
 register_adapter(SHAPE_ID, _shape_factory)

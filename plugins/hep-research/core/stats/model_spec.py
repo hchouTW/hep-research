@@ -67,7 +67,7 @@ import json
 import math
 import os
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from collections.abc import Callable, Mapping
 from typing import Any, NamedTuple, cast
@@ -128,6 +128,7 @@ class Binding:
     rng: str = "python-random"
     aux_block: str | None = None                          # name of the block that holds the auxiliary observables
     notes: dict | None = None
+    names: tuple | None = None      # the implementation's own parameter names, in the order it reads theta
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -135,6 +136,8 @@ _ADAPTERS: dict[str, Callable] = {}
 
 def register_adapter(adapter_id: str, factory: Callable) -> None:
     """Register factory(doc, *, blocks, allow_plugin, base_dir) -> (Binding, parameters or None) under adapter_id.
+    An adapter whose NLL reads theta in a fixed order gives that order as Binding.names: from_document then matches a
+    document's table by name (_match_parameters).
     Adapter modules call this when they are imported; registering the same id twice with another factory is refused."""
     if not isinstance(adapter_id, str) or not adapter_id:
         raise ModelSpecError("an adapter id must be a non-empty string")
@@ -848,7 +851,7 @@ def _builtin_gaussian_chi2(doc: dict, params: tuple, family: str, blocks: dict) 
         return generate
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ("plug-in",), "python-random", None,
-                   {"family": f"gaussian-chi2/{family}"})
+                   {"family": f"gaussian-chi2/{family}"}, CHI2_FAMILIES[family])
 
 
 # -------------------------------------------------------------------------------------------------- binding
@@ -930,11 +933,44 @@ def from_document(doc: dict, *, allow_plugin: bool = False, base_dir=None, datas
         binding = Binding(lambda th, b: fn(th, b), blocks, normalize_blocks(dataset or {})[1])
     else:
         raise ModelSpecError("an opaque model is a callable: use from_callable()")
-    binding = _declared_generator(doc.get("generator"), binding)
+    binding = _declared_generator(doc.get("generator"), _match_parameters(binding, params))
     want = nll_block.get("data_sha256")
     if want is not None and binding.blocks and data_sha256(binding.blocks, binding.shapes) != want:
         raise ModelSpecError("nll.data_sha256 does not match the data blocks the model is bound to")
     return ModelSpec(doc, params, binding, opaque=doc.get("mode") == "opaque")
+
+
+def _match_parameters(binding: Binding, params: tuple) -> Binding:
+    """The binding for theta in the order of params. When the implementation names its parameters (Binding.names) and
+    the table lists the same names in another order, every value goes to the parameter of its name, in the NLL, its
+    magnitude and gradient, and the toys. A table with other names is read by position, in the implementation's
+    documented order: such names cannot be matched."""
+    names = [p.name for p in params]
+    own = list(binding.names or names)
+    if own == names or sorted(own) != sorted(names):
+        return binding
+    to_own, from_own = [names.index(n) for n in own], [own.index(n) for n in names]
+
+    def reordered(fn):
+        return None if fn is None else lambda th, b: fn([th[i] for i in to_own], b)
+
+    own_gradient, own_generator = binding.gradient, binding.generator
+
+    def gradient(th, b):
+        g = own_gradient([th[i] for i in to_own], b)
+        return [g[i] for i in from_own]
+
+    def generator(kind, th, aux_obs):
+        own_generate = own_generator(kind, [th[i] for i in to_own], aux_obs)
+
+        def generate(rng, index):
+            toy = own_generate(rng, index)
+            return Toy(toy.main, toy.aux, tuple(toy.theta_gen[i] for i in from_own))
+        return generate
+
+    return replace(binding, nll=reordered(binding.nll), magnitude=reordered(binding.magnitude),
+                   gradient=None if own_gradient is None else gradient,
+                   generator=None if own_generator is None else generator, names=tuple(names))
 
 
 def _declared_generator(gen, binding: Binding) -> Binding:

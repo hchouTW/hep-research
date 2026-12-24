@@ -142,7 +142,7 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     params = None if doc.get("parameters") else parameters_from(
         [{"name": "s", "role": "poi", "init": 1.0, "lower": 0.0}, {"name": "b", "role": "nuisance", "init": 1.0}])
     return Binding(nll, dict(blocks), {"observed": [1], "aux": [1]}, magnitude, generator, None, ("plug-in",),
-                   "python-random", "aux", {"example": "examples/stats-benchmarks/coverage-grid/run.py"}), params
+                   "python-random", "aux", {"example": "examples/stats-benchmarks/coverage-grid/run.py"}, ("s", "b")), params
 
 
 def register_model_spec_adapter() -> None:
