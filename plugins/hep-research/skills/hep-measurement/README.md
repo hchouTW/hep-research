@@ -49,7 +49,7 @@ hep-measurement/
 | Path | Content |
 |---|---|
 | `SKILL.md` | entry point: invariants, workflow, context resolution, resources, handoffs; its front matter carries the routing description and it stays under 12 KiB (12,288 bytes) |
-| `references/` | twelve method references, routed from `hep-measurement-guide.md` (the code-level pipeline material is hep-computing's analysis-data-pipelines.md) |
+| `references/` | thirteen method references, routed from `hep-measurement-guide.md` (the code-level pipeline material is hep-computing's analysis-data-pipelines.md) |
 | `scripts/` | twenty-one command-line helpers (acceptance from generation records, anisotropy in right ascension, comparison of two analyses of the same data, systematic variations, yield and systematics tables, counting reference, ratio of two yields, blinded-bin masking, analysis-change and spec review, collection time, cosmic-ray helpers, the solar modulation model library (force field, energy-dependent force field, charge-sign-dependent Cholis 2016), spectral-variable transformation, isotope fractions, the naming extractor for samples, regions and variations) |
 | `assets/` | the `measurement-spec` template and its field guide, a synthetic cosmic-ray worked spec, the systematics ledger (CSV), the report template, the measurement-review template and a synthetic review example, a synthetic cosmic-ray spectrum example, an isotope-fraction example |
 
@@ -57,6 +57,7 @@ References, starting from `references/hep-measurement-guide.md` (one reference p
 
 - analysis design (triggers, optimization, look-elsewhere at the design stage, blinding), review and deliverables, weights and normalization, histograms and efficiencies, backgrounds, systematics, measurement definitions (unfolding and combination methods belong to hep-statistics), analysis validation (cross-checks, null tests, injection and closure), correction chain.
 - `references/cosmic-ray-measurements.md`: indexes the cosmic-ray measurement types by linking existing sections and adds the anisotropy measurement design; the statistics of amplitude limits belong to hep-statistics; time-bin covariance and binned-series inference link to hep-statistics' time-series-inference reference; status `documented`.
+- `references/dis-measurements.md`: DIS measurements and beam-polarization asymmetries; status `documented`.
 - `references/rare-event-and-neutrino-measurements.md`: rare-event searches and neutrino measurements; status `documented`.
 
 ## Input and output specifications
