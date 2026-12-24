@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-081",
  "published": "2026-12-13T00:00:00Z",
- "modified": "2026-12-14T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "HEPDATA-EXPORT-LONE-SIDE-DROPPED"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.5.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
@@ -27,7 +30,7 @@
     "introduced_commit": "b41c2e80d71c9e531eb5a7dee606a9cd9b013f85",
     "fixed_commit": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
     "introduced_basis": "the '(+)'/'(-)' pairing of _errors, and with it the dropped lone side, is in hepdata_export.py since the file was added by b41c2e80d (T21), first released in 0.5.0",
-    "fixed_basis": "the lone side is fixed by d4bf7cec9; the mixed-flag pair is fixed by its follow-up 6b2a8035d; the pair whose other side has no per-bin values and the side given twice are fixed by the follow-up 707d09625; all ship in the same release"
+    "fixed_basis": "fixed in d4bf7cec9 with the follow-ups 6b2a8035d, 707d09625 (HEPData adapter FIX-HEPDATA-EXPORT-LONE), first released in 0.81.0"
    }
   }
  ],

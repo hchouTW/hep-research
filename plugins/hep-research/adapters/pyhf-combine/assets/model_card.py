@@ -215,7 +215,8 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     use pyhf's names in pyhf's order (par_order: by modifier type, then by first use over the channels and samples in
     alphabetical order; the refusal prints it). A card without a table keeps the card's order (the poi first,
     core/stats/model_spec.py), and from_document matches it by name (Binding.names), also in the toys; the auxiliary
-    data stay in pyhf's auxdata order."""
+    values stay in pyhf's auxdata order (Binding.aux_names) at the end of the data block pyhf_data; a block aux
+    replaces them there."""
     from core.stats.model_spec import Binding, ModelSpecError, _card_parameters, parameters_from
     try:
         import numpy as np
@@ -240,8 +241,16 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     if sorted(table) != sorted(own):
         raise ModelSpecError(f"{MODEL_SPEC_ID}: the card's parameters {list(table)} are not those of its pyhf workspace "
                              f"{own} (a parameter of a validation region only is not fitted)")
+    aux_names = tuple(model.config.auxdata_order)       # to_pyhf writes normsys only: one value per constrained parameter
     flat = {"pyhf_data": obs.tolist()}
-    flat.update(blocks)
+    flat.update({k: v for k, v in blocks.items() if k != "aux"})
+    if "aux" in blocks:
+        if "pyhf_data" in blocks:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: give the auxiliary values in aux or in pyhf_data, not in both")
+        if len(blocks["aux"]) != len(aux_names):
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: aux has {len(blocks['aux'])} values, the model {len(aux_names)} "
+                                 f"constrained parameters {list(aux_names)}")
+        flat["pyhf_data"] = obs.tolist()[:len(obs) - len(aux_names)] + list(blocks["aux"])
 
     def nll(th, b):
         return -float(model.logpdf(np.asarray(th, dtype=np.float64), np.asarray(b["pyhf_data"], dtype=np.float64))[0])
@@ -250,7 +259,7 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     generator = toy_generator(model, nll, flat["pyhf_data"], [(table[n].lower, table[n].upper) for n in own],
                               [table[n].role for n in own])
     return Binding(nll, flat, {"pyhf_data": [len(obs)]}, None, generator, None, GENERATOR_KINDS, "numpy-pcg64", None,
-                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}, tuple(own)), None
+                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}, tuple(own), aux_names), None
 
 
 GENERATOR_KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")

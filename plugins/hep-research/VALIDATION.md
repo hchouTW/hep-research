@@ -7737,6 +7737,171 @@ physical validity.
 Release manifest: `release-manifests/0.86.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## BUILTIN-CONDITIONAL-TOYS (2026-12-24, login node): conditional toys of the builtin model within the bounds
+
+Scope: sci-fix BUILTIN-CONDITIONAL-TOYS (`core/stats/model_spec.py`, `core/stats/fit_diagnostics.py`; advisory SFA-2026-096; parent `0ae1b03d9`, fix
+`96a1c39c1`). S1 proposed, draft, no maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions | behavioral | fail (assertion) | pass | no | S3-login |
+
+- **Random models:** 1860 cards with 1 to 3 nuisances (free, Gaussian, log-normal, Poisson; bounds and starts on bounds)
+  against SciPy (L-BFGS-B and Nelder-Mead, four starts; -ln L within 1e-3): fixed code 1860 right, none refused; unfixed
+  code 1135 wrong (931 of 956 that start on a bound, 204 of 904 that start inside).
+- **Unchanged cases:** the 640 cards whose first fit converges inside the bounds give the identical generation point.
+- **Sign-off (2026-12-24):** after the texts above were written, the maintainer signed off PYHF-ADAPTER-PARAMETER-ORDER,
+  MODEL-SPEC-PARAMETER-NAMES, PYHF-ADAPTER-CONDITIONAL-TOYS and BUILTIN-CONDITIONAL-TOYS as recorded, with the stated
+  gaps (`review` in `docs/evidence/sci-fixes.json`).
+
+## PHOTON-MULTISTART-TIE (2026-12-24, job 8910833): pin renewed for the photon multistart test
+
+`tests/adapters/test_photon_likelihood_multistart.py` `WrongMaximumRecovered` asked for exact equality of the reported ln L and
+the highest of the converged starts. The code counts starts within `tie_tolerance` (1e-6) as tied and may report any of them; on
+some CI runners the two differed by 2.8e-14 and the weekly job failed. The test now allows `tie_tolerance`. No adapter code changes.
+
+Pin renewed: job 8910833 (hpa-wn25, AMD EPYC 9645, 2026-12-24, 16 min 36 s, JOB RESULT PASS; manifest `82e6b3fe…` at `0f2ed9c9`,
+from a checked copy with the live tree hidden; MaxRSS 1.3 GB) ran the changed module on the recording platform:
+`recording_erfc()` true (glibc 2.34), Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; the six photon-likelihood adapter modules 233 run, OK
+with no skip, the changed test and `TwoSourceHarness.test_main_dead_and_saturation_outputs_are_unchanged` among them; the example
+twice live (byte-equal) and its tests 32 run, OK; the records test failing only on that one pin. Readings: the example's live
+recording and offline replay equal the committed ones. The pin in `test_photon_likelihood_records.py` is renewed from the job's
+`RAN-SHA256` line (`9f090577…`). The job of record for adapter 0.3.1 (8062865) and the adapter version are unchanged. The
+calo-cluster modules were not run: none of their files changed.
+
+Passing checks show software consistency, not physical validity.
+
+## MODEL-SPEC-AUXILIARY-ORDER (2026-12-24, login node): auxiliary values by name
+
+Scope: sci-fix MODEL-SPEC-AUXILIARY-ORDER (`core/stats/model_spec.py`, `core/stats/model_adapters.py`,
+`adapters/pyhf-combine/assets/model_card.py`; advisory SFA-2026-097; parent `ca965ca48`, fix `df5bfe6e7`). S1 proposed, draft, no
+maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order | independent-implementation | fail (assertion) | pass | no | S3-login |
+
+- **Cases:** two implementations, both sample orders, both orders of the constraints. Unfixed code: 4 of 8 lists in the
+  order of the constraints give -ln L = -81.21 where SciPy gives -86.21. Fixed code: the other 4 are accepted and
+  unchanged, these 4 are refused, and all 8 agree with SciPy when the values are given by name.
+- `fisher_forecast.py` passed its own values as a list in the builtin's order (right before and now); it gives names.
+- **Affected modules:** 116 of 116 pass, and the static part of the checks.
+- **Sign-off (2026-12-24):** after the text above was written, the maintainer signed off MODEL-SPEC-AUXILIARY-ORDER as recorded, with
+  the stated gaps (`review` in `docs/evidence/sci-fixes.json`).
+
+Passing checks show software consistency, not physical validity.
+
+## 0.87.0 release check (2026-12-24, CI, login node and Slurm)
+
+Release commit `dcfca66d` on `release/0.87.0`, based on main `4f75fc15` (PR #501 merged, which contains PRs #498 and #500).
+Minor release (maintainer, standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #498 (BUILTIN-CONDITIONAL-TOYS), PR #500 (photon multistart test and its pin, no adapter code) and PR #501
+  (MODEL-SPEC-AUXILIARY-ORDER);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the two S1 ledger entries on 2026-12-24. Both are at C2 D2, below the S1 minimum (C3),
+  accepted as recorded with the stated gaps.
+
+What changed on the release branch: version 0.87.0 in the same 15 files as 0.86.0; a CHANGELOG `0.87.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-096 and SFA-2026-097 get their `fixed` 0.87.0 event and a
+`fixed_basis`; the two ledger entries name release 0.87.0; the manifest window of the plugin's `.gitattributes` moves
+to 0.61.0..0.87.0 (0.60.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PR #501 at the merged head `22943ec3` | 38 pass, 3 skipped; macOS parts were restarted because GitHub gave them no machine |
+| CI on PRs #498 and #500 at `17464979` and `9b5632c8` | 33 pass, 3 skipped each |
+| full CI run 51549494126 at `afac630f` (the three changes, before 0.86.0 was merged in), the ten weekly `latest` jobs included | 43 of 43 jobs pass |
+| photon multistart pin: Slurm job 8910833 (section PHOTON-MULTISTART-TIE) | JOB RESULT PASS |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory and release-manifest tests; static part of `run_all_checks.py` (the two host command-line checks not run) | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Known and not changed here: three older S1 ledger entries have no maintainer sign-off yet
+(ISOTOPE-FRACTION-TRAPPED-START, ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, GOF-YIELD-FIT-STALLED-BOUNDARY). The weekly
+failure of `test_multistart_recovers_the_higher_maximum` named in the 0.86.0 section is fixed by PR #500. Passing
+checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.87.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## ISOTOPE-FRACTION-EVIDENCE (2026-12-24, login node, E6): evidence for two isotope-fraction corrections
+
+New test module `tests/skills/hep_measurement/test_isotope_fraction_evidence.py`; no tool code changes. It raises the
+evidence of ISOTOPE-FRACTION-TRAPPED-START (class `FractionMaximum`) and ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR (class
+`FractionInterval`), both released in 0.81.0. The oracles have their own likelihoods and import neither
+`isotope_fraction.py` nor `core/stats/template_fit.py`. Each tree below is the named commit with this module added.
+
+| Test | Oracle or property | Before the fix | At the fix |
+|---|---|---|---|
+| | **`FractionMaximum`** | 351950bf0 | 32e26cfd2 |
+| `test_fraction_matches_scipy_explicit_nuisance_fit` | scipy, all nuisances free (third party) | fail (assertion), 4 of 4 toys: 6.6e-7 to 1.4e-6 against 0.0069 to 0.050 | pass |
+| `test_fraction_matches_profile_scan` | profile scan (PDG locator) | fail (assertion), 4 of 4 | pass |
+| `test_reported_yields_are_the_maximum` | general result | fail (assertion), 4 of 4: 2 Delta ln L 11.8 to 297, 0.12 allowed | pass |
+| `test_fraction_is_invariant_under_a_bin_permutation` | property | pass | pass |
+| `test_negative_control_the_single_start_is_rejected` | negative control | pass | pass |
+| | **`FractionInterval`** | fa7345440 | 515e4df64 |
+| `test_interval_matches_scipy_explicit_nuisance_profile` | scipy profile (third party) | fail (assertion), 2 of 2: lower end 0.99956 against 0.78403, and 0.98739 against 0.99321 | pass |
+| `test_interval_matches_the_closed_form_for_disjoint_isotopes` | closed form (analytic) | fail (assertion), 3 of 3 | pass |
+| `test_the_two_interval_oracles_agree` | the two oracles, within 1e-5 | pass | pass |
+| `test_interval_is_invariant_under_the_order_of_the_isotopes` | property | pass | pass |
+| `test_negative_control_the_hessian_error_is_rejected` | negative control | error (patches a function new in the fix) | pass |
+
+At the first boundary fix, a821208bd, the two interval oracle tests still fail on one input each (0.99755 against
+0.99321; 0.98898 against 0.98944): the ends were interpolated on the grid until 515e4df64. No release holds that state.
+
+Revert mutants on 0a581a062 (0.87.0): `fit_bin` with one Barlow-Beeston fit from the naive point is killed by the three
+`FractionMaximum` oracle tests; `fit_bin` without the profile scan by the two `FractionInterval` oracle tests. At 0.87.0
+all 10 tests pass (24 s and 47 s). The tolerances were fixed before the first comparison and not changed. One input was
+replaced after the first run: the near-identical templates had been frozen from the wrong seed, so that the fit did not
+end at a boundary and the negative control had nothing to reject; they are now those of
+`tests/core/test_fault_injection.py`.
+
+Grades: both entries C3 D3 (before: C2 D3 and C2 D1). The maintainer signed off both, and
+GOF-YIELD-FIT-STALLED-BOUNDARY, as recorded on 2026-12-24. SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as
+the fixed release. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FOLLOWUPS-081 (2026-12-24, login node, E6): records of 0.81.0, a test tolerance, the average FC coverage
+
+No tool code changes.
+
+**Records.** 15 ledger entries still said "unreleased" and 13 advisories (SFA-2026-072 to SFA-2026-084) named no fixed
+release. `git tag --contains` gives `hep-research--v0.81.0` as the first release for the fix and every follow-up commit
+of each of them; entries and advisories now say so. No advisory has an open range any more.
+
+**`test_constant_fit_with_a_diagonal_covariance_is_the_weighted_mean`.** The test allowed a miss of 1e-6 of the standard
+error and failed for rare inputs. The minimizer takes its gradient from differences of chi2, so rounding of chi2 limits
+where it stops: for points hundreds of errors apart (chi2 up to 3.2e5 in this test) about 4e-5 of the error is expected.
+In 39863 random inputs drawn towards the extremes, 17419 missed by more than 1e-6 and the largest miss was 4.4e-5. The
+limit is now 2e-4, and two inputs that failed the old limit are always run. The effect on a result is negligible.
+
+**Average FC coverage of HEPSTATS-FUP5-DOM8-COVERAGE** (0.9470 over 17 truths, 2.6 standard errors below 0.95, "the
+cause was not studied"). `core/stats/intervals.py neyman_grid` accepts a value when k / n > 1 - CL, k of n toys at or
+above the observed statistic. The observed data and the toys of a model without nuisances are exchangeable at the true
+value, so k takes each of the n + 1 values equally often (ties only raise the coverage). With n = 1000 and CL = 0.95 the
+51 values k <= 50 are rejected, and the expected coverage is 950 / 1001 = 0.94905.
+
+| Truths | Covered | Coverage | Standard errors from 0.95 | From 0.94905 |
+|---|---|---|---|---|
+| all 17 | 34453 / 36380 | 0.9470 | -2.6 | -1.75 |
+| 12 without nuisances | 24313 / 25680 | 0.9468 | | -1.66 |
+| 5 with a nuisance (exchangeability only approximate) | 10140 / 10700 | 0.9477 | | -0.65 |
+
+The rule explains a third of the difference and the rest is compatible with chance; for the 12 truths without nuisances
+no lower expected coverage is possible. This was computed after the study and does not change its verdict. The same rule
+costs more with fewer toys (exact, no nuisances):
+
+| CL | 100 toys | 200 | 500 | 1000 | 2000 |
+|---|---|---|---|---|---|
+| 0.90 | 0.9010 | 0.9005 | 0.9002 | 0.9001 | 0.9000 |
+| 0.95 | 0.9406 | 0.9453 | 0.9481 | 0.9491 | 0.9495 |
+| 0.99 | 0.9802 | 0.9851 | 0.9880 | 0.9890 | 0.9895 |
+
+The rule p = (k + 1) / (n + 1) would not under-cover; changing it changes results of a core tool and is open for the
+maintainer. Passing checks show software consistency, not physical validity.
+
 ## HEP-MEASUREMENT-STRENGTHENING — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: pyhf, iminuit, uproot, jsonschema, PyYAML, torch; host CLI checks skipped with `--no-cli`; version 0.86.0 + unreleased)
 
 Scope: validation design, correction chain, parameters and rare signals, DIS, citations and behaviour cases of

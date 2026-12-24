@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-096",
+ "published": "2026-12-24T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BUILTIN-CONDITIONAL-TOYS"
+ ],
+ "summary": "The conditional toys of the builtin binned-poisson model of model-spec could be generated away from the conditional best fit of the nuisances: a nuisance that started on a bound of the parameter table stayed there, and when the best fit of one nuisance lies on a bound the others could stop early. There was no message.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/model_spec.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.87.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "96a1c39c1db0d1ea9d75a3adc8efbc6fdde215c7",
+    "introduced_basis": "the builtin toy generator was added in this commit; first release that contains it",
+    "fixed_basis": "fixed on fix/builtin-toys-start-on-bound (PR #498), released in 0.87.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "conditional toys of the builtin binned-poisson model, and p-values, intervals and coverage from them"
+  ],
+  "bias": "toys are generated away from the best fit of the nuisances (synthetic examples: a background factor with best fit 0.834 generated at 0 or 3; one of two factors with best fit 1.287 generated at 1.196 because the other is 0); no fixed sign or size",
+  "trigger": "ensemble kinds conditional-fluctuated-aux and conditional-fixed-aux of a card with nll implementation binned-poisson (also the default of a card without an nll block), when a nuisance starts on a bound, or the conditional best fit of a nuisance lies on a bound; free normalizations of a card without a parameter table have the lower bound 0"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/toy_ensemble.py"
+   ],
+   "how_to_recognize": "toys of a conditional kind for a document whose nll.implementation.ref is binned-poisson or that has no nll block"
+  }
+ },
+ "remedy": "Rerun with the fixed version. Without it: start every nuisance inside its bounds, and check that no conditional best fit lies on a bound.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/96a1c39c1db0d1ea9d75a3adc8efbc6fdde215c7"
+ ]
+}

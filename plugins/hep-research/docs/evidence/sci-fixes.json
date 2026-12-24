@@ -12471,29 +12471,35 @@
    "id": "ISOTOPE-FRACTION-TRAPPED-START",
    "title": "isotope_fraction.py fit (fit_bin) started the Barlow-Beeston fit once, from the naive fit's point, and so bypassed the three starts of SFA-2026-063: on the SFA-2026-063 toys as two isotopes the smaller fraction came out about 1e-6 instead of 0.007-0.05 (4 to 32 sigma from the oracle) with status ok; fit_bin now calls template_fit._fit_bb, which keeps the deepest of its starts (hep-statistics R7a)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7a"
    },
    "severity": "S1",
    "evidence_tests": [
-    "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts"
+    "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_is_invariant_under_a_bin_permutation",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_profile_scan",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_scipy_explicit_nuisance_fit",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_negative_control_the_single_start_is_rejected",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_reported_yields_are_the_maximum"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "analytic",
+    "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D3",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "below the S1 minimum (C3 and D2): one counted independent kind, the CHARGECONF-TEMPLATE-MAXIMUM profile scan (locator, transcribed formula, written with the same AI assistant as the fix); no second independent kind (the scipy explicit-nuisance oracle of tests/core/test_stats_bb_fit_maximum.py is not run against isotope_fraction), no invariant test and no negative control for isotope_fraction; the transcription rule is not met (the one record is a transcribed formula)",
-    "one toy only: (5e5 events, rate 1e-2, seed 4) of the SFA-2026-063 reproducer; the other three toys (1e6, 1e-2, 1), (1e6, 5e-2, 1), (1e6, 5e-2, 4) were checked once during development (rates 6.8e-7, 6.9e-7, 6.6e-7 before, within 0.03 sigma after; docs/dev/hep-statistics-plan/R7a.md, development record; source repository only) but are not tests",
-    "the tolerance 0.35 sigma is the one of tests/core/test_stats_bb_fit_maximum.py (the start margin 0.05 in ln L of template_fit._fit_bb plus the Nelder-Mead spread), fixed before the first run there; the test calls fit_bin directly, not the fit CLI",
-    "the fix shares template_fit._fit_bb, so the evidence also depends on STATS-BB-FIT-TRAPPED-START's fix; the equal-split start is not exercised here (as there)",
-    "the fix commit is on the hepstats/r7a branch; its hash holds only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the profile scan, the scipy oracle and the toys were written for CHARGECONF-TEMPLATE-MAXIMUM and STATS-BB-FIT-TRAPPED-START with the same AI assistant as the fix, and are loaded unchanged; scipy counts as third party with the caveat that the product of Poisson terms is coded in the oracle file",
+    "four toys (the SFA-2026-063 reproducer's off cases), two isotopes and no background; C4 is not claimed",
+    "the tolerances (0.35 sigma, 2 Delta ln L = 0.12) are those of tests/core/test_stats_bb_fit_maximum.py (the start margin 0.05 in ln L of template_fit._fit_bb plus the Nelder-Mead spread): a fit trapped less deeply is not found by the fix or by these tests; the tests call fit_bin directly, not the fit CLI",
+    "the fix shares template_fit._fit_bb, so the evidence also depends on STATS-BB-FIT-TRAPPED-START's fix; the equal-split start is not exercised here (as there)"
    ],
-   "note": "hep-statistics R7a (numerical-guard core, fault injection). Found by the R7a fault-injection suite: skills/hep-measurement/scripts/isotope_fraction.py fit_bin ran the naive fit and then one Barlow-Beeston fit (template_fit._fit_yields_full 'bb') from the naive yields, the start pattern SFA-2026-063 removed from template_fit.bb_fit, and the gap STATS-BB-FIT-TRAPPED-START lists ('isotope_fraction.py shares the start pattern: not reproduced, not changed'). Fix 32e26cfd2: fit_bin calls template_fit._fit_bb (the naive start, the floored naive start and the equal split; the deepest maximum kept). In the same commit, and not part of this entry, the fit CLI warns when a bin's fit outcome is not converged. Parent record: the evidence test file copied into the parent tree 351950bf0 (the method, no adaptation): fails by assertion (fraction 1.37e-6 against the oracle's 6.89e-3, sigma 1.64e-3); passes on the fix 32e26cfd2 and on the branch head. Revert mutant (fit_bin's single _fit_yields_full 'bb' call restored on the branch head) killed by the same test. VALIDATION HEPSTATS-R7A-SCIFIX-ISOTOPE.",
+   "note": "hep-statistics R7a (numerical-guard core, fault injection). Found by the R7a fault-injection suite: skills/hep-measurement/scripts/isotope_fraction.py fit_bin ran the naive fit and then one Barlow-Beeston fit (template_fit._fit_yields_full 'bb') from the naive yields, the start pattern SFA-2026-063 removed from template_fit.bb_fit, and the gap STATS-BB-FIT-TRAPPED-START lists ('isotope_fraction.py shares the start pattern: not reproduced, not changed'). Fix 32e26cfd2: fit_bin calls template_fit._fit_bb (the naive start, the floored naive start and the equal split; the deepest maximum kept). In the same commit, and not part of this entry, the fit CLI warns when a bin's fit outcome is not converged. Parent record: the evidence test file copied into the parent tree 351950bf0 (the method, no adaptation): fails by assertion (fraction 1.37e-6 against the oracle's 6.89e-3, sigma 1.64e-3); passes on the fix 32e26cfd2 and on the branch head. Revert mutant (fit_bin's single _fit_yields_full 'bb' call restored on the branch head) killed by the same test. VALIDATION HEPSTATS-R7A-SCIFIX-ISOTOPE. Evidence raised 2026-12-24 (tests/skills/hep_measurement/test_isotope_fraction_evidence.py, FractionMaximum): the four toys of the reproducer against the scipy explicit-nuisance fit, the profile scan and the general result that no point exceeds the maximum, a bin-permutation property and a negative control. On the parent 351950bf0 with the test module added the three oracle tests fail by assertion on every toy (fractions 6.6e-7 to 1.4e-6 against 0.0069 to 0.050; 2 Delta ln L 11.8 to 297); all pass on the fix 32e26cfd2 and at 0.87.0. VALIDATION ISOTOPE-FRACTION-EVIDENCE.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -12514,6 +12520,56 @@
       "backend": []
      },
      "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_scipy_explicit_nuisance_fit",
+     "basis": "third-party",
+     "detail": "scipy_rate of tests/skills/hep_detector/test_f_s12_chargeconf_template_maximum.py, loaded unchanged: scipy.stats.poisson.logpmf over data and MC counts, every yield and nuisance free, minimized by scipy.optimize.minimize L-BFGS-B from three interior starts; fit_bin's fraction within 0.35 sigma on four toys; the product of Poisson terms is coded in the oracle file",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_profile_scan",
+     "basis": "locator",
+     "detail": "the profile scan (oracle_scan) of the same file, loaded unchanged, on the four toys; fit_bin's fraction within 0.35 sigma",
+     "source_id": "scifix:S1201",
+     "locator_id": [
+      "scifix:C1201",
+      "scifix:C1202",
+      "scifix:C1203"
+     ],
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_reported_yields_are_the_maximum",
+     "basis": "locator",
+     "detail": "the MLE maximizes L (PDG 2025 Statistics sec. 40.2.2, eq. 40.9): fit_bin's yields, put into the profile scan's likelihood, are within 2 Delta ln L = 0.12 of its maximum on the four toys",
+     "source_id": "scifix:S1201",
+     "locator_id": "scifix:C1201",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result"
     }
    ],
    "commits": {
@@ -12537,6 +12593,91 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_scipy_explicit_nuisance_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_profile_scan",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_reported_yields_are_the_maximum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_is_invariant_under_a_bin_permutation",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_negative_control_the_single_start_is_rejected",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -12545,16 +12686,25 @@
      "mutation": "revert",
      "detail": "fit_bin's single Barlow-Beeston fit from the naive point restored (template_fit._fit_yields_full 'bb' instead of template_fit._fit_bb)",
      "killed_by": [
-      "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts"
+      "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts",
+      "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_scipy_explicit_nuisance_fit",
+      "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_fraction_matches_profile_scan",
+      "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionMaximum::test_reported_yields_are_the_maximum"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR",
    "title": "isotope_fraction.py fit reported the Hessian fraction error in bins whose fit is converged-at-boundary or covariance-warning, where it does not describe the fraction (for example 1.0 +- 4.4e-4 for two isotope templates of equal mass whose profile interval is [0.784, 1]; an exactly unidentified fraction got a value and error); each fraction is now profile-scanned over [0, 1]: unidentified gives value and error null, identified gives the 68.27% profile interval in place of the Hessian error (hep-statistics R7b, R7a escape E2)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S1",
@@ -12564,32 +12714,36 @@
     "tests/core/test_fault_injection.py::Degeneracy::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes",
     "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end",
     "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval",
-    "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half"
+    "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_is_invariant_under_the_order_of_the_isotopes",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_scipy_explicit_nuisance_profile",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_the_closed_form_for_disjoint_isotopes",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_negative_control_the_hessian_error_is_rejected",
+    "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_the_two_interval_oracles_agree"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "analytic",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
-   "discrimination": "D1",
-   "negative_control_emulates_pre_fix": false,
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "below the S1 minimum (C3 and D2): one counted independent kind (scipy's minimizers on the repository's Barlow-Beeston likelihood, expected_from transcribed-formula, imported from template_fit, which the code under test shares: the oracle checks the profiling and the interval, not the likelihood); no second independent kind and no negative control",
-    "D1: the oracle nodes error on the parent (KeyError: profile_interval_68 is an output new in the fix), so they are not parent failures; the Degeneracy regression tests fail on the parent by assertion. The oracle nodes discriminate the follow-up defect instead: at d49bfefd4 (grid-interpolated ends) they fail by assertion (0.48402, 0.99755, rise 0.159) and pass at 515e4df64",
-    "the parent records' fix column is the result at the fix commit a821208bd; the oracle nodes fail there (the plateau defect of step-8 review B1) and pass only at the follow-up 515e4df64",
-    "at a valid boundary minimum the interval is the asymptotic Delta(-ln L) = 0.5 interval, not a toy-calibrated or Feldman-Cousins one (plan section 3.7; follow-up M3), labelled by the bin warning",
-    "brackets come from a 21-point grid: a narrow excursion between grid points is not seen (the interval only widens; follow-up M1)",
-    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the scipy oracle, the closed form and the fix were written with the same AI assistant; the closed form holds only for isotopes in different bins with no data in the bins of one of them, so C4 is not claimed",
+    "the fix column of the ISOTOPE-FRACTION-EVIDENCE records is the result at the last follow-up 515e4df64: at the first fix commit a821208bd both oracle tests still fail, on one input each (interval ends interpolated on the grid); the older ProfileIntervalEnds records name the result at a821208bd. All these commits were first released in 0.81.0",
+    "the older ProfileIntervalEnds tests are no longer counted as independent: they use the repository's own Barlow-Beeston likelihood and error on the parent (profile_interval_68 is an output new in the fix)",
+    "at a valid boundary minimum the interval checked here is the asymptotic Delta(-ln L) = 0.5 interval, labelled by the bin warning, not a toy-calibrated or Feldman-Cousins one",
+    "brackets come from a 21-point grid: a narrow excursion between grid points is not seen (the interval only widens; follow-up M1)"
    ],
-   "note": "hep-statistics R7b (numerical guards, phase 2). Found by R7a's fault injection (escape E2). Fix a821208bd: fraction_identifiability profile-scans each fraction where the Hessian cannot judge it; follow-ups d49bfefd4 (reflected coordinates, two-start inner fit, inconclusive verdicts, one-isotope bins not scanned; step-8 review B1) and 515e4df64 (each interval end located on the profile by bisection; step-8 re-review B1). Parent records: the head test files copied into a full-tree export of the parent fa7345440 (the method, no adaptation). VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "note": "hep-statistics R7b (numerical guards, phase 2). Found by R7a's fault injection (escape E2). Fix a821208bd: fraction_identifiability profile-scans each fraction where the Hessian cannot judge it; follow-ups d49bfefd4 (reflected coordinates, two-start inner fit, inconclusive verdicts, one-isotope bins not scanned; step-8 review B1) and 515e4df64 (each interval end located on the profile by bisection; step-8 re-review B1). Parent records: the head test files copied into a full-tree export of the parent fa7345440 (the method, no adaptation). VALIDATION HEPSTATS-R7B-SCIFIX. Evidence raised 2026-12-24 (tests/skills/hep_measurement/test_isotope_fraction_evidence.py, FractionInterval): the reported interval (before the fix: value +- error) against a scipy profile with its own likelihood and against a closed form, an isotope-order property and a negative control. On the parent fa7345440 with the test module added both oracle tests fail by assertion on every input (for example a lower end of 0.99956 against 0.78403); the negative control errors there because it patches a function new in the fix. All pass at 515e4df64 and at 0.87.0. VALIDATION ISOTOPE-FRACTION-EVIDENCE.",
    "independence": [
     {
      "kind": "independent-implementation",
-     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_scipy_explicit_nuisance_profile",
      "basis": "third-party",
-     "detail": "the 68.27% profile interval of f_A from scipy's own minimizers (L-BFGS-B from three starts then Nelder-Mead on a 201-point grid, each end by brentq) applied to the Barlow-Beeston likelihood in the natural yields y_A = f S, y_B = (1 - f) S; it does not use isotope_fraction's scan, inner fit or parametrization. Expected values frozen from that computation (scipy 1.17.1): [0.47171, 0.52829] for two separated isotopes, tolerance 1e-3",
+     "detail": "scipy.stats.poisson.logpmf over data and MC counts with the fraction fixed and the total yield and every nuisance free, minimized by scipy.optimize.minimize L-BFGS-B; each end by scipy.optimize.brentq at 2 Delta ln L = 1. It does not import template_fit or isotope_fraction. Near-identical templates (the R7a escape E2) and pure A with separated templates, each end within 2 % of the interval width; the product of Poisson terms is coded in the test",
      "requires": {
       "core": [
        "numpy",
@@ -12597,27 +12751,19 @@
       ],
       "backend": []
      },
-     "expected_from": "transcribed-formula"
+     "expected_from": "third-party-definition"
     },
     {
-     "kind": "independent-implementation",
-     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end",
-     "basis": "third-party",
-     "detail": "the 68.27% profile interval of f_A from scipy's own minimizers (L-BFGS-B from three starts then Nelder-Mead on a 201-point grid, each end by brentq) applied to the Barlow-Beeston likelihood in the natural yields y_A = f S, y_B = (1 - f) S; it does not use isotope_fraction's scan, inner fit or parametrization. Expected value frozen from that computation (scipy 1.17.1): pure A lower end 0.99321, tolerance 1e-3",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     },
-     "expected_from": "transcribed-formula"
-    },
-    {
-     "kind": "independent-implementation",
-     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half",
-     "basis": "third-party",
-     "detail": "the 68.27% profile interval of f_A from scipy's own minimizers (L-BFGS-B from three starts then Nelder-Mead on a 201-point grid, each end by brentq) applied to the Barlow-Beeston likelihood in the natural yields y_A = f S, y_B = (1 - f) S; it does not use isotope_fraction's scan, inner fit or parametrization. Run in the test: scipy L-BFGS-B at each reported end, rise 0.5 +- 0.01",
+     "kind": "analytic",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_the_closed_form_for_disjoint_isotopes",
+     "basis": "locator",
+     "detail": "with the two isotopes in different bins and no data in B's bins, the profile likelihood of the fraction (PDG 2025 Statistics eqs. 40.40, 40.41) has a closed form, derived in the test module's docstring; the lower end is where 2 Delta ln L = 1 (eq. 40.78). Three inputs (220 and 25 events, and few MC events), within 2 % of the interval width",
+     "source_id": "scifix:S1201",
+     "locator_id": [
+      "scifix:C1201",
+      "scifix:C1202",
+      "scifix:C1203"
+     ],
      "requires": {
       "core": [
        "numpy",
@@ -12729,15 +12875,116 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_scipy_explicit_nuisance_profile",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_the_closed_form_for_disjoint_isotopes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_is_invariant_under_the_order_of_the_isotopes",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_the_two_interval_oracles_agree",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_negative_control_the_hessian_error_is_rejected",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-EVIDENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
-   "mutants": []
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/isotope_fraction.py::fit_bin",
+     "mutation": "revert",
+     "detail": "fit_bin never calls fraction_identifiability, so the Hessian error stays at a boundary (the parent's behavior)",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_scipy_explicit_nuisance_profile",
+      "tests/skills/hep_measurement/test_isotope_fraction_evidence.py::FractionInterval::test_interval_matches_the_closed_form_for_disjoint_isotopes"
+     ]
+    }
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED",
    "title": "combine_measurements.py combined measurements through a near-singular joint covariance (smallest correlation eigenvalue about 1e-12) with status combined and no warning; it now reports joint_covariance_conditioning, warns above a condition number of 1e10 and records the declared condition joint-covariance-conditioning (hep-statistics R7b, R7a escape E1)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -12804,7 +13051,8 @@
    "id": "LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED",
    "title": "look_elsewhere.py reported the asymptotic (half-chi2) local p-value and the Gross-Vitells global p-value built on it without a warning when the expected background under the signal is far below the asymptotic regime; it now warns when that background is below 10 [Proposal] (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -12853,7 +13101,8 @@
    "id": "TOY-FAILURE-RATE-UNWARNED",
    "title": "toy_ensemble.coverage, coverage_gate and template_fit.py bb-toys and wbb-toys reported coverage and toy results without a warning when the failed (or failed plus skipped) toys exceed the binomial standard error at nominal, so a coverage pass could rest on failures counted as covering; they now warn (threshold [Proposal]) (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -12935,7 +13184,8 @@
    "id": "WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS",
    "title": "template_fit.py wbb-fit reported status converged for weighted templates with very few effective entries, where the Barlow-Beeston weighted treatment is not reliable; it now reports converged-with-warnings with small_effective_samples when a template has fewer than 10 [Proposal] Kish effective entries (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -12984,7 +13234,8 @@
    "id": "CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED",
    "title": "calorimeter_resolution.py --shape-fit dropped the fit's hessian_ill_conditioned warning, so an ill-conditioned shape fit read as a clean one; it now carries the fit's warnings in minimizer.warnings (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13032,7 +13283,8 @@
    "id": "COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED",
    "title": "covariance_fit.py fitted nonlinear models (exponential-normalized, broken power laws, plugin) from one start and reported a fit trapped in a local minimum with status ok and no warning (for example a = 3.37, chi2 2023, where the global minimum is a = 1.30, chi2 25.4); a single-start nonlinear fit with p below 1e-3 [Proposal] now carries a warning, judged on the reported p-value (hep-statistics R7b, escape E3)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13102,7 +13354,8 @@
    "id": "VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED",
    "title": "contracts/validate.py's stats.unidentified_point_estimate check did not recognize point-estimate keys with other case, stacked or prefixed decorations (MU_HAT, mu_hat_err, sigma_mu, err_mu), so an unidentified parameter's point estimate under such a key passed without the finding; they are now recognized (hep-statistics R7b)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R7b"
    },
    "severity": "S2",
@@ -13152,7 +13405,8 @@
    "id": "GOF-YIELD-FIT-STALLED-BOUNDARY",
    "title": "sensitivity_and_gof.py fit_yields (the Poisson yield fit of gof) shortened every yield's Newton step when one yield headed to zero and declared convergence on the small relative step, short of the maximum: with two templates the fitted total fell short (up to 0.6% at about 0.5 events per bin in the test's generator, 0.9% in 20000 data sets) and gof deviances were too high by about N s^2 (N events, s the shortfall; up to about 5e-4 in that generator, about 2.5 to 3.2 at 1e5 events per bin in a 5-bin example with a template at true yield zero); with three or more templates the free yields could freeze in the wrong split with the total nearly exact, and the excess depends on the template geometry with no general bound (about 0.2 to 2.3 for well-separated templates; up to 361 at 1e5 events per bin for strongly correlated templates in a recorded example); p-values could change completely, with status ok; it now holds boundary yields (projected Newton) and requires the KKT conditions (hep-statistics TST-3)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics TST-3"
    },
    "severity": "S1",
@@ -13175,8 +13429,7 @@
     "one configuration per oracle: the SciPy oracle on one generator (20 bins, two templates, about 0.5 events per bin, 300 seeded data sets) and the exhaustive oracle on two templates only (the profile reduces to one fraction); more templates are covered by the permutation invariant, not by an oracle. The gof deviance figures were measured by development and step-8 scripts, not tests: at most 1.3e-4 on 15000 background-only inputs of 20, 200 and 2000 events (two templates), growing linearly with the number of events in a similar setup (3.3e-3 at 2e5 events, one seed); the two-template N s^2 scaling (about 2.5 to 3.2 at 5e5 events, three seeds); the three-template misallocation for well-separated templates (O(1), two or three seeds) and the four-template correlated case (growing with N, up to 361 at 1e6 events, one seed); all in docs/dev/hep-statistics-plan/TST-3.md (development record; source repository only). No general bound is claimed for three or more templates",
     "the first fix commit (38dc2d7c3) fails the exhaustive test on 3 of the 242 five-bin histograms: flagged not converged there (no silent result); the follow-up commit (3ea3c6bfc) repairs it and the parent records' fix column refers to the follow-up",
     "no revert mutant recorded (D3 not claimed)",
-    "the fix commits are on the hepstats/tst-3 branch; their hashes hold only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the fix commits are on the hepstats/tst-3 branch; their hashes hold only if the branch is merged with a merge commit"
    ],
    "note": "hep-statistics TST-3 (choice of the chi2 form and goodness of fit). Found when the TST-3 acceptance test 'the Baker-Cousins normalization equals sum N exactly' failed at low counts: fit_yields scaled the whole Newton step by 0.9 y_j/|step_j| of the yield heading to zero, so every other yield barely moved and the relative-step criterion fired. The fixed fitter is shared by gof and the new fit and chi2-fit subcommands. Parent records: the parent tree (fa7345440) with the new test module tests/skills/hep_statistics/test_chi2_forms.py added (it calls only fit_yields, which the parent has); both tests fail by assertion there (121 SciPy subtests plus the total check) and pass on the fix. C3 evidence (orchestrator decision 2026-12-07): the exhaustive oracle, the bin/template permutation invariant on 200 random problems (2 to 30 bins, 1 to 4 templates) and a negative control that emulates the pre-fix fitter inside the test (it fails the exhaustive oracle while flagged converged). On the parent tree with the test module added, the exhaustive test fails by assertion in all three domains (128, 139 and 402 histograms) and the invariant test fails too; both pass on the follow-up. The negative control is tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_negative_control_the_pre_fix_fitter_fails_the_exhaustive_oracle (correctness evidence, not a parent record).",
    "independence": [
@@ -13283,13 +13536,19 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D2, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED",
    "title": "covariance_fit.py fitted nonlinear models (exponential-normalized, broken power laws, plugin) from the user start only and reported a fit trapped in a local minimum whose fit is still acceptable with status ok and no warning (R7b escape E3b: sigma 1.5, start 3.0, a = 3.06, chi2 33.9, p 0.019, where the global minimum is a = 1.31, chi2 25.4); a nonlinear model whose free parameters all have finite bounds is now fitted from max(2d, 16) deterministic starts with the user start included and the lowest minimum reported, and a nonlinear fit from one start (open bounds, the plain form, or \"multistart\": false) carries a single-start warning (hep-statistics FIX-MULTISTART, user decision 2026-12-10)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-MULTISTART"
    },
    "severity": "S2",
@@ -13395,7 +13654,8 @@
    "id": "BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT",
    "title": "build_covariance.py dataset and series entered the two sides of an asymmetric uncertainty (a \"<name> (+)\" / \"<name> (-)\" pair of dataset-record components, the convention the HEPData adapter and import_published_table.py write) as two independent symmetric sources of C and returned status ok; they now refuse (exit 2, rejected) such a pair, and a lone side marked gaussian false, unless dataset excludes both sides (hep-statistics R9 F3, user decision 2026-12-10)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics R9 F3"
    },
    "severity": "S2",
@@ -13445,7 +13705,8 @@
    "id": "PDF-REWEIGHTING-NEFF-OVERFLOW",
    "title": "pdf_reweighting.py computed N_eff = exp((1/N) sum w log(N / w)) with N / w evaluated directly, so a weight below N / 1.8e308 (subnormal or close to it, for example a Giele-Keller weight exp(-chi2/2) about 700 or more units of chi2/2 below the largest) overflowed N / w to inf and N_eff (and alternative_method.N_eff) was reported as inf: the N_eff check then passed (in released versions only the user's --min-neff warning; the default N_eff < 10 warning and its effective-replicas ledger items are new in hep-statistics T2, unreleased), so a replica set dominated by one replica was reweighted with status ok and no warning (in the n_data = 20, v0 = 1e-6 negative benchmark one of 1000 replicas holds all but 4e-6 of the weight: N_eff inf instead of 1.00005); it now sums log(N) - log(w), finite for every positive weight; inputs without subnormal weights change only by rounding (at most 4e-15 relative) (hep-statistics T2-F1)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics T2-F1"
    },
    "severity": "S2",
@@ -13529,7 +13790,8 @@
    "id": "HEPDATA-EXPORT-LONE-SIDE-DROPPED",
    "title": "hepdata_export.py left one side of a non-Gaussian asymmetric uncertainty (a \"<name> (+)\" or \"<name> (-)\" dataset-record or prediction component with gaussian false and per-bin values) out of the HEPData table without a message and reported status written, when it was given without its other side or when its other side was not marked gaussian false (with \"(-)\" flagged and \"(+)\" not, it failed with KeyError '+' instead); it now refuses both (exit 1, Refused, naming the components) (FIX-HEPDATA-EXPORT-LONE, hep-statistics R9 follow-up F2, user decisions 2026-12-10 and 2026-12-13); follow-up FIX-HEPDATA-EXPORT-O3O4 (user 2026-12-14) also refuses a gaussian false pair whose other side has no per-bin values (both sides left out with exit 0, or KeyError '+') and a side of such a pair given twice (two asymerror entries, or the first values overwritten without a message)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "HEPData adapter FIX-HEPDATA-EXPORT-LONE"
    },
    "severity": "S2",
@@ -13621,7 +13883,8 @@
    "id": "GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM",
    "title": "geant4_run.py table wrote the coverage-0.90 central interval of its figure of merit (f4-results uncertainty, minus and plus half-widths) as one non-Gaussian dataset-record component \"statistical (+) replica spread, coverage 0.90\" holding (minus + plus) / 2, an asymmetric interval symmetrized without a statement; it now writes the \"statistical and replica spread (coverage 0.90) (+)\" / \"(-)\" pair, each side as computed (FIX-GEANT4-ASYM, hep-statistics R9 follow-up F1, user decision 2026-12-10)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "Geant4 adapter FIX-GEANT4-ASYM"
    },
    "severity": "S2",
@@ -13670,7 +13933,8 @@
    "id": "SHAPE-FACTOR-OVERFLOW",
    "title": "likelihood_limits.py shape-significance, shape-limit, shape-gof and contour: a fit step that proposed a huge nuisance value for a log-normal normalization, or a hi/lo normalization with code1, or with code4 at |theta| >= 1, made _ShapeModel._factor raise OverflowError, which escaped newton_fit and main (a traceback and exit 1, no JSON, against the contract's declared failure states); the factor is now +inf and the NLL INVALID there, so the fit backs off or is judged failed (FIX-SHAPE-FACTOR-OVERFLOW, hep-statistics T2-F3 option (c))",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-SHAPE-FACTOR-OVERFLOW"
    },
    "severity": "S4",
@@ -13816,7 +14080,8 @@
    "id": "TAIL-EXTRAPOLATION-FAILED-RUN-ENVELOPE",
    "title": "tail_extrapolation.py printed the envelope numbers (low, high, interval and, with a prescription, gaussian_sigma) over the models that passed their validation also on a failed run (the nominal model's fit or validation failed; status failed, exit 1, ledger fail on nominal-validated), so a failed run with another passing model carried an envelope.interval that is not a background estimate and undercovers (T2-F5 tail_coverage2, exponential truth with three families: 81 of 127 failed runs printed one, covering the true signal-region expectation in 0.136 of them at cl 0.6827 and 0.235 at 0.95); on a failed run these fields are now null, the envelope note says why and the one-model zero-width warning is not given; passing runs are unchanged byte for byte (FIX-TAIL-ENVELOPE-FAILED, T2-F5 review r1 C2/N2, user 2026-12-14)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-TAIL-ENVELOPE-FAILED"
    },
    "severity": "S2",
@@ -13867,7 +14132,8 @@
    "id": "SHAPE-NUISANCE-BOUND",
    "title": "likelihood_limits.py shape-limit, shape-significance and shape-gof: a _ShapeModel fit whose minimum lies where a Gaussian- or gamma-constrained linear normalization factor 1 + sigma theta reaches 0 stopped against that edge and was judged failed by the interior verdict (invalid_domain_nearby, line_search_stalled), so the run was reported failed or incomplete; such a fit now ends on the bound when the other parameters refitted there converge, its -ln L is not above the stopped fit's by more than DNLL_TOL, mu >= 0, and the first- and second-order KKT conditions hold; with two to four linear factors every combination of bounds is tried and the lowest kept, and a refit with another linear factor near 0 or a runaway mu-hat stays failed (FIX-SHAPE-LIMIT-INNERFIT, hep-statistics T2-F2 option (b))",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.81.0",
     "detail": "hep-statistics FIX-SHAPE-LIMIT-INNERFIT"
    },
    "severity": "S2",
@@ -16065,6 +16331,218 @@
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",
     "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "BUILTIN-CONDITIONAL-TOYS",
+   "title": "core/stats/model_spec.py builtin binned-poisson: the nuisances of the conditional toys were fitted with newton_fit, which cannot leave a bound nor converge on one, and its verdict was ignored. Nuisances that started on a bound stayed there, and when the best fit of one lies on a bound the others could stop early. A fit that newton_fit does not accept is now repeated within the bounds of the parameter table (fit_diagnostics.bounded_minimum) and refused when that does not converge",
+   "changelog": {
+    "kind": "release",
+    "release": "0.87.0"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.optimize.brentq root of the analytic derivative of the Poisson likelihood, written in the test, within 1e-5",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0ae1b03d911e91f7a3587d7bb5f8f6f1f707f3fc",
+    "fix": "96a1c39c1db0d1ea9d75a3adc8efbc6fdde215c7",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy)",
+    "a local fit: for a likelihood with several minima the one reached from the start is used",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/builtin-toys-start-on-bound branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-096. S1 because toys from a wrong generation point were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "MODEL-SPEC-AUXILIARY-ORDER",
+   "title": "core/stats/model_spec.py from_document: a list of auxiliary values (data block aux) was read in the order of the implementation (builtin binned-poisson: first use in the samples; likelihood-limits-shape: the background's nuisance, then the signal's), which was not documented and can differ from the document's constraints, so values were exchanged with no error; pyhf-workspace ignored the block. The values are now given by the name of the constrained parameter, and a list is accepted only when its order is not ambiguous",
+   "changelog": {
+    "kind": "release",
+    "release": "0.87.0"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order"
+   ],
+   "oracle_kinds": [
+    "independent-implementation"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson and norm log densities at expected counts written out in the test (nuisances at +-1 only, where the factor is hi or lo by definition), within 1e-6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ca965ca4880d9dd4e512b1fa1ed3d33391b3f43e",
+    "fix": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-AUXILIARY-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-AUXILIARY-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy)",
+    "a list in the order of the implementation is refused when the document's constraints have another order, although it was read correctly before",
+    "the auxiliary part of a user-supplied block pyhf_data is read in pyhf's own order, as its name says; it is not checked",
+    "plugins, counting-on-off and the tools that build their own bindings do not name their auxiliary values: a list is read in their documented order",
+    "the pyhf-workspace part is measured with the tests' stand-in for pyhf; real pyhf runs the same tests only in the CI job optional (pyhf)",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/auxiliary-by-name branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-097. S1 because the values of exchanged auxiliary measurements were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the refusal of a list in the implementation's own order when the document's constraints have another order"
    }
   }
  ],
