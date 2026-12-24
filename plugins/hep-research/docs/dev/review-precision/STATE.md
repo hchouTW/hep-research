@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T3: base trials running (Slurm 8948238-8948255); then grade with claude-sonnet-5-5 (calibration minimum 0.85), D2-D4"
+next_action: "T3 RESUME after the usage limit resets: (1) rerun the two cut trials r1bdeb91f and r9f65793f, moving their output folders aside first; (2) in WR/dev/set1/item-runs move aside every batch folder whose record.json is absent or not ok (11), then WR/checks/launch_items.py for the rest; (3) plan and grade the two rerun trials; (4) merge, third grader (opus) on splits, D2-D4, diagnosis.md"
 ```
 
 ## Log
@@ -97,4 +97,5 @@ next_action: "T3: base trials running (Slurm 8948238-8948255); then grade with c
 2026-12-24 | T3 | first base trial ok (R2, record valid, 10 min, USD 4.76); D2 codebook version 1 committed before the findings are read, sha256 4635742ca2091220 | this commit
 2026-12-24 | T3 | grading pilot with adjudicate.py grade on 3 trials DISCARDED (kept in WR/dev/set1/grades-pilot-invalid): sessions of 23-40 s for 46-65 findings never opened the manuscript, called nearly all unplanted findings valid, one listed 2 of 65; one of 6 graders failed calibration and 5 passed, so announced calibration items did not protect. USD 1.35. The paper-quality E-R verdicts came from the same whole-report procedure: their share of rejected findings deserves the same doubt (its records no longer exist) | none
 2026-12-24 | T3/T4 EV3 | replaced by grade_items.py: batches of about 12 findings, random order, calibration items hidden among them, a quote per verdict checked by script, per 6.4. Calibration items after the pilot: F1 (12 T against 12.1 T) dropped as debatable, 3 added, 10 in all; this change was made after seeing pilot answers. Second pilot (1 trial): both graders 10/10, agreement 45 of 46 | b4c85a370..HEAD
+2026-12-24 | T3 | 18 base trials ended, USD 99.28: 16 ok, 2 cut within 10 s of each other at 17:45Z without a report (r1bdeb91f, the only 3-defect instance, and r9f65793f, a control), taken as the account usage limit (the session was told of it at the same time; the stream error text was not examined). Item grading: 38 batches ok (4 trials), 5 failed, 6 partial; own jobs 8950048-8950053 cancelled. V-08: the limit was reached after about USD 105 in 70 min at 3 parallel trials | this commit
 ```
