@@ -23,8 +23,9 @@ def add_common(ap) -> None:
                     help="move run folders left by a killed job beside their destinations, then go on")
     ap.add_argument("--protect", action="append", default=[], help="extra host root that must be absent inside")
     ap.add_argument("--wall-s", type=int, default=3600)
-    ap.add_argument("--credential", choices=["oauth", "api-key", "none"], default="oauth",
-                    help="oauth: access token from the CLI login file; api-key: WR/secrets/anthropic-api-key; "
+    ap.add_argument("--credential", choices=["oauth", "token-file", "api-key", "none"], default="oauth",
+                    help="oauth: access token from the CLI login file; token-file: WR/secrets/claude-token "
+                         "(claude setup-token); api-key: WR/secrets/anthropic-api-key; "
                          "none: no credential (tests with a fake CLI only)")
     ap.add_argument("--credentials-file", default="~/.claude/.credentials.json")
     ap.add_argument("--min-token-minutes", type=int, default=60)

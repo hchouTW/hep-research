@@ -346,24 +346,31 @@ class CredentialBlocked(Exception):
     """No usable credential at launch (missing, malformed or expiring too soon): the run is blocked."""
 
 
+SECRET_FILES = {"api-key": ("anthropic-api-key", "ANTHROPIC_API_KEY"),
+                "token-file": ("claude-token", "CLAUDE_CODE_OAUTH_TOKEN")}
+
+
 def read_credential(source: str, wr: Path, creds_file: Path, min_minutes: int, now_s: float | None = None):
     """(variable name, value) for the session environment. Never logged, printed or written.
 
     source "oauth": from the CLI login file (default ~/.claude/.credentials.json) take ONLY claudeAiOauth.accessToken
     and claudeAiOauth.expiresAt (the refresh token is never read into the result, passed or stored; the file is
     never copied or bound); refuse when the token expires in less than MIN_MINUTES. source "api-key": the one-line
-    file WR/secrets/anthropic-api-key (mode 600) as ANTHROPIC_API_KEY."""
+    file WR/secrets/anthropic-api-key (mode 600) as ANTHROPIC_API_KEY. source "token-file": the one-line file
+    WR/secrets/claude-token (mode 600), a long-lived token of `claude setup-token`, as CLAUDE_CODE_OAUTH_TOKEN; its
+    expiry is not in the file, so an expired token shows as an authentication error before the first turn."""
     import time
-    if source == "api-key":
-        p = Path(wr) / "secrets" / "anthropic-api-key"
+    if source in SECRET_FILES:
+        name, variable = SECRET_FILES[source]
+        p = Path(wr) / "secrets" / name
         if not p.exists():
-            raise CredentialBlocked("secrets/anthropic-api-key is missing")
+            raise CredentialBlocked(f"secrets/{name} is missing")
         if stat.S_IMODE(p.stat().st_mode) & 0o077:
-            raise CredentialBlocked("secrets/anthropic-api-key must be mode 600")
+            raise CredentialBlocked(f"secrets/{name} must be mode 600")
         value = p.read_text(encoding="utf-8").strip()
         if not value or "\n" in value:
-            raise CredentialBlocked("secrets/anthropic-api-key must hold one line")
-        return "ANTHROPIC_API_KEY", value
+            raise CredentialBlocked(f"secrets/{name} must hold one line")
+        return variable, value
     if source != "oauth":
         raise CredentialBlocked(f"unknown credential source {source!r}")
     try:

@@ -348,6 +348,22 @@ class Plan(Tmp):
         os.chmod(key, 0o600)
         self.assertEqual(read_credential("api-key", self.wr, creds, 60), ("ANTHROPIC_API_KEY", "k1"))
 
+    def test_token_file_credential(self):
+        """A long-lived setup-token in WR/secrets/claude-token (mode 600), passed as CLAUDE_CODE_OAUTH_TOKEN; no
+        message ever holds the value."""
+        tok, none = self.wr / "secrets" / "claude-token", self.tmp / "absent.json"
+        with self.assertRaisesRegex(CredentialBlocked, "missing"):
+            read_credential("token-file", self.wr, none, 60)
+        tok.parent.mkdir(parents=True)
+        for text, mode, why in (("t-secret", 0o640, "mode 600"), ("t-secret\nx", 0o600, "one line"), ("", 0o600, "one line")):
+            tok.write_text(text)
+            os.chmod(tok, mode)
+            with self.assertRaisesRegex(CredentialBlocked, why) as cm:
+                read_credential("token-file", self.wr, none, 60)
+            self.assertNotIn("t-secret", str(cm.exception))
+        tok.write_text("t-secret\n")
+        self.assertEqual(read_credential("token-file", self.wr, none, 60), ("CLAUDE_CODE_OAUTH_TOKEN", "t-secret"))
+
     def test_auth_classifier_is_explicit(self):
         from e0.stream import Facts
         for text, want in (("prompt is too long: 250000 tokens", False), ("max_tokens reached", False),

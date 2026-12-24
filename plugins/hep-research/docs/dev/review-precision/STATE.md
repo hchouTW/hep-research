@@ -83,4 +83,6 @@ next_action: "T3: user creates WR/secrets/claude-token and runs WR/checks/decryp
 2026-12-24 | T1 | V-04 answered early: WR_PQ/TODO-next.md records that outputs, grades and adjudications were deleted on 2026-12-09 at the user's request; the archives date from 2026-12-08 02:45, before the T10 trials; no filesystem snapshot found. H2 | this commit
 2026-12-24 | T2 | V-04 decided by the user: rerun 18 instances (8 controls, 2 missing input, 8 defect), 1 trial each of the base review path, inside the USD 400 cap; replaces D1 | none
 2026-12-24 | T2 | gap audit: G1-G12 confirmed, none covered; V-03, V-09 to V-12 answered | this commit
+2026-12-24 | T3 | rerun requested by the user, not started: secrets/claude-token and the decrypted review instances are not on this host; the two user scripts (WR/checks/save-token.sh, decrypt-pq-review.sh) now state failure or success | none
+2026-12-24 | T4 EV1 | E0 credential source token-file (WR/secrets/claude-token as CLAUDE_CODE_OAUTH_TOKEN), needed by the T3 rerun and so done early; infra tests 85 pass | this commit
 ```

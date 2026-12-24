@@ -7,7 +7,7 @@ Base `0a581a062` (plugin 0.87.0), the commit Appendix A of the task was re-check
 |---|---|---|
 | G1 | confirmed (record) | `docs/dev/paper-quality/t10-results/er-result.json`: `false_alarm.primary` 21/21, `major_rejected` 11/21 |
 | G2 | confirmed (record) | same file: `precision.findings` 1649, `valid_unplanted_controls` 199 findings in 18 trials |
-| G3 | confirmed (record) | the result does not separate missed real defects from over-reporting; the outputs that could no longer exist (V-04) |
+| G3 | confirmed (record) | the result does not separate missed real defects from over-reporting; the outputs that could tell them apart no longer exist (V-04) |
 | G4 | confirmed | `evals/research_communication/authoring-items/manuscript-review/coordinator-prompt.md`, "Domain cards": every question and applicable row is an obligation |
 | G5 | confirmed | `submissions.py` keeps `severity` only for `major` or `minor`; the packet offers no other class |
 | G6 | confirmed (record) | `er-result.json` `figures`: 18 trials, 0 opened |

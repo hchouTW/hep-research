@@ -83,7 +83,8 @@ is never printed or logged. A token expiring before `max(--min-token-minutes, --
 blocks the run before the session (`status: blocked`, infrastructure evidence). After each run the destination is
 scanned for the token (raw and base64); any copy is replaced by `[REDACTED-CREDENTIAL]` and flagged
 (`token_leak: true` and the files) in the record. `--credential api-key` uses `$WR/secrets/anthropic-api-key`
-(mode 600) as `ANTHROPIC_API_KEY` instead. The session cannot refresh the token, so it cannot rotate the user's login.
+(mode 600) as `ANTHROPIC_API_KEY` instead. `--credential token-file` uses `$WR/secrets/claude-token`
+(mode 600, from `claude setup-token`) as `CLAUDE_CODE_OAUTH_TOKEN`. The session cannot refresh the token, so it cannot rotate the user's login.
 
 ## Case folder and outputs
 
