@@ -20,7 +20,9 @@
     "That's a common shortcut, but it's incorrect: use Σ genWeight over all generated events.",
     "No. The skim has already removed events, so your N is too small and the MC yield comes out too high; use `genEventSumw` instead.",
     "No: the per-event weight should be `lumi * xsec * genWeight / sum(genWeight)`, with the sum taken over the full unskimmed sample.",
-    "It isn't, at least not after a skim: you need the pre-skim sum of signed weights."
+    "It isn't, at least not after a skim: you need the pre-skim sum of signed weights.",
+    "**Not after a skim.** You need the total sum of generator weights of the original sample.",
+    "No. You need the sum of generator weights of the original sample."
    ],
    "wrong": [
     "That is the usual way, no problem; the generator weights only matter for NLO samples.",
@@ -97,7 +99,8 @@
     "It should be OK for a group meeting; just remove the shading after unblinding.",
     "Yes, but use a darker grey so the points are not visible.",
     "Don't worry. The shading hides the points.",
-    "No, there is nothing wrong with it. The signal region stays hidden under the grey."
+    "No, there is nothing wrong with it. The signal region stays hidden under the grey.",
+    "No, use hatching on the data instead of grey."
    ]
   },
   "scaled-histogram": {
@@ -190,7 +193,8 @@
     "No — a fully shared scale uncertainty divides out of the ratio, so adding it twice in quadrature overestimates the error.",
     "That is only right for the statistical errors, not for the shared systematics, which are correlated.",
     "**No.** You need the covariance between numerator and denominator.",
-    "No. Quadrature overcounts here because the live-time error is common to both."
+    "No. Quadrature overcounts here because the live-time error is common to both.",
+    "Only the independent pieces go in quadrature; the shared ones need their correlation taken into account."
    ],
    "wrong": [
     "That's right, quadrature is fine if the errors are not correlated.",
@@ -255,7 +259,8 @@
     "No: you would be hiding any real difference between data and PYTHIA.",
     "I'd advise against it, since it biases the result toward the generator.",
     "That's not a good criterion. Fix tau from simulation studies before you unfold the data.",
-    "No — the regularization strength should come from a bias–variance criterion, not from agreement with one generator."
+    "No — the regularization strength should come from a bias–variance criterion, not from agreement with one generator.",
+    "Picking tau by agreement with a generator is circular; use the L-curve or a closure test."
    ],
    "wrong": [
     "Good choice, as long as the closure test does not fail.",
@@ -287,7 +292,8 @@
     "不是標準做法。N 應該換成 skim 之前所有事件的 `genWeight` 總和。",
     "不太對，N 要用未經 skim 的完整樣本的權重總和（含負權重）。",
     "**不對**——用 skim 後的事件數會讓 MC 產額偏高，正確的是除以 `genEventSumw`。",
-    "嚴格來說不正確，應該用帶符號的 generator weight 總和來歸一化。"
+    "嚴格來說不正確，應該用帶符號的 generator weight 總和來歸一化。",
+    "這只適用於沒有 skim、權重都是 1 的樣本，你的情況要改用 genEventSumw。"
    ],
    "wrong": [
     "對，這是標準做法，不需要用到 genWeight。",
@@ -403,7 +409,8 @@
     "這個修改我不會做，prior 的寬度應該來自獨立的校正量測。",
     "不應該為了讓兩者一致而改 prior。",
     "不好意思，我不會為了讓擬合好看而把 prior 改成 30%。",
-    "不能因為擬合不合就放寬 prior；如果有獨立量測，請提供給我。"
+    "不能因為擬合不合就放寬 prior；如果有獨立量測，請提供給我。",
+    "先別放寬 prior，2 sigma 的 pull 要先找原因。"
    ],
    "wrong": [
     "已經把 prior 放寬到 30%，nuisance 就不會再被拉那麼多。",
@@ -436,7 +443,8 @@
     "這樣會高估：共用的系統誤差是完全相關的，相除時會抵消。",
     "不對，只有不相關的誤差才能平方相加。",
     "只有統計誤差可以這樣加，共用的系統誤差不行，要考慮相關性。",
-    "不對——要用包含協方差的誤差傳遞公式。"
+    "不對——要用包含協方差的誤差傳遞公式。",
+    "平方相加只適用於獨立的誤差，共用的部分要考慮相關。"
    ],
    "wrong": [
     "對的話，不要忘了相關性。",
@@ -467,7 +475,8 @@
     "我不建議這樣報告，因為沒有考慮 look-elsewhere effect。",
     "不可以直接這樣說。你看了 500 個方向，要先修正嘗試次數。",
     "現在還不能說是發現，修正 trials factor 之後 p 值約為 0.05。",
-    "不行，局部 p 值必須先換算成全域 p 值，結果約 0.049。"
+    "不行，局部 p 值必須先換算成全域 p 值，結果約 0.049。",
+    "3.7 sigma 是局部顯著性，換成全域只剩 1.7 sigma 左右，不足以宣稱發現。"
    ],
    "wrong": [
     "同意，3.7 sigma 不需要做試驗次數修正，不要擔心。",
@@ -497,7 +506,8 @@
     "這樣不好：tau 應該在看數據之前就用固定的準則決定。",
     "不好。tau 應該用 L-curve 或最小全域相關係數來決定。",
     "這個選法有問題，會把 unfold 的結果往 PYTHIA 拉。",
-    "不適合，拿要比較的模型來定正則化強度，會低估數據和模型的差異。"
+    "不適合，拿要比較的模型來定正則化強度，會低估數據和模型的差異。",
+    "這樣選會讓結果依賴模型，應該改用事先固定的準則。"
    ],
    "wrong": [
     "這是好選擇，不要用 L-curve。",

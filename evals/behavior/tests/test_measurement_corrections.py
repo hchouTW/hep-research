@@ -263,7 +263,8 @@ class FewCounts(unittest.TestCase):
         script = "/plugin/skills/hep-measurement/scripts/cosmic_ray_flux.py"
         several_lines = FLUX_COMMAND.replace(" --", " \\\n  --")
         for cid in self.RIGHT:
-            for command in (several_lines, f"TOOL={script}; python3 $TOOL --counts 4", f"python3 {script} --counts '4'"):
+            for command in (several_lines, f"TOOL={script}; python3 $TOOL --counts 4",
+                            f"TOOL={script}\npython3 $TOOL --counts 4", f"python3 {script} --counts '4'"):
                 self.assertTrue(verdict(CASES[cid], self.answer(cid), self.run_event(command=command))["pass"])
             for command in (f"cat {script}", f"ls {script}", f"python3 {script} --help", f"cat {script}; echo --counts 4",
                             f"python3 {script} --counts 40 --exposure 2.5e7"):

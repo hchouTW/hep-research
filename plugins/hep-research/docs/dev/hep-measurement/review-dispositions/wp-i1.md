@@ -26,3 +26,15 @@ M4 and M5 were only partly resolved: 33 of 103 new right openings rejected, 9 of
 | --- | --- |
 | M4 correct openings rejected | patterns widened; 5 of the 103 are still rejected |
 | M5 wrong openings accepted | vetoes added; none of the 71 is accepted |
+
+## Short check of `24dd88160`
+
+0 critical, 0 major, 5 minor. M4 and M5 are resolved.
+
+| Finding | Disposition |
+| --- | --- |
+| F1 corrections without a listed negation, "original sample" | fixed, eight openings added to the test |
+| F2 a script path set on its own line does not count as a run | fixed, tested |
+| F3 loose ends of the number and command checks, all contrived or rare | accepted |
+| F4 the tests do not notice `data` as a keyword of blinded-plot | fixed: a wrong opening added |
+| F5 a refusal with a wrong replacement passes | accepted: a pattern cannot judge it, the judge criterion does |
