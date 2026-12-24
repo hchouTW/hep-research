@@ -14,3 +14,5 @@ Card: `tasks/wp-i1.md`, registered with SHA-256 `2d0416372d84979c93f13727d231896
 - **Small fixes after the check, not reviewed again.** Correcting words without a negation ("circular", "only the independent", 應該改, 要改用, 只適用, 不足以, 別放寬), "original sample", a script path set on its own line. Eight of the misjudged openings, one more of the same kind and one wrong opening are in the test file.
 - **Broken variants at `dafce24e8`.** 218, all caught; the unchanged copy passes.
 - **Merge with the integration branch (WP-0 to WP-G).** 43 L2 cases, all ids different; README and design document set to 43 cases and 384 runs (`run.py plan --preset execution`). 78 harness tests pass.
+- **Full run, `f4057ffab`.** 0 failed; 31 static checks pass, 2 host checks skipped.
+- **Merge.** `6c0c4120b`, the same tree as the tested package head.

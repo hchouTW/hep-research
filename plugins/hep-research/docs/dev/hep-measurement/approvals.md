@@ -31,3 +31,8 @@ Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
 
 - The author: "approve replacing WP-F's two criteria and the merge, auto continue". The question named the replacements: the tool must agree with an independent fit; a refit with one order more must not shift the dipole at the right order. The merge into the integration branch follows once the full test run passes.
 - The original criteria stay on record as not met. Both replacements were chosen after the results were seen.
+
+## 2026-12-24, Hartlap rule (change of Part B)
+
+- The author: "approve correcting the Hartlap rule and the behaviour test, auto continue". The question named: the rule in the task specification and on hep-measurement's systematics page, and the behaviour case of WP-I2, with hep-statistics' page and tool as a follow-up.
+- Changed in the task file: the WP-I2 gate row, row C and the gap C paragraph, the revision date, one line in the review history. New SHA-256 in `STATE.md`.
