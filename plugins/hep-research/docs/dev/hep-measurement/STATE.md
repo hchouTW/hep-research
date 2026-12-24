@@ -1,0 +1,59 @@
+# State of the hep-measurement strengthening task
+
+```yaml
+task_file_sha256: 2d78a830a8553b984170688586dc1604cc0072955badb21a801479d5a3736b3a
+base: {ref: origin/main, commit: a696bad3b932796ce0fb60697b691fa2a0f1bb46, plugin_version: 0.86.0, contracts: 3.36.0, core: 2.6.0, catalog: 1.1.0}
+integration: {branch: task/hep-measurement, worktree: .claude/worktrees/hep-measurement}
+work_root: /ceph/sharedfs/work/AMS/hsinyichou/hep-measurement
+main_checkout_t0: {head: a696bad3b932796ce0fb60697b691fa2a0f1bb46, porcelain_lines: 0}
+preconditions: {P1: done, P2: done, P3: done, P4: done, P5: done}
+slurm: {partition: "edr1-al9_short_serial, edr1-al9_moderate_serial", account: ams, qos: none, max_walltime: "02:00:00", budget_core_hours: 1000, job_settings: {HEP_MODULE_TIMEOUT: 1800, HEP_AMS_OPTIONAL_TIMEOUT: 2400, HEP_SLOW_TESTS: unset}}
+open_questions: {OQ-1 to OQ-10: "default"}
+steps:
+  T0: {status: done, notes: "node check job 8920977"}
+  T1: {status: in-progress}
+  T2: {status: not-started}
+  T3: {status: not-started}
+  T4: {status: not-started}
+  T5: {status: not-started}
+  T6: {status: not-started}
+  T7: {status: not-started}
+  T8: {status: not-started}
+  T9: {status: not-started}
+  T10: {status: not-started}
+packages:
+  WP-0: {status: not-started}
+  WP-A: {status: not-started}
+  WP-B: {status: not-started}
+  WP-D: {status: not-started}
+  WP-E: {status: not-started}
+  WP-F: {status: not-started}
+  WP-G: {status: not-started}
+  WP-I1: {status: not-started}
+  WP-I2: {status: not-started}
+stops: []
+next_action: "T1 baseline"
+```
+
+## Log
+
+### T0, 2026-12-24
+
+- **P1.** The hep-detector measurement-practice task merged as PR #496 (merge commit `b2c7f6aa`) and shipped in 0.86.0.
+- **P2, item 1: present.** `skills/hep-detector/scripts/survival_feeddown.py` with `--points`; `dP_dscale` and `scale_variation` per point; `tests/skills/hep_detector/test_survival_feeddown_energy.py` and the regression file `survival_feeddown_before_tables.json`.
+- **P2, item 2: present.** `skills/hep-detector/references/beam-test-measurements.md`, `beam_test_checks.py`; `test_beam_test_checks.py`, `test_beam_test_accuracy.py`.
+- **P2, item 3: present.** `skills/hep-detector/scripts/efficiency_correction_factors.py`; `test_efficiency_correction_factors.py`. Output keys used here: `mode`, `variable`, `edges`, `x`, `bins[]` (`low`, `high`, `x`, `data`, `mc`, `factor`, `variance`, `flags`), `fit` (`model`, `x_reference`, `parameters`, `covariance`, `fitted_range`, `goodness_of_fit`), `covariance` (`bins`, `matrix`, `components`).
+- **P3.** Of the files listed, only `sky_anisotropy.py` changed since `a68f200b` (39 lines, an upper limit on the dipole amplitude, FUP4-DOM1). WP-A and WP-B do not use it: no relevant change. WP-F reads it again.
+- **P4.** The trigger-selection task has not merged.
+- **P5.** In `approvals.md`.
+- **Git identity.** Commits use `git -c user.name=Claude -c user.email=noreply@anthropic.com`.
+- **Environment.** `/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3` on the login node and in every job.
+- **Slow tier.** C2 runs the fast tier, as pull requests do. The slow-tier modules of changed tools run once more at T7.
+
+### T1, baseline, 2026-12-24
+
+- **Node check.** Job 8920977 (1 CPU, 5 s, hpa-wn11): paths, commit, git 2.43.5, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, work root writable, 1.7 TB free in `/var/tmp`. SymPy 1.14.0 and Hypothesis 6.155.7 are present; pyhf, iminuit, uproot, jsonschema, PyYAML and torch are absent.
+- **Snapshot.** `baseline/snapshot.json`: 51 measurement-spec, 29 prediction, 80 dataset-record files, 0 unparsed, SHA-256 `d200aeef…`; a second run is identical. On a copy without `proposed_scheme` in `MEASUREMENT_KEYS`, `compare` reports `different`.
+- **C1.** Every static check passes except `naming`, which rejected an argument named `new` in the snapshot tool; renamed, and rerun before the commit.
+- **C8.** hep-measurement `SKILL.md` 9,386 bytes, quick load 25,336 (headroom 264, at least 250 needed); hep-statistics quick load 19,140. Routing part of the hep-measurement guide 3,347 bytes.
+- **Facts of Part B, all confirmed:** README words "twelve method references" and "twenty command-line helpers"; "stays under 8 KiB" in the README; `cosmic-ray-measurements.md` 24,193 bytes; 143 fixtures at 3.36.0; 63 behavior cases; 15 `BLOCKING` codes and 5 own review rules; `SHAPE_ERRORS` = `schema.type`, `schema.any_of`; difflib cutoff 0.85. **Drifted:** `CORE_VERSION` 2.5.0 → 2.6.0; plugin 0.83.0 → 0.86.0.

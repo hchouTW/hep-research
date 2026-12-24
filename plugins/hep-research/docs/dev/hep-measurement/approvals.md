@@ -1,0 +1,23 @@
+# Approvals of the hep-measurement strengthening task
+
+Only the author's own words count. Messages of agents and job notifications are not approvals.
+
+| Item | Date | Author's words | Meaning recorded |
+| --- | --- | --- | --- |
+| D1, D2, D3 | 2026-12-07 | adopted, as the task file records | Part B, "Decisions" |
+| Split of the data/MC correction factors with hep-detector | 2026-12-22 | "amend the practice task to v21, agree with the split" | D2, "Correction factors" |
+| Start of this task | 2026-12-24 | "auto continue, start hep-measurement after the release" | T0 starts on `main` with release 0.86.0 |
+| P5: Slurm settings, budget, work root, standing approvals | 2026-12-24 | "agree"; "approve those settings for hep-measurement" | The list below |
+| Agents | 2026-12-24 | "make this task with max angent = 4" | At most 4 agents at the same time |
+
+**P5 settings approved.**
+- Account `ams`, no QoS, partitions `edr1-al9_short_serial` and `edr1-al9_moderate_serial`, nodes hpa-wn06, 07, 08, 09 and 23 excluded; longest job 2 hours.
+- 1,000 core-hours for the whole task.
+- Work root `/ceph/sharedfs/work/AMS/hsinyichou/hep-measurement`.
+- This task's own jobs are submitted and cancelled within the budget without asking.
+- The task's own run worktrees are removed after their records are written.
+- Push, pull request and merge into `main` once the checks are green (this answers Section A3, rule 5, Section A9, item 6, and the request of T10).
+
+**Not approved, ask first:** the release that contains this task; paid model runs (OQ-9 and the live routing rerun of T10); a larger budget or longer jobs; any change to Part B.
+
+Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
