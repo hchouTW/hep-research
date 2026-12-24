@@ -20,8 +20,8 @@ convert  the JSON output of cutflow_stats.py variation, or of poisson_bootstrap.
          returns it. Only a bootstrap output can give more than one bin. --split ID NAME [NAME ...], given twice, says
          which measurements form each split, bin by bin; it may be left out when the source holds only two. A source
          that is incomplete, that switched method, or whose assumption ledger holds a failed precondition is refused,
-         also when the user overrode the failure (poisson_bootstrap.py covariance reports weights-through-chain as failed
-         until it is declared with --applicability). A precondition the source did not check, or took from the user's
+         also when the user overrode the failure (poisson_bootstrap.py covariance reports weights-through-chain as
+         failed until it is declared with --applicability). A precondition the source did not check, or took from the user's
          declaration, is passed on as a warning.
 
 No verdict is given: split_consistency.py tests the difference, multiple_testing.py corrects for the number of checks.
@@ -136,8 +136,8 @@ def run_bounds(doc: dict) -> dict:
     if {len(x) for x in values + sigmas} != {n}:
         raise InputError("values and sigmas of both analyses need the same number of bins")
     if doc.get("sigma_0") is None:
-        raise Incomplete("sigma_0 is missing: the bounds need the Cramer-Rao bound of the estimated quantity (for example "
-                         "from hep-statistics' fisher_forecast.py); it is not assumed")
+        raise Incomplete("sigma_0 is missing: the bounds need the Cramer-Rao bound of the estimated quantity (for "
+                         "example from hep-statistics' fisher_forecast.py); it is not assumed")
     sigma_0 = _numbers(doc["sigma_0"], "sigma_0", positive=True)
     if len(sigma_0) != n:
         raise InputError(f"sigma_0 has {len(sigma_0)} bins, the analyses have {n}")
@@ -146,8 +146,8 @@ def run_bounds(doc: dict) -> dict:
         s1, s2, s0 = sigmas[0][i], sigmas[1][i], sigma_0[i]
         for name, s in zip(ids, (s1, s2)):
             if s0 > s * (1.0 + SIGMA_0_ROUNDING):
-                raise Refused(f"bin {i}: sigma_0 = {s0:g} is larger than the error {s:g} of {name}: no unbiased estimator "
-                              "is below the Cramer-Rao bound; check the errors, the bias of the estimator and sigma_0")
+                raise Refused(f"bin {i}: sigma_0 = {s0:g} is larger than the error {s:g} of {name}: no unbiased "
+                              "estimator is below the Cramer-Rao bound; check the errors, the bias of the estimator and sigma_0")
         lower, upper = barlow_bounds(s1, s2, s0)
         delta = values[0][i] - values[1][i]
         if not math.isfinite(delta) or not math.isfinite(upper):
@@ -155,8 +155,8 @@ def run_bounds(doc: dict) -> dict:
         z_min, z_max = (0.0, 0.0) if delta == 0 else (
             abs(delta) / upper if upper > 0 else None, abs(delta) / lower if lower > 0 else None)
         if delta != 0 and upper == 0:
-            warnings.append(f"bin {i}: both errors equal sigma_0, so the two estimates must be equal, but they differ by "
-                            f"{delta:g}: the difference is not statistical, or an error or sigma_0 is wrong")
+            warnings.append(f"bin {i}: both errors equal sigma_0, so the two estimates must be equal, but they differ "
+                            f"by {delta:g}: the difference is not statistical, or an error or sigma_0 is wrong")
         bins.append({"bin": i, "difference": delta, "sigma_delta_lower": lower, "sigma_delta_upper": upper,
                      "z_min": z_min, "z_max": z_max})
     if not str(doc.get("sigma_0_source") or "").strip():
@@ -177,8 +177,8 @@ def _preconditions(doc: dict) -> list[str]:
     if failed:
         raise Refused(f"the source run reports failed preconditions {failed}: its covariance does not hold")
     if doc.get("status") != "ok":
-        raise Refused(f"the source run has status {doc.get('status')!r} ({doc.get('incomplete_reasons') or doc.get('error')}): "
-                      "only a completed run is converted")
+        why = doc.get("incomplete_reasons") or doc.get("error")
+        raise Refused(f"the source run has status {doc.get('status')!r} ({why}): only a completed run is converted")
     return sorted({str(e.get("name")) for e in ledger if e.get("result") != "pass"})
 
 
@@ -231,7 +231,8 @@ def _from_variation(doc: dict) -> tuple[list, dict, dict]:
 def _splits(names: list, given: list | None) -> list[tuple[str, list]]:
     if not given:
         if len(names) != 2:
-            raise InputError(f"the source holds {len(names)} measurements {names}: give --split ID NAME [NAME ...] twice")
+            raise InputError(f"the source holds {len(names)} measurements {names}: give --split ID NAME [NAME ...] "
+                             "twice")
         return [(n, [n]) for n in names]
     if len(given) != 2 or any(len(g) < 2 for g in given):
         raise InputError("give --split exactly twice, each with an id and at least one measurement name")
@@ -255,8 +256,8 @@ def run_convert(doc: dict, given: list | None) -> dict:
         raise Refused("a variation-bootstrap output does not hold the covariance of its replicas: give the replicas to "
                       "poisson_bootstrap.py covariance and convert that output")
     if operation != "variation" and operation not in BOOTSTRAP_OPERATIONS:
-        raise InputError(f"operation {operation!r}: only outputs of cutflow_stats.py variation and poisson_bootstrap.py "
-                         "covariance or correlate are converted")
+        raise InputError(f"operation {operation!r}: only outputs of cutflow_stats.py variation and "
+                         "poisson_bootstrap.py covariance or correlate are converted")
     unchecked = _preconditions(doc)
     names, values, matrix = _from_variation(doc) if operation == "variation" else _from_bootstrap(doc)
     splits = _splits(names, given)
@@ -270,8 +271,8 @@ def run_convert(doc: dict, given: list | None) -> dict:
     def block(rows, columns):
         absent = [(r, c) for r in rows for c in columns if (r, c) not in matrix]
         if absent:
-            raise Refused(f"the source states no error of the difference for {absent}: a variation output compares each "
-                          f"variation with {names[0]!r} only")
+            raise Refused(f"the source states no error of the difference for {absent}: a variation output compares "
+                          f"each variation with {names[0]!r} only")
         return [[matrix[(r, c)] for c in columns] for r in rows]
 
     converted = {"splits": [{"id": i, "values": [_number(values[n], f"value of {n}") for n in members],

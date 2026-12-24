@@ -302,15 +302,15 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 19 | - | a1267715b 2026-10-25 |
 | `analysis-design.md` | hep-measurement | 16.7 | yes | 24 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
-| `analysis-validation.md` | hep-measurement | 12.9 | yes | 11 | hep-computing, hep-detector | 9257d7b5d 2026-10-15 |
+| `analysis-validation.md` | hep-measurement | 12.9 | yes | 11 | hep-computing, hep-detector | 5922f2545 2026-12-24 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 30 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 17.1 | yes | 21 | hep-detector, hep-statistics, hep-theory | c0745bc91 2026-12-10 |
 | `cosmic-ray-measurements.md` | hep-measurement | 24.2 | yes | 9 | hep-detector, hep-statistics | 58b6cf6e9 2026-12-17 |
-| `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 11 | hep-detector | 31fa14988 2026-12-10 |
+| `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 11 | hep-detector | 5922f2545 2026-12-24 |
 | `histograms-efficiencies.md` | hep-measurement | 5.4 | yes | 14 | hep-computing, hep-detector, hep-statistics | 6284adad3 2026-12-07 |
 | `measurements-and-unfolding.md` | hep-measurement | 7.5 | yes | 12 | hep-detector, hep-statistics | 7a5849546 2026-10-17 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.3 | no | 7 | hep-detector, hep-statistics | cc351b0bb 2026-12-17 |
-| `review-and-artifacts.md` | hep-measurement | 10.3 | yes | 11 | - | 6a70f37eb 2026-10-29 |
+| `review-and-artifacts.md` | hep-measurement | 10.3 | yes | 11 | - | 5922f2545 2026-12-24 |
 | `systematics.md` | hep-measurement | 12.1 | yes | 45 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 7469816f9 2026-12-12 |
 | `weights-normalization.md` | hep-measurement | 4.7 | yes | 13 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 31fa14988 2026-12-10 |
 | `ablation-and-design-review.md` | hep-ml | 2.3 | no | 13 | hep-authoring | 9257d7b5d 2026-10-15 |

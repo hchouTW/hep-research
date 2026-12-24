@@ -117,6 +117,10 @@ class Bounds(unittest.TestCase):
             doc = methods()
             doc["analyses"][0][key] = value
             bad.append(doc)
+        for key in ("values", "sigmas"):  # a bin more in the second analysis only
+            doc = methods()
+            doc["analyses"][1][key] *= 2
+            bad.append(doc)
         for doc in bad:
             with self.subTest(doc=str(doc)[:200]), self.assertRaises(ca.InputError):
                 ca.run_bounds(doc)

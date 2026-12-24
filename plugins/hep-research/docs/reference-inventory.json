@@ -4058,7 +4058,7 @@
     "hep-computing",
     "hep-detector"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "5922f2545 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
@@ -4185,7 +4185,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "31fa14988 2026-12-10"
+   "last_commit": "5922f2545 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -4283,7 +4283,7 @@
     "tests/skills/test_review_question_tables.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6a70f37eb 2026-10-29"
+   "last_commit": "5922f2545 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/systematics.md",
