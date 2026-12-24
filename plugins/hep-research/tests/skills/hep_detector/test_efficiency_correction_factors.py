@@ -124,18 +124,21 @@ class Binned(Correction):
         self.assertAlmostEqual(variance, sa / b ** 2 + a * a * sb / b ** 4 - 2 * a * sa / b ** 3, places=14)
 
     def test_which_weighted_variance(self):
-        """400 passing events of weight 3; 200 failing ones of weight 1 are enough for the first-order form, 199 are not"""
-        for failing, form in ((200, "first order"), (199, "all weights together"), (0, "surrogate")):
-            with self.subTest(failing=failing):
+        """passing events of weight 3, failing ones of weight 1: 200 of each are enough for the first-order form, 199 are not"""
+        for passing, failing, form in ((400, 200, "first order"), (400, 199, "all weights together"), (400, 0, "surrogate"),
+                                       (200, 400, "first order"), (199, 400, "all weights together")):
+            with self.subTest(passing=passing, failing=failing):
                 out, warnings = factors.correction_factors({**edited(BASE, edges=[0, 1], data={"pass": [80], "total": [100]}),
-                                                            "mc": {"pass_weights": [[3.0] * 400], "fail_weights": [[1.0] * failing]}})
-                w, row = 1200 + failing, out["bins"][0]["mc"]
-                e = 1200 / w
+                                                            "mc": {"pass_weights": [[3.0] * passing], "fail_weights": [[1.0] * failing]}})
+                w, row = 3 * passing + failing, out["bins"][0]["mc"]
+                e = 3 * passing / w
                 self.assertEqual(row["variance_form"], form)
-                first, together = ((1 - e) ** 2 * 3600 + e * e * failing) / w ** 2, e * (1 - e) * (3600 + failing) / w ** 2
+                first, together = ((1 - e) ** 2 * 9 * passing + e * e * failing) / w ** 2, e * (1 - e) * (9 * passing + failing) / w ** 2
                 if failing:
-                    self.assertAlmostEqual(row["efficiency_variance"], first if failing == 200 else together, places=15)
-                self.assertEqual(any("times the first-order one" in text for text in warnings), failing == 199)
+                    self.assertAlmostEqual(row["efficiency_variance"], first if form == "first order" else together, places=15)
+                self.assertEqual(any("times the first-order one" in text for text in warnings), form == "all weights together" and together > 2 * first)
+                self.assertEqual(any("missing by chance" in text for text in warnings), form == "first order" and together > 1.5 * first)
+                self.assertEqual(any("missing by chance" in text for text in warnings), (passing, failing) == (400, 200))
         few = {**edited(BASE, edges=[0, 1], data={"pass": [80], "total": [100]}), "mc": {"pass_weights": [[1.1] * 90], "fail_weights": [[1.0] * 10]}}
         self.assertFalse(any("times the first-order one" in text for text in factors.correction_factors(few)[1]))  # nearly equal variances
         self.assertNotIn("variance_form", result(BASE)["bins"][0]["mc"])
@@ -160,7 +163,9 @@ class Binned(Correction):
         # a difference as small as the rounding of both sums: every event passes
         for changes in ({"total_sumw": [1e4 + 1e-4]}, {"total_sumw2": [1e4 + 1e-4]}):
             mc = {"pass_sumw": [1e4], "pass_sumw2": [1e4], "total_sumw": [1e4], "total_sumw2": [1e4], "all_weights_positive": True, **changes}
-            row = result({**one, "mc": mc})["bins"][0]["mc"]
+            found = result({**one, "mc": mc})["bins"][0]
+            row = found["mc"]
+            self.assertEqual(found["flags"], ["mc: every event passes; surrogate variance"])
             self.assertEqual((row["efficiency"], row["variance_form"]), (1, "surrogate"))
             self.assertGreater(row["efficiency_variance"], 1e-9)
         printed = {"pass_sumw": [900.0], "pass_sumw2": [900.0], "total_sumw": [901.0], "total_sumw2": [901.1], "all_weights_positive": True}
