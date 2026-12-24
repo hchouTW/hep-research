@@ -214,9 +214,9 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     dependency: without pyhf the adapter refuses (ModelSpecError) and its tests skip. A document's parameter table must
     use pyhf's names in pyhf's order (par_order: by modifier type, then by first use over the channels and samples in
     alphabetical order; the refusal prints it). A card without a table keeps the card's order (the poi first,
-    core/stats/model_spec.py), and theta is reordered here by name for pyhf, also in the toys; the auxiliary data stay
-    in pyhf's auxdata order."""
-    from core.stats.model_spec import Binding, ModelSpecError, Toy, _card_parameters
+    core/stats/model_spec.py), and from_document matches it by name (Binding.names), also in the toys; the auxiliary
+    data stay in pyhf's auxdata order."""
+    from core.stats.model_spec import Binding, ModelSpecError, _card_parameters, parameters_from
     try:
         import numpy as np
         import pyhf
@@ -230,46 +230,27 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     ws = pyhf.Workspace(spec)
     model = ws.model(modifier_settings={"normsys": {"interpcode": "code4"}})
     obs = np.asarray(ws.data(model), dtype=np.float64)
-    rows = []
+    own = []            # one name per scalar parameter
     for name in model.config.par_order:
         sl = model.config.par_slice(name)
-        init = model.config.suggested_init()[sl]
-        bounds = model.config.suggested_bounds()[sl]
-        for k in range(len(init)):
-            nm = name if len(init) == 1 else f"{name}[{k}]"
-            role = "poi" if name == model.config.poi_name else "nuisance"
-            rows.append({"name": nm, "role": role, "init": float(init[k]), "lower": float(bounds[k][0]),
-                         "upper": float(bounds[k][1])})
-    if doc.get("parameters") and [p.get("name") for p in doc["parameters"]] != [r["name"] for r in rows]:
-        raise ModelSpecError(f"{MODEL_SPEC_ID}: the parameter table must follow pyhf's order {[r['name'] for r in rows]}")
-    own = [r["name"] for r in rows]
-    names = own if doc.get("parameters") else [p.name for p in _card_parameters(doc)]
-    if sorted(names) != sorted(own):
-        raise ModelSpecError(f"{MODEL_SPEC_ID}: the card's parameters {names} are not those of its pyhf workspace {own} "
-                             "(a parameter of a validation region only is not fitted)")
-    to_own, from_own = [names.index(n) for n in own], [own.index(n) for n in names]
+        own += [name] if sl.stop - sl.start == 1 else [f"{name}[{k}]" for k in range(sl.stop - sl.start)]
+    if doc.get("parameters") and [p.get("name") for p in doc["parameters"]] != own:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: the parameter table must follow pyhf's order {own}")
+    table = {p.name: p for p in (parameters_from(doc["parameters"]) if doc.get("parameters") else _card_parameters(doc))}
+    if sorted(table) != sorted(own):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: the card's parameters {list(table)} are not those of its pyhf workspace "
+                             f"{own} (a parameter of a validation region only is not fitted)")
     flat = {"pyhf_data": obs.tolist()}
     flat.update(blocks)
 
-    def own_nll(th, b):
+    def nll(th, b):
         return -float(model.logpdf(np.asarray(th, dtype=np.float64), np.asarray(b["pyhf_data"], dtype=np.float64))[0])
 
-    def nll(th, b):
-        return own_nll([th[i] for i in to_own], b)
-
-    own_generator = toy_generator(model, own_nll, flat["pyhf_data"], [(r["lower"], r["upper"]) for r in rows],
-                                  [r["role"] for r in rows])
-
-    def generator(kind, th, aux_obs):
-        own_generate = own_generator(kind, [th[i] for i in to_own], aux_obs)
-
-        def generate(rng, index):
-            toy = own_generate(rng, index)
-            return Toy(toy.main, toy.aux, tuple(toy.theta_gen[i] for i in from_own))
-        return generate
-
+    # roles and bounds of the document, not pyhf's suggestions, as in ModelSpec.nll and the builtin likelihoods
+    generator = toy_generator(model, nll, flat["pyhf_data"], [(table[n].lower, table[n].upper) for n in own],
+                              [table[n].role for n in own])
     return Binding(nll, flat, {"pyhf_data": [len(obs)]}, None, generator, None, GENERATOR_KINDS, "numpy-pcg64", None,
-                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}), None
+                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}, tuple(own)), None
 
 
 GENERATOR_KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")
@@ -296,12 +277,69 @@ def constraint_rows(model) -> list:
     return out
 
 
+def bounded_minimum(f, x0, bounds) -> list:
+    """Minimum of f within bounds (projected Newton, numerical derivatives taken inside the bounds). A parameter rests on
+    a bound only while the derivative there points outward, so one that starts or lands on a bound is released when the
+    minimum lies inside. A direction in which f does not change keeps its value. Accepted when the expected decrease
+    of f over the released parameters is at most fit_diagnostics.EDM_TOL; otherwise EnsembleError."""
+    import numpy as np
+    from core.stats.fit_diagnostics import EDM_TOL
+    from core.stats.toy_ensemble import EnsembleError
+    lo = np.array([-np.inf if b[0] is None else b[0] for b in bounds], dtype=float)
+    hi = np.array([np.inf if b[1] is None else b[1] for b in bounds], dtype=float)
+    x, k = np.clip(np.asarray(x0, dtype=float), lo, hi), len(bounds)
+
+    def value(z):
+        v = float(f([float(t) for t in z]))
+        return v if np.isfinite(v) else np.inf
+
+    fx, edm = value(x), np.inf
+    for _ in range(200):
+        h = np.minimum(1e-4 * np.maximum(1.0, np.abs(x)), (hi - lo) / 8)
+        c, e = np.clip(x, lo + 2 * h, hi - 2 * h), np.diag(h)       # every point of the differences is inside
+        fc, up, down = value(c), [value(c + d) for d in e], [value(c - d) for d in e]
+        g, hess = np.zeros(k), np.zeros((k, k))
+        for a in range(k):
+            g[a] = (up[a] - down[a]) / (2 * h[a])
+            hess[a, a] = (up[a] - 2 * fc + down[a]) / h[a] ** 2
+            for b in range(a):
+                hess[a, b] = hess[b, a] = (value(c + e[a] + e[b]) - value(c + e[a] - e[b]) - value(c - e[a] + e[b])
+                                           + value(c - e[a] - e[b])) / (4 * h[a] * h[b])
+        if not (np.all(np.isfinite(g)) and np.all(np.isfinite(hess))):
+            break
+        g = g + hess @ (x - c)
+        flat = np.array([up[a] == fc == down[a] for a in range(k)])
+        move = ~(flat | ((x <= lo) & (g >= 0)) | ((x >= hi) & (g <= 0)))
+        if not move.any():
+            return [float(v) for v in x]
+        w, u = np.linalg.eigh(hess[np.ix_(move, move)])
+        w = np.maximum(np.abs(w), 1e-10 * max(1.0, float(np.abs(w).max())))
+        step = np.zeros(k)
+        step[move] = -u @ ((u.T @ g[move]) / w)
+        edm, t, trial, f_trial = -0.5 * float(g @ step), 1.0, x, np.inf
+        while t > 1e-12:
+            trial = np.clip(x + t * step, lo, hi)
+            f_trial = value(trial)
+            if f_trial < fx:
+                break
+            t /= 2
+        if not f_trial < fx:
+            if edm <= EDM_TOL:
+                return [float(v) for v in x]
+            break
+        x, fx = trial, f_trial
+        if edm <= 1e-10:
+            return [float(v) for v in x]
+    raise EnsembleError(f"{MODEL_SPEC_ID}: the conditional fit of the nuisances did not converge (expected decrease "
+                        f"{edm:.2g}): no toy is generated")
+
+
 def toy_generator(model, nll, pyhf_data, bounds, roles):
     """The model-spec generator(kind, theta, aux_obs) -> generate(rng, index) of a pyhf model (INF-1): main counts
     ~ Poisson(model.expected_actualdata(theta_gen)); auxiliary data per constraint (normal: theta + sigma N(0, 1);
     poisson: Poisson(tau theta) ... as pyhf's constraint terms); conditional kinds generate at the nuisances' best fit
-    to the observed data with the POI (and fixed parameters) held, fitted with core newton_fit inside the parameter
-    bounds; unconditional-prior draws the constrained nuisances per toy from their constraint given the observed
+    to the observed data with the POI (and fixed parameters) held, fitted by bounded_minimum inside the parameter
+    bounds (a fit that does not converge is refused); unconditional-prior draws the constrained nuisances per toy from their constraint given the observed
     auxiliary data (normal: N(aux, sigma); poisson: Gamma(aux, 1/tau)). A toy's data block is pyhf_data = main + aux.
     The numpy-pcg64 generator of toy_ensemble (seeded by toy_seed) is the only randomness."""
     rows = constraint_rows(model)
@@ -309,24 +347,19 @@ def toy_generator(model, nll, pyhf_data, bounds, roles):
     aux_nominal = [float(v) for v in pyhf_data[n_main:]]
     free = [i for i, r in enumerate(roles) if r == "nuisance"]
 
-    def inside(z):
-        return all((lo is None or v >= lo) and (hi is None or v <= hi) for v, (lo, hi) in zip(z, bounds))
-
     def conditional(th, aux):
-        from core.stats.fit_diagnostics import newton_fit
-        if not free:
-            return list(th)
-        main = list(pyhf_data[:n_main])
+        """Nuisances at their best fit within their bounds, POI and fixed parameters held."""
+        block = {"pyhf_data": list(pyhf_data[:n_main]) + list(aux)}
 
         def f(x):
             z = list(th)
-            for a, i in enumerate(free):
-                z[i] = x[a]
-            return nll(z, {"pyhf_data": main + list(aux)}) if inside(z) else float("inf")
-        r = newton_fit(f, [th[i] for i in free])
+            for v, i in zip(x, free):
+                z[i] = v
+            return nll(z, block)
         z = list(th)
-        for a, i in enumerate(free):
-            z[i] = r.x[a]
+        if free:
+            for v, i in zip(bounded_minimum(f, [th[i] for i in free], [bounds[i] for i in free]), free):
+                z[i] = v
         return z
 
     def generator(kind, th, aux_obs):
