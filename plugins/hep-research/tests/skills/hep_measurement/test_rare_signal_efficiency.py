@@ -109,6 +109,7 @@ class Rule(unittest.TestCase):
 
     def test_documented(self):
         guide = (SKILL / "assets" / "measurement_spec.template.md").read_text(encoding="utf-8")
+        self.assertIn("write `unknown` if it is still open", guide)
         for text in (rms.__doc__, PAGE, guide):
             self.assertIn(CODE, text)
 
@@ -252,6 +253,30 @@ class WorkedExample(unittest.TestCase):
         means = [sum(column) / 3 for column in zip(*thick)]
         self.assertEqual([f"{means[0]:.3f}", f"{means[2]:.3f}", f"{means[1]:.3f}"], [simulated, worst, best])
         self.assertEqual(f"{means[1] / means[2]:.2f}", ratio)
+
+    def test_published_factor(self):
+        factor, simulated, momentum, mass_number, sigma, survival, low, high = one(
+            r"published factor ([\d.]+) applied to the simulated ([\d.]+) b at ([\d.]+) GeV/c on A = ([\d.]+) gives "
+            r"([\d.]+) b and P = ([\d.]+)\. This factor is the ratio of the central values between ([\d.]+) and ([\d.]+) "
+            r"GeV/c, not the range")
+        self.assertEqual((factor, low, high), ("2.1", "0.3", "0.47"))  # arXiv:2005.11122v3, p. 6
+        self.assertTrue(float(low) <= float(momentum) < float(high))
+        cells = next(r for r in self.rows if r[0] == momentum)
+        self.assertEqual((cells[4], float(mass_number)), (simulated, self.layers[float(cells[1])][1]))
+        product = float(factor) * float(simulated)
+        self.assertEqual(f"{product:.2f}", sigma)
+        path = float(cells[1]) * AVOGADRO * 1e-24 / float(mass_number)
+        self.assertEqual(f"{math.exp(-path * product):.3f}", survival)
+
+    def test_band_is_asymmetric_and_correlation_is_asked_for(self):
+        momentum, centre = one(r"asymmetric: at ([\d.]+) GeV/c it lies around about ([\d.]+) b")
+        low, high = map(float, next(r for r in self.rows if r[0] == momentum)[5].split(" to "))
+        self.assertGreater(high - float(centre), 1.2 * (float(centre) - low))
+        self.assertGreater(float(centre), low)
+        text = " ".join(PAGE.split())
+        for words in ("two widths if the band is asymmetric", "as if their errors were fully correlated",
+                      "the statistical errors of a cross section measured per interval are independent"):
+            self.assertIn(words, text)
 
     def test_origin_of_the_numbers_is_marked(self):
         text = " ".join(self.section.split())

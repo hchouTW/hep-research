@@ -98,11 +98,14 @@ momentum behind the layer come from the Bethe formula with a mean excitation ene
   lost by interactions, although the cross section is far from the simulated one.
 - The measured band runs from 1.5 to 2.9 times the simulated cross section at 0.38 GeV/c and from 0.5 to 0.9 times at
   3.25 GeV/c. One common scale error (`--scale-nuisance`) cannot stand for it: give each momentum interval its own
-  range.
+  range. The band is also asymmetric: at 0.38 GeV/c it lies around about 3.1 b (read from the same figure).
+- The published factor 2.1 applied to the simulated 1.5 b at 0.38 GeV/c on A = 17.4 gives 3.15 b and P = 0.978. This
+  factor is the ratio of the central values between 0.3 and 0.47 GeV/c, not the range.
 - If the signal behind the thick layer is expected in equal numbers at its three momenta and all other factors are
   equal, the mean survival is 0.893 in the simulation and 0.895 to 0.927 with the measured band. The upper limit on
   the flux, for the same limit on the number of events, is 1.04 times higher at the lower end of the survival than at
-  the upper end. How such a band enters the limit is [below](#into-the-limit).
+  the upper end. This moves the three intervals to the same end together, as if their errors were fully correlated,
+  which is the largest effect on the mean. How such a band enters the limit is [below](#into-the-limit).
 
 <!-- example: antideuteron inelastic cross section -->
 Source: ALICE, Phys. Rev. Lett. 125 (2020) 162001, [arXiv:2005.11122v3](https://arxiv.org/abs/2005.11122), read in
@@ -127,10 +130,12 @@ full; readings of Fig. 3 (c) for A = 17.4 and Fig. 3 (d) for A = 31.8, from the 
 ## Into the limit
 
 - Give hep-statistics the efficiency per bin, the independent sources and the shift of every bin under each source.
-  Shifts of one source are correlated between the bins. If the signal shape is unknown, a mean efficiency needs an
-  assumed spectrum: state it.
-- A measured band has a confidence level: enter it as a nuisance parameter with that width, or state which end was
-  used. A limit at the end of a band of one standard deviation does not cover the values beyond it.
+  Ask how the errors of a source are correlated between its intervals: a common normalization is shared, the
+  statistical errors of a cross section measured per interval are independent. If the signal shape is unknown, a mean
+  efficiency needs an assumed spectrum: state it.
+- A measured band has a confidence level: enter it as a nuisance parameter with that width (two widths if the band is
+  asymmetric), or state which end was used. A limit at the end of a band of one standard deviation does not cover the
+  values beyond it.
 - A source with a cited range and no distribution, for example two parametrizations, is not a Gaussian width. Give the
   limit for both ends and quote the weaker one, or state the distribution that was assumed.
 - An efficiency with a statistical or Gaussian error can enter the limit as a nuisance parameter. The tools are listed

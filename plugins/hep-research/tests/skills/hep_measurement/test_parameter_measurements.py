@@ -184,6 +184,28 @@ class Asymmetry(unittest.TestCase):
                 solved = self.solve(raw_asymmetry(*truth), *truth[1:4], *self.labels(*truth[4:]))
                 self.assertAlmostEqual(solved, truth[0], delta=1e-4)
 
+    def test_definitions_of_the_wrong_labels(self):
+        """The words that define w+ and w- fit the formulas: yields built from the words, solved with the formulas."""
+        of_plus, of_minus = printed(r"a true \+ is labelled - with probability (w[+-]), and a true - is labelled \+ "
+                                    r"with probability (w[+-]),")
+        wrong = {"w+": 0.10, "w-": 0.30}
+        raw = raw_asymmetry(0.04, 0, 0, 0, wrong[of_plus], wrong[of_minus])
+        self.assertAlmostEqual(self.solve(raw, 0, 0, 0, *self.labels(wrong["w+"], wrong["w-"])), 0.04, delta=1e-9)
+
+    def test_production_asymmetry(self):
+        truth, production, wrong, raw, false, right = printed(
+            rf"A = {NUMBER}, a production asymmetry A_prod = {NUMBER}, w\+ = w- = {NUMBER}: A_raw = {NUMBER}\. "
+            rf"Subtracting A_prod from A_raw gives A = {NUMBER}, subtracting it from the result of "
+            rf"the formula gives {NUMBER}\.")
+        made, share = float(truth) + float(production), float(wrong)
+        dilution = self.labels(share, share)[0]
+        seen = raw_asymmetry(made, 0, 0, 0, share, share)
+        self.assertEqual(f"{seen:.3f}", raw)
+        self.assertEqual(f"{self.solve(seen, float(production), 0, 0, dilution):.3f}", false)
+        self.assertEqual(f"{self.solve(seen, 0, 0, 0, dilution) - float(production):.3f}", right)
+        self.assertAlmostEqual(float(right), float(truth))
+        self.assertIn("subtract A_prod from its result and not from A_raw", SECTION)
+
     def test_equal_wrong_labels(self):
         found = re.findall(r"`D = (1 - 2 w)`", SECTION)
         self.assertEqual(len(found), 2)  # in the table and in the text

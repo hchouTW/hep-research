@@ -139,13 +139,14 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
 
 For two classes with yields N+ and N-, `A_raw = (N+ - N-) / (N+ + N-)`. Give the definition: some fields divide by the
 mean of the two instead of the sum, which is twice as large. For small asymmetries, with an asymmetry A_det of the
-detection or production of the recorded classes and a fraction f of background with the recorded asymmetry A_bkg,
+detection of the recorded classes and a fraction f of background with the recorded asymmetry A_bkg,
 
 `A = (A_raw - A_det - (1 - f) A_tag - f A_bkg) / ((1 - f) D)`.
 
 D and A_tag describe wrong labels in the signal. If a true + is labelled - with probability w+, and a true - is
 labelled + with probability w-, then `D = 1 - w+ - w-` and `A_tag = w- - w+`. Only for w+ = w- = w is this `D = 1 - 2
-w` and A_tag = 0. Calibrate w+ and w- separately.
+w` and A_tag = 0. Calibrate w+ and w- separately. A production asymmetry A_prod acts on the true class, so the formula
+returns A + A_prod: subtract A_prod from its result and not from A_raw.
 
 - **An offset** (A_det, A_tag, A_bkg) shifts the result by an amount that does not depend on A. It can fake an
   asymmetry.
@@ -179,6 +180,8 @@ Worked examples (synthetic):
   -0.0067.
 - No asymmetry at all (A = 0), w+ = 0.24 and w- = 0.26: the analysis that uses D = 0.50 and leaves A_tag out finds A =
   0.040.
+- A = 0.04, a production asymmetry A_prod = 0.01, w+ = w- = 0.25: A_raw = 0.025. Subtracting A_prod from A_raw gives A
+  = 0.030, subtracting it from the result of the formula gives 0.040.
 
 <!-- example: published parameter measurements -->
 - LHCb b-hadron masses ([arXiv:1112.4896](https://arxiv.org/abs/1112.4896)): the momentum scale is calibrated with
