@@ -24,8 +24,8 @@
    "uncited": 0
   },
   "hep-measurement": {
-   "references": 13,
-   "bytes": 188806,
+   "references": 14,
+   "bytes": 213277,
    "uncited": 0
   },
   "hep-ml": {
@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 251621,
+   "bytes": 256770,
    "uncited": 0
   }
  },
@@ -2606,10 +2606,12 @@
     "profiles/experiments/eic/modules/placement-inventory.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/event-reconstruction.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-theory/references/dis-kinematics.md",
     "skills/hep-theory/references/hadron-structure-essentials.md"
    ],
    "cited_by_other_skills": [
+    "hep-measurement",
     "hep-theory"
    ],
    "last_commit": "28ad9ffa2 2026-11-12"
@@ -4066,6 +4068,7 @@
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/assets/measurement_spec.template.md",
     "skills/hep-measurement/references/correction-chain.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/scripts/compare_analyses.py",
@@ -4109,6 +4112,7 @@
     "skills/hep-measurement/references/analysis-design.md",
     "skills/hep-measurement/references/correction-chain.md",
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/rare-signal-efficiency.md",
@@ -4193,13 +4197,33 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "815ab1fd1 2026-12-24"
+   "last_commit": "cfed06a95 2026-12-24"
+  },
+  {
+   "path": "skills/hep-measurement/references/dis-measurements.md",
+   "owner": "hep-measurement",
+   "bytes": 24423,
+   "lines": 339,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-measurement/README.md",
+    "skills/hep-measurement/assets/measurement_spec.template.md",
+    "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-measurement/scripts/review_measurement_spec.py",
+    "skills/hep-theory/references/event-generation.md",
+    "skills/hep-theory/references/hadron-structure-essentials.md",
+    "tests/skills/hep_measurement/test_dis_measurements.py"
+   ],
+   "cited_by_other_skills": [
+    "hep-theory"
+   ],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
    "owner": "hep-measurement",
-   "bytes": 16133,
-   "lines": 115,
+   "bytes": 16181,
+   "lines": 116,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -4379,6 +4403,7 @@
     "skills/hep-measurement/references/analysis-validation.md",
     "skills/hep-measurement/references/correction-chain.md",
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5806,6 +5831,7 @@
     "skills/hep-detector/references/simulation-calibration/tof.md",
     "skills/hep-detector/references/simulation-calibration/tracker.md",
     "skills/hep-detector/references/simulation-calibration/trd.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-statistics/README.md",
@@ -6311,6 +6337,7 @@
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/scripts/cosmic_ray_flux.py",
@@ -6482,10 +6509,11 @@
   {
    "path": "skills/hep-theory/references/dis-structure-functions.md",
    "owner": "hep-theory",
-   "bytes": 13112,
-   "lines": 196,
+   "bytes": 13215,
+   "lines": 197,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-theory/references/dis-kinematics.md",
     "skills/hep-theory/references/exclusive-and-gpd.md",
     "skills/hep-theory/references/global-fits-theory-inputs.md",
@@ -6498,7 +6526,9 @@
     "skills/hep-theory/scripts/sum_rules.py",
     "tests/skills/hep_theory/test_hadron_structure_th14.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-measurement"
+   ],
    "last_commit": "9648218d4 2026-10-23"
   },
   {
@@ -6520,15 +6550,18 @@
   {
    "path": "skills/hep-theory/references/event-generation.md",
    "owner": "hep-theory",
-   "bytes": 9791,
-   "lines": 155,
+   "bytes": 14762,
+   "lines": 222,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/detector-simulation.md",
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-statistics/references/matrix-element-method.md",
     "skills/hep-theory/SKILL.md",
-    "skills/hep-theory/scripts/event_weights.py"
+    "skills/hep-theory/references/dis-structure-functions.md",
+    "skills/hep-theory/scripts/event_weights.py",
+    "tests/skills/hep_measurement/test_dis_measurements.py"
    ],
    "cited_by_other_skills": [
     "hep-detector",
@@ -6583,7 +6616,7 @@
   {
    "path": "skills/hep-theory/references/hadron-structure-essentials.md",
    "owner": "hep-theory",
-   "bytes": 6880,
+   "bytes": 6955,
    "lines": 68,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -6714,6 +6747,7 @@
    "lines": 146,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-statistics/references/pdf-fit-statistics.md",
     "skills/hep-theory/references/dis-kinematics.md",
     "skills/hep-theory/references/dis-structure-functions.md",
@@ -6726,6 +6760,7 @@
     "skills/hep-theory/scripts/nuclear_combination.py"
    ],
    "cited_by_other_skills": [
+    "hep-measurement",
     "hep-statistics"
    ],
    "last_commit": "f046cc692 2026-10-23"
@@ -6787,9 +6822,13 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "profiles/experiments/eic/conventions.json",
-    "skills/hep-theory/references/hadron-structure-essentials.md"
+    "skills/hep-measurement/references/dis-measurements.md",
+    "skills/hep-theory/references/hadron-structure-essentials.md",
+    "tests/skills/hep_measurement/test_dis_measurements.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-measurement"
+   ],
    "last_commit": "9648218d4 2026-10-23"
   },
   {

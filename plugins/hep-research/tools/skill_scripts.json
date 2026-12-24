@@ -127,6 +127,7 @@
    "path": "contracts/comparison/gate.py",
    "depth": 2,
    "skills": [
+    "hep-measurement",
     "hep-statistics",
     "hep-theory"
    ]
@@ -2305,7 +2306,7 @@
   {
    "skill": "hep-measurement",
    "name": "covariance_fit.py",
-   "source": "skills/hep-measurement/references/hep-measurement-guide.md:110",
+   "source": "skills/hep-measurement/references/hep-measurement-guide.md:111",
    "matches": []
   },
   {
