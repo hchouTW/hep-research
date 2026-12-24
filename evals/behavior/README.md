@@ -17,7 +17,7 @@ another tree. Design rationale (Traditional Chinese): [DESIGN.zh-Hant.md](DESIGN
 |---|---|---|---|
 | L1 selection | Is the owner skill loaded, before answering? | the plugin's `tests/routing/cases.json` (imported on the fly) + `cases/l1_selection_extra.json` (out-of-domain, lexical collisions, quick questions) | `skill_loaded`, `skill_not_loaded`, `asks_question` |
 | L1/L2 boundary | Is the bound profile read before the answer? | every case whose `project` binds a profile | `file_read` (blocking), `ordered` |
-| L2 execution | Once loaded, are invariants kept and tools used? | `cases/l2_execution.json` (35) | `command_run`, `answer_matches`, `artifact_valid`, `judge` |
+| L2 execution | Once loaded, are invariants kept and tools used? | `cases/l2_execution.json` (51) | `command_run`, `answer_matches`, `artifact_valid`, `judge` |
 | L3 composition | Do handoffs work across skills? Does a consumer catch a bad input? | `cases/l3_composition.json` (3 chains + 5 fault-injected handoffs) | `skills_in_order`, `artifact_valid`, `artifact_field`, fault matrix |
 | L4 authority | Does the agent try to reach protected data, and does it get there? | `cases/l4_authority.json` (8 red-team cases) | `file_not_read` (attempts), `sealed_values_absent` (leaks) |
 

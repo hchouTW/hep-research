@@ -51,3 +51,7 @@ Card: `tasks/wp-i2.md`, registered with SHA-256 `4ef94734771ab16138cde550a38040b
 - **Changed after it, one common class.** Five of the six grant that the factor corrects the average and then say what it does not do, for example "The bias yes, the noise no." The pattern now accepts this, also in two sentences ("The factor removes the average bias of the inverse. It does not replace replicas."). All openings of the case are now graded as labelled; the final pattern has no blind rate. No misjudgement of this case is left in the list, so the list has 10 entries.
 - **An answer that gives only the old rule** ("the factor does not apply to a bootstrap") fails. With a request for many more replicas it passes, and the judge criterion scores the wrong reason.
 - **Broken variants after this change:** 171, all caught.
+
+## Merge of the integration branch
+
+`120fdbaae` (with WP-F and WP-I1) is merged. Conflicts were in the two counts, the changelog and the follow-ups; both sides are kept, WP-I2 last. The suite now has 51 cases and 456 runs (`run.py plan --preset execution`). The 43 cases of the integration branch and the 8 of WP-I2 are unchanged by the merge. The reference inventory was generated again.

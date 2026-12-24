@@ -111,10 +111,11 @@ selected sample. `acceptance_from_generation.py` does this with a Clopper-Pearso
 spectrum, a Garwood interval on Kish's effective count, labelled approximate) and stops (exit 3) when the generated
 count is missing. Two checks: a one-sided flat detector in an isotropic flux has `G = pi S`; two coaxial discs of radii
 R1, R2 a distance L apart have `G = (pi^2/2) [R1^2 + R2^2 + L^2 - sqrt((R1^2 + R2^2 + L^2)^2 - 4 R1^2 R2^2)]`, which
-tends to `pi^2 R^2` at L = 0 (R1 = R2 = R) and to `A1 A2 / L^2` far apart (the formula is usually attributed to Sullivan
-1971; to-verify, checked here against a Monte Carlo). Reweighting to a target spectrum changes the acceptance within
-wide bins; a target taken from this measurement's own flux makes the result depend on itself (iterate and report it; the
-script warns).
+tends to `pi^2 R^2` at L = 0 (R1 = R2 = R) and to `A1 A2 / L^2` far apart. It holds for straight tracks of an isotropic
+flux from one side; it was derived here by integrating over both discs and agrees with a Monte Carlo. Its attribution to
+Sullivan (Nucl. Instrum. Methods 95 (1971) 5) is to-verify: no open copy of the paper was found. Reweighting to a
+target spectrum changes the acceptance within wide bins; a target taken from this measurement's own flux makes the
+result depend on itself (iterate and report it; the script warns).
 
 **Check the whole chain.** Each factor can be right and the chain still apply one twice or leave one out. The
 [closure of the whole chain](analysis-validation.md#closure-of-the-correction-chain) on simulation finds that.

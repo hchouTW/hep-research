@@ -305,16 +305,16 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `analysis-design.md` | hep-measurement | 16.7 | yes | 26 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
 | `analysis-validation.md` | hep-measurement | 17.3 | yes | 15 | hep-computing, hep-detector | 1ef72432c 2026-12-24 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
-| `correction-chain.md` | hep-measurement | 22.9 | yes | 29 | hep-detector, hep-statistics, hep-theory | 624634e6d 2026-12-24 |
-| `cosmic-ray-measurements.md` | hep-measurement | 24.3 | yes | 10 | hep-detector, hep-statistics | 58b6cf6e9 2026-12-17 |
+| `correction-chain.md` | hep-measurement | 23.1 | yes | 30 | hep-detector, hep-statistics, hep-theory | 624634e6d 2026-12-24 |
+| `cosmic-ray-measurements.md` | hep-measurement | 24.5 | yes | 11 | hep-detector, hep-statistics | 9bfd33115 2026-12-24 |
 | `dis-measurements.md` | hep-measurement | 24.4 | no | 7 | hep-theory | 839c78a66 2026-12-24 |
-| `hep-measurement-guide.md` | hep-measurement | 16.2 | yes | 12 | hep-detector | 1b45eff1b 2026-12-24 |
+| `hep-measurement-guide.md` | hep-measurement | 16.2 | yes | 12 | hep-detector | 1f3bba571 2026-12-24 |
 | `histograms-efficiencies.md` | hep-measurement | 9.3 | yes | 16 | hep-computing, hep-detector, hep-statistics | 587d4078a 2026-12-24 |
-| `measurements-and-unfolding.md` | hep-measurement | 18.2 | yes | 13 | hep-detector, hep-statistics | 7a5849546 2026-10-17 |
+| `measurements-and-unfolding.md` | hep-measurement | 18.2 | yes | 13 | hep-detector, hep-statistics | e4d0ea2f9 2026-12-24 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.3 | no | 10 | hep-detector, hep-statistics | cc351b0bb 2026-12-17 |
-| `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | untracked |
+| `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | e4d0ea2f9 2026-12-24 |
 | `review-and-artifacts.md` | hep-measurement | 10.3 | yes | 11 | - | 5922f2545 2026-12-24 |
-| `systematics.md` | hep-measurement | 15.3 | yes | 48 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 1ef72432c 2026-12-24 |
+| `systematics.md` | hep-measurement | 15.5 | yes | 49 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 063e2f19f 2026-12-24 |
 | `weights-normalization.md` | hep-measurement | 9.9 | yes | 14 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | d74f088c0 2026-12-24 |
 | `ablation-and-design-review.md` | hep-ml | 2.3 | no | 13 | hep-authoring | 9257d7b5d 2026-10-15 |
 | `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | 9257d7b5d 2026-10-15 |

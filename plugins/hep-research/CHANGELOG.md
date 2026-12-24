@@ -51,6 +51,15 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-theory/references/event-generation.md` gains "QED radiation in lepton scattering".
   `review_measurement_spec.py` gains `dis.radiative_level_invalid` (error) for an `observable.radiative_level` that is
   not `born`, `non-radiative` or `with-radiation`; a spec without the field is reviewed as before.
+- hep-measurement citations (package WP-F). `references/cosmic-ray-measurements.md` says why the maximum multipole order
+  is fixed first: with an unseen part of the sky the errors grow exponentially with it (Billoir and Deligny,
+  arXiv:0710.2290), and what the `lmax-sensitivity` warning of `sky_anisotropy.py` means at L + 1 and at L - 1. Sommers
+  2001 is no longer cited for the joint fit, which that paper does not support. In `references/correction-chain.md` the
+  acceptance of two coaxial discs is derived and tested from the page. For Linsley 1975 and Sullivan 1971 no open copy
+  was found; they stay `to-verify`. No script changes.
+- Behaviour cases for hep-measurement's "Check first" table (package WP-I1): 16 cases in
+  `evals/behavior/cases/l2_execution.json`, one per row in English and in Traditional Chinese (tag `check-first`). Each
+  asks for a mistake of the table; the answer has to correct it at the start.
 - hep-measurement behaviour cases for wrong methods (package WP-I2). Eight cases `l2-meas-wrong-*` in
   `evals/behavior/cases/l2_execution.json`: a passed cross-check added to the systematic uncertainty (English and
   Chinese), signal injected into blinded signal-region data, a DIS cross section without its radiative level, a scale

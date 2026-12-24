@@ -1,7 +1,7 @@
 # State of the hep-measurement strengthening task
 
 ```yaml
-task_file_sha256: 2d78a830a8553b984170688586dc1604cc0072955badb21a801479d5a3736b3a
+task_file_sha256: 88f17a84e14dfc72767e14412f0e42c852930a33863c3e0cc06fcf6934460ded  # revised 2026-12-24 with the approval of the author; before: 2d78a830a8553b984170688586dc1604cc0072955badb21a801479d5a3736b3a
 base: {ref: origin/main, commit: a696bad3b932796ce0fb60697b691fa2a0f1bb46, plugin_version: 0.86.0, contracts: 3.36.0, core: 2.6.0, catalog: 1.1.0}
 integration: {branch: task/hep-measurement, worktree: .claude/worktrees/hep-measurement}
 work_root: /ceph/sharedfs/work/AMS/hsinyichou/hep-measurement
@@ -13,7 +13,7 @@ steps:
   T0: {status: done, notes: "node check job 8920977"}
   T1: {status: done, baseline: {static: {pass: all, fail: 0, skip: 2 host checks}, units: {passed: 14973, failed: 0, errors: 0, skipped: 647, modules: 931}, ams_optional: pass, failing_ids_file: baseline/failing_ids.txt (empty), snapshot: baseline/snapshot.json, routing_part_bytes: {hep-measurement: 3347}, skill_md_bytes: {hep-measurement: 9386}}}
   T2: {status: done}
-  T3: {status: in-progress}
+  T3: {status: done}
   T4: {status: done}
   T5: {status: done}
   T6: {status: in-progress}
@@ -27,12 +27,12 @@ packages:
   WP-B: {status: merged, branch: task/hep-measurement-wp-b, branch_point: c10dfd087, card_sha256: 0bd8c2cc964918e0bcf5259dee367c09c87f82213e317c7073be48f09c654552, head: 624634e6d, review: {findings: {critical: 0, major: 3, minor: 7}, fixed: 10, not_fixed: [pointer in a hep-detector page, follow-up]}, merge_commit: d2746a6a7}
   WP-D: {status: merged, branch: task/hep-measurement-wp-d, branch_point: c10dfd087, card_sha256: 8504f4d8393dab5a974942d3a39a0be085f156e963bb4d78035be7936a3fac46, head: 257c5ccb4, review: {findings: {critical: 0, major: 3, minor: 4}, fixed: 7, not_fixed: []}, notes: "registered coverage study: 50 of 156 results below the band, recorded; tool unchanged", merge_commit: ceaa27371}
   WP-E: {status: merged, branch: task/hep-measurement-wp-e, branch_point: 4812833d5, card_sha256: 483707aa0d2d89fe530a7496d905a873644ab30eb2202f33f407c5c0d4cd5e0e, head: 9351c1eca, review: {findings: {critical: 0, major: 5, minor: 8}, fixed: 13, not_fixed: []}, notes: "card registered again once (approximate readings of a figure), no threshold changed", merge_commit: be08317c8}
-  WP-F: {status: in-progress, branch: task/hep-measurement-wp-f}
+  WP-F: {status: merged, branch: task/hep-measurement-wp-f, branch_point: 6c096bff6, card_sha256: d2fda2b8572c421843cd993e470e76ef19ad9a65de4521e82a3a38d182b3505c, head: f3a1bc7f0, review: {findings: {critical: 0, major: 1, minor: 6}, fixed: 6, not_fixed: [Linsley mark in anisotropy.py and its contract, follow-up]}, notes: "two criteria not met as registered, replaced with the approval of the author; Linsley and Sullivan read as abstracts only", merge_commit: 118fcc295}
   WP-G: {status: merged, branch: task/hep-measurement-wp-g, branch_point: 4812833d5, card_sha256: 3a000ef5fdabe989e2f0bb6506e18fdc47979c9738ec1526d1cce40f89f0c7e9, head: 1f3bba571, review: {findings: {critical: 0, major: 2, minor: 8}, fixed: 9, not_fixed: [hep-detector page, follow-up]}, notes: "five differences from Part B, listed in wp-g-log.md for the final report", merge_commit: 96745aa0f}
-  WP-I1: {status: in-progress, branch: task/hep-measurement-wp-i1, notes: "2 major findings partly resolved after the fix round; a second round is asked for"}
+  WP-I1: {status: merged, branch: task/hep-measurement-wp-i1, branch_point: a26d31d9d, card_sha256: 2d0416372d84979c93f13727d2318961d61908d302f153482973b1983a504d07, head: f4057ffab, review: {findings: {critical: 0, major: 6, minor: 9}, fixed: 14, not_fixed: [an accepted minor one]}, notes: "second fix round approved by the author; unseen openings: 15 of 96 right rejected, 10 of 78 wrong accepted", merge_commit: 6c0c4120b}
   WP-I2: {status: in-progress, branch: task/hep-measurement-wp-i2}
 stops: []
-next_action: "WP-F and WP-I2; WP-I1 after the author's answer"
+next_action: "WP-I2, then T7"
 ```
 
 ## Log
