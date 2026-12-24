@@ -21,6 +21,15 @@ Software checks establish contract consistency only, not physical validity.
   `crosscheck.disposition_mismatch`, `methodval.injection_plan_missing` (warnings) and `methodval.threshold_missing`
   (error); they run only on specs that declare `cross_checks` or `method_validation_plan`. The guide corrects a proposal
   to add a passed cross-check's difference to the systematic uncertainty before answering.
+- hep-measurement correction chain (package WP-B). `references/correction-chain.md` gains the extrapolation of a
+  data/simulation correction factor beyond its control sample and the survival in the material for any species;
+  `references/systematics.md` a correlation model for each source of `build_covariance.py` and the limit of the Hartlap
+  factor; `references/analysis-validation.md` the closure of the whole correction chain with directed tests.
+  `skills/hep-statistics/scripts/tail_extrapolation.py` accepts `"target": "sf"`: it fits a correction factor, validates
+  each family, gives values with their covariance and refuses points beyond the declared `max_range` (condition
+  `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails give the same numbers as before.
+  `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
+  `proposed_scheme` lists only).
 
 ## 0.86.0 (2026-12-24)
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Extrapolation of a falling background tail from a control region into a signal region, with validation (S8).
+"""Extrapolation from a control region, with validation (S8): of a falling background tail into a signal region, or,
+with "target": "sf", of a data/MC correction factor beyond the range of its control sample (last part of this text).
 
 Method: the binned control-region (CR) counts are fitted by Poisson maximum likelihood with each declared model family
   exponential   N lam exp(-lam (x - x0))                (x0 the CR edge nearer the start of the variable)
@@ -39,9 +40,39 @@ gaussian_sigma, note}, "handover", "warnings", "method_kind", "label".
 "assumption_ledger" (hep-statistics T2; contracts/tool_contracts/tail_extrapolation.json through
 core/stats/applicability_table.json; --applicability FILE): nominal-validated (fail: the nominal model's fit converged
 and it passed its validation), extrapolation-within-declared-maximum (warn) and model-uncertainty-assessed (warn: at
-least two models passed, so the envelope has a width); the warnings are the ones listed above.
-Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed); 2 bad input (also a bad --applicability
-file); 3 NumPy or SciPy missing, or the applicability declaration is missing (incomplete).
+least two models passed, so the envelope has a width), sf-range-within-max-range (refuse) and sf-fit-describes-factors (warn),
+both for target sf only and always true for a background tail; the warnings are the ones listed above.
+
+Target sf. A correction factor SF(x) = eff_data / eff_MC, or any other factor with a covariance, is fitted in the
+control region and extrapolated to points up to a declared end; there is no signal region and no count.
+  Fit: with "correction_factors", the output file of hep-detector's efficiency_correction_factors.py, the binomial
+  likelihood of the data and MC counts of each bin (weighted MC: effective counts), with the MC efficiency of each bin
+  free; with "factors", a chi-square with their covariance. Families: constant, linear (in x), log-linear and
+  log-quadratic (polynomials in ln x), plugin (value(theta, x) and START from a user file, only with --allow-plugin).
+  Systematic covariances of the factors do not enter the fit weights; they are propagated through the fit to every point.
+  Validation: each family is refitted without the validation region, and the weighted mean deviation of the factors
+  measured there is tested (two-sided, Gaussian, its error from the predicted factors and the fit). It passes when
+  p >= validation_alpha. Deviations of opposite sign cancel in it; the goodness of fit in the control region sees them, and
+  a p-value below 0.01 gives a warning (sf-fit-describes-factors). It includes the systematic covariances.
+  The envelope and its prescription are those above, for each point.
+  Range: "start" (in the control region: from there on the fitted factor is used) and "max_range" (the last value of x
+  that may be used; its side of start gives the direction) are fixed before the result is seen. A point beyond max_range
+  is refused: no point gets a value. An extrapolation without a validation region is rejected, and so is a control region
+  whose first or last bin has no factor: it ends where the measured factors end.
+  Bin positions: x is taken from the input. efficiency_correction_factors.py writes the middle of each bin in its mode
+  binned and the geometric mean for its log models; for a log family give it the x you want.
+  Limits: a change of the factor that sets in beyond the control region cannot be seen by any test here; max_range is the
+  user's statement of how far the families hold. Intervals are symmetric first-order ones.
+Input JSON: {"target": "sf", "variable": TEXT, "correction_factors": PATH (relative to this file) or "factors": {"edges",
+             "values", "covariance": statistical, "x"?: [one per bin], "systematics"?: {NAME: covariance}},
+             "control_region": [lo, hi], "validation_region": [lo, hi], "start": X, "max_range": X,
+             "evaluate_at": [x, ...], "models": ["constant", "linear", "log-linear", "log-quadratic", "plugin"],
+             "nominal": MODEL, "validation_alpha", "cl", "envelope_prescription"?, "plugin"? as above}
+Output JSON: "points" [{x, region}], "models" {MODEL: {fit, validation {deviation, sigma, p_value, passed}, points {value,
+sigma_stat, sigma_syst, interval}}}, "envelope" (lists over the points), "handover" {value, covariance,
+build_covariance_sources: relative errors for build_covariance.py build}, and the common entries above.
+Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed) or refused (a point beyond max_range);
+2 bad input (also a bad --applicability file); 3 NumPy or SciPy missing, or the applicability declaration is missing (incomplete).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py --input tail.json [--allow-plugin]
 Requires NumPy and SciPy (not needed for --help).
 """
@@ -61,6 +92,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -160,7 +192,7 @@ def parse(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
             "variable": doc.get("variable")}
 
 
-def _load_plugin(path_text, base_dir: Path):
+def _load_plugin(path_text, base_dir: Path, function="bin_integral", signature="bin_integral(theta, lo, hi)"):
     path = Path(str(path_text))
     path = path if path.is_absolute() else base_dir / path
     if not path.is_file():
@@ -170,9 +202,9 @@ def _load_plugin(path_text, base_dir: Path):
         plugin = exec_user_module(path, "tail_extrapolation_plugin")
     except UserCodeError as exc:  # user code
         raise InputError(f"plugin {path} failed to load: {exc if exc.original is None else exc.original}") from exc
-    _PLUGIN_USED[str(path.resolve())] = None
-    if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
-        raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
+    _PLUGIN_USED[str(path.resolve())] = function
+    if not callable(getattr(plugin, function, None)) or not isinstance(getattr(plugin, "START", None), list):
+        raise InputError(f"a plugin defines {signature} and a START list")
     return plugin
 
 
@@ -273,6 +305,10 @@ def _validation(m, name):
 
 def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False) -> dict:
     from statistics import NormalDist
+    if isinstance(doc, dict) and "target" in doc:
+        if doc["target"] != "sf":
+            raise InputError('target must be "sf", or absent for a background tail')
+        return _analyse_sf(doc, base_dir or Path.cwd(), allow_plugin)
     m = parse(doc, base_dir or Path.cwd(), allow_plugin)
     z = NormalDist().inv_cdf(0.5 + m["cl"] / 2)
     out_models, warnings = {}, []
@@ -350,6 +386,457 @@ def validation_power(doc: dict, name: str) -> float:
     return float(sum(poisson.pmf(n, true) for n in range(lo, hi + 1) if _pvalue(n, mu, sig or 0.0) < m["alpha"]))
 
 
+# ------------------------------------------------------------------ target sf: a data/MC correction factor
+SF_FAMILIES = {"constant": 1, "linear": 2, "log-linear": 2, "log-quadratic": 3}  # number of parameters
+SF_KEYS = ("target", "variable", "correction_factors", "factors", "control_region", "validation_region", "start",
+           "max_range", "evaluate_at", "models", "nominal", "validation_alpha", "cl", "envelope_prescription", "plugin")
+SF_STEPS = 200
+SF_FIT_LEVEL = 0.01  # a fit with a smaller p-value does not describe the factors (warning)
+SF_CONDITION = 1e10  # of the scaled information matrix, above which the parameters are not determined
+
+
+def _is_number(v) -> bool:
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and abs(v) < 1e100
+
+
+def _sf_vector(v, what, size=None, low=1):
+    import numpy as np
+    if not isinstance(v, list) or len(v) < low or not all(map(_is_number, v)) or (size is not None and len(v) != size):
+        raise InputError(f"{what} must be a list of {size if size is not None else f'at least {low}'} finite numbers")
+    return np.array(v, float)
+
+
+def _sf_matrix(v, what, size):
+    import numpy as np
+    if not isinstance(v, list) or len(v) != size:
+        raise InputError(f"{what} must be a {size} x {size} matrix")
+    a = np.array([_sf_vector(row, what, size) for row in v])
+    if not np.allclose(a, a.T, rtol=1e-9, atol=1e-300):
+        raise InputError(f"{what} must be symmetric")
+    if np.linalg.eigvalsh(a)[0] < -1e-10 * np.abs(a).max():
+        raise InputError(f"{what} is not positive semi-definite")
+    return (a + a.T) / 2
+
+
+def _sf_counts(doc: dict) -> dict:
+    """The bins, counts and covariance components of an efficiency_correction_factors.py output."""
+    import numpy as np
+    if not isinstance(doc, dict) or doc.get("status") != "ok" or not isinstance(doc.get("bins"), list):
+        raise InputError("correction_factors must be an output of efficiency_correction_factors.py with status ok")
+    edges = _sf_vector(doc.get("edges"), "correction_factors: edges", low=2)
+    n = len(edges) - 1
+    x, rows = _sf_vector(doc.get("x"), "correction_factors: x", n), doc["bins"]
+    if len(rows) != n or not all(isinstance(r, dict) for r in rows):
+        raise InputError("correction_factors: one entry of bins is needed per bin")
+    counts, used = np.full((4, n), np.nan), []
+    for i, row in enumerate(rows):
+        measured, mc = row.get("data"), row.get("mc")
+        if not isinstance(measured, dict) or not isinstance(mc, dict):
+            raise InputError(f"correction_factors: bin {i} has no data and mc entries")
+        if "efficiency" not in measured:  # the producer gives such a bin no factor
+            continue
+        try:
+            eff = float(mc["efficiency"])
+            if "total" in mc:
+                events = float(mc["total"])
+            elif 0.0 < eff < 1.0:
+                events = eff * (1.0 - eff) / float(mc["efficiency_variance"])
+            else:
+                events = float(mc["total_sumw"]) ** 2 / float(mc["total_sumw2"])
+            row_counts = [float(measured["pass"]), float(measured["total"]), eff * events, events]
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            raise InputError(f"correction_factors: bin {i} has unusable counts") from None
+        k, t, m, w = row_counts
+        if not all(map(math.isfinite, row_counts)) or not (0 <= k <= t and t > 0 and 0 < m <= w * (1 + 1e-12)):
+            raise InputError(f"correction_factors: bin {i} has unusable counts")
+        counts[:, i] = k, t, min(m, w), w
+        used.append(i)
+    cov = doc.get("covariance")
+    if not isinstance(cov, dict) or cov.get("bins") != used or not isinstance(cov.get("components"), dict):
+        raise InputError("correction_factors: the covariance does not belong to the bins that have a factor")
+    if not used:
+        raise InputError("correction_factors: no bin has a factor")
+    syst = np.zeros((n, n))
+    for name, block in cov["components"].items():
+        if name != "statistical":
+            syst[np.ix_(used, used)] += _sf_matrix(block, f"correction_factors: covariance component {name!r}", len(used))
+    with np.errstate(invalid="ignore"):
+        values = counts[0] / counts[1] / (counts[2] / counts[3])
+    return {"edges": edges, "x": x, "used": used, "values": values, "counts": counts, "syst": syst, "stat": None}
+
+
+def _sf_factors(doc: dict) -> dict:
+    """Factors with a covariance from any other source; the fit is then a chi-square fit."""
+    import numpy as np
+    extra = set(doc) - {"edges", "x", "values", "covariance", "systematics"} if isinstance(doc, dict) else {"not an object"}
+    if extra:
+        raise InputError(f"factors: unknown entries {sorted(extra)}")
+    edges = _sf_vector(doc.get("edges"), "factors: edges", low=2)
+    n = len(edges) - 1
+    x = _sf_vector(doc["x"], "factors: x", n) if "x" in doc else (edges[:-1] + edges[1:]) / 2
+    stat = _sf_matrix(doc.get("covariance"), "factors: covariance", n)
+    if np.diag(stat).min() <= 0 or np.linalg.cond(stat / np.sqrt(np.outer(np.diag(stat), np.diag(stat)))) > SF_CONDITION:
+        raise InputError("factors: the covariance must be positive definite (put fully correlated parts in systematics)")
+    parts = doc.get("systematics", {})
+    if not isinstance(parts, dict):
+        raise InputError("factors: systematics must be an object {name: covariance matrix}")
+    syst = sum((_sf_matrix(v, f"factors: systematics {k!r}", n) for k, v in parts.items()), np.zeros((n, n)))
+    return {"edges": edges, "x": x, "used": list(range(n)), "values": _sf_vector(doc.get("values"), "factors: values", n),
+            "counts": None, "syst": syst, "stat": stat}
+
+
+def _parse_sf(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
+    import numpy as np
+    extra = sorted(set(doc) - set(SF_KEYS))
+    if extra:
+        raise InputError(f"target sf: unknown entries {extra}; possible: {', '.join(SF_KEYS)}")
+    if ("correction_factors" in doc) == ("factors" in doc):
+        raise InputError("target sf needs either correction_factors (a file) or factors")
+    source = None
+    if "factors" in doc:
+        m = _sf_factors(doc["factors"])
+    else:
+        if not isinstance(doc["correction_factors"], str):
+            raise InputError("correction_factors must be the path of a JSON file")
+        path = base_dir / doc["correction_factors"]
+        raw = path.read_bytes()
+        source = {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest()}
+        content = json.loads(raw.decode("utf-8"))
+        m = _sf_counts(content)
+        source["status_label"] = content.get("status_label")
+    edges, x = m["edges"], m["x"]
+    if (np.diff(edges) <= 0).any() or ((x < edges[:-1]) | (x > edges[1:])).any():
+        raise InputError("the edges must increase and each x must lie in its bin")
+    cr = _region(doc, "control_region", list(edges))
+    start, end = doc.get("start"), doc.get("max_range")
+    if not _is_number(start) or not _is_number(end) or start == end:
+        raise InputError("start and max_range must be two different values of the variable (no default)")
+    if not cr[0] <= start <= cr[1]:
+        raise InputError("start must lie in the control region: the fitted factor continues the measured ones from there")
+    up = end > start
+    if (end < cr[1]) if up else (end > cr[0]):
+        raise InputError("max_range lies inside the control region: there is nothing to extrapolate")
+    vr = None
+    if doc.get("validation_region") is not None:
+        vr = _region(doc, "validation_region", list(edges))
+        if not (cr[0] <= vr[0] and vr[1] <= cr[1]) or (vr[1] != cr[1] if up else vr[0] != cr[0]) or vr == cr:
+            raise InputError("the validation region must lie inside the control region, at its edge facing the extrapolation")
+    points = _sf_vector(doc.get("evaluate_at"), "evaluate_at")
+    if ((points < cr[0]) if up else (points > cr[1])).any():
+        raise InputError("evaluate_at has points on the far side of the control region, where no extrapolation is declared")
+    if vr is None and ((points > cr[1]) if up else (points < cr[0])).any():
+        raise InputError("an extrapolation needs a validation_region; without one evaluate_at must stay in the control region")
+    families = (*SF_FAMILIES, "plugin")
+    models = doc.get("models")
+    if not isinstance(models, list) or not models or any(not isinstance(k, str) or k not in families for k in models) \
+            or len(set(models)) != len(models):
+        raise InputError(f"models must list distinct families from {list(families)}")
+    if doc.get("nominal") not in models:
+        raise InputError("nominal must be one of models")
+    if any(k.startswith("log") for k in models) and min(cr[0], float(points.min()), end) <= 0:
+        raise InputError("the log families need a positive variable")
+    alpha, cl = doc.get("validation_alpha"), doc.get("cl")
+    for name, v in (("validation_alpha", alpha), ("cl", cl)):
+        if not _is_number(v) or not 0.0 < v < 1.0:
+            raise InputError(f"{name} must lie in (0, 1) (no default)")
+    presc = doc.get("envelope_prescription")
+    if presc is not None and presc not in PRESCRIPTIONS:
+        raise InputError(f"envelope_prescription must be one of {sorted(PRESCRIPTIONS)} or absent")
+    plugin = None
+    if "plugin" in models:
+        if not allow_plugin:
+            raise InputError("a plugin model runs your Python file with your permissions; pass --allow-plugin")
+        plugin = _load_plugin(doc.get("plugin", ""), base_dir, "value", "value(theta, x)")
+    inside = [i for i in m["used"] if edges[i] >= cr[0] and edges[i + 1] <= cr[1]]
+    in_vr = [i for i in inside if vr is not None and edges[i] >= vr[0] and edges[i + 1] <= vr[1]]
+    if not inside or (vr is not None and not in_vr):
+        raise InputError("no bin with a factor in the control or the validation region")
+    if edges[inside[0]] != cr[0] or edges[inside[-1] + 1] != cr[1]:
+        raise InputError("the first or last bin of the control region has no factor: the control region must end where the "
+                         f"measured factors end, at most [{edges[inside[0]]:g}, {edges[inside[-1] + 1]:g}]")
+    left_out = [i for i in range(len(x)) if edges[i] >= cr[0] and edges[i + 1] <= cr[1] and i not in inside]
+    return {**m, "source": source, "cr": cr, "vr": vr, "bins_cr": inside, "bins_vr": in_vr, "left_out": left_out,
+            "start": float(start), "end": float(end), "up": up, "points": points, "models": models,
+            "nominal": doc["nominal"], "alpha": float(alpha), "cl": float(cl), "prescription": presc, "plugin": plugin,
+            "variable": doc.get("variable"), "x0": float(np.exp(np.log(x[inside]).mean())) if cr[0] > 0 else None,
+            "x_mean": float(x[inside].mean())}
+
+
+def _sf_family(m, name):
+    """(value(theta, x), derivatives(theta, x), start values) of a family; x is an array."""
+    import numpy as np
+    if name != "plugin":
+        def basis(x):
+            t = x - m["x_mean"] if name == "linear" else np.log(x / m["x0"]) if name.startswith("log") else x
+            return np.stack([t ** p for p in range(SF_FAMILIES[name])], axis=-1)
+        return (lambda theta, x: basis(x) @ theta), (lambda theta, x: basis(x)), None
+    start = np.array([float(v) for v in m["plugin"].START])
+
+    def value(theta, x):
+        try:
+            return np.array([float(m["plugin"].value([float(t) for t in theta], float(v))) for v in x])
+        except Exception as exc:  # user code
+            raise InputError(f"the plugin failed: {type(exc).__name__}: {exc}") from exc
+
+    def derivatives(theta, x):
+        steps = 1e-6 * np.maximum(np.abs(theta), 1e-3)
+        return np.stack([(value(theta + d, x) - value(theta - d, x)) / (2 * s)
+                         for s, d in zip(steps, np.diag(steps))], axis=-1)
+    return value, derivatives, start
+
+
+def _mc_efficiency(r, k, n, m, w):
+    """The MC efficiency of each bin that maximizes the binomial likelihood of both samples at the factor r."""
+    import numpy as np
+    a, c = r * (n + w), k + m
+    b = c * (1 + r) + (n - k) * r + (w - m)
+    return np.minimum(2 * c / (b + np.sqrt(np.maximum(b * b - 4 * a * c, 0.0))), np.minimum(1.0, 1.0 / r))
+
+
+def _binomial_variance(r, k, n, m, w):
+    """Variance of the measured factor when the true one is r; half an event is the least number that fails."""
+    import numpy as np
+    e = _mc_efficiency(r, k, n, m, w)
+    p = r * e
+    return r ** 2 * (np.maximum(1 - p, 0.5 / n) / (n * p) + np.maximum(1 - e, 0.5 / w) / (w * e))
+
+
+def _binomial_log_likelihood(p, e, k, n, m, w) -> float:
+    from scipy.special import xlogy
+    return float((xlogy(k, p) + xlogy(n - k, 1 - p) + xlogy(m, e) + xlogy(w - m, 1 - e)).sum())
+
+
+def _sf_objective(m, idx):
+    """factors -> (log-likelihood, its derivatives, expected information matrix), or None outside the domain; and the
+    log-likelihood of a free factor in every bin."""
+    import numpy as np
+    if m["counts"] is None:
+        weight, y = np.linalg.inv(m["stat"][np.ix_(idx, idx)]), m["values"][idx]
+        return (lambda r: (-0.5 * float((y - r) @ weight @ (y - r)), weight @ (y - r), weight)), 0.0
+    k, n, a, w = m["counts"][:, idx]
+
+    def evaluate(r):
+        if not (r > 0).all():
+            return None
+        e = _mc_efficiency(r, k, n, a, w)
+        p = np.minimum(r * e, 1.0)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            slope = k / r - np.where(n > k, (n - k) * e / (1 - p), 0.0)
+            at_limit = (k == n) & (r > 1) & (p >= 1 - 1e-12)  # the MC efficiency is then 1/r
+            slope = np.where(at_limit, (w - a) / (r * (r - 1)) - a / r, slope)
+        return _binomial_log_likelihood(p, e, k, n, a, w), slope, np.diag(1 / _binomial_variance(r, k, n, a, w))
+    return evaluate, _binomial_log_likelihood(k / n, a / w, k, n, a, w)
+
+
+def _sf_fit(m, name, idx) -> dict:
+    """Maximum likelihood by Fisher scoring with step halving."""
+    import numpy as np
+    value, derivatives, theta = _sf_family(m, name)
+    x = m["x"][idx]
+    size = SF_FAMILIES[name] if theta is None else len(theta)
+    bad = {"ok": False, "theta": None, "bins": idx}
+    if len(idx) < size:
+        return {**bad, "reason": f"{size} parameters, but only {len(idx)} bins"}
+    if theta is None:
+        theta = np.zeros(size)
+        if m["counts"] is None:
+            theta[0] = float(np.mean(m["values"][idx]))
+        else:
+            k, n, a, w = m["counts"][:, idx].sum(axis=1)
+            theta[0] = k / n / (a / w)
+    objective, saturated = _sf_objective(m, idx)
+    now = objective(value(theta, x))
+    if now is None or not math.isfinite(now[0]):
+        return {**bad, "reason": "the fit has no valid starting point"}
+    for _ in range(SF_STEPS):
+        level, gradient, weight = now
+        design = derivatives(theta, x)
+        score, information = design.T @ gradient, design.T @ weight @ design
+        scale = np.sqrt(np.maximum(np.diag(information), 0.0))
+        if not np.isfinite(information).all() or not np.isfinite(score).all() or not (scale > 0).all() \
+                or np.linalg.cond(information / np.outer(scale, scale)) > SF_CONDITION:
+            return {**bad, "reason": "the bins do not determine the parameters"}
+        cov = np.linalg.inv(information / np.outer(scale, scale)) / np.outer(scale, scale)
+        cov = (cov + cov.T) / 2
+        step = cov @ score
+        if (np.abs(step) <= 1e-6 * np.sqrt(np.diag(cov))).all():
+            free, statistic = len(idx) - size, max(0.0, 2 * (saturated - level))
+            from scipy.stats import chi2
+            return {"ok": True, "theta": theta, "cov": cov, "gain": cov @ design.T @ weight, "bins": idx, "value": value,
+                    "derivatives": derivatives, "statistic": statistic, "freedom": free,
+                    "p_value": float(chi2.sf(statistic, free)) if free else None}
+        for _ in range(40):
+            trial = objective(value(theta + step, x))
+            if trial is not None and math.isfinite(trial[0]) \
+                    and trial[0] - level >= 0.1 * float(score @ step) - 1e-12 * max(1.0, abs(level)):
+                break
+            step = step / 2
+        else:
+            break
+        theta, now = theta + step, trial
+    return {**bad, "reason": "the fit has no regular maximum, as happens when every event passes in some bins: use wider "
+                             "bins"}
+
+
+def _sf_goodness(m, fit) -> tuple[float, float | None]:
+    """Statistic and p-value of the factors in the control region against the fit; None without degrees of freedom. The likelihood ratio
+    (or chi-square) of the fit; with systematics, the chi-square of the residuals with their full covariance."""
+    import numpy as np
+    from scipy.stats import chi2
+    idx = fit["bins"]
+    if not fit["freedom"] or not m["syst"][np.ix_(idx, idx)].any():
+        return fit["statistic"], fit["p_value"]
+    x = m["x"][idx]
+    fitted = fit["value"](fit["theta"], x)
+    stat = m["stat"][np.ix_(idx, idx)] if m["counts"] is None else np.diag(_binomial_variance(fitted, *m["counts"][:, idx]))
+    keep = np.eye(len(idx)) - fit["derivatives"](fit["theta"], x) @ fit["gain"]
+    covariance = keep @ (stat + m["syst"][np.ix_(idx, idx)]) @ keep.T
+    values, vectors = np.linalg.eigh((covariance + covariance.T) / 2)
+    used = slice(len(idx) - fit["freedom"], None)  # the fit removes one direction per parameter
+    along = vectors[:, used].T @ (m["values"][idx] - fitted)
+    statistic = float((along ** 2 / values[used]).sum())
+    return statistic, float(chi2.sf(statistic, fit["freedom"]))
+
+
+def _sf_predict(m, fit, x):
+    """Values at x with their statistical and systematic covariance (first order in the fitted factors)."""
+    row = fit["derivatives"](fit["theta"], x)
+    shift = row @ fit["gain"]  # change of the values per change of each fitted factor
+    return fit["value"](fit["theta"], x), row @ fit["cov"] @ row.T, shift @ m["syst"][fit["bins"]][:, fit["bins"]] @ shift.T
+
+
+def _sf_validate(m, name) -> dict:
+    """The fit without the validation region against the factors measured there: one test of their common deviation."""
+    import numpy as np
+    from statistics import NormalDist
+    vr = m["bins_vr"]
+    fit = _sf_fit(m, name, [i for i in m["bins_cr"] if i not in vr])
+    if not fit["ok"]:
+        return {"deviation": None, "sigma": None, "p_value": None, "passed": False,
+                "reason": "the fit without the validation region failed: " + fit["reason"]}
+    x = m["x"][vr]
+    predicted, cov, _ = _sf_predict(m, fit, x)
+    if not (predicted > 0).all():
+        return {"deviation": None, "sigma": None, "p_value": None, "passed": False,
+                "reason": "the prediction in the validation region is not positive"}
+    if m["counts"] is None:
+        # covariance of the residuals y_vr - S y_fit, with the correlation between the two groups of bins
+        fitted, shift = fit["bins"], fit["derivatives"](fit["theta"], x) @ fit["gain"]
+        cross = shift @ m["stat"][np.ix_(fitted, vr)]
+        total = m["stat"][np.ix_(vr, vr)] + shift @ m["stat"][np.ix_(fitted, fitted)] @ shift.T - cross - cross.T
+    else:
+        total = cov + np.diag(_binomial_variance(predicted, *m["counts"][:, vr]))
+    shift = fit["derivatives"](fit["theta"], x) @ fit["gain"]
+    both = np.hstack([np.eye(len(vr)), -shift])
+    order = [*vr, *fit["bins"]]
+    total = total + both @ m["syst"][np.ix_(order, order)] @ both.T
+    weight = np.linalg.solve(total, np.ones(len(vr)))
+    sigma = 1 / math.sqrt(weight.sum())
+    deviation = float(weight @ (m["values"][vr] - predicted)) * sigma ** 2
+    p_value = 2 * NormalDist().cdf(-abs(deviation) / sigma)
+    return {"deviation": deviation, "sigma": sigma, "p_value": p_value, "passed": p_value >= m["alpha"]}
+
+
+def _analyse_sf(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
+    import numpy as np
+    from statistics import NormalDist
+    m = _parse_sf(doc, base_dir, allow_plugin)
+    z = NormalDist().inv_cdf(0.5 + m["cl"] / 2)
+    x, warnings, out_models, usable = m["points"], [], {}, {}
+    beyond = (x > m["end"]) if m["up"] else (x < m["end"])
+    refused = bool(beyond.any())
+    if m["left_out"]:
+        warnings.append(f"bins {m['left_out']} of the control region have no factor and do not enter the fits")
+    for name in m["models"]:
+        fit = _sf_fit(m, name, m["bins_cr"])
+        check = _sf_validate(m, name) if m["vr"] is not None else None
+        entry: dict = {"fit": {"converged": fit["ok"]}, "validation": check, "points": None}
+        if fit["ok"]:
+            fit["statistic"], fit["p_value"] = _sf_goodness(m, fit)
+            entry["fit"].update(parameters=fit["theta"], covariance=fit["cov"], statistic=fit["statistic"],
+                                degrees_of_freedom=fit["freedom"], p_value=fit["p_value"])
+            if fit["p_value"] is not None and fit["p_value"] < SF_FIT_LEVEL:
+                warnings.append(f"model {name} does not describe the factors in the control region (p = {fit['p_value']:.2g})")
+            if not refused:
+                value, stat, syst = _sf_predict(m, fit, x)
+                sigma = np.sqrt(np.diag(stat) + np.diag(syst))
+                entry["points"] = {"value": value, "sigma_stat": np.sqrt(np.diag(stat)), "sigma_syst": np.sqrt(np.diag(syst)),
+                                   "interval": np.stack([value - z * sigma, value + z * sigma], axis=1)}
+                if check is None or check["passed"]:
+                    usable[name] = (value, sigma, stat + syst)
+        else:
+            entry["fit"]["reason"] = fit["reason"]
+        out_models[name] = entry
+    nominal = out_models[m["nominal"]]
+    failed = not nominal["fit"]["converged"] or (nominal["validation"] is not None and not nominal["validation"]["passed"])
+    passing = [k for k, v in out_models.items() if v["fit"]["converged"] and (v["validation"] is None or v["validation"]["passed"])]
+    if len(passing) == 1 and not failed:
+        warnings.append(f"only the model '{passing[0]}' can be used: the envelope has zero width by construction, the model "
+                        "uncertainty was not assessed")
+    if refused:
+        warnings.append(f"evaluate_at has points beyond max_range = {m['end']:g}: no value is given")
+    envelope: dict = {"low": None, "high": None, "interval": None, "gaussian_sigma": None, "models": passing, "cl": m["cl"]}
+    handover = None
+    region = ["extrapolated" if not m["cr"][0] <= v <= m["cr"][1] else "fitted" if (v >= m["start"]) == m["up"] or v == m["start"]
+              else "before start" for v in x]
+    if refused:
+        envelope["note"] = "no envelope: a point lies beyond the declared maximum range"
+    elif failed:
+        envelope["note"] = (f"the nominal model '{m['nominal']}' failed its fit or its validation: no envelope is given; the "
+                            "fits under models are diagnostics only")
+    else:
+        values = np.array([v for v, _, _ in usable.values()])
+        sigmas = np.array([s for _, s, _ in usable.values()])
+        low, high = values.min(axis=0), values.max(axis=0)
+        envelope.update(low=low, high=high, note="the envelope between models is not converted into a Gaussian",
+                        interval=np.stack([(values - z * sigmas).min(axis=0), (values + z * sigmas).max(axis=0)], axis=1))
+        value, sigma, cov = usable[m["nominal"]]
+        sources = []
+        if (value > 0).all() and (sigma > 0).all():
+            corr = np.clip(cov / np.outer(sigma, sigma), -1.0, 1.0)
+            np.fill_diagonal(corr, 1.0)
+            sources.append({"name": "correction factor: fit", "model": "matrix", "relative": sigma / value,
+                            "correlation": (corr + corr.T) / 2})
+        else:
+            warnings.append("the factor is not positive, or its error vanishes, at some points: no sources are handed over")
+        if m["prescription"]:
+            spread = (high - low) / PRESCRIPTIONS[m["prescription"]]
+            envelope.update(gaussian_sigma=spread, note="the envelope was converted with the declared prescription "
+                                                        f"'{m['prescription']}'")
+            if sources:
+                sources.append({"name": "correction factor: model", "model": "full", "relative": spread / value})
+        handover = {"value": value, "covariance": cov, "build_covariance_sources": sources,
+                    "note": "sources for build_covariance.py build, one bin per point: relative errors, the same for the "
+                            "factor and for a result divided by it. The model spread is a source only with an "
+                            "envelope_prescription, as fully correlated; otherwise state the envelope next to the result"}
+    return _plain({"target": "sf", "variable": m["variable"], "correction_factors": m["source"],
+                   "x_reference": {"linear": m["x_mean"], "log": m["x0"]},
+                   "points": [{"x": v, "region": g} for v, g in zip(x, region)],
+                   "models": out_models, "envelope": envelope, "handover": handover, "warnings": warnings,
+                   "nominal": m["nominal"], "failed": failed and not refused,
+                   "_applicability": {"validated": None if not failed and m["vr"] is None else not failed,
+                                      "distance": max(0.0, float((x - m["cr"][1]).max() if m["up"] else (m["cr"][0] - x).max())),
+                                      "max_extrapolation": abs(m["end"] - (m["cr"][1] if m["up"] else m["cr"][0])),
+                                      "passing": len(passing), "refused": refused,
+                                      "describes": _describes(nominal["fit"].get("p_value"))},
+                   "method_kind": ("binomial maximum likelihood of data and MC" if m["counts"] is not None else "chi-square")
+                   + " with declared families, first-order propagation", "label": LABEL})
+
+
+def _describes(p_value) -> bool | None:
+    """Whether the nominal fit describes the factors of the control region; None when that cannot be tested."""
+    return None if p_value is None else bool(p_value >= SF_FIT_LEVEL)
+
+
+def _plain(v):
+    import numpy as np
+    if isinstance(v, dict):
+        return {k: _plain(w) for k, w in v.items()}
+    if isinstance(v, (list, tuple, np.ndarray)):
+        return [_plain(w) for w in v]
+    return v.item() if isinstance(v, np.generic) else v
+
+
 def main(argv=None) -> int:
     ap = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--input", required=True, help="JSON input (format above)")
@@ -386,9 +873,9 @@ def main(argv=None) -> int:
             _apply(ctx, failed, facts, body["warnings"])
             if _PLUGIN_USED:  # additive record of the --allow-plugin model (R8; unlabeled in phase 2)
                 from core.provider.extensions import legacy_plugin_record
-                body["extension_components"] = [legacy_plugin_record("model", p, "bin_integral") for p in _PLUGIN_USED]
+                body["extension_components"] = [legacy_plugin_record("model", p, f) for p, f in _PLUGIN_USED.items()]
     except OSError as exc:
-        status, body = "rejected", {"error": f"cannot read {args.input}: {exc}"}
+        status, body = "rejected", {"error": f"cannot read {exc.filename or args.input}: {exc}"}
     except (InputError, ValueError, TypeError) as exc:
         status, body = "rejected", {"error": str(exc)}
     out = {"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body}
@@ -403,12 +890,14 @@ ENTRY = "skills/hep-statistics/scripts/tail_extrapolation.py"  # key of the decl
 
 def _apply(ctx, failed: bool, facts: dict, warnings: list) -> None:
     """The declared conditions (T2), from the analysis; their texts are already in the run's warnings list."""
-    ctx.check("nominal-validated", not failed,
-              message="the nominal model's fit failed or it failed its validation: its prediction is not a background "
-                      "estimate")
+    ctx.check("nominal-validated", facts.get("validated", not failed),
+              message="the nominal model's fit failed or it failed its validation: its prediction is not a "
+                      + ("correction factor" if "refused" in facts else "background estimate"))
     ctx.check("extrapolation-within-declared-maximum", facts["distance"] <= facts["max_extrapolation"],
               evidence={"distance": facts["distance"], "max_extrapolation": facts["max_extrapolation"]})
     ctx.check("model-uncertainty-assessed", facts["passing"])
+    ctx.check("sf-range-within-max-range", not facts.get("refused", False))
+    ctx.check("sf-fit-describes-factors", facts.get("describes", True))
     ctx.warnings = [w for w in ctx.warnings if not w.split(": ", 1)[0] in ctx.conditions]  # listed in warnings already
 
 
