@@ -154,9 +154,10 @@ and the `radiative_level` of its result are in
   from the data. It neglects powers of m_e/Q, and it needs data published with radiation, or with a correction that can
   be undone. In SIDIS it also covers the change of the photon-hadron frame.
 
-**Range of the hard scale.** Collinear radiation changes the momentum transfer at the hadron from Q^2 to (xi/zeta) Q^2,
-with xi and zeta the momentum fractions kept by the incoming and the scattered lepton. Initial-state radiation (xi < 1)
-lowers it; final-state radiation that is not merged with the lepton (zeta < 1) raises it. The limits are
+**Range of the hard scale.** Here Q^2, x and y are computed from the beam energy and the scattered lepton; other
+reconstruction methods react differently. Collinear radiation changes the momentum transfer at the hadron
+from Q^2 to (xi/zeta) Q^2, with xi and zeta the momentum fractions kept by the incoming and the scattered lepton.
+Initial-state radiation (xi < 1) lowers it; final-state radiation that is not merged with the lepton (zeta < 1) raises it. The limits are
 `Q2_min = Q^2 (1 - y) / (1 - x y)` and `Q2_max = Q^2 / (1 - y + x y)` (the maximum is derived here). At large y and
 small x the lower one can leave the perturbative region although Q^2 is large: the correction then needs structure
 functions at low Q^2, and elastic events enter.
@@ -189,8 +190,8 @@ functions at low Q^2, and elastic events enter.
 - H1, arXiv:2403.10109, Section 5: Djangoh and Rapgap both take QED from Heracles, which has no two-photon exchange; the
   consistency with Hector and EPRC is quoted there from earlier studies.
 - arXiv:2604.04765, Section 1.5 (p. 33) calls the HERACLES and DJANGO6 codes discontinued and asks for new
-  implementations. DJANGOH is another matter: the Yellow Report (p. 255) cites a recent update of it, and
-  arXiv:2409.03691 (p. 11) names it as a dedicated tool. Check the state of a program before planning with it.
+  implementations. Sources differ on the successor DJANGOH, which also uses HERACLES: the Yellow Report (p. 255) cites
+  a recent update, and arXiv:2409.03691 (p. 11) names it as a dedicated tool. Check the state of a program before planning with it.
 <!-- /example -->
 
 ## Reproducibility

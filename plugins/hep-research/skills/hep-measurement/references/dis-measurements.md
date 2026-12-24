@@ -74,7 +74,8 @@ on the QED model through the response matrix: vary it there, and still publish t
 sections at the two levels.
 
 **Uncertainty.** Parts and estimates: the table on hep-theory's QED page (linked above). The structure functions are
-needed outside the measured range too, in particular below it. Neighbouring bins share the error: propose a correlated
+needed outside the measured range too, in particular below it. Iterate with the measured cross section until the change
+is below a tolerance fixed beforehand. Neighbouring bins share the error: propose a correlated
 [model](systematics.md#a-correlation-model-for-each-source).
 
 **Checks.** Compare the photon energy and E - p_z between data and simulation. Vary the window and the merging, and

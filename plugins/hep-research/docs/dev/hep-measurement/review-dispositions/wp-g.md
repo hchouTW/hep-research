@@ -16,3 +16,14 @@ Reviewer: a fresh-context agent that did not write the package, on commit `faa78
 | G-10 pointer and wording in hep-detector; differences from Part B | minor | read lines 78 to 85 of the page | follow-up added; list in the log |
 
 First full run at `faa780ed4`: a subprocess call without a time limit in the new test module; `timeout=120` added in `9f7f17ec5`.
+
+## Re-review of `cee1c9c73`
+
+0 critical, 0 major, 4 minor. G-1 to G-10 are resolved. Fixed by the coordinator, without another review.
+
+| Finding | Disposition |
+| --- | --- |
+| N-1 "DJANGOH is another matter" is too strong: arXiv:2409.03691 cites the DJANGO6 paper for it, and it uses HERACLES | fixed: "sources differ on the successor" |
+| N-2 Q^2, x and y not defined for the factor xi/zeta | fixed: computed from the beam energy and the scattered lepton |
+| N-3 the stopping rule of the iteration was lost in the cut | fixed: back on the DIS page |
+| N-4 two inaccuracies in the list of differences from Part B, one repeated in the follow-up | fixed |

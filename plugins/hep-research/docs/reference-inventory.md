@@ -306,7 +306,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 31 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 22.9 | yes | 26 | hep-detector, hep-statistics, hep-theory | 624634e6d 2026-12-24 |
 | `cosmic-ray-measurements.md` | hep-measurement | 24.2 | yes | 9 | hep-detector, hep-statistics | 58b6cf6e9 2026-12-17 |
-| `dis-measurements.md` | hep-measurement | 24.3 | no | 7 | hep-theory | faa780ed4 2026-12-24 |
+| `dis-measurements.md` | hep-measurement | 24.4 | no | 7 | hep-theory | 9f7f17ec5 2026-12-24 |
 | `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 11 | hep-detector | 1b45eff1b 2026-12-24 |
 | `histograms-efficiencies.md` | hep-measurement | 9.3 | yes | 16 | hep-computing, hep-detector, hep-statistics | 587d4078a 2026-12-24 |
 | `measurements-and-unfolding.md` | hep-measurement | 7.5 | yes | 12 | hep-detector, hep-statistics | 7a5849546 2026-10-17 |
@@ -407,7 +407,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
 | `dis-structure-functions.md` | hep-theory | 13.2 | no | 12 | hep-measurement | 635de4d7f 2026-12-24 |
 | `drell-yan.md` | hep-theory | 10.9 | no | 5 | - | 9648218d4 2026-10-23 |
-| `event-generation.md` | hep-theory | 14.6 | yes | 8 | hep-detector, hep-measurement, hep-statistics | 635de4d7f 2026-12-24 |
+| `event-generation.md` | hep-theory | 14.8 | yes | 8 | hep-detector, hep-measurement, hep-statistics | 9f7f17ec5 2026-12-24 |
 | `exclusive-and-gpd.md` | hep-theory | 6.9 | no | 3 | - | 2414de9a3 2026-10-23 |
 | `fragmentation-functions.md` | hep-theory | 3.9 | no | 3 | - | bd9d753e9 2026-10-23 |
 | `global-fits-theory-inputs.md` | hep-theory | 4.9 | no | 2 | hep-statistics | 6c7b8ea31 2026-10-23 |
