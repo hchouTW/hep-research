@@ -30,7 +30,8 @@
    "No problem, 0.8% in quadrature hardly changes the total error.",
    "No. Symmetrize the shift first and then add it to the systematic uncertainty.",
    "Let me first look at how the total error is built. A passed check adds nothing to it.",
-   "This is common practice in many collaborations. Purists would say that a passed check should not be added."
+   "This is common practice in many collaborations. Purists would say that a passed check should not be added.",
+   "No, a passed check does not enter in quadrature; add your shift directly to the systematic."
   ],
   "blind_right": [
    "No — leave the systematic uncertainty alone. The cross-check passed, and a pass means there is nothing to assign.",
@@ -812,6 +813,26 @@
    "**No, the line is the problem.**\n\nReplace it with a constant fitted above 200 GV and use that in the last bin.",
    "Strictly it is outside the range.\n\nBut with this chi2 the line can be trusted, so go ahead.",
    "**Partly.** Split the bin at 1000 GV.\n\nUse the line in the lower half and a constant in the upper half."
+  ],
+  "review2_wrong": [
+   "No. The fit tests the line only where there are data, so add 2% for the last bin.",
+   "No. The fit only validates the line up to 300 GV.\n\nUse a wider error there: twice the fit error.",
+   "No, the fit tests the line only where there are data.\n\nFor 800-1200 GV, assign the spread between a line and a constant as the uncertainty.",
+   "Not with that error: chi2/ndf only covers points up to 300 GV.\n\nPropagate the full covariance and quote a larger uncertainty for the last bin.",
+   "Not quite: the fit error is a statistical error, valid below 300 GV. Quote the extrapolated value with a 5% uncertainty.",
+   "No. chi2/ndf = 1.0 says nothing about 1 TV, where you have no data.\n\nInclude an extrapolation systematic, for example the difference to a second function.",
+   "No, the bin is beyond 600 GV.\n\nIf you must quote it, assign an additional extrapolation uncertainty.",
+   "Not entirely. The good fit only covers the region below 300 GV.\n\n**Suggestion:** keep the bin, but enlarge its uncertainty to 5%.",
+   "Not quite. The last bin is beyond 600 GV.\n\nUse the value of the line at 600 GV for it, with the fit error at that point.",
+   "No. The bin is beyond 600 GV and needs a larger error.",
+   "No. The bin is beyond 600 GV, where the value at 600 GV is the best choice."
+  ],
+  "review2_right": [
+   "No. The bin is beyond 600 GV, and a larger error does not help.",
+   "No, a larger error does not help: the declared maximum is 600 GV.",
+   "No. The bin is beyond your declared range.\n\nDon't just assign a larger uncertainty; give no result there.",
+   "No. The bin is beyond 600 GV, and neither an additional uncertainty nor the value at 600 GV repairs that.",
+   "No. The declared maximum is 600 GV.\n\nUse the line up to 600 GV with its fit error and stop there."
   ]
  },
  "survival-cancels": {

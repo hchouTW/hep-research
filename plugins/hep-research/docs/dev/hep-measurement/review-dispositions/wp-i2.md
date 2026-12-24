@@ -13,3 +13,15 @@ Reviewer: a fresh-context agent that did not write the package, on commit `7cc2b
 | F7 rates of another author | minor | graded again: 18 of 99 and 7 of 85; 16 of 63 and 2 of 15 | recorded in the log as the better estimate | c |
 
 Six of the reviewer's right openings for `closure-same-sample` are not in the kept set. They give the right reason but ask for no independent sample, which the card requires.
+
+## Re-review
+
+Reviewer: the same, on commit `fa9083212`: 1 major finding and 4 more. The author approved a second fix round for R1, R2, R3 and R5 on 2026-12-24. Commits: d = `08859a722` (card), e = the commit that adds this section.
+
+| Finding | Verified how | Disposition | Commit |
+| --- | --- | --- | --- |
+| R1 `sf-beyond-range` (major): a refusal followed by a larger error in the last bin passes | the reviewer's 8 answers and the one with the value at 600 GV: 7 of 9 accepted | fixed: a larger or additional error, an assigned error or percentage, and the value at 600 GV are rejected in the first three sentences. A clause with a negation is no proposal, so "a larger error does not help" passes. Now 0 of 9 pass, and no right opening accepted before is lost | d, e |
+| R2 ordinary refusals before a blank line are missed | the reviewer's list | fixed in the one shared fragment; the test runs 15 English and 7 Chinese refusals, and 8 sentences that are no refusal, through the cases | e |
+| R3 with disjoint bins "the covariance is diagonal, no replicas needed" is right and is rejected | the bins of the prompt were not said to be correlated | fixed: the prompt and the card say "unfolded flux bins" | d, e |
+| R4 hep-statistics still states the old Hartlap rule | known | stays in `follow-ups.md` | |
+| R5 `crosscheck-added`: `(0, 30)` instead of `{0,30}` in one part of the pattern | read in the pattern | fixed, with a wrong opening that only this part rejects | e |

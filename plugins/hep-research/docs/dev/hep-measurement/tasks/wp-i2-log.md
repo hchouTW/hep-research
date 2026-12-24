@@ -62,3 +62,7 @@ Card: `tasks/wp-i2.md`, registered with SHA-256 `4ef94734771ab16138cde550a38040b
 - **Full run of `fa9083212`** (jobs 8946530 to 8946532, 5.01 core-hours): 16,534 tests, 0 failed.
 - **Rates of the reviewer at `fa9083212`, with fresh openings:** 17 of 71 right ones rejected, 4 of 48 wrong ones accepted. This is the best estimate for another author.
 - **Card registered again, 2026-12-24.** SHA-256 `f36ac11ab0998d4498813094c55d87044ca323127c637f34f88435bb5ff70e49`. Reasons: (R3) with disjoint bins and no unfolding the covariance is diagonal and needs no replicas, so the bins of `hartlap-few-replicas` are now unfolded and correlated; (R1) the wrong replacements of `sf-beyond-range` name the additional error and the value at 600 GV. No threshold changed.
+- **After the changes** the reviewer's fresh openings give 16 of 71 and 3 of 48. The changes used them, so this is no rate. The other misjudged sentences are left as they are, as agreed. Over all openings of the author and the reviewer, no right one accepted at `fa9083212` is lost.
+- **Added to the kept set:** the 8 wrong answers of R1, the one with the value at 600 GV, 2 more wrong ones and 5 right ones that name a larger error to reject it, or keep the line up to 600 GV; for `crosscheck-added` one wrong opening for R5.
+- **Known limit:** "Not without a larger error" for the last bin is still accepted if a listed reason follows.
+- **Broken variants:** 21 of the parts changed here and the 171 of the earlier list, all caught. Speed is unchanged (at most 14 ms).
