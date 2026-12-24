@@ -117,6 +117,18 @@
    "class": null,
    "definition": "Fragmentation feed-down: events of a lighter species produced by heavier species fragmenting in the material above the measuring layers, subtracted like a background",
    "description_required": true
+  },
+  {
+   "effect_id": "radiative_correction",
+   "class": null,
+   "definition": "QED radiative correction of a lepton-scattering cross section: the factor that multiplies the cross section with QED radiation to give the one at the declared radiative level (for Born, sigma_Born/sigma_rad), computed with the reconstruction method, cuts and lepton-photon merging of the measurement; published as a separate, reversible factor",
+   "description_required": true
+  },
+  {
+   "effect_id": "relative_luminosity",
+   "class": null,
+   "definition": "Relative luminosity: the ratio of the luminosities collected with the beam polarization states that an asymmetry compares; its uncertainty shifts the asymmetry (an offset), unlike that of the polarization (a scale)",
+   "description_required": true
   }
  ],
  "compositions": [

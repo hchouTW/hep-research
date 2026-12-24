@@ -1965,7 +1965,7 @@ ESTIMAND_MIN_WORDS = 5
 MEASUREMENT_KEYS = {
     "extension": {"estimand", "observable", "species_or_process", "period", "selections", "backgrounds", "corrections",
                   "systematics", "blinding", "experiment_fields", "ratio", "no_backgrounds_reason", "notes", "eras",
-                  "coupled_backgrounds"},
+                  "coupled_backgrounds", "cross_checks", "method_validation_plan"},
     "selections": {"name", "id", "definition", "conditional_denominator", "validation", "efficiency", "evidence_ids",
                    "notes", "status", "order", "applied_in", "variable", "value", "unit", "ref", "region"},
     "backgrounds": {"name", "id", "estimator", "control_region", "constraint", "closure", "normalization", "shape",
@@ -1973,13 +1973,18 @@ MEASUREMENT_KEYS = {
                     "transfer_factor", "template"},
     "corrections": {"effect_id", "category", "applied_in", "value", "unit", "exact_zero", "ref", "evidence_ids",
                     "source", "notes", "uncertainty", "status", "conditional_denominator", "method", "definition",
-                    "name", "factor_of"},
+                    "name", "factor_of", "extrapolation", "proxy_species"},
     "systematics": {"name", "source", "effect", "applied_via", "affected_processes", "correlation_key", "payload",
                     "validation", "magnitude", "evidence_ids", "notes", "status", "correlation_evidence",
                     "proposed_scheme", "ref", "periods", "regions", "value", "unit", "scaling", "era_correlation"},
     "eras": {"id", "start", "end", "kind", "source", "corrections", "shared_corrections", "versions", "evidence_ids",
              "notes"},
     "coupled_backgrounds": {"background", "species", "treatment", "source", "evidence_ids", "notes"},
+    "cross_checks": {"name", "kind", "sigma_delta_method", "n_checks_in_family", "result_ref", "outcome", "disposition"},
+    "method_validation_plan": {"test", "sample", "injected_values", "metric", "threshold", "action",
+                               "fixed_before_unblinding"},
+    "extrapolation": {"variable", "fit_families", "validation_region", "start", "max_range", "basis"},
+    "proposed_scheme": {"model", "length", "tau", "rho", "pivot", "correlation", "basis", "variance_fraction"},
 }
 # v6.3 D05a: correction keys of a measurement-spec, known only when the spec declares the capability (an older reader
 # refuses such a spec through contract.unknown_capability; without it the keys stay measurement.unknown_key warnings).
@@ -2193,6 +2198,7 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
         keyed = CORRECTION_KEYS_CAPABILITY in (doc.get("required_capabilities") or [])
         _key_checks(c, MEASUREMENT_KEYS["corrections"] | (set(CORRECTION_KEY_PATTERNS) if keyed else set()),
                     f"{x}.corrections[{i}]", rep)
+        _key_checks(c.get("extrapolation"), MEASUREMENT_KEYS["extrapolation"], f"{x}.corrections[{i}].extrapolation", rep)
         if keyed:
             for key, pattern in CORRECTION_KEY_PATTERNS.items():
                 if key in c and not (isinstance(c[key], str) and re.fullmatch(pattern, c[key])):
@@ -2214,6 +2220,9 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
                     f"systematic '{s.get('name')}' is listed twice")
         names.append(_norm_id(s.get("name", "")))
         _key_checks(s, MEASUREMENT_KEYS["systematics"], f"{x}.systematics[{i}]", rep)
+        scheme = s.get("proposed_scheme")  # free text, or a list with one entry per covariance block
+        for k, block in enumerate(scheme if isinstance(scheme, list) else []):
+            _key_checks(block, MEASUREMENT_KEYS["proposed_scheme"], f"{x}.systematics[{i}].proposed_scheme[{k}]", rep)
     for path, marker in _markers(ext, x):
         if _listed(path, doc.get("unresolved_inputs")):
             rep.add("unresolved", path, "measurement.input_unresolved", f"'{marker}': listed in unresolved_inputs")
@@ -2259,6 +2268,9 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
         _key_checks(era, MEASUREMENT_KEYS["eras"], f"{x}.eras[{i}]", rep)
     for i, cb in enumerate(ext.get("coupled_backgrounds") or []):  # M4: coupled.fixed_subtraction is a review rule
         _key_checks(cb, MEASUREMENT_KEYS["coupled_backgrounds"], f"{x}.coupled_backgrounds[{i}]", rep)
+    for field in ("cross_checks", "method_validation_plan"):  # the pairs and thresholds are judged by review rules
+        for i, entry in enumerate(ext.get(field) or []):
+            _key_checks(entry, MEASUREMENT_KEYS[field], f"{x}.{field}[{i}]", rep)
 
 
 STAT_SEMANTICS_FROM = "2.2.0"  # statistical-result semantic rules apply natively from this contract version
