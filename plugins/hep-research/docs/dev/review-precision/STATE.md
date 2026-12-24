@@ -2,24 +2,29 @@
 
 ```yaml
 task_file_version: "2.0"
-task_file_sha256: TBD
-base: {ref: origin/main, commit: TBD, plugin_version: TBD, cited_paths_unchanged_since_0a581a0: TBD}
+task_file_sha256: 9c96a2103bbd7895c57367dc6f3ed187aa15f1d4f2e383880535e5944686d017
+base: {ref: origin/main, commit: 0a581a062880cf647f5795aa83f2f225f4d4d3d1, plugin_version: 0.87.0,
+       cited_paths_unchanged_since_0a581a0: "yes (BASE is 0a581a0)"}
 branch: task/review-precision
 worktree: .claude/worktrees/review-precision
 work_root: ~/.local/state/hep-research/review-precision
-main_checkout_t0: {head: TBD, status_sha256: TBD, claude_dir_digest: TBD, review_default_store_snapshot: TBD}
-open_questions: {OQ-1: TBD, OQ-2: TBD, OQ-3: TBD, OQ-4: TBD, OQ-5: TBD, OQ-6: TBD, OQ-7: TBD, OQ-8: TBD,
-                 OQ-9: TBD, OQ-10: TBD, OQ-11: TBD, OQ-12: TBD, OQ-13: TBD, OQ-14: TBD}
-h1: {a0: TBD, a1: TBD, a_cap_usd: TBD, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
+main_checkout_t0: {path: "~/hep-research", head: c243b1b870562126e4b6ce28ed6a2303ec62ac92,
+                   status_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+                   claude_dir_digest: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+                   review_default_store_snapshot: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-5: default, OQ-6: default, OQ-7: default, OQ-8: default,
+                 OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
+h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
 usage_usd: {phase_1: TBD, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: TBD, V-02: TBD, V-03: TBD, V-04: TBD, V-05: TBD, V-06: TBD, V-07: TBD, V-08: TBD, V-09: TBD,
             V-10: TBD, V-11: TBD, V-12: TBD, V-13: TBD, V-14: TBD, V-15: TBD}
 interpreter: TBD
-slurm: {partition: TBD, account: TBD, jobs: {}}
+slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308}}
+agents_max: 2
 steps:
-  T0: {status: pending}
-  T1: {status: pending, failing_ids: TBD}
+  T0: {status: done, credential: "token not yet created by the user"}
+  T1: {status: running, failing_ids: TBD}
   T2: {status: pending, gaps: {G1: TBD, G2: TBD, G3: TBD, G4: TBD, G5: TBD, G6: TBD, G7: TBD, G8: TBD, G9: TBD,
                                 G10: TBD, G11: TBD, G12: TBD}}
   T3: {status: pending, corpus_rows: TBD, reproduced: TBD, causes_ranked: [], controls_with_missed_defects: TBD,
@@ -64,11 +69,13 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: []
-next_action: TBD
+next_action: "T1 baseline"
 ```
 
 ## Log
 
 ```text
-YYYY-MM-DD | Tn | what happened | commit or none
+2026-12-24 | T0 | H0 answered by the user: defaults for OQ-1..14, phase-1 cap USD 400, the user creates a setup-token, standing Slurm approval for this task, at most 2 sub-agents | none
+2026-12-24 | T0 | main checkout ~/hep-research clean; worktree, work root, env.sh and guard created; guard prints isolation ok; WORKTREES0 is the digest of the guard's own (unsorted) pipeline, since that is what the guard compares | 0cafba40f
+2026-12-24 | T0 | 0cafba40f held the unfilled template (the fill script stopped: no yaml in the task interpreter); filled here; the YAML check uses /usr/bin/python3 (3.9, yaml 5.4.1) | this commit
 ```
