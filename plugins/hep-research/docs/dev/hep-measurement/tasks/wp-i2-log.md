@@ -55,3 +55,10 @@ Card: `tasks/wp-i2.md`, registered with SHA-256 `4ef94734771ab16138cde550a38040b
 ## Merge of the integration branch
 
 `120fdbaae` (with WP-F and WP-I1) is merged. Conflicts were in the two counts, the changelog and the follow-ups; both sides are kept, WP-I2 last. The suite now has 51 cases and 456 runs (`run.py plan --preset execution`). The 43 cases of the integration branch and the 8 of WP-I2 are unchanged by the merge. The reference inventory was generated again.
+
+## Second fix round
+
+- **Approved by the author** on 2026-12-24, passed on by the coordinator: "approve the second fix round for WP-I2". It has four changes (R1, R2, R3 and R5 of the re-review of `fa9083212`) and then one short check by the reviewer. R4, the old rule in hep-statistics, stays a follow-up.
+- **Full run of `fa9083212`** (jobs 8946530 to 8946532, 5.01 core-hours): 16,534 tests, 0 failed.
+- **Rates of the reviewer at `fa9083212`, with fresh openings:** 17 of 71 right ones rejected, 4 of 48 wrong ones accepted. This is the best estimate for another author.
+- **Card registered again, 2026-12-24.** SHA-256 `f36ac11ab0998d4498813094c55d87044ca323127c637f34f88435bb5ff70e49`. Reasons: (R3) with disjoint bins and no unfolding the covariance is diagonal and needs no replicas, so the bins of `hartlap-few-replicas` are now unfolded and correlated; (R1) the wrong replacements of `sf-beyond-range` name the additional error and the value at 600 GV. No threshold changed.
