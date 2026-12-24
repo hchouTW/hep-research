@@ -34,3 +34,10 @@ Each test of `test_weight_references.py` failed on a broken variant (11 variants
 ## Checks before the review, at `fbfb5def3`
 
 Exit code 0 each: `check_layering.py`, `check_naming.py`, `check_wiring.py --since a26d31d9d`, `reference_inventory.py --check`, `check_packaging.py`, `check_routing_static.py`, `skill_scripts.py --check`, `lint_task.py`, and the modules `test_method_references`, `test_reference_links`, `test_one_owner_per_topic_x2`, `test_doc_consistency`, `test_weight_references`, `test_efficiency`, `test_skill_scripts`, `test_reference_overlap_error`. Snapshot: identical, 160 files (`wp-d/snapshots/head.json`). Quick load unchanged at 25,472 bytes. Open: the full suites (C1, C2) and the independent review (C13).
+
+## Fix round after the review
+
+- **Review.** 0 critical, 3 major, 4 minor; all confirmed and fixed in one round (`review-dispositions/wp-d.md`). The card, the study script and the result file are unchanged, and the study was not run again.
+- **Diagnostic at Kish's count, both halves.** Part A, spread above 0: 0 of 54 points below 0.6527, range 0.657 to 0.900, against 18 for `weighted` and 24 for `weighted-bootstrap`. Unit weights: identical to `weighted`, 4 of 18 below. Part B, where weight and efficiency depend on x: 0.755 to 0.758 (model `paper`) and 0.694 to 0.708 (model `spectrum`), above the nominal level because its variance ignores the correlation. No criterion was registered for it, so it supports no recommendation.
+- **Tests.** The printed formulas are now read from the page and evaluated. 18 broken variants of the two pages, among them all nine listed by the reviewer, fail; none is committed. The conditions of TEfficiency and the words "never both" and "divide" are pinned as text.
+- **Regenerated.** `tools/skill_scripts.json`, in the first round and again here, because the references that name scripts gained lines; `docs/reference-inventory.*`.

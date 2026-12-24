@@ -22,8 +22,9 @@ For a data/MC efficiency scale factor, propagate shared systematic sources and f
 
 The probe definition, the correlations between tag and probe, and the background treatment are in hep-detector's
 [tag-and-probe](../../hep-detector/references/triggers-luminosity-pileup.md#tag-and-probe-efficiency-measurement);
-`<plugin root>/skills/hep-detector/scripts/tag_and_probe_efficiency.py` gives the interval for background-free probes,
-unweighted or with positive weights.
+`<plugin root>/skills/hep-detector/scripts/tag_and_probe_efficiency.py` gives the interval for background-free probes.
+With sampling weights (positive) it uses Kish's count and ignores a correlation between weight and outcome. Its default
+level is 0.95, not 0.683.
 
 **Choosing the interval.** Default to Wilson or Jeffreys, each with the Brown–Cai–DasGupta (2001) boundary modification. Wald coverage is erratic even when n·ε(1−ε) reaches 5 or 10, and its width is 0 at k = 0 or n, so no count threshold makes it acceptable. When pointwise coverage at least the nominal level is required, use unmodified two-sided Clopper–Pearson. At k = 0 or k = n a one-sided bound may be quoted, labelled as a one-sided statement and never in place of the two-sided interval. Judge an interval method by its exact coverage: sum the binomial probabilities over an efficiency grid that reaches close to 0 and 1. Toys are not needed for unweighted events.
 
@@ -42,13 +43,31 @@ ratio `sum w_pass / sum w` estimates `E[w p]/E[w]` (Dembinski and Schmelling, ar
 - The variance above keeps the correlation between weight and outcome: it is the sample form of Eq. 27. The variance
   `ε(1−ε)/n_eff` with Kish's count `(sum w)^2/sum w^2` (Eqs. 22 and 23) holds only if w or p is constant in x.
 
-Measured coverage at a nominal 0.683 for gamma-distributed weights independent of passing (relative spread s, true
-efficiency ε, n events; `weighted` first, then `weighted-bootstrap`; synthetic toys, standard error 0.01):
-s = 2, ε = 0.5, n = 300: 0.66 and 0.66; s = 1, ε = 0.01, n = 300: 0.54 and 0.58;
-s = 2, ε = 0.01, n = 300: 0.43 and 0.43; s = 2, ε = 0.99, n = 300: 0.44 and 0.45. Both intervals cover too rarely when
-few events have the rarer outcome and the weights are spread. The limit n_eff ≥ 10 of `weighted` does not detect this:
-it diverted at most 2% of the toys at any point of the study. The bootstrap interval has zero width when no event passes
-or none fails.
+Measured coverage at a nominal 0.683, for gamma-distributed weights independent of passing (synthetic toys, standard
+error 0.01; s is the relative spread of the weights, and s = 0 means unit weights):
+
+| ε | n | s | `weighted` | `weighted-bootstrap` | Wilson at Kish's count (diagnostic) |
+| --- | --- | --- | --- | --- | --- |
+| 0.5 | 300 | 0 | 0.68 | 0.70 | 0.68 |
+| 0.5 | 300 | 2 | 0.66 | 0.66 | 0.67 |
+| 0.05 | 300 | 0 | 0.66 | 0.70 | 0.66 |
+| 0.05 | 300 | 2 | 0.60 | 0.61 | 0.69 |
+| 0.01 | 1000 | 0 | 0.74 | 0.65 | 0.74 |
+| 0.01 | 1000 | 2 | 0.55 | 0.57 | 0.73 |
+| 0.01 | 300 | 0 | 0.63 | 0.73 | 0.63 |
+| 0.01 | 300 | 2 | 0.43 | 0.43 | 0.87 |
+| 0.01 | 100 | 0 | 0.36 | 0.55 | 0.36 |
+| 0.01 | 100 | 2 | 0.58 | 0.31 | 0.89 |
+
+- Few events of the rarer outcome are enough to miss the nominal level, also with unit weights. In the
+  rows with 300 and 1000 events, spread weights lower the coverage of both operations further.
+- The limit n_eff ≥ 10 of `weighted` does not detect this: it diverted at most 2% of the toys at any point of the study.
+  The bootstrap interval has zero width when no event passes or none fails.
+- The last column was recorded as a diagnostic, without a criterion fixed beforehand. With spread weights it covered
+  0.66 to 0.90 and is conservative at the smallest counts; with unit weights it equals `weighted` and misses alike. It
+  is usable only when the weights are independent of passing; otherwise its variance is wrong, too large or too small.
+- Watch the expected number of events of the rarer outcome together with the spread of the weights, or measure the
+  coverage with toys that use the analysis' own weights.
 
 **ROOT's TEfficiency with weights.** Its weighted mode is an approximation. A ROOT developer states the conditions:
 large statistics, a spread of the weights that is not too large, and weights uncorrelated with the binomial process

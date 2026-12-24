@@ -24,8 +24,8 @@ Software checks establish contract consistency only, not physical validity.
 - hep-measurement references on weights (package WP-D). `references/histograms-efficiencies.md` gains the bias of the
   weighted efficiency estimator (Dembinski and Schmelling, arXiv:2110.00294), the conditions of ROOT's TEfficiency with
   weights, and a link to the tag-and-probe tool. It also states a measured limitation of `efficiency.py weighted` and
-  `weighted-bootstrap`: with widely spread weights and few events of the rarer outcome, both cover less often than the
-  nominal level. The tool is unchanged. `references/weights-normalization.md` gains "Non-collider weights":
+  `weighted-bootstrap`: with few events of the rarer outcome both can cover less often than the nominal level, more so
+  with widely spread weights. The tool is unchanged. `references/weights-normalization.md` gains "Non-collider weights":
   generation-spectrum reweighting, generated counts, prescales and live time per trigger, and weights that depend on the
   outcome.
 
