@@ -14,8 +14,15 @@ from contracts.validate import Vocabulary, validate_artifact  # noqa: E402
 
 SPEC = ROOT / "skills" / "hep-measurement" / "assets" / "worked-spec.cosmic-ray.synthetic.json"
 EFFECTS = ("radiative_correction", "relative_luminosity")
-ENUM_FIELDS = (("cross_checks", "kind"), ("cross_checks", "sigma_delta_method"), ("cross_checks", "outcome"),
-               ("cross_checks", "disposition"), ("method_validation_plan", "test"))
+ENUM_FIELDS = {
+    ("cross_checks", "kind"): ("subset", "alternative-method", "independent-analysis"),
+    ("cross_checks", "sigma_delta_method"): ("barlow-subset", "poisson-bootstrap", "alternative-method-bounds"),
+    ("cross_checks", "outcome"): ("passed", "inconclusive", "failed"),
+    ("cross_checks", "disposition"): ("passed-no-action", "investigated-resolved", "real-effect-corrected",
+                                      "folded-into-systematic", "inconclusive-recorded"),
+    ("method_validation_plan", "test"): ("signal-injection", "spurious-signal", "chain-closure", "blinding-compatibility")}
+MODEL_PARAMETERS = {"none": None, "full": None, "length": "length", "log10-gauss": "length", "antisymmetric": "pivot",
+                    "ar1": "rho", "exp-time": "tau", "matrix": "correlation"}  # as PARAM of build_covariance.py
 
 
 def probe():
@@ -53,6 +60,35 @@ def added(doc):
 class DesignFields(unittest.TestCase):
     def test_every_field_together_adds_no_finding(self):
         self.assertEqual(added(probe()), [])
+
+    def test_every_vocabulary_value_is_accepted(self):
+        for (block, field), values in ENUM_FIELDS.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    doc = probe()
+                    doc["extension"][block][0][field] = value
+                    self.assertEqual(added(doc), [])
+
+    def test_every_covariance_model_and_its_parameter_is_accepted(self):
+        doc = probe()
+        doc["extension"]["systematics"][0]["proposed_scheme"] = [
+            {"model": model, "basis": "SYNTHETIC", "variance_fraction": 0.125, **({key: 1} if key else {})}
+            for model, key in MODEL_PARAMETERS.items()]
+        self.assertEqual(added(doc), [])
+
+    def test_wrong_types_are_refused(self):
+        def places(ext):
+            return {"observable.radiative_level": (ext["observable"], 1), "cross_checks": (ext, "agrees"),
+                    "method_validation_plan": (ext, "toys"),
+                    "corrections[0].extrapolation": (ext["corrections"][0], ["linear"]),
+                    "corrections[0].proxy_species": (ext["corrections"][0], 2),
+                    "systematics[0].proposed_scheme": (ext["systematics"][0], {"model": "full"})}
+        for name in places(probe()["extension"]):
+            with self.subTest(field=name):
+                doc = probe()
+                holder, wrong = places(doc["extension"])[name]
+                holder[name.rsplit(".", 1)[-1]] = wrong
+                self.assertIn(("error", "schema.type", f"$.extension.{name}"), added(doc))
 
     def test_missing_markers_stay_with_the_unresolved_rule(self):
         for block, field in ENUM_FIELDS:

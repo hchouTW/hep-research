@@ -121,7 +121,7 @@
   {
    "effect_id": "radiative_correction",
    "class": null,
-   "definition": "QED radiative correction of a lepton-scattering cross section: the factor between the cross section with QED radiation and the declared radiative level, computed with the reconstruction method, cuts and lepton-photon merging of the measurement; published as a separate, reversible factor",
+   "definition": "QED radiative correction of a lepton-scattering cross section: the factor that multiplies the cross section with QED radiation to give the one at the declared radiative level (for Born, sigma_Born/sigma_rad), computed with the reconstruction method, cuts and lepton-photon merging of the measurement; published as a separate, reversible factor",
    "description_required": true
   },
   {

@@ -7,9 +7,10 @@ Software checks establish contract consistency only, not physical validity.
 
 - hep-measurement strengthening, contract fields (package WP-0). New optional measurement-spec fields: `cross_checks[]`,
   `method_validation_plan[]`, `corrections[].extrapolation`, `corrections[].proxy_species` and
-  `observable.radiative_level`; `systematics[].proposed_scheme` may be a list with one entry per covariance block (an
-  object there, which nothing read, is now a type error). New correction effects `radiative_correction` and
-  `relative_luminosity`. Specs without these fields get the same findings as before. The contracts minor (`CV-MEAS`) is
+  `observable.radiative_level`; `systematics[].proposed_scheme` may be a list with one entry per covariance block. New
+  correction effects `radiative_correction` and `relative_luminosity`. Every shipped artifact keeps its findings. A spec
+  that already used one of these names with another shape (for example `proposed_scheme` as an object), or a near-miss
+  of one (`crosschecks`), can now get an error where it had a warning or nothing. The contracts minor (`CV-MEAS`) is
   pending and applied at the merge.
 
 ## 0.86.0 (2026-12-24)
