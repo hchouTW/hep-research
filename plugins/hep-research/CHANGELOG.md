@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Evidence for two isotope-fraction corrections released in 0.81.0 (ISOTOPE-FRACTION-TRAPPED-START and
+  ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, S1): new tests against scipy fits with their own likelihood, a closed form,
+  and the behavior before each fix (`tests/skills/hep_measurement/test_isotope_fraction_evidence.py`). Both are now
+  graded C3 D3. No tool code or output changes.
+- SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as the fixed release; they named none, so later versions
+  were still listed as affected. The maintainer signed off GOF-YIELD-FIT-STALLED-BOUNDARY.
+
 ## 0.87.0 (2026-12-24)
 
 Minor release (PRs #498, #500 and #501). It corrects two more faults of model-spec documents, present in 0.81.0 to 0.86.0:

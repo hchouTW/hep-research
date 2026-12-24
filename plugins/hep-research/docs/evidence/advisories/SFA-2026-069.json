@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-069",
  "published": "2026-12-07T00:00:00Z",
- "modified": "2026-12-07T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S1",
  "ledger": [
   "ISOTOPE-FRACTION-TRAPPED-START"
@@ -19,13 +19,17 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
    ],
    "database_specific": {
     "introduced_commit": "b92ecb24b13d95f684cccbdd14de74315606cf17",
-    "fixed_commit": "32e26cfd2d482130ef990ccf19bc42bfb9037978"
+    "fixed_commit": "32e26cfd2d482130ef990ccf19bc42bfb9037978",
+    "fixed_basis": "fixed in 32e26cfd2 (hep-statistics R7a), first released in 0.81.0"
    }
   }
  ],
