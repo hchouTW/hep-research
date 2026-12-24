@@ -15,3 +15,4 @@ Card: `tasks/wp-b.md`, registered with SHA-256 `0bd8c2cc964918e0bcf5259dee367c09
 - **Extrapolation study repeated at `6df88f2b9`.** The result file is byte-identical to the first.
 - **Final full run, `624634e6d` (jobs 8936526 to 8936528, 5.37 core-hours).** 16,430 tests, 0 failed; 31 static checks pass, 2 skipped. Snapshot identical (160 files). Quick load 25,472 bytes, unchanged.
 - **Merge.** `d2746a6a7`, the tree of `624634e6d`.
+- **Broken variants.** 69 variants at `6df88f2b9`, one not caught: the number of directions in the goodness of fit with systematics, tested only for a family with one parameter. With a chi-square the variant is equivalent to rounding; with counts it is not. Cases with two parameters were added on the integration branch after the merge, and the one with counts fails on that variant; the full runs of the next packages cover it. 9 variants of the final goodness-of-fit code at `624634e6d`, all caught.

@@ -311,6 +311,11 @@ class Extrapolation(unittest.TestCase):
         statistic = expected(values, np.full(8, 2 * size ** 2))
         self.assertAlmostEqual(fit["statistic"], statistic, places=9)
         self.assertAlmostEqual(fit["p_value"], chi2.sf(statistic, 7), places=9)
+        straight = null_space(np.stack([np.ones(8), np.log(self.x)])).T  # two parameters
+        fit = self.extrapolate(correction_factors=..., factors=source, models=["log-linear"])["models"]["log-linear"]["fit"]
+        statistic = ((straight @ values) ** 2).sum() / (2 * size ** 2)
+        self.assertAlmostEqual(fit["statistic"], statistic, places=9)
+        self.assertAlmostEqual(fit["p_value"], chi2.sf(statistic, 6), places=9)
         document = self.factors(slope=0.0, systematics=[{"name": "a", "sigma": [size] * 8, "correlation": "none"}])
         fit = self.extrapolate(**chosen)["models"]["constant"]["fit"]
         r, variance, measured = fit["parameters"][0], [], []
@@ -321,6 +326,11 @@ class Extrapolation(unittest.TestCase):
             measured.append(k / n / (m / w))
         # equal to second order only: the binomial fit is not exactly linear in the factors
         self.assertAlmostEqual(fit["statistic"] / expected(np.array(measured), np.array(variance)), 1, delta=2e-3)
+        # two parameters: the residuals have a second-order part in the space of the fit, which must not count
+        fit = self.extrapolate(models=["log-linear"])["models"]["log-linear"]["fit"]
+        vector = straight @ measured
+        statistic = vector @ np.linalg.solve(straight @ np.diag(variance) @ straight.T, vector)
+        self.assertAlmostEqual(fit["statistic"] / statistic, 1, delta=1e-2)
 
     def test_no_degree_of_freedom_is_not_checked(self):
         source = {"edges": [1, 4, 16, 64], "x": [2, 8, 32], "values": [1, 0.99, 0.98],
