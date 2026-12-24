@@ -1,0 +1,427 @@
+{
+ "sources": [
+  {
+   "id": "item6:S01",
+   "title": "Fluctuation effects on directional data",
+   "authors": "J. Linsley",
+   "year": 1975,
+   "tier": 1,
+   "formal_status": "published",
+   "verification_level": "abstract+metadata",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "abstract (publisher page and INSPIRE)"
+   ],
+   "identifiers": {
+    "dois": [
+     "10.1103/PhysRevLett.34.1530"
+    ],
+    "arxiv_ids": [],
+    "inspire_record_id": 107186
+   },
+   "citation_key": "Linsley:1975kp",
+   "journal_ref": "Phys.Rev.Lett. 34 (1975) 1530-1533",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "The full text was not read. The article is closed: OpenAlex and Semantic Scholar list no open copy, and a title search in NTRS finds none. The publisher page offered access through the institute's subscription; it was not used, because this check allows open copies only."
+  },
+  {
+   "id": "item6:S02",
+   "title": "Cosmic ray anisotropy analysis with a full-sky observatory",
+   "authors": "P. Sommers",
+   "year": 2001,
+   "tier": 1,
+   "formal_status": "published",
+   "verification_level": "full-text",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "Sec. 1, pp. 4-5",
+    "Sec. 2, pp. 6-7 (exposure)",
+    "Sec. 3, pp. 7-11 (dipole)",
+    "Sec. 5, p. 14",
+    "Sec. 7, p. 20"
+   ],
+   "identifiers": {
+    "dois": [
+     "10.1016/S0927-6505(00)00130-4"
+    ],
+    "arxiv_ids": [
+     "astro-ph/0004016v1"
+    ],
+    "inspire_record_id": 539612
+   },
+   "citation_key": "Sommers:2000us",
+   "journal_ref": "Astropart.Phys. 14 (2001) 271-286",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "arXiv v1 read, not the journal version. The equations of v1 carry no numbers."
+  },
+  {
+   "id": "item6:S03",
+   "title": "Estimates of multipolar coefficients to search for cosmic ray anisotropies with non-uniform or partial sky coverage",
+   "authors": "P. Billoir, O. Deligny",
+   "year": 2008,
+   "tier": 1,
+   "formal_status": "published",
+   "verification_level": "full-text",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "abstract",
+    "Sec. 3, pp. 5-7",
+    "Sec. 5.1, pp. 11-13, Figs. 3 and 4",
+    "Sec. 5.3, pp. 14-15, Fig. 6",
+    "Sec. 5.5, pp. 16-18",
+    "Sec. 7, p. 20"
+   ],
+   "identifiers": {
+    "dois": [
+     "10.1088/1475-7516/2008/02/009"
+    ],
+    "arxiv_ids": [
+     "0710.2290v2"
+    ],
+    "inspire_record_id": 763936
+   },
+   "citation_key": "Billoir:2007kb",
+   "journal_ref": "JCAP 02 (2008) 009",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "arXiv v2 read, not the journal version."
+  },
+  {
+   "id": "item6:S04",
+   "title": "Origin of small-scale anisotropies in Galactic cosmic rays",
+   "authors": "M. Ahlers, P. Mertsch",
+   "year": 2017,
+   "tier": 1,
+   "formal_status": "published",
+   "verification_level": "page",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "Sec. 1, pp. 1-3",
+    "Secs. 2.1 to 2.4, pp. 9-19",
+    "Secs. 3.2 and 3.3, pp. 24-27",
+    "Sec. 5",
+    "Appendix A"
+   ],
+   "identifiers": {
+    "dois": [
+     "10.1016/j.ppnp.2017.01.004"
+    ],
+    "arxiv_ids": [
+     "1612.01873v1"
+    ],
+    "inspire_record_id": 1501904
+   },
+   "citation_key": "Ahlers:2016rox",
+   "journal_ref": "Prog.Part.Nucl.Phys. 94 (2017) 184-216",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "The sections on reconstruction methods were read (arXiv v1). Sec. 4, on models of the small-scale anisotropy, was not read; no page uses it."
+  },
+  {
+   "id": "item6:S05",
+   "title": "Geometrical factor and directional response of single and multi-element particle telescopes",
+   "authors": "J. D. Sullivan",
+   "year": 1971,
+   "tier": 1,
+   "formal_status": "published",
+   "verification_level": "abstract+metadata",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "abstract (INSPIRE and NTRS record 19720033651)"
+   ],
+   "identifiers": {
+    "dois": [
+     "10.1016/0029-554X(71)90033-4"
+    ],
+    "arxiv_ids": [],
+    "inspire_record_id": 70583
+   },
+   "citation_key": "Sullivan:1971jb",
+   "journal_ref": "Nucl.Instrum.Meth. 95 (1971) 5-11",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "The full text was not read. The article is closed: the publisher page answered HTTP 403, the ADS scan asks for a human verification, the NTRS record has no file, OpenAlex and Semantic Scholar list no open copy."
+  },
+  {
+   "id": "item6:S06",
+   "title": "A technique for determining particle anisotropies using the Voyager Low Energy Telescopes",
+   "authors": "N. Gehrels, D. L. Chenette",
+   "year": 1981,
+   "tier": 3,
+   "formal_status": "internal-report",
+   "verification_level": "page",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "pp. 6-8"
+   ],
+   "identifiers": {
+    "dois": [],
+    "arxiv_ids": [],
+    "inspire_record_id": null
+   },
+   "journal_ref": "Caltech Space Radiation Laboratory, Internal Report 84",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "Scan read at pp. 6-8 only."
+  },
+  {
+   "id": "item6:S07",
+   "title": "Search for First Harmonic Modulation in the Right Ascension Distribution of Cosmic Rays Detected at the Pierre Auger Observatory",
+   "authors": "P. Abreu et al.",
+   "year": 2011,
+   "tier": 1,
+   "formal_status": "published",
+   "verification_level": "page",
+   "verification_date": "2026-12-24",
+   "locators": [
+    "Sec. 1, p. 6",
+    "Sec. 5.1.1, pp. 11-12, Eqs. 11 and 12",
+    "Sec. 6, p. 21, Eq. 18"
+   ],
+   "identifiers": {
+    "dois": [
+     "10.1016/j.astropartphys.2010.12.007"
+    ],
+    "arxiv_ids": [
+     "1103.2721"
+    ],
+    "inspire_record_id": 892404
+   },
+   "citation_key": "PierreAuger:2011sao",
+   "journal_ref": "Astropart.Phys. 34 (2011) 627-639",
+   "supersedes": [],
+   "superseded_by": [],
+   "verification_limitations": "Read only where it quotes Linsley 1975 and Sommers 2001: a secondary source for them."
+  }
+ ],
+ "claims": [
+  {
+   "id": "item6:C01",
+   "claim": "If the expansion is bounded by the order L and the exposure is zero somewhere, the variance of each fitted multipole coefficient grows exponentially with L; if the exposure is zero nowhere, even strongly non-uniform, it levels off.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S03"
+   ],
+   "location": "abstract; Sec. 5.1; Sec. 5.3 and Fig. 6; Sec. 7",
+   "scope": {
+    "text": "linear estimate, nearly isotropic sky"
+   },
+   "verification_strength": "full-text",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24"
+  },
+  {
+   "id": "item6:C02",
+   "claim": "A data set cannot give an absolute maximum of L. A likelihood ratio between L and L + 1 gives a likely minimum, and coefficients fitted with a lower L are biased.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S03"
+   ],
+   "location": "Sec. 5.5, p. 18",
+   "scope": {
+    "text": "partial exposure"
+   },
+   "verification_strength": "full-text",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24",
+   "limitations": "With 1000 events the test separates the hypotheses poorly, with 100 not at all (p. 18). The paper does not say that L must be fixed before looking at the data; that is a rule of the plugin."
+  },
+  {
+   "id": "item6:C03",
+   "claim": "A symmetric quadrupole fitted with L = 1 gives a dipole that is not there.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S03"
+   ],
+   "location": "Sec. 5.5, pp. 17-18",
+   "scope": {
+    "text": "partial exposure of Fig. 1"
+   },
+   "verification_strength": "full-text",
+   "numeric_quotation_allowed": false,
+   "last_reviewed": "2026-12-24",
+   "limitations": "The size given (about 5%) is not reproduced for the printed sky with its axis at the pole: 0.206 for the dipole, 0.119 for a_10 in the units of the paper. See the execution log of WP-F."
+  },
+  {
+   "id": "item6:C04",
+   "claim": "With exposure on the whole sky the dipole is 3 sum(u/omega) / sum(1/omega). Without it no multipole moment can be measured; only a fit under an assumed form is possible.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S02"
+   ],
+   "location": "Sec. 1, p. 4; Sec. 3, p. 9; Sec. 7, p. 20",
+   "scope": {
+    "text": "relative exposure above zero everywhere"
+   },
+   "verification_strength": "full-text",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24"
+  },
+  {
+   "id": "item6:C05",
+   "claim": "Time scrambling and direct integration cannot see a variation of the intensity with declination alone, the dipole component along the rotation axis included.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S04"
+   ],
+   "location": "Sec. 2.1, pp. 11-12, Eqs. 10 to 13; Sec. 2.2, Eq. 16",
+   "scope": {
+    "text": "ground-based detectors"
+   },
+   "verification_strength": "page",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24"
+  },
+  {
+   "id": "item6:C06",
+   "claim": "The first harmonic in right ascension of a dipole is its equatorial component times a mean of cos(declination); the correction is of order one.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S04",
+    "item6:S07"
+   ],
+   "location": "arXiv:1612.01873 Eq. 25; arXiv:1103.2721 Sec. 6, p. 21",
+   "scope": {
+    "text": "pure dipole"
+   },
+   "verification_strength": "page",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24"
+  },
+  {
+   "id": "item6:C07",
+   "claim": "From one set of directions on a circle, best values and confidence limits of the amplitude and phase of a harmonic vector are derived. The earlier solution for small fluctuations does not apply to most cosmic-ray measurements.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S01"
+   ],
+   "location": "abstract",
+   "scope": {
+    "text": "full text not read"
+   },
+   "verification_strength": "abstract+metadata",
+   "numeric_quotation_allowed": false,
+   "last_reviewed": "2026-12-24"
+  },
+  {
+   "id": "item6:C08",
+   "claim": "The amplitude limit quoted from Linsley 1975 integrates the Rice density over the true amplitude from zero and normalizes it: a posterior with a flat prior in the amplitude.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S07"
+   ],
+   "location": "arXiv:1103.2721 Eq. 18, p. 21",
+   "scope": {
+    "text": "as quoted by a secondary source"
+   },
+   "verification_strength": "page",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24"
+  },
+  {
+   "id": "item6:C09",
+   "claim": "Exact formulas for the geometrical factor of cylindrically symmetric telescopes with circular or rectangular cross sections are presented.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S05"
+   ],
+   "location": "abstract",
+   "scope": {
+    "text": "full text not read"
+   },
+   "verification_strength": "abstract+metadata",
+   "numeric_quotation_allowed": false,
+   "last_reviewed": "2026-12-24",
+   "limitations": "The abstract does not print a formula, so it does not show that the closed form for two discs is in the paper."
+  },
+  {
+   "id": "item6:C10",
+   "claim": "The geometrical factor of two coaxial discs of radius 0.95 cm at a distance of 4.08 cm is 0.4367 cm^2 sr, from the overlap area that the report attributes to Sullivan 1971.",
+   "claim_types": [
+    "general_method"
+   ],
+   "support_kind": "general_method",
+   "source_ids": [
+    "item6:S06"
+   ],
+   "location": "pp. 6-8",
+   "scope": {
+    "text": "isotropic flux from one side, straight tracks"
+   },
+   "verification_strength": "page",
+   "numeric_quotation_allowed": true,
+   "last_reviewed": "2026-12-24"
+  }
+ ],
+ "search_log": [
+  {
+   "database": "OpenAlex",
+   "interface": "API",
+   "query": "doi:10.1016/0029-554x(71)90033-4 (open-access status)",
+   "filters": {},
+   "date": "2026-12-24",
+   "coverage_limits": [],
+   "export_count": 1,
+   "discovery_route": "lookup by identifier"
+  },
+  {
+   "database": "OpenAlex",
+   "interface": "API",
+   "query": "doi:10.1103/physrevlett.34.1530 (open-access status)",
+   "filters": {},
+   "date": "2026-12-24",
+   "coverage_limits": [],
+   "export_count": 1,
+   "discovery_route": "lookup by identifier"
+  },
+  {
+   "database": "Semantic Scholar",
+   "interface": "API",
+   "query": "DOI:10.1016/0029-554X(71)90033-4, DOI:10.1103/PhysRevLett.34.1530 (openAccessPdf)",
+   "filters": {},
+   "date": "2026-12-24",
+   "coverage_limits": [],
+   "export_count": 2,
+   "discovery_route": "lookup by identifier"
+  },
+  {
+   "database": "INSPIRE-HEP",
+   "interface": "API",
+   "query": "the five DOIs and arXiv numbers",
+   "filters": {},
+   "date": "2026-12-24",
+   "coverage_limits": [],
+   "export_count": 5,
+   "discovery_route": "lookup by identifier"
+  }
+ ]
+}
