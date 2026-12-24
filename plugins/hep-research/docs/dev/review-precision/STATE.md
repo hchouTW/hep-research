@@ -16,7 +16,7 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: 169.06, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+usage_usd: {phase_1: 176.49, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
@@ -29,7 +29,7 @@ steps:
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
   T3: {status: done, corpus_rows: 822, reproduced: "not possible, old outputs deleted (V-04)", causes_ranked: [style, not-owed, already-present, misreads, doubted-rejection, citation-read-level, question],
        controls_with_missed_defects: "8 of 8", codebook_hash: 555970fa2ea914c435326806a0acf25ddfcdef84b9627a13398f17fc843db938}
-  T4: {status: running, ev_tests: TBD, dry_run: TBD, ev8_dry_run: TBD, ev4_test_build: TBD, ev9_test_build: TBD,
+  T4: {status: running, ev_tests: TBD, dry_run: TBD, ev8_dry_run: ok, ev4_test_build: TBD, ev9_test_build: ok,
        real_paper_dry_run: {usage_per_trial: TBD, duration: TBD, cap: TBD}, mc_hash: TBD, network_isolation: TBD}
   T5:
     status: pending
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T4: rest of EV1-EV9, starting with E0's figure counter; commit the mutation catalogue with its hash. Before T6 the user decides on the control arm (diagnosis.md, consequences for the evaluation design)"
+next_action: "T4: paper dry run of two controls (jobs 8989742, 8989743), SP2 test on the pre-cutoff pool, re-estimate of 1.6; then T5"
 ```
 
 ## Log
@@ -108,4 +108,11 @@ next_action: "T4: rest of EV1-EV9, starting with E0's figure counter; commit the
 2026-12-24 | T4 EV6 | score.py: burden (rejected plus immaterial findings a control report presents) is the main measure, any-rejected share beside it, material findings on controls reported so that a shorter report that loses real problems shows. Check against known numbers: the paper-quality outputs are gone (D1), so the scorer was run on the 18 graded trials; it reproduces every count of diagnosis.md (burden 17.5 per control: 3.5 rejected, 14.0 immaterial; 11 of 11 defects) | this commit
 2026-12-24 | T4 EV7 | simulate_er2.py, draft configuration from the 8 development controls: type-I error of rule 1 at most 0.053; a burden 0.8 times the base's is found with 0.59-0.96 power, 0.6 times with 1.0, where the earlier any-rejected rule reaches 0.21. Rules 1-4 at the target (0.6, D 0.95): 0.885; with strong variation between papers (spread 4) rule 3 reaches only 0.75 with 11 MC instances: more defect instances or an estimation study, H1(b'). Trial-to-trial variation is a guess until the development loop | this commit
 2026-12-24 | T4 EV8 | stats_review.py: one headless coordinator per trial dispatches one reviewer; the host runs the G-series drivers' own prepare, assign (Agent-tool id from the stream), ingest and score unchanged, contexts s1-/s2-. Two sonnet graders in swapped order and a third for the splits replace the two Claude and one Codex grader. Checked: a dummy instance goes from prepare to a scored R2 digest-bound result; the committed G2 results give the committed G2 score with accept-all grades | this commit
+2026-12-24 | T4 EV4 | mutate.py (rules tightened), mc_judged.py (6 MC-J types, 8 pair types, echo pairs), mutate_zh.py, er2_build.py (propose, vet, draw, sp2, sheets, collect, apply-audit, bases). A vetting session that can only remove proposals was added: rules alone propose changes that are no mistakes (28 of 43 kept). It favours defects a model can recognise; limitation in mutation-catalogue.md. Figures are converted before a job, compute nodes have no pdftoppm | ac434e8a6, f2cb9ceb6
+2026-12-24 | T4 EV4 | mutation-catalogue.md with digests of the applying code. On 176 development papers: confidence level, uncertainty type and systematics row in 1-3 %, local/global and one/two-sided in none: the E-R2 build needs about 400 fetched papers, and the last two types can come only from Chinese bases | this commit
+2026-12-24 | T4 EV9 | gen_stats.py, stats_families.py: 9 families, 37 mistakes, correct answers computed twice by different routes; 24 test-seed suites build and verify; seal_stats.py is the changed copy of g2x/seal.py. An independent checker (opus, base statistics card) found nothing wrong in the 5 correct instances of a test suite | f2cb9ceb6, b2764b09e
+2026-12-24 | T4 EV3, EV6 | corpus.py, grade_items.py, classify.py and score.py take queries, observations, verification states, triage and several trials of two arms under one random numbering; the arm is joined at scoring. The new path reproduces the committed counts of the 18 graded trials exactly. Found on the way: the two T3 readers disagree on materiality for 46 of 328 control findings (burden 17.5 by one, 16.75 by the other), so materiality now needs two readers and a third on splits, as the frozen codebook asks | this commit
+2026-12-24 | T4 EV3 | calibration of 21 items (near misses, a correct but unusual passage, false-premise and valid queries, observations): best constant answer 0.48, both sonnet graders 20 of 21; the one item both miss was checked against the paper and kept | none
+2026-12-24 | T4 EV5 | control_audit.py with the BASE cards; three development controls: majors in one paper (six candidates), only minors in two; USD 0.7-1.1 per paper | this commit
+2026-12-24 | T4 EV8 | real dry run on hpa nodes: 4 generated instances and one G2 instance, all completed R2 digest-bound, USD 0.27-0.38 and 46-85 s each; 4 of 4 mistakes found and matched by two calibrated graders, unusual but correct case accepted, withheld input undetermined | none
 ```
