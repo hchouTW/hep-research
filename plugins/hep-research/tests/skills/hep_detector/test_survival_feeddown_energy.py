@@ -131,6 +131,13 @@ class EnergyTables(unittest.TestCase):
         momentum = {"variable": "momentum", "unit": "GeV/c", "basis": "per_nucleon"}
         self.points_of({**xs, "axis": momentum}, {**POINTS, "axis": momentum})
         self.rejected("give 'arriving' per point", xs, POINTS, {"species": [{"name": "O", "arriving": 5}, {"name": "N"}]})
+        # both species of the feed-down with plain numbers, a third one with a table: the count given once is used and not missed
+        plain = {**edited(XS, fragmentation_fraction={"O": {"N": 0.1}}), "inelastic": {**XS["inelastic"], "O": {"C": 1000, "Al": 1400}, "N": {"C": 900, "Al": 1300}}}
+        third = {"species": [{"name": "O", "arriving": 5}, {"name": "N"}, {"name": "antiproton"}]}
+        points, out = self.points_of(plain, POINTS, third)
+        self.assertGreater(out["feeddown"][0]["events"], 0)
+        self.assertEqual(points["feeddown"][0]["events"], [None] * 4)
+        self.assertFalse(any("count for O" in w for w in out["warnings"]))
 
     def test_nothing_outside_a_table(self):
         inside = {"axis": AXIS, "x": [1.0, 10.0]}

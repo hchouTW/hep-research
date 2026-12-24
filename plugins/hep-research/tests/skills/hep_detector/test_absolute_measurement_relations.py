@@ -48,11 +48,12 @@ class Relations(unittest.TestCase):
         self.printed("`P_bin = 0.85`, while `P` in the middle is 0.80")
 
     def test_average_correction_for_a_period(self):
-        """D6: equal true rate, efficiency corrections 1.1 and 0.9, both periods corrected with their mean"""
-        true, corrections = 1000.0, np.array([1.1, 0.9])
-        found = true / corrections  # the counts before the correction, to be multiplied by it
+        """D6: equal true rate, data/MC factors 1.1 and 0.9, both periods divided by their mean"""
+        true, eff_mc, corrections = 1000.0, 0.8, np.array([1.1, 0.9])
+        found = true * eff_mc * corrections  # the efficiency in data is eff_mc c, as in D1
         used = corrections.mean()
-        np.testing.assert_allclose(true / (found * used), corrections / used, rtol=1e-14)
+        np.testing.assert_allclose(found / (eff_mc * used) / true, corrections / used, rtol=1e-14)
+        self.printed("the result of the period is wrong by the factor `c_t/c_avg`")
 
     def test_secondaries_from_thin_material(self):
         """D7: exact production in a layer, for equal x and folded with a parent spectrum"""

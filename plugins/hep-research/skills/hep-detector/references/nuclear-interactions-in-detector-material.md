@@ -29,8 +29,8 @@ conventions (inelastic or charge-changing, targets, straight-ahead approximation
   selection put the charge-changing cross sections there and name the kind in the table's `source`.
 - Survival depends on energy through sigma(E): the correction is per bin, from cross sections at that energy.
 - The same holds for any species (p, antiproton, e+-, pi, nuclei, antinuclei), each with its own cross sections; for e+-
-  radiative losses dominate and are not in P: take them from simulation. It does
-  not cancel in a ratio of two species whose cross sections differ, such as an antiparticle and its particle.
+  radiative losses dominate and are not in P: take them from simulation. Survival
+  does not cancel in a ratio of two species whose cross sections differ, such as an antiparticle and its particle.
 - A table sigma(x) states its variable (kinetic energy, momentum or rigidity), unit and basis (total or per nucleon),
   with a declared interpolation; nothing is extrapolated outside it. `survival_feeddown.py --points` gives P at each
   point. P at one point is not the bin's: in a wide bin or with a steep sigma, average P over the bin with a declared

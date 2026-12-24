@@ -15,18 +15,22 @@ Data and MC must have been selected identically, and be independent of each othe
 
 Method: factor = eff_data / eff_mc.
 - variances are symmetric approximations: eff (1 - eff)/n for counts; [(1 - eff)^2 S_pass + eff^2 S_fail]/W^2 for weights
-  (S sums of squared weights, W sum of weights), or eff (1 - eff) S_all/W^2 if that is larger: the first form rests on the
-  few passing or failing events alone and is often too small when the weights are broad. A bin with no or only passing events in one sample has the variance zero
-  there; instead, as a stated surrogate, it gets half the width of its Clopper-Pearson interval at confidence_level (for
-  weights at the effective number of events, rounded down), divided by the normal quantile of that level, and a flag.
+  (S sums of squared weights, W sum of weights), the first-order propagation, valid for any positive weights once at least
+  200 effective events, (sum w)^2 / sum w^2, pass and as many fail. With fewer it is often too small for broad weights; then
+  eff (1 - eff) S_all/W^2 is used if larger. That one assumes weights independent of passing and is too large if the passing
+  events have the larger weights; a warning says when it is more than twice the first. variance_form names the form per bin.
+  A bin with no or only passing events in one sample has the variance zero there; instead, as a stated surrogate, it gets
+  half the width of its Clopper-Pearson interval at confidence_level (for weights at the effective number of events, rounded
+  down), divided by the normal quantile of that level, and a flag.
 - mode binned: one factor per bin, diagonal statistical covariance.
 - mode model: factor = f(x), maximum of the binomial likelihood of the data and MC counts together, the MC efficiency of
   each bin free (weighted MC: effective counts eff (1 - eff)/variance). Covariance of the parameters from the expected
   information, of the factors J C J^T: fully correlated for a constant. Goodness of fit: deviance against free
   efficiencies in every bin, chi-square with bins - parameters degrees of freedom, approximate for small counts.
   parameter_intervals.approximate is true for few events, or when the weights of the passing or failing MC events are larger than
-  those of the others and few of them dominate; the interval can then be too short. Weights so rare that the sample has none
-  of them cannot be noticed.
+  those of the others and few of them dominate; the interval can then be much too short: in trials with efficiency 0.98,
+  1000 events and failing weights 6 times larger, a 95 % interval covered 49 %. Weights so rare that the sample has none of
+  them cannot be noticed.
   The same events give the factors in one mode or in the other, never in both.
 - systematics (model choice, bias of the reference sample) are added as separate components of the covariance.
 - a bin without events, or with MC efficiency zero, has no factor. Values of evaluate_at outside the range of the bins used
@@ -79,7 +83,10 @@ MODELS = {"constant": 1, "linear": 2, "log-linear": 2, "log-quadratic": 3}
 KEYS = ("variable", "edges", "data", "mc", "mode", "model", "x", "evaluate_at", "systematics", "confidence_level", "note")
 COUNTS, SUMS, WEIGHTS = ("pass", "total"), ("pass_sumw", "pass_sumw2", "total_sumw", "total_sumw2"), ("pass_weights", "fail_weights")
 FEW = 5.0  # expected passing or failing events below which the chi-square approximation is flagged
-FRAGILE_RATIO, FRAGILE_EVENTS = 1.1, 200.0  # weighted MC: larger weights on one side, carried by fewer effective events
+NUMEROUS = 200.0  # effective passing and failing MC events from which on the first-order variance is used for any weights
+FRAGILE_RATIO = 1.1  # below that number: first-order variance above the other one by this factor, larger weights on one side
+CAUTIOUS_RATIO = 2.0  # below that number: other variance above the first-order one by this factor, possibly too large
+ROUNDING = 1e-7  # relative rounding error of a sum of weights, single precision
 STEPS = 100
 CONDITION = 1e10  # of the scaled information matrix, above which the parameters are not determined
 
@@ -131,7 +138,7 @@ def read_counts(doc, where, size) -> dict:
     with np.errstate(divide="ignore", invalid="ignore"):
         eff = k / n
         return {"eff": eff, "variance": eff * (1 - eff) / n, "events": n, "columns": {"pass": k, "total": n}, "weighted": False,
-                "fragile": np.zeros(size, bool)}
+                "fragile": np.zeros(size, bool), "excess": np.zeros(size, bool)}
 
 
 def read_mc(doc, size) -> dict:
@@ -161,24 +168,31 @@ def read_mc(doc, size) -> dict:
     p, p2, w, w2 = (columns[key] for key in SUMS)
     if min(map(np.min, (p, p2, w, w2))) < 0:
         raise InputError("mc: negative sums of weights" + advice)
-    slack = 1e-12
+    slack = 4 * ROUNDING
+    rounded = "; if the sums were rounded, give them in full precision, or give pass_weights and fail_weights"
     if (p > w * (1 + slack)).any() or (p2 > w2 * (1 + slack)).any():
-        raise InputError("mc: the passing events are not a part of all events: their sums are larger")
+        raise InputError("mc: the passing events are not a part of all events: their sums are larger" + rounded)
     if ((w == 0) != (w2 == 0)).any() or ((p == 0) != (p2 == 0)).any() or (w2 > w * w * (1 + slack)).any() or (p2 > p * p * (1 + slack)).any():
-        raise InputError("mc: sums of weights and of squared weights do not fit together for positive weights")
+        raise InputError("mc: sums of weights and of squared weights do not fit together for positive weights" + rounded)
     p, p2 = np.minimum(p, w), np.minimum(p2, w2)
     f, f2 = w - p, w2 - p2  # failing events
-    if (f2 > f * f + 1e-9 * w2).any() or ((f > 1e-6 * w) & (f2 <= 0)).any():
-        raise InputError("mc: the sums of weights and of squared weights of the failing events (all minus passing) do not fit together for positive weights")
+    if (f2 > (f + ROUNDING * (w + p)) ** 2 + ROUNDING * (w2 + p2)).any() or ((f > 1e-6 * w) & (f2 <= 0)).any():
+        raise InputError("mc: the sums of weights and of squared weights of the failing events (all minus passing) do not fit together for positive weights" + rounded)
+    none = (f <= 0) | (f2 <= 0)  # no failing event, up to rounding
+    p, p2, f, f2 = np.where(none, w, p), np.where(none, w2, p2), np.where(none, 0.0, f), np.where(none, 0.0, f2)
     with np.errstate(divide="ignore", invalid="ignore"):
         eff = p / w
         passing, failing = (1 - eff) ** 2 * p2 / w ** 2, eff ** 2 * f2 / w ** 2
         separate, together = passing + failing, eff * (1 - eff) * w2 / w ** 2
-        variance = np.where(together > separate * (1 + 1e-9), together, separate)
-        dominant = np.where(failing > passing, f * f / f2, p * p / p2)  # effective number of the events that give most of the variance
+        kish_pass, kish_fail = p * p / p2, f * f / f2  # effective numbers of events
+        numerous = np.minimum(kish_pass, kish_fail) >= NUMEROUS
+        cautious = ~numerous & (together > separate * (1 + 1e-9))
+        variance = np.where(cautious, together, separate)
+        dominant = np.where(failing > passing, kish_fail, kish_pass)  # of the events that give most of the variance
         effective = np.where(together > 0, eff * (1 - eff) / variance, w * w / w2)
     return {"eff": eff, "variance": variance, "events": effective, "columns": columns, "weighted": True,
-            "fragile": (separate > FRAGILE_RATIO * together) & (dominant < FRAGILE_EVENTS)}
+            "cautious": cautious, "excess": cautious & (together > CAUTIOUS_RATIO * separate),
+            "fragile": (separate > FRAGILE_RATIO * together) & (dominant < NUMEROUS)}
 
 
 def read_systematics(doc, used, size) -> list[tuple[str, np.ndarray]]:
@@ -333,6 +347,8 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
             if sample["fragile"][i]:
                 flags.append(f"{name}: variance rests on few large weights")
             row[name].update(efficiency=sample["eff"][i], efficiency_variance=parts[-1])
+            if sample["weighted"]:
+                row[name]["variance_form"] = "surrogate" if surrogate is not None else "all weights together" if sample["cautious"][i] else "first order"
         ratio = measured["eff"][i] / mc["eff"][i]
         variances[i] = (parts[0] + ratio ** 2 * parts[1]) / mc["eff"][i] ** 2
         if mode == "binned":
@@ -347,6 +363,11 @@ def correction_factors(doc) -> tuple[dict, list[str]]:
     if fragile:
         warnings.append(f"mc: in bins {fragile} the passing or the failing events have larger weights than the others, and few of them dominate the "
                         "variance: it is uncertain and often too small; use more or less broadly weighted MC events")
+    excess = [int(i) for i in used if mc["excess"][i]]
+    if excess:
+        warnings.append(f"mc: in bins {excess} fewer than {NUMEROUS:g} effective events pass or fail, and the variance used is more than {CAUTIOUS_RATIO:g} "
+                        "times the first-order one: right if the weights are independent of passing, too large (and the goodness of fit too "
+                        "insensitive) if the passing events have the larger weights; use more MC events")
     inside = (wanted >= edges[used[0]]) & (wanted <= edges[used[-1] + 1])
     result = {"mode": mode, "variable": variable, "edges": edges, "x": x, "bins": rows, "confidence_level": level}
 
@@ -435,6 +456,8 @@ def main(argv=None) -> int:
         head["inputs"]["input_sha256"] = hashlib.sha256(raw).hexdigest()
         result, warnings = correction_factors(doc)
         defaults = {key: _plain(result[key]) for key in ("x", "confidence_level") if key not in doc}
+        defaults["thresholds"] = {"first_order_variance_from_effective_events": NUMEROUS, "variance_ratio_fragile": FRAGILE_RATIO,
+                                  "variance_ratio_cautious": CAUTIOUS_RATIO, "approximate_below_expected_events": FEW}
         if "--status" not in given:
             defaults["status"] = args.status
         text = json.dumps({**head, "defaults_used": defaults, "warnings": warnings, **_plain(result)}, indent=1, allow_nan=False)

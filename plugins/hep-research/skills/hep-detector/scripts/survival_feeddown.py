@@ -246,6 +246,8 @@ def compute_points(layers_doc: dict, species_doc: dict, xs_doc: dict, points_doc
     if pairs and axis["basis"] != "per_nucleon":  # never for rigidity
         raise InputError("feed-down per point needs kinetic energy or momentum per nucleon, which a fragment keeps in the straight-ahead "
                          f"approximation; the points are in {axis['variable']}, {axis['basis']}. Without feed-down leave out fragmentation_fraction")
+    # a count given once, for a feed-down that is the same at every point: its events are in the top-level feeddown
+    counted = tuple(f"feed-down {s['name']} -> " for s in species_doc["species"] if s.get("arriving") is not None)
     results, warnings = [], []
     for k, x in enumerate(at):
         sigma = {n: {t: (interpolate(*tables[n, t], x, log, f"xs.inelastic.{n}.{t}") if (n, t) in tables else v)
@@ -254,7 +256,7 @@ def compute_points(layers_doc: dict, species_doc: dict, xs_doc: dict, points_doc
         here = [{"name": n, **({"arriving": counts[n][k]} if n in counts else {})} for n in names]
         result, found = compute(layers_doc, {"species": here}, {**xs_doc, "inelastic": sigma}, scale)
         results.append(result)
-        warnings += [w for w in found if w not in warnings]
+        warnings += [w for w in found if w not in warnings and not w.startswith(counted)]
 
     def over_points(rows: list[dict], keys: tuple) -> dict:
         return {key: [row[key] for row in rows] for key in keys}

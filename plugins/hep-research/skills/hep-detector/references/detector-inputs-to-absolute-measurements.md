@@ -23,7 +23,7 @@ ground-based arrays; NUC nuclear and low-energy.
 | D4 | covariance of a fitted correction `c(x; a)`: `V_ij = J_i C J_j^T`, `J = dc/da`, `C` the covariance of the parameters `a` | first order; a constant gives one value everywhere, correlation 1 | standard |
 | D5 | flux in a wide bin: divide by `P_bin = int F P dx / int F dx`, with `F` the flux above the material | exact; not `P` at the middle, not the mean of `1/P` | derived here |
 | D6 | average correction used for period `t`: the result of the period is wrong by the factor `c_t/c_avg` | exact | derived here |
-| D7 | thin material of grammage `g`: background from secondaries relative to a rare signal is `g N_A s_prod/(A R)`, with `s_prod` the production cross section per nucleus and `R` the abundance of the rare species relative to its parents | first order in `g`, equal acceptance and efficiency; for the yield integrated over energy, or in a bin of `x` if the secondary keeps the `x` of its parent, as a fragment keeps its energy per nucleon. Otherwise secondaries at `x` come from parents at higher energy: replace `s_prod` by `int F(x') (ds/dx)(x' -> x) dx' / F(x)`, with `F` the parent flux | derived here |
+| D7 | thin material of grammage `g`: background from secondaries relative to a rare signal is `g N_A s_prod/(A R)`, with `s_prod` the production cross section per nucleus and `R` the abundance of the rare species relative to its parents | first order in `g`, equal acceptance and efficiency; for the yield integrated over energy, with `s_prod` averaged over the parent flux, or in a bin of `x` if the secondary keeps the `x` of its parent, as a fragment keeps its energy per nucleon. Otherwise secondaries at `x` come from parents at higher energy: replace `s_prod` by `int F(x') (ds/dx)(x' -> x) dx' / F(x)`, with `F` the parent flux | derived here |
 
 <!-- example: synthetic numbers -->
 D2: half of the particles cross a region with `e = 0.99` and `r = 0.9`, half a region with `e = 0.89` and `r = 0.6`. The
@@ -212,8 +212,9 @@ D5 gives the average in a wide bin. Count the loss once: here or in the simulate
 mode `binned` (diagonal) or mode `model` (`constant`, `linear`, `log-linear`, `log-quadratic`; binomial likelihood, D4, with a
 goodness of fit), not both. Systematic components are added with a declared correlation and the sum is checked. A bin with no or
 only passing events gets a stated surrogate variance, never zero. Points beyond the bins used are listed without a
-number: extrapolation is your step. Broad weights in simulation leave few effective failing events: the tool then warns and
-marks the intervals of the parameters `approximate`; use more events. For intervals of efficiencies it names the commands. Synthetic example:
+number: extrapolation is your step. Broad weights in simulation leave few effective failing events: the tool then warns, and
+marks intervals that can be too short `approximate`. With fewer than 200 effective passing or failing events it takes the
+larger of two variances and warns if that may be much too large. Use more events. For intervals of efficiencies it names the commands. Synthetic example:
 `assets/efficiency-correction-factors.example.json`. `survival_feeddown.py compute --points POINTS` gives survival at each
 point from tables of cross sections; `stability_monitor.py` tests a series of factors.
 

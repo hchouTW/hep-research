@@ -141,7 +141,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3, WP-FX: 2}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-FX T8: fix round 2 (N1-N7, approved by the user), T7, short check"
+next_action: "WP-FX: T7 of fix round 2 and the short check, then merge into the task branch and WP-OP"
 ```
 
 ## Log
@@ -214,3 +214,4 @@ next_action: "WP-FX T8: fix round 2 (N1-N7, approved by the user), T7, short che
 2026-12-23 | T7/WP-FX | f9f0f3a74 clean (jobs 8887831, 8887832): units 4 of 4, slow tier rc 0, static pass, reconcile ok | f9f0f3a74
 2026-12-23 | T8/WP-FX | re-review of f9f0f3a74: no critical; F2, F3, F5 to F11 closed, F1 and F4 partly; new: 1 major (N1 variance too large without a warning when passing events have the larger weights), 5 minor, 1 optional |
 2026-12-24 | T8/WP-FX | second fix round and a short check approved by the user. Gate K3-PASSING-WEIGHTS registered before the fix; record of K3-WEIGHTED-COVERAGE completed (computed false-fail rate, coverage of part b), its thresholds, seed and size unchanged | this commit
+2026-12-24 | T8/WP-FX | fix round 2: N1 to N7 fixed. K3-WEIGHTED-COVERAGE (seed 20261502), K3-PASSING-WEIGHTS (seed 20261503), K3-COVERAGE, K3-GOODNESS, K3-REFIT, K5-REGRESSION and K5-CONSTANT-TABLE pass at full size; 89 of 89 planted faults caught | this commit
