@@ -17,16 +17,16 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
 h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
 usage_usd: {phase_1: TBD, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
-to_verify: {V-01: "partly: interpreter and claude 2.1.358 on the node ok; token and model aliases open", V-02: ok, V-03: TBD, V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: TBD, V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: TBD, V-09: TBD,
-            V-10: TBD, V-11: TBD, V-12: TBD, V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
+to_verify: {V-01: "partly: interpreter and claude 2.1.358 on the node ok; token and model aliases open", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: TBD, V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: TBD, V-09: "nothing found against it; S0 rewrites the tests",
+            V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
 slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308}}
 agents_max: 2
 steps:
   T0: {status: done, credential: "token not yet created by the user"}
   T1: {status: running, failing_ids: 0, login_checks: "all pass", open: "V-01 token and aliases, V-08"}
-  T2: {status: pending, gaps: {G1: TBD, G2: TBD, G3: TBD, G4: TBD, G5: TBD, G6: TBD, G7: TBD, G8: TBD, G9: TBD,
-                                G10: TBD, G11: TBD, G12: TBD}}
+  T2: {status: done, gaps: {G1: confirmed, G2: confirmed, G3: confirmed, G4: confirmed, G5: confirmed, G6: confirmed, G7: confirmed, G8: confirmed, G9: confirmed,
+                                G10: confirmed, G11: confirmed, G12: confirmed}}
   T3: {status: pending, corpus_rows: TBD, reproduced: TBD, causes_ranked: [], controls_with_missed_defects: TBD,
        codebook_hash: TBD}
   T4: {status: pending, ev_tests: TBD, dry_run: TBD, ev8_dry_run: TBD, ev4_test_build: TBD, ev9_test_build: TBD,
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible"]
-next_action: "user decision on package D (V-04); user creates the token and decrypts the review archives; then T2"
+next_action: "T3: user creates WR/secrets/claude-token and runs WR/checks/decrypt-pq-review.sh; then the 18-instance base rerun (D1 replacement), D2-D4"
 ```
 
 ## Log
@@ -81,4 +81,6 @@ next_action: "user decision on package D (V-04); user creates the token and decr
 2026-12-24 | T1 | baseline on clones of BASE, Slurm array 8946307 (units 1/6-6/6, ams-optional 1/2-2/2, static; together --part all): all pass, 0 failing ids; login-node checks, eval and infra tests pass; hep-review SKILL.md 12,286 B, manuscript card 13,685 B, citations card 4,929 B | none
 2026-12-24 | T1 | V-13 probe with a counts-only script (no titles or ids kept): hep-ex OAI set, 2026-11-01 to 12-23, CC BY or CC0 by primary category: hep-ex 123, hep-ph 178, astro-ph.HE 8, physics.ins-det 39; with a replacement 34, of which 5 with a correction word in the comment | none
 2026-12-24 | T1 | V-04 answered early: WR_PQ/TODO-next.md records that outputs, grades and adjudications were deleted on 2026-12-09 at the user's request; the archives date from 2026-12-08 02:45, before the T10 trials; no filesystem snapshot found. H2 | this commit
+2026-12-24 | T2 | V-04 decided by the user: rerun 18 instances (8 controls, 2 missing input, 8 defect), 1 trial each of the base review path, inside the USD 400 cap; replaces D1 | none
+2026-12-24 | T2 | gap audit: G1-G12 confirmed, none covered; V-03, V-09 to V-12 answered | this commit
 ```
