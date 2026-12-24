@@ -250,10 +250,12 @@ class BoundaryMinimum(unittest.TestCase):
                 self.assertEqual(out["grid"]["excluded_by_positivity"], 2)      # 1.25 and 2
 
     def test_warning_for_left_out_values_that_the_nuisances_reach(self):
-        """Case J, default grid. A 10% background nuisance: the values left out that need a background up to 2 widths
+        """Case J, default grid, unconditional-prior (the conditional ensembles test these values since FUP6-DOM8:
+        test_resonance_pulled_grid.py). A 10% background nuisance: the values left out that need a background up to 2 widths
         higher (by brute force on the expected counts) are named; nothing else in the output changes. No nuisance:
         silent."""
-        args = ["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "3", *self.ENS]
+        args = ["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "3", "--ensemble",
+                "unconditional-prior"]
         plain = study_case(slope=0.6)
         wide = study_case(slope=0.6, nuisances=[{"name": "k", "width": 0.1, "applies_to": "background"}])
         code, out = call(args, plain)
