@@ -166,8 +166,13 @@ def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
         quote = norm(str(v.get("quote") or ""))
         if not (p.is_relative_to(root) and p.is_file()):
             bad.append(f"{i}: file not in the paper")
-        elif p.suffix != ".png" and (len(quote) < 8 or quote not in norm(p.read_text(encoding="utf-8", errors="replace"))):
-            bad.append(f"{i}: quote not found")
+        elif p.suffix != ".png":
+            text = p.read_text(encoding="utf-8", errors="replace")
+            if len(quote) < 8:  # a short one (a number, a name) proves nothing unless it stands at the cited line
+                at = v["line"] if isinstance(v.get("line"), int) else 0
+                text = "\n".join(text.split("\n")[max(at - 3, 0):at + 2]) if at > 0 else ""
+            if not quote or quote not in norm(text):
+                bad.append(f"{i}: quote not found")
         out[ref] = v
     return out, bad
 

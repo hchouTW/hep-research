@@ -77,6 +77,13 @@ class Items(unittest.TestCase):
         self.assertEqual((code, len(doc["redo"])), (3, 2))
         self.assertFalse((self.r / "grades/q1/g1").exists())
 
+    def test_a_short_quote_counts_only_at_its_line(self):
+        self.plan("--slots", "g1")
+        self.answer(quote="12.1 T")  # line 1 is given: next to line 2 of m.tex, and line 1 of the calibration paper
+        self.assertEqual(self.merge()[0], 0)
+        put(self.r / "pub/q1/m.tex", "a\n" * 9 + LINE + "\n")
+        self.assertEqual(self.merge()[0], 3)
+
     def test_merge_and_third_grader_on_splits_only(self):
         self.plan()
         self.answer("g1")
