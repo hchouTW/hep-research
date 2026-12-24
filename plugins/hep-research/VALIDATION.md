@@ -7736,3 +7736,46 @@ physical validity.
 
 Release manifest: `release-manifests/0.86.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEP-MEASUREMENT-STRENGTHENING — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: pyhf, iminuit, uproot, jsonschema, PyYAML, torch; host CLI checks skipped with `--no-cli`; version 0.86.0 + unreleased)
+
+Scope: validation design, correction chain, parameters and rare signals, DIS, citations and behaviour cases of
+hep-measurement, from branch `task/hep-measurement` at base `a696bad3b`. Nine packages and a review of the whole branch.
+Logs, registered cards, studies, dispositions and approvals are in `docs/dev/hep-measurement/`. All studies use
+simulated data. No paid model run was made.
+
+### Whole branch (tested at `7a6f588ce`, the tree of the merge commit `b1d363721`)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Static checks | `run_all_checks.py --part static`, baseline and final | all pass in both; 31 at the end; 2 host checks skipped |
+| Unit and AMS-optional suites | Slurm, four shards and two parts, baseline `9e6a2c9f4` and final | baseline 931 modules, 15,620 tests, 14,973 passed, 647 skipped, 0 failed; final 943 modules, 16,543 tests, 15,890 passed, 653 skipped, 0 failed |
+| Slow tier | the eight modules that use the changed tools | 171 tests, 0 failed, 0 skipped |
+| Existing artifacts | `docs/dev/hep-measurement/tools/snapshot_reviews.py`, 160 files (51 measurement-specs, 29 predictions, 80 dataset records) | findings identical to the baseline. `--markdown` prints a new section on warnings for 4 of the 51 specs |
+| Independent review | one reviewer who had written none of it; one fix round, one re-review | 0 critical, 3 major, 7 minor; then 2 minor. None is open; two minor points are follow-ups |
+| Load budgets | `measure_entrypoints.py` | `SKILL.md` 9,386 bytes, unchanged; quick load 25,567 of 25,600 bytes |
+
+One test outside this task fails by chance: `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` asserts
+that a time saving measured on the spot is above 0. It failed in 2 full runs of the packages. On the base commit it fails
+4 of 96 times with 6 processes on 12 CPUs and 24 of 96 times with 24 processes. The author approved an exception for it.
+
+### Packages
+
+Each package had a card registered before the runs it judges, an independent review and a full run without open failures,
+except for the timing test above.
+
+| Package | Evidence | Result |
+|---|---|---|
+| WP-0, contract fields | schema and validator tests, snapshot | review 0 critical, 0 major, 5 minor |
+| WP-A, cross-checks, null and injection tests | `compare_analyses.py`; 81 broken variants | all caught; review 4 major, 12 minor, all fixed |
+| WP-B, extrapolated factor | study `sf_coverage`, seeds registered, 4,000 toys per truth | coverage 0.6875 to 0.6968 at 0.6827 and 0.9495 to 0.9598 at 0.95. A bend beyond the measured range at x = 40 is rejected in only 0.754 of the toys, and the interval at `max_range` then never contains the truth; the page says so |
+| WP-B, closure of the chain | study `chain_closure` | nominal chain rejected at 0.0315, every planted defect at 0.999 or more, the second spectrum accepted at 0.9915; repeated once after the covariance was corrected, with the same seed and criteria |
+| WP-D, weighted efficiencies | study `coverage_study`, run once | **band not met** at 22 of 78 points for `weighted` and 28 of 78 for `weighted-bootstrap`; no band was changed. The page states the limitation; the tool is unchanged |
+| WP-E, parameters and rare signals | formulas recomputed in tests | review 5 major, 8 minor, all fixed |
+| WP-F, citations | sources read; formula of two discs derived and tested | two registered criteria not met; replaced with the author's approval, and the replacements are not blind. Linsley 1975 and Sullivan 1971 stay `to-verify` |
+| WP-G, DIS and polarization | formulas and examples recomputed in tests | review 2 major, 8 minor, fixed; five differences from the specification are listed in its log |
+| WP-I1, 16 behaviour cases | offline grading; 218 broken variants, all caught | new openings: 15 of 96 right ones rejected, 10 of 78 wrong ones accepted |
+| WP-I2, 8 behaviour cases | offline grading; 192 broken variants, all caught | new openings at `fa9083212`: 17 of 71 right ones rejected, 4 of 48 wrong ones accepted. Known limit, accepted by the author: `l2-meas-wrong-sf-beyond-range` accepted 7 of 14 new wrong answers that use the factor with a larger error, so a pass counts only with the judge score or after reading the answer |
+
+The patterns of the behaviour cases were never tried on answers of a real model. Passing checks show contract and
+documentation consistency, not physical validity of the methods described.

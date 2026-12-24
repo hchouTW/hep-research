@@ -17,8 +17,8 @@ steps:
   T4: {status: done}
   T5: {status: done}
   T6: {status: done}
-  T7: {status: in-progress, notes: "review: 0 critical, 3 major, 7 minor; fix round and re-review done"}
-  T8: {status: not-started}
+  T7: {status: done, review: {findings: {critical: 0, major: 3, minor: 7}, re_review: {critical: 0, major: 0, minor: 2}}, tested: 7a6f588ce, merge_commit: b1d363721}
+  T8: {status: done}
   T9: {status: not-started}
   T10: {status: not-started}
 packages:
@@ -33,7 +33,7 @@ packages:
   WP-I2: {status: merged, branch: task/hep-measurement-wp-i2, branch_point: 076b34298, card_sha256: f36ac11ab0998d4498813094c55d87044ca323127c637f34f88435bb5ff70e49, head: 0ca60538e, review: {findings: {critical: 0, major: 4, minor: 8}, fixed: 10, not_fixed: ["pattern of the scale-factor case, known limit accepted by the author", "Hartlap text of hep-statistics, follow-up"]}, notes: "second fix round and one known limit approved by the author", merge_commit: 5b11e8339}
 stops: []
 exceptions: ["C2, test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes: a failure of its timing check does not block (author, 2026-12-24)"]
-next_action: "merge task/hep-measurement-t7, then T8"
+next_action: "T9"
 ```
 
 ## Log
@@ -86,3 +86,13 @@ next_action: "merge task/hep-measurement-t7, then T8"
 - **WP-I2, full run of `0ca60538e`** (jobs 8947784 to 8947786, 5.11 core-hours): 16,534 tests, 1 failed, the timing test below. The version before, `a13653d2a`, had no failure; only the note of a case and three record files changed after it.
 - **Timing test of g4sim-digi, exception to C2.** `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` asserts that a time saving measured on the spot is above 0. It failed in the runs of `e10947f11` (WP-F) and `0ca60538e` (WP-I2), so C2 counts it as a failure. On the base commit `a696bad3b`, without this task's changes, it fails 4 of 96 times with 6 processes on 12 CPUs, and 24 of 96 times with 24 processes (job 8948026). This task changes no file of g4sim-digi. The author approved the exception.
 - Core-hours so far, from the accounting: 125 of 1,000.
+
+### T7, whole branch, 2026-12-24
+
+- Merge commit `b1d363721`, the same tree as the tested head `7a6f588ce`. Review, fix round and re-review: `review-dispositions/t7.md`, `tasks/t7-log.md`.
+- **Full run** (jobs 8948732 to 8948734, 5.19 core-hours): 16,543 tests, 0 failed; 31 static checks pass, 2 host checks skipped. **Slow tier** (job 8948743, 0.61 core-hours): 171 tests, 0 failed. Snapshot identical, 160 files.
+
+### T8, records, 2026-12-24
+
+- CHANGELOG entries per package; VALIDATION section `HEP-MEASUREMENT-STRENGTHENING`; size record in `docs/maintenance.md`; `follow-ups.md`. The WP-0 entry states for all packages that the contracts minor is pending.
+- Core-hours so far, from the accounting: 131 of 1,000.
