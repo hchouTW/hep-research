@@ -26,7 +26,7 @@ packages:
   WP-A: {status: merged, branch: task/hep-measurement-wp-a, branch_point: a26d31d9d, card_sha256: 0716809b3e05e1cbd7aa0ce38f69faa4e693cc188ca5538852b7386517738226, head: 7e2c32881, review: {findings: {critical: 0, major: 4, minor: 12}, fixed: 16, not_fixed: []}, merge_commit: 9da19ee2c}
   WP-B: {status: merged, branch: task/hep-measurement-wp-b, branch_point: c10dfd087, card_sha256: 0bd8c2cc964918e0bcf5259dee367c09c87f82213e317c7073be48f09c654552, head: 624634e6d, review: {findings: {critical: 0, major: 3, minor: 7}, fixed: 10, not_fixed: [pointer in a hep-detector page, follow-up]}, merge_commit: d2746a6a7}
   WP-D: {status: merged, branch: task/hep-measurement-wp-d, branch_point: c10dfd087, card_sha256: 8504f4d8393dab5a974942d3a39a0be085f156e963bb4d78035be7936a3fac46, head: 257c5ccb4, review: {findings: {critical: 0, major: 3, minor: 4}, fixed: 7, not_fixed: []}, notes: "registered coverage study: 50 of 156 results below the band, recorded; tool unchanged", merge_commit: ceaa27371}
-  WP-E: {status: in-progress, branch: task/hep-measurement-wp-e}
+  WP-E: {status: merged, branch: task/hep-measurement-wp-e, branch_point: 4812833d5, card_sha256: 483707aa0d2d89fe530a7496d905a873644ab30eb2202f33f407c5c0d4cd5e0e, head: 9351c1eca, review: {findings: {critical: 0, major: 5, minor: 8}, fixed: 13, not_fixed: []}, notes: "card registered again once (approximate readings of a figure), no threshold changed", merge_commit: be08317c8}
   WP-F: {status: not-started}
   WP-G: {status: in-progress, branch: task/hep-measurement-wp-g}
   WP-I1: {status: in-progress, branch: task/hep-measurement-wp-i1, notes: "2 major findings partly resolved after the fix round; a second round is asked for"}
