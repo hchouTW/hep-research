@@ -3,7 +3,7 @@
 
   mutate.py candidates SRC --main main.tex            every place each MC-C type could be applied (counts per type)
   mutate.py build --papers DIR --plan BUILD.json --out AUTHOR_EVAL [--literature] [--no-figures]
-      BUILD.json {"seed": S, "instances": [{"id", "paper", "kind": "control"|"defect"|"missing", "mutations"?: n,
+      BUILD.json {"seed": S, "instances": [{"id", "paper", "kind": "control"|"defect"|"missing", "mutations"?: n, "vetted"?: [key, ...],
                   "missing"?: {"what", "where", "ask"}}]}: writes public/<id>/ (case.json, the source, PNG figures,
       literature/records.json) and private/<id>/ (defects.json | control.json | missing.json, build.json)
 
@@ -250,6 +250,11 @@ def candidates(s: Source) -> list[dict]:
     return out
 
 
+def key(s: Source, x: dict) -> str:
+    """The name of a candidate in a build plan's `vetted` list: type:file:line:original text."""
+    return f"{x['type']}:{x['file']}:{s.line(x['file'], x['start'])}:{' '.join(s.files[x['file']][x['start']:x['end']].split())[:60]}"
+
+
 def choose(c: list[dict], n: int, rng: random.Random, use: dict) -> list[dict]:
     """n mutations of different types at least 200 characters apart; the types used least so far come first, so
     rare types are not crowded out by numbers."""
@@ -306,7 +311,7 @@ def to_png(p: Path, dest: Path, px: int = 1400) -> bool:
     from PIL import Image
     try:
         if p.suffix.lower() == ".pdf":
-            subprocess.run(["pdftoppm", "-png", "-singlefile", "-scale-to", str(px), str(p), str(dest.with_suffix(""))], check=True, capture_output=True, timeout=120)
+            subprocess.run(["pdftoppm", "-png", "-cropbox", "-singlefile", "-scale-to", str(px), str(p), str(dest.with_suffix(""))], check=True, capture_output=True, timeout=120)
         elif p.suffix.lower() in (".eps", ".ps"):
             subprocess.run(["gs", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-q", "-dEPSCrop", "-sDEVICE=png16m", "-r150", f"-sOutputFile={dest}", str(p)], check=True, capture_output=True, timeout=120)
         else:
@@ -385,7 +390,13 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
     files, defects = dict(s.files), []
     if kind == "defect":
         rng = random.Random(f"{seed}:{case}")
-        picked = choose(candidates(s), e.get("mutations", 1), rng, use)
+        c = candidates(s)
+        if "vetted" in e:  # only candidates a person or the builder read and accepted
+            unknown = set(e["vetted"]) - {key(s, x) for x in c}
+            if unknown:
+                raise InputError(f"{case}: no such candidate: {sorted(unknown)[0]}")
+            c = [x for x in c if key(s, x) in e["vetted"]]
+        picked = choose(c, e.get("mutations", 1), rng, use)
         if len(picked) < e.get("mutations", 1):
             return {"id": case, "status": "too-few-candidates", "found": len(picked)}
         files, defects = apply(s, picked, case)
@@ -397,7 +408,7 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
     for p in [*s.src.rglob("*.bbl"), *s.src.rglob("*.bib")]:
         q = pub / p.relative_to(s.src)
         q.parent.mkdir(parents=True, exist_ok=True)
-        q.write_text(read(p), encoding="utf-8")
+        q.write_text(strip_comments(read(p)) if p.suffix == ".bbl" else read(p), encoding="utf-8")
     figs, lost = [], []
     for p in ([] if a.no_figures else graphics(s)):
         (pub / "figures").mkdir(exist_ok=True)
@@ -412,6 +423,7 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
     keys, recs = literature(s) if a.literature else ([], [])
     cites = ""
     if recs:
+        (pub / "literature").mkdir()
         write_json(pub / "literature" / "records.json", {"note": "metadata and abstracts from INSPIRE", "records": recs})
         cites = f"Check the citations of these references only: {', '.join(keys)}; their records are in /case/literature/records.json. "
     ask = (e["missing"]["ask"].rstrip() + " ") if kind == "missing" else ""

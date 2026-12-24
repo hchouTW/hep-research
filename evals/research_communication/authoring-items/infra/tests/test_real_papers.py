@@ -8,6 +8,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 INFRA = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(INFRA))
@@ -185,6 +186,40 @@ class Build(Tmp):
         self.assertEqual(M.build_one({"id": "r3", "paper": "p1", "kind": "defect", "mutations": 9}, papers, out, 3, use, a)["status"],
                          "too-few-candidates")
         self.assertFalse((out / "public/r3").exists())
+
+    def test_only_vetted_candidates_are_used(self):
+        s = self.source()
+        key = next(M.key(s, x) for x in M.candidates(s) if x["type"] == "local-as-global")
+        self.assertRegex(key, r"^local-as-global:main\.tex:\d+:local$")
+        (self.tmp / "papers" / "p1").mkdir(parents=True)
+        (self.tmp / "s").rename(self.tmp / "papers" / "p1" / "src")
+        (self.tmp / "papers" / "p1" / "meta.json").write_text(json.dumps({"id": "2601.00001", "version": "v1", "license": "by",
+                                                                         "primary": "hep-ex", "words": 100, "main": "main.tex"}))
+        a = argparse.Namespace(no_figures=True, literature=False)
+        e = {"id": "r1", "paper": "p1", "kind": "defect", "mutations": 1, "vetted": [key]}
+        self.assertEqual(M.build_one(e, self.tmp / "papers", self.tmp / "out", 1, {}, a)["status"], "ok")
+        d = json.loads((self.tmp / "out/private/r1/defects.json").read_text())["defects"]
+        self.assertEqual([x["class"] for x in d], ["local-as-global"])
+        with self.assertRaises(M.InputError):
+            M.build_one({**e, "id": "r2", "vetted": ["cl-changed:main.tex:1:95"]}, self.tmp / "papers", self.tmp / "out", 1, {}, a)
+
+    def test_literature_records_and_the_citation_scope(self):
+        src = self.tmp / "papers" / "p1" / "src"
+        src.mkdir(parents=True)
+        (src / "main.tex").write_text(TEX.replace("The measured cross", "Earlier work~\\cite{a,nokey} exists. The measured cross"))
+        (src.parent / "meta.json").write_text(json.dumps({"id": "2601.00001", "version": "v1", "license": "by", "primary": "hep-ex",
+                                                          "words": 100, "main": "main.tex"}))
+        rec = {"title": "T", "abstract": "A", "authors": [], "arxiv": ["2001.00001"]}
+        with mock.patch.object(M, "inspire", lambda ref: rec if "2001.00001" in ref else None):
+            r = M.build_one({"id": "r1", "paper": "p1", "kind": "missing", "missing": {"what": "w", "where": "x", "ask": "Also check Z."}},
+                            self.tmp / "papers", self.tmp / "out", 1, {}, argparse.Namespace(no_figures=True, literature=True))
+        self.assertEqual(r["records"], 1)
+        doc = json.loads((self.tmp / "out/public/r1/literature/records.json").read_text())
+        self.assertEqual([x["key"] for x in doc["records"]], ["a"])
+        prompt = json.loads((self.tmp / "out/public/r1/case.json").read_text())["prompt"]
+        self.assertIn("these references only: a;", prompt)
+        self.assertIn("Also check Z.", prompt)
+        self.assertEqual(json.loads((self.tmp / "out/private/r1/missing.json").read_text())["missing"], "w")
 
 
 if __name__ == "__main__":

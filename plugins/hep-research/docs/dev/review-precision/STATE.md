@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T3: user creates WR/secrets/claude-token and runs WR/checks/decrypt-pq-review.sh; then the 18-instance base rerun (D1 replacement), D2-D4"
+next_action: "T3: build the 18 real-paper development instances (EV4), run the 18 base trials on Slurm, grade, D2-D4"
 ```
 
 ## Log
@@ -89,4 +89,6 @@ next_action: "T3: user creates WR/secrets/claude-token and runs WR/checks/decryp
 2026-12-24 | T3 | decryption failed on the login node because it has no pinentry (gpg "No pinentry"); script now uses loopback entry and a temporary GNUPGHOME, tested on a dummy archive | none
 2026-12-24 | T3 | 8 defect instances drawn with seed 20261224 from the 16 ids of er-result.json, before any rerun (WR/dev/defect-draw.json) | this commit
 2026-12-24 | T3 | H2: public review archive cannot be opened (passphrase lost). Way back: the private archive holds both author sessions' stream.jsonl; rebuild the public files from their tool calls and accept only files whose sha256 equals manifest.json. Needs the private passphrase (WR/checks/decrypt-private-only.sh) | this commit
+2026-12-24 | T3 | V-04 second decision by the user: the lost instances are not rebuilt; a new development set of 18 real papers (8 unmodified, 8 with injected MC-C defects, 2 with a missing input) replaces them for D1-D4 and the development loop, inside the USD 400 cap. D1 cannot reproduce the old numbers; the reduced set and the stop rules of 5.5 are read on this set | none
+2026-12-24 | T4 EV4 | built early because T3 now needs it: paper_pool.py, mutate.py, 15 tests. Candidate list read by hand on 24 papers before any build: names, dates, powers and confidence levels are no number candidates, a conflict must share content words, a systematics table must add up. TeX comments are dropped from every instance (one source carried author comments on its own faults) | this commit
 ```
