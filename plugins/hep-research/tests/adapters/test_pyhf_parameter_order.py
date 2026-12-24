@@ -279,7 +279,44 @@ class BoundedMinimum(unittest.TestCase):
             model_card.bounded_minimum(lambda z: math.nan, [1.0], [(0.0, None)])
 
 
-class StandIn(Order, unittest.TestCase):
+class Auxiliary:
+    """Auxiliary values of a card whose constraints list (zeta, eta); pyhf reads (eta, zeta)."""
+    AUX = {"zeta": 0.5, "eta": -2.0}
+    POINT = {"mu": 1.3, "b": 0.8, "zeta": 1.0, "eta": -1.0}     # different nuisances: an exchange changes -ln L
+
+    def nll(self, dataset, table=None):
+        import model_card  # noqa: F401  (registers the adapter)
+        from core.stats import model_spec
+        return model_spec.from_document(card(table), dataset=dataset).nll(self.POINT)
+
+    def wanted(self):
+        return scipy_nll(self.POINT) + sum(0.5 * (self.POINT[n] - a) ** 2 - 0.5 * self.POINT[n] ** 2 for n, a in self.AUX.items())
+
+    def test_a_list_is_never_read_in_another_order(self):
+        from core.stats import model_spec
+        try:
+            got = self.nll({"aux": [self.AUX["zeta"], self.AUX["eta"]]})
+        except model_spec.ModelSpecError as exc:
+            self.assertIn("by name", str(exc))
+        else:
+            self.assertAlmostEqual(got, self.wanted(), delta=1e-6)
+
+    def test_values_by_name(self):
+        from core.stats import model_spec
+        for table in (None, PYHF_ORDER):
+            self.assertAlmostEqual(self.nll({"aux": self.AUX}, table), self.wanted(), delta=1e-6)
+        m = model_spec.from_document(card(), dataset={"aux": self.AUX})
+        self.assertEqual(m.aux_names, ("eta", "zeta"))
+        self.assertEqual(m.blocks["pyhf_data"][-2:], [-2.0, 0.5])
+
+    def test_refusals(self):
+        from core.stats import model_spec
+        for dataset in ({"aux": {"zeta": 0.5}}, {"aux": [1.0]}, {"aux": self.AUX, "pyhf_data": [1.0, 1.0, 0.0, 0.0]}):
+            with self.subTest(dataset=dataset), self.assertRaises(model_spec.ModelSpecError):
+                self.nll(dataset)
+
+
+class StandIn(Order, Auxiliary, unittest.TestCase):
     def setUp(self):
         patch = mock.patch.dict(sys.modules, {"pyhf": stand_in()})
         patch.start()
@@ -287,7 +324,7 @@ class StandIn(Order, unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_PYHF, "pyhf is an optional dependency")
-class RealPyhf(Order, unittest.TestCase):
+class RealPyhf(Order, Auxiliary, unittest.TestCase):
     def test_pyhf_orders_as_the_stand_in(self):
         import model_card
         import pyhf

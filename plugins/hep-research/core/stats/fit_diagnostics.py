@@ -310,6 +310,75 @@ def newton_fit(f, x0, fixed_first: bool = False, max_iter: int = 60, edm_tol: fl
     return _verdict(f, x, free, fx, stop, it, edm_tol)
 
 
+def bounded_minimum(f, x0, bounds) -> list:
+    """Minimum of f within bounds [(lower or None, upper or None), ...]: projected Newton, numerical derivatives taken
+    inside the bounds. A parameter rests on a bound only while the derivative there points outward, so one that starts
+    or lands on a bound is released when the minimum lies inside. A direction in which f does not change keeps its value.
+    Accepted when the expected decrease of f over the released parameters is at most EDM_TOL; otherwise FitError.
+    A local minimum, as for newton_fit. adapters/pyhf-combine/assets/model_card.py holds the NumPy form."""
+    k = len(bounds)
+    lo = [-math.inf if b[0] is None else float(b[0]) for b in bounds]
+    hi = [math.inf if b[1] is None else float(b[1]) for b in bounds]
+
+    def clip(z, low, high):
+        return [min(max(v, a), b) for v, a, b in zip(z, low, high)]
+
+    def value(z):
+        v = f(list(z))
+        return v if math.isfinite(v) else math.inf
+
+    x = clip([float(v) for v in x0], lo, hi)
+    fx, edm = value(x), math.inf
+    for _ in range(200):
+        h = [min(1e-4 * max(1.0, abs(v)), (b - a) / 8) for v, a, b in zip(x, lo, hi)]
+        c = clip(x, [a + 2 * d for a, d in zip(lo, h)], [b - 2 * d for b, d in zip(hi, h)])   # differences stay inside
+
+        def at(*shifts, _c=c, _h=h):
+            z = list(_c)
+            for i, sign in shifts:
+                z[i] += sign * _h[i]
+            return value(z)
+        fc, up, down = at(), [at((i, 1)) for i in range(k)], [at((i, -1)) for i in range(k)]
+        if not all(math.isfinite(v) for v in [fc, *up, *down]):
+            break
+        hess = [[0.0] * k for _ in range(k)]
+        for i in range(k):
+            hess[i][i] = (up[i] - 2 * fc + down[i]) / h[i] ** 2
+            for j in range(i):
+                hess[i][j] = hess[j][i] = (at((i, 1), (j, 1)) - at((i, 1), (j, -1)) - at((i, -1), (j, 1))
+                                           + at((i, -1), (j, -1))) / (4 * h[i] * h[j])
+        if not all(math.isfinite(v) for row in hess for v in row):
+            break
+        g = [(up[i] - down[i]) / (2 * h[i]) + math.fsum(hess[i][j] * (x[j] - c[j]) for j in range(k)) for i in range(k)]
+        move = [i for i in range(k) if not (up[i] == fc == down[i] or (x[i] <= lo[i] and g[i] >= 0)
+                                            or (x[i] >= hi[i] and g[i] <= 0))]
+        if not move:
+            if math.isfinite(fx):
+                return x
+            break
+        w, u = jacobi_eigh([[hess[i][j] for j in move] for i in move])
+        floor = 1e-10 * max(1.0, max(abs(v) for v in w))
+        along = [math.fsum(u[a][m] * g[i] for a, i in enumerate(move)) / max(abs(w[m]), floor) for m in range(len(w))]
+        step = [0.0] * k
+        for a, i in enumerate(move):
+            step[i] = -math.fsum(u[a][m] * along[m] for m in range(len(w)))
+        edm, t, trial, f_trial = -0.5 * math.fsum(gv * sv for gv, sv in zip(g, step)), 1.0, x, math.inf
+        while t > 1e-12:
+            trial = clip([v + t * sv for v, sv in zip(x, step)], lo, hi)
+            f_trial = value(trial)
+            if f_trial < fx:
+                break
+            t /= 2
+        if not f_trial < fx:
+            if edm <= EDM_TOL and math.isfinite(fx):
+                return x
+            break
+        x, fx = trial, f_trial
+        if edm <= 1e-10:
+            return x
+    raise FitError(f"the fit within the bounds did not converge (expected decrease {edm:.2g})")
+
+
 def boundary_kkt(f, x, index: int, bound: float, scale: float = 1.0, tol: float = 1e-4) -> tuple[bool, float]:
     """KKT check of a minimum on the lower bound x[index] = bound: the one-sided derivative into the allowed region
     must not be negative (beyond tol * scale). Returns (ok, derivative). The other coordinates are assumed to be at

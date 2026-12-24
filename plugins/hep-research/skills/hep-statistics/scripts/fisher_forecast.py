@@ -312,9 +312,9 @@ def _model_spec(spec, base_dir):
                                     "information is undefined there")
             info_data = FI.fisher_poisson(jac[used], nu0[used])
             cons = np.zeros((len(names), len(names)))
-            aux0 = []
+            aux0 = {}
             for i, form, w in card.constraints:
-                aux0.append(full0[i])
+                aux0[all_names[i]] = full0[i]
                 if i in free:
                     a = free.index(i)
                     if form == "poisson":

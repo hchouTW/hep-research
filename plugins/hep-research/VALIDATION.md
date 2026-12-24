@@ -7736,3 +7736,61 @@ physical validity.
 
 Release manifest: `release-manifests/0.86.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## BUILTIN-CONDITIONAL-TOYS (2026-12-24, login node): conditional toys of the builtin model within the bounds
+
+Scope: sci-fix BUILTIN-CONDITIONAL-TOYS (`core/stats/model_spec.py`, `core/stats/fit_diagnostics.py`; advisory SFA-2026-096; parent `0ae1b03d9`, fix
+`96a1c39c1`). S1 proposed, draft, no maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions | behavioral | fail (assertion) | pass | no | S3-login |
+
+- **Random models:** 1860 cards with 1 to 3 nuisances (free, Gaussian, log-normal, Poisson; bounds and starts on bounds)
+  against SciPy (L-BFGS-B and Nelder-Mead, four starts; -ln L within 1e-3): fixed code 1860 right, none refused; unfixed
+  code 1135 wrong (931 of 956 that start on a bound, 204 of 904 that start inside).
+- **Unchanged cases:** the 640 cards whose first fit converges inside the bounds give the identical generation point.
+- **Sign-off (2026-12-24):** after the texts above were written, the maintainer signed off PYHF-ADAPTER-PARAMETER-ORDER,
+  MODEL-SPEC-PARAMETER-NAMES, PYHF-ADAPTER-CONDITIONAL-TOYS and BUILTIN-CONDITIONAL-TOYS as recorded, with the stated
+  gaps (`review` in `docs/evidence/sci-fixes.json`).
+
+## PHOTON-MULTISTART-TIE (2026-12-24, job 8910833): pin renewed for the photon multistart test
+
+`tests/adapters/test_photon_likelihood_multistart.py` `WrongMaximumRecovered` asked for exact equality of the reported ln L and
+the highest of the converged starts. The code counts starts within `tie_tolerance` (1e-6) as tied and may report any of them; on
+some CI runners the two differed by 2.8e-14 and the weekly job failed. The test now allows `tie_tolerance`. No adapter code changes.
+
+Pin renewed: job 8910833 (hpa-wn25, AMD EPYC 9645, 2026-12-24, 16 min 36 s, JOB RESULT PASS; manifest `82e6b3fe…` at `0f2ed9c9`,
+from a checked copy with the live tree hidden; MaxRSS 1.3 GB) ran the changed module on the recording platform:
+`recording_erfc()` true (glibc 2.34), Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; the six photon-likelihood adapter modules 233 run, OK
+with no skip, the changed test and `TwoSourceHarness.test_main_dead_and_saturation_outputs_are_unchanged` among them; the example
+twice live (byte-equal) and its tests 32 run, OK; the records test failing only on that one pin. Readings: the example's live
+recording and offline replay equal the committed ones. The pin in `test_photon_likelihood_records.py` is renewed from the job's
+`RAN-SHA256` line (`9f090577…`). The job of record for adapter 0.3.1 (8062865) and the adapter version are unchanged. The
+calo-cluster modules were not run: none of their files changed.
+
+Passing checks show software consistency, not physical validity.
+
+## MODEL-SPEC-AUXILIARY-ORDER (2026-12-24, login node): auxiliary values by name
+
+Scope: sci-fix MODEL-SPEC-AUXILIARY-ORDER (`core/stats/model_spec.py`, `core/stats/model_adapters.py`,
+`adapters/pyhf-combine/assets/model_card.py`; advisory SFA-2026-097; parent `ca965ca48`, fix `df5bfe6e7`). S1 proposed, draft, no
+maintainer sign-off.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order | independent-implementation | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order | independent-implementation | fail (assertion) | pass | no | S3-login |
+
+- **Cases:** two implementations, both sample orders, both orders of the constraints. Unfixed code: 4 of 8 lists in the
+  order of the constraints give -ln L = -81.21 where SciPy gives -86.21. Fixed code: the other 4 are accepted and
+  unchanged, these 4 are refused, and all 8 agree with SciPy when the values are given by name.
+- `fisher_forecast.py` passed its own values as a list in the builtin's order (right before and now); it gives names.
+- **Affected modules:** 116 of 116 pass, and the static part of the checks.
+- **Sign-off (2026-12-24):** after the text above was written, the maintainer signed off MODEL-SPEC-AUXILIARY-ORDER as recorded, with
+  the stated gaps (`review` in `docs/evidence/sci-fixes.json`).
+
+Passing checks show software consistency, not physical validity.

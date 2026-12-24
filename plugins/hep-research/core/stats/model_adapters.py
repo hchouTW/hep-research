@@ -134,7 +134,8 @@ def _shape_binding(shape_input: dict, nuis_names: list, poi_index: int, n_index:
     return Binding(nll, flat, shapes, magnitude, generator, None,
                    ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in"),
                    "python-random", "aux", {"tool": "core/stats/likelihood_limits.py _ShapeModel", "model": model,
-                                            "nuisance_names": nuis_names})
+                                            "nuisance_names": nuis_names},
+                   aux_names=tuple(nuis_names) if len(model.aux_obs()) == len(nuis_names) else None)
 
 
 def _shape_factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):

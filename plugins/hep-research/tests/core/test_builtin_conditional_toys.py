@@ -1,0 +1,115 @@
+"""Conditional toys of the builtin binned-poisson model (core/stats/model_spec.py): the nuisances they are generated at
+are the conditional best fit within the bounds of the parameter table, wherever the fit starts. Expected values:
+scipy.optimize.brentq on analytic derivatives, and the KKT conditions (sufficient: the likelihood is convex)."""
+import math
+import random
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+try:
+    import numpy as np
+    from scipy import optimize
+except ImportError:  # the optional numerical stack
+    np = optimize = None
+
+from core.stats import model_spec  # noqa: E402
+
+KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux")
+
+
+def card(observed, samples, constraints=(), parameters=None):
+    """samples: (name, yields, modifier type, parameter); parameters: (name, role, init, lower, upper)."""
+    doc = {"schema": "model-spec/1", "poi": "mu", "ensemble": "plug-in", "constraints": list(constraints),
+           "nll": {"family": "binned-poisson", "constants": "theta-free-dropped",
+                   "implementation": {"kind": "builtin", "ref": "binned-poisson"}},
+           "channels": [{"name": "c", "role": "signal-region", "observed": list(observed)}],
+           "samples": [{"name": n, "channel": "c", "yields": list(y), "modifiers": [{"type": t, "parameter": p}]}
+                       for n, y, t, p in samples]}
+    if parameters is not None:
+        doc["parameters"] = [{"name": n, "role": r, "init": i, **({} if a is None else {"lower": a}),
+                              **({} if b is None else {"upper": b})} for n, r, i, a, b in parameters]
+    return doc
+
+
+def generated_at(doc, theta, kind="conditional-fixed-aux"):
+    return model_spec.from_document(doc).toy_generator(kind, theta)(random.Random(1), 0).theta_gen
+
+
+@unittest.skipUnless(optimize, "NumPy and SciPy are optional dependencies")
+class ConditionalToys(unittest.TestCase):
+    OBSERVED, SIGNAL, BACKGROUND = (6600, 7600), (4000.0, 1000.0), (2500.0, 7000.0)
+
+    def two_bins(self, init):
+        return card(self.OBSERVED, [("s", self.SIGNAL, "poi", "mu"), ("b", self.BACKGROUND, "free-normalization", "b")],
+                    parameters=[("mu", "poi", 1.0, None, None), ("b", "nuisance", init, 0.0, 3.0)])
+
+    def test_a_start_on_a_bound_is_released(self):
+        def slope(b):
+            return sum(y - n * y / (1.4 * s + b * y) for n, s, y in zip(self.OBSERVED, self.SIGNAL, self.BACKGROUND))
+        best = optimize.brentq(slope, 0.01, 2.9)
+        for kind in KINDS:
+            for init in (0.0, 3.0):
+                with self.subTest(kind=kind, init=init):
+                    self.assertAlmostEqual(generated_at(self.two_bins(init), {"mu": 1.4, "b": init}, kind)[1], best, delta=1e-5)
+
+    def test_a_best_fit_on_a_bound_is_reached_from_inside(self):
+        # no parameter table: a and b start at 1 with lower bound 0. The best fit has a = 0 (the derivative of -ln L in
+        # a is positive there), and b is then the root of its own derivative
+        observed, signal, a, b = (700, 1900), (500.0, 500.0), (1000.0, 900.0), (300.0, 1000.0)
+        doc = card(observed, [("s", signal, "poi", "mu"), ("a", a, "free-normalization", "a"), ("b", b, "free-normalization", "b")])
+
+        def slope(y, v):
+            return sum(yk - n * yk / (s + v * bk) for n, s, yk, bk in zip(observed, signal, y, b))
+        best = optimize.brentq(lambda v: slope(b, v), 0.01, 5.0)
+        self.assertGreater(slope(a, best), 0.0)
+        got = generated_at(doc, {"mu": 1.0, "a": 1.0, "b": 1.0})
+        self.assertAlmostEqual(got[2], best, delta=1e-5)
+        self.assertAlmostEqual(got[1], 0.0, delta=1e-9)
+
+    def test_a_start_outside_the_domain_of_the_likelihood(self):
+        # a Poisson constrained factor starts at 0, where its constraint term is infinite
+        doc = card([130], [("s", [20.0], "poi", "mu"), ("b", [100.0], "constrained-normalization", "a")],
+                   [{"parameter": "a", "form": "poisson", "width": 0.2}],
+                   [("mu", "poi", 1.0, None, None), ("a", "nuisance", 1.0, 0.0, None)])
+        best = optimize.brentq(lambda a: 100.0 - 130 * 100.0 / (20.0 + 100.0 * a) + 25.0 - 25.0 / a, 0.01, 5.0)
+        self.assertAlmostEqual(generated_at(doc, {"mu": 1.0, "a": 0.0})[1], best, delta=1e-5)
+
+    def test_random_models_satisfy_the_kkt_conditions(self):
+        rng = np.random.default_rng(20261225)
+        failed, at_bound = [], 0
+        for index in range(60):
+            k = int(rng.integers(1, 4))
+            y, s = rng.uniform(100, 5000, (k, k + 1)), rng.uniform(100, 5000, k + 1)
+            n = rng.poisson(s + rng.uniform(0, 1.5, k) @ y)
+            hi = np.where(rng.random(k) < 0.5, np.inf, 1.2)
+            start = np.where(rng.random(k) < 0.4, 0.0, np.where(np.isfinite(hi) & (rng.random(k) < 0.4), hi, 1.0))
+            names = [f"b{j}" for j in range(k)]
+            doc = card([int(v) for v in n], [("s", s.tolist(), "poi", "mu")] + [(p, v.tolist(), "free-normalization", p)
+                                                                               for p, v in zip(names, y)],
+                       parameters=[("mu", "poi", 1.0, None, None)] + [(p, "nuisance", float(a), 0.0, float(b) if np.isfinite(b) else None)
+                                                                      for p, a, b in zip(names, start, hi)])
+            x = np.array(generated_at(doc, {"mu": 1.0, **{p: float(a) for p, a in zip(names, start)}})[1:])
+            v = s + x @ y
+            g, info = y @ (1 - n / v), (y * n / v ** 2) @ y.T
+            free = (x > 0) & (x < hi)
+            at_bound += int((~free).sum())
+            edm = 0.5 * float(g[free] @ np.linalg.solve(info[np.ix_(free, free)], g[free])) if free.any() else 0.0
+            if not (np.all(g[x <= 0] >= 0) and np.all(g[x >= hi] <= 0) and edm < 1e-5):
+                failed.append(index)
+        self.assertEqual(failed, [])
+        self.assertGreater(at_bound, 10)
+
+    def test_a_fit_that_converges_inside_is_unchanged(self):
+        from core.stats.fit_diagnostics import newton_fit
+        spec = model_spec.from_document(self.two_bins(1.0))
+        fit = newton_fit(lambda z: spec.nll([1.4, z[0]]) if 0.0 <= z[0] <= 3.0 else math.inf, [1.0])
+        self.assertTrue(fit.ok)
+        self.assertEqual(generated_at(self.two_bins(1.0), {"mu": 1.4, "b": 1.0}), (1.4, fit.x[0]))
+
+
+if __name__ == "__main__":
+    unittest.main()

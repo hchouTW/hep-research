@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix BUILTIN-CONDITIONAL-TOYS (S1, advisory SFA-2026-096; affected 0.81.0 to 0.86.0): conditional toys of the
+  builtin `binned-poisson` model could be generated away from the best fit of the nuisances, when one started on a
+  bound of the parameter table or has its best fit on one. The fit is now repeated within the bounds when needed, and
+  refused when it does not converge. Toys whose fit converged inside the bounds are unchanged.
+- sci-fix MODEL-SPEC-AUXILIARY-ORDER (S1, advisory SFA-2026-097; affected 0.81.0 to 0.86.0): a list of auxiliary values
+  (`aux` in `--dataset`) was read in an undocumented order that differs between implementations, and ignored by
+  `pyhf-workspace`. The values can now be given by name, `{"aux": {"alpha": 0.5, "beta": -2.0}}`. **Changed input:** a
+  list of different values is refused when the document's `constraints` have another order than the implementation.
+- `test_photon_likelihood_multistart`: tied maxima are compared within the code's own `tie_tolerance` (1e-6) instead of
+  exactly, which failed on some CI runners; its pin is renewed from job 8910833. No adapter code changes.
+
 ## 0.86.0 (2026-12-24)
 
 Minor release. It adds measurement practice to hep-detector (PR #496: four pages, four new scripts, `survival_feeddown.py

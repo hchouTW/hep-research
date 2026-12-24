@@ -16066,6 +16066,216 @@
     "date": "2026-12-24",
     "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "BUILTIN-CONDITIONAL-TOYS",
+   "title": "core/stats/model_spec.py builtin binned-poisson: the nuisances of the conditional toys were fitted with newton_fit, which cannot leave a bound nor converge on one, and its verdict was ignored. Nuisances that started on a bound stayed there, and when the best fit of one lies on a bound the others could stop early. A fit that newton_fit does not accept is now repeated within the bounds of the parameter table (fit_diagnostics.bounded_minimum) and refused when that does not converge",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.optimize.brentq root of the analytic derivative of the Poisson likelihood, written in the test, within 1e-5",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0ae1b03d911e91f7a3587d7bb5f8f6f1f707f3fc",
+    "fix": "96a1c39c1db0d1ea9d75a3adc8efbc6fdde215c7",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "BUILTIN-CONDITIONAL-TOYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy)",
+    "a local fit: for a likelihood with several minima the one reached from the start is used",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/builtin-toys-start-on-bound branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-096 (draft). S1 because toys from a wrong generation point were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "MODEL-SPEC-AUXILIARY-ORDER",
+   "title": "core/stats/model_spec.py from_document: a list of auxiliary values (data block aux) was read in the order of the implementation (builtin binned-poisson: first use in the samples; likelihood-limits-shape: the background's nuisance, then the signal's), which was not documented and can differ from the document's constraints, so values were exchanged with no error; pyhf-workspace ignored the block. The values are now given by the name of the constrained parameter, and a list is accepted only when its order is not ambiguous",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order"
+   ],
+   "oracle_kinds": [
+    "independent-implementation"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson and norm log densities at expected counts written out in the test (nuisances at +-1 only, where the factor is hi or lo by definition), within 1e-6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ca965ca4880d9dd4e512b1fa1ed3d33391b3f43e",
+    "fix": "df5bfe6e749f58a2f8b377108fdef8475ef92529",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-AUXILIARY-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "MODEL-SPEC-AUXILIARY-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy)",
+    "a list in the order of the implementation is refused when the document's constraints have another order, although it was read correctly before",
+    "the auxiliary part of a user-supplied block pyhf_data is read in pyhf's own order, as its name says; it is not checked",
+    "plugins, counting-on-off and the tools that build their own bindings do not name their auxiliary values: a list is read in their documented order",
+    "the pyhf-workspace part is measured with the tests' stand-in for pyhf; real pyhf runs the same tests only in the CI job optional (pyhf)",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/auxiliary-by-name branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-097 (draft). S1 because the values of exchanged auxiliary measurements were returned without a warning.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the refusal of a list in the implementation's own order when the document's constraints have another order"
+   }
   }
  ],
  "documentation_fixes": [

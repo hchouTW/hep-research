@@ -820,6 +820,11 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   without `names` in its form is read by position). Under other names the table is
   read by position in that order, since such names cannot be matched. `tail-extrapolation` and plugins are always read by
   position; `unbinned-gauss-exp` and `pyhf-workspace` refuse a table in another order.
+- Auxiliary values: give them by the name of the constrained parameter, `--dataset` `{"aux": {"alpha": 0.5, "beta":
+  -2.0}}` (`binned-poisson`, `likelihood-limits-shape`, `pyhf-workspace`; also in `nll(theta, dataset)` and
+  `toy_generator`). `from_document` accepts a plain list only when its order cannot matter (one value, or equal values)
+  or when the document's `constraints` list the parameters in the order the implementation reads (`aux_names`: first
+  use in the samples; background, then signal; pyhf's `auxdata_order`); otherwise it is refused.
 - Adapters (`kind: adapter`, registered when their module is imported): `likelihood-limits-shape` (integer counts
   only) and `template-fit` (`model_adapters.py` in `core/stats`; for Barlow-Beeston a yield of exactly 0 is +inf,
   since `template_fit`'s likelihood is discontinuous there), `covariance-fit` (`covariance_fit.py`; its model in
