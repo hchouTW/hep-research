@@ -56,8 +56,12 @@ packages:
     T8: {status: "done: three fix rounds, a re-review and two short checks; no critical or major finding open. The tests added in c40b3ed53 follow the last check and were not reviewed", content_head: 987720b57, fix_head: c40b3ed53}
   WP-OP:
     T2: {status: done, counts: {C: 0, P: 3, M: 0}, reconciled_changes: [], found_not_written: [], write_list: [OP1, OP2, OP4]}
+    T3: {status: done, markers: "7/7", check_rule: pass, sizes: {operating-conditions-and-environmental-corrections.md: 14680}, environment_cells: {environments_sourced: 4, none_found: "FXT, NUC"}}
+    T4: {status: done, verified: [1709.03735, 1604.08060, 0906.5497, 2007.07624, 1405.3768, 2103.13777, 1206.1896], corrected: [], not_reverifiable: [], claims: "13 rows, all supported, standard, derived or general"}
+    T5: {status: done, tests: {total: 31, gates_passed: "4 of 4, first run"}, slow_modules: [test_environment_response_coverage]}
+    T6: {status: done, hub: "calibration-and-alignment.md (registered)", cross_link: calibration-and-alignment.md, growth_bytes: {calibration-and-alignment.md: 178}, routing_cases: [pr-op-1, pr-op-nat-1, pr-op-nb-1]}
 T9: {status: pending, exports: {}}
-hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task), reconstruction-performance-and-truth-matching.md (WP-FX)]
+hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task), reconstruction-performance-and-truth-matching.md (WP-FX), calibration-and-alignment.md (WP-OP)]
 stopped_packages: []        # {wp, branch (renamed -stopped), worktree, pkg_start, reason}
 worktree_checks:            # {session, worktree, branch, toplevel_ok, branch_ok, list_ok}
   - {session: "2026-12-23 T1", worktree: integration, branch: task/hep-detector-practice, toplevel_ok: true, branch_ok: true, list_ok: true}
@@ -150,7 +154,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3, WP-FX: 3}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-OP T3 to T6: page, K4, wiring; then T7, T8"
+next_action: "WP-OP T7, T8"
 ```
 
 ## Log
@@ -232,3 +236,4 @@ next_action: "WP-OP T3 to T6: page, K4, wiring; then T7, T8"
 2026-12-24 | T5/WP-FX | correction: the planted-fault runs of fix rounds 2 and 3 were invalid (relative path, the test module did not load in the copies, every fault counted as caught). Repeated with an unchanged copy as control: 95 of 99 caught; tests added for the four others, the code was right; now 99 of 99, control passes. The run of fix round 1 (72 of 72) was valid | this commit
 2026-12-24 | T7/WP-FX | c40b3ed53 clean (jobs 8891792, 8891793): units 4 of 4, slow tier rc 0, static pass, reconcile ok. WP-FX merged into task/hep-detector-practice (fast-forward); the commit of this line changes only this file | this commit
 2026-12-24 | T2/WP-OP | audit: C 0, P 3, M 0, as expected. OP1: gas gain against P/T and index drift only, no general method, no lag; OP2: alignment moves with thermal cycles, no choice of the interval; OP4: exclusion in single examples, no rule for exposure. PKG_START 4988b3ece. Gates K4-COVERAGE, K4-FLAG, K4-REFUSE and K4-ROUND-TRIP registered before any code of K4 is in the repository; drafts outside it were tried with other seeds for the first two | this commit
+2026-12-24 | T3 to T6/WP-OP | page operating-conditions-and-environmental-corrections.md (OP1, OP2, OP4, relations O1 to O9 each with a test), environment_response.py (K4), hub, cross-link, README counts, CHANGELOG, three routing cases, inventory. K4-COVERAGE, K4-FLAG, K4-REFUSE and K4-ROUND-TRIP pass at full size on the first run with the registered seeds; layering, wiring, routing, naming, retired names pass | this commit

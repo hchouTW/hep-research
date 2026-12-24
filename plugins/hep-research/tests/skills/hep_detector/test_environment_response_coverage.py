@@ -1,0 +1,53 @@
+"""environment_response.py (K4): coverage of the intervals of the coefficient and of the lag, by toys with white and with first-order
+autoregressive noise. Gates K4-COVERAGE and K4-FLAG; full size with HEP_SLOW_TESTS=1."""
+import os
+import unittest
+from unittest import mock
+
+import numpy as np
+
+from tests.skills.hep_detector.test_environment_response import COEFFICIENT, LAG, document, tool
+
+SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
+WHITE, CORRELATED = {0.6827: (-0.055, 0.06), 0.95: (-0.025, 0.025)}, {0.6827: (-0.055, 0.09), 0.95: (-0.035, 0.04)}
+
+
+class Coverage(unittest.TestCase):
+    def coverage(self, seed, toys, model, points, level, correlation=0.0, drift=0.0, inflate=False):
+        """fractions of experiments in which the intervals of the coefficient and of the lag contain the truth, and that are flagged"""
+        rng, count = np.random.default_rng(seed), np.zeros(3)
+        for _ in range(toys):
+            found = tool.fit(document(rng, model, points, correlation, drift, confidence_level=level, inflate=inflate))[0]["intervals"]
+            (low, high), (first, last) = found["coefficient"]["interval"], found["lag"]["interval"]
+            count += low <= COEFFICIENT <= high, first <= LAG <= last, found["flagged"]
+        return count / toys
+
+    def test_both_intervals(self):
+        cases = [(m, n, c, 0.02 if n == 100 else 0.0) for m in ("delay", "first-order") for n in (100, 400) for c in (0.0, 0.6)]
+        for k, (model, points, correlation, drift) in enumerate(cases):
+            if not SLOW and k not in (0, 5):
+                continue
+            for level in (0.6827, 0.95):
+                low, high = (CORRELATED if correlation else WHITE)[level] if SLOW else {0.6827: (-0.12, 0.12), 0.95: (-0.06, 0.06)}[level]
+                inside = self.coverage([20261601, k, int(level * 100)], 1500 if SLOW else 200, model, points, level, correlation, drift, inflate=correlation > 0)
+                for name, value in zip(("coefficient", "lag"), inside):
+                    with self.subTest(interval=name, model=model, points=points, correlation=correlation, level=level):
+                        self.assertGreaterEqual(value, level + low)
+                        self.assertLessEqual(value, level + high)
+
+    def test_a_grid_that_is_not_refined_is_noticed(self):
+        with mock.patch.object(tool, "ROUNDS", 0):
+            self.assertLess(self.coverage([5], 100, "delay", 400, 0.6827)[1], 0.55)
+
+    def test_correlated_noise_is_flagged(self):
+        toys = 1000 if SLOW else 100
+        for k, model in enumerate(("delay", "first-order")):
+            with self.subTest(model=model):
+                inside = self.coverage([20261602, k], toys, model, 100, 0.95, correlation=0.6)
+                self.assertGreaterEqual(inside[2], 0.98)
+                self.assertLess(inside[0], 0.88)  # without inflation the interval is too short
+        self.assertLessEqual(self.coverage([20261602, 9], toys, "delay", 400, 0.95)[2], 0.06)
+
+
+if __name__ == "__main__":
+    unittest.main()

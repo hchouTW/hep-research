@@ -175,7 +175,8 @@ Detectors change: gains drift with temperature, sensors accumulate radiation dam
 gas composition and pressure vary, channels die, and alignment moves with thermal
 cycles and magnet ramps. Calibration constants are therefore time-dependent payloads
 indexed by run or by a finer interval-of-validity, and this creates its own set of
-requirements:
+requirements (measuring the dependence on temperature or pressure, the lag of a sensor, and how often to align:
+[operating conditions](operating-conditions-and-environmental-corrections.md)):
 
 - **Simulation must follow the conditions run by run or period by period**: assign
   simulated events to runs or periods in proportion to the luminosity or exposure

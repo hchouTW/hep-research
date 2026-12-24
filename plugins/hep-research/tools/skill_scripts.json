@@ -741,6 +741,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/environment_response.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/evaluate_design.py",
    "depth": 3,
    "skills": [
@@ -2675,7 +2682,7 @@
   }
  ],
  "counts": {
-  "scripts": 276,
+  "scripts": 277,
   "unresolved": 102,
   "named_without_main": 51
  }

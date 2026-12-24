@@ -425,6 +425,7 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
             ('survival_feeddown.py', 'compute', '--layers', ASSETS / 'survival-layers.example.json', '--species',
              ASSETS / 'survival-species.example.json', '--xs', ASSETS / 'survival-xs.example.json', '--points', self.write('sp_nan.json', '{"x": [NaN]}')),
             ('efficiency_correction_factors.py', '--input', self.write('ef_nan.json', '{"variable": {"name": "x", "unit": "1"}, "edges": [0, NaN], "mode": "binned"}')),
+            ('environment_response.py', 'fit', '--input', self.write('er_nan.json', '{"time_unit": "h", "response": {"name": "a", "unit": "1", "time": [NaN]}}')),
             ('stress_screening.py', 'yield', '--input', self.write('ss_nan.json', '{"tested": 10, "passed": 9, "confidence_level": NaN}')),
             ('stress_screening.py', 'yield', '--input', self.write('ss_more.json', '{"tested": 10, "passed": 11, "confidence_level": 0.95}')),
             ('mix_period_responses.py', 'mix', '--period', f"e1={ASSETS / 'response-synthetic.example.json'}",

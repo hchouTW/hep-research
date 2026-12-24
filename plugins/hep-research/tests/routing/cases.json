@@ -6760,6 +6760,39 @@
    ],
    "not": "hep-detector",
    "set": "PRACTICE"
+  },
+  {
+   "id": "pr-op-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "The gain of our silicon photomultipliers falls when the hall gets warmer, and the thermometer sits a metre away from them. How do I measure the temperature coefficient with this delay and use it in the calibration and alignment constants of the detector?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "calibration and alignment"
+   ],
+   "set": "PRACTICE"
+  },
+  {
+   "id": "pr-op-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "太空實驗的追蹤器會隨軌道溫度變形，我想用徑跡頻繁做對準。每個時間區間要多長、需要多少徑跡，才不會把統計漲落當成位移？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "PRACTICE",
+   "natural": true
+  },
+  {
+   "id": "pr-op-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "We cut the passages through the radiation belts from our balloon data. How do these cuts enter the exposure and live time of the flux, and which systematic uncertainty follows?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "live time"
+   ],
+   "not": "hep-detector",
+   "set": "PRACTICE"
   }
  ]
 }

@@ -724,6 +724,10 @@ C = [
  ("pr-fx-1", "en", "direct", "Our space spectrometer has no resonances. How do I measure the tracker efficiency with events selected only by time of flight and calorimeter, and turn the data/MC agreement into a correction versus rigidity with its correlation between bins?", "hep-detector", ["data/MC agreement"], None, None, {"set": "PRACTICE"}),
  ("pr-fx-nat-1", "zh-Hant", "direct", "對撞機實驗的緲子室效率，我想用其他偵測器選出的宇宙線徑跡來量，沒有共振態可以做 tag-and-probe。怎麼確認這個參考樣本沒有偏差？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
  ("pr-fx-nb-1", "en", "neighboring", "Lay out the correction chain of our cosmic-ray flux measurement: which efficiency, acceptance and live-time factors enter, in which order, and with which denominators?", "hep-measurement", ["correction chains"], "hep-detector", None, {"set": "PRACTICE"}),
+ # operating conditions (WP-OP)
+ ("pr-op-1", "en", "direct", "The gain of our silicon photomultipliers falls when the hall gets warmer, and the thermometer sits a metre away from them. How do I measure the temperature coefficient with this delay and use it in the calibration and alignment constants of the detector?", "hep-detector", ["calibration and alignment"], None, None, {"set": "PRACTICE"}),
+ ("pr-op-nat-1", "zh-Hant", "direct", "太空實驗的追蹤器會隨軌道溫度變形，我想用徑跡頻繁做對準。每個時間區間要多長、需要多少徑跡，才不會把統計漲落當成位移？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
+ ("pr-op-nb-1", "en", "neighboring", "We cut the passages through the radiation belts from our balloon data. How do these cuts enter the exposure and live time of the flux, and which systematic uncertainty follows?", "hep-measurement", ["live time"], "hep-detector", None, {"set": "PRACTICE"}),
 ]
 
 cases = []

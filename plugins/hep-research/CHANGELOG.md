@@ -35,6 +35,13 @@ Software checks establish contract consistency only, not physical validity.
   a traceback are now rejected with exit code 2.
   `nuclear-interactions-in-detector-material.md` describes it for any species. New routing cases `pr-fx-1`,
   `pr-fx-nat-1` and `pr-fx-nb-1` (set `PRACTICE`).
+- hep-detector measurement practice, operating conditions (package WP-OP). New page
+  `skills/hep-detector/references/operating-conditions-and-environmental-corrections.md`: dependence of a response on
+  temperature, pressure or voltage with the lag between sensor and device, alignment that follows deformation and the
+  choice of its interval, and periods of high rate or background with the same choice for events and exposure. It is linked
+  from `calibration-and-alignment.md`. New script `skills/hep-detector/scripts/environment_response.py` (commands `fit` and
+  `apply`) with the synthetic example `skills/hep-detector/assets/environment-response.example.json`. New routing cases
+  `pr-op-1`, `pr-op-nat-1` and `pr-op-nb-1` (set `PRACTICE`). No existing script, option or output changes.
 - `tools/run_all_checks.py` (hep-statistics task FUP4-TESTS, gate-4 follow-up): the runner now sets `OMP_NUM_THREADS`,
   `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to 1 unless the caller
   set them. Every test module and check it starts inherits the setting. Without it, OpenBLAS started one spinning

@@ -169,7 +169,7 @@ class GeneralMethodLabel(unittest.TestCase):
 
 class DetectorScriptCount(unittest.TestCase):
     def test_script_count(self):
-        self.assertEqual(len(list((ROOT / "skills" / "hep-detector" / "scripts").glob("*.py"))), 38)
+        self.assertEqual(len(list((ROOT / "skills" / "hep-detector" / "scripts").glob("*.py"))), 39)
 
 
 if __name__ == "__main__":
