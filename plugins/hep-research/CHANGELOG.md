@@ -57,6 +57,9 @@ Software checks establish contract consistency only, not physical validity.
   2001 is no longer cited for the joint fit, which that paper does not support. In `references/correction-chain.md` the
   acceptance of two coaxial discs is derived and tested from the page. For Linsley 1975 and Sullivan 1971 no open copy
   was found; they stay `to-verify`. No script changes.
+- Behaviour cases for hep-measurement's "Check first" table (package WP-I1): 16 cases in
+  `evals/behavior/cases/l2_execution.json`, one per row in English and in Traditional Chinese (tag `check-first`). Each
+  asks for a mistake of the table; the answer has to correct it at the start.
 
 ## 0.86.0 (2026-12-24)
 
