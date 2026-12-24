@@ -211,9 +211,12 @@ MODEL_SPEC_ID = "pyhf-workspace"
 def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     """model-spec adapter of a card through its pyhf workspace (to_pyhf, normsys code4, NumPy backend in float64):
     -ln L = -model.logpdf, which keeps every constant (ln n!, Gaussian normalizations: nll.constants full). Optional
-    dependency: without pyhf the adapter refuses (ModelSpecError) and its tests skip. Parameters are pyhf's par_order
-    (one row per scalar parameter); a document's table must use the same names in the same order."""
-    from core.stats.model_spec import Binding, ModelSpecError, parameters_from
+    dependency: without pyhf the adapter refuses (ModelSpecError) and its tests skip. A document's parameter table must
+    use pyhf's names in pyhf's order (par_order: by modifier type, then by first use over the channels and samples in
+    alphabetical order; the refusal prints it). A card without a table keeps the card's order (the poi first,
+    core/stats/model_spec.py), and theta is reordered here by name for pyhf, also in the toys; the auxiliary data stay
+    in pyhf's auxdata order."""
+    from core.stats.model_spec import Binding, ModelSpecError, Toy, _card_parameters
     try:
         import numpy as np
         import pyhf
@@ -239,17 +242,34 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
                          "upper": float(bounds[k][1])})
     if doc.get("parameters") and [p.get("name") for p in doc["parameters"]] != [r["name"] for r in rows]:
         raise ModelSpecError(f"{MODEL_SPEC_ID}: the parameter table must follow pyhf's order {[r['name'] for r in rows]}")
+    own = [r["name"] for r in rows]
+    names = own if doc.get("parameters") else [p.name for p in _card_parameters(doc)]
+    if sorted(names) != sorted(own):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: the card's parameters {names} are not those of its pyhf workspace {own} "
+                             "(a parameter of a validation region only is not fitted)")
+    to_own, from_own = [names.index(n) for n in own], [own.index(n) for n in names]
     flat = {"pyhf_data": obs.tolist()}
     flat.update(blocks)
 
-    def nll(th, b):
+    def own_nll(th, b):
         return -float(model.logpdf(np.asarray(th, dtype=np.float64), np.asarray(b["pyhf_data"], dtype=np.float64))[0])
 
-    generator = toy_generator(model, nll, flat["pyhf_data"], [(r["lower"], r["upper"]) for r in rows],
-                              [r["role"] for r in rows])
+    def nll(th, b):
+        return own_nll([th[i] for i in to_own], b)
+
+    own_generator = toy_generator(model, own_nll, flat["pyhf_data"], [(r["lower"], r["upper"]) for r in rows],
+                                  [r["role"] for r in rows])
+
+    def generator(kind, th, aux_obs):
+        own_generate = own_generator(kind, [th[i] for i in to_own], aux_obs)
+
+        def generate(rng, index):
+            toy = own_generate(rng, index)
+            return Toy(toy.main, toy.aux, tuple(toy.theta_gen[i] for i in from_own))
+        return generate
+
     return Binding(nll, flat, {"pyhf_data": [len(obs)]}, None, generator, None, GENERATOR_KINDS, "numpy-pcg64", None,
-                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}), \
-        (None if doc.get("parameters") else parameters_from(rows))
+                   {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}), None
 
 
 GENERATOR_KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")
@@ -258,13 +278,17 @@ GENERATOR_KINDS = ("conditional-fluctuated-aux", "conditional-fixed-aux", "uncon
 def constraint_rows(model) -> list:
     """(first parameter index, pdf type, width) per auxiliary datum in pyhf's auxdata order: width is the Gaussian
     sigma (normal) or the Poisson factor tau (poisson: aux ~ Poisson(tau theta)). Reads only model.config
-    (auxdata_order, par_slice, param_set(name).pdf_type, .sigmas, .factors), so a stand-in object can test it."""
+    (auxdata_order, par_slice, param_set(name).pdf_type, .sigmas if set, .factors), so a stand-in object can test it."""
     cfg = model.config
     out = []
     for name in cfg.auxdata_order:
         sl, ps = cfg.par_slice(name), cfg.param_set(name)
         kind = getattr(ps, "pdf_type", None)
-        widths = list(ps.sigmas) if kind == "normal" else list(ps.factors) if kind == "poisson" else None
+        if kind == "normal":    # pyhf sets no sigmas attribute when every width is 1 (normsys, histosys)
+            sigmas = getattr(ps, "sigmas", None)
+            widths = [1.0] * (sl.stop - sl.start) if sigmas is None else list(sigmas)
+        else:
+            widths = list(ps.factors) if kind == "poisson" else None
         if widths is None:
             raise ValueError(f"constraint of {name!r}: pdf type {kind!r} is neither normal nor poisson")
         for k, w in enumerate(widths):

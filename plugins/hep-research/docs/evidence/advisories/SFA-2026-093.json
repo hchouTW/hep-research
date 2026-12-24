@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-093",
+ "published": "2026-12-24T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "PYHF-ADAPTER-PARAMETER-ORDER"
+ ],
+ "summary": "The pyhf-workspace adapter of model-spec (adapters/pyhf-combine/assets/model_card.py) handed parameters to pyhf by position. pyhf orders them by modifier type, then by first use over the channels and samples in alphabetical order; a card without a parameter table keeps its own order. When the orders differ, for example for the poi on a sample signal and a free normalization on a sample background, the values were exchanged with no error, in fits, intervals, limits, tests and toys.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/pyhf-combine/assets/model_card.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "fixed_commit": "8cf497a4f6b3230db7b00d7dfbf8cafcbe8d88c4",
+    "introduced_basis": "the model-spec adapter was added to model_card.py in 918e88722 (hep-statistics R1b), first released in 0.81.0; model_card.py itself is older, and its own commands (fit, closure) read parameters by name and are not affected"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "every result of a model-spec tool on a card with nll implementation adapter pyhf-workspace: best fit, interval, limit, p-value, toys"
+  ],
+  "bias": "the poi and the free normalizations are exchanged: a quoted value of the poi can belong to another normalization (synthetic example at 0.85.0: mu = 0.933 and b = 1.067 instead of the reverse); no fixed sign or size",
+  "trigger": "a card without a parameter table, with at least one free normalization, whose own order (the poi first, then first use in its samples list) differs from pyhf's (by modifier type, then by first use over the channels and samples in alphabetical order). Treat every card without a table and with a free normalization as affected until checked. Cards with a normalization uncertainty ended with an error in these releases; cards with only the poi are right"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/pyhf-combine/assets/model_card.py"
+   ],
+   "how_to_recognize": "output of a model-spec tool (core/stats/intervals.py, toy_ensemble.py and others) for a model document whose nll.implementation.ref is pyhf-workspace and that has no parameters table"
+  }
+ },
+ "remedy": "Rerun with the fixed version. Without it: give the card a parameters table in pyhf's order (the adapter refuses any other order and prints the right one), or use the builtin binned-poisson implementation.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/8cf497a4f6b3230db7b00d7dfbf8cafcbe8d88c4"
+ ]
+}

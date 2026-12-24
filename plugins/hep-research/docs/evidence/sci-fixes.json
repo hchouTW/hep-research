@@ -14772,7 +14772,8 @@
    "id": "AMPLITUDE-FIT-FINITE-SAMPLE-BIAS",
    "title": "amplitude_and_angular.py amplitude-fit reported the maximum-likelihood estimate of the ratio coefficients c_k (c_0 = 1) without its O(1/N) finite-sample bias (likelihood curvature) and O(1/N_MC) bias (MC normalization, a ratio of sums): at the DOM-9 recovery truth with 2000 events the bias was -0.050 (re_P) and -0.041 (im_NR) of the error (sqrt(N) b / sigma -2.24 and -1.82; -5.2 to +3.7 for other true values), enough to fail the preregistered pull-bias tests; parameters is now the first-order bias-corrected estimate, with its covariance mapped through J = 1 - db/dtheta, and the MLE stays in parameters_mle (hep-statistics FUP4-DOM9)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.84.0",
     "detail": "hep-statistics FUP4-DOM9"
    },
    "severity": "S1",
@@ -14918,7 +14919,8 @@
    "id": "C90-FIT-DT-FIRST-ORDER-BIAS",
    "title": "modulation_series_fit.py c90-fit (joint stage-1 form) reported the maximum-likelihood Delta t, whose first-order (O(1/n)) bias is -1.99 d = -0.088 sigma at the T2-4 truth (positron-to-electron-ratio-br-2018 grid and errors), so the preregistered T2 closure failed (bias -0.134 > 0.1; T2-4 had -0.075); the reported Delta t is now the MLE minus its first-order bias (Box 1971), the MLE kept as transition_days_mle (hep-statistics FUP4-BENCH)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.84.0",
     "detail": "hep-statistics FUP4-BENCH"
    },
    "severity": "S1",
@@ -15023,6 +15025,672 @@
     "date": "2026-12-20",
     "scope": "whole entry; C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "RESONANCE-POSITIVITY-BOUNDARY-MINIMUM",
+   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: a fit whose minimum lies on the expected-yield positivity bound b f_b + (g^2 S + g I) f_s = 0 (a bin with no observed event) was reported as a failed fit: exit 1 on the data, and in toys the run ended incomplete (exit 3) with toy p-values computed without those toys, for one such toy at any grid value (default 41-point grid of the FUP4-DOM8 case I: g = 1.5, 0.29 sigma_g below the bound); such a minimum is now accepted under the first- and second-order KKT conditions on the bound, also when a nuisance moves it; and an end of g_range inside an excluded interval stayed a grid value, which ended the run (exit 1, exit 2 or a traceback), and is now left out (hep-statistics FUP5-DOM8, user decision 2026-12-23)",
+   "changelog": {
+    "kind": "release",
+    "release": "0.85.0",
+    "detail": "hep-statistics FUP5-DOM8"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_default_grid_case_i_completes",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_minimum_on_the_bound_on_data",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_with_a_nuisance",
+    "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_exact_symmetry_on_the_bound"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy",
+     "basis": "third-party",
+     "detail": "SciPy: Poisson and normal log densities (scipy.stats), the edge nu = 0 of the background nuisance at each g by brentq, bounded minimization in the nuisance and in g by minimize_scalar; three data sets of the case-J shapes with a 10% background nuisance and an empty bin; the tool's depth below (g, nuisance) = (0, 0) agrees to 1e-6 and at least two of the minima lie on the bound",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e65755c829c5ae382a669afb249eb77a6b30f319",
+    "fix": "e63a58872ac83ab838898e8819f83f1c5263b659",
+    "follow_up": [
+     "b940ce5030ec21f3827636f52af15f26e68e0c9f",
+     "337d849bb67787634a593228d76383426c288ced",
+     "efac4ec789df28292af1e36271673054396e85bc",
+     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405",
+     "8e112edeec3bd64f53e8e619d588b934f384d8d6",
+     "57bcbc864e469aa6e4c1faac47582c4ed74c079c"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_default_grid_case_i_completes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_minimum_on_the_bound_on_data",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_with_a_nuisance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_exact_symmetry_on_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "coverage next to the bound is not measured: the preregistered study studies/FUP5-DOM8 is a draft and has not run",
+    "the brute-force comparisons of the evidence test file use their own likelihood and code-4 response but no located source, so they count as behavioral",
+    "the likelihood composition and the code-4 response in the SciPy test are written in the test from the HistFactory definition",
+    "a very narrow allowed interval between two excluded ones can make the fit on the data fail (exit 1), also at 0.84.0",
+    "fits at a fixed g have no check against every evaluated point: in the third review 10 of 14,768 t values were more than 4e-4 too high (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly",
+    "on its own this fix lets runs with a missed deeper minimum complete; that defect is corrected by RESONANCE-MISSED-GLOBAL-MINIMUM on the same branch",
+    "after e63a58872 alone some minima at or near the bound still failed (loudly: exit 1 or toy-fits-failed): data beside the bound of an interval beyond the excluded one (1463 of 1500 toys at 1e-4 above it), a minimum close to a kink of the bound, an allowed interval shorter than 0.05 sigma; corrected by 88fa4dd8f and efac4ec78, regression tests in test_resonance_far_minimum.py and test_resonance_boundary_minimum.py",
+    "test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value is a regression test of the follow-up commit, not listed in evidence_tests",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
+    "runs with --theta-gen keep an end of g_range beyond the bound as a grid value when the model is valid there; otherwise they are rejected (exit 2) with that value"
+   ],
+   "note": "Advisory SFA-2026-090 (draft). Defect present since DOM-8 (65575ed12, released 0.82.0), documented as a limitation there and in FUP4-DOM8 (verdict FAIL-coverage, open issue 2). The minimizer of core/stats is unchanged; the change is local to resonance_search.py. Runs that completed before: byte-identical in every compared run (VALIDATION HEPSTATS-FUP5-DOM8). Follow-up 337d849bb is the g_range-end part; its test fails on the parent and passes at the follow-up commit, not at the fix commit, so it has no parent record here (VALIDATION HEPSTATS-FUP5-DOM8 gives both results).",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-23",
+    "scope": "whole entry; S2, C2 D2, accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "RESONANCE-MISSED-GLOBAL-MINIMUM",
+   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval and interference-test: the global fit started near g = 0 and at -r / 2 only, so a deeper separate minimum in g was missed and the shallower g_hat was used without any warning, exit 0. (a) Data beyond an excluded interval (shapes without the exact symmetry): wrong accepted branches and statistics (FUP4-DOM8 case J, Asimov data of g = 4.5: g_hat 0.657 and accepted 0.625 and 4.475, although g = 4.5 fits better by 2 dNLL = 121.9). (b) Signal-dominated models with two nearly equal minima of opposite sign: g_hat of the wrong sign and a statistic too small by up to 0.7 in the compared data. (c) The accepted set itself could be wrong, not only g_hat: a g that the data exclude by a wide margin was accepted. (d) An event in a bin that reaches 0 at the end of an allowed interval puts a barrier beside the minimum, or many events or a wide g_range make the minimum narrow: the fit could stop too high in -ln L (by 0.002 to 2e6 in the compared data). A scan of g_range now gives a start for every well that it shows, and a free fit that ends above any evaluated point fails (hep-statistics FUP5-DOM8, orchestrator ruling 2026-12-23)",
+   "changelog": {
+    "kind": "release",
+    "release": "0.85.0",
+    "detail": "hep-statistics FUP5-DOM8"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interval_of_data_beyond_the_excluded_interval",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_mirrored_case",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson log probabilities, scipy.optimize.brute on 4001 values of g and minimize_scalar around its result; four Poisson data sets of case J (g = 1, 4.2, 4.5, 4.5); g_hat agrees to 1e-4 and -ln L to 1e-6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "7d500ed694880da5d063b87e515803c4c2732830",
+    "fix": "88fa4dd8fb1eb124766508b817451d5cd48da77e",
+    "follow_up": [
+     "1508735f510fd3185862acdbc97b37c1389a959f",
+     "efac4ec789df28292af1e36271673054396e85bc",
+     "ec63d2fb265ed4b2bb3eb39c05cac9a18faf5405",
+     "8e112edeec3bd64f53e8e619d588b934f384d8d6",
+     "57bcbc864e469aa6e4c1faac47582c4ed74c079c"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interval_of_data_beyond_the_excluded_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_mirrored_case",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-FAR",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy); the independent scans of the evidence tests and of VALIDATION use their own likelihood without a located source and count as behavioral",
+    "the scan has finite steps, so a minimum that no evaluated point shows can be missed without a warning. The random comparisons of VALIDATION HEPSTATS-FUP5-DOM8-FAR cover expected counts up to 1e6 per bin at g = 0, up to 1e7 observed events, g_range up to +-100 and up to two nuisances; above 1e7 events the tool warns. The first version of the follow-up (efac4ec78) was described as free of misses and was not: the second review found results up to 9779 too high (corrected by 8e112edee). A minimum that is lower by less than 1e-4 in -ln L is not replaced",
+    "the scan covers the widest nuisance within 8 prior widths of its auxiliary value (farther only where the lowest value lies on that edge): a separate, deeper minimum beyond can be missed with status ok. Third review: 8 of about 26,600 fits with nuisances, all with nearly constant I/S, a signal nuisance and data that exclude the model (deviance at least 50 per bin), none on data generated from the model; one example reproduced (VALIDATION HEPSTATS-FUP5-DOM8-FAR)",
+    "fits at a fixed g have no check against every evaluated point: in the third review 10 of 14,768 t values were more than 4e-4 too high (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly",
+    "completed runs change only where -ln L is lower, apart from rounding below 1e-8 in toy fits, and by warnings",
+    "coverage with the corrected fit is not measured: the drafts studies/FUP5-DOM8 have not run; the DOM-8 and FUP4-DOM8 studies used the earlier fit",
+    "the follow-up 8e112edee has its own tests (test_barrier_next_to_the_end_of_an_allowed_interval, test_no_result_above_an_evaluated_point, test_wide_range_and_many_events): they fail at 9944cf9de and pass at the follow-up, so they have no parent record here",
+    "test_a_deeper_minimum_that_does_not_converge_fails_the_fit was rewritten for 8e112edee (it patches the descent, not the core fit) and is not listed as evidence any more: the new text also fails at the fix commit 88fa4dd8f",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit. That version could still return a minimum far above a point it had evaluated, exit 0 (barrier beside the end of an allowed interval; many events); two of the three review inputs failed loudly at 0.84.0. 8e112edee corrects it; 57bcbc864 adds the warnings for a too coarse grid and for more than 1e7 events.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-23",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the nuisance scan range of 8 prior widths"
+   }
+  },
+  {
+   "id": "RESONANCE-OUTER-BRANCH-END",
+   "title": "skills/hep-statistics/scripts/resonance_search.py interference-interval: allowed_branches_outer ended half a grid step beyond the outermost accepted grid value and was described as the range where the true branch end lies (up to the toy error). The next grid value is the first one known to be excluded, so the allowed region can go on beyond the half step: the outer range left out allowed g values, exit 0 (FUP4-DOM8 case J, data at g = 4.5, 500 toys: outer end 4.5625, g = 4.60 accepted with p = 0.072, 4.62 rejected). The outer end is now the next grid value that was tested and rejected, clipped to g_range and to the excluded intervals as before; an unresolved CLs value is passed over (hep-statistics FUP5-DOM8, user decision 2026-12-23)",
+   "changelog": {
+    "kind": "release",
+    "release": "0.85.0",
+    "detail": "hep-statistics FUP5-DOM8"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_exact_poisson_ends",
+    "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_case_j_beyond_the_excluded_interval",
+    "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_refined_grid_ends_lie_inside"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_exact_poisson_ends",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson probabilities of all counts below 400 give the exact Feldman-Cousins p-value of a one-bin model (100 background events, 100 observed) on a fine scan of g; both ends of that set lie inside the tool's outer range and beyond its accepted values",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "c28807e786ee6f5db3e9b069362f38ba4494a142",
+    "fix": "2102bda67d3dc3e87a23c323702835f8402389ec",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_exact_poisson_ends",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-OUTER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_case_j_beyond_the_excluded_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-OUTER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_refined_grid_ends_lie_inside",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FUP5-DOM8-OUTER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy); the ordering statistic in that test is written there from its definition",
+    "accepted and rejected are toy decisions, so the true end can lie beyond the outer value by the toy error",
+    "a separate accepted region between two rejected grid values is still not seen",
+    "with a nuisance, the allowed region can continue into an interval that is excluded only at the nominal nuisances; the outer end stops there, and no warning fires when the interval lies between two grid values (fourth review, one confirmed input)",
+    "no mutant records (D2, not D3)",
+    "the parent holds the earlier fixes of the same branch; the changed function is the same in 65575ed12, 0.82.0, 0.83.0 and 0.84.0",
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-092 (draft). S1 because the outer range was given as the place of the true end and left out allowed values without a warning. Accepted values, p-values, inner branch ends and CLs limits were right and do not change.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-23",
+    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "PYHF-ADAPTER-PARAMETER-ORDER",
+   "title": "adapters/pyhf-combine/assets/model_card.py pyhf-workspace adapter of model-spec: theta was handed to pyhf by position. pyhf orders parameters by modifier type, then by first use over the channels and samples in alphabetical order; a card without a parameter table keeps its own order (the poi first). When the two differ, parameters were exchanged with no error: with the poi mu on a sample signal and a free normalization on a sample background, the value of one was used as the other, in the likelihood and in the toys (example: best fit mu = 0.933 instead of 1.067). The adapter now reorders by name in the likelihood, the toy generator and its generation point, and refuses a card whose parameters are not those of its workspace",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_a_table_in_pyhf_order_gives_the_same_values",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_toys_are_generated_at_the_named_values",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_the_conditional_fit_holds_the_poi",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_nll_by_name_against_scipy",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy",
+     "basis": "third-party",
+     "detail": "SciPy: scipy.stats.poisson and norm log densities at expected counts written out in the test (six points; normalization nuisances at 0 and +-1 only, where the factor is 1, hi or lo by definition) against the adapter with pyhf 0.7.6, within 1e-8",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "a164ef619859e8573ff46746ef1ee6873c04777a",
+    "fix": "8cf497a4f6b3230db7b00d7dfbf8cafcbe8d88c4",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_a_table_in_pyhf_order_gives_the_same_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_toys_are_generated_at_the_named_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_the_conditional_fit_holds_the_poi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "ci-lock + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_nll_by_name_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "PYHF-PARAMETER-ORDER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "below the S1 minimum C3: one independent kind (SciPy); the expected counts are written in the test from the card's definition",
+    "the RealPyhf tests run only where pyhf is installed (CI jobs optional (pyhf) and stats-backends); StandIn checks the bookkeeping with a stand-in for pyhf",
+    "the parent already holds the repair of PR #494; in 0.81.0 to 0.85.0 a card with a normalization uncertainty ended with an AttributeError, so there only cards with free normalizations and no such uncertainty are affected",
+    "the released effect was measured at 0.85.0 with the stand-in, not with pyhf",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+   ],
+   "note": "Advisory SFA-2026-093 (draft, no maintainer sign-off yet). S1 because the values of exchanged parameters were returned without a warning."
   }
  ],
  "documentation_fixes": [

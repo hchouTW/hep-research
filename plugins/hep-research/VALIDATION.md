@@ -7233,6 +7233,375 @@ Run identification (A9.6):
 - Every chunk took 696-831 s, MaxRSS at most 116 MB, 70.3 core-hours in all.
 - Timing: the verdict was computed at 07:29Z on 2026-12-21, before the 2-h windows of hpa-wn05 (08:43:30Z) and hpa-wn24 (08:44:51Z) closed; the recheck at 08:45:16Z found no drain event, so no chunk is suspect and the verdict stands.
 
+## 0.84.0 release check (2026-12-23, CI)
+
+Release commit `fbf0ec5b` on `release/0.84.0`, based on main `dd1a63f0` (PR #490 merged). Minor release (maintainer,
+standing approval for the hep-statistics task, 2026-12-16: "auto continue push, merge, and release"):
+- PR #490 (the second and last batch of the hep-statistics task's gate-4 follow-ups: the packages FUP4-DOM9,
+  FUP4-BENCH, FUP4-DOM1, FUP4-R3B, FUP4-DOM8 and FUP4-TESTS; head `96b242ac`);
+- `CORE_VERSION` 2.6.0 (from 2.5.0; additive); contracts 3.36.0, adapter and profile versions unchanged;
+- sci-fix advisories SFA-2026-086 and SFA-2026-087 came with PR #490; the maintainer signed off both ledger entries
+  on 2026-12-20.
+
+What changed on the release branch: version 0.84.0 in the same 15 files as 0.83.0; a CHANGELOG `0.84.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-086 and SFA-2026-087 get their `fixed` 0.84.0 event, their
+released `fixed_basis` and `modified` 2026-12-23; the ledger entries AMPLITUDE-FIT-FINITE-SAMPLE-BIAS and
+C90-FIT-DT-FIRST-ORDER-BIAS name release 0.84.0; the manifest window of the plugin's `.gitattributes` moves to
+0.58.0..0.84.0 (0.57.0 dropped); reference inventory and skill scripts regenerated, both unchanged. The release
+commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| gate 4 re-evaluated at `34c6f215` (Slurm jobs 8687359, 8787599, 8789018; before the merge of 0.83.0 and the test fix below) | passed with recorded conditions: 906 unit-test modules, 14,641 tests passed, no failure; one module timeout under load and one node file-system fault, both cleared by reruns |
+| CI `tests.yml`, `platforms.yml` and `guard.yml` on PR #490 at the head that was merged (`96b242ac`) | success (38 pass, 3 skipped; the macOS shards ran). An earlier head failed one macOS test, an exact comparison of two normal quantiles in `test_resonance_limit_coverage_study`; `96b242ac` compares them to 1e-12 |
+| local checks at `fbf0ec5b` (login host, Python 3.13.18): `check_packaging.py` (manifest window included), `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `measure_entrypoints.py --no-cli` | pass |
+| local `check_wiring.py`, ruff, mypy and unit-test modules | not run: a file-system fault made parts of the Python environment unreadable. This release relies on CI for them |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. `release_manifest.py check-published` was not run locally; the
+release PR relies on CI's run of it. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.84.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## HEPSTATS-FUP5-DOM8 (2026-12-23, login node): a minimum on the expected-yield positivity bound (task hep-statistics FUP5-DOM8)
+
+Scope: `skills/hep-statistics/scripts/resonance_search.py` `interference-interval` and `interference-test`; sci-fix
+RESONANCE-POSITIVITY-BOUNDARY-MINIMUM (S2, draft, no maintainer sign-off), advisory SFA-2026-090. FORK = `e65755c82`
+(0.84.0), fix `e63a58872`, SciPy test `b940ce503`, `g_range`-end follow-up `337d849bb`. `core/` is unchanged. No
+coverage was measured and the capability grade is unchanged: the study `studies/FUP5-DOM8/` is a draft and has not run.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_against_scipy | independent-implementation (SciPy) | fail (assertion: the fit fails: invalid_domain_nearby, line_search_stalled) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_default_grid_case_i_completes | behavioral | fail (assertion: exit 3 incomplete, 6 failed toys) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_minimum_on_the_bound_on_data | behavioral | fail (assertion: the fit fails) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_moving_bound_with_a_nuisance | behavioral (own brute-force likelihood) | fail (assertion: the fit fails) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_exact_symmetry_on_the_bound | invariant | fail (assertion: the fit fails) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_boundary_minimum.py::BoundaryMinimum::test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value | behavioral | fail (assertion: exit 1) | fails at e63a58872; passes at the follow-up 337d849bb | no | S3-login |
+
+- **Parent runs.** The test file at `337d849bb` was copied into an export of FORK: 11 tests, 9 failures and 2 errors
+  (the 2 errors use the new `bound` attribute and are not evidence). At the head: 11 pass.
+- **Completed runs are unchanged.** Randomized command-line runs (540 calls: 180 inputs, `interference-interval` fc and
+  cls, `interference-test`; seeds 300-359): 343 completed at FORK, all byte-identical at the head; 79 of the 164
+  completed intervals had an excluded g interval. The calls of FORK's own 36 tests plus fixed extra runs (125 outputs):
+  every exit-0 output is byte-identical. Fit level (10,760 data sets): 10,305 converged global fits and 20,571 test
+  statistics are bit-identical, and 455 fits that failed now converge.
+- **Runs that did not complete.** In the same 540 calls (ensemble conditional-fluctuated-aux only) FORK had 66
+  tracebacks, 65 exit 1, 1 exit 2 and 65 exit 3. `337d849bb` has no traceback, no exit 1 and no exit 2 in these calls;
+  this says nothing about other inputs: the review found plug-in runs with a traceback or exit 1 and data sets that
+  still failed (next section). 96 calls end exit 3, all for `cls-unresolved` (too few
+  background-only toys above t_obs, documented).
+- **A second defect found here.** With a different interference shape a deeper minimum beyond the excluded interval was
+  missed, at FORK and at `7d500ed69`; corrected in the next section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP5-DOM8-FAR (2026-12-23, login node): the global fit of the interference tools missed a deeper minimum in g (task hep-statistics FUP5-DOM8)
+
+Scope: `skills/hep-statistics/scripts/resonance_search.py` `interference-interval` and `interference-test`; sci-fix
+RESONANCE-MISSED-GLOBAL-MINIMUM (S1 proposed, draft, no maintainer sign-off), advisory SFA-2026-091. Parent =
+`7d500ed69`, fix `88fa4dd8f`, SciPy test `1508735f5`, search on every free fit `efac4ec78`, last grid value
+`ec63d2fb2`, minima beside a barrier and at many events `8e112edee`, warnings `57bcbc864`.
+`core/` is unchanged. No coverage was measured: the studies in `studies/FUP5-DOM8/` are drafts.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_against_scipy_global_search | independent-implementation (SciPy) | fail (assertion: g_hat 1.0074, SciPy 4.1706) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interval_of_data_beyond_the_excluded_interval | behavioral | fail (assertion: g_hat 0.6566) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_mirrored_case | invariant | fail (assertion: g_hat -0.6566) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound | behavioral (own brute-force likelihood) | fail (assertion: -ln L 59.0 too high) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum | behavioral | fail (assertion: g_hat 0.6566) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides | behavioral (own scan) | fail (assertion: -ln L 61.7 too high) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval | behavioral (own scan) | fail (assertion: -ln L 1.26 too high) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_a_deeper_minimum_that_does_not_converge_fails_the_fit | behavioral | fail (assertion: the fit reports ok) | pass (text of that commit; rewritten in 8e112edee, not listed in the ledger any more) | no | S3-login |
+
+- **Regression tests of the review findings** (behavioral; all fail with an assertion at `7d500ed69`): review data sets
+  and toys beside the bound of a far interval pass from `88fa4dd8f`; an allowed interval shorter than 0.05 sigma and the
+  rejected plug-in run pass from `efac4ec78`; the minimum close to a kink passes from `88fa4dd8f` in the test's data. The test
+  of the last grid value fails at `efac4ec78` (assertion: exit 1) and passes at `ec63d2fb2`.
+- **Independent global scan at `efac4ec78`** (own likelihood and code-4 response, dense scan in g, nuisances profiled;
+  data generated on both sides of the excluded interval; a miss is a fit reported ok more than 1e-4 above the scan):
+  no nuisance 7,328 fits; one nuisance 620; two nuisances 360. No miss and no failed fit; the comparison did not cover
+  many events or wide ranges, where the second review found wrong results. Of the 360, 146 have data
+  from another allowed interval than the one that holds g = 0, 132 have an empty bin and 113 a minimum on the bound;
+  each nuisance is on the background or on the signal at random. At `7d500ed69` 65 of 752 fits without a nuisance were
+  misses.
+- **Reviewer's scan at `efac4ec78`** (its own likelihood): 23,356 fits with at most one nuisance and 36 with two:
+  no failed fit, and one result 8.9e-5 above the scan (the tool does not replace a minimum by one that is lower by
+  less than 1e-4). The deviating t values of that scan at g = 0 (4 data sets) come from its limit of 12 in the
+  nuisance: the minimum lies at 12.3 to 14.7, where a wider scan agrees with the tool to 1e-8.
+- **Toys of the review model tf1** (1500 each at g = 4.7502, 4.76, 4.825): failed toys 1461, 720, 6 at `7d500ed69`;
+  0, 0, 0 now. Model with a kink, 1500 toys at g = 0.86: 24 before (reviewer's count), 0 now.
+- **Completed runs change only where -ln L is lower, apart from rounding below 1e-8 in toy fits.** Fit level, 10,760 data sets against FORK: 1,367 global fits
+  lower by more than 1e-4, 455 fits that failed now converge, all others bit-identical, none lost. Command line, 540
+  calls against FORK: of the runs that completed, 327 are byte-identical, 3 differ by the new warning only, 8 have a
+  g_hat with a lower -ln L and 5 differ in toy fits only. In those runs every changed toy fit is lower by more than
+  1e-4 or differs by less than 1e-8.
+- **No search left out.** Fitting from every well, without the selection by converged fits, gave no miss in 6,804 data
+  sets of the reviewer's scan either, so the selection loses nothing there (run before the short-interval fix).
+
+### Second review: minima beside a barrier, many events, wide ranges (2026-12-23)
+Commits: fit `8e112edee`, warnings `57bcbc864`, draft studies `f63572f8a`.
+
+The review of `9944cf9de` found results far above a point that the fit had evaluated, exit 0. All three inputs were
+confirmed: -ln L 9779, 1225 and 188 too high; g_hat -4.0, 0.708 and 0.258 instead of -3.074, 5.207 and 5.877.
+
+| Regression test (`test_resonance_far_minimum.py`) | `9944cf9de` | `8e112edee` |
+|---|---|---|
+| `test_barrier_next_to_the_end_of_an_allowed_interval` (the three inputs) | fail (assertion: g_hat -4.0) | pass |
+| `test_no_result_above_an_evaluated_point` | fail (assertion: the fit reports ok) | pass |
+| `test_wide_range_and_many_events` | fail (assertion: 703 too high) | pass |
+| `test_grid_too_coarse_is_reported` (warning, `57bcbc864`) | fail (assertion: no warning) | pass |
+
+`test_minimum_at_the_end_of_g_range_along_a_valley`, `test_minimum_at_a_far_nuisance_value` and
+`test_overflowing_trial_step` pass at both: they keep defects of drafts of this fix out.
+
+Final code, own minimizer (own likelihood; written for this check), new seeds; background per bin up to 300, 3e4 and
+1e6, `g_range` up to +-100 (+-5 for 300). A silent miss is a fit reported ok more than 1.5e-4 above it.
+| Nuisances | Fits | Data beyond another interval | Empty bin | On the bound | Silent misses | Loud failures |
+|---|---|---|---|---|---|---|
+| 0 | 81,484 | 8,107 | 10,537 | 5,492 | 0 | 0 |
+| 1 | 4,192 | 429 | 571 | 311 | 0 | 0 |
+| 2 | 348 | 25 | 39 | 19 | 0 | 0 |
+
+- **Reviewer's model families and minimizer**, new seeds: gap, narrow, mirror, multi, mid, wide, high and low
+  (background up to 1e6 per bin) with 0, 1, 2 and 3 or 4 nuisances: 36,076, 7,364, 7,112 and 272 fits, no silent
+  miss, no failed fit. In 315 the tool lies lower; in 314 of them the
+  best nuisance value is beyond 12, where that minimizer stops.
+- **Above 1e7 events** (family vhigh, background 1e6 to 1e9 per bin; every case below has more than 1e7 events). No
+  nuisance: 1 failed fit of 4,552. One: 8 of 1,052 failed, 6 (above 4e9 events) 0.002 to 0.003 too high.
+  Two: 155 of 888 failed. The cause
+  is the relative distance of 1e-12 that the fit keeps from a moving bound. The reviewer's minimizer lies lower in
+  534 fits without a nuisance; there its point is outside the allowed domain every time (exact arithmetic). The tool
+  warns above 1e7 events (`event-count-unchecked`).
+- **How these numbers were reached.** Earlier drafts of this fix had 1 silent miss and 1 failed fit in 17,252 (1e6
+  events, wide range), 1 silent miss in 392 and 3 tracebacks in 357 fits (two nuisances). Each was corrected and all
+  scans were repeated with new seeds.
+- **Completed runs of 0.84.0 change only where -ln L is lower, apart from rounding below 1e-8 in toy fits, and by
+  warnings.** 10,760 data sets: 1,367 global fits lower by more than 1e-4, 455 that failed now converge, 8,938 bit-identical, none lost. 540 command-line calls, 343
+  of them completed at 0.84.0: 292 byte-identical, 30 with a new warning only, 8 with a g_hat of lower -ln L, 13
+  with changes in toy fits only. In those 13 runs 105 toy fits are lower by more than 1e-4, 20 differ by less than
+  1e-8, 1,596 are identical.
+- **Outer branch end.** J45 (fc, 500 toys): `allowed_branches_outer` ends at 4.5625; g = 4.60 is accepted (p =
+  0.072), 4.62 is not (p = 0.026). Text corrected there; the number is corrected in HEPSTATS-FUP5-DOM8-OUTER.
+
+### Third review (of `db2370c9f`): accepted, with these limits (2026-12-23)
+The counts are the reviewer's; the examples were repeated here. The fit code did not change after
+this review.
+- **A deeper minimum far out in a nuisance can be missed, status ok.** The scan covers the widest nuisance within 8
+  prior widths of its auxiliary value, and goes farther only at a g where the lowest value lies on that edge.
+  Reviewer: 8 of about 26,600 fits with nuisances. All have nearly constant I/S, a signal nuisance and data distorted
+  so that they exclude the model (deviance at least 50 per bin); none on data generated from the model. Repeated for
+  one input (3 bins, signal nuisance of width 0.3) with the study script's own likelihood and a simplex search: tool
+  g_hat 0.07848 with the nuisance at 0.23; a minimum lower by 29.9 at g = 0.07704, nuisance 24.9. The deviance is 1146
+  per bin at the first and 919 at the second.
+- **Loud failure on a very narrow allowed interval.** g allowed only for a width of 5e-5 between two excluded intervals
+  (2.38659 to 2.38664): exit 1, also at 0.84.0. Repeated.
+- **The fit at a fixed g has no rule like that of the free fit.** Of 14,768 t values 10 were more than 4e-4 too high
+  (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly. All 12 repeated: a simplex search from
+  the tool's result finds the same differences.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP5-DOM8-OUTER (2026-12-23, login node): the outer branch ends of interference-interval left out allowed values (task hep-statistics FUP5-DOM8)
+
+Scope: `skills/hep-statistics/scripts/resonance_search.py` `_outer`, output `allowed_branches_outer`; sci-fix
+RESONANCE-OUTER-BRANCH-END (S1 proposed, draft, no maintainer sign-off), advisory SFA-2026-092. Parent = `c28807e78`,
+fix `2102bda67`; text of `grid-too-coarse` `7853e5235`. Affected: 0.82.0, 0.83.0, 0.84.0 (same function in the three tags).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_exact_poisson_ends | independent-implementation (SciPy) | fail (assertion: exact ends -0.187 and 0.213, outer +-0.183) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_case_j_beyond_the_excluded_interval | behavioral | fail (assertion: outer end 4.5625) | pass | no | S3-login |
+| tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_refined_grid_ends_lie_inside | invariant (refined grid, 12 random models) | fail (assertion: a refined end outside the outer range) | pass | no | S3-login |
+
+- **Case J, data at g = 4.5, default grid, 500 toys:** outer range [4.3, 4.65]; 4.60 is accepted (p = 0.072), 4.61
+  (p = 0.048) and 4.62 (p = 0.026) are not. Before: 4.5625.
+- **Synthetic rows:** unresolved next values, ends at `g_range`, excluded intervals, neighbouring branches that
+  share one rejected value, a branch of one value, mirrored input.
+- **Nothing else changes.** 540 command-line calls (180 each of fc, cls and `interference-test`) at the parent and
+  at the fix: 269 byte-identical; in 271 only `allowed_branches_outer` differs (byte comparison without that field),
+  and every outer range contains the old one. In 3 the outer ranges of two branches overlap. The warning text of
+  `7853e5235` then changes 41 of the 540 outputs, and nothing else in them.
+- **Fits unchanged.** The syntax trees of parent and final file differ in `_outer`, `_grid_warning`, the call in
+  `interference_interval` and the module docstring only; the 10,760 data-set fits are identical.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP5-DOM8-COVERAGE (2026-12-23, Slurm E6): coverage and completeness of interference-interval with the corrected fit (task hep-statistics FUP5-DOM8)
+
+Three preregistered studies in `docs/dev/hep-statistics-plan/studies/FUP5-DOM8/`, frozen and run at `e7155c98e`
+(`resonance_search.py` as after `7853e5235`). CL 0.95, 1000 toys, ensemble conditional-fluctuated-aux, theta_true = 0.
+Verdicts by the frozen rules, computed once by the frozen script from complete merges:
+
+| Study | Verdict |
+|---|---|
+| `boundary_coverage` (17 truths, FC and CLs, 2140 pseudo-experiments each) | **PASS** |
+| `run_completeness` (14 run types of 260 whole default-grid runs) | **fit-complete** |
+| `high_count_fit_check` (5 truths, 200 data sets each) | **fits-agree** |
+
+**Coverage of the accepted set at g_true.** Criteria: FC 0.935 to 0.965, CLs at least 0.935. No failed data fit and no
+failed inner toy in any result. Runs without an estimate count as not covering.
+
+| Truth | g_true | FC covered | FC coverage | CLs covered | CLs coverage | g_true left out by the grid | CLs unresolved | Data fits on the bound |
+|---|---|---|---|---|---|---|---|---|
+| I_nb1 | +1.4567 | 2036/2140 | 0.9514 | 2031/2140 | 0.9491 | 0 | 0 | 22 |
+| I_nb3 | +1.3340 | 2015/2140 | 0.9416 | 2024/2140 | 0.9458 | 0 | 0 | 0 |
+| I_g15 | +1.5000 | 2025/2140 | 0.9463 | 2018/2140 | 0.9430 | 0 | 0 | 568 |
+| J_nb1 | +1.2548 | 2038/2140 | 0.9523 | 2038/2140 | 0.9523 | 0 | 0 | 69 |
+| J_nb3 | +1.1334 | 2033/2140 | 0.9500 | 2032/2140 | 0.9495 | 0 | 0 | 1 |
+| K_nb1 | +1.2534 | 2028/2140 | 0.9477 | 2024/2140 | 0.9458 | 1 | 0 | 86 |
+| K_nb3 | +1.1289 | 2046/2140 | 0.9561 | 2036/2140 | 0.9514 | 0 | 0 | 0 |
+| L_nb1 | +1.2548 | 2018/2140 | 0.9430 | 2013/2140 | 0.9407 | 2 | 0 | 86 |
+| J_f1 | +4.0800 | 2024/2140 | 0.9458 | 2027/2140 | 0.9472 | 0 | 0 | 76 |
+| J_f45 | +4.5000 | 2010/2140 | 0.9393 | 2014/2140 | 0.9411 | 0 | 0 | 0 |
+| K_f1 | +4.0800 | 2019/2140 | 0.9435 | 2020/2140 | 0.9439 | 2 | 0 | 80 |
+| T_f0 | +4.7600 | 2039/2140 | 0.9528 | 2037/2140 | 0.9519 | 0 | 0 | 1081 |
+| T_f1 | +4.8250 | 2032/2140 | 0.9495 | 2032/2140 | 0.9495 | 0 | 0 | 9 |
+| I_g0 | +0.0000 | 2031/2140 | 0.9491 | 2134/2140 | 0.9972 | 0 | 4 | 0 |
+| J_gm2 | -0.1214 | 2007/2140 | 0.9379 | 2095/2140 | 0.9790 | 0 | 0 | 0 |
+| S_gp10 | +1.0000 | 2023/2140 | 0.9453 | 2047/2140 | 0.9565 | 0 | 0 | 0 |
+| K_g0 | +0.0000 | 2029/2140 | 0.9481 | 2138/2140 | 0.9991 | 0 | 0 | 0 |
+
+- Near the bound (the first eight rows) the lowest FC value is 0.9416 and the lowest CLs value 0.9407. FUP4-DOM8 had no
+  estimate at I_nb1 and J_nb1 with the earlier fit.
+- Lowest of all: FC 0.9379 (J_gm2), CLs 0.9407 (L_nb1). The tolerance is 0.015, so a pass does not show exact
+  coverage. Not part of the frozen rule: over all 17 truths FC covers 34453 of 36380 = 0.9470, which is
+  2.6 binomial standard errors below 0.95 (0.0011). The cause was not studied.
+- CLs over-covers at g = 0 (0.997 and 0.999), as expected.
+- Fit check: 3399 of 3400 data sets compared with the independent minimizer, 1 left out by the grid (L_nb1), no
+  disagreement and no failed fit. In 82 (case I, constant ratio) g_hat differs at equal likelihood; reported only.
+
+**Whole runs.** At most 4 of 260 runs with a failed fit were allowed per type; there were none.
+
+| Run type | Runs | Failed fits (data or toys) | CLs runs with unresolved values | Unresolved grid values |
+|---|---|---|---|---|
+| I_g0/fc | 260 | 0 | - | - |
+| I_g0/cls | 260 | 0 | 1 | 14 |
+| I_g15/fc | 260 | 0 | - | - |
+| I_g15/cls | 260 | 0 | 260 | 5400 |
+| J_nb1/fc | 260 | 0 | - | - |
+| J_nb1/cls | 260 | 0 | 260 | 4573 |
+| J_f45/fc | 260 | 0 | - | - |
+| J_f45/cls | 260 | 0 | 260 | 4062 |
+| K_nb1/fc | 260 | 0 | - | - |
+| K_nb1/cls | 260 | 0 | 260 | 4541 |
+| L_nb1/fc | 260 | 0 | - | - |
+| L_nb1/cls | 260 | 0 | 260 | 4603 |
+| T_f1/fc | 260 | 0 | - | - |
+| T_f1/cls | 260 | 0 | 260 | 3936 |
+
+- All 1820 FC runs were complete.
+- **CLs runs on data away from g = 0 all end incomplete (exit 3, `cls-unresolved`)**: 1560 of 1560, and 1 of 260 on
+  background-only data. No background-only toy reaches t_obs at grid values far from the data. The preregistration
+  expected this and gives it no pass or fail. At the grid value nearest to g_true it happened in 1 run (I_g0).
+
+**What it does not show.** Not tested: other truths and models, theta_true other than 0, the plug-in ensemble, two or
+more nuisances, nuisances wider than 1% near the bound. With a 10% background nuisance g_true 1 sigma_g below the
+bound is left out of the grid in about a third of the data sets (exact, `width_rule`); the tool warns. Statements in
+the entries above and in the sci-fix ledger that the study had not run describe the time before this entry.
+
+**Run identification.** Partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:30:00; Python 3.13.18.
+
+| Campaign | Jobs | Chunks merged | Core-hours | Longest chunk |
+|---|---|---|---|---|
+| coverage | 8861555 (c0000), 8863295 | 535 of 535 | 266 | 37.4 min |
+| completeness | 8861566 (c0000, c0001), 8863351 | 520 of 520 | 223 | 31.1 min |
+| fit-check | 8861526 | 1 of 1 | 0.1 | 3.3 min |
+
+No chunk failed, was lost or was run twice; no output is quarantined or holds NUL bytes; largest MaxRSS 135 MB. sha256:
+preregistrations 341ae07a7819 (coverage), 89222a604737 (completeness), 066821be45c7 (fit check), script f75833565c06;
+merged counts 2c787ec19ba0 (coverage), 4a54f84ba1ee (completeness).
+
+Passing checks show software consistency, not physical validity.
+
+## 0.85.0 release check (2026-12-23, CI and login node)
+
+Release commit `ed6cff85` on `release/0.85.0`, based on main `16510eb5` (PR #492 merged). Minor release (maintainer,
+standing approval for the hep-statistics task, 2026-12-16: "auto continue push, merge, and release"):
+- PR #492 (hep-statistics package FUP5-DOM8, head `06601163`);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the ledger entries RESONANCE-MISSED-GLOBAL-MINIMUM (S1), RESONANCE-OUTER-BRANCH-END (S1)
+  and RESONANCE-POSITIVITY-BOUNDARY-MINIMUM (S2) on 2026-12-23. Both S1 entries are at C2 D2, below the S1 minimum
+  (C3), accepted as recorded.
+
+What changed on the release branch: version 0.85.0 in the same 15 files as 0.84.0; a CHANGELOG `0.85.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-090, SFA-2026-091 and SFA-2026-092 get their `fixed` 0.85.0
+event and a `fixed_basis`, and the first two no longer say that the coverage has not been measured; the three ledger
+entries name release 0.85.0; the manifest window of the plugin's `.gitattributes` moves to 0.59.0..0.85.0 (0.58.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PR #492 at the merged head `06601163` | 33 pass, 3 skipped, after one rerun. The first attempt failed `test_g4sim_digi_fuzz` (random seed 648149250); the same seed fails at 0.84.0 too |
+| local unit tests at `49cd0ba7` (same tree as `06601163`): 910 modules, 15,371 tests | 14,632 passed, 736 skipped, 3 failed. Two (`test_ci_plan`) came from an incomplete local copy of Pillow and pass with the complete one. `test_constant_fit_with_a_diagonal_covariance_is_the_weighted_mean` misses its tolerance (7.5e-8 against 5.0e-8) for one generated input, at 0.84.0 too |
+| local static part of `run_all_checks.py` at `49cd0ba7` (packaging, wiring, layering, naming included; the two host command-line checks not run) | pass |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger and advisory tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Known and not changed here: the test runs on main fail in optional jobs that pull requests do not run in full (at least
+since 2026-12-16; at 0.84.0: `test_run_needs_pyhf`, `test_anisotropy_ledger` in the ROOT job, `optional-selection`).
+No Slurm release-check jobs were run. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.85.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## MAIN-OPTIONAL-CI (2026-12-23, login node): the red optional jobs on main
+
+Tests, one development study script, CI data and one shipped file (`adapters/pyhf-combine/assets/model_card.py`).
+Failures read from the tests runs
+51214892900 and 51220880262 on main (0.84.0).
+
+| Failure | Cause | Correction | Evidence |
+|---|---|---|---|
+| optional (pyhf): `test_intervals_studies` `test_run_needs_pyhf` | `studies/INF-1/pyhf_toy_cls.py` was never run with pyhf: its constraint had no `kind`, and the POI was unbounded although the script and the preregistration ask for a bound at 0 | the card gets `kind`; the parameter table is explicit. Both preregistrations are unchanged and no study result exists | the module passes with a stand-in for pyhf (development only); the real pyhf 0.7.6 runs in CI |
+| the same test with these two corrected (PR #494, first CI run) | `constraint_rows` of the `pyhf-workspace` adapter read `sigmas`, which pyhf 0.7.6 sets only when a width differs from 1; every normsys model ended with an AttributeError. The stand-ins of the tests always had the attribute | width 1 when it is absent, as in `pyhf_nuisance_diagnostics.py` | `test_a_normal_constraint_without_sigmas_has_width_one`: fails before (AttributeError), passes after; real pyhf in CI |
+| optional (ROOT): `test_anisotropy_ledger` golden comparison | the Python of the ROOT container prints argparse choices without quotes | quotes inside `(choose from ...)` are ignored on both sides; everything else is still compared exactly | module passes with Python 3.13.18; the ROOT container runs in CI |
+| optional-selection | five modules with tests unlocked by an extra were not listed | added from the report of run 51220880262 | verified by the full CI run |
+| `test_g4sim_digi_fuzz`, some seeds (648149250 in CI on PR #492) | jobs of about 10 photoelectrons with a subnormal lsb expect an overflow, but electronics noise can put the signal below threshold 0, where no code is computed | 1000 photoelectrons | noise 2, gain 0.5, excess noise 0.3, 20,000 run seeds: no overflow in 765 before, in 0 after; seeds 648149250 and 1 to 4 pass |
+
+Not corrected: the nightly macOS run failed on 2026-12-23 because GitHub had no macOS runner for two of its three
+shards. Passing checks show software consistency, not physical validity.
+
+## PYHF-PARAMETER-ORDER (2026-12-24, login node and GitHub CI): the pyhf adapter exchanged parameters
+
+Scope: `adapters/pyhf-combine/assets/model_card.py` `_model_spec_factory`; sci-fix PYHF-ADAPTER-PARAMETER-ORDER (S1 proposed, draft, no maintainer sign-off), advisory
+SFA-2026-093. Parent = `a164ef619` (tests only), fix `8cf497a4f`. Affected: 0.81.0 to 0.85.0, there only cards with free
+normalizations and without normalization uncertainties (those ended with an error).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_nll_by_name_against_scipy | independent-implementation (SciPy) | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_a_table_in_pyhf_order_gives_the_same_values | invariant | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_toys_are_generated_at_the_named_values | behavioral | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_the_conditional_fit_holds_the_poi | behavioral | fail (assertion) | pass | only without pyhf | ci-lock + pyhf 0.7.6 |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_nll_by_name_against_scipy | independent-implementation (SciPy) | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values | invariant | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi | behavioral | fail (assertion) | pass | no | S3-login |
+| tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names | behavioral | fail (assertion) | pass | no | S3-login |
+
+- **Parent with real pyhf 0.7.6:** tests run 51472168572, job optional (pyhf): at the nominal point -ln L is 1727.598
+  instead of 12.739 (SciPy).
+- **Fix with real pyhf 0.7.6:** tests run 51489102521, job optional (pyhf). The names in the stand-in changed in `9b4bc6dd7`
+  (naming rule), after the fix commit; no assertion changed. The review of 2026-12-24 found that
+  the first description of pyhf's order (type, then name) was wrong; the stand-in and the records were corrected, and
+  `test_free_normalizations_by_name_whatever_the_names` separates the two rules.
+- **Released effect:** card with mu and a free normalization b, counts 6600 and 7600, stand-in for pyhf: 0.85.0 gives
+  mu = 0.9333, b = 1.0667; the fixed adapter and the builtin likelihood give mu = 1.0667, b = 0.9333.
+
+### Weekly run against the latest releases
+The job `latest` was stopped at 60 minutes in every weekly run from 2026-11-16 to 2026-12-21, so the newest NumPy and
+SciPy had no complete result. The same tests now run in ten jobs (six module shards, three shards of the AMS-optionality
+check, the static checks). Tests run 51489102521 (`fdea595bd`): nine of the
+ten jobs pass, in 7 to 29 minutes. The job latest (units 4/6) fails on one test,
+`tests/adapters/test_photon_likelihood_multistart.py::WrongMaximumRecovered::test_multistart_recovers_the_higher_maximum`:
+it asks for exact equality of two ln L that differ by 2.8e-14, while the choice rule it tests ties values within 1e-6. The
+same job passed in run 51480380927. The test is not changed here (open item for hep-detector).
+
+Passing checks show software consistency, not physical validity.
+
 ## DETECTOR-MEASUREMENT-PRACTICE — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: uproot, awkward, iminuit, pyhf, arviz, torch, PyROOT, h5py, pandas, emcee, jsonschema, PyYAML; host CLI checks skipped with `--no-cli`; version 0.83.0 + unreleased)
 
 Scope: hep-detector practice of measurements (four pages, four new scripts, one extended script, eleven routing cases), from

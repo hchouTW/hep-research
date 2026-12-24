@@ -2389,8 +2389,9 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   [--cl 0.95] [--points 41]`: the g values not excluded on a grid over `g_range`, by a Feldman-Cousins Neyman
   construction with the two-sided profile ratio or by CLs run separately for g >= 0 and g <= 0, both starting at
   g = 0; the allowed set is reported as its disjoint branches (`allowed_branches`, the outermost accepted grid values,
-  split at every gap and every excluded g interval), never as their hull, with half-step outer bounds
-  (`allowed_branches_outer`). A CLs value the toys do not resolve (no background-only toy reaches the observed
+  split at every gap and every excluded g interval), never as their hull, with the next
+  rejected grid values beyond them (`allowed_branches_outer`, stopped at `g_range` and at excluded intervals; an
+  unresolved value is passed over). A CLs value the toys do not resolve (no background-only toy reaches the observed
   statistic) is listed in `unresolved_g` and makes the run incomplete (exit 3). Each resolved CLs row carries its toy
   MC range (`cls_mc_interval`, the 95% Clopper-Pearson ends of CLs+b over those of CLb); `cls-mc-resolved` warns
   where that range contains alpha. When CLs is accepted again beyond its first crossing on one side of g = 0 (for
@@ -2407,8 +2408,10 @@ exclusion is a statement about the pair (`two-branch-symmetry` warns). Exit code
 rejected input (also a background, observed count or expected count over `g_range` above 1e12, the range of the
 Poisson toys); 3 incomplete (NumPy or SciPy missing, toys needed but not given, failed toy fits, an unresolved CLs
 value, a morphing without a closure point, the applicability declaration missing). A fit whose minimum lies on the
-positivity bound (a bin with no event where the expectation can reach 0) is not handled as a boundary minimum: it
-fails on the data (exit 1), and toys that hit it fail (incomplete). Tool contract:
+positivity bound (a bin with no event where the expectation can reach 0; nuisances move the bound) is accepted when the
+first- and second-order KKT conditions hold there: ledger item `boundary-minimum`, `g_hat_on_positivity_bound` for the
+data, `toy_fits_on_positivity_bound` for the toys of an interval. Coverage next to the bound has not been measured
+since this was added. Tool contract:
 `contracts/tool_contracts/resonance_search.json`.
 
 ## Point sources and variability (`point_source.py`)
