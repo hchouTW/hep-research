@@ -256,7 +256,7 @@ def _factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
             return Toy([poisson_draw(rng, v) for v in nu], (), tuple(th))
         return generate
 
-    names = form.get("names")     # the coefficients' names in the order of I and Q; without them the table is read by position
+    names = (form or {}).get("names")     # the coefficients' names in the order of I and Q; without them the table is read by position
     if names is not None and (not isinstance(names, list) or len(names) != k or not all(isinstance(n, str) for n in names)):
         raise ModelSpecError(f"{ADAPTER_ID}: metadata.provenance.{PROVENANCE_KEY}.names lists the {k} coefficient names")
     names = None if names is None else tuple(names)
