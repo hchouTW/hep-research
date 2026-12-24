@@ -116,7 +116,8 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
 - **Decay time** `t = L m / p`: with the reconstructed mass and light decay products a common momentum scale error
   cancels between m and p. With the nominal mass in its place it does not.
 - **Hide the value, not the calibration.** Fit with an unknown offset on the parameter until the calibration, the
-  model and the systematic uncertainties are fixed ([blinding](analysis-design.md#blinding)).
+  model and the systematic uncertainties are fixed ([blinding](analysis-design.md#blinding)). The spec needs a mask for
+  this too ("In the spec" below).
 
 ### Distorted distributions and fit-model bias
 
@@ -133,7 +134,11 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
   bias ([injection](analysis-validation.md#injection-and-method-closure), `test` `signal-injection`, with values of
   the parameter as `injected_values`). Do the same with the nominal model: it shows a bias of the method itself.
 - **In the spec.** Calibration links go into `systematics[]`, one entry per link, with `applied_via` naming the refit
-  with the shifted calibration. `corrections[]` keeps only the efficiencies that depend on x or on the class.
+  with the shifted calibration. `corrections[]` keeps only the efficiencies that depend on x or on the class. A blinded
+  spec without a mask is `blocked`, so name the hidden offset as a region (never its value):
+  `"blinding": {"blinded": true, "mask": {"regions": ["hidden constant offset on the fitted mass"]}}`. What to write for
+  `level`, `normalization` and `bin_semantics` is in the
+  [field guide](../assets/measurement_spec.template.md#normalization-kinds-by-domain).
 
 ### Asymmetries: offset and scale
 
@@ -158,7 +163,8 @@ returns A + A_prod: subtract A_prod from its result and not from A_raw.
   the scale. Vary f in the whole formula.
 - Quote the two separately. Between bins an error of A_det is a common shift of A_raw; it is a common shift of A only
   if (1 - f) D is the same in all bins. A scale error is proportional to A. Both are fully correlated if one
-  calibration serves all bins.
+  calibration serves all bins, but the scale error changes sign where A does: the model `full` is then wrong
+  ([correlation models](systematics.md#a-correlation-model-for-each-source), "Asymmetry").
 - **Asymmetries that should be zero** look for offsets: a control channel without the effect, randomly assigned
   labels, a reversed field, side-band events. Each sees only the offsets that it shares with the signal: same
   particles, momenta and trigger. Randomly assigned labels test the code, not the detector. As a check, such a test

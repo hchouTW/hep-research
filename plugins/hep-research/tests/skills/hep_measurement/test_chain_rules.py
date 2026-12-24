@@ -174,6 +174,28 @@ class Pages(unittest.TestCase):
                     {"name": "scale", "model": model, "sigma": np.abs(shift).tolist(), **parameter}]})
                 np.testing.assert_allclose(built["total"], np.outer(shift, shift), rtol=1e-12, atol=1e-20)
 
+    @unittest.skipIf(np is None, "NumPy is missing")
+    def test_scale_error_of_an_asymmetry(self):
+        """The example of the page from a shifted scale; `full` has the wrong sign, the others are right."""
+        page = " ".join((SKILL / "references" / "systematics.md").read_text(encoding="utf-8").split())
+        (first, second, third, percent, right, wrong), = re.findall(
+            r"A = \((-?[\d.]+), ([\d.]+), ([\d.]+)\) with a scale error of ([\d.]+)% has a covariance of (-[\d.e-]+) "
+            r"between the first two bins; `full` gives \+([\d.]+e-\d+)", page)
+        self.assertIn("`full` only if A has one sign in all bins, `antisymmetric` if it changes sign once, "
+                      "else `matrix`", page)
+        asymmetry, relative = np.array([float(first), float(second), float(third)]), float(percent) / 100
+        raw, polarization, step = asymmetry * 0.5, 0.5, 1e-6
+        shift = (raw / (polarization * (1 - step)) - asymmetry) / step * relative
+        sign = np.where(shift >= 0, 1.0, -1.0)
+        built = {model: np.array(build_covariance.build({"x": [1.0, 2.0, 4.0], "sources": [
+            {"name": "polarization", "model": model, "sigma": np.abs(shift).tolist(), **parameter}]})["total"])
+            for model, parameter in (("full", {}), ("antisymmetric", {"pivot": 1.5}),
+                                     ("matrix", {"correlation": np.outer(sign, sign).tolist()}))}
+        for model in ("antisymmetric", "matrix"):
+            np.testing.assert_allclose(built[model], np.outer(shift, shift), rtol=1e-12)
+            self.assertEqual(f"{built[model][0, 1]:.2e}", f"{float(right):.2e}")
+        self.assertEqual(f"{built['full'][0, 1]:.2e}", f"{float(wrong):.2e}")
+
 
 if __name__ == "__main__":
     unittest.main()

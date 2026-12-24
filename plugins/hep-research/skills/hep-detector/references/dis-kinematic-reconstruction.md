@@ -78,10 +78,16 @@ What each method is sensitive to, as the sources state it:
 - **Radiative corrections.** The Yellow Report (section 7.6.2) states that DIS radiative corrections can be very
   large, in particular at small x and large y. Their size depends on acceptance and cuts, and size and uncertainty
   are not tied: a cut on the accepted energy deficit can make the correction small and its uncertainty large.
-  HERA practice, recommended there, is Monte Carlo with radiative generators (for example DJANGOH) rather than
-  post-hoc correction factors. The correction is computed in hep-theory; what this page owns is that the
-  reconstruction method, the `Sigma + Sigma_e` window and the lepton-photon merging all change it, so all three
-  are stated together with the correction.
+  HERA practice, recommended there, is Monte Carlo with radiative generators (for example DJANGOH), which treat
+  radiation together with the acceptance and the cuts; a factor applied afterwards reaches its limits with
+  complicated acceptances. HERA measurements do apply correction factors per bin, computed with such a generator
+  (arXiv:1302.5058, section 7; arXiv:2403.10109, Eqs. 7 and 8). What a generator contains and how uncertain it is
+  belongs to hep-theory
+  ([QED radiation](../../hep-theory/references/event-generation.md#qed-radiation-in-lepton-scattering)), the
+  procedure and the place in the chain to hep-measurement
+  ([radiative correction](../../hep-measurement/references/dis-measurements.md#the-radiative-correction-in-the-chain));
+  what this page owns is that the reconstruction method, the `Sigma + Sigma_e` window and the lepton-photon merging
+  all change it, so all three are stated together with the correction.
 
 ## Calibration sensitivity
 

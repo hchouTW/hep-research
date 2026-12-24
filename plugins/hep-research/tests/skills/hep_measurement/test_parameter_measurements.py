@@ -1,12 +1,17 @@
 """Formulas and worked numbers of "Parameter measurements" (measurements-and-unfolding.md; hep-measurement
 strengthening, WP-E). Every number is read from the page and recomputed by a calculation that does not use the formula
 of the page."""
+import json
 import math
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(ROOT), str(ROOT / "skills" / "hep-measurement" / "scripts")]
+import review_measurement_spec as rms  # noqa: E402
+
 REFERENCES = ROOT / "skills" / "hep-measurement" / "references"
 PAGE = (REFERENCES / "measurements-and-unfolding.md").read_text(encoding="utf-8")
 SECTION = " ".join(PAGE.split("\n## Parameter measurements\n")[1].split("\n## ")[0].split())
@@ -273,6 +278,66 @@ class Asymmetry(unittest.TestCase):
         self.assertAlmostEqual(1 - float(plus) - float(minus), float(dilution))
         raw = raw_asymmetry(0, 0, 0, 0, float(plus), float(minus))
         self.assertEqual(f"{self.solve(raw, 0, 0, 0, float(dilution)):.3f}", shown)
+
+
+class InTheSpec(unittest.TestCase):
+    """What the page and the field guide tell the reader to write passes the review. All specs are SYNTHETIC."""
+    GUIDE = " ".join((ROOT / "skills/hep-measurement/assets/measurement_spec.template.md").read_text(
+        encoding="utf-8").split("\n**A parameter or an asymmetry**")[1].split("\n## ")[0].split())
+
+    @staticmethod
+    def spec(quantity, observable, blinding, edges):
+        doc = json.loads((ROOT / "skills/hep-measurement/assets/worked-spec.cosmic-ray.synthetic.json").read_text(
+            encoding="utf-8"))
+        extension = doc["extension"]
+        extension["estimand"] = f"SYNTHETIC: a {quantity} of a decay, fitted in bins of the first variable, at rest"
+        extension["observable"] = {
+            "quantity": quantity, "variables": [{"name": "mass", "unit": "GeV", "edges": edges}], "unit": "GeV",
+            "phase_space": {"definition": "synthetic: corrected for calibration and resolution, for any phase space",
+                            "fiducial": False},
+            "frame": "laboratory", **observable}
+        extension["corrections"] = []
+        extension["backgrounds"][0]["closure"] = "synthetic: sidebands"
+        doc["unresolved_inputs"] = []
+        extension["blinding"] = blinding
+        return doc
+
+    @staticmethod
+    def fields(text):
+        """The observable fields written in backticks as JSON."""
+        out = {}
+        for piece in re.findall(r'`("[a-z_]+": .*?)`', text):
+            out.update(json.loads("{" + piece + "}"))
+        return out
+
+    def hidden_offset(self):
+        text, = re.findall(r'`("blinding": \{.*?\})`', SECTION)
+        return json.loads("{" + text + "}")["blinding"]
+
+    def assert_passes(self, doc):
+        review = rms.draft(doc)
+        self.assertEqual((review["verdict"], review["defects"], review["warnings"], review["unresolved"]),
+                         ("acceptable-with-open-inputs", [], [], []))
+
+    def test_parameter_and_asymmetry(self):
+        parameter, asymmetry = self.GUIDE.split(" - Asymmetry in bins")
+        raw = json.loads("{" + re.findall(r'or `("level": "[a-z-]+")` for a raw', asymmetry)[0] + "}")
+        asymmetry = asymmetry.split(", or `")[0]
+        for quantity, observable, edges in (("parameter", self.fields(parameter), [5.15, 5.45]),
+                                            ("asymmetry", self.fields(asymmetry), [1, 2, 3]),
+                                            ("asymmetry", {**self.fields(asymmetry), **raw}, [1, 2, 3])):
+            with self.subTest(quantity=quantity, level=observable.get("level")):
+                self.assertEqual(set(observable), {"normalization", "bin_semantics", "level"})
+                self.assert_passes(self.spec(quantity, observable, {"blinded": False}, edges))
+                self.assert_passes(self.spec(quantity, observable, self.hidden_offset(), edges))
+
+    def test_hidden_offset_without_a_mask_is_blocked(self):
+        observable = self.fields(self.GUIDE.split(" - Asymmetry in bins")[0])
+        blinding = {key: value for key, value in self.hidden_offset().items() if key != "mask"}
+        self.assertIs(blinding["blinded"], True)
+        review = rms.draft(self.spec("parameter", observable, blinding, [5.15, 5.45]))
+        self.assertEqual((review["verdict"], [d["code"] for d in review["defects"]]),
+                         ("blocked", ["measurement.blinding_mask_missing"]))
 
 
 class PublishedNumbers(unittest.TestCase):

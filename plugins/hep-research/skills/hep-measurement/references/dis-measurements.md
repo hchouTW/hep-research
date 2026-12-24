@@ -249,8 +249,9 @@ offset.
 all bins, without effect on an asymmetry of zero. Scale errors of the two beams add linearly if they share a cause
 (one polarimeter target), in quadrature if they are independent.
 
-Record both in `systematics[]`, as two sources, with their own correlation models. Give `relative_luminosity` as
-category of a `corrections[]` entry when the yields are corrected by r.
+Record both in `systematics[]`, as two sources, with their own [correlation
+models](systematics.md#a-correlation-model-for-each-source): a scale shift changes sign with A_LL. Give
+`relative_luminosity` as category of a `corrections[]` entry when the yields are corrected by r.
 
 **The monitor.** r is measured with a process of its own. If that process has the double-spin asymmetry a, the
 measured r is wrong by the factor (1 + P_1 P_2 a)/(1 - P_1 P_2 a), and (derived)

@@ -38,7 +38,8 @@ Radiative level: dis.radiative_level_invalid (error) reports an `observable.radi
 born, non-radiative and with-radiation (references/dis-measurements.md, "Radiative level"). `unknown` and `not-provided`
 are left to the validator, and so is a value that is no text.
 Output: JSON {"status", "verdict", "reason", "defects": [...ranked...], "unresolved": [...], "warnings": [...],
-"note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead.
+"note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead,
+with a section on warnings only when there are any. Warnings change neither the verdict nor the exit code.
 Exit codes: 0 verdict acceptable-with-open-inputs; 1 verdict blocked or needs-work (a finding); 2 unreadable or
 invalid input (not JSON, not a measurement-spec, a malformed project config or one with errors, such as a
 profile that did not load cleanly). Standard library only.
@@ -370,13 +371,25 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
             'warnings': warnings, 'note': NOTE}
 
 
+def _one_line(text) -> str:
+    """User text for a Markdown line: a line break in a name must not start a heading or a table row."""
+    return ' '.join(str(text).split())
+
+
+def _cell(text) -> str:
+    return _one_line(text).replace('|', '\\|')
+
+
 def markdown(review: dict, name: str, status: str) -> str:
-    lines = [f'# Measurement review: {name}', '', f'Status of the reviewed material: {status}.', '', '## Verdict', '',
+    lines = [f'# Measurement review: {_one_line(name)}', '', f'Status of the reviewed material: {status}.', '', '## Verdict', '',
              f"`{review['verdict']}` - {review['reason']}.", '', '## Defects, largest impact first', '',
              '| # | Evidence | Why it moves the result | Owner |', '|---|---|---|---|']
-    lines += [f"| {d['rank']} | `{d['evidence']}` ({d['code']}) | {d['why']} | {d['owner']} |" for d in review['defects']]
+    lines += [f"| {d['rank']} | `{_cell(d['evidence'])}` ({d['code']}) | {_cell(d['why'])} | {_cell(d['owner'])} |" for d in review['defects']]
+    if review['warnings']:  # they do not change the verdict; the section is left out when there are none
+        lines += ['', '## Warnings', '']
+        lines += [f"- `{_one_line(w['field'])}` ({w['code']}): {_one_line(w['message'])}" for w in review['warnings']]
     lines += ['', '## Unresolved inputs', '']
-    lines += [f"- `{u['field']}`: {u['message']}" for u in review['unresolved']] or ['- none']
+    lines += [f"- `{_one_line(u['field'])}`: {_one_line(u['message'])}" for u in review['unresolved']] or ['- none']
     lines += ['', '## Not reviewed', '', f"- {review['note']}", '']
     return '\n'.join(lines)
 

@@ -78,6 +78,39 @@ class Closure(unittest.TestCase):
             statistics.append(difference @ np.linalg.solve(covariance, difference))
         self.assertAlmostEqual(float(np.mean(statistics)), 8, delta=4 * 4 / math.sqrt(300))  # variance 16 for 8 bins
 
+    def test_covariance_with_weighted_events(self):
+        """Subtract the sum of w^2 of the generated events, times c_i^2; checked by simulation."""
+        text = re.sub(r"\s+", " ", (ROOT / "skills/hep-measurement/references/analysis-validation.md").read_text(
+            encoding="utf-8"))
+        self.assertIn("With weighted events subtract the sum of w^2 over the events generated in bin i, provided that "
+                      "within a bin the weight is independent of what the detector does with the event", text)
+        self.assertIn("multiply what is subtracted by c_i^2", text)
+        rng = np.random.default_rng(SEED + 11)
+        response, efficiency = np.array([[0.8, 0.15], [0.2, 0.85]]), np.array([0.5, 0.7])
+        scale, events, repeats = np.array([2.0, 0.5]), np.array([300, 200]), 4000
+        transfer = (scale / efficiency)[:, None] * np.linalg.inv(response)
+        differences, variance, generated = [], np.zeros((2, 2)), np.zeros(2)
+        for _ in range(repeats):
+            counts, squares, truth = np.zeros(2), np.zeros(2), np.zeros(2)
+            for j in range(2):
+                weights = rng.exponential(1.0, rng.poisson(events[j]))  # spread weights, independent of the outcome
+                found = rng.random(len(weights)) < efficiency[j]
+                first = rng.random(len(weights)) < response[0, j]
+                truth[j] = weights.sum()
+                generated[j] += (weights ** 2).sum() / repeats
+                for i, inside in enumerate((found & first, found & ~first)):
+                    counts[i] += weights[inside].sum()
+                    squares[i] += (weights[inside] ** 2).sum()
+            differences.append(transfer @ counts - scale * truth)
+            variance += np.diag(squares) / repeats
+        scatter = np.cov(np.array(differences).T)
+        full = transfer @ variance @ transfer.T
+        size = np.sqrt(np.outer(np.diag(scatter), np.diag(scatter)))
+        tolerance = 5 * math.sqrt(2 / repeats)
+        np.testing.assert_allclose((full - np.diag(scale ** 2 * generated)) / size, scatter / size, atol=tolerance)
+        for wrong in (events, scale ** 2 * events, generated):  # Phi_i in counts, and either factor left out
+            self.assertGreater(np.abs((full - np.diag(wrong) - scatter) / size).max(), 2 * tolerance)
+
     def test_second_spectrum_within_the_systematic(self):
         systematic, second = chain.spectral_shift(3.0), chain.spectral_shift(2.85)
         self.assertTrue((np.abs(chain.spectral_shift(2.7)) < 1e-9).all())

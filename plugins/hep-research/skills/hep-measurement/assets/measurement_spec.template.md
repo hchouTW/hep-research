@@ -18,7 +18,7 @@ profile namespace (`<ns>:<field>`), never as new top-level keys.
 | `observable.variables[]` | `name`, `unit`, and `edges` or `points` | Both unit and binning required |
 | `observable.phase_space` | `definition` (truth-level objects and cuts), `fiducial`, optional structured `cuts` | Required; a missing marker is unresolved |
 | `observable.level`, `frame` | Result level (`particle-fiducial`, `detector`, `unfolded`, or a profile level such as top of instrument) and frame | Both required |
-| `observable.radiative_level` (optional, lepton scattering) | `born`, `non-radiative` or `with-radiation`: the QED radiation in the published number; state its content in `phase_space.definition` or `conventions` (see `references/dis-measurements.md`, "Radiative level") | Review: any other or a blank value is an error (`dis.radiative_level_invalid`); leave the field out when there is no QED radiative level |
+| `observable.radiative_level` (optional, lepton scattering) | `born`, `non-radiative` or `with-radiation`: the QED radiation in the published number; state its content in `phase_space.definition` or `conventions`; a result at `with-radiation` has no `radiative_correction` entry in `corrections[]` (see `references/dis-measurements.md`, "Radiative level") | Review: any other or a blank value is an error (`dis.radiative_level_invalid`); leave the field out when there is no QED radiative level |
 | `observable.normalization` | `kind` from the core vocabulary or a profile extension, plus `value` or `ref` | `value: 0` needs `"exact_zero": true`; `shape-only` carries no numeric value |
 | `observable.included_corrections` | Corrections already inside the observable (for example a published unfolded spectrum) | None may repeat a chain item |
 | `period` | `{start, end}` or a list of them | `end` not before `start` |
@@ -30,7 +30,7 @@ profile namespace (`<ns>:<field>`), never as new top-level keys.
 | `backgrounds[]` | `name`, `estimator`, `control_region` or `constraint`, `closure` | Non-empty, or `no_backgrounds_reason`; missing closure is unresolved |
 | `corrections[]` | `effect_id`, `category`, `applied_in`, optional `value`, `exact_zero`, `extrapolation {variable, fit_families, validation_region, start, max_range, basis}` (a data/simulation factor beyond its control sample; `start` and `max_range` are values of the variable; see `references/correction-chain.md`, "Extrapolating a correction factor"), `proxy_species` (a name or a list: the species with a control sample that support this factor for a signal species without one; write `unknown` if it is still open, a text such as `TBD` is not reported; see `references/rare-signal-efficiency.md`), `evidence_ids` | Each effect once (case and `-`/`_` ignored); category from `response_corrections`, a `<x>_efficiency` or a namespaced term; distinct factors (`trigger_efficiency`, `reconstruction_efficiency`, `selection_efficiency`) are allowed, a repeated category or a bare `efficiency` next to a `<x>_efficiency` is not; no `luminosity`, `exposure` or `livetime` correction next to a normalization of the same kind; Review: `start` and `max_range` present in an `extrapolation` (`sfextrap.range_undeclared`, an error); a `proxy_species` without `evidence_ids` is a warning (`signal.efficiency_unvalidated`) |
 | `systematics[]` | `name`, `source`, `effect` (`normalization`, `shape`, `migration`, `mixed`), `applied_via`, optional `correlation_evidence`, `proposed_scheme` (text, or a list of `{model, its parameter, basis, variance_fraction}` for `build_covariance.py`; see `references/systematics.md`, "A correlation model for each source"), `scaling` (`statistical-like`, `floor`, `mixed`; see `references/systematics.md`), `era_correlation` (`correlated`, `uncorrelated`, `partial`; with eras) | Non-empty; unique names; `applied_via` non-blank; Review: a `proposed_scheme` list with an unknown model, a missing or foreign parameter key, or fractions that do not add up to 1 is a warning (`covscheme.model_invalid`) |
-| `blinding` | `blinded`, `mask` (`regions` or `intervals`), `unblinding_record_ref` | A blinded spec needs a mask and cannot carry `observed` status |
+| `blinding` | `blinded`, `mask` (`regions` or `intervals`), `unblinding_record_ref`; for a value hidden by an unknown offset, name the offset as a region (see `references/measurements-and-unfolding.md`, "Parameter measurements") | A blinded spec needs a mask and cannot carry `observed` status |
 | `ratio` | `numerator`, `denominator`, `cancellations[] {effect, treatment, correlation_model, verification}` (for different losses in the material: `effect` `survival`, see `references/correction-chain.md`, "Survival in the material") | Numerator differs from denominator; at least one cancellation entry; `cancels` without `verification` is a warning |
 
 Unknown is never zero: a value that is not known is `unknown` or `not-provided`, and every field that carries such a
@@ -65,6 +65,17 @@ values are synthetic placeholders.
 A cosmic-ray level such as top of instrument comes from the bound profile's vocabulary (validate with
 `--profiles-from`); the generic levels are in `contracts/vocab/core.json`. The chain itself (factors, denominators, factorization tests) is in
 [correction-chain.md](../references/correction-chain.md).
+
+**A parameter or an asymmetry** has no absolute normalization, but the three fields are required.
+
+- Mass, lifetime, frequency (`quantity` `parameter`): `"normalization": {"kind": "shape-only"}` without a `value`. The
+  variable is the fitted one, with the fit range as `edges`, and `"bin_semantics": "bin-integrated"`. `unit` is that of
+  the parameter. No core level fits a parameter. Write `"level": "particle-fiducial"` as a placeholder, set
+  `phase_space.fiducial` to `false`, and state in `phase_space.definition` that the value is corrected for calibration
+  and resolution and does not depend on a phase space.
+- Asymmetry in bins of a variable: `"normalization": {"kind": "shape-only"}` without a `value`,
+  `"bin_semantics": "bin-averaged"`, and `"level": "particle-fiducial"` after the corrections for the detector, or
+  `"level": "detector"` for a raw asymmetry.
 
 ## Statistics fields
 
