@@ -36,3 +36,7 @@ Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
 
 - The author: "approve correcting the Hartlap rule and the behaviour test, auto continue". The question named: the rule in the task specification and on hep-measurement's systematics page, and the behaviour case of WP-I2, with hep-statistics' page and tool as a follow-up.
 - Changed in the task file: the WP-I2 gate row, row C and the gap C paragraph, the revision date, one line in the review history. New SHA-256 in `STATE.md`.
+
+## 2026-12-24, hep-detector page (exception to D2 and gate C11)
+
+- The author: "approve correcting the two hep-detector sentences, auto continue". The question named the two sentences on hep-detector's deep-inelastic-scattering page (`dis-kinematic-reconstruction.md`): that HERA used no correction factors, and which skill computes the correction. Nothing else in hep-detector.
