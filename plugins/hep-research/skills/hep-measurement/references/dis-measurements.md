@@ -73,11 +73,9 @@ together. List `radiative_correction` in `observable.included_corrections` and g
 on the QED model through the response matrix: vary it there, and still publish the ratio of the generator cross
 sections at the two levels.
 
-**Uncertainty.** Sources: the statistics of the two generator runs, missing higher orders, the input structure
-functions (below the measured Q^2 too, because radiation lowers the true Q^2), and the definition of the cuts. A small
-correction can have a large uncertainty (Yellow Report, Section 7.6.2, below). Neighbouring bins share it: propose a
-correlated [model](systematics.md#a-correlation-model-for-each-source). Iterate with the measured cross section as
-input until the change is below a tolerance fixed beforehand.
+**Uncertainty.** Parts and estimates: the table on hep-theory's QED page (linked above). The structure functions are
+needed outside the measured range too, in particular below it. Neighbouring bins share the error: propose a correlated
+[model](systematics.md#a-correlation-model-for-each-source).
 
 **Checks.** Compare the photon energy and E - p_z between data and simulation. Vary the window and the merging, and
 compare two reconstruction methods that respond differently to radiation ([how to judge the
@@ -99,23 +97,23 @@ and the azimuthal angles of the hadron. Use a fully differential simulation with
 - ZEUS, arXiv:1302.5058, Section 7: sigma = (N - N_b)/(A L B Delta Y) x C_rad with C_rad = sigma_Born/sigma_rad from
   RAPGAP, with a running coupling in both; typically 1.02, up to 1.10 at high Q^2.
 - H1, arXiv:2403.10109, Section 4, Eqs. (7) and (8): regularized unfolding to a level with radiation, then a separate
-  factor c_QED = sigma_norad/sigma_rad from Djangoh, tabulated per bin.
+  factor c_QED = sigma_norad/sigma_rad from Djangoh, tabulated per bin. sigma_rad is the luminosity-weighted mix of
+  e+p and e-p, sigma_norad is e-p, and the factor corrects mainly for the cut (E - P_z)_gen > 45 GeV. Dividing by
+  c_QED gives the radiative level of that mix, with the cut.
 - ZEUS, arXiv:2405.18136, Section 2: double-angle method at detector level, electron method at hadron level; the
   unfolding corrects the difference. Eq. (1) shows how the model dependence of events outside the E - p_z cut cancels.
 - Yellow Report, arXiv:2103.05419, Section 7.6.2 (pp. 252-257): a factor applied afterwards reaches its limits quickly
-  with complicated acceptances; H1 and ZEUS used generators that radiate; corrections can be very large at small x and
-  large y, and their size and uncertainty are generally unrelated.
+  with complicated acceptances; H1 and ZEUS used generators that radiate.
 - Boer et al., arXiv:2409.03691, Section 2.3.2 (pp. 10-11): an overall factor differential in x and y for strictly
   inclusive DIS; for SIDIS "fully differential Monte-Carlo computations have to be performed", and the corrections
   limit the accuracy.
 - arXiv:2604.04765, Section 1.5 (pp. 32-34): the inclusive factor 1 + delta(x, y), Eq. (5), depends strongly on the
-  cuts; in SIDIS radiation changes the size and direction of the exchanged momentum.
+  cuts.
 <!-- /example -->
 
 ## Binning
 
-Choose the bins with hep-detector's purity and stability ([definitions and
-practice](../../hep-detector/references/dis-kinematic-reconstruction.md#choosing-and-combining)).
+Choose the bins with hep-detector's purity and stability ("Choosing and combining" on its page, linked above).
 
 - Compute both with the simulation that includes radiation and with the generated variables of D. With variables at
   the hadronic vertex (route 2) they also contain the migration caused by radiation, which a better detector does not
@@ -141,8 +139,8 @@ beam energy) for a fully contained event without radiation.
 
 - **E - p_z window.** If the beam lepton is lost in the beam pipe, the rest of the event has E - p_z = 2 y E_e
   (derived: collinear lepton, all else seen). A lower limit of a fraction c of 2 E_e then removes photoproduction with
-  y < c, not that above. An undetected collinear initial-state photon of energy E_g gives
-  2 (E_e - E_g), so the same cut limits the radiation and belongs to D.
+  y < c, not that above. An undetected collinear initial-state photon of energy E_g gives 2 (E_e - E_g), so the same
+  cut limits the radiation and belongs to D.
 - **Wrong-charge estimate.** With N_R candidates of the beam charge, N_W of the opposite charge, the ratio k = (fakes
   of the beam charge)/(fakes of the opposite charge) and the probability w that a true lepton gets the wrong charge,
   the number of true leptons is (derived)
@@ -170,13 +168,15 @@ wrong-charge candidates, with a charge asymmetry of the fakes of 1.03 +- 0.05 me
 
 `sigma_r = K d2sigma/dx dQ^2`, `K = x Q^4 / (2 pi alpha^2 Y_+)`, `Y_+ = 1 + (1 - y)^2`
 
-and `sigma_r = F_2` when only photon exchange counts and F_L is neglected ([full form and
-signs](../../hep-theory/references/dis-structure-functions.md#cross-sections)).
+and `sigma_r = F_2` when only photon exchange counts and F_L is neglected ([full form, signs and
+units](../../hep-theory/references/dis-structure-functions.md#cross-sections)). K is for a cross section in GeV^-4:
+divide one in pb/GeV^2 by (hbar c)^2 = 3.894e8 GeV^2 pb first.
 
-- State alpha: alpha(0) and a running alpha(Q^2) give different sigma_r for the same data. State whether weak
-  corrections are left in. The charged current has another prefactor.
-- K depends on y = Q^2/(x s), so sigma_r at fixed x and Q^2 depends on the beam energies through Y_+ and F_L. Points
-  taken at different energies are not averaged without a correction for this.
+- State the alpha used (fixed or running) and whether weak corrections are left in. The charged current has another
+  prefactor.
+- K removes the Y_+ of the cross section. What depends on the beam energies at fixed x and Q^2, through y = Q^2/(x s),
+  is (y^2/Y_+) F_L and, with Z exchange, (Y_-/Y_+) x F_3. Correct for these terms before averaging points taken at
+  different energies, or show that they are negligible.
 - sigma_r is defined at a point. Bin average times K at the bin centre is not sigma_r there. For d sigma/dQ^2
   proportional to Q^-4 and a bin from 100 to 200 GeV^2, evaluated at 150 GeV^2, it is 12.5% too high. Use a bin-centre
   correction from a model that describes the data, as its own chain entry with its own model uncertainty. Or publish
@@ -256,9 +256,8 @@ measured r is wrong by the factor (1 + P_1 P_2 a)/(1 - P_1 P_2 a), and (derived)
 
 `A_measured = (A_LL - a) / (1 - (P_1 P_2)^2 A_LL a)`
 
-so a enters with full size. No single-spin check shows it. Compare monitors with different physics, or correct with a
-known a. Lepton-hadron bremsstrahlung has such an asymmetry, which couples the luminosity to the polarization
-measurement.
+so a enters with full size. Compare monitors with different physics, or correct with a known a. Lepton-hadron
+bremsstrahlung has such an asymmetry, which couples the luminosity to the polarization measurement.
 
 ### Asymmetries that should be zero
 
@@ -323,8 +322,8 @@ with relative corrections d_u, d_p and tails T_u, T_p from other processes, such
 - PHENIX, arXiv:1209.3278, Section V and Table IV: a fit of the four helicity yields; polarization (8.8%) and signal
   purity as scaling uncertainties; relative luminosity and background asymmetry as offsets; Eq. (13) for the purity.
 - COMPASS, arXiv:1503.08935, Eqs. (7) and (8) and Table 1: target cells of opposite polarization; a dilution factor of
-  about 0.15, corrected for radiative events on unpolarized protons; an additive radiative correction, listed with
-  1e-4 to 1e-3; false asymmetries from splitting a cell.
+  about 0.15, corrected for radiative events on unpolarized protons; an additive uncertainty of 1e-4 to 1e-3 from the
+  radiative corrections; false asymmetries from splitting a cell.
 - Yellow Report, arXiv:2103.05419, Section 10.5 (p. 427): the bremsstrahlung cross section contains a term a P_e P_h.
   Asymmetries of 1e-4 at low x need r to about 1e-5: with both polarizations at 0.70, a shift of 1.0e-5.
 - Mantry, Qiu and Zhang, arXiv:2607.07811, Figs. 2 and 3: QED radiation changes the unpolarized cross section by order

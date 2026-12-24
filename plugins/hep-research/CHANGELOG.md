@@ -35,6 +35,8 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-statistics/scripts/tail_extrapolation.py` accepts `"target": "sf"`: it fits a correction factor, validates
   each family, gives values with their covariance and refuses points beyond the declared `max_range` (condition
   `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails give the same numbers as before.
+  `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
+  `proposed_scheme` lists only).
 - hep-measurement DIS and polarization reference (package WP-G). New page
   `skills/hep-measurement/references/dis-measurements.md`: the radiative level, the place of the QED radiative
   correction in the chain, binning, backgrounds, normalization, and beam-polarization asymmetries (relative luminosity
@@ -42,8 +44,6 @@ Software checks establish contract consistency only, not physical validity.
   `skills/hep-theory/references/event-generation.md` gains "QED radiation in lepton scattering".
   `review_measurement_spec.py` gains `dis.radiative_level_invalid` (error) for an `observable.radiative_level` that is
   not `born`, `non-radiative` or `with-radiation`; a spec without the field is reviewed as before.
-  `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
-  `proposed_scheme` lists only).
 
 ## 0.86.0 (2026-12-24)
 

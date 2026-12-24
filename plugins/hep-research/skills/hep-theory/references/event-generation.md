@@ -154,17 +154,19 @@ and the `radiative_level` of its result are in
   from the data. It neglects powers of m_e/Q, and it needs data published with radiation, or with a correction that can
   be undone. In SIDIS it also covers the change of the photon-hadron frame.
 
-**Limit of the hard scale.** Collinear radiation lowers the momentum transfer at the hadron from Q^2 to (xi/zeta) Q^2,
-with xi and zeta the momentum fractions kept by the incoming and the scattered lepton. The minimum is
-`Q2_min = Q^2 (1 - y) / (1 - x y)`. At large y and small x this can leave the perturbative region although Q^2 is large:
-the correction then needs structure functions at low Q^2, and elastic events enter.
+**Range of the hard scale.** Collinear radiation changes the momentum transfer at the hadron from Q^2 to (xi/zeta) Q^2,
+with xi and zeta the momentum fractions kept by the incoming and the scattered lepton. Initial-state radiation (xi < 1)
+lowers it; final-state radiation that is not merged with the lepton (zeta < 1) raises it. The limits are
+`Q2_min = Q^2 (1 - y) / (1 - x y)` and `Q2_max = Q^2 / (1 - y + x y)` (the maximum is derived here). At large y and
+small x the lower one can leave the perturbative region although Q^2 is large: the correction then needs structure
+functions at low Q^2, and elastic events enter.
 
 **Uncertainty of the correction.** Estimate each part that applies and keep them separate:
 
 | Part | Estimate |
 |---|---|
 | Higher orders in alpha | Next order, or fixed order against a resummation (exponentiation, shower, evolution) |
-| Input structure functions and form factors | Other parametrizations, also below the measured Q^2; iteration with the data |
+| Input structure functions and form factors | Other parametrizations, also outside the measured range; iteration with the data |
 | Terms left out (quark emission, two-photon exchange) | A program that has them, or data with both lepton charges |
 | Cuts on photons and on the energy balance | Variation of the cut in the simulation |
 | Statistics of the two samples | Their weights |
@@ -186,8 +188,9 @@ the correction then needs structure functions at low Q^2, and elastic events ent
   elastic lepton-proton scattering.
 - H1, arXiv:2403.10109, Section 5: Djangoh and Rapgap both take QED from Heracles, which has no two-photon exchange; the
   consistency with Hector and EPRC is quoted there from earlier studies.
-- arXiv:2604.04765, Section 1.5 (pp. 32-34): Heracles and Djangoh 6 are described as discontinued; event generators for
-  a future lepton-hadron collider need new implementations. Check the state of a program before planning with it.
+- arXiv:2604.04765, Section 1.5 (p. 33) calls the HERACLES and DJANGO6 codes discontinued and asks for new
+  implementations. DJANGOH is another matter: the Yellow Report (p. 255) cites a recent update of it, and
+  arXiv:2409.03691 (p. 11) names it as a dedicated tool. Check the state of a program before planning with it.
 <!-- /example -->
 
 ## Reproducibility
