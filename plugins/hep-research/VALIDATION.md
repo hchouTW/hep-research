@@ -7794,3 +7794,35 @@ maintainer sign-off.
   the stated gaps (`review` in `docs/evidence/sci-fixes.json`).
 
 Passing checks show software consistency, not physical validity.
+
+## 0.87.0 release check (2026-12-24, CI, login node and Slurm)
+
+Release commit `dcfca66d` on `release/0.87.0`, based on main `4f75fc15` (PR #501 merged, which contains PRs #498 and #500).
+Minor release (maintainer, standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #498 (BUILTIN-CONDITIONAL-TOYS), PR #500 (photon multistart test and its pin, no adapter code) and PR #501
+  (MODEL-SPEC-AUXILIARY-ORDER);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the two S1 ledger entries on 2026-12-24. Both are at C2 D2, below the S1 minimum (C3),
+  accepted as recorded with the stated gaps.
+
+What changed on the release branch: version 0.87.0 in the same 15 files as 0.86.0; a CHANGELOG `0.87.0` section made
+from the former `Unreleased` entries; advisories SFA-2026-096 and SFA-2026-097 get their `fixed` 0.87.0 event and a
+`fixed_basis`; the two ledger entries name release 0.87.0; the manifest window of the plugin's `.gitattributes` moves
+to 0.61.0..0.87.0 (0.60.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PR #501 at the merged head `22943ec3` | 38 pass, 3 skipped; macOS parts were restarted because GitHub gave them no machine |
+| CI on PRs #498 and #500 at `17464979` and `9b5632c8` | 33 pass, 3 skipped each |
+| full CI run 51549494126 at `afac630f` (the three changes, before 0.86.0 was merged in), the ten weekly `latest` jobs included | 43 of 43 jobs pass |
+| photon multistart pin: Slurm job 8910833 (section PHOTON-MULTISTART-TIE) | JOB RESULT PASS |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory and release-manifest tests; static part of `run_all_checks.py` (the two host command-line checks not run) | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Known and not changed here: three older S1 ledger entries have no maintainer sign-off yet
+(ISOTOPE-FRACTION-TRAPPED-START, ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, GOF-YIELD-FIT-STALLED-BOUNDARY). The weekly
+failure of `test_multistart_recovers_the_higher_maximum` named in the 0.86.0 section is fixed by PR #500. Passing
+checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.87.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
