@@ -21,3 +21,8 @@ Only the author's own words count. Messages of agents and job notifications are 
 **Not approved, ask first:** the release that contains this task; paid model runs (OQ-9 and the live routing rerun of T10); a larger budget or longer jobs; any change to Part B.
 
 Open questions OQ-1 to OQ-10: no answer from the author, so the defaults apply.
+
+## 2026-12-24, WP-I1
+
+- The author: "approve the second fix round for WP-I1, auto continue". This covers the second fix round, one short check by the reviewer with new sentences, and the merge into the integration branch once the full test run passes.
+- Not answered in the same message: the replacement of WP-F's two criteria. WP-F stays blocked.
