@@ -28,7 +28,8 @@ ALLOWED = {("passed", "passed-no-action"), ("inconclusive", "inconclusive-record
 def spec(blinded=False, unresolved=(), **fields):
     doc = json.loads(SPEC.read_text(encoding="utf-8"))
     doc["extension"].update(fields)
-    doc["extension"]["blinding"] = {"blinded": True, "mask": {"intervals": [[10, 20]]}} if blinded else {"blinded": False}
+    if not blinded:  # the worked spec is blinded, with a valid mask
+        doc["extension"]["blinding"] = {"blinded": False}
     doc["unresolved_inputs"] = list(doc.get("unresolved_inputs") or []) + list(unresolved)
     return doc
 
@@ -39,8 +40,8 @@ def check(outcome=None, disposition=None):
     return {k: v for k, v in entry.items() if v is not None}
 
 
-def entry(test="signal-injection", **changes):
-    out = {"test": test, "sample": "simulated background", "injected_values": [0, 1, 3], "metric": "bias/sigma",
+def entry(kind="signal-injection", **changes):
+    out = {"test": kind, "sample": "simulated background", "injected_values": [0, 1, 3], "metric": "bias/sigma",
            "threshold": 0.2, "action": "change the model", "fixed_before_unblinding": True}
     out.update(changes)
     return {k: v for k, v in out.items() if v is not None}
@@ -53,9 +54,10 @@ def codes(doc):
 
 
 class Rules(unittest.TestCase):
-    def assertAdds(self, doc, expected, blinded=False):
+    def assert_adds(self, doc, expected, blinded=False):
         """The spec has exactly the expected codes on top of the same spec without the new fields."""
         base = codes(spec(blinded=blinded))
+        self.assertEqual([c for c in base if c.startswith("schema.")], [])  # a shape error would silence the rules
         got = codes(doc)
         for c in base:
             self.assertIn(c, got)
@@ -68,7 +70,7 @@ class Rules(unittest.TestCase):
             expected = [] if pair in ALLOWED else ["crosscheck.passed_folded_into_systematic"] \
                 if pair == ("passed", "folded-into-systematic") else ["crosscheck.disposition_mismatch"]
             with self.subTest(pair=pair):
-                self.assertAdds(spec(cross_checks=[check(*pair)]), expected)
+                self.assert_adds(spec(cross_checks=[check(*pair)]), expected)
 
     def test_severity_is_warning(self):
         for disposition in ("folded-into-systematic", "real-effect-corrected"):
@@ -85,27 +87,41 @@ class Rules(unittest.TestCase):
     def test_threshold_missing(self):
         for blank in (None, "", "  "):
             with self.subTest(threshold=blank):
-                self.assertAdds(spec(method_validation_plan=[entry(threshold=blank)]), ["methodval.threshold_missing"])
+                self.assert_adds(spec(method_validation_plan=[entry(threshold=blank)]), ["methodval.threshold_missing"])
         self.assertEqual([f[0] for f in rms.method_validation_findings({"method_validation_plan": [entry(threshold="")]})],
                          ["error"])
         for given in (0.2, 0, "bias below 20% of the statistical error"):
             with self.subTest(threshold=given):
-                self.assertAdds(spec(method_validation_plan=[entry(threshold=given)]), [])
+                self.assert_adds(spec(method_validation_plan=[entry(threshold=given)]), [])
 
     def test_threshold_marker_is_left_to_the_validator(self):
         for marker in ("unknown", "not-provided"):
             doc = spec(method_validation_plan=[entry(threshold=marker)],
                        unresolved=["extension.method_validation_plan[0].threshold"])
             with self.subTest(marker=marker):
-                self.assertAdds(doc, ["measurement.input_unresolved"])
+                self.assert_adds(doc, ["measurement.input_unresolved"])
 
     def test_injection_plan_missing(self):
         spurious = entry("spurious-signal")
-        self.assertAdds(spec(blinded=True, method_validation_plan=[spurious]), ["methodval.injection_plan_missing"], True)
-        self.assertAdds(spec(method_validation_plan=[spurious]), [])
-        for test in ("signal-injection", "chain-closure", "blinding-compatibility"):
-            with self.subTest(test=test):
-                self.assertAdds(spec(blinded=True, method_validation_plan=[spurious, entry(test)]), [], True)
+        self.assert_adds(spec(blinded=True, method_validation_plan=[spurious]), ["methodval.injection_plan_missing"], True)
+        self.assert_adds(spec(method_validation_plan=[spurious]), [])
+        for kind in ("signal-injection", "chain-closure", "blinding-compatibility"):
+            with self.subTest(test=kind):
+                self.assert_adds(spec(blinded=True, method_validation_plan=[spurious, entry(kind)]), [], True)
+        for marker in ("unknown", "not-provided"):
+            doc = spec(blinded=True, method_validation_plan=[entry(marker)],
+                       unresolved=["extension.method_validation_plan[0].test"])
+            with self.subTest(test=marker):
+                self.assert_adds(doc, ["measurement.input_unresolved"], True)
+        ext = {"blinding": {"blinded": True}, "method_validation_plan": [spurious]}
+        self.assertEqual([f[0] for f in rms.method_validation_findings(ext)], ["warning"])
+
+    def test_every_entry_is_read(self):
+        found = rms.cross_check_findings({"cross_checks": [check("passed", "passed-no-action"),
+                                                           check("passed", "folded-into-systematic")]})
+        self.assertEqual([f[2] for f in found], ["$.extension.cross_checks[1]"])
+        found = rms.method_validation_findings({"method_validation_plan": [entry(), entry(threshold="")]})
+        self.assertEqual([f[2] for f in found], ["$.extension.method_validation_plan[1]"])
 
     def test_no_plan_no_finding(self):
         doc = json.loads((ROOT / "contracts/fixtures/artifacts/valid/measurement_v26.json").read_text(encoding="utf-8"))

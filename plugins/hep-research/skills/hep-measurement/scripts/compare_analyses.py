@@ -10,19 +10,22 @@ bounds   two methods on the same data, correlation unknown. With sigma_0 the Cra
          (R. Barlow, hep-ex/0207026, Sec. 4.1). The bounds coincide when one method is efficient (s1 = s0). Per bin the
          output gives both bounds and |Delta| in units of each: at least `z_min`, at most `z_max` (null: no upper limit,
          because the lower bound is zero). No consistency input is written: the correlation is unknown.
+         The errors are statistical errors only, and sigma_0 belongs to the same likelihood at the same parameter values
+         as s1 and s2 (an expected sigma_0 next to observed errors is not that). Near s1 = s0 the bounds react strongly
+         to sigma_0: repeat the run with sigma_0 varied within its own accuracy.
          Input: {"analyses": [{"id", "values", "sigmas"}, {"id", "values", "sigmas"}], "sigma_0": [...],
                  "sigma_0_source": text, "quantity": text}; the last two are optional. sigma_0 can come from
-         hep-statistics' fisher_forecast.py. Without sigma_0 the run is incomplete; a sigma_0 above an analysis's error
-         is refused (the estimator is biased, or the errors or sigma_0 are wrong).
+         hep-statistics' fisher_forecast.py at the fitted parameter values. Without sigma_0 the run is incomplete; a
+         sigma_0 above an analysis's error is refused.
 convert  the JSON output of cutflow_stats.py variation, or of poisson_bootstrap.py covariance (or correlate), into the
          two splits and the cross covariance that split_consistency.py reads. The covariance is the source's own: copied
          from the bootstrap; for a variation, which states sigma_diff, the cross term (V_a + V_b - sigma_diff^2)/2 that
          returns it. Only a bootstrap output can give more than one bin. --split ID NAME [NAME ...], given twice, says
          which measurements form each split, bin by bin; it may be left out when the source holds only two. A source
          that is incomplete, that switched method, or whose assumption ledger holds a failed precondition is refused,
-         also when the user overrode the failure (poisson_bootstrap.py covariance reports weights-through-chain as
+         also when the user overrode the failure or loosened its threshold (poisson_bootstrap.py covariance reports weights-through-chain as
          failed until it is declared with --applicability). A precondition the source did not check, or took from the user's
-         declaration, is passed on as a warning.
+         declaration, is passed on as a warning. A joint covariance that is not positive definite is refused.
 
 No verdict is given: split_consistency.py tests the difference, multiple_testing.py corrects for the number of checks.
 Status: --status (default unvalidated) labels the inputs and is echoed as status_label. Standard library only.
@@ -59,7 +62,9 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
 SIGMA_0_ROUNDING = 1e-9  # relative excess of sigma_0 over an error that is read as rounding, not as a violation
-OUTCOME_CONDITIONS = {"shift-consistent-with-statistics"}  # the result of the test, not a precondition of it
+# ledger entries about the test over the variations, not preconditions of a pair's covariance
+OUTCOME_CONDITIONS = {"shift-consistent-with-statistics", "systematic-listing", "trend-available"}
+NESTED_ONLY = {"subset-error-larger"}  # not checked means that the source holds no nested pair
 BOOTSTRAP_OPERATIONS = ("covariance", "correlate")
 
 
@@ -146,14 +151,17 @@ def run_bounds(doc: dict) -> dict:
         s1, s2, s0 = sigmas[0][i], sigmas[1][i], sigma_0[i]
         for name, s in zip(ids, (s1, s2)):
             if s0 > s * (1.0 + SIGMA_0_ROUNDING):
-                raise Refused(f"bin {i}: sigma_0 = {s0:g} is larger than the error {s:g} of {name}: no unbiased "
-                              "estimator is below the Cramer-Rao bound; check the errors, the bias of the estimator and sigma_0")
+                raise Refused(f"bin {i}: sigma_0 = {s0:g} is larger than the error {s:g} of {name}, but no unbiased "
+                              "estimator is below the Cramer-Rao bound: sigma_0 was evaluated at other parameter values "
+                              "than the errors, or an error, sigma_0 or the assumption of no bias is wrong")
         lower, upper = barlow_bounds(s1, s2, s0)
         delta = values[0][i] - values[1][i]
         if not math.isfinite(delta) or not math.isfinite(upper):
             raise InputError(f"bin {i}: the difference or its error overflows double precision; rescale the values")
         z_min, z_max = (0.0, 0.0) if delta == 0 else (
             abs(delta) / upper if upper > 0 else None, abs(delta) / lower if lower > 0 else None)
+        if any(z is not None and not math.isfinite(z) for z in (z_min, z_max)):
+            raise InputError(f"bin {i}: the difference in units of its error overflows double precision")
         if delta != 0 and upper == 0:
             warnings.append(f"bin {i}: both errors equal sigma_0, so the two estimates must be equal, but they differ "
                             f"by {delta:g}: the difference is not statistical, or an error or sigma_0 is wrong")
@@ -167,19 +175,39 @@ def run_bounds(doc: dict) -> dict:
     return out
 
 
+def _loosened(entry: dict) -> bool:
+    """True when the user replaced the threshold of a condition by one that is easier to meet."""
+    override = entry.get("override")
+    if not isinstance(override, dict) or override.get("kind") != "threshold":
+        return False
+    default, used = (_number(override.get(k), f"override of {entry['name']}") for k in ("default", "value"))
+    evidence = entry.get("evidence")
+    op = evidence.get("op") if isinstance(evidence, dict) else None
+    if op in (">=", ">"):
+        return used < default
+    if op in ("<=", "<"):
+        return used > default
+    return used != default
+
+
 def _preconditions(doc: dict) -> list[str]:
     """Refuse a source run whose preconditions failed; return the names of those it did not check."""
     ledger = doc.get("assumption_ledger")
-    if not isinstance(ledger, list) or not all(isinstance(e, dict) for e in ledger):
+    if not isinstance(ledger, list) or not all(isinstance(e, dict) and isinstance(e.get("name"), str) for e in ledger):
         raise InputError("the source output has no assumption_ledger: its preconditions cannot be checked")
-    ledger = [e for e in ledger if e.get("name") not in OUTCOME_CONDITIONS]
-    failed = [str(e.get("name")) for e in ledger if e.get("result") == "fail" or e.get("action") == "method-switched"]
+    ledger = [e for e in ledger if e["name"] not in OUTCOME_CONDITIONS]
+    failed = [e for e in ledger if e.get("result") == "fail" or e.get("action") == "method-switched"]
     if failed:
-        raise Refused(f"the source run reports failed preconditions {failed}: its covariance does not hold")
+        raise Refused("the source run reports failed preconditions: "
+                      + "; ".join(f"{e['name']} ({e.get('note') or 'no reason given'})" for e in failed))
+    loosened = [e["name"] for e in ledger if _loosened(e)]
+    if loosened:
+        raise Refused(f"the threshold of {loosened} was loosened for the source run: rerun it with the declared threshold")
     if doc.get("status") != "ok":
         why = doc.get("incomplete_reasons") or doc.get("error")
         raise Refused(f"the source run has status {doc.get('status')!r} ({why}): only a completed run is converted")
-    return sorted({str(e.get("name")) for e in ledger if e.get("result") != "pass"})
+    return sorted({e["name"] for e in ledger if e.get("result") != "pass"
+                   and not (e["name"] in NESTED_ONLY and e.get("result") == "not-checked")})
 
 
 def _from_bootstrap(doc: dict) -> tuple[list, dict, dict]:
@@ -201,8 +229,8 @@ def _from_variation(doc: dict) -> tuple[list, dict, dict]:
     points, tests = doc.get("points"), doc.get("tests")
     if not isinstance(points, list) or len(points) < 2 or not isinstance(tests, list) \
             or not all(isinstance(p, dict) and isinstance(p.get("name"), str) for p in points) \
-            or not all(isinstance(t, dict) for t in tests):
-        raise InputError("the source output has no points and tests")
+            or not all(isinstance(t, dict) and isinstance(t.get("variation"), str) for t in tests):
+        raise InputError("the source output has no named points and tests")
     names = [p["name"] for p in points]
     if len(set(names)) != len(names):
         raise InputError("the source output has two points of the same name")
@@ -249,6 +277,25 @@ def _splits(names: list, given: list | None) -> list[tuple[str, list]]:
     return splits
 
 
+def _positive_definite(m: list) -> bool:
+    """Cholesky decomposition of the correlation matrix succeeds."""
+    n = len(m)
+    if any(m[i][i] <= 0 for i in range(n)):
+        return False
+    scale = [math.sqrt(m[i][i]) for i in range(n)]
+    low = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1):
+            rest = m[i][j] / scale[i] / scale[j] - sum(low[i][k] * low[j][k] for k in range(j))
+            if i == j:
+                if rest <= n * sys.float_info.epsilon:
+                    return False
+                low[i][i] = math.sqrt(rest)
+            else:
+                low[i][j] = rest / low[j][j]
+    return True
+
+
 def run_convert(doc: dict, given: list | None) -> dict:
     operation = doc.get("operation")
     if operation == "variation-bootstrap":
@@ -275,8 +322,12 @@ def run_convert(doc: dict, given: list | None) -> dict:
                           f"each variation with {names[0]!r} only")
         return [[matrix[(r, c)] for c in columns] for r in rows]
 
-    converted = {"splits": [{"id": i, "values": [_number(values[n], f"value of {n}") for n in members],
-                             "covariance": block(members, members)} for i, members in splits],
+    members = bins_a + bins_b
+    if not _positive_definite(block(members, members)):
+        raise Refused("the joint covariance of the two splits is not positive definite (for example a correlation of 1 "
+                      "between results with different errors): split_consistency.py cannot use it")
+    converted = {"splits": [{"id": i, "values": [_number(values[n], f"value of {n}") for n in bins],
+                             "covariance": block(bins, bins)} for i, bins in splits],
                  "cross_covariance": [{"a": id_a, "b": id_b, "block": block(bins_a, bins_b)}]}
     source = {k: doc[k] for k in ("operation", "quantity", "scheme", "scheme_digest", "first_replica", "replicas",
                                   "mc_correction") if k in doc}
@@ -316,6 +367,8 @@ def main(argv=None) -> int:
         status, body = "refused", {"error": str(exc)}
     except Incomplete as exc:
         status, body = "incomplete", {"error": str(exc)}
+    except OverflowError:
+        status, body = "rejected", {"error": "a number of the input overflows double precision: rescale it"}
     except (OSError, ValueError, RecursionError) as exc:
         status, body = "rejected", {"error": str(exc)}
     print(json.dumps({"status": status, "status_label": args.status, "label": LABEL, **body}, indent=1))

@@ -13,9 +13,11 @@ Match tests to the task. A prose edit does not require full production reprocess
 ## Independent analyses and consistency checks
 
 A consistency check repeats the measurement in a way that should give the same answer. It looks for a mistake; it does
-not measure an uncertainty. Moving a cut by the resolution of its variable is an evaluation and enters the budget
-([systematics](systematics.md#is-a-variations-shift-significant)). Moving it by an arbitrary amount is a check, and its
-result does not ([Barlow, hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026), Sec. 4.2).
+not measure an uncertainty. Moving a cut by the calibration uncertainty of its variable, to propagate that uncertainty,
+is an evaluation and belongs to the budget (an efficiency ratio on a control sample is the better evaluation:
+[systematics budget](systematics.md#systematics-budget)). Moving the cut by an arbitrary amount is a check, and its shift
+does not enter the budget when the check passes ([Barlow, hep-ex/0207026](https://arxiv.org/abs/hep-ex/0207026),
+Sec. 4.2).
 
 The two results share data, so their difference is judged in units of its own error,
 `sigma_Delta^2 = s1^2 + s2^2 - 2 rho s1 s2`, never of the statistical error of one result. Which tool gives sigma_Delta
@@ -34,16 +36,21 @@ data (the Cramer-Rao bound sigma_0, for example from hep-statistics' `fisher_for
 
 `|sqrt(s1^2 - s0^2) - sqrt(s2^2 - s0^2)| <= sigma_Delta <= sqrt(s1^2 - s0^2) + sqrt(s2^2 - s0^2)`
 
+All three are statistical errors: a systematic uncertainty common to both methods cancels in the difference and would
+only widen the bounds and hide a discrepancy. They belong to one likelihood at the same parameter values. An expected
+sigma_0 at an assumed value next to observed errors is not that: evaluate it at the fitted values. When s1 or s2 is
+close to s0, a few percent in sigma_0 change the bounds strongly, so vary sigma_0 within its own accuracy.
+
 If one method is efficient (s1 = s0), the bounds coincide. The difference is then known to be at least `z_min` and at
 most `z_max` standard deviations. When the decision depends on where in that range it lies, the bootstrap is needed.
 
 **The test.** `compare_analyses.py convert` turns the output of the first two tools into the input of hep-statistics'
 `split_consistency.py`, which tests all bins together with the shared covariance. Fix the list of checks before looking
-at their results and give their number to `multiple_testing.py`
+at their results and give the p-values of all of them, passed ones included, to `multiple_testing.py`
 ([which correction](../../hep-statistics/references/multiple-testing.md#choosing-a-procedure)): among 20 checks one
 deviation of 2 sigma is expected.
 
-**The decision** (Barlow, Sec. 4.2). A difference below 1 sigma surely passes and one above 4 sigma surely fails.
+**The decision** (Barlow, Sec. 4.2), with the p-value of the test read as a two-sided Gaussian significance. A difference below 1 sigma surely passes and one above 4 sigma surely fails.
 Between them the size, the number of checks and the reason for the check decide; an open case is recorded as
 inconclusive.
 
@@ -65,7 +72,8 @@ tool. `review_measurement_spec.py` warns when `outcome` and `disposition` do not
 ## Null tests
 
 Split the data where no difference is expected and compare the results. Each split is a consistency check in the sense
-above: the same decision, the same record, and one entry in the family.
+above, with the same decision and one entry in the family. In `cross_checks[]` it has `kind` `subset`; leave
+`sigma_delta_method` out for disjoint parts, whose statistical errors are independent.
 
 | Split by | What a difference points to |
 |---|---|
@@ -76,9 +84,11 @@ above: the same decision, the same record, and one entry in the family.
 | Trigger path | Trigger efficiency, prescales |
 | Charge sign, where symmetry is expected | Alignment (a curvature offset), charge confusion, interactions that differ by charge |
 
-Test the parts with `split_consistency.py`: disjoint parts share no events but do share corrections, so declare that
-covariance; `--mode unbinned` compares event lists. A split that shares a flaw with all its parts cannot show it: a null
-test limits effects that differ between the parts, not a common offset.
+Test the corrected results of the parts with `split_consistency.py`. Disjoint parts share no events but do share
+corrections: declare that covariance. Parts that an event can enter twice (two trigger paths) also share events: take
+their covariance from the Poisson bootstrap. `--mode unbinned` compares event lists directly, so it is a null test only
+between parts with the same exposure, acceptance and efficiency. A flaw common to all parts does not show in any split: a
+null test limits effects that differ between the parts, not a common offset.
 
 ## Injection and method closure
 
@@ -103,15 +113,16 @@ coverage are computed by hep-statistics.
   only through the collaboration's documented [salting](rare-event-and-neutrino-measurements.md#blinding-and-salting);
   the agent never unblinds and never reads signal-region data.
 
-**The threshold is a convention of the analysis.** Three ATLAS diphoton measurements chose three: a spurious signal below
-20% of the statistical uncertainty of the fitted signal ([arXiv:1606.03833](https://arxiv.org/abs/1606.03833)); below
-30%, relaxed to 50% below 400 GeV where the simulated sample was small
-([arXiv:1707.04147](https://arxiv.org/abs/1707.04147)); below 20% of the background uncertainty or 10% of the expected
-signal yield ([arXiv:2202.00487](https://arxiv.org/abs/2202.00487)). State yours with its reason; there is no default.
+**The threshold is a convention of the analysis.** State yours with its reason; there is no default.
 `review_measurement_spec.py` reports a plan entry without a threshold, and a blinded spec whose plan has no signal
 injection, chain closure or blinding-compatibility test.
 
-<!-- example: cosmic-ray injection tests -->
+<!-- example: spurious-signal thresholds and cosmic-ray injection tests -->
+- Three ATLAS diphoton analyses chose three thresholds for the spurious signal: below 20% of the statistical uncertainty
+  of the fitted signal ([arXiv:1606.03833](https://arxiv.org/abs/1606.03833)); below 30% over most of the mass range,
+  relaxed to 50% below 400 GeV where the simulated sample was small
+  ([arXiv:1707.04147](https://arxiv.org/abs/1707.04147)); below 20% of the background uncertainty or 10% of the expected
+  signal yield ([arXiv:2202.00487](https://arxiv.org/abs/2202.00487)).
 - Antiproton-to-proton ratio: add a known number of antiprotons to the charge-confusion template fit and check the bias
   in every rigidity bin; the smallest injected number is zero, where charge-confused protons can imitate a signal.
 - Antideuteron search: add a few simulated antideuterons to the antiproton background and check how many come back

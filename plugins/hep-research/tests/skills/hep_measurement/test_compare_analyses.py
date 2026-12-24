@@ -74,6 +74,25 @@ class Bounds(unittest.TestCase):
                 self.assertLessEqual(lower, true * (1 + 1e-9))
                 self.assertGreaterEqual(upper, true * (1 - 1e-9))
 
+    def test_every_bin_uses_its_own_numbers(self):
+        doc = {"analyses": [{"id": "fit", "values": [1.0, 100.0], "sigmas": [2.0, 5.0]},
+                            {"id": "count", "values": [4.0, 110.0], "sigmas": [2.5, 13.0]}], "sigma_0": [1.5, 3.0]}
+        out = ca.run_bounds(doc)
+        self.assertEqual([b["difference"] for b in out["bins"]], [-3.0, -10.0])
+        for row, expected in zip(out["bins"], (2.0 - math.sqrt(1.75), math.sqrt(160) - 4)):
+            self.assertTrue(math.isclose(row["sigma_delta_lower"], expected, rel_tol=1e-12))
+        self.assertIn("sigma_0_source", out["warnings"][0])
+        self.assertEqual(ca.run_bounds(methods())["warnings"], [])
+
+    def test_overflow_is_rejected(self):
+        far, steep = methods(), methods(sigma_0=[1e-10])
+        far["analyses"][0]["values"], far["analyses"][1]["values"] = [1.7e308], [-1.7e308]
+        steep["analyses"][0].update(values=[1e300], sigmas=[1e-10])
+        steep["analyses"][1]["sigmas"] = [2e-10]
+        for doc in (far, steep):
+            with self.assertRaises(ca.InputError):
+                ca.run_bounds(doc)
+
     def test_bounds_are_reached(self):
         """Estimators displaced from the efficient one along one direction, to the same or to opposite sides."""
         s0, d = 1.0, 0.75
@@ -154,13 +173,14 @@ class Convert(unittest.TestCase):
         return path
 
     @classmethod
-    def variation(cls, doc):
-        return cls._tool(VARIATION, "variation", "--variations", cls._file("variation.json", doc))
+    def variation(cls, doc, **options):
+        args = ["--applicability", cls._file("options.json", options)] if options else []
+        return cls._tool(VARIATION, "variation", "--variations", cls._file("variation.json", doc), *args)
 
     @classmethod
-    def covariance(cls, doc, declared=True):
+    def covariance(cls, doc, declared=True, **options):
         args = ["--applicability", cls._file("declared.json", {"declarations": [
-            {"name": "weights-through-chain", "justification": "SYNTHETIC: every step rerun per replica"}]})]
+            {"name": "weights-through-chain", "justification": "SYNTHETIC: every step rerun per replica"}], **options})]
         return cls._tool(BOOTSTRAP, "covariance", "--input", cls._file("replicas.json", doc), *(args if declared else []))
 
     def consistency(self, converted):
@@ -194,12 +214,90 @@ class Convert(unittest.TestCase):
         conv = ca.run_convert(self.subset, None)["split_consistency_input"]
         (va,), (vb,) = (s["covariance"][0] for s in conv["splits"])
         cross = conv["cross_covariance"][0]["block"][0][0]
-        test = self.subset["tests"][0]
+        stated = self.subset["tests"][0]
         self.assertTrue(math.isclose(va, 0.31 ** 2 + 0.12 ** 2, rel_tol=1e-12))
         self.assertTrue(math.isclose(cross, va, rel_tol=1e-12))  # subset: Cov = variance of the full sample
-        self.assertTrue(math.isclose(va + vb - 2 * cross, test["sigma_diff"] ** 2, rel_tol=1e-12))
+        self.assertTrue(math.isclose(va + vb - 2 * cross, stated["sigma_diff"] ** 2, rel_tol=1e-12))
         chi2 = self.consistency(conv)["pairs"][0]["chi2"]
-        self.assertTrue(math.isclose(chi2, test["z"] ** 2, rel_tol=1e-9))
+        self.assertTrue(math.isclose(chi2, stated["z"] ** 2, rel_tol=1e-9))
+
+    def related(self, relation, value=10.6, sigma=0.36, mc="changes-with-cut", **fields):
+        """A nominal result and one varied result with a declared relation instead of a nested scan."""
+        doc = {k: copy.deepcopy(SUBSET[k]) for k in ("quantity", "estimator", "complement_independent", "nominal")}
+        doc["mc_correction"] = mc
+        doc["variations"] = [{"name": "varied", "value": value, "sigma": sigma, "mc_sigma": 0.14, "events": 770,
+                              "relation": relation, **fields}]
+        if mc != "changes-with-cut":
+            for point in (doc["nominal"], doc["variations"][0]):
+                del point["mc_sigma"]
+        return doc
+
+    def test_every_relation_returns_the_source_z(self):
+        cases = {"subset": self.related("subset"),
+                 "superset": self.related("superset", sigma=0.27, events=1400),
+                 "disjoint": self.related("disjoint"),
+                 "overlap": self.related("overlap", correlation=0.6, mc_correlation=0.5),
+                 "no simulation part": self.related("subset", mc="none")}
+        cases["superset"]["variations"][0]["mc_sigma"] = 0.10
+        full, own = 0.31 ** 2 + 0.12 ** 2, 0.36 ** 2 + 0.14 ** 2
+        expected = {"subset": full, "superset": 0.27 ** 2 + 0.10 ** 2, "disjoint": 0.0,
+                    "overlap": 0.6 * 0.31 * 0.36 + 0.5 * 0.12 * 0.14, "no simulation part": 0.31 ** 2}
+        for name, doc in cases.items():
+            with self.subTest(relation=name):
+                source = self.variation(doc)
+                out = ca.run_convert(source, None)
+                self.assertEqual(out["warnings"], [])
+                conv = out["split_consistency_input"]
+                cross = conv["cross_covariance"][0]["block"][0][0]
+                self.assertTrue(math.isclose(cross, expected[name], rel_tol=1e-12, abs_tol=1e-15 * own))
+                chi2 = self.consistency(conv)["pairs"][0]["chi2"]
+                self.assertTrue(math.isclose(chi2, source["tests"][0]["z"] ** 2, rel_tol=1e-9))
+
+    def test_two_variations_without_a_scan(self):
+        """No trend test is possible there; the covariance of each pair with the nominal result still holds."""
+        doc = self.related("subset")
+        doc["variations"].append({"name": "looser", "value": 10.1, "sigma": 0.27, "mc_sigma": 0.10, "events": 1400,
+                                  "relation": "superset"})
+        source = self.variation(doc)
+        self.assertIn(("trend-available", "fail"), {(e["name"], e["result"]) for e in source["assumption_ledger"]})
+        for name in ("varied", "looser"):
+            ca.run_convert(source, [["a", "nominal"], ["b", name]])
+
+    def test_loosened_threshold_is_refused(self):
+        few = dict(self.replicas, measurements=[dict(m, effective_events=3) for m in self.replicas["measurements"]])
+        split = [["a", "main_1"], ["b", "check_1"]]
+        for value, justified in ((1, few), (5, self.replicas)):
+            source = self.covariance(justified, overrides=[{"condition": "bootstrap-counts-sufficient", "value": value,
+                                                            "justification": "SYNTHETIC"}])
+            with self.subTest(value=value):
+                self.assertEqual(source["status"], "ok", source)
+                with self.assertRaisesRegex(ca.Refused, "bootstrap-counts-sufficient"):
+                    ca.run_convert(source, split)
+        strict = self.covariance(self.replicas, overrides=[{"condition": "bootstrap-counts-sufficient", "value": 50,
+                                                            "justification": "SYNTHETIC"}])
+        ca.run_convert(strict, split)
+        tight = copy.deepcopy(SUBSET)
+        tight["variations"][0]["events"] = 1035  # five events in the complement
+        with self.assertRaisesRegex(ca.Refused, "large-sample"):
+            ca.run_convert(self.variation(tight, overrides=[{"condition": "large-sample", "value": 1,
+                                                             "justification": "SYNTHETIC"}]), None)
+
+    def test_singular_covariance_is_refused(self):
+        source = self.variation(self.related("overlap", correlation=1.0, mc_correlation=1.0, value=10.9, sigma=0.62))
+        doc = dict(source, tests=[dict(source["tests"][0], sigma_diff=math.hypot(0.62, 0.14) - math.hypot(0.31, 0.12))])
+        with self.assertRaisesRegex(ca.Refused, "positive definite"):
+            ca.run_convert(doc, None)
+
+    def test_correlate_output(self):
+        events = [{"key": {"run": 1, "event": i}, "channels": {"main": float(i % 4 != 0), "check": float(i % 3 != 0)}}
+                  for i in range(400)]
+        doc = {"scheme": SCHEME, "events": events, "measurements": [
+            {"name": n, "statistic": "sum", "channel": n} for n in ("main", "check")]}
+        source = self._tool(BOOTSTRAP, "correlate", "--input", self._file("events.json", doc), "--replicas", "1200")
+        self.assertEqual(source["status"], "ok", str(source)[:500])
+        conv = ca.run_convert(source, None)["split_consistency_input"]
+        self.assertEqual(conv["cross_covariance"][0]["block"], [[source["covariance"][0][1]]])
+        self.consistency(conv)
 
     def test_significant_shift_is_not_a_failed_precondition(self):
         entry = [e for e in self.subset["assumption_ledger"] if e["name"] == "shift-consistent-with-statistics"]
@@ -223,7 +321,7 @@ class Convert(unittest.TestCase):
         for source in (self.subset, self.bootstrap):
             split = None if source is self.subset else [["a", "main_1"], ["b", "check_1"]]
             for i, entry in enumerate(source["assumption_ledger"]):
-                if entry["name"] == "shift-consistent-with-statistics":
+                if entry["name"] in ("shift-consistent-with-statistics", "systematic-listing"):  # about the outcome
                     continue
                 doc = copy.deepcopy(source)
                 doc["assumption_ledger"][i].update(result="fail", action="none")  # as an override records it
@@ -238,6 +336,8 @@ class Convert(unittest.TestCase):
             ca.run_convert(dict(self.subset, operation="variation-bootstrap"), None)
 
     def test_unchecked_precondition_is_passed_on(self):
+        declared = ca.run_convert(self.bootstrap, [["a", "main_1"], ["b", "check_1"]])
+        self.assertIn("weights-through-chain", declared["warnings"][0])
         doc = copy.deepcopy(self.subset)
         doc["assumption_ledger"][0]["result"] = "not-checked"
         self.assertIn(doc["assumption_ledger"][0]["name"], ca.run_convert(doc, None)["warnings"][0])
@@ -270,6 +370,16 @@ class Convert(unittest.TestCase):
                                                                    if k != "assumption_ledger"}):
             with self.subTest(doc=str(doc)[:60]), self.assertRaises(ca.InputError):
                 ca.run_convert(doc, None)
+        for part, field in (("assumption_ledger", "name"), ("tests", "variation"), ("points", "name")):
+            doc = copy.deepcopy(self.subset)
+            doc[part][0][field] = ["a list"]
+            with self.subTest(part=part), self.assertRaises(ca.InputError):
+                ca.run_convert(doc, None)
+        doc = copy.deepcopy(self.subset)
+        doc["points"][0]["sigma"] = 1e200
+        p = run(SCRIPT, "convert", "--input", self._file("huge.json", doc))
+        self.assertEqual((p.returncode, json.loads(p.stdout)["status"]), (2, "rejected"))
+        self.assertNotIn("Traceback", p.stderr)
 
     def test_command_line(self):
         out = self.dir / "converted.json"

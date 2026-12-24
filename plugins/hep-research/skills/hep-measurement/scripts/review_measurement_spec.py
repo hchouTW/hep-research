@@ -204,8 +204,10 @@ def method_validation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
                         f"test '{entry.get('test')}' has no threshold: state what counts as a pass before unblinding "
                         '(unknown, listed in unresolved_inputs, while it is not decided)'))
     blinding = ext.get('blinding')
+    # a test still marked missing may become one of the three: the validator reports the marker
+    settled = METHOD_TESTS_WHILE_BLINDED + ('unknown', 'not-provided')
     if isinstance(blinding, dict) and blinding.get('blinded') is True and not any(
-            isinstance(e, dict) and e.get('test') in METHOD_TESTS_WHILE_BLINDED for e in plan):
+            isinstance(e, dict) and e.get('test') in settled for e in plan):
         out.append(('warning', 'methodval.injection_plan_missing', '$.extension.method_validation_plan',
                     'the measurement is blinded and the plan has no signal-injection, chain-closure or '
                     'blinding-compatibility test: nothing shows before unblinding that the method returns a known value'))
