@@ -132,7 +132,7 @@ class WorkedExample(unittest.TestCase):
                 path = Path(folder) / f"{name}.json"
                 path.write_text(json.dumps(content), encoding="utf-8")
                 command += [f"--{name}", str(path)]
-            run = subprocess.run(command, capture_output=True, text=True, check=True)
+            run = subprocess.run(command, capture_output=True, text=True, check=True, timeout=120)
         cls.output = {s["species"]: s for s in json.loads(run.stdout)["points"]["species"]}
         cls.survival = {name: s["survival_probability"] for name, s in cls.output.items()}
 
