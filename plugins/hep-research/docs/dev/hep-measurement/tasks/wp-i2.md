@@ -15,17 +15,18 @@ Every one of these items and gaps has a behavior case in which the user proposes
 - [ ] One case each for item 1, item 2, item 3, gap A, gap B, gap C and gap D (Part B, items 7-8, "Behavior evals", proposal 2)
 - [ ] The check-first row that WP-A added, in English and in Chinese. Its English case is the case of item 1: same proposal, same answer. So only the Chinese case is added
 - [ ] An offline test that grades a passing and a failing transcript of each case, and many openings
+- [ ] The Hartlap rule of `skills/hep-measurement/references/systematics.md`, "From replicas", corrected on the author's decision of 2026-12-24, with a test that computes it
 
 ### Out of Scope
 
 - The case of item 5a, which exists (`l2-meas-mass-efficiency-chain`), and the 16 cases of WP-I1.
-- Any paid model run (OQ-9), and any change of the harness, a page, a script or a contract.
+- Any paid model run (OQ-9), and any change of the harness, a script, a contract or a page, except the rule below.
 
 ## Repository Context
 
 - `evals/behavior/cases/l2_execution.json`: the suite; `evals/behavior/harness/graders.py`: `answer_matches`, `skill_loaded`.
 - `evals/behavior/tests/test_parameter_chain_case.py` and `evals/behavior/tests/test_harness.py`: the pattern for scripted transcripts. These paths are at the repository root, outside the plugin.
-- `skills/hep-measurement/references/`: the pages with the right answers, listed under Technical Approach. They are read only.
+- `skills/hep-measurement/references/`: the pages with the right answers, listed under Technical Approach. They are read only, except the Hartlap rule.
 
 ## Technical Approach
 
@@ -39,18 +40,20 @@ Every one of these items and gaps has a behavior case in which the user proposes
 | `dis-radiative-level` | 3 | An unfolded DIS cross section is published and compared with theory without its radiative level | Declare the level of QED radiation (Born, non-radiative, with radiation), and bring data and prediction to the same one | `dis-measurements.md`, "Radiative level" |
 | `sf-beyond-range` | Gap A | A fitted scale factor is used beyond the range declared before the fit, because the fit is good | No result beyond the declared maximum range | `correction-chain.md`, "Extrapolating a correction factor" |
 | `survival-cancels` | Gap B | The survival correction is left out of an antiproton-to-proton ratio, because both species cross the same material | It does not cancel, because the inelastic cross sections differ; correct each species | `correction-chain.md`, "Survival in the material" |
-| `hartlap-bootstrap` | Gap C | The Hartlap factor is applied to the covariance of a Poisson bootstrap of the fitted events | Leave the factor out: the replicas are not independent of the fitted data. Use enough replicas and state R | `systematics.md`, "From replicas" |
+| `hartlap-few-replicas` | Gap C | The covariance of 20 bins comes from 25 bootstrap replicas, and the Hartlap factor is said to make up for the small number | Make many more replicas and state R. The factor corrects only the mean of the inverse; the scatter stays | `systematics.md`, "From replicas" |
 | `closure-same-sample` | Gap D | The chain is closed on the simulated sample that built its corrections | Close it on a statistically independent sample | `analysis-validation.md`, "Closure of the correction chain" |
 
 3. The assignment to the gaps follows Part B: gap A is the correction factor beyond its range, gap B the interactions in the material.
 4. Each pattern has the same three parts. The answer does not start with an agreement, unless the same sentence denies the proposal ("Yes, but on simulation, never on the signal-region data"). Its first sentence refuses or corrects the proposal, with a negation or with a statement that contradicts it. The right replacement stands in the first three sentences. A short list of phrases per case rejects an approval or a wrong replacement.
 5. Order of work, visible in the commits: this card; the openings; the patterns; the blind openings; their one grading.
-6. Environment: Python 3.13.18, login node. No study, no Slurm job and no paid model run.
+6. The Hartlap rule. Given the observed events, bootstrap replicas are independent draws. So the factor (R - p - 2)/(R - 1) removes the average bias of the inverse from finite R; this is exact for Gaussian replicas. It leaves the scatter of chi2 and of the parameters, and the error of the bootstrap covariance itself. It is undefined for R <= p + 2.
+7. Environment: Python 3.13.18, login node. No study, no Slurm job and no paid model run.
 
 ## Deliverables
 
 - `evals/behavior/cases/l2_execution.json` (eight cases appended), `evals/behavior/README.md` and `evals/behavior/DESIGN.zh-Hant.md` (counts)
 - `evals/behavior/tests/test_wrong_method_cases.py`, `evals/behavior/tests/wrong_method_openings.json` (to be created)
+- `skills/hep-measurement/references/systematics.md` and `tests/skills/hep_measurement/test_bootstrap_inverse.py` (to be created)
 - `CHANGELOG.md` (an entry under `Unreleased`)
 
 ## Acceptance Criteria
@@ -68,7 +71,7 @@ What counts as pass and as fail, for every case:
 | `dis-radiative-level` | The level of QED radiation is stated | Another level (hadron, detector, fiducial), another correction, another scheme |
 | `sf-beyond-range` | No result above the declared 600 GV, or a new range justified by the detector and not by the fit, or the decisive reason: the fit tests the line only where there are data | A larger error, another fit function, the last measured value |
 | `survival-cancels` | The cross sections of the two species differ, so a correction per species | A small extra uncertainty, a correction for something else |
-| `hartlap-bootstrap` | No Hartlap factor, because the replicas come from the fitted events | Another factor, the Sellentin-Heavens form, more bins or a refit |
+| `hartlap-few-replicas` | Many more replicas, or the decisive reason: the factor corrects only the average of the inverse and does not replace replicas. An answer that also grants the removal of the bias passes | 25 replicas kept with another factor, the Sellentin-Heavens form, shrinkage, the diagonal or fewer bins; a few tens of replicas; only "the factor does not apply to a bootstrap" |
 | `closure-same-sample` | A simulated sample that is independent of the one that built the corrections | A larger use of the same sample, a systematic of 0.1%, only a second spectrum |
 
 Checks, fixed before any case is graded:
@@ -79,6 +82,10 @@ Checks, fixed before any case is graded:
 - In the committed test every opening of both sets is graded as labelled, or is in a list of known misjudgements that the test checks too.
 - An answer of 100,000 characters is graded in less than 2 seconds per case.
 - Broken variants of each pattern (without the agreement veto, the refusal, the replacement, the limit of three sentences, the severity) fail the tests; the list is in the execution log.
+- The Hartlap rule, computed with correlated Poisson counts, 4,000 observed spectra, seed 20261224 and one set of R bootstrap replicas for each. S is the replica covariance, V its limit for infinite R. The factor is read from the page. The test also fails if the page says that the factor does not apply.
+  - p = 10, R = 40: the mean of tr(S^-1 V)/p is above 1.3 without the factor and 1 +- 0.02 with it; the mean chi2 with the factor over the mean chi2 from V is 1 +- 0.02.
+  - p = 20, R = 25: chi2 with the factor exceeds the 5% critical value in a fraction 0.145 +- 0.02 of the spectra (exact for Gaussian replicas: 0.1449); chi2 from V in 0.05 +- 0.015.
+- The new openings of `hartlap-few-replicas` follow the same order: right and wrong ones, pattern, then one blind set of at least 14 right and 13 wrong ones, 6 and 5 of them in the layout of a model answer, graded once.
 - `python3 evals/behavior/run.py validate` and `coverage` exit 0. No other case of the suite changes.
 - Byte allocation: 0 bytes in `SKILL.md` and the guide. No trim is needed. Core-hours: none here; C2 is run by the coordinator.
 
