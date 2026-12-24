@@ -9,10 +9,10 @@ Source record: `citations/item-6.literature-record.json`, made from `citations/i
 
 | Paper | Level | Copy | Result for the plugin |
 | --- | --- | --- | --- |
-| Linsley 1975 | abstract | closed; no open copy in OpenAlex and Semantic Scholar | the page marks it `to-verify` |
+| Linsley 1975 | abstract | closed; no open copy found in OpenAlex, Semantic Scholar and NTRS | the page marks it `to-verify` |
 | Sommers 2001 | full text | arXiv v1 | dipole formula and exposure formula agree; one citation removed |
 | Billoir and Deligny 2008 | full text | arXiv v2 | joint fit agrees; the reason for fixing L is now on the page |
-| Ahlers and Mertsch 2017 | Secs. 1, 2, 3.2, 3.3, 5 and Appendix A | arXiv v1 | agrees |
+| Ahlers and Mertsch 2017 | in part: Secs. 1, 2.1 to 2.4, 3.2, most of 3.3, the starts of Sec. 5 and Appendix A | arXiv v1 | agrees |
 | Sullivan 1971 | abstract | closed; publisher HTTP 403, ADS scan behind a human verification, NTRS record without a file | formula derived and tested; attribution stays `to-verify` |
 
 The publisher page of Linsley offered the article through the institute's subscription. It was not opened: the assignment allows open copies only. INSPIRE confirms the two references that Part B left open: JCAP 02 (2008) 009 and Prog. Part. Nucl. Phys. 94 (2017) 184-216.
@@ -39,24 +39,35 @@ The publisher page of Linsley offered the article through the institute's subscr
 
 Met: the source records; the byte limits; the growth with a hole (steps 2.32, 2.52, 2.68, 2.78, 2.84); the levelling off without one (1.020); the leakage at L = 2 (below 1e-13); the discs.
 
-**Not met as registered, two items.** The card is unchanged and no band was moved. The tests check something else in their place, chosen after the run.
+**Not met as registered, two items. BLOCKED: waits for the author.** The card is unchanged, no band was moved, and neither item counts as passed. The tests check something else in their place, chosen after the run.
 
-1. **Dipole from a pure quadrupole at L = 1, band 0.04 to 0.06.** The tool gives 0.206. An independent weighted fit in one dimension gives 0.206 as well, so the tool is right for the sky as printed in the paper. In the units of the paper (a_10) it is 0.119, not about 5%. The other number of the paper for the same sky, 8 of 1000 samples accepted at -2 ln(lambda) < 11.07, also needs a quadrupole 2.4 times weaker than the printed one, and then a_10 is 0.050. The two results of the paper agree with each other and not with its formula, if the angle is counted from the pole. The page quotes no size. The test compares the tool with the independent fit.
-2. **`lmax-sensitivity` silent at the right L.** The check takes the smaller p of the refits at L - 1 and L + 1. At L = 2 the refit at L = 1 is wrong on purpose and moves the dipole (p = 1e-27), so the warning fires although L = 2 is right. The refit at L = 3 does not move it (p = 1). The page now says which refit means what. With 1000 events and L = 1 the false dipole of 0.206 gives p = 0.70 and no warning, hence "silence is no proof".
+1. **Dipole from a pure quadrupole at L = 1, band 0.04 to 0.06. BLOCKED: waits for the author.**
+   - The tool gives 0.206. An independent weighted fit in one dimension gives 0.206 as well, so the tool is right for the sky as printed in the paper.
+   - The card applied the paper's 5% to the dipole d. The paper gives it for a_10, and d is sqrt(3) larger. The band could not be met even if the paper were right. In units of a_10 the result is 0.119, not about 5%.
+   - The paper also has 8 of 1000 samples accepted at -2 ln(lambda) < 11.07. That needs a quadrupole 2.4 times weaker than the printed one, and then a_10 is 0.0525 (0.053 by maximum likelihood). So the two results of the paper agree with each other and not with its formula.
+   - An angle not counted from the pole does not explain it. With the axis tilted by 50 to 60 degrees the dipole is near 0.05 in the same units, but -2 ln(lambda) of the expected counts is above 500.
+   - Reviewer's independent numbers: own fit 0.2064, maximum likelihood 0.214 (a_10 = 0.119 and 0.123). 1000 simulated samples of 100,000 events for the printed sky give a mean -2 ln(lambda) of 155, smallest 84, none accepted; the paper has 25 to 35 and 8 accepted. With the quadrupole divided by 2.4: mean 31, 12 accepted, a_10 0.054. The reviewer concludes that the paper's example is inconsistent with itself.
+   - Repeated here with other code and seed 20261225: mean 157, smallest 86.5, none accepted, a_10 0.123; divided by 2.4: mean 32.1, 7 accepted, a_10 0.053.
+   - The page quotes no size. The test compares the tool with the independent fit.
+2. **`lmax-sensitivity` silent at the right L. BLOCKED: waits for the author.**
+   - The check takes the smaller p of the refits at L - 1 and L + 1. At L = 2 the refit at L = 1 is wrong on purpose and moves the dipole, so the warning fires although L = 2 is right. The refit at L = 3 does not move it.
+   - Reviewer's independent result: L - 1 must move the dipole when a quadrupole is really there, so silence at the right L cannot be expected; p = 1.3e-27 at L = 1 and 1.0 at L = 3. The run here gave the same (1e-27 and 1).
+   - The page says which refit means what. With 1000 events and L = 1 the false dipole of 0.206 gives p = 0.70 and no warning, hence "silence is no proof".
 
 ## Tests
 
-`test_anisotropy_and_acceptance_sources.py`, 8 tests. Each fails on at least one of 19 broken variants, none committed, and every variant is detected:
+`test_anisotropy_and_acceptance_sources.py`, 9 tests. Each fails on at least one of 25 broken variants, none committed, and every variant is detected:
 
-- `cosmic-ray-measurements.md`: growth for any non-uniform exposure (the wording of Part B); linear growth; no leakage; another condition of the tool; the meanings of L + 1 and L - 1 exchanged; silence as proof; the mark at Linsley removed.
+- `cosmic-ray-measurements.md`: growth for any non-uniform exposure (the wording of Part B); linear growth; no leakage; another condition of the tool; the meanings of L + 1 and L - 1 exchanged; silence as proof; the mark at Linsley removed; Sommers 2001 back in the citation of the joint fit; "before looking" deleted; L taken from the data; the wrong exposure removed as a cause.
 - `correction-chain.md`: factor pi^2; plus sign before the root; 2 instead of 4 in the root; L missing in the root; wrong limit at L = 0; condition on the flux removed; "confirmed" instead of `to-verify`.
-- Record: Linsley at `full-text`; an unknown read level.
-- Test code: an exposure without a hole; another quadrupole; no cosine law in the Monte Carlo.
+- Record: Linsley at `full-text`; an unknown read level; claim C01 with linear growth.
+- Test code: an exposure without a hole; another quadrupole; no cosine law in the Monte Carlo; a right exposure where a wrong one is expected.
 
 ## For Part B
 
 - Proposal 2 says that "with non-uniform exposure or unseen regions of sky" the variance blows up. The paper limits this to unseen regions. The page follows the paper.
 - Proposal 3 calls `lmax-sensitivity` "the check that L was fixed well". It can show that L is too low. It fires at a right L as well, and it cannot confirm one.
+- Proposal 2 presents fixing L before looking as the conclusion of the abstract. The abstract says only that the variance grows exponentially with the assumed bound L if the coverage is zero somewhere. The page now gives the rule as its own and cites the paper for the reason.
 
 ## Checks before the review, at `7803b81ef`
 
@@ -64,4 +75,9 @@ Exit code 0 each: `check_layering.py`, `check_naming.py`, `check_wiring.py --sin
 
 Bytes: `cosmic-ray-measurements.md` 24,294 to 24,508 (+214 of 220; 68 below the soft limit); `correction-chain.md` 22,944 to 23,107 (+163); `SKILL.md` and the guide unchanged.
 
-Open: the full suites (C1, C2), the independent review (C13), and the two criteria of the card that are not met as registered.
+## Fix round after the review
+
+Findings and dispositions: `review-dispositions/wp-f.md`.
+
+- **A wrong exposure moves the dipole at L + 1 too.** Isotropic sky, L = 1, true exposure 1 + 0.1 sin^2(delta) times the map: false dipole 0.076; p of the refit at L = 2 is 0.64 with 10,000 events, 8e-4 with 100,000 and 4e-36 with 1,000,000. The page names both causes.
+- **Read level.** The places of Sommers and of Billoir and Deligny are complete now: both papers were read whole. While this was checked, the entry of Ahlers and Mertsch turned out too wide. Sec. 5 and Appendix A were read only at their start, and Sec. 2 before 2.1, most of Sec. 3.1 and Sec. 4 not at all. The entry is corrected. No statement of a page rests on the unread parts.
