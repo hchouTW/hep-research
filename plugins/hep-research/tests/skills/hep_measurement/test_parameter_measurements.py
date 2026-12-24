@@ -52,9 +52,9 @@ def raw_asymmetry(asymmetry, detection, fraction, background, wrong_plus, wrong_
 
 def python(text):
     """A formula of the page with the products written out."""
-    for old, new in (("(1 - f) A_tag", "(1 - f) * A_tag"), ("f A_bkg", "f * A_bkg"), ("(1 - f) D", "(1 - f) * D"),
+    for written, code in (("(1 - f) A_tag", "(1 - f) * A_tag"), ("f A_bkg", "f * A_bkg"), ("(1 - f) D", "(1 - f) * D"),
                      ("A D", "A * D"), ("w+", "wp"), ("w-", "wm"), ("2 w", "2 * w")):
-        text = text.replace(old, new)
+        text = text.replace(written, code)
     return text
 
 
