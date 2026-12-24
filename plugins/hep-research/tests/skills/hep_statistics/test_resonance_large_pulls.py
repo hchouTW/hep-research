@@ -190,7 +190,7 @@ class LargePulls(unittest.TestCase):
         self.assertGreater(len(want), 2)
         evidence = item(out, "expected-yield-positive")["evidence"]
         self.assertEqual(evidence["left_out_but_reachable_g"], {"pull-cap": want})
-        self.assertIn("needs a pull of more than 40 prior widths", *warned(out))
+        self.assertIn("no pull within 40 prior widths", *warned(out))
 
     def test_limit_across_an_untested_interval(self):
         """No event, one bin with nu = 3.1 + g^2 - 4 g, no nuisance: g = 0 is accepted, g = -1 and g = 5 (nu = 8.1) are
@@ -207,6 +207,33 @@ class LargePulls(unittest.TestCase):
         self.assertNotIn("lower_g", across)
         (text,) = [w for w in out["warnings"] if w.startswith("limit-across-untested-g")]
         self.assertIn("cls_limits upper_g between 0 and 5", text)
+
+    def test_limit_next_to_an_unresolved_value(self):
+        """nu = 30 + 10 g^2 - 40 g is negative for 1 < g < 3, so g = 2 is not tested. With 55 events no background-only
+        toy reaches t(g = 0), so CLs is unresolved there and the limit is the next grid value itself, 5."""
+        doc = {**ONE_BIN, "background": [30.0], "signal": [10.0], "interference": [-40.0], "observed": [55],
+               "g_range": [-1.0, 5.0], "nuisances": []}
+        code, out = call(doc, how="cls", toys=200, points=3)
+        self.assertEqual((code, out["cls_limits"]["upper_g"]), (3, 5.0))
+        self.assertEqual(out["cls_limits"]["interpolated_across_untested_g"]["upper_g"], [0.0, 5.0])
+
+    def test_end_of_the_range_on_the_bound_to_rounding(self):
+        """nu(g = 1) = -5e-10 at the nominal nuisance, and a pull of 5e-9 widths allows it: tested, not dropped."""
+        doc = {**ONE_BIN, "background": [1.0], "signal": [1.0], "interference": [-2.0000000005], "observed": [1],
+               "g_range": [-1.0, 1.0], "nuisances": [{"name": "k", "width": 0.1, "applies_to": "background"}]}
+        for ensemble in ("conditional-fixed-aux", "conditional-fluctuated-aux"):
+            _code, out = call(doc, "--ensemble", ensemble, toys=5, points=5)
+            self.assertIn(1.0, [r["g"] for r in out["rows"]])
+            self.assertTrue(any(w.startswith("tested-beyond-nominal-bound") for w in out["warnings"]))
+
+    def test_last_grid_value_rounds_below_the_end_of_the_range(self):
+        """-1.44 + 2.28 * 8 / 8 is 0.8399999999999999: the end 0.84 is not added as a second value next to it."""
+        doc = {**ONE_BIN, "background": [6.557], "signal": [9.171], "interference": [-21.081], "observed": [4],
+               "g_range": [-1.44, 0.84], "nuisances": [{"name": "k", "width": 0.1, "applies_to": "signal"}]}
+        _code, out = call(doc, toys=2, points=9)
+        gs = [r["g"] for r in out["rows"]]
+        self.assertEqual((len(gs), out["grid"]["excluded_by_positivity"]), (10, 0))     # nine values and g = 0
+        self.assertTrue(all(b - a > 0.01 for a, b in zip(gs, gs[1:])))
 
 
 if __name__ == "__main__":

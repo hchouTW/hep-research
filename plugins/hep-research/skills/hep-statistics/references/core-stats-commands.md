@@ -2413,10 +2413,10 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   edge. The conditional ensembles test every grid value that is excluded at the nominal nuisances and allowed at pulled
   ones, with toys at the conditional best fit on the data (`excluded_at_nominal` and `theta_gen` in the row,
   `grid.untested_g`); plug-in tests those that its point allows. `excluded-g-reachable` names every other one with the
-  reason (no converged fit, the plug-in point, a pull above 40 prior widths, unconditional-prior). The coverage with these
+  reason (no converged fit, the plug-in point, no pull within 40 prior widths, unconditional-prior). The coverage with these
   values has not been studied yet. `generation.tool_fit_g` lists the g whose conditional toys are drawn at the tool's own
   best fit: the values above, and allowed ones where the generator of `core/stats` does not converge (best fit on the
-  moving bound). A CLs limit interpolated across g that are not tested is named in
+  moving bound). A CLs limit whose crossing lies across g that are not tested is named in
   `cls_limits.interpolated_across_untested_g` and in the warning `limit-across-untested-g`.
 
 Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound

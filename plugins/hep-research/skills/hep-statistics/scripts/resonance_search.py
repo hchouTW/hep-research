@@ -77,13 +77,14 @@ that fit; plug-in tests every such g at which the --theta-gen point gives no neg
 converges. The size of t on the data does not matter. Such a row carries "excluded_at_nominal" and "theta_gen"; the
 evidence of expected-yield-positive lists these g, and "grid"."untested_g" the g intervals that remain. Every other such
 g is named with its reason in the warning "excluded-g-reachable" (also in that evidence): no converged fit, a
---theta-gen point that does not allow it, a pull above 40 prior widths (a numerical cap), or unconditional-prior, whose
+--theta-gen point that does not allow it, no pull within 40 prior widths that allows it (a numerical cap; the fit
+itself can go further), or unconditional-prior, whose
 toys draw nuisances for which the expected counts are negative. The coverage with these g is not studied yet.
 At an allowed g the conditional toys come from the generator of core/stats. Where its fit of the nuisances does not
 converge (the best fit lies on the moving bound, or g is next to the nominal bound) they are generated at the tool's own
 conditional best fit: "generation"."tool_fit_g" lists every g with such toys, and its row carries "theta_gen". When that
 fit fails too the run fails (fit-converged, exit 1) and names the g.
-A CLs limit interpolated between two grid values with an interval between them that is not tested is named in
+A CLs limit whose crossing lies between two grid values with an interval between them that is not tested is named in
 "cls_limits"."interpolated_across_untested_g" and in the warning "limit-across-untested-g".
 An outer branch end stops at an interval that is not tested. That is a limit of the grid, not a rejection by toys: with
 nuisances the allowed region can continue into the interval. No warning says so when the interval lies between two
@@ -1676,7 +1677,7 @@ def _left_out(spec: dict, grid: list) -> tuple:
 
 
 NOT_TESTED = {
-    "pull-cap": f"every expected count >= 0 needs a pull of more than {MAX_PULL:g} prior widths, the cap of this tool",
+    "pull-cap": f"no pull within {MAX_PULL:g} prior widths gives every expected count >= 0; the tool tests no such g",
     "no-fit": "the fit of the nuisances on the data does not converge there",
     "theta-gen": "the --theta-gen point gives a negative expected count there",
     "prior-draws": "unconditional-prior draws nuisances that give a negative expected count there",
@@ -1724,17 +1725,21 @@ def _left_out_warning(left: dict) -> str:
             "; ".join(f"g = {named(gs)} ({NOT_TESTED[why]})" for why, gs in left.items()))
 
 
-def _across(limits: dict, halves: dict, excluded: list) -> dict:
-    """{limit name: [g below, g above]} of the CLs limits that are interpolated between two grid values with
-    a g interval that is not tested between them. halves: the grid values of each side, outward from g = 0."""
+def _across(limits: dict, halves: dict, excluded: list, unresolved: list) -> dict:
+    """{limit name: [g below, g above]} of the CLs limits whose crossing lies somewhere between two grid values with
+    a g interval that is not tested between them. halves: the grid values of each side, outward from g = 0. Where CLs is
+    unresolved before the first rejected g, core/stats gives that g itself as the limit: the crossing then lies between
+    it and the last resolved g."""
     out: dict = {}
     for name in ("upper_g", "lower_g", "expected_upper_g", "expected_lower_g"):
         v = limits[name]
         half = halves["upper_g" if "upper" in name else "lower_g"]
         for band, x in (v.items() if isinstance(v, dict) else [("", v)]):
-            for a, c in zip(half, half[1:]):
+            for k, (a, c) in enumerate(zip(half, half[1:])):
+                if x == c:
+                    a = next((g for g in reversed(half[:k + 1]) if g not in unresolved), half[0])
                 a, c = min(a, c), max(a, c)
-                if x is not None and a < x < c and any(p < c and q > a for p, q in excluded):
+                if x is not None and (a < x < c or x == half[k + 1]) and any(p < c and q > a for p, q in excluded):
                     out[f"{name} {band}".strip()] = [a, c]
     return out
 
@@ -2124,10 +2129,13 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
         return {"positivity": pos}
     model, reg, prob = _bind(spec, spec["points"][0], ensemble)
     glob = prob.fit(None, None)
-    pulled, left = _pulled_points(prob, glob, ensemble, plug, *_left_out(spec, grid)) if glob.ok else ({}, {})
+    excl, nll = pos[0]["excluded_g"], prob.nll_fn(None)
+    near, far = _left_out(spec, grid)
+    if plug is None and spec["nuisances"]:        # an end on the bound to rounding that cannot be moved inside it
+        near += [g for g in grid if g in (lo, hi) and g not in [*near, *far] and any(g in e for e in excl)
+                 and prob.bound.usable(g, nll) == g and not math.isfinite(nll(prob.bound._at(g)))]
+    pulled, left = _pulled_points(prob, glob, ensemble, plug, near, far) if glob.ok else ({}, {})
     _yield_item(ctx, pos, left, list(pulled))
-    excl = pos[0]["excluded_g"]
-    nll = prob.nll_fn(None)
     inside = [prob.bound.usable(g, nll) for g in grid if not any(a < g < c for a, c in excl)]
     if plug is None:
         # an excluded interval cut at an end of g_range: that end is not on the bound but beyond it (no finite -ln L at
@@ -2153,6 +2161,10 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     if _on_bound(glob):
         out["g_hat_on_positivity_bound"] = True
     warned = _count_warning(spec["observed"])
+    if pulled:
+        warned.append(f"tested-beyond-nominal-bound: {len(pulled)} grid values where an expected count is negative "
+                      "at the nominal nuisances are tested at pulled ones and can be accepted (excluded_at_nominal "
+                      "in the rows)")
     if left:
         warned.append(_left_out_warning(left))
     if warned:
@@ -2229,12 +2241,12 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
                 limits["note"] = ("the observed CLs is accepted again beyond its first crossing of alpha on this side "
                                   "of g = 0: a single-crossing limit would misstate the allowed set; use "
                                   "allowed_branches")
-            across = _across(limits, {"upper_g": pos_g, "lower_g": neg_g}, excl)
+            across = _across(limits, {"upper_g": pos_g, "lower_g": neg_g}, excl, unresolved)
             if across:
                 limits["interpolated_across_untested_g"] = across
                 out.setdefault("warnings", []).append(
-                    "limit-across-untested-g: interpolated between two grid values with an interval of g between them "
-                    "that is not tested, so not located by toys: " + "; ".join(
+                    "limit-across-untested-g: CLs crosses 1 - CL between two grid values with an interval of g between "
+                    "them that is not tested, so the limit is not located by toys: " + "; ".join(
                         f"cls_limits {name} between {a:.6g} and {c:.6g}" for name, (a, c) in across.items()) +
                     ". Read allowed_branches")
             out["cls_limits"] = limits

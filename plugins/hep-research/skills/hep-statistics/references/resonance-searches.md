@@ -113,10 +113,10 @@ g next to the nominal bound, the general toy generator does not converge, and th
 the tool's own best fit. `generation.tool_fit_g` lists every g with such toys. Version 0.87.0 refused these runs.
 The plug-in ensemble tests every g that its `--theta-gen` point allows. `unconditional-prior` tests none of them: its toys
 draw nuisances that make the expectation negative there. The warning `excluded-g-reachable` names every grid value that
-is left out, with the reason: this one, a `--theta-gen` point that does not allow it, a fit that does not converge, or a
-pull above 40 prior widths, the numerical cap of the tool. The interval may then omit allowed values.
+is left out, with the reason: this one, a `--theta-gen` point that does not allow it, a fit that does not converge, or no
+pull within 40 prior widths that allows it, the numerical cap of the tool (the fit itself can go further). The interval may then omit allowed values.
 An excluded interval that lies between two neighbouring grid values stays excluded without a warning; raise `--points`
-to put values into it. Only a CLs limit that is interpolated across such an interval, or across any other g that is not
+to put values into it. Only a CLs limit whose crossing lies across such an interval, or across any other g that is not
 tested, is named (`limit-across-untested-g`). Versions up to 0.87.0 tested no g beyond the nominal bound.
 
 The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of

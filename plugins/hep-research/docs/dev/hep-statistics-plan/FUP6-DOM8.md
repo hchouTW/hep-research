@@ -23,7 +23,7 @@ What the engine does for the generation point (run at FORK, case J, 10% backgrou
 All in `skills/hep-statistics/scripts/resonance_search.py`; `core/` and the contracts are unchanged.
 | Ensemble | Toys are generated at | Rule for a g excluded at the nominal nuisances |
 |---|---|---|
-| conditional-fluctuated-aux, conditional-fixed-aux | the conditional best fit on the data | tested when that fit converges (KKT rule on the moving bound included), up to a pull of 40 prior widths |
+| conditional-fluctuated-aux, conditional-fixed-aux | the conditional best fit on the data | tested when that fit converges (KKT rule on the moving bound included), if a pull within 40 prior widths allows g |
 | plug-in | `--theta-gen` | tested when the `--theta-gen` point gives every nu >= 0 there and the fit on the data converges, at any pull |
 | unconditional-prior | nuisances drawn from the prior | not tested, as before: half of the draws or more give a negative nu, which the generator would set to 0. A prior cut at nu >= 0 is another ensemble and needs a change in core |
 
@@ -50,7 +50,8 @@ All in `skills/hep-statistics/scripts/resonance_search.py`; `core/` and the cont
     example of the tests t = 9.28 (quantile 9.21 at CL 0.99) and CLs is about 0.02.
   For fc with conditional-fluctuated-aux the chi2_2 limit would only be an asymptotic argument. It was dropped there as
   well, to have one rule, although it costs run time (below).
-- The 40 widths are a numerical cap (`MAX_PULL`), not a statement about the data.
+- The 40 widths are a numerical cap (`MAX_PULL`) on whether a pull can allow g, not a statement about the data. The fit
+  itself can go further: the review saw fitted pulls up to 110 widths, equal to an independent minimizer.
 - What is not tested: an excluded interval without a tested value stays as it was. In one with tested values, every run
   of untested grid values is an untested interval (`grid.untested_g`). `_branches`, `_outer` and `_grid_warning` use these
   intervals, so a branch can run through the nominal bound but not across an untested grid value.
@@ -109,7 +110,9 @@ CPU time in s, fc, conditional-fluctuated-aux, case J, 41 points, 20 toys per gr
 | 20% signal | 28 | 60 | 60 | 26, 42, 42 |
 | 10% background and 5% signal | 34 | 91 | 103 | 26, 40, 42 |
 
-The added grid values cost up to 6 times as much per toy as the others (1% case; the reason was not investigated).
+The added grid values cost up to 6 times as much per toy as the others (1% case). The review found the reason: the ordinary starts
+of the global toy fit begin at the nominal nuisances and stall on the moving bound, so the full search runs (10 descents
+instead of 1); it ends in the right minimum.
 With 1000 toys the 1% case would take about an hour instead of 15 minutes on one core.
 
 Runs refused at an allowed g_true (case J, conditional-fluctuated-aux, seed 202612244, 300 data sets per cell; "left" are
@@ -165,3 +168,11 @@ here, so a benefit is not shown.
    (now in the docstring).
 3. The `reason` text of `expected-yield-positive` in the tool contract still says that g with a negative nu at the nominal
    nuisances is excluded; contracts were out of scope.
+
+## Independent review
+Two rounds by a reviewer who did not write the code. Round 1 (8ec51b302): fits, toys and unchanged runs right; the chi2_2
+limit dropped accepted g for fixed auxiliary values, in CLs and for plug-in. Round 2 (672507302): these are fixed, no fault
+in fits or toys (599 rows, 463 of them above 5 widths, against SciPy); four reporting findings, fixed afterwards: a CLs limit next to
+an unresolved value is named in `limit-across-untested-g`, the warning `tested-beyond-nominal-bound`, the wording of the
+40-width cap, and an end of g_range that is on the bound to rounding. After these, 108 new random runs against 672507302:
+71 identical, 37 with changed warnings or limit evidence only, no row, exit code or limit changed.

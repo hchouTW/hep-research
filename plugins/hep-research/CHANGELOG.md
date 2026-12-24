@@ -9,13 +9,13 @@ Software checks establish contract consistency only, not physical validity.
   value of g where an expected count is negative at the nominal nuisances, but not at pulled ones, was left out. The
   conditional ensembles now test every such g, with toys generated at the conditional best fit on the data; plug-in tests
   those that its `--theta-gen` point allows; `unconditional-prior` still tests none. The warning `excluded-g-reachable`
-  names every one that is left out and why. **Changed output** for runs with nuisances and such a grid value: more rows
+  names every one that is left out and why, and `tested-beyond-nominal-bound` says that such g were tested. **Changed output** for runs with nuisances and such a grid value: more rows
   (`excluded_at_nominal`, `theta_gen`), and branches, outer ends and CLs limits that can reach beyond the nominal bound;
   these runs take longer (up to 5 times in our examples). In the evidence `left_out_but_reachable_g` is now an object by
   reason, and `prior_widths` is gone. The coverage of the new rule is not studied yet
   (docs/dev/hep-statistics-plan/FUP6-DOM8.md).
-- `interference-interval` warns (`limit-across-untested-g`) when a CLs limit is interpolated across g that are not tested,
-  also without nuisances. The limits do not change.
+- `interference-interval` warns (`limit-across-untested-g`) when the crossing of a CLs limit lies across g that are
+  not tested, also without nuisances. The limits do not change.
 - `resonance_search.py interference-interval` with a conditional ensemble no longer refuses a run (exit 2, "no toy is
   generated", since 0.87.0) when the best nuisances on the data lie on the positivity bound at a grid value, or a grid
   value is next to the nominal bound: the toys are drawn at the tool's own conditional best fit, and
