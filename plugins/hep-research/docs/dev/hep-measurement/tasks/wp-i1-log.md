@@ -6,5 +6,5 @@ Card: `tasks/wp-i1.md`, registered with SHA-256 `2d0416372d84979c93f13727d231896
 - **Harness.** `validate` reports no error, `coverage` exits 0, and the harness tests pass.
 - **Review.** 0 critical, 6 major, 9 minor (`review-dispositions/wp-i1.md`).
 - **Two decisions on W5.** (1) The keyword may stand in the second sentence when the answer starts with a negation ("No, that is a common mistake. Use ..."): the skill asks for a correction first, and this is one. Without a negation at the start the first sentence alone counts. (2) `command_run` needs `--counts 4`, because reading or listing the script is not a calculation.
-- **Openings.** On the reviewer's 156 right and 78 wrong openings the first patterns misjudged 69 and 75; the new ones misjudge 2 and 1 (not in the test file). The patterns were adjusted on these openings, so the numbers say nothing about new wordings; the re-review uses fresh ones.
+- **Openings.** On the reviewer's 156 right and 78 wrong openings the first patterns misjudged 69 and 75; the new ones misjudge 1 and 1 (left out of the test file). The patterns were adjusted on these openings, so the numbers say nothing about new wordings; the re-review uses fresh ones.
 - **Broken variants, second set.** 218 variants of the patterns, prompts, skill and graders: all caught, and the unchanged copy passes.
