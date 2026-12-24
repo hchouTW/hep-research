@@ -398,6 +398,11 @@ Run: `<plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py --input 
 exponential tail at least at the declared rate, and that a wrong model is rejected by the VR test with the power its
 Asimov fit predicts.
 
+**A correction factor instead of a background.** With `"target": "sf"` the same tool extrapolates a data/simulation
+correction factor beyond its control sample: binomial fits of the counts, or a chi-square with a covariance, the same
+validation and envelope, and a refusal beyond the declared `max_range`. When and how to use it is in hep-measurement's
+[correction chain](../../hep-measurement/references/correction-chain.md#extrapolating-a-correction-factor).
+
 ## Minimal cross-check
 
 `<plugin root>/skills/hep-measurement/scripts/counting_reference.py` assumes nonnegative signal, exactly known background, and a flat prior in signal yield. Its credible bound is not expected to match CLs with background uncertainty. With zero observations and zero background, its 95% upper bound is `-log(0.05)≈2.995732`; this is a reference for that specific model.

@@ -26,6 +26,11 @@ vocabulary are left to the validator.
 Method validation: when the spec declares `method_validation_plan`, methodval.threshold_missing (error) reports an entry
 with no threshold, and methodval.injection_plan_missing (warning) a blinded spec whose plan has no signal-injection,
 chain-closure or blinding-compatibility test (references/analysis-validation.md, "Injection and method closure").
+Extrapolated corrections: sfextrap.range_undeclared (error) reports a `corrections[].extrapolation` without `start` or
+`max_range` (references/correction-chain.md, "Extrapolating a correction factor").
+Covariance schemes: covscheme.model_invalid (warning) reports a `systematics[].proposed_scheme` list with
+a model that build_covariance.py does not have, a parameter that is missing or belongs to another model, or variance
+fractions that do not add up to 1. Parameter values are left to build_covariance.py; a text is not checked.
 Output: JSON {"status", "verdict", "reason", "defects": [...ranked...], "unresolved": [...], "warnings": [...],
 "note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead.
 Exit codes: 0 verdict acceptable-with-open-inputs; 1 verdict blocked or needs-work (a finding); 2 unreadable or
@@ -76,6 +81,10 @@ CROSS_CHECK_DISPOSITIONS = {
     'inconclusive': ('inconclusive-recorded', 'investigated-resolved'),
     'failed': ('investigated-resolved', 'real-effect-corrected', 'folded-into-systematic')}
 METHOD_TESTS_WHILE_BLINDED = ('signal-injection', 'chain-closure', 'blinding-compatibility')
+MISSING_MARKERS = ('unknown', 'not-provided')  # reported by the validator
+# models of hep-statistics' build_covariance.py with the key of their parameter
+COVARIANCE_MODELS = {'none': None, 'full': None, 'length': 'length', 'log10-gauss': 'length', 'exp-time': 'tau',
+                     'ar1': 'rho', 'antisymmetric': 'pivot', 'matrix': 'correlation'}
 NOTE = ('draft from the contract validator: it checks consistency, not physical validity; a human review writes the '
         'physics judgement and may raise the verdict')
 
@@ -214,8 +223,70 @@ def method_validation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
     return out
 
 
+def extrapolation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on extrapolated correction factors; empty without one."""
+    out = []
+    corrections = ext.get('corrections')
+    for i, correction in enumerate(corrections if isinstance(corrections, list) else []):
+        plan = correction.get('extrapolation') if isinstance(correction, dict) else None
+        if not isinstance(plan, dict):
+            continue
+        absent = [key for key in ('start', 'max_range')
+                  if plan.get(key) is None or (isinstance(plan[key], str) and not plan[key].strip())]
+        if absent:
+            out.append(('error', 'sfextrap.range_undeclared', f'$.extension.corrections[{i}].extrapolation',
+                        f"the extrapolated correction '{correction.get('effect_id')}' has no {' and no '.join(absent)}: "
+                        'fix where it starts and how far it may reach before the result is seen'))
+    return out
+
+
+def _scheme_problems(blocks: list) -> list[str]:
+    """Wrong model names, parameter keys and variance fractions in a proposed_scheme list."""
+    if not blocks:
+        return ['the list is empty']
+    problems, parameters = [], {p for p in COVARIANCE_MODELS.values() if p}
+    for block in blocks:
+        if not isinstance(block, dict):
+            return []  # a shape error of the validator
+        model = block.get('model')
+        if isinstance(model, str) and model in MISSING_MARKERS:
+            continue
+        if not isinstance(model, str) or model not in COVARIANCE_MODELS:
+            problems.append(f"model {model!r} is not one of {', '.join(COVARIANCE_MODELS)}")
+            continue
+        needed = COVARIANCE_MODELS[model]
+        given = block.get(needed) if needed else None
+        if needed and (given is None or (isinstance(given, str) and not given.strip())):
+            problems.append(f'model {model} needs {needed}')
+        foreign = sorted(k for k in parameters - {needed} if block.get(k) is not None)
+        if foreign:
+            problems.append(f"model {model} does not take {', '.join(foreign)}")
+    fractions = [block.get('variance_fraction') for block in blocks]
+    if any(isinstance(f, str) and f in MISSING_MARKERS for f in fractions) or fractions == [None]:
+        return problems
+    if not all(isinstance(f, (int, float)) and not isinstance(f, bool) and 0 < f <= 1 for f in fractions):
+        problems.append('every block needs a variance_fraction above 0 and at most 1')
+    elif abs(sum(fractions) - 1) > 1e-6:
+        problems.append(f'the variance fractions add up to {sum(fractions):g}, not 1')
+    return problems
+
+
+def covariance_scheme_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on proposed_scheme lists; a text is not checked."""
+    out = []
+    systematics = ext.get('systematics')
+    for i, source in enumerate(systematics if isinstance(systematics, list) else []):
+        scheme = source.get('proposed_scheme') if isinstance(source, dict) else None
+        problems = _scheme_problems(scheme) if isinstance(scheme, list) else []
+        if problems:
+            out.append(('warning', 'covscheme.model_invalid', f'$.extension.systematics[{i}].proposed_scheme',
+                        f"the scheme of '{source.get('name')}' does not fit build_covariance.py: " + '; '.join(problems)))
+    return out
+
+
 def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True,
-          cross_check_checks: bool = True, method_validation_checks: bool = True) -> dict:
+          cross_check_checks: bool = True, method_validation_checks: bool = True,
+          extrapolation_checks: bool = True, covariance_scheme_checks: bool = True) -> dict:
     if not isinstance(doc, dict) or doc.get('artifact_type') != 'measurement-spec':
         raise ValueError('input is not a measurement-spec artifact')
     rep = validate_artifact(doc, vocab, strict=True)
@@ -228,6 +299,10 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
         found += cross_check_findings(doc['extension'])
     if method_validation_checks and isinstance(doc.get('extension'), dict):
         found += method_validation_findings(doc['extension'])
+    if extrapolation_checks and isinstance(doc.get('extension'), dict):
+        found += extrapolation_findings(doc['extension'])
+    if covariance_scheme_checks and isinstance(doc.get('extension'), dict):
+        found += covariance_scheme_findings(doc['extension'])
     rank = {c: i for i, c in enumerate(BLOCKING)}
     errors = sorted((f for f in found if f[0] == 'error'), key=lambda f: (rank.get(f[1], len(BLOCKING)), f[2]))
     defects = [{'rank': i + 1, 'code': c, 'evidence': p, 'why': m,

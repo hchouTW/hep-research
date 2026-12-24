@@ -880,7 +880,8 @@
    "path": "skills/hep-detector/scripts/survival_feeddown.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
@@ -1774,6 +1775,7 @@
    "path": "skills/hep-statistics/scripts/tail_extrapolation.py",
    "depth": 3,
    "skills": [
+    "hep-measurement",
     "hep-statistics"
    ]
   },
@@ -2296,6 +2298,12 @@
   },
   {
    "skill": "hep-measurement",
+   "name": "build_covariance.py",
+   "source": "skills/hep-measurement/references/correction-chain.md:89",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
    "name": "covariance_fit.py",
    "source": "skills/hep-measurement/references/hep-measurement-guide.md:110",
    "matches": []
@@ -2328,6 +2336,12 @@
    "skill": "hep-measurement",
    "name": "efficiency.py",
    "source": "skills/hep-measurement/references/histograms-efficiencies.md:84",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "efficiency_correction_factors.py",
+   "source": "skills/hep-measurement/references/correction-chain.md:76",
    "matches": []
   },
   {
@@ -2716,7 +2730,7 @@
  ],
  "counts": {
   "scripts": 278,
-  "unresolved": 106,
+  "unresolved": 108,
   "named_without_main": 51
  }
 }
