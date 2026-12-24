@@ -19,8 +19,8 @@
    "uncited": 0
   },
   "hep-detector": {
-   "references": 83,
-   "bytes": 1421229,
+   "references": 87,
+   "bytes": 1504427,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1983,10 +1983,25 @@
    "last_commit": "9257d7b5d 2026-10-15"
   },
   {
+   "path": "skills/hep-detector/references/beam-test-measurements.md",
+   "owner": "hep-detector",
+   "bytes": 24566,
+   "lines": 318,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/calibration-and-alignment.md",
+    "skills/hep-detector/references/detector-simulation.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
+    "skills/hep-detector/scripts/beam_test_checks.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "38e7ae23f 2026-12-23"
+  },
+  {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
    "owner": "hep-detector",
-   "bytes": 23172,
-   "lines": 321,
+   "bytes": 23473,
+   "lines": 324,
    "linked_from_skill_md": true,
    "cited_by": [
     "adapters/timing-pid/assets/timing-method-card.json",
@@ -1995,6 +2010,7 @@
     "skills/hep-computing/references/research-workflow-control.md",
     "skills/hep-computing/references/semantic-naming.md",
     "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/calibration-residual-propagation.md",
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
     "skills/hep-detector/references/calorimetry-ecal-hcal.md",
@@ -2002,6 +2018,7 @@
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
     "skills/hep-detector/references/detector-case-studies-and-checklists.md",
     "skills/hep-detector/references/detector-design-principles.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-measurement-framework.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/detector-principles-summary.md",
@@ -2017,6 +2034,7 @@
     "skills/hep-detector/references/in-situ-calibration-methods.md",
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/muon-systems.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/radiation-and-aging-effects.md",
     "skills/hep-detector/references/reconstruction-method-contract.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
@@ -2034,7 +2052,7 @@
     "hep-computing",
     "hep-statistics"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "474cfd5c3 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/calibration-residual-propagation.md",
@@ -2108,6 +2126,7 @@
     "contracts/rules/design_adequacy.json",
     "skills/hep-detector/SKILL.md",
     "skills/hep-detector/references/calibration-residual-propagation.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-principles-summary.md",
     "skills/hep-detector/references/muon-systems.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
@@ -2213,8 +2232,8 @@
   {
    "path": "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
    "owner": "hep-detector",
-   "bytes": 12854,
-   "lines": 184,
+   "bytes": 12985,
+   "lines": 185,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
@@ -2230,7 +2249,7 @@
     "skills/hep-detector/references/resolution-shape-models.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-case-studies-and-checklists.md",
@@ -2298,6 +2317,22 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "229f4b462 2026-11-19"
+  },
+  {
+   "path": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
+   "owner": "hep-detector",
+   "bytes": 21832,
+   "lines": 268,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
+    "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
+    "skills/hep-detector/references/space-based-direct-detection.md",
+    "tests/skills/hep_detector/test_absolute_measurement_relations.py",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "e7aebe621 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/detector-measurement-framework.md",
@@ -2477,11 +2512,12 @@
   {
    "path": "skills/hep-detector/references/detector-simulation.md",
    "owner": "hep-detector",
-   "bytes": 15210,
-   "lines": 241,
+   "bytes": 15343,
+   "lines": 244,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
     "skills/hep-detector/references/detector-design-principles.md",
@@ -2505,7 +2541,7 @@
     "hep-ml",
     "hep-theory"
    ],
-   "last_commit": "e661b3fde 2026-11-13"
+   "last_commit": "1ed3493d5 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/detector-systems-overview.md",
@@ -2610,6 +2646,7 @@
    "lines": 268,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/timing-detectors.md"
@@ -2659,24 +2696,25 @@
   {
    "path": "skills/hep-detector/references/front-end-calibration.md",
    "owner": "hep-detector",
-   "bytes": 6034,
-   "lines": 83,
+   "bytes": 6198,
+   "lines": 85,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/in-situ-calibration-methods.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/timing-detectors.md",
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e2957da10 2026-10-25"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
    "owner": "hep-detector",
-   "bytes": 23120,
-   "lines": 331,
+   "bytes": 23278,
+   "lines": 332,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/eic/modules/detector/epic-readout-and-daq.md",
@@ -2689,6 +2727,7 @@
     "skills/hep-detector/references/front-end-calibration.md",
     "skills/hep-detector/references/front-end-waveform-processing.md",
     "skills/hep-detector/references/geant4-study-protocol.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/radiation-and-aging-effects.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/sensor-and-gas-transport-tools.md",
@@ -2700,7 +2739,7 @@
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-waveform-processing.md",
@@ -2871,6 +2910,19 @@
    "last_commit": "ef0881a68 2026-11-29"
   },
   {
+   "path": "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
+   "owner": "hep-detector",
+   "bytes": 17762,
+   "lines": 229,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/front-end-calibration.md",
+    "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "85a15ab58 2026-12-23"
+  },
+  {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
    "owner": "hep-detector",
    "bytes": 13375,
@@ -2917,6 +2969,7 @@
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/in-situ-calibration-methods.md",
     "skills/hep-detector/references/neutrino-astronomy.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/silicon-hit-reconstruction.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/scripts/alignment_solver.py",
@@ -2934,12 +2987,14 @@
    "lines": 286,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/gaseous-tracker-distortions.md",
     "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/timing-detectors.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/references/transition-radiation-detectors.md",
@@ -2970,6 +3025,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/particle-identification.md",
@@ -3088,11 +3144,12 @@
   {
    "path": "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
    "owner": "hep-detector",
-   "bytes": 6219,
-   "lines": 75,
+   "bytes": 7348,
+   "lines": 85,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/scripts/survival_feeddown.py",
@@ -3102,7 +3159,20 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "c7cdc6dfc 2026-11-19"
+   "last_commit": "5f05ecd82 2026-12-24"
+  },
+  {
+   "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
+   "owner": "hep-detector",
+   "bytes": 16683,
+   "lines": 200,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-detector/references/calibration-and-alignment.md",
+    "tests/skills/hep_detector/test_operating_condition_relations.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "117ee4bc0 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
@@ -3232,11 +3302,13 @@
    "lines": 258,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
     "skills/hep-detector/references/detector-design-principles.md",
     "skills/hep-detector/references/detector-principles-bibliography-radiation.md",
     "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/timing-detectors.md",
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
@@ -3273,8 +3345,8 @@
   {
    "path": "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
    "owner": "hep-detector",
-   "bytes": 11559,
-   "lines": 190,
+   "bytes": 11758,
+   "lines": 192,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/research-workflow-control.md",
@@ -3296,7 +3368,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "5e3b104ef 2026-10-29"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/resolution-shape-models.md",
@@ -3393,6 +3465,7 @@
     "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md",
     "skills/hep-detector/references/gaseous-tracker-distortions.md",
     "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/photon-likelihood-reconstruction.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/transition-radiation-detectors.md"
@@ -3686,8 +3759,8 @@
   {
    "path": "skills/hep-detector/references/space-based-direct-detection.md",
    "owner": "hep-detector",
-   "bytes": 21127,
-   "lines": 275,
+   "bytes": 21267,
+   "lines": 276,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -3724,7 +3797,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "5380f6240 2026-11-21"
+   "last_commit": "eb683e8fb 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/system-design-workflow.md",
@@ -3807,6 +3880,7 @@
    "lines": 286,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/beam-test-measurements.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
@@ -3903,12 +3977,14 @@
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
     "skills/hep-detector/references/detector-comparison-tables.md",
     "skills/hep-detector/references/detector-design-principles.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-principles-summary.md",
     "skills/hep-detector/references/detector-simulation.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/front-end-waveform-processing.md",
     "skills/hep-detector/references/muon-systems.md",
     "skills/hep-detector/references/non-collider-muon-detection.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-detector/references/signal-formation-and-readout.md",
@@ -3933,6 +4009,7 @@
     "skills/hep-computing/references/semantic-naming.md",
     "skills/hep-detector/references/detector-systems-overview.md",
     "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/physics-objects-jets-btagging-met.md",
     "skills/hep-detector/references/triggers-luminosity-pileup.md",
     "skills/hep-measurement/SKILL.md",
@@ -3997,6 +4074,7 @@
     "profiles/experiments/ams-02/modules/working-rules.md",
     "skills/hep-detector/references/charge-confusion.md",
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
     "skills/hep-detector/references/particle-identification.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
@@ -4027,8 +4105,10 @@
    "lines": 199,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/assets/measurement_spec.template.md",
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -4060,6 +4140,7 @@
    "lines": 231,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -4070,6 +4151,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
+    "hep-detector",
     "hep-statistics"
    ],
    "last_commit": "58b6cf6e9 2026-12-17"
@@ -4109,7 +4191,9 @@
     "skills/hep-computing/references/python-hep-coding-patterns.md",
     "skills/hep-computing/references/root-balanced-design-guidelines.md",
     "skills/hep-computing/references/root-usage-patterns.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/detector-systems-overview.md",
+    "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-measurement/SKILL.md",
@@ -5590,6 +5674,7 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/system-design-workflow.md",
@@ -5631,7 +5716,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "d940065b2 2026-12-24"
+   "last_commit": "2102bda67 2026-12-23"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -6948,12 +7033,6 @@
   "material": [
    "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
    "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
-  ],
-  "measurement": [
-   "skills/hep-measurement/references/cosmic-ray-measurements.md",
-   "skills/hep-measurement/references/hep-measurement-guide.md",
-   "skills/hep-measurement/references/measurements-and-unfolding.md",
-   "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md"
   ],
   "method": [
    "skills/hep-detector/references/in-situ-calibration-methods.md",

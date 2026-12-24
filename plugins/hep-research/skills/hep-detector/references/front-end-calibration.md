@@ -4,6 +4,8 @@ The calibration chain of the electronics and its simulation, moved from
 [front-end electronics and signal processing](front-end-electronics-and-signal-processing.md), which keeps
 the noise, threshold and timing relations these steps measure.
 `<plugin root>/skills/hep-detector/scripts/frontend_response.py` gives `s-curve` and `threshold-trim`.
+The same quantities compared before and after a stress: [hardware
+qualification](hardware-qualification-and-stress-screening.md#functional-tests-before-and-after).
 
 ## Calibration of the electronics
 

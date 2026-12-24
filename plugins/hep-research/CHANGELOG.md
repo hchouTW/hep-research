@@ -5,6 +5,43 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-detector measurement practice, beam tests (package WP-BT). New page
+  `skills/hep-detector/references/beam-test-measurements.md`: planning of scan points and tracks, pointing resolution at
+  the device under test, event matching between readout systems, beam composition and spread, efficiency with random
+  coincidences, scans over edges, response to ions, irradiated devices, and transfer to operating conditions. It is
+  linked from `detector-simulation.md` (hub) and `calibration-and-alignment.md`. New script
+  `skills/hep-detector/scripts/beam_test_checks.py` (commands `pointing`, `momentum-scan`, `dut-resolution`,
+  `beam-spread`, `sync`, `charge-scale`, `plan`, `efficiency`) with the synthetic example
+  `skills/hep-detector/assets/beam-test-checks.example.json`. New routing cases `pr-bt-1`, `pr-bt-nat-1` and
+  `pr-bt-nb-1` (set `PRACTICE`). No existing script, option or output changes.
+- hep-detector measurement practice, hardware qualification (package WP-HQ). New page
+  `skills/hep-detector/references/hardware-qualification-and-stress-screening.md`: environmental tests and the failure
+  mechanism each one targets, qualification, acceptance and screening, functional tests before and after a stress,
+  failure criteria and screening yield, records, and cosmic-ray or source test stands. It is linked from
+  `front-end-electronics-and-signal-processing.md` (hub) and `front-end-calibration.md`. New script
+  `skills/hep-detector/scripts/stress_screening.py` (commands `compare` and `yield`) with the synthetic examples
+  `skills/hep-detector/assets/stress-screening.example.json` and `stress-screening-tolerances.example.json`. New routing
+  cases `pr-hq-nat-1` and `pr-hq-nb-1` (set `PRACTICE`). No existing script, option or output changes.
+- hep-detector measurement practice, inputs to absolute measurements (package WP-FX). New page
+  `skills/hep-detector/references/detector-inputs-to-absolute-measurements.md`: efficiencies from independent reference
+  samples, data/MC corrections as a function of the binning variable and beyond the control sample, their correlation
+  between bins, per-period and time-averaged corrections, and identification of rare species with secondaries from the
+  material. It is linked from `reconstruction-performance-and-truth-matching.md` (new hub),
+  `data-mc-validation-and-detector-systematics.md` and `space-based-direct-detection.md`. New script
+  `skills/hep-detector/scripts/efficiency_correction_factors.py` with the synthetic example
+  `skills/hep-detector/assets/efficiency-correction-factors.example.json`. `survival_feeddown.py compute` has a new
+  option `--points` and reads cross sections as tables in kinetic energy, momentum or rigidity; the results per point are
+  in the new output key `points`. Valid inputs without tables give the same output as before; malformed ones that ended in
+  a traceback are now rejected with exit code 2.
+  `nuclear-interactions-in-detector-material.md` describes it for any species. New routing cases `pr-fx-1`,
+  `pr-fx-nat-1` and `pr-fx-nb-1` (set `PRACTICE`).
+- hep-detector measurement practice, operating conditions (package WP-OP). New page
+  `skills/hep-detector/references/operating-conditions-and-environmental-corrections.md`: dependence of a response on
+  temperature, pressure or voltage with the lag between sensor and device, alignment that follows deformation and the
+  choice of its interval, and periods of high rate or background with the same choice for events and exposure. It is linked
+  from `calibration-and-alignment.md`. New script `skills/hep-detector/scripts/environment_response.py` (commands `fit` and
+  `apply`) with the synthetic example `skills/hep-detector/assets/environment-response.example.json`. New routing cases
+  `pr-op-1`, `pr-op-nat-1` and `pr-op-nb-1` (set `PRACTICE`). No existing script, option or output changes.
 - sci-fix PYHF-ADAPTER-PARAMETER-ORDER (S1, advisory SFA-2026-093; affected 0.81.0 to 0.85.0): the `pyhf-workspace`
   adapter of model-spec handed parameters to pyhf by position, while pyhf has its own order (by type, then by
   first use over the alphabetical channels and samples). For a card without a parameter table, the poi and free normalizations could be exchanged with no error, in the likelihood and

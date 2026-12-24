@@ -59,7 +59,8 @@ background subtraction, same matching) and in the **phase space the analysis use
 Apply `SF` at the level where it was measured (per object, in the same binning
 variables); a per-object `SF` applied per event needs the event-level combination
 stated. Specify derivation, applicability range, bin correlations, smoothing, and
-extrapolation uncertainty where the probe sample does not cover the analysis space.
+extrapolation uncertainty where the probe sample does not cover the analysis space
+([inputs to absolute measurements](detector-inputs-to-absolute-measurements.md#corrections-as-a-function-of-the-binning-variable)).
 
 **Uncertainty on `SF`**: propagate the statistical (binomial) uncertainties of both
 efficiencies (`eps_data`, `eps_MC` are independent samples), the tag-probe/background
