@@ -32,9 +32,11 @@ search for antideuterons in a magnetic spectrometer:
 
 | Factor | Deuteron | Antiproton | Not tested by either |
 |---|---|---|---|
-| Track finding, energy loss, trigger thresholds | Yes: same charge and, at equal rigidity, same velocity | At equal velocity, so at half the rigidity | Bending direction together with this velocity: compare field polarities, or protons with antiprotons |
-| Velocity and mass resolution | Yes, at equal rigidity | No: another mass | - |
-| Correct charge sign | Resolution and scattering part, by mirror symmetry | Yes for its own rigidity and velocity; its sample contains protons of wrong sign | - |
+| Track finding, matching of hits | Yes, at equal rigidity | At equal rigidity: same curvature and same direction of bending; its scattering and energy loss are smaller there | - |
+| Energy loss, trigger thresholds | Yes, at equal rigidity: same charge, same velocity | At equal velocity, so at half the rigidity | - |
+| Velocity resolution | Yes, at equal rigidity | At equal velocity | - |
+| Mass resolution | Yes, at equal rigidity | No: another mass | - |
+| Correct charge sign | Resolution and scattering part, by mirror symmetry | The same part, for its own rigidity and velocity; its sample contains protons of wrong sign | Wrong sign after a nuclear interaction of the antideuteron, for example a charged annihilation product taken for its track |
 | Survival without inelastic interaction | No: a deuteron does not annihilate, and its cross section is smaller | Tests the simulation of annihilation and the material budget, for one antinucleon | The antideuteron cross section |
 | Vetoes and limits on extra activity | Only for noise and delta electrons | Response to annihilation products | Number of products for two antinucleons; break-up into an antiproton and an antineutron |
 
@@ -68,39 +70,51 @@ material](correction-chain.md#survival-in-the-material). For a species without a
   sections rise steeply at low momentum, so one number for all bins is wrong.
 - If the simulated acceptance already contains the loss, correct it with the ratio of the two survival probabilities
   only.
+- **Compare the grammage with the range first.** A slow antinucleus stops: the range is the integral of dE over dE/dx.
+  If the grammage is not small against it, the particle does not cross, or crosses with another momentum, and
+  exp(-x/lambda) is not its survival probability.
 - The tool takes the cross section as constant along the stack. If the energy loss changes it appreciably, vary the
   cross section in the detector simulation instead.
 
-### Worked example: antideuterons in 5 g/cm2
+### Worked example: antideuterons in thin and thick material
 
-The factor 2.1 is measured (source below the table). **Everything else is synthetic**: the grammage, the simulated
-cross sections and the 10% error. The target is the average material with A = 17.4 of that measurement. "High"
-multiplies the simulated cross section by 2.1 below 0.9 GeV/c, which is an upper bound there, because 2.1 is the
-largest discrepancy found; above 0.9 GeV/c it is left as it is.
+Synthetic: the two layers, 0.2 g/cm2 of a material with Z = 8.5 and A = 17.4, and 5 g/cm2 of one with Z = 14.8 and A =
+31.8. **The cross sections are approximate readings, made for this page, of the published figure** (source below), in
+barn and rounded to 0.1 b: the parametrization of the simulation, and the lower and upper end of the measured band of
+one standard deviation. The two targets and their momentum intervals are those of the measurement. For an analysis
+take the values from the authors. Momenta are those at the entrance of the layer, in GeV/c; the range (g/cm2) and the
+momentum behind the layer come from the Bethe formula with a mean excitation energy of 10 eV times Z.
 
-| Momentum at the interaction (GeV/c) | sigma simulated (b) | sigma high (b) | P simulated | P high | High / simulated |
-|---|---|---|---|---|---|
-| 0.4 | 1.60 | 3.36 | 0.758 | 0.559 | 0.737 |
-| 0.8 | 1.20 | 2.52 | 0.812 | 0.647 | 0.796 |
-| 1.5 | 1.00 | 1.00 | 0.841 | 0.841 | 1.000 |
-| 3.0 | 0.90 | 0.90 | 0.856 | 0.856 | 1.000 |
+| Momentum | Layer | Range | Momentum behind | sigma simulated | sigma measured | P simulated | P measured |
+|---|---|---|---|---|---|---|---|
+| 0.38 | 0.2 | 0.90 | 0.35 | 1.5 | 2.2 to 4.4 | 0.990 | 0.970 to 0.985 |
+| 0.56 | 0.2 | 3.6 | 0.55 | 1.3 | 1.3 to 2.4 | 0.991 | 0.984 to 0.991 |
+| 0.83 | 0.2 | 14 | 0.83 | 1.1 | 0.5 to 1.1 | 0.992 | 0.992 to 0.997 |
+| 1.55 | 5 | 120 | 1.53 | 1.3 | 1.0 to 1.3 | 0.884 | 0.884 to 0.910 |
+| 2.30 | 5 | 350 | 2.29 | 1.2 | 0.9 to 1.2 | 0.893 | 0.893 to 0.918 |
+| 3.25 | 5 | 770 | 3.24 | 1.1 | 0.5 to 1.0 | 0.901 | 0.910 to 0.954 |
 
-- A 10% error of all cross sections (`--scale-nuisance 0.1`) changes P at 0.4 GeV/c by about 2.8% in the simulated
-  case, while the measured discrepancy changes it by 26%. A common scale error does not replace the energy-dependent
+- An antideuteron of 0.38 GeV/c would stop in the 5 g/cm2 layer. Its range allows only thin material, in which few are
+  lost by interactions, although the cross section is far from the simulated one.
+- The measured band runs from 1.5 to 2.9 times the simulated cross section at 0.38 GeV/c and from 0.5 to 0.9 times at
+  3.25 GeV/c. One common scale error (`--scale-nuisance`) cannot stand for it: give each momentum interval its own
   range.
-- If the signal is expected in equal numbers at the four momenta and all other factors are equal, the mean survival
-  falls from 0.817 to 0.726. An upper limit on the flux, at the same limit on the number of events, is then 1.13 times
-  higher. In a search confined to 0.4 GeV/c it is 1.36 times higher.
+- If the signal behind the thick layer is expected in equal numbers at its three momenta and all other factors are
+  equal, the mean survival is 0.893 in the simulation and 0.895 to 0.927 with the measured band. The upper limit on
+  the flux, for the same limit on the number of events, is 1.04 times higher at the lower end of the survival than at
+  the upper end. How such a band enters the limit is [below](#into-the-limit).
 
 <!-- example: antideuteron inelastic cross section -->
 Source: ALICE, Phys. Rev. Lett. 125 (2020) 162001, [arXiv:2005.11122v3](https://arxiv.org/abs/2005.11122), read in
-full.
-- The detector material is the absorber, for momenta of 0.3 to 4 GeV/c: mean A of 17.4 up to the middle of the TPC and
-  of 31.8 up to the time-of-flight detector (p. 4). The momentum is that at the interaction: an antideuteron with 0.5
-  GeV/c at the vertex has about 0.3 GeV/c there (p. 5).
+full; readings of Fig. 3 (c) for A = 17.4 and Fig. 3 (d) for A = 31.8, from the vector figures of the arXiv source.
+- The detector material is the absorber: mean A of 17.4 up to the middle of the TPC and of 31.8 up to the
+  time-of-flight detector (p. 4). The result is given on A = 17.4 for 0.3 to 0.9 GeV/c and on A = 31.8 for 0.9 to 4.0
+  GeV/c (p. 7). The momentum is that at the interaction: an antideuteron with 0.5 GeV/c at the vertex has about 0.3
+  GeV/c there (p. 5).
 - Antiprotons, whose cross section is known, were the benchmark for the procedure (p. 5).
-- The cross section agrees with Geant4 for 0.9 to 4.0 GeV/c. Below, it rises faster, up to a factor of 2.1 between 0.3
-  and 0.47 GeV/c (p. 6). The values with their errors are in Fig. 3 only and are not quoted here.
+- The cross section agrees with Geant4 for 0.9 to 4.0 GeV/c. Below, it rises faster: between 0.3 and 0.47 GeV/c the
+  discrepancy reaches a factor of 2.1 (p. 6). This is the ratio of the central values, not an upper bound: the band
+  reaches further.
 <!-- /example -->
 
 ## In the spec
@@ -115,7 +129,9 @@ full.
 - Give hep-statistics the efficiency per bin, the independent sources and the shift of every bin under each source.
   Shifts of one source are correlated between the bins. If the signal shape is unknown, a mean efficiency needs an
   assumed spectrum: state it.
-- A source with a cited range and no distribution (the two cross-section sets above) is not a Gaussian width. Give the
+- A measured band has a confidence level: enter it as a nuisance parameter with that width, or state which end was
+  used. A limit at the end of a band of one standard deviation does not cover the values beyond it.
+- A source with a cited range and no distribution, for example two parametrizations, is not a Gaussian width. Give the
   limit for both ends and quote the weaker one, or state the distribution that was assumed.
 - An efficiency with a statistical or Gaussian error can enter the limit as a nuisance parameter. The tools are listed
   in [presenting the result](rare-event-and-neutrino-measurements.md#presenting-the-result).
