@@ -106,3 +106,6 @@ Reason: the first criterion used a number of the paper that does not fit the sky
 ## Full runs
 
 - `e10947f11` (jobs 8944637 to 8944639, 5.43 core-hours): 16,531 tests, 1 failed: `test_g4sim_digi_assess`, `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes`. It asserts that a measured time saving is above 0 (observed -0.09 core-minutes). This package does not touch that code. The test passed three of three times alone.
+- `a2edc881e` (jobs 8944910 to 8944912, 5.17 core-hours): 16,531 tests, 0 failed. The timing test passed, and three of three times alone: a flake under gate C2.
+- Final head `f3a1bc7f0` (jobs 8945072 to 8945074): 0 failed; 31 static checks pass, 2 host checks skipped.
+- **Merge.** `118fcc295`, the same tree as the tested package head.
