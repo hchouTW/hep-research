@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 213277,
+   "bytes": 213470,
    "uncited": 0
   },
   "hep-ml": {
@@ -4172,7 +4172,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "815ab1fd1 2026-12-24"
+   "last_commit": "624634e6d 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -4197,7 +4197,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "cfed06a95 2026-12-24"
+   "last_commit": "9bfd33115 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/dis-measurements.md",
@@ -4368,8 +4368,8 @@
   {
    "path": "skills/hep-measurement/references/systematics.md",
    "owner": "hep-measurement",
-   "bytes": 15329,
-   "lines": 180,
+   "bytes": 15522,
+   "lines": 182,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -4417,6 +4417,7 @@
     "skills/hep-statistics/scripts/project_uncertainty.py",
     "skills/hep-theory/references/event-generation.md",
     "tests/contracts/test_systematics_scaling_m5.py",
+    "tests/skills/hep_measurement/test_bootstrap_inverse.py",
     "tests/skills/hep_measurement/test_chain_rules.py",
     "tests/skills/hep_measurement/test_method_references.py",
     "tests/skills/hep_statistics/test_project_uncertainty.py"
@@ -4428,7 +4429,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "1ef72432c 2026-12-24"
+   "last_commit": "063e2f19f 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",

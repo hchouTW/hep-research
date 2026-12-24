@@ -72,8 +72,10 @@ correlation. Real replicas have two routes, both in hep-statistics
 ([resampling](../../hep-statistics/references/resampling.md#overlapping-samples-the-poisson-bootstrap)):
 
 - A Poisson bootstrap of the observed events: its correlation is a `matrix` source, with the replica standard deviations
-  as `sigma`. The Hartlap factor does not apply, because the replicas are made from the data that are fitted. Use so many
-  replicas R that their noise is negligible, and state R.
+  as `sigma`. Use so many replicas R that their noise is negligible, and state R. For p bins the Hartlap factor
+  (R - p - 2)/(R - 1) removes the average bias of the inverse from finite R, but it does not replace replicas: the
+  scatter of chi2 and of the fitted parameters stays, and so does the error of the bootstrap covariance itself. It is
+  undefined for R <= p + 2.
 - Toys or simulated samples that are independent of the fitted data: `covariance_fit.py --covariance-from-samples`, which
   applies the Hartlap or the Sellentin-Heavens correction.
 
