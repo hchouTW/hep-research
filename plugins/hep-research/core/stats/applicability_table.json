@@ -13555,6 +13555,15 @@
        "overridable": false
       },
       "reason": "with fewer than two models passing their validation the envelope has zero width (or is empty) by construction: the model uncertainty was not assessed"
+     },
+     {
+      "id": "sf-range-within-max-range",
+      "check": {
+       "computed": "target_sf_points_within_max_range",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "target sf: a point lies beyond the declared max_range of the correction-factor extrapolation, so no value is given (always true for a background tail)"
      }
     ],
     "shared": {
@@ -13574,6 +13583,7 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_tail_extrapolation.py",
+     "tests/skills/hep_statistics/test_sf_extrapolation.py",
      "tests/core/test_step0_robust.py"
     ]
    }
