@@ -27,7 +27,7 @@ sys.dont_write_bytecode = True
 
 try:
     import numpy as np
-    from scipy import stats
+    from scipy import optimize, stats
 except ImportError:
     np = None
 HAVE_PYHF = np is not None and importlib.util.find_spec("pyhf") is not None
@@ -186,6 +186,47 @@ class Order:
                 for n, v in zip(toy.main["pyhf_data"], expected(p)):
                     self.assertLess(abs(n - v), 6 * math.sqrt(v))
 
+    def conditional(self, rows=None, background=(2500.0, 7000.0), mu=1.4, start=1.0):
+        """theta_gen of a conditional toy for poi mu on [4000, 1000] and a free normalization b, counts 6600, 7600."""
+        from core.stats import model_spec as ms
+        import model_card  # noqa: F401
+        doc = card()
+        doc.update(constraints=[], samples=[
+            {"name": "signal", "channel": "c", "yields": [4000.0, 1000.0], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+            {"name": "background", "channel": "c", "yields": list(background),
+             "modifiers": [{"type": "free-normalization", "parameter": "b"}]}])
+        doc["channels"][0]["observed"] = [6600.0, 7600.0]
+        if rows:
+            doc["parameters"] = [{"name": "b", "role": "nuisance", "init": 1.0, **rows}, {"name": "mu", "role": "poi", "init": 1.0}]
+        m = ms.from_document(doc)
+        toy = m.toy_generator("conditional-fixed-aux", {"mu": mu, "b": start})(np.random.default_rng(1), 0)
+        return dict(zip(m.names, toy.theta_gen))
+
+    def test_toys_use_the_roles_and_bounds_of_the_table(self):
+        def slope(b, y=(2500.0, 7000.0)):       # d(-ln L)/db at mu = 1.4
+            return sum(v - n * v / (1.4 * s + b * v) for v, n, s in zip(y, (6600.0, 7600.0), (4000.0, 1000.0)))
+        best = optimize.brentq(slope, 0.1, 5.0, xtol=1e-12)
+        self.assertAlmostEqual(self.conditional()["b"], best, delta=1e-4)
+        self.assertEqual(self.conditional({"role": "fixed"}), {"mu": 1.4, "b": 1.0})
+        self.assertGreater(0.95, best)          # so the best fit within the bound is the bound itself
+        self.assertEqual(self.conditional({"lower": 0.95})["b"], 0.95)
+
+    def test_toys_are_not_stopped_at_the_limits_of_pyhf(self):
+        """pyhf suggests b < 50; the card does not. The best fit is the root of the derivative, near 95."""
+        def slope(b):
+            return sum(v - n * v / (1.4 * s + b * v) for v, n, s in zip((25.0, 70.0), (6600.0, 7600.0), (4000.0, 1000.0)))
+        best = optimize.brentq(slope, 10.0, 500.0, xtol=1e-10)
+        self.assertGreater(best, 50.0)
+        self.assertAlmostEqual(self.conditional(background=(25.0, 70.0))["b"], best, delta=1e-2)
+
+    def test_a_start_on_a_bound_is_released(self):
+        want = self.conditional()["b"]
+        for start in (0.0, 5e-5, 3.0):
+            self.assertAlmostEqual(self.conditional({"lower": 0.0, "upper": 3.0, "init": start}, start=start)["b"], want,
+                                   delta=1e-4)
+        for gap in (5e-5, 9e-5):        # the best fit just inside a bound
+            self.assertAlmostEqual(self.conditional({"lower": want - gap})["b"], want, delta=1e-5)
+
     def test_the_conditional_fit_holds_the_poi(self):
         m = self.model()
         toy = m.toy_generator("conditional-fixed-aux", POINTS[1])(np.random.default_rng(1), 0)
@@ -196,6 +237,48 @@ class Order:
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class BoundedMinimum(unittest.TestCase):
+    """model_card.bounded_minimum against the KKT conditions with analytic
+    derivatives of a Poisson likelihood with linear yields (convex, so they are sufficient)."""
+
+    def test_random_cards_satisfy_the_kkt_conditions(self):
+        import model_card
+        rng = np.random.default_rng(20261224)
+        at_bound = 0
+        for _ in range(150):
+            k = int(rng.integers(1, 4))
+            y, s = rng.uniform(100, 5000, (k, k + 1)), rng.uniform(100, 5000, k + 1)
+            n = rng.poisson(s + rng.uniform(0, 1.5, k) @ y)
+            lo, hi = np.zeros(k), np.where(rng.random(k) < 0.5, np.inf, 1.2)
+
+            def f(x):
+                v = s + np.asarray(x) @ y
+                return float(np.sum(v - n * np.log(v))) if np.all(v > 0) else math.inf
+            start = np.where(rng.random(k) < 0.4, lo, np.where(np.isfinite(hi) & (rng.random(k) < 0.4), hi, 1.0))
+            x = np.array(model_card.bounded_minimum(f, start, [(a, None if np.isinf(b) else b) for a, b in zip(lo, hi)]))
+            v = s + x @ y
+            g, info = y @ (1 - n / v), (y * n / v ** 2) @ y.T
+            free = (x > lo) & (x < hi)
+            at_bound += int((~free).sum())
+            self.assertTrue(np.all(g[x <= lo] >= 0) and np.all(g[x >= hi] <= 0))
+            if free.any():
+                edm = 0.5 * float(g[free] @ np.linalg.solve(info[np.ix_(free, free)], g[free]))
+                self.assertLess(edm, 1e-6)
+        self.assertGreater(at_bound, 20)
+
+    def test_a_flat_direction_keeps_its_value_and_no_minimum_is_refused(self):
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        x = model_card.bounded_minimum(lambda z: (z[0] - 2.0) ** 2, [0.0, 0.7], [(0.0, None), (0.0, None)])
+        self.assertAlmostEqual(x[0], 2.0, delta=1e-5)
+        self.assertEqual(x[1], 0.7)
+        with self.assertRaises(EnsembleError):
+            model_card.bounded_minimum(lambda z: -z[0], [1.0], [(0.0, None)])
+        with self.assertRaises(EnsembleError):
+            model_card.bounded_minimum(lambda z: math.nan, [1.0], [(0.0, None)])
+
+
 class StandIn(Order, unittest.TestCase):
     def setUp(self):
         patch = mock.patch.dict(sys.modules, {"pyhf": stand_in()})
