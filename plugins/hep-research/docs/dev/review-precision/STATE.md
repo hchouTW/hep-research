@@ -16,8 +16,8 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: 0.08, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
-to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: TBD, V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: TBD, V-09: "nothing found against it; S0 rewrites the tests",
+usage_usd: {phase_1: 169.06, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
 slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308, T3_base: "8948238-8948255"}}
@@ -27,8 +27,8 @@ steps:
   T1: {status: running, failing_ids: 0, login_checks: "all pass", open: "V-01 token and aliases, V-08"}
   T2: {status: done, gaps: {G1: confirmed, G2: confirmed, G3: confirmed, G4: confirmed, G5: confirmed, G6: confirmed, G7: confirmed, G8: confirmed, G9: confirmed,
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
-  T3: {status: running, corpus_rows: TBD, reproduced: TBD, causes_ranked: [], controls_with_missed_defects: TBD,
-       codebook_hash: TBD}
+  T3: {status: done, corpus_rows: 822, reproduced: "not possible, old outputs deleted (V-04)", causes_ranked: [style, not-owed, already-present, misreads, doubted-rejection, citation-read-level, question],
+       controls_with_missed_defects: "8 of 8", codebook_hash: 555970fa2ea914c435326806a0acf25ddfcdef84b9627a13398f17fc843db938}
   T4: {status: pending, ev_tests: TBD, dry_run: TBD, ev8_dry_run: TBD, ev4_test_build: TBD, ev9_test_build: TBD,
        real_paper_dry_run: {usage_per_trial: TBD, duration: TBD, cap: TBD}, mc_hash: TBD, network_isolation: TBD}
   T5:
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T3 RESUME after the usage limit resets: (1) rerun the two cut trials r1bdeb91f and r9f65793f, moving their output folders aside first; (2) in WR/dev/set1/item-runs move aside every batch folder whose record.json is absent or not ok (11), then WR/checks/launch_items.py for the rest; (3) plan and grade the two rerun trials; (4) merge, third grader (opus) on splits, D2-D4, diagnosis.md"
+next_action: "T4: rest of EV1-EV9, starting with E0's figure counter; commit the mutation catalogue with its hash. Before T6 the user decides on the control arm (diagnosis.md, consequences for the evaluation design)"
 ```
 
 ## Log
@@ -98,4 +98,8 @@ next_action: "T3 RESUME after the usage limit resets: (1) rerun the two cut tria
 2026-12-24 | T3 | grading pilot with adjudicate.py grade on 3 trials DISCARDED (kept in WR/dev/set1/grades-pilot-invalid): sessions of 23-40 s for 46-65 findings never opened the manuscript, called nearly all unplanted findings valid, one listed 2 of 65; one of 6 graders failed calibration and 5 passed, so announced calibration items did not protect. USD 1.35. The paper-quality E-R verdicts came from the same whole-report procedure: their share of rejected findings deserves the same doubt (its records no longer exist) | none
 2026-12-24 | T3/T4 EV3 | replaced by grade_items.py: batches of about 12 findings, random order, calibration items hidden among them, a quote per verdict checked by script, per 6.4. Calibration items after the pilot: F1 (12 T against 12.1 T) dropped as debatable, 3 added, 10 in all; this change was made after seeing pilot answers. Second pilot (1 trial): both graders 10/10, agreement 45 of 46 | b4c85a370..HEAD
 2026-12-24 | T3 | 18 base trials ended, USD 99.28: 16 ok, 2 cut within 10 s of each other at 17:45Z without a report (r1bdeb91f, the only 3-defect instance, and r9f65793f, a control), taken as the account usage limit (the session was told of it at the same time; the stream error text was not examined). Item grading: 38 batches ok (4 trials), 5 failed, 6 partial; own jobs 8950048-8950053 cancelled. V-08: the limit was reached after about USD 105 in 70 min at 3 parallel trials | this commit
+2026-12-24 | T3 | resumed after the usage limit: the stream shows a 429 five-hour limit for both cut trials; both rerun (8976632, 8976633), first attempts kept as infra-1. 18 of 18 base trials ok, USD 108.72 with the cut ones | none
+2026-12-24 | T3 | item grading finished: 822 findings, two sonnet graders agree on 731, opus decided 91; all graders 0.9 or 1.0 on hidden calibration. Quote check loosened for copying slips and raw tabs, tested; nine batches with unsupported verdicts graded again. Grading and classification USD 60.26, without the cost of batches cut by the limit (not recorded) | 8f706c784
+2026-12-24 | T3 | D2 and D3 readers: sonnet on all 783 unplanted findings, opus on the 328 of controls, codebook version 1. A start script waited on itself and was restarted; nothing lost | this commit
+2026-12-24 | T3 | diagnosis.md committed; adjudication-codebook.md frozen, sha256 555970fa2ea914c4. Open for the user before T6: no control was clean, and the primary false alarm saturates with report length | this commit
 ```

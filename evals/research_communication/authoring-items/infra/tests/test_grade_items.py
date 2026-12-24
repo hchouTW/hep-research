@@ -90,6 +90,10 @@ class Items(unittest.TestCase):
             v = {"file": "P1/m.tex", "line": 2, "quote": quote}
             self.assertEqual(G.unsupported(v, self.r / "pub/q1", "P1") == "", ok, quote)
 
+    def test_a_raw_tab_inside_a_quoted_table_row_is_read(self):
+        put(self.r / "v.json", '{"verdicts": [{"item": "I1", "quote": "72\t& 89"}]}')
+        self.assertEqual(G.read_verdicts(self.r / "v.json")["I1"]["quote"], "72\t& 89")
+
     def test_merge_and_third_grader_on_splits_only(self):
         self.plan()
         self.answer("g1")

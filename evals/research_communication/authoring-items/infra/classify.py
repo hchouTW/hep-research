@@ -88,7 +88,7 @@ def cmd_merge(a) -> int:
             continue
         m = load_json(d / "map.json", "map")["items"]
         try:
-            vs = {v["item"]: v for v in json.loads((runs.joinpath(*rel) / "out" / "verdicts.json").read_text(encoding="utf-8"))["verdicts"]}
+            vs = G.read_verdicts(runs.joinpath(*rel) / "out" / "verdicts.json")
         except (OSError, ValueError, KeyError, TypeError):
             problems["/".join(rel)] = ["no readable verdicts.json"]
             continue

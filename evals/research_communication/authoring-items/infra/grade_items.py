@@ -158,10 +158,15 @@ def unsupported(v: dict, root: Path, label: str) -> str:
     return "" if run >= max(12, 0.75 * len(quote)) else "quote not found"  # a slip in copying, not another text
 
 
+def read_verdicts(path: Path) -> dict:
+    """{item: entry}. Control characters inside strings are allowed: a copied table row often holds raw tabs."""
+    return {v["item"]: v for v in json.loads(path.read_text(encoding="utf-8"), strict=False)["verdicts"]}
+
+
 def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
     """({ref: verdict entry}, problems) of one batch. ROOTS {paper label: folder}."""
     try:
-        got = {v["item"]: v for v in json.loads((run / "out" / "verdicts.json").read_text(encoding="utf-8"))["verdicts"]}
+        got = read_verdicts(run / "out" / "verdicts.json")
     except (OSError, ValueError, KeyError, TypeError):
         return {}, ["no readable verdicts.json"]
     out, bad = {}, []
