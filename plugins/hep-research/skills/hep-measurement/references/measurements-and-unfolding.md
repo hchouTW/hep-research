@@ -98,10 +98,11 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
 | Link | What an error does | Calibrated with | Tested with |
 |---|---|---|---|
 | Energy or momentum scale | Moves a mass or a line energy | A line of known energy or mass | Other known lines that did not enter the calibration |
+| Energy loss in the material | Moves a mass, most for slow or heavy decay products; it is no common relative error of the momenta, so the formula for dm below does not cover it | Known lines at low momentum, conversions, a material map | Mass against momentum and against the material crossed |
 | Length or time scale, wrong by the factor 1 + s | Multiplies a lifetime by 1 + s, divides a frequency by it | Survey, tracks, reference clock | A known lifetime or frequency; a second alignment |
 | Time zero, shifted by delta | Shifts the phase of an oscillation by omega delta; changes a mass from time of flight | Prompt events or a pulser | Other regions and periods |
 | Resolution | Adds to a width; damps an oscillation by `exp(-(omega sigma)^2 / 2)` if Gaussian | Prompt events or a narrow line | A second line at another energy |
-| Label of the class (charge, flavour), wrong with probability w | Multiplies an asymmetry by the dilution `D = 1 - 2 w` | Events whose class is known | A second control channel |
+| Label of the class (charge, flavour), wrong with probability w | Multiplies an asymmetry by the dilution `D = 1 - 2 w` if w is the same for both classes; if not, it also adds an offset ([below](#asymmetries-offset-and-scale)) | Events whose class is known, for each class separately | A second control channel |
 
 - **Test where the signal is.** Compare the momenta, angles and periods of the calibration sample with those of the
   signal. The spread of the known lines after the calibration measures what is left; it is a systematic uncertainty of
@@ -137,16 +138,26 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
 ### Asymmetries: offset and scale
 
 For two classes with yields N+ and N-, `A_raw = (N+ - N-) / (N+ + N-)`. Give the definition: some fields divide by the
-mean of the two instead of the sum, which is twice as large. For small asymmetries, with a detection or production
-asymmetry A_det, a fraction f of background with asymmetry A_bkg, and the dilution D of the signal,
+mean of the two instead of the sum, which is twice as large. For small asymmetries, with an asymmetry A_det of the
+detection or production of the recorded classes and a fraction f of background with the recorded asymmetry A_bkg,
 
-`A = (A_raw - A_det - f A_bkg) / ((1 - f) D)`.
+`A = (A_raw - A_det - (1 - f) A_tag - f A_bkg) / ((1 - f) D)`.
 
-- **An offset** (A_det, A_bkg) shifts the result by the same amount whatever A is. It can fake an asymmetry.
-- **A scale** (D, 1 - f) multiplies the result: its error is A times the relative error, so it vanishes for A = 0. It
-  cannot fake an asymmetry, and it leaves a test of A = 0 unchanged.
-- Quote the two separately. Between bins an offset error is a common shift, a scale error is proportional to A; the
-  errors are fully correlated in both cases if one calibration serves all bins.
+D and A_tag describe wrong labels in the signal. If a true + is labelled - with probability w+, and a true - is
+labelled + with probability w-, then `D = 1 - w+ - w-` and `A_tag = w- - w+`. Only for w+ = w- = w is this `D = 1 - 2
+w` and A_tag = 0. Calibrate w+ and w- separately.
+
+- **An offset** (A_det, A_tag, A_bkg) shifts the result by an amount that does not depend on A. It can fake an
+  asymmetry.
+- **A scale** (D) multiplies the result once the offsets are subtracted: its error is A times the relative error, so
+  it vanishes for A = 0. It cannot fake an asymmetry, and it leaves a test of A = 0 unchanged. An error of w+ or w-
+  alone changes both D and A_tag.
+- **The background fraction** is a scale only for A_bkg = A_tag = 0. In general `dA/df = (A D + A_tag - A_bkg) / ((1 -
+  f) D)`, which is not zero for A = 0: an error of f then also acts as an offset, fully correlated with its effect on
+  the scale. Vary f in the whole formula.
+- Quote the two separately. Between bins an error of A_det is a common shift of A_raw; it is a common shift of A only
+  if (1 - f) D is the same in all bins. A scale error is proportional to A. Both are fully correlated if one
+  calibration serves all bins.
 - **Asymmetries that should be zero** look for offsets: a control channel without the effect, randomly assigned
   labels, a reversed field, side-band events. Each sees only the offsets that it shares with the signal: same
   particles, momenta and trigger. Randomly assigned labels test the code, not the detector. As a check, such a test
@@ -161,14 +172,20 @@ Worked examples (synthetic):
   and each of two products carries 45% of its mass, it moves by 0.19 MeV.
 - An efficiency that falls by 1% of its value at t = 0 per lifetime (b tau = -0.01) makes a fitted lifetime 1.0% too
   short.
-- A_raw = 0.0300, A_det = 0.0100 +- 0.0010, D = 0.50 +- 0.01 and no background give A = 0.0400, with 0.0020 from the
-  offset and 0.0008 from the scale. For A = 0 the offset error would still be 0.0020, the scale error 0.
+- A_raw = 0.0300, A_det = 0.0100 +- 0.0010, D = 0.50 +- 0.01, equal wrong labels and no background give A = 0.0400,
+  with 0.0020 from the offset and 0.0008 from the scale. For A = 0 the offset error would still be 0.0020, the scale
+  error 0.
+- No asymmetry at all (A = 0), D = 0.50, f = 0.20 and A_bkg = 0.05: the analysis that assumes f = 0.25 finds A =
+  -0.0067.
+- No asymmetry at all (A = 0), w+ = 0.24 and w- = 0.26: the analysis that uses D = 0.50 and leaves A_tag out finds A =
+  0.040.
 
 <!-- example: published parameter measurements -->
 - LHCb b-hadron masses ([arXiv:1112.4896](https://arxiv.org/abs/1112.4896)): the momentum scale is calibrated with
   J/psi -> mu mu and tested with five other two-body decays, all within 0.02% (Sec. 1, Fig. 2). This scale is the
-  largest systematic uncertainty, 0.30 of 0.33 MeV for the B+ (Table 2). In mass differences it is at most 0.08 MeV
-  (Table 3). Neglecting photon radiation in the fit lowers the B+ mass by 0.14 MeV (Sec. 3).
+  largest systematic uncertainty, 0.30 of 0.33 MeV for the B+ (Table 2). In mass differences it is at most 0.08 MeV;
+  the energy-loss correction, 0.10 MeV for the B+, is the largest one in the B0 (to J/psi K*0) - B+ difference (Tables
+  2 and 3). Neglecting photon radiation in the fit lowers the B+ mass by 0.14 MeV (Sec. 3).
 - LHCb b-hadron lifetimes ([arXiv:1402.2554](https://arxiv.org/abs/1402.2554)): the track finding in the vertex
   detector makes the largest dependence of the efficiency on the decay time (Sec. 4.1). It is measured on a control
   sample of data; the corrected fits are tested on simulation (Sec. 6). The length scale adds 0.02%.

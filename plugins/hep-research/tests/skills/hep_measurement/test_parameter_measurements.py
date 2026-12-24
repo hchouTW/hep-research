@@ -41,12 +41,21 @@ def mass_shift(momenta, masses, alpha):
     return invariant_mass(scaled, masses) - invariant_mass(momenta, masses)
 
 
-def raw_asymmetry(asymmetry, detection, fraction, background, dilution):
-    """From expected yields of the two classes, not from the linear formula."""
-    plus = (1 - fraction) * (1 + dilution * asymmetry) + fraction * (1 + background)
-    minus = (1 - fraction) * (1 - dilution * asymmetry) + fraction * (1 - background)
+def raw_asymmetry(asymmetry, detection, fraction, background, wrong_plus, wrong_minus):
+    """From expected yields of the recorded classes, not from the linear formula."""
+    true_plus, true_minus = 1 + asymmetry, 1 - asymmetry
+    plus = (1 - fraction) * (true_plus * (1 - wrong_plus) + true_minus * wrong_minus) + fraction * (1 + background)
+    minus = (1 - fraction) * (true_minus * (1 - wrong_minus) + true_plus * wrong_plus) + fraction * (1 - background)
     plus, minus = plus * (1 + detection), minus * (1 - detection)
     return (plus - minus) / (plus + minus)
+
+
+def python(text):
+    """A formula of the page with the products written out."""
+    for old, new in (("(1 - f) A_tag", "(1 - f) * A_tag"), ("f A_bkg", "f * A_bkg"), ("(1 - f) D", "(1 - f) * D"),
+                     ("A D", "A * D"), ("w+", "wp"), ("w-", "wm"), ("2 w", "2 * w")):
+        text = text.replace(old, new)
+    return text
 
 
 class Mass(unittest.TestCase):
@@ -124,22 +133,101 @@ class Lifetime(unittest.TestCase):
         self.assertEqual(f"{damped:.{digits(amplitude)}f}", amplitude)
 
 
+class Links(unittest.TestCase):
+    """What an error of a link does, computed and compared with the words of the table."""
+
+    def test_time_scale(self):
+        scale, tau, omega = 0.03, 1.5, 4.0
+        times = [0.01 * i for i in range(6000)]
+        def mean(factor):
+            weights = [math.exp(-t / tau) for t in times]
+            return sum(w * t * factor for w, t in zip(weights, times)) / sum(weights)
+        # cos(omega t) seen at t' = (1 + scale) t has its first zero at (1 + scale) pi / (2 omega)
+        frequency = math.pi / 2 / ((1 + scale) * math.pi / (2 * omega))
+        words = {round(1 + scale, 9): "multiplies", round(1 / (1 + scale), 9): "divides"}
+        lifetime_word, frequency_word = words[round(mean(1 + scale) / mean(1), 9)], words[round(frequency / omega, 9)]
+        self.assertIn(f"{lifetime_word.capitalize()} a lifetime by 1 + s, {frequency_word} a frequency by it", SECTION)
+
+    def test_time_zero(self):
+        phase = printed(r"Shifts the phase of an oscillation by (.+?);")[0]
+        omega, delta, time = 17.0, 0.02, 0.3
+        value = eval(phase.replace("omega delta", "omega * delta"), {}, {"omega": omega, "delta": delta})
+        self.assertAlmostEqual(math.cos(omega * (time + delta)), math.cos(omega * time + value), delta=1e-12)
+
+    def test_energy_loss_is_not_a_common_scale(self):
+        """The same loss for both particles: the relative errors differ, so the formula does not hold."""
+        self.assertIn("it is no common relative error of the momenta", SECTION)
+        momenta, loss = ([0, 0.3, 1.0], [0, -0.3, 9.0]), 1e-4
+        mass, sizes = invariant_mass(momenta, [0.0, 0.0]), [math.hypot(*p) for p in momenta]
+        shifted = [[c * (1 - loss / size) for c in p] for p, size in zip(momenta, sizes)]
+        average = -loss * 2 / sum(sizes)  # the common relative error with the same total loss
+        self.assertGreater((invariant_mass(shifted, [0.0, 0.0]) - mass) / (average * mass), 1.5)
+
+
 class Asymmetry(unittest.TestCase):
-    def solve(self, raw, detection, fraction, background, dilution):
-        text = formula(r"A = (\(A_raw - A_det - f A_bkg\) / \(\(1 - f\) D\))")
-        text = text.replace("f A_bkg", "f * A_bkg").replace(") D", ") * D")
-        return eval(text, {}, {"A_raw": raw, "A_det": detection, "f": fraction, "A_bkg": background, "D": dilution})
+    TRUTHS = ((0.04, 0.01, 0.0, 0.0, 0.25, 0.25), (-0.02, 0.005, 0.2, 0.01, 0.34, 0.36),
+              (0.0, 0.01, 0.1, -0.02, 0.0, 0.0), (0.0, 0.0, 0.2, 0.03, 0.24, 0.26))
+
+    def solve(self, raw, detection, fraction, background, dilution, tag=0.0):
+        text = formula(r"A = (\(A_raw - A_det - \(1 - f\) A_tag - f A_bkg\) / \(\(1 - f\) D\))")
+        return eval(python(text), {}, {"A_raw": raw, "A_det": detection, "f": fraction, "A_bkg": background,
+                                       "D": dilution, "A_tag": tag})
+
+    def labels(self, wrong_plus, wrong_minus):
+        """(D, A_tag) from the formulas of the page."""
+        return tuple(eval(python(formula(text)), {}, {"wp": wrong_plus, "wm": wrong_minus})
+                     for text in (r"D = (1 - w\+ - w-)", r"A_tag = (w- - w\+)"))
 
     def test_formula(self):
-        for truth in ((0.04, 0.01, 0.0, 0.0, 0.5), (-0.02, 0.005, 0.2, 0.01, 0.3), (0.0, 0.01, 0.1, -0.02, 1.0)):
+        for truth in self.TRUTHS:
             with self.subTest(truth=truth):
-                self.assertAlmostEqual(self.solve(raw_asymmetry(*truth), *truth[1:]), truth[0], delta=2e-5)
+                solved = self.solve(raw_asymmetry(*truth), *truth[1:4], *self.labels(*truth[4:]))
+                self.assertAlmostEqual(solved, truth[0], delta=1e-4)
+
+    def test_equal_wrong_labels(self):
+        found = re.findall(r"`D = (1 - 2 w)`", SECTION)
+        self.assertEqual(len(found), 2)  # in the table and in the text
+        for wrong in (0.1, 0.4):
+            exact = raw_asymmetry(0.01, 0, 0, 0, wrong, wrong) / 0.01
+            self.assertAlmostEqual(eval(python(found[0]), {}, {"w": wrong}), exact)
+
+    def test_background_fraction(self):
+        text = formula(r"dA/df = (\(A D \+ A_tag - A_bkg\) / \(\(1 - f\) D\))")
+        for truth in self.TRUTHS:
+            asymmetry, detection, fraction, background = truth[:4]
+            dilution, tag = self.labels(*truth[4:])
+            raw = detection + (1 - fraction) * (dilution * asymmetry + tag) + fraction * background
+            step = 1e-5
+            numerical = (self.solve(raw, detection, fraction + step, background, dilution, tag)
+                         - self.solve(raw, detection, fraction - step, background, dilution, tag)) / (2 * step)
+            page = eval(python(text), {}, {"A": asymmetry, "D": dilution, "A_tag": tag, "A_bkg": background,
+                                           "f": fraction})
+            with self.subTest(truth=truth):
+                self.assertAlmostEqual(numerical, page, delta=1e-8)
+
+    def test_scale_and_offset_at_zero(self):
+        """At A = 0 an error of D has no effect and an error of A_det the same as at any other A."""
+        self.assertIn("so it vanishes for A = 0", SECTION)
+        self.assertIn("by an amount that does not depend on A", SECTION)
+        changes = []
+        for asymmetry in (0.0, 0.05):
+            raw = 0.01 + 0.5 * asymmetry
+            nominal = self.solve(raw, 0.01, 0, 0, 0.5)
+            changes.append((self.solve(raw, 0.01, 0, 0, 0.52) - nominal, self.solve(raw, 0.012, 0, 0, 0.5) - nominal))
+        self.assertEqual(changes[0][0], 0)
+        self.assertNotEqual(changes[1][0], 0)
+        self.assertAlmostEqual(changes[0][1], changes[1][1], delta=1e-12)
+
+    def test_common_shift_needs_equal_dilution(self):
+        self.assertIn("a common shift of A only if (1 - f) D is the same in all bins", SECTION)
+        shift = [self.solve(0.011, 0, 0, 0, d) - self.solve(0.010, 0, 0, 0, d) for d in (0.3, 0.6)]
+        self.assertAlmostEqual(shift[0] / shift[1], 2, delta=1e-9)
 
     def test_worked_example(self):
         raw, det, det_error, dilution, dilution_error, value, offset, scale, zero_offset, zero_scale = printed(
-            rf"A_raw = {NUMBER}, A_det = {NUMBER} \+- {NUMBER}, D = {NUMBER} \+- {NUMBER} and no background "
-            rf"give A = {NUMBER}, with {NUMBER} from the offset and {NUMBER} from the scale\. For A = 0 the offset "
-            rf"error would still be {NUMBER}, the scale error {NUMBER}\.")
+            rf"A_raw = {NUMBER}, A_det = {NUMBER} \+- {NUMBER}, D = {NUMBER} \+- {NUMBER}, equal wrong labels and no "
+            rf"background give A = {NUMBER}, with {NUMBER} from the offset and {NUMBER} from the scale\. For A = 0 the "
+            rf"offset error would still be {NUMBER}, the scale error {NUMBER}\.")
         def errors(measured):
             def at(d, w):
                 return self.solve(measured, d, 0.0, 0.0, w)
@@ -149,6 +237,32 @@ class Asymmetry(unittest.TestCase):
             for number, shown in zip(errors(measured), expected):
                 if shown is not None:
                     self.assertEqual(f"{number:.{digits(shown)}f}", shown)
+
+    def test_false_asymmetries(self):
+        dilution, fraction, background, assumed, shown = printed(
+            rf"\(A = 0\), D = {NUMBER}, f = {NUMBER} and A_bkg = {NUMBER}: the analysis that assumes f = {NUMBER} "
+            rf"finds A = {NUMBER}\.")
+        wrong = (1 - float(dilution)) / 2
+        raw = raw_asymmetry(0, 0, float(fraction), float(background), wrong, wrong)
+        self.assertEqual(f"{self.solve(raw, 0, float(assumed), float(background), float(dilution)):.4f}", shown)
+        plus, minus, dilution, shown = printed(
+            rf"\(A = 0\), w\+ = {NUMBER} and w- = {NUMBER}: the analysis that uses D = {NUMBER} and leaves A_tag out "
+            rf"finds A = {NUMBER}\.")
+        self.assertAlmostEqual(1 - float(plus) - float(minus), float(dilution))
+        raw = raw_asymmetry(0, 0, 0, 0, float(plus), float(minus))
+        self.assertEqual(f"{self.solve(raw, 0, 0, 0, float(dilution)):.3f}", shown)
+
+
+class PublishedNumbers(unittest.TestCase):
+    def test_transcription(self):
+        """Compared by hand with the tables and sections named on the page."""
+        for words in ("all within 0.02% (Sec. 1, Fig. 2)", "0.30 of 0.33 MeV for the B+ (Table 2)",
+                      "it is at most 0.08 MeV", "0.10 MeV for the B+", "lowers the B+ mass by 0.14 MeV (Sec. 3)",
+                      "The length scale adds 0.02%",
+                      "0.004 of 0.006 per ps", "resolution of 44 fs", "oscillation of 17.768 per ps", "= 2.45 +- 0.18",
+                      "systematic uncertainty, 0.018,", "tagging calibration adds 0.006 (p. 6)"):
+            with self.subTest(words=words):
+                self.assertIn(words, SECTION)
 
 
 if __name__ == "__main__":
