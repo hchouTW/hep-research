@@ -78,6 +78,32 @@ class ConditionalToys(unittest.TestCase):
         best = optimize.brentq(lambda a: 100.0 - 130 * 100.0 / (20.0 + 100.0 * a) + 25.0 - 25.0 / a, 0.01, 5.0)
         self.assertAlmostEqual(generated_at(doc, {"mu": 1.0, "a": 0.0})[1], best, delta=1e-5)
 
+    def test_a_fit_step_that_overflows_a_factor_is_rejected(self):
+        # data far below the expectation: the Newton fit tries theta near 6e5, where 1.2 ** theta overflows
+        def code4(t):     # HistFactory code 4 with hi = 1.2, lo = 0.8 and its derivative, for t <= -1 only
+            return 0.8 ** -t, -0.8 ** -t * math.log(0.8)
+
+        def lognormal(t):
+            return math.exp(math.log1p(0.2) * t), math.log1p(0.2) * math.exp(math.log1p(0.2) * t)
+        for form, factor in (("gaussian", code4), ("lognormal", lognormal)):
+            doc = card([42], [("s", [30.0], "poi", "mu"), ("b", [90.0], "constrained-normalization", "k")],
+                       [{"parameter": "k", "form": form, "width": 0.2}])
+
+            def slope(t, _f=factor):
+                f, d = _f(t)
+                return 90.0 * d * (1.0 - 42.0 / (30.0 + 90.0 * f)) + t
+            best = optimize.brentq(slope, -8.0, -1.0)
+            for kind in KINDS:
+                with self.subTest(form=form, kind=kind):
+                    self.assertAlmostEqual(generated_at(doc, {"mu": 1.0, "k": 0.0}, kind)[1], best, delta=1e-4)
+
+    def test_an_expectation_that_overflows_is_outside_the_domain(self):
+        for form in ("gaussian", "lognormal"):
+            doc = card([42], [("s", [30.0], "poi", "mu"), ("b", [90.0], "constrained-normalization", "k")],
+                       [{"parameter": "k", "form": form, "width": 0.2}])
+            with self.subTest(form=form):
+                self.assertEqual(model_spec.from_document(doc).nll([1.0, 1e6]), math.inf)
+
     def test_random_models_satisfy_the_kkt_conditions(self):
         rng = np.random.default_rng(20261225)
         failed, at_bound = [], 0
