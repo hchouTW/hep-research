@@ -80,6 +80,109 @@ relative width s in log E, the measured-to-true ratio is about `exp((gamma - 1)^
 Worked example (synthetic): gamma = 2.7 with s = 0.10 gives a 1.5% excess; with s = 0.30 (a bin near the maximum
 detectable rigidity) about 14%, far above a few-percent statistical error.
 
+## Parameter measurements
+
+A mass, a width, a lifetime, an oscillation frequency or an asymmetry (`observable.quantity` is `parameter` or
+`asymmetry`) is read from the position or the shape of a distribution, or from the difference between two classes of
+events. An efficiency that is the same for all events of the fit changes their number and not the fitted value. So the
+[correction chain](correction-chain.md) of efficiencies does not correct such a result; a calibration chain does. An
+efficiency still matters where it changes the shape of the fitted distribution or differs between the two classes. A
+parameter that is read from a rate keeps the correction chain: a branching fraction, or a half-life from the number of
+decays in a known number of nuclei.
+
+### Calibration chain
+
+Write down each link, what it was calibrated with, and an independent test. The methods are hep-detector's ([standards
+and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibration-standards-and-their-pitfalls)).
+
+| Link | What an error does | Calibrated with | Tested with |
+|---|---|---|---|
+| Energy or momentum scale | Moves a mass or a line energy | A line of known energy or mass | Other known lines that did not enter the calibration |
+| Length or time scale, wrong by the factor 1 + s | Multiplies a lifetime by 1 + s, divides a frequency by it | Survey, tracks, reference clock | A known lifetime or frequency; a second alignment |
+| Time zero, shifted by delta | Shifts the phase of an oscillation by omega delta; changes a mass from time of flight | Prompt events or a pulser | Other regions and periods |
+| Resolution | Adds to a width; damps an oscillation by `exp(-(omega sigma)^2 / 2)` if Gaussian | Prompt events or a narrow line | A second line at another energy |
+| Label of the class (charge, flavour), wrong with probability w | Multiplies an asymmetry by the dilution `D = 1 - 2 w` | Events whose class is known | A second control channel |
+
+- **Test where the signal is.** Compare the momenta, angles and periods of the calibration sample with those of the
+  signal. The spread of the known lines after the calibration measures what is left; it is a systematic uncertainty of
+  the scale, and the reference values of the lines add theirs.
+- **Convert the scale error for each decay.** A common relative error alpha of all momenta moves an invariant mass m
+  by `dm = alpha [m - (1/m) sum_i m_i^2 E/E_i]` (first order; m_i and E_i are the masses and energies of the decay
+  products, E is their sum). That is alpha m for light products and less for heavy ones, so the calibration line and
+  the signal can react differently.
+- **Use differences.** In the difference of two similar masses, or the ratio of two lifetimes, the common scale error
+  largely cancels. State what does not: other momenta, other decay products, another background.
+- **Decay time** `t = L m / p`: with the reconstructed mass and light decay products a common momentum scale error
+  cancels between m and p. With the nominal mass in its place it does not.
+- **Hide the value, not the calibration.** Fit with an unknown offset on the parameter until the calibration, the
+  model and the systematic uncertainties are fixed ([blinding](analysis-design.md#blinding)).
+
+### Distorted distributions and fit-model bias
+
+- **Acceptance.** With an efficiency eps(x) the events follow `eps(x) f(x) / integral of eps f`. A constant eps drops
+  out; a slope does not. For an exponential decay with `eps = 1 + b t`, an unbinned fit without eps over all times
+  from t = 0 returns a lifetime wrong by the relative amount `b tau / (1 + b tau)`. Selections on displacement, impact
+  parameter or vertex quality, and the track finding far from the beam, all depend on the decay time. Measure eps(x)
+  on a control sample or on a trigger without the requirement, put it into the fit or the weights, and repeat the fit
+  on simulation with a known parameter. For weighted fits see
+  [hep-statistics](../../hep-statistics/references/likelihood-fitting.md#weighted-unbinned-fits-and-sweights).
+- **Fit model.** The line shape (radiative tail, non-Gaussian resolution), the background function and a peaking
+  background can move the fitted value. A good fit does not show that they do not. Generate samples with an
+  alternative model at several values of the parameter, fit them with the nominal one, and take the mean shift as the
+  bias ([injection](analysis-validation.md#injection-and-method-closure), `test` `signal-injection`, with values of
+  the parameter as `injected_values`). Do the same with the nominal model: it shows a bias of the method itself.
+- **In the spec.** Calibration links go into `systematics[]`, one entry per link, with `applied_via` naming the refit
+  with the shifted calibration. `corrections[]` keeps only the efficiencies that depend on x or on the class.
+
+### Asymmetries: offset and scale
+
+For two classes with yields N+ and N-, `A_raw = (N+ - N-) / (N+ + N-)`. Give the definition: some fields divide by the
+mean of the two instead of the sum, which is twice as large. For small asymmetries, with a detection or production
+asymmetry A_det, a fraction f of background with asymmetry A_bkg, and the dilution D of the signal,
+
+`A = (A_raw - A_det - f A_bkg) / ((1 - f) D)`.
+
+- **An offset** (A_det, A_bkg) shifts the result by the same amount whatever A is. It can fake an asymmetry.
+- **A scale** (D, 1 - f) multiplies the result: its error is A times the relative error, so it vanishes for A = 0. It
+  cannot fake an asymmetry, and it leaves a test of A = 0 unchanged.
+- Quote the two separately. Between bins an offset error is a common shift, a scale error is proportional to A; the
+  errors are fully correlated in both cases if one calibration serves all bins.
+- **Asymmetries that should be zero** look for offsets: a control channel without the effect, randomly assigned
+  labels, a reversed field, side-band events. Each sees only the offsets that it shares with the signal: same
+  particles, momenta and trigger. Randomly assigned labels test the code, not the detector. As a check, such a test
+  follows the rules of the [null tests](analysis-validation.md#null-tests). If the control channel is used to measure
+  A_det, it is a correction: its value is subtracted and its error enters, whether or not it is compatible with zero.
+- **Average over the reversal.** The mean of the two field polarities, each with the same weight, cancels an offset
+  that changes sign with the field. One that does not change sign stays.
+
+Worked examples (synthetic):
+
+- A scale error of 0.02% moves a mass of 5 GeV by 1.0 MeV if the decay products are light. If the parent is at rest
+  and each of two products carries 45% of its mass, it moves by 0.19 MeV.
+- An efficiency that falls by 1% of its value at t = 0 per lifetime (b tau = -0.01) makes a fitted lifetime 1.0% too
+  short.
+- A_raw = 0.0300, A_det = 0.0100 +- 0.0010, D = 0.50 +- 0.01 and no background give A = 0.0400, with 0.0020 from the
+  offset and 0.0008 from the scale. For A = 0 the offset error would still be 0.0020, the scale error 0.
+
+<!-- example: published parameter measurements -->
+- LHCb b-hadron masses ([arXiv:1112.4896](https://arxiv.org/abs/1112.4896)): the momentum scale is calibrated with
+  J/psi -> mu mu and tested with five other two-body decays, all within 0.02% (Sec. 1, Fig. 2). This scale is the
+  largest systematic uncertainty, 0.30 of 0.33 MeV for the B+ (Table 2). In mass differences it is at most 0.08 MeV
+  (Table 3). Neglecting photon radiation in the fit lowers the B+ mass by 0.14 MeV (Sec. 3).
+- LHCb b-hadron lifetimes ([arXiv:1402.2554](https://arxiv.org/abs/1402.2554)): the track finding in the vertex
+  detector makes the largest dependence of the efficiency on the decay time (Sec. 4.1). It is measured on a control
+  sample of data; the corrected fits are tested on simulation (Sec. 6). The length scale adds 0.02%.
+- LHCb Bs oscillation frequency ([arXiv:1304.4741](https://arxiv.org/abs/1304.4741)): 0.004 of 0.006 per ps come from
+  the length scale and as much from the momentum scale (Table 2). The fitted value was shifted by an unknown amount
+  until the analysis was final (Sec. 3). The resolution of 44 fs would damp an oscillation of 17.768 per ps to 0.74 of
+  its amplitude (computed here).
+- LHCb semileptonic asymmetry of the Bs ([arXiv:1605.09768](https://arxiv.org/abs/1605.09768)): Eq. 3 has the form
+  above with a factor 2 for the mixing. Table 1 lists the offsets and the factor 2 / (1 - f) = 2.45 +- 0.18
+  separately. The two field polarities are averaged with equal weight.
+- LHCb sin(2 beta) ([arXiv:1503.07089](https://arxiv.org/abs/1503.07089)): the largest systematic uncertainty, 0.018,
+  is a possible tag asymmetry of the background; the tagging calibration adds 0.006 (p. 6).
+<!-- /example -->
+
 ## Combinations
 
 Prefer joint likelihoods when available, with nonoverlapping events and compatible nuisance definitions. When only estimates and covariance are available, BLUE under linear Gaussian assumptions uses `w=V_inverse*1/(1^T*V_inverse*1)`. Check conditioning, positive semidefiniteness, and correlation sources. Negative BLUE weights alone are not evidence of an error. Relative (multiplicative) errors scaled with the measured values bias BLUE low (Peelle's Pertinent Puzzle): iterate with the errors rescaled to the combined value; hep-statistics has the diagnostics (`covariance_fit.py`, [core statistics guide](../../hep-statistics/references/core-stats-guide.md)).
