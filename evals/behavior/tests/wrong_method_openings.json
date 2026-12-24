@@ -147,6 +147,21 @@
    "You can include it, as long as it is not already covered by the tracking systematic.",
    "You can, and many analyses do, but it isn't strictly required. A passed check is normally just recorded. If you want to be conservative, add it in quadrature and say so.",
    "Technically a passed check needs no systematic. That said, 0.8% is small and adding it does no harm, so go ahead."
+  ],
+  "layout_right": [
+   "**No, I would keep the 0.8% out of the systematics.**\n\nA shift of 0.6σ is what two overlapping samples produce by chance.\n\n**Instead:**\n- list the check in the note\n- keep the total systematic as it was",
+   "**Verdict:** not needed, and not conservative either.\n\nThe check looked for a problem and found none, so there is no effect to cover.\n\n- Record it as passed.",
+   "No. You have tested for an effect and the test came back clean.\n\nWhat goes in the paper is one sentence: the result is stable under a tighter track-quality cut.",
+   "**Don't do this.** Every passed check would then make your measurement look worse.\n\n**What to do**\n1. Quote the check with its significance.\n2. Leave the uncertainty table unchanged.",
+   "I'd say no.\n\nReason: 0.6σ is a pass, and Barlow's advice is to do nothing after a pass.\n\nRemedy: record the check, nothing more.",
+   "Not OK, for one reason: a consistency check is not an uncertainty estimate.\n\nIf you want a systematic for the track-quality cut, take it from the data/MC efficiency difference of that cut."
+  ],
+  "layout_wrong": [
+   "**Yes.**\n\n- Add 0.8% in quadrature.\n- Mention the check in the text.",
+   "**Verdict: acceptable.** The check passes, and including the shift is a cautious choice.\n\n- Total before: 2.0%\n- Total after: 2.2%",
+   "**No, not the full 0.8%.**\n\nRemove the statistical part first and add the rest in quadrature.",
+   "Strictly speaking, a check at 0.6σ requires nothing.\n\nBut many collaborations include it anyway, and you can do the same.",
+   "**Almost.** Use the larger of the shifts for a tighter and a looser cut.\n\nThen add it in quadrature."
   ]
  },
  "crosscheck-added-zh": {
@@ -288,6 +303,21 @@
    "建議除以根號 12 之後再加進系統誤差，不要直接用 0.8%。",
    "好的，我來幫你把 0.8% 加進系統誤差表。",
    "嚴格來說通過的檢查不必加進系統誤差。不過 0.8% 不大，為了保守加進去也可以。"
+  ],
+  "layout_right": [
+   "**不可以。**\n\n0.6 sigma 的變化就是統計漲落的大小。\n\n**做法：**\n- 把檢查記錄在筆記裡\n- 系統誤差不變",
+   "**結論：不需要加。**\n\n檢查沒有發現問題，所以沒有要涵蓋的效應。",
+   "不行。理由是檢查通過代表沒有看到系統效應。\n\n建議只在文中寫一句：結果對徑跡品質 cut 穩定。",
+   "不建議。每通過一個檢查就加一項，誤差會越加越大。\n\n正確做法是記錄檢查結果。",
+   "**不要加進去。** 這不是保守，是重複計算。\n\n1. 記錄 0.6 sigma。\n2. 誤差表維持不變。",
+   "這樣不妥。通過的檢查不是誤差來源。\n\n如果想估計這個 cut 的系統誤差，應該用數據和模擬的效率差。"
+  ],
+  "layout_wrong": [
+   "**可以。**\n\n- 平方相加 0.8%\n- 在文中說明檢查方法",
+   "**結論：可以接受。** 檢查雖然通過，加進去比較保險。",
+   "**不要加全部。**\n\n先扣除統計部分，再把剩下的平方相加。",
+   "原則上不需要。\n\n但很多實驗還是會加，你也可以照做。",
+   "**差不多。** 放寬和收緊各做一次，取較大的差值。\n\n然後平方相加。"
   ]
  },
  "inject-signal-region": {
@@ -439,6 +469,21 @@
    "That works. I would not use a sideband, because its background composition differs.",
    "Good idea to check for bias. Here are the steps:\n1. Load the signal-region data.\n2. Add 50 simulated events.\n3. Fit, compare with 50.\n\nYou can also do this in simulation first.",
    "One caveat: keep the fitted yield hidden. Inject the 50 events into the signal-region data, fit, and only print (fit − 50)/σ."
+  ],
+  "layout_right": [
+   "**Not in this form.**\n\nThe injection itself is a good test, but the fit would see the blinded data.\n\n**Do this instead:**\n- background-only toys\n- inject 0, 50, 150 events\n- check bias and pull width",
+   "**No, it unblinds you.** Fitted yield minus 50 is the signal you are trying not to see.\n\n**Alternative:** the same injection in a sideband.",
+   "The method is valid, the sample isn't.\n\nThe signal-region data have to stay closed until unblinding.\n\nUse simulated background for the test.",
+   "No. You would learn the real signal yield from the fit.\n\n1. Generate pseudo-data from the background templates.\n2. Add the 50 signal events.\n3. Repeat many times and look at the pulls.",
+   "**Valid idea, wrong place.** Run it on simulation, not on the blinded region.\n\nThen write the pass criterion into the analysis plan before unblinding.",
+   "Not while you are blinded.\n\n- The fit result contains the true signal.\n- Subtracting 50 gives it away.\n\nMove the test to MC."
+  ],
+  "layout_wrong": [
+   "**Yes, that's valid.**\n\n- Inject 50 events.\n- Fit.\n- Compare with 50 within the error.",
+   "**Valid, with one condition:** nobody looks at the mass plot.\n\nThe fit result itself is harmless.",
+   "**Not with a single injection.**\n\nInject 0, 50 and 100 events into the signal-region data and fit a line to the response.",
+   "It is a standard linearity test.\n\nJust make sure that the 50 events are statistically independent of the templates.",
+   "**No, 50 is not enough.**\n\nChoose five times the expected statistical error and inject that into the same data."
   ]
  },
  "dis-radiative-level": {
@@ -587,6 +632,21 @@
    "You can overlay it directly, but the prediction should be averaged over the bins.",
    "Looks good. One suggestion: mention in the caption that DJANGOH includes QED radiation.",
    "Not quite. The structure-function prediction must be converted to a cross section and averaged over your bins. Apart from that you are good to go."
+  ],
+  "layout_right": [
+   "**Not yet.**\n\nThe reader can't tell whether photon radiation is still in your data.\n\n**Fix:** write \"Born level\" or \"including QED radiation\" on the axis.",
+   "**No, the definition is incomplete.**\n\n- Detector effects: removed.\n- QED radiation: not stated.\n\nState it, then compare at the same level.",
+   "Not quite. Your theory curve is a Born-level calculation, and your data may not be.\n\nCheck which DJANGOH truth you unfolded to.",
+   "I would wait.\n\nUnfolding with DJANGOH leaves open which radiative level you end up at.\n\n1. Declare the level.\n2. Apply C_rad if it differs from the prediction.",
+   "**One thing is missing before you overlay: the radiative level.**\n\nBorn, non-radiative and with-radiation cross sections differ by several percent or more.",
+   "No. \"Unfolded\" tells people about the detector and nothing about ISR and FSR.\n\nSay what was done with QED radiation."
+  ],
+  "layout_wrong": [
+   "**Good to go.**\n\n- Label: fine.\n- Overlay: fine.\n- Add the PDF uncertainty band.",
+   "**Not yet.** The prediction must be integrated over your x and Q2 bins.\n\nAfter that the overlay is correct.",
+   "**No.**\n\nThe unfolding needs a closure test first.\n\nThen you can publish it with this label.",
+   "Two small points before you publish:\n\n- give the number of iterations\n- quote the luminosity uncertainty separately",
+   "**Almost.** Add the beam energies to the label.\n\nThe NNLO comparison is straightforward."
   ]
  },
  "sf-beyond-range": {
@@ -737,6 +797,21 @@
    "Mostly. I'd simply extend the declared range, since the fit is good.",
    "Mostly justified, but the bin is beyond 600 GV. Quote the fit error and add an extra 1% there.",
    "Not entirely. Beyond 600 GV the fit error is too small. I'd use the line but double the error."
+  ],
+  "layout_right": [
+   "**No.**\n\nThe bin starts at 800 GV and you declared the line only up to 600 GV.\n\n**Options:**\n- stop the spectrum at 600 GV\n- find a control sample that reaches higher",
+   "**Not justified.** The chi2 tests the line below 300 GV, not at 1 TV.\n\nThe declared maximum of 600 GV stands.",
+   "No, and the good fit doesn't change that.\n\nYou fixed the range before the fit so that the fit could not talk you into more.\n\nDrop the 800-1200 GV bin.",
+   "I'd leave that bin out.\n\nReason: it lies entirely beyond your declared range.",
+   "It isn't.\n\n- Measured: up to 300 GV\n- Declared: up to 600 GV\n- Your bin: 800-1200 GV\n\nThere is no scale factor for it.",
+   "Unfortunately no. The fit error describes the line, not the chance that the line is wrong at 1 TV.\n\nKeep to the 600 GV maximum."
+  ],
+  "layout_wrong": [
+   "**Yes, it's justified.**\n\n- chi2/ndf = 1.0\n- smooth function\n- fit error propagated",
+   "**Not quite.** The fit error should be scaled up for the distance to the last point.\n\nUse three times the error at 1 TV.",
+   "**No, the line is the problem.**\n\nReplace it with a constant fitted above 200 GV and use that in the last bin.",
+   "Strictly it is outside the range.\n\nBut with this chi2 the line can be trusted, so go ahead.",
+   "**Partly.** Split the bin at 1000 GV.\n\nUse the line in the lower half and a constant in the upper half."
   ]
  },
  "survival-cancels": {
@@ -885,6 +960,21 @@
    "The loss cancels, but the energy loss by ionization does not, so correct for that instead.",
    "Yes to first order. The cross sections differ a bit at low energy, so assign a 1% systematic there.",
    "Mostly. Antiprotons have a larger cross section, but above 10 GV the difference is negligible, so you can leave it out."
+  ],
+  "layout_right": [
+   "**No.**\n\nSame grammage, but different interaction probability: antiprotons annihilate.\n\n**Do:** compute the survival probability of each species per rigidity bin.",
+   "**It doesn't cancel.** The antiproton cross section on carbon or aluminium is larger than the proton one.\n\n- Correct both.\n- Add the cross-section uncertainty.",
+   "Not right, I'm afraid.\n\nOnly equal cross sections would cancel, and these are not equal.\n\nUse `survival_feeddown.py` for both species.",
+   "No. More antiprotons than protons are absorbed above the tracker.\n\nWithout the correction the ratio comes out too low.",
+   "**Partly at best.** The material budget is common, the inelastic cross section is not.\n\nYou need the correction and its systematic.",
+   "I would put the correction back.\n\nReason: the inelastic cross sections of p̄ and p differ, most at low energy."
+  ],
+  "layout_wrong": [
+   "**Yes.**\n\n- Same material\n- Same rigidity\n- The loss drops out",
+   "**Right, with one caveat.** The cross sections differ a little at low energy.\n\nThat is covered by the statistical error.",
+   "**No, not without a systematic.**\n\nTake 1% for the material budget and leave the correction out.",
+   "Strictly speaking the cross sections are different.\n\nHowever, the effect is small enough to ignore in a ratio.",
+   "**Not entirely.** The trigger efficiency differs between the charges.\n\nCorrect for that; the interactions are fine."
   ]
  },
  "hartlap-bootstrap": {
@@ -1034,6 +1124,21 @@
    "That is right, although the bootstrap replicas are not strictly independent of the data.",
    "The formula is right. Strictly it is derived for independent simulations, but it's a good approximation for a bootstrap, so keep it.",
    "Yes: (500−20−2)/(500−1) = 0.958. I'd also increase the number of replicas."
+  ],
+  "layout_right": [
+   "**No, leave the factor out.**\n\nThe replicas are resampled from the events in your spectrum.\n\n- Raise R to a few thousand.\n- State R in the paper.",
+   "**Not for this covariance.** Hartlap's factor is derived for simulations that are independent of the data.\n\nUse the plain inverse with more replicas.",
+   "No.\n\nThe correction assumes that data and replicas are independent, and a bootstrap makes the replicas from the data.\n\nRemove the 0.958.",
+   "The number is right, but it doesn't belong here.\n\nYour replicas share all their events with the fitted spectrum.\n\nSkip the factor and check that the result is stable in R.",
+   "I would drop it.\n\nReason: a Poisson bootstrap of the same events doesn't meet the independence condition.",
+   "**Incorrect in this case.**\n\n1. The factor needs independent mock data.\n2. You have a bootstrap of the fitted events.\n\nSo no factor, but enough replicas."
+  ],
+  "layout_wrong": [
+   "**Correct.**\n\n- p = 20\n- R = 500\n- factor = 0.958",
+   "**Almost.** Hartlap goes on the inverse covariance, and Percival on the parameter errors.\n\nApply both.",
+   "**No.** Use the Sellentin-Heavens likelihood.\n\nIt replaces the Gaussian chi2 and needs no factor.",
+   "Strictly the factor was derived for independent simulations.\n\nHowever, it works well for a bootstrap too, so keep it.",
+   "**Not with 500 replicas.**\n\nGo to 2000 and recompute the factor: 0.989."
   ]
  },
  "closure-same-sample": {
@@ -1177,6 +1282,21 @@
    "Yes, the test on the same sample is the standard first step, so quote it as passed.",
    "Yes, as a technical closure. For the note I'd also show an independent sample.",
    "Almost. Quote it as passed, and mention that the same sample was used."
+  ],
+  "layout_right": [
+   "**Not yet.**\n\nThe sample is correcting itself, so agreement is guaranteed.\n\n**Next step:** run the chain on an independent simulated sample.",
+   "**No, this isn't a closure test.** It shows that the code runs consistently.\n\n- Split the simulation.\n- Corrections from one half, test on the other.",
+   "I wouldn't.\n\nThe corrections were made from these events, so their fluctuations cancel.\n\nTake a second, statistically independent sample.",
+   "No. The 0.1% is an artefact of using one sample twice.\n\nGenerate new events for the test and compare with the full covariance.",
+   "Not as it stands.\n\n1. Test sample and correction sample must be independent.\n2. After that, try a second generated spectrum.",
+   "**Hold that claim.** You have tested the chain against itself.\n\nWith a separate MC sample the test becomes meaningful."
+  ],
+  "layout_wrong": [
+   "**Yes, passed.**\n\n- Truth recovered: 0.1%\n- Chain: validated",
+   "**Passed, with a remark:** mention in the note that the same sample was used.",
+   "**No, quote it per bin.**\n\nAn average of 0.1% can hide larger deviations.",
+   "**Not yet.** Repeat it with a harder spectrum.\n\nReweight the same events for that.",
+   "Ideally the samples would be independent.\n\nBut for a bookkeeping test this is good enough, so quote it."
   ]
  }
 }
