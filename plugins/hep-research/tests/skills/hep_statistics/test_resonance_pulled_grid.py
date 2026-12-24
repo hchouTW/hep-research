@@ -78,18 +78,18 @@ def failed_fits(values):
         yield
 
 
-def one_value(test, doc, g, toys, *args, **kw):
+def one_value(case, doc, g, toys, *args, **kw):
     """(row of g, output) of an fc run whose toys are generated at that grid value only."""
     real = rs._intervals().neyman_grid
 
     def only(prob, ordering, cl, grid, *a, **k):
         at = [x for x in grid if abs(x - g) < 1e-9]
-        test.assertEqual(len(at), 1, (g, grid))
+        case.assertEqual(len(at), 1, (g, grid))
         return real(prob, ordering, cl, at, *a, **k)
     with mock.patch.object(rs._intervals(), "neyman_grid", only):
         code, out = call(doc, *args, toys=toys, **kw)
-    test.assertEqual(code, 0, out.get("error"))
-    test.assertEqual(out["failed_toys"], 0)
+    case.assertEqual(code, 0, out.get("error"))
+    case.assertEqual(out["failed_toys"], 0)
     return out["rows"][0], out
 
 
