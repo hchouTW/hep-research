@@ -54,3 +54,48 @@ Read at 7ef9b0649 (page text of these rows equal to BASE).
 | FX6 | P | `nuclear-interactions-in-detector-material.md#survival` | correction per bin with sigma(E) for nuclei | any species, tables with variable, unit and basis, averaging in a bin, one scale over all energies |
 
 Write list: all 6 rows. No row changed from its expected mark. Found, not written: none.
+
+## WP-OP
+
+Pages as at 4988b3ece (text of these rows equal to BASE). The marks were recorded in `STATE.md` on 2026-12-24 before the
+page was written; this table was left out then and was written at T9 from the same page text.
+
+| Row | Mark | Anchors read | What is there | What is missing |
+|---|---|---|---|---|
+| OP1 | P | `signal-formation-and-readout.md#charge-drift-diffusion-gain-losses`, `in-situ-calibration-methods.md#gas-gain-equalization`, `in-situ-calibration-methods.md#ring-imaging-cherenkov-detectors` | gas gain against pressure and temperature; pulse heights at standard conditions; drift of the refractive index | general method, coefficient with uncertainty and validity range, lag, confounding with time |
+| OP2 | P | `calibration-and-alignment.md#time-dependence-and-conditions-data`, `in-situ-alignment-and-momentum-scale.md#track-based-alignment` | alignment moves with thermal cycles, temperature and humidity; repeat per period | choice of the interval, tracks per interval, weak modes from one interval to the next |
+| OP4 | P | `radiation-and-aging-effects.md#radiation-fields-by-environment`, `triggers-luminosity-pileup.md#dead-time-and-live-time` | science data suspended in the South Atlantic Anomaly as an example; dead time | choice between exclusion and correction, criterion, same choice for events and exposure |
+
+Write list: all 3 rows. No row changed from its expected mark. Found, not written: none.
+
+## After writing
+
+All 25 rows marked again at T9 by the rule above, by reading the new text. The anchor is that of the new text.
+
+| Row | Mark | Anchors read |
+|---|---|---|
+| BT1 | C | `beam-test-measurements.md#reference-tracks-and-the-device-under-test` |
+| BT2 | C | `beam-test-measurements.md#matching-events-between-readout-systems` |
+| BT3 | C | `beam-test-measurements.md#beam-composition-and-tagging` |
+| BT4 | C | `beam-test-measurements.md#beam-spread-and-energy-scale` |
+| BT5 | C | `beam-test-measurements.md#scans-in-angle-and-position` |
+| BT6 | C | `beam-test-measurements.md#simulation-of-the-beam-test` |
+| BT7 | C | `beam-test-measurements.md#response-to-ions` |
+| BT8 | C | `beam-test-measurements.md#transfer-to-operating-conditions` |
+| BT9 | C | `beam-test-measurements.md#irradiated-devices` |
+| BT10 | C | `beam-test-measurements.md#planning-the-measurement` |
+| BT11 | C | `beam-test-measurements.md#efficiency-of-the-device-under-test` |
+| HQ1 | C | `hardware-qualification-and-stress-screening.md#environmental-tests-and-the-failure-mechanism-each-one-targets`, `hardware-qualification-and-stress-screening.md#qualification-acceptance-and-screening` |
+| HQ2 | C | `hardware-qualification-and-stress-screening.md#functional-tests-before-and-after` |
+| HQ3 | C | `hardware-qualification-and-stress-screening.md#failure-criteria-screening-yield-and-what-it-proves` |
+| HQ4 | C | `hardware-qualification-and-stress-screening.md#records-and-traceability` |
+| HQ5 | C | `hardware-qualification-and-stress-screening.md#cosmic-ray-and-source-test-stands` |
+| FX1 | C | `detector-inputs-to-absolute-measurements.md#efficiency-from-independent-reference-samples` |
+| FX2 | C | `detector-inputs-to-absolute-measurements.md#corrections-as-a-function-of-the-binning-variable` |
+| FX3 | C | `detector-inputs-to-absolute-measurements.md#correlations-between-bins` |
+| FX4 | C | `detector-inputs-to-absolute-measurements.md#corrections-that-change-with-time` |
+| FX5 | C | `detector-inputs-to-absolute-measurements.md#identification-of-a-rare-species` |
+| FX6 | C | `nuclear-interactions-in-detector-material.md#survival` |
+| OP1 | C | `operating-conditions-and-environmental-corrections.md#measuring-a-dependence` |
+| OP2 | C | `operating-conditions-and-environmental-corrections.md#alignment-that-follows-the-conditions` |
+| OP4 | C | `operating-conditions-and-environmental-corrections.md#periods-of-high-rate-or-high-background` |
