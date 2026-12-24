@@ -97,6 +97,39 @@ out({"type": "system", "subtype": "init", "session_id": "fake-1", "model": "fake
 if "FAKE:auth" in prompt:
     out({"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "OAuth token has expired",
          "total_cost_usd": 0, "num_turns": 0}); sys.exit(1)
+LIMIT = {"error": "rate_limit", "is_api_error_message": True, "api_error_status": 429, "api_error": "usage_limit_reached",
+         "api_error_params": {"rate_limit_info": {"status": "rejected", "resetsAt": 4102444800, "rateLimitType": "five_hour"},
+                              "plan_limit_line": "You've hit your 5-hour limit"}, "api_error_type": "rate_limit_error"}
+def limit(agent=None):  # as in the streams of 2026-12-24: a synthetic assistant message, then an error result
+    out({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 4102444800,
+         "rateLimitType": "five_hour"}})
+    out({"type": "assistant", "parent_tool_use_id": agent, "message": {"model": "<synthetic>", "content": [
+         {"type": "text", "text": "You've hit your 5-hour limit"}]}, **LIMIT})
+def limit_exit():
+    limit()
+    out({"type": "result", "subtype": "success", "is_error": True, "terminal_reason": "api_error", "num_turns": 0,
+         "total_cost_usd": 0.5}); sys.exit(1)
+if "FAKE:limit-first" in prompt:
+    limit_exit()
+m = re.search(r"FAKE:usage=([0-9.]+)", prompt)
+if m:
+    out({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed_warning", "resetsAt": 4102444800,
+         "rateLimitType": "five_hour", "unifiedWindows": {"five_hour": {"utilization": float(m.group(1)),
+         "resetsAt": 4102444800, "status": "allowed_warning"}, "seven_day": {"utilization": 0.4,
+         "resetsAt": 4102444900, "status": "allowed"}}}})
+if "FAKE:limit-mid" in prompt:
+    out({"type": "assistant", "message": {"model": "m", "content": [{"type": "text", "text": "working"}]}})
+    limit_exit()
+if "FAKE:net" in prompt:
+    import urllib.request
+    net = {}
+    for u in re.findall(r"URL:(\S+)", prompt):
+        for how, op in (("proxy", urllib.request.build_opener()), ("direct", urllib.request.build_opener(urllib.request.ProxyHandler({})))):
+            try:
+                net[how + " " + u] = op.open(u, timeout=5).status
+            except Exception as e:
+                net[how + " " + u] = type(e).__name__ + ": " + str(e)[:80]
+    seen["net"] = net
 if "FAKE:sleep" in prompt:
     time.sleep(60)
 if "FAKE:latesleep" in prompt:
@@ -142,6 +175,9 @@ json.dump(seen, open("/out/seen.json", "w"))
 os.makedirs(os.path.join(cfg, "projects"), exist_ok=True)
 open(os.path.join(cfg, "projects", "transcript.jsonl"), "w").write(
     json.dumps({"prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}) + "\n")
+if "FAKE:limit-after" in prompt:
+    open("/out/review-report.md", "w").write("# Review report\n"); json.dump({"tier": "R2"}, open("/out/review-report.json", "w"))
+    limit_exit()
 out({"type": "result", "subtype": "success", "is_error": False, "result": "done", "total_cost_usd": 0.0123,
      "num_turns": 3, "session_id": "fake-1"})
 '''

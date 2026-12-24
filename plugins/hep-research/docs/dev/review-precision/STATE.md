@@ -29,7 +29,7 @@ steps:
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
   T3: {status: done, corpus_rows: 822, reproduced: "not possible, old outputs deleted (V-04)", causes_ranked: [style, not-owed, already-present, misreads, doubted-rejection, citation-read-level, question],
        controls_with_missed_defects: "8 of 8", codebook_hash: 555970fa2ea914c435326806a0acf25ddfcdef84b9627a13398f17fc843db938}
-  T4: {status: pending, ev_tests: TBD, dry_run: TBD, ev8_dry_run: TBD, ev4_test_build: TBD, ev9_test_build: TBD,
+  T4: {status: running, ev_tests: TBD, dry_run: TBD, ev8_dry_run: TBD, ev4_test_build: TBD, ev9_test_build: TBD,
        real_paper_dry_run: {usage_per_trial: TBD, duration: TBD, cap: TBD}, mc_hash: TBD, network_isolation: TBD}
   T5:
     status: pending
@@ -102,4 +102,6 @@ next_action: "T4: rest of EV1-EV9, starting with E0's figure counter; commit the
 2026-12-24 | T3 | item grading finished: 822 findings, two sonnet graders agree on 731, opus decided 91; all graders 0.9 or 1.0 on hidden calibration. Quote check loosened for copying slips and raw tabs, tested; nine batches with unsupported verdicts graded again. Grading and classification USD 60.26, without the cost of batches cut by the limit (not recorded) | 8f706c784
 2026-12-24 | T3 | D2 and D3 readers: sonnet on all 783 unplanted findings, opus on the 328 of controls, codebook version 1. A start script waited on itself and was restarted; nothing lost | this commit
 2026-12-24 | T3 | diagnosis.md committed; adjudication-codebook.md frozen, sha256 555970fa2ea914c4. Open for the user before T6: no control was clean, and the primary false alarm saturates with report length | this commit
+2026-12-24 | T6 design | decision by the user ("keep those papers as you recommend"): unmodified real papers stay in the control arm even when a natural defect is confirmed (EV5 records it, does not drop the paper); rejected and immaterial findings per review become the main measure, the share of controls with a rejected finding is reported beside it. Changes 5.2 EV5-EV7, 6.5 and 6.7 rule 1; the simulation is built for the new rule | this commit
+2026-12-24 | T4 EV1 | usage limits classified from the stream (typed error of the CLI, main agent decides), interrupted trials rerun once, two attempts in all; launches stop while a usage window is 80 % full or has refused (WR/usage-window.json); images counted by what was shown; API-only network (bwrap --unshare-net, Unix-socket gate, api.anthropic.com:443). Real probe on hpa-wn30 (job 8989289, USD 0.004): API and subagent work, arxiv.org refused by the gate and unresolvable without it. On the 20 real streams both cut trials are recognised and no complete one. V-15 answered | this commit
 ```

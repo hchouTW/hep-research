@@ -387,7 +387,7 @@ def measures(a, plan: list, runs: dict, discarded: Counter, kinds: dict, dec: di
         tiers[str(tier)] += 1
         if rec.get("figures_in_case"):
             fig_trials += 1
-            fig_open += bool((rec.get("facts") or {}).get("figures_opened"))
+            fig_open += any((rec.get("facts") or {}).get(k) for k in ("images_shown", "figures_opened"))
     res["tiers"] = dict(tiers)
     res["host_profiles"] = dict(profiles)
     res["figures"] = {"trials_with_figures": fig_trials, "opened": fig_open,

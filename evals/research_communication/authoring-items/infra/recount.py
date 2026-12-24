@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e0.common import OK, InputError, emit, main_guard, write_json  # noqa: E402
 from e0.stream import recount  # noqa: E402
 
-KEYS = ("refs_read", "skill_md_read", "scripts_run", "tool_uses", "figures_opened", "figures_opened_by",
+KEYS = ("refs_read", "skill_md_read", "scripts_run", "tool_uses", "figures_opened", "figures_opened_by", "images_shown",
         "assistant_turns", "reachability_method")
 DISCARDED = re.compile(r"\.(?:infra-\d+|stale-[0-9a-f]+)$")
 

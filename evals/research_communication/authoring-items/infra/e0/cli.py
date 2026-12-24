@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .common import DEFAULT_WR, InputError, python_prefix
 from .sandbox import read_credential
+from . import window
 from .session import ensure_work_root, stale_run_dirs, sweep
 
 
@@ -27,6 +28,11 @@ def add_common(ap) -> None:
                     help="oauth: access token from the CLI login file; token-file: WR/secrets/claude-token "
                          "(claude setup-token); api-key: WR/secrets/anthropic-api-key; "
                          "none: no credential (tests with a fake CLI only)")
+    ap.add_argument("--network", choices=["host", "api-only"], default="host",
+                    help="api-only: no network but the model API, through a gate that counts refused hosts")
+    ap.add_argument("--window-limit", type=float, default=0.80,
+                    help="launch nothing while a usage window is this full (share of the window)")
+    ap.add_argument("--wait-window-s", type=int, default=0, help="sleep through a window reset at most this far away")
     ap.add_argument("--credentials-file", default="~/.claude/.credentials.json")
     ap.add_argument("--min-token-minutes", type=int, default=60)
 
@@ -67,6 +73,12 @@ def summary(rec: dict) -> dict:
             "file_digests": rec.get("file_digests"), "cost_usd": f.get("cost_usd")}
 
 
+def held(a, r: dict, run_id: str):
+    """None when a session may be launched, else what the runner reports instead."""
+    until = window.hold(a, r)
+    return until and {"run_id": run_id, "status": "waiting-for-window", "resets_at": until}
+
+
 def cost_sum(outputs: Path) -> float:
     p = outputs / "_costs.jsonl"
     if not p.exists():
@@ -85,16 +97,17 @@ MAX_INFRA_ATTEMPTS = 2
 
 
 def prepare_dest(dest: Path) -> str:
-    """'run', 'done' (a session ran: never repeated), 'partial' (output without a record) or 'blocked' (two
-    attempts already ended on infrastructure evidence recorded before the session). An earlier attempt with such
-    evidence is kept beside the destination as <name>.infra-<n> and the run may go ahead."""
+    """'run', 'done' (a session ran: never repeated), 'partial' (output without a record) or 'blocked' (two attempts
+    already ended on infrastructure evidence before the first model turn or on a usage limit in mid-session). An
+    earlier attempt of either kind is kept beside the destination as <name>.infra-<n> or <name>.interrupted-<n>."""
     rec = dest / "record.json"
     if rec.exists():
-        if not json.loads(rec.read_text(encoding="utf-8")).get("infra_evidence"):
-            return "done"  # a model session started (or the run completed): never repeated
-        n = len(list(dest.parent.glob(dest.name + ".infra-*")))
+        doc = json.loads(rec.read_text(encoding="utf-8"))
+        if not (doc.get("infra_evidence") or doc.get("interrupted")):
+            return "done"  # a model session ran its course (or failed by itself): never repeated
+        n = sum(len(list(dest.parent.glob(f"{dest.name}.{k}-*"))) for k in ("infra", "interrupted"))
         if n + 1 >= MAX_INFRA_ATTEMPTS:
             return "blocked"
-        dest.rename(dest.parent / f"{dest.name}.infra-{n + 1}")
+        dest.rename(dest.parent / f"{dest.name}.{'infra' if doc.get('infra_evidence') else 'interrupted'}-{n + 1}")
         return "run"
     return "partial" if dest.exists() else "run"

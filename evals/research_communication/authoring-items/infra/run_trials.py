@@ -31,10 +31,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from e0.cli import add_common, add_cost, cost_sum, prepare_dest, resolve, summary  # noqa: E402
+from e0.cli import add_common, add_cost, cost_sum, held, prepare_dest, resolve, summary  # noqa: E402
 from e0.common import (BAD_INPUT, FAIL, INCOMPLETE, OK, InputError, check_id, emit, load_case, load_json, main_guard,  # noqa
                        sha256_file, write_json)
 from e0.sandbox import PLUGIN, Spec, build_snapshot, default_forbidden  # noqa: E402
+from e0 import window  # noqa: E402
 from e0.session import claude_cmd, execute, new_run_dir  # noqa: E402
 
 TOOLS_TRIAL = ["Skill", "Read", "Glob", "Grep", "Bash", "Write", "Edit", "Agent", "Task"]
@@ -126,6 +127,17 @@ def export_store(snapshot: Path, store: Path, context: str, side: Path) -> dict:
     return res
 
 
+def report_complete(rd: Path, record: dict) -> bool:
+    """Both report files are written, the JSON one parses, and the store export verifies."""
+    out = rd / "out"
+    try:
+        json.loads((out / "review-report.json").read_text(encoding="utf-8"))
+        return bool((out / "review-report.md").read_text(encoding="utf-8").strip()) and \
+            (record.get("store_export") or {}).get("verify") == "ok"
+    except (OSError, ValueError):
+        return False
+
+
 def cmd_run(a) -> int:
     r = resolve(a)
     plan = load_plan(a.plan)
@@ -140,6 +152,12 @@ def cmd_run(a) -> int:
     for e in sel:
         rid = f"{e['case']}__trial{e['trial']}"
         dest = outputs / rid
+        finished = (dest / "record.json").exists() and not {"infra_evidence", "interrupted"} & set(load_json(dest / "record.json", "record"))
+        wait = None if finished else held(a, r, rid)
+        if wait:
+            results.append(wait)
+            code = INCOMPLETE
+            break
         state = prepare_dest(dest)
         if state == "done":
             results.append({"run_id": rid, "status": "done-before"})
@@ -165,7 +183,7 @@ def cmd_run(a) -> int:
         forb, env_forb = default_forbidden(r["wr"], extra)
         spec = Spec(bwrap=a.bwrap, cli=r["cli"], interp_prefix=a.interp_prefix, plugin=snap,
                     case=str(cases_root / e["case"]), run_dir=new_run_dir(r["work"], dest),
-                    extra_rw=[(store, "/store")], forbidden=forb, env_forbidden=env_forb)
+                    extra_rw=[(store, "/store")], network=a.network, forbidden=forb, env_forbidden=env_forb)
         cmd = claude_cmd(spec.cli_inside, a.model, case["max_turns"], budget, TOOLS_TRIAL, NO_WEB, True)
         env_extra = {"HEP_REVIEW_HOST_PROFILE": a.host_profile} if a.host_profile else None
         meta = {"case": e["case"], "trial": e["trial"], "commit": snap["commit"], "kind": "review-trial",
@@ -184,7 +202,8 @@ def cmd_run(a) -> int:
         try:
             rec = execute(run_id=rid, spec=spec, cmd=cmd, prompt=render(template, case["prompt"], context),
                           dest=dest, credential=r["credential"], python_inside=r["python_inside"], wall_s=a.wall_s,
-                          env_extra=env_extra, meta=meta, after=after)
+                          env_extra=env_extra, meta=meta, after=after, complete=report_complete)
+            window.note(r["wr"], (rec.get("facts") or {}).get("rate_limits") or [])
         finally:
             if not a.keep_store:
                 shutil.rmtree(store, ignore_errors=True)
@@ -195,7 +214,9 @@ def cmd_run(a) -> int:
         if rec["status"] == "blocked":  # the credential will not recover within this job
             code = INCOMPLETE
             break
-        if (rec["status"] != "ok" or not s["store_export_verified"]) and code == OK:
+        if rec["status"] in ("interrupted", "infra-failure"):
+            code = INCOMPLETE
+        elif (rec["status"] != "ok" or not s["store_export_verified"]) and code == OK:
             code = FAIL
     status = {OK: "ok", FAIL: "findings", INCOMPLETE: "incomplete"}[code]
     return emit({"status": status, "runs": results, "spent_usd": cost_sum(outputs)}, code)

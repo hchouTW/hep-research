@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from .common import InputError, Interrupted, digest_tree, infra_digests, now, sha256_bytes, write_json
+from .netgate import BRIDGE_INSIDE, SOCK_INSIDE, Gate
 from .sandbox import CredentialBlocked, Spec, bwrap_args, selftest, session_env
 from .stream import Facts, isolation_problem
 
@@ -160,11 +161,12 @@ def _raise_interrupted(signum, _frame):
 
 def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, credential, python_inside: str,
             env_extra: dict | None = None, wall_s: int = 3600, plugin_expected: bool = True, meta: dict | None = None,
-            after=None, expect_init: bool = True) -> dict:
+            after=None, expect_init: bool = True, complete=None) -> dict:
     """Run one session. DEST must not exist; it receives out/, cli-state/{config,home,tmp}, stream.jsonl,
     stderr.txt, selftest.json, record.json (and infra-evidence.json for a failure before the model session) and
     DIGESTS. AFTER(run_dir, dest, record) runs after the session (E-R export); its errors are recorded, never
-    fatal. Returns the record; an exception or signal is re-raised after the record is written."""
+    fatal. A stream that ends in a usage-limit error before the first model turn is infrastructure evidence; after it,
+    the run is `interrupted` unless COMPLETE(run_dir, record) finds its deliverable whole. Returns the record; an exception or signal is re-raised after the record is written."""
     if dest.exists():
         raise InputError(f"destination of {run_id} exists already (runs are never repeated)")
     dest.mkdir(parents=True, mode=0o700)
@@ -175,7 +177,7 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
               "command": [c if i else "<cli>" for i, c in enumerate(cmd)], "model_session_started": False,
               **(meta or {})}
     old = {s: signal.signal(s, _raise_interrupted) for s in (signal.SIGTERM, signal.SIGINT)}
-    proc, secret = None, None
+    proc, secret, gate = None, None, None
     try:
         if callable(credential):
             try:
@@ -184,6 +186,10 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
                 return _pre_session(rd, dest, record, "blocked", [str(exc)])
         secret = credential[1] if credential else None
         env = session_env(spec, credential, env_extra)
+        if spec.network == "api-only":
+            shutil.copy2(Path(__file__).resolve().parent / "bridge.py", rd / "side" / "bridge.py")
+            gate = Gate(rd / "side" / "net.sock").__enter__()
+            cmd = [python_inside, BRIDGE_INSIDE, SOCK_INSIDE, "--", *cmd]
         st = selftest(spec, env, python_inside)
         write_json(dest / "selftest.json", st)
         if not st["ok"]:
@@ -229,6 +235,8 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
             record.update(status="isolation-stop", infra_evidence=True, problems=[killed_for])
         elif not expect_init:  # a CLI without the Claude stream format (Codex): exit code only
             record.update(status="ok" if rc == 0 else "error", model_session_started=True)
+        elif f["ended_on_limit"] and not f["assistant_turns"]:
+            record.update(status="infra-failure", infra_evidence=True, problems=["usage limit before the first model turn"])
         elif not f["init_seen"] or f["auth_error_before_first_turn"]:
             record.update(status="infra-failure", infra_evidence=True,
                           problems=["no init event" if not f["init_seen"] else
@@ -246,7 +254,10 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
                 after(rd, dest, record)
             except Exception as exc:  # noqa: BLE001 - an export failure must never destroy the trial's outputs
                 record["after_error"] = f"{exc.__class__.__name__}: {str(exc)[:200]}"
-        return _finish(rd, dest, record, secret)
+        if f["ended_on_limit"] and not record.get("infra_evidence"):
+            record["report_complete"] = bool(complete and complete(rd, record))
+            record.update({"status": "ok"} if record["report_complete"] else {"status": "interrupted", "interrupted": True})
+        return _finish(rd, dest, record, secret, gate)
     except BaseException as exc:
         if proc is None:  # nothing started: infrastructure evidence before the session
             record.update(status="infra-failure", infra_evidence=True, ended=now(),
@@ -261,11 +272,13 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
                 record["infra_evidence"] = True
                 write_json(dest / "infra-evidence.json", {k: v for k, v in record.items() if k != "facts"})
         try:
-            _finish(rd, dest, record, secret)
+            _finish(rd, dest, record, secret, gate)
         except Exception:  # noqa: BLE001 - leave the folder for sweep rather than lose it
             pass
         raise
     finally:
+        if gate:
+            gate.__exit__()
         for s, h in old.items():
             signal.signal(s, h)
 
@@ -295,9 +308,12 @@ def scrub_secret(root: Path, secret: str | None) -> list:
     return hit
 
 
-def _finish(rd: Path, dest: Path, record: dict, secret: str | None) -> dict:
+def _finish(rd: Path, dest: Path, record: dict, secret: str | None, gate=None) -> dict:
     """Move run folders into DEST, delete the run folder, scrub the credential, digest DEST."""
     skipped = []
+    if gate:
+        record["egress"] = gate.report()
+        gate.__exit__()
     if (rd / "out").exists():
         skipped += move_tree(rd / "out", dest / "out")
     state = dest / "cli-state"
