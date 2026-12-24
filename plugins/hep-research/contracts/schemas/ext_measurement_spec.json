@@ -90,6 +90,57 @@
      "exact_zero": {
       "type": "boolean",
       "$comment": "true only when a value of 0 is exact, not unknown"
+     },
+     "extrapolation": {
+      "type": "object",
+      "$comment": "Optional (gap A): how a data/MC correction factor is extended beyond its control sample; fixed before the result is seen. start and max_range are in the unit of the variable; review_measurement_spec.py reports one that is absent",
+      "properties": {
+       "variable": {
+        "type": "string",
+        "minLength": 1
+       },
+       "fit_families": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "validation_region": {
+        "type": [
+         "object",
+         "array",
+         "string"
+        ]
+       },
+       "start": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "max_range": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "basis": {
+        "type": "string"
+       }
+      }
+     },
+     "proxy_species": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "$comment": "Optional (item 5b): species with a control sample that validate this factor for a signal species without one"
      }
     }
    }
@@ -131,6 +182,16 @@
        "partial"
       ],
       "$comment": "Optional (M3): how this systematic is correlated across the spec's eras; partial needs its scheme in correlation_evidence or notes"
+     },
+     "proposed_scheme": {
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "object"
+      },
+      "$comment": "Optional: free text, or one entry {model, its parameter (length, tau, rho, pivot or correlation), basis, variance_fraction} per block of build_covariance.py. The type only: the entries are judged by review_measurement_spec.py"
      }
     }
    }
@@ -359,6 +420,127 @@
      },
      "notes": {
       "type": "string"
+     }
+    }
+   }
+  },
+  "cross_checks": {
+   "type": "array",
+   "minItems": 1,
+   "$comment": "Optional (item 1): consistency checks of the result against another estimate on the same data. A check not yet run has outcome unknown. review_measurement_spec.py judges the pair outcome and disposition",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "kind"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "subset",
+       "alternative-method",
+       "independent-analysis",
+       "unknown",
+       "not-provided"
+      ]
+     },
+     "sigma_delta_method": {
+      "type": "string",
+      "enum": [
+       "barlow-subset",
+       "poisson-bootstrap",
+       "alternative-method-bounds",
+       "unknown",
+       "not-provided"
+      ],
+      "$comment": "how the uncertainty of the difference is found"
+     },
+     "n_checks_in_family": {
+      "type": [
+       "integer",
+       "string"
+      ],
+      "minimum": 1,
+      "$comment": "number of checks made, given to the family correction"
+     },
+     "result_ref": {
+      "type": "string",
+      "$comment": "output of the tool that made the check"
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "passed",
+       "inconclusive",
+       "failed",
+       "unknown",
+       "not-provided"
+      ]
+     },
+     "disposition": {
+      "type": "string",
+      "enum": [
+       "passed-no-action",
+       "investigated-resolved",
+       "real-effect-corrected",
+       "folded-into-systematic",
+       "inconclusive-recorded",
+       "unknown",
+       "not-provided"
+      ]
+     }
+    }
+   }
+  },
+  "method_validation_plan": {
+   "type": "array",
+   "minItems": 1,
+   "$comment": "Optional (item 2): injection and closure tests of the method, declared before unblinding. review_measurement_spec.py reports an entry without threshold",
+   "items": {
+    "type": "object",
+    "required": [
+     "test"
+    ],
+    "properties": {
+     "test": {
+      "type": "string",
+      "enum": [
+       "signal-injection",
+       "spurious-signal",
+       "chain-closure",
+       "blinding-compatibility",
+       "unknown",
+       "not-provided"
+      ]
+     },
+     "sample": {
+      "type": "string"
+     },
+     "injected_values": {
+      "type": [
+       "array",
+       "string"
+      ]
+     },
+     "metric": {
+      "type": "string"
+     },
+     "threshold": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "action": {
+      "type": "string"
+     },
+     "fixed_before_unblinding": {
+      "type": "boolean"
      }
     }
    }

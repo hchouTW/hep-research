@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-measurement strengthening, contract fields (package WP-0). New optional measurement-spec fields: `cross_checks[]`,
+  `method_validation_plan[]`, `corrections[].extrapolation`, `corrections[].proxy_species` and
+  `observable.radiative_level`; `systematics[].proposed_scheme` may be a list with one entry per covariance block (an
+  object there, which nothing read, is now a type error). New correction effects `radiative_correction` and
+  `relative_luminosity`. Specs without these fields get the same findings as before. The contracts minor (`CV-MEAS`) is
+  pending and applied at the merge.
+
 ## 0.86.0 (2026-12-24)
 
 Minor release. It adds measurement practice to hep-detector (PR #496: four pages, four new scripts, `survival_feeddown.py
