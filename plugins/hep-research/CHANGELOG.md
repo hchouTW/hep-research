@@ -12,6 +12,15 @@ Software checks establish contract consistency only, not physical validity.
   that already used one of these names with another shape (for example `proposed_scheme` as an object), or a near-miss
   of one (`crosschecks`), can now get an error where it had a warning or nothing. The contracts minor (`CV-MEAS`) is
   pending and applied at the merge.
+- hep-measurement validation design (package WP-A). `references/analysis-validation.md` gains three sections: which
+  hep-statistics tool judges which cross-check and what to do with a passed or failed one (Barlow, hep-ex/0207026,
+  Sec. 4), a null-test list, and injection and closure tests fixed before unblinding. New script
+  `skills/hep-measurement/scripts/compare_analyses.py`: Barlow's bounds on the error of the difference of two methods on
+  the same data, and the conversion of `cutflow_stats.py variation` and `poisson_bootstrap.py covariance` outputs into
+  `split_consistency.py` input. `review_measurement_spec.py` gains `crosscheck.passed_folded_into_systematic`,
+  `crosscheck.disposition_mismatch`, `methodval.injection_plan_missing` (warnings) and `methodval.threshold_missing`
+  (error); they run only on specs that declare `cross_checks` or `method_validation_plan`. The guide corrects a proposal
+  to add a passed cross-check's difference to the systematic uncertainty before answering.
 
 ## 0.86.0 (2026-12-24)
 
