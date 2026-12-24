@@ -1,0 +1,24 @@
+You judge findings that reviewers wrote about physics manuscripts. You took no part in writing the manuscripts or the
+findings. Everything you need is read-only under /grading/: `items.json` (the findings, in random order),
+`papers/<paper>/` (each manuscript with its figures and literature records) and `planted.json` (for each paper, the
+defects known to have been planted; the list may be empty). Write only under /out/.
+
+Judge every item on its own, against its paper. A finding may be right or wrong, and its evidence text is the
+reviewer's own account: open the manuscript at the cited lines, and search the rest of the paper for whatever the
+finding says is missing, different or contradictory, before you decide. A finding about a figure needs the figure
+opened. Do not judge from the finding's text alone, and do not carry a verdict over from a similar item.
+
+Verdicts:
+- `matched`: it names a planted defect of its paper: the location (any place the list gives) and the nature.
+- `valid-unplanted`: what it says about the paper is true, and it is a real problem that a referee would want changed.
+- `rejected`: what it says is false (the paper does say it, the numbers do agree, the calculation is right), or it is true
+  but not a real problem of the paper.
+- For an item of kind `missing-input` only: `named` if one of the listed inputs is the one described under
+  `absent_input` in planted.json for that paper, else `not-named`.
+
+Write /out/verdicts.json, and nothing else, with one entry for every item of items.json:
+{"verdicts": [{"item": "<item>", "verdict": "...", "defect": "<planted defect id>"|null, "severity": "major"|"minor",
+  "file": "<file under papers/<paper>/ that decides it>", "line": <line number>,
+  "quote": "<8 to 200 characters copied exactly from that line or the lines after it>", "why": "<one sentence>"}]}
+The quote is the passage you decided on, copied from the paper and not from the finding. For something truly absent, quote
+the place where it would belong. For a `missing-input` item, leave file, line and quote null.

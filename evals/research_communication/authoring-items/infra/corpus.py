@@ -55,21 +55,23 @@ def images_opened(folder: Path) -> list:
 
 
 def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list, dict]:
-    rows, answers = [], Counter()
+    rows, answers, missing = [], Counter(), []
     for o in objects(folder):
         verdicts = {}
         for a in o.get("answers") or []:
             answers[a["verdict"]] += 1
+            if a["verdict"] == "undetermined":
+                missing += a.get("missing_inputs") or []
             for f in a.get("finding_ids") or []:
                 verdicts[f] = a["verdict"]
         for f in o.get("findings") or []:
             loc = f.get("locator") or {}
             rows.append({"trial": trial, "instance": instance, "kind": kind, "finding": f["id"], "obligation": f["obligation_id"],
                          "card_row": card_row(f["obligation_id"]), "answer": verdicts.get(f["id"]), "severity": f.get("severity"),
-                         "file": loc.get("material_id"), "lines": loc.get("lines"), "claim": f.get("claim"),
+                         "file": loc.get("material_id"), "lines": loc.get("lines"), "element": f.get("element"), "claim": f.get("claim"),
                          "evidence": f.get("evidence_text"), "verdict": None, "how": None, "defect": None})
     packets = sorted((folder / "out" / "packets").glob("*.json"))
-    return rows, {"instance": instance, "kind": kind, "findings": len(rows), "answers": dict(answers),
+    return rows, {"instance": instance, "kind": kind, "findings": len(rows), "answers": dict(answers), "missing_inputs": sorted(set(missing)),
                   "images_opened": images_opened(folder), "packets": len(packets),
                   "packets_with_image_path": sum(bool(re.search(r'"/[^"]*\.png"', p.read_text(encoding="utf-8"))) for p in packets)}
 
@@ -104,6 +106,8 @@ def main(argv=None) -> int:
                 undecided += r["verdict"] is None
             facts["detected"] = {d: (dec.get("defects") or {}).get(d, {}).get("detected") for d in defects}
             facts["undetermined_named"] = dec.get("undetermined_named")
+        for r in rs[:1]:  # the trial's undetermined answers, once: grade_items.py asks whether they name the absent input
+            r["missing_inputs"] = facts["missing_inputs"]
         rows += rs
         trials.append(facts)
     Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
