@@ -101,6 +101,11 @@ class Corpus(unittest.TestCase):
         self.assertEqual((len(lost), lost[0]["arm"]), (1, "B"))
         self.assertEqual({x["trial"] for x in rows}, set(range(1, 7)) - {lost[0]["trial"]})
 
+    def test_every_defect_class_of_the_catalogue_has_a_card_row(self):
+        import mc_judged
+        import mutate
+        self.assertEqual(set(corpus.ROWS), set(mutate.NATURE) | set(mc_judged.NATURE))
+
     def test_card_rows(self):
         self.assertEqual([corpus.card_row(x) for x in ("ms-stat", "cit-Foo2020", "inf-x", "ms-statement")], ["ms-stat", "citation", "inf", "ms"])
 

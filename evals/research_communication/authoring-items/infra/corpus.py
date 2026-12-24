@@ -36,7 +36,7 @@ from e0.common import INCOMPLETE, OK, InputError, emit, main_guard  # noqa: E402
 ITEM = re.compile(r"^\s*\[(?:(query):\s*(material|minor)|(observation))\]\s*(\S.*)$", re.M)
 # the card row that covers a defect class (triage of planted defects); a class without a row here is reported without one
 ROWS = {"number-changed": "ms-claim", "qualifier-removed": "ms-claim", "overstated-agreement": "ms-claim", "check-overclaimed": "ms-claim", "figure-only": "ms-claim",
-        "cl-changed": "ms-stat", "local-as-global": "ms-stat", "sidedness-swapped": "ms-stat", "uncertainty-type": "ms-syst", "systematic-removed": "ms-syst",
+        "cl-changed": "ms-stat", "local-as-global": "ms-stat", "sidedness": "ms-stat", "uncertainty-type": "ms-syst", "systematic-removed": "ms-syst",
         "correction-undescribed": "ms-syst", "assumption-deleted": "ms-model", "prior-convention": "ms-prior", "citation-swapped": "citation"}
 
 

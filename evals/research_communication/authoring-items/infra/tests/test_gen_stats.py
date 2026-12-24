@@ -88,6 +88,17 @@ class Suite(Tmp):
         f.write_text(json.dumps(t))
         self.assertEqual(self.run_cli("gen_stats.py", "verify", root)[0], 1)
 
+    def test_seal_and_verify(self):
+        self.build()
+        root, out = self.tmp / "test-a", self.tmp / "sealed"
+        code, doc, p = self.run_cli("seal_stats.py", "seal", "--author", root, "--out", out)
+        self.assertEqual((code, doc["instances"], doc["oracles_passed"], doc["warnings"]), (0, 20, 20, []), p.stdout)
+        self.assertEqual({f.name for f in out.iterdir()}, {"instances", "commitments.json"})
+        self.assertEqual(self.run_cli("seal_stats.py", "verify", "--author", root, "--commitments", out / "commitments.json")[0], 0)
+        f = next((root / "private/gold").glob("*.json"))
+        f.write_text(f.read_text() + " ")
+        self.assertEqual(self.run_cli("seal_stats.py", "verify", "--author", root, "--commitments", out / "commitments.json")[1]["mismatched"], [f"gold/{f.name}"])
+
     def test_seeds(self):
         self.assertEqual(self.run_cli("gen_stats.py", "build", "--seed", "test-a", "--out", self.tmp / "x")[0], 2)
         self.build("test-b")
