@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 625047,
+   "bytes": 626195,
    "uncited": 0
   },
   "hep-theory": {
@@ -5669,8 +5669,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 242600,
-   "lines": 2493,
+   "bytes": 243063,
+   "lines": 2496,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5716,7 +5716,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "0e9f7dbf1 2026-12-24"
+   "last_commit": "9ad9356f2 2026-12-24"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -6037,15 +6037,15 @@
   {
    "path": "skills/hep-statistics/references/resonance-searches.md",
    "owner": "hep-statistics",
-   "bytes": 11503,
-   "lines": 142,
+   "bytes": 12188,
+   "lines": 149,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/references/core-stats-commands.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "690e7a02a 2026-12-23"
+   "last_commit": "9ad9356f2 2026-12-24"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",

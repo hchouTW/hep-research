@@ -9,9 +9,10 @@ Software checks establish contract consistency only, not physical validity.
   value of g where an expected count is negative at the nominal nuisances, but not at pulled ones, was left out. The
   conditional ensembles now test it, with toys generated at the conditional best fit on the data, when a pull within 2
   prior widths allows it or its statistic is at most the chi2_2 quantile of `--cl`; plug-in tests it when its
-  `--theta-gen` point allows it; `unconditional-prior` still leaves it out and warns. **Changed output** for such runs only: more rows (`excluded_at_nominal`, `theta_gen`), and
-  branches, outer ends and CLs limits that can reach beyond the nominal bound. Runs without nuisances or without such a
-  grid value are unchanged. Coverage of the new rule is not studied yet (docs/dev/hep-statistics-plan/FUP6-DOM8.md).
+  `--theta-gen` point allows it; `unconditional-prior` still leaves it out and warns. **Changed output** for such runs
+  only: more rows (`excluded_at_nominal`, `theta_gen`), and branches, outer ends and CLs limits that can reach beyond
+  the nominal bound. Runs without nuisances or without such a grid value are unchanged. Coverage of the new rule is not
+  studied yet (docs/dev/hep-statistics-plan/FUP6-DOM8.md).
 - SFA-2026-072 to SFA-2026-084 now name 0.81.0 as the fixed release (they named none, so later versions were still listed
   as affected), and 15 ledger entries name that release. No fix changes.
 - Test only: the weighted-mean check of `covariance_fit.py fit` allows 2e-4 of the error instead of 1e-6, which rounding
