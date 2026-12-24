@@ -153,7 +153,8 @@ class Extrapolation(unittest.TestCase):
                               "validation region not at the edge": {"validation_region": [16, 64]},
                               "validation region is everything": {"validation_region": [1, 256]},
                               "far side": {"evaluate_at": [0.5]}, "misspelled key": {"max_rnage": 512},
-                              "both sources": {"factors": {}}, "unknown family": {"models": ["cubic"], "nominal": "cubic"},
+                              "both sources": {"factors": {"edges": EDGES, "values": [1.0] * 8,
+                                                            "covariance": (1e-4 * np.eye(8)).tolist()}}, "unknown family": {"models": ["cubic"], "nominal": "cubic"},
                               "nominal not fitted": {"nominal": "linear"}}.items():
             with self.subTest(case=case):
                 code, result = run(SCRIPT, self.folder, settings(**{"correction_factors": "factors.json", **changes}))
@@ -167,6 +168,7 @@ class Extrapolation(unittest.TestCase):
         self.assertFalse(result["models"]["log-linear"]["validation"]["passed"])
         self.assertIsNone(result["envelope"]["interval"])
         self.assertIsNone(result["handover"])
+        self.assertIn("not a correction factor", json.dumps(result["assumption_ledger"]))
 
     def test_envelope_and_handover(self):
         self.factors(slope=-0.002, systematics=[{"name": "a", "sigma": [0.002] * 8, "correlation": "none"}])
@@ -205,6 +207,114 @@ class Extrapolation(unittest.TestCase):
         self.assertTrue(any("[2]" in w for w in fewer["warnings"]))
         self.assertGreater(fewer["models"]["constant"]["points"]["sigma_stat"][0],
                            whole["models"]["constant"]["points"]["sigma_stat"][0])
+
+    def test_control_region_ends_with_the_factors(self):
+        """Declared bins without a factor at an end would hide an extrapolation."""
+        document = self.factors()
+        for empty in ([4, 5, 6, 7], [7], [5, 7], [0]):
+            with self.subTest(empty=empty):
+                changed = json.loads(json.dumps(document))
+                used = [i for i in range(8) if i not in empty]
+                for i in empty:
+                    changed["bins"][i]["data"].pop("efficiency")
+                blocks = {k: np.array(v)[np.ix_(used, used)].tolist() for k, v in changed["covariance"]["components"].items()}
+                changed["covariance"].update(bins=used, components=blocks)
+                (self.folder / "factors.json").write_text(json.dumps(changed), encoding="utf-8")
+                for extra in ({"validation_region": ..., "evaluate_at": [150]}, {"validation_region": [32, 256]}):
+                    code, result = run(SCRIPT, self.folder, settings(correction_factors="factors.json", **extra))
+                    self.assertEqual(code, 2)
+                    self.assertRegex(result["error"], "no factor|no bin with a factor")
+
+    @staticmethod
+    def best_efficiency(r, k, n, m, w):
+        """Numerical maximum of the likelihood of one bin over its MC efficiency."""
+        from scipy.optimize import minimize_scalar
+        from scipy.special import xlogy
+
+        def loss(e):
+            return -(xlogy(k, r * e) + xlogy(n - k, max(0.0, 1 - r * e)) + xlogy(m, e) + xlogy(w - m, 1 - e))
+        top = min(1.0, 1.0 / r)
+        inner = minimize_scalar(loss, bounds=(1e-6, top), method="bounded", options={"xatol": 1e-12})
+        return min(((loss(e), e) for e in (inner.x, top) if np.isfinite(loss(e))))
+
+    def test_validation_error_in_counts_mode(self):
+        """Constant family: the error of the mean deviation from the bin variances, the fit and an independent systematic."""
+        for size in (0.0, 0.01):
+            with self.subTest(systematic=size):
+                extra = [{"name": "a", "sigma": [size] * 8, "correlation": "none"}] if size else []
+                document = self.factors(slope=0.0, systematics=extra)
+                rows = [(b["data"]["pass"], b["data"]["total"], b["mc"]["pass"], b["mc"]["total"]) for b in document["bins"]]
+                from scipy.optimize import minimize_scalar
+                r = minimize_scalar(lambda v: sum(self.best_efficiency(v, *row)[0] for row in rows[:6]),
+                                    bounds=(0.9, 1.1), method="bounded", options={"xatol": 1e-10}).x
+                variance = []
+                for row in rows:
+                    e, (_, n, _, w) = self.best_efficiency(r, *row)[1], row
+                    variance.append(r ** 2 * ((1 - r * e) / (n * r * e) + (1 - e) / (w * e)))
+                share = 1 / np.array(variance[:6])
+                fitted = 1 / share.sum() + size ** 2 * (share ** 2).sum() / share.sum() ** 2
+                total = np.diag(np.array(variance[6:]) + size ** 2) + fitted
+                sigma = 1 / math.sqrt(np.linalg.inv(total).sum())
+                check = self.extrapolate(models=["constant"], nominal="constant")["models"]["constant"]["validation"]
+                self.assertAlmostEqual(check["sigma"] / sigma, 1, places=4)
+
+    def test_bins_where_every_event_passes(self):
+        """The fit against a direct maximization when the factor is above 1 and some data bins have no failing event."""
+        from scipy.optimize import minimize_scalar
+        document = self.factors()
+        rows = [(50, 50, 180, 200), (100, 100, 185, 200), (400, 400, 1140, 1200), (900, 1000, 1700, 2000)] * 2
+        for entry, (k, n, m, w) in zip(document["bins"], rows):
+            entry["data"].update({"pass": k, "total": n, "efficiency": k / n})
+            entry["mc"].update({"pass": m, "total": w, "efficiency": m / w})
+        (self.folder / "factors.json").write_text(json.dumps(document), encoding="utf-8")
+        best = minimize_scalar(lambda v: sum(self.best_efficiency(v, *row)[0] for row in rows), bounds=(0.9, 1.2),
+                               method="bounded", options={"xatol": 1e-9}).x
+        self.assertGreater(best * 0.95, 1)  # the limit e = 1/r is reached in a bin
+        fit = self.extrapolate(models=["constant"], nominal="constant", validation_region=...,
+                               evaluate_at=[150])["models"]["constant"]["fit"]
+        self.assertTrue(fit["converged"], fit)
+        self.assertAlmostEqual(fit["parameters"][0], best, places=6)
+
+    def test_goodness_of_fit(self):
+        """Deviations that cancel in the validation are reported by the fit; systematics count as errors of the factors."""
+        source = {"edges": EDGES, "x": self.x.tolist(), "values": [1, 1, 1, 1, 1, 1, 1.05, 0.95],
+                  "covariance": (0.005 ** 2 * np.eye(8)).tolist()}
+        chosen = {"correction_factors": ..., "models": ["constant"], "nominal": "constant"}
+        result = self.extrapolate(factors=source, **chosen)
+        self.assertTrue(result["models"]["constant"]["validation"]["passed"])
+        self.assertLess(result["models"]["constant"]["fit"]["p_value"], 1e-30)
+        self.assertEqual(self.condition(result, "sf-fit-describes-factors"), "fail")
+        rng, p_values = np.random.default_rng(20261228), []
+        for _ in range(400):
+            values = 1 + math.hypot(0.005, 0.02) * rng.standard_normal(8) + 0.01 * rng.standard_normal()
+            document = settings(factors={**source, "values": values.tolist(), "systematics": {
+                "separate": (0.02 ** 2 * np.eye(8)).tolist(), "common": np.full((8, 8), 0.01 ** 2).tolist()}}, **chosen)
+            p_values.append(te.analyse(document, self.folder)["models"]["constant"]["fit"]["p_value"])
+        self.assertAlmostEqual(float(np.mean(p_values)), 0.5, delta=4 / math.sqrt(12 * 400))
+        self.assertLess(np.mean(np.array(p_values) < 0.01), 0.03)
+
+    def test_goodness_of_fit_of_counts_with_systematics(self):
+        rng, p_values = np.random.default_rng(20261229), []
+        document = self.factors(slope=0.0, systematics=[{"name": "a", "sigma": [0.02] * 8, "correlation": "none"}])
+        for _ in range(300):
+            for entry in document["bins"]:
+                n, w = entry["data"]["total"], entry["mc"]["total"]
+                k, m = rng.binomial(n, 0.85 * (1 + 0.02 * rng.standard_normal())), rng.binomial(w, 0.85)
+                entry["data"].update({"pass": int(k), "efficiency": k / n})
+                entry["mc"].update({"pass": int(m), "efficiency": m / w})
+            (self.folder / "factors.json").write_text(json.dumps(document), encoding="utf-8")
+            chosen = settings(correction_factors="factors.json", models=["constant"], nominal="constant")
+            p_values.append(te.analyse(chosen, self.folder)["models"]["constant"]["fit"]["p_value"])
+        self.assertAlmostEqual(float(np.mean(p_values)), 0.5, delta=4 / math.sqrt(12 * 300))
+
+    def test_failed_family_is_not_in_the_envelope(self):
+        source = {"edges": EDGES, "x": self.x.tolist(), "covariance": (0.002 ** 2 * np.eye(8)).tolist(),
+                  "values": (1 - 0.01 * np.log(self.x)).tolist()}
+        result = self.extrapolate(correction_factors=..., factors=source)
+        self.assertFalse(result["models"]["constant"]["validation"]["passed"])
+        self.assertEqual(result["envelope"]["models"], ["log-linear"])
+        self.assertEqual(result["envelope"]["low"], result["models"]["log-linear"]["points"]["value"])
+        self.assertEqual(result["envelope"]["high"], result["envelope"]["low"])
 
     def test_no_regular_maximum_is_a_failure(self):
         self.factors()

@@ -92,6 +92,8 @@ class Rules(unittest.TestCase):
                  "one fraction missing": [block("full", variance_fraction=1), block("ar1")],
                  "no fractions": [block("full"), block("ar1")],
                  "negative fraction": [block("full", variance_fraction=1.5), block("ar1", variance_fraction=-0.5)],
+                 "zero fraction": [block("full", variance_fraction=1), block("ar1", variance_fraction=0)],
+                 "blank parameter": [block("length", length=" ")],
                  "single block below 1": [block("full", variance_fraction=0.5)]}
         for case, scheme in cases.items():
             with self.subTest(case=case):

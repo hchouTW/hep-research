@@ -54,6 +54,19 @@ class Closure(unittest.TestCase):
                 moved = chain.recover(counts, background, self.ideal, times) - content["generated"]
                 np.testing.assert_allclose(moved, shifts[defect], rtol=1e-7)
 
+    def test_covariance_of_the_check_sample(self):
+        """At a fixed number of generated events the events of a true bin are shared out: a multinomial covariance."""
+        content = chain.expected(chain.EVENTS_CHECK, 2.7)
+        table, generated = content["migration"], content["generated"]
+        background = 0.1 * table.sum(axis=1)
+        counts = table.sum(axis=1) + background
+        exact = np.diag(counts) - (table / generated) @ table.T
+        transfer = np.linalg.inv(self.ideal["response"]) / (self.ideal["efficiency"] * self.ideal["acceptance"])[:, None]
+        found, _ = chain.covariances(counts, background, self.ideal, generated)
+        scale = np.sqrt(np.diag(found))
+        np.testing.assert_allclose(found / np.outer(scale, scale), transfer @ exact @ transfer.T / np.outer(scale, scale),
+                                   atol=1e-9)
+
     def test_covariance_describes_the_scatter(self):
         rng = np.random.default_rng(SEED + 7)
         nominal = chain.expected(chain.EVENTS_CORRECTIONS, 2.7)
@@ -74,6 +87,7 @@ class Closure(unittest.TestCase):
     def test_documented_thresholds(self):
         self.assertEqual(round(chain.threshold(0.05, 0.05, 1), 2), 3.60)
         self.assertEqual(round(chain.threshold((0.05 - 0.025) / 5, 0.05, 1), 2), 4.45)
+        self.assertAlmostEqual(chain.threshold(0.025 / 6, 0.05, 6), 2.86526 + 2.39398, places=4)
         text = (ROOT / "skills/hep-measurement/references/analysis-validation.md").read_text(encoding="utf-8")
         text = re.sub(r"\s+", " ", text)
         self.assertIn("3.6 for alpha_d = beta = 0.05 and K = 1", text)

@@ -27,7 +27,7 @@ Software checks establish contract consistency only, not physical validity.
   factor; `references/analysis-validation.md` the closure of the whole correction chain with directed tests.
   `skills/hep-statistics/scripts/tail_extrapolation.py` accepts `"target": "sf"`: it fits a correction factor, validates
   each family, gives values with their covariance and refuses points beyond the declared `max_range` (condition
-  `sf-range-within-max-range`). Extrapolations of background tails give the same numbers as before.
+  `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails give the same numbers as before.
   `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
   `proposed_scheme` lists only).
 

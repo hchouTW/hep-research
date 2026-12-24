@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 156199,
+   "bytes": 157037,
    "uncited": 0
   },
   "hep-ml": {
@@ -4040,8 +4040,8 @@
   {
    "path": "skills/hep-measurement/references/analysis-validation.md",
    "owner": "hep-measurement",
-   "bytes": 17000,
-   "lines": 209,
+   "bytes": 17323,
+   "lines": 212,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/python-hep-coding-patterns.md",
@@ -4062,7 +4062,7 @@
     "hep-computing",
     "hep-detector"
    ],
-   "last_commit": "7e2c32881 2026-12-24"
+   "last_commit": "e5c5bb7f4 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
@@ -4111,8 +4111,8 @@
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
    "owner": "hep-measurement",
-   "bytes": 22322,
-   "lines": 261,
+   "bytes": 22788,
+   "lines": 267,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
@@ -4138,14 +4138,15 @@
     "tests/skills/hep_measurement/test_chain_rules.py",
     "tests/skills/hep_measurement/test_coupled_backgrounds_m4.py",
     "tests/skills/hep_measurement/test_method_references.py",
-    "tests/skills/hep_theory/test_nuclear_cross_sections_th1.py"
+    "tests/skills/hep_theory/test_nuclear_cross_sections_th1.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-detector",
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "c0745bc91 2026-12-10"
+   "last_commit": "e5c5bb7f4 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -4295,7 +4296,7 @@
   {
    "path": "skills/hep-measurement/references/systematics.md",
    "owner": "hep-measurement",
-   "bytes": 15280,
+   "bytes": 15329,
    "lines": 180,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4354,7 +4355,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "7469816f9 2026-12-12"
+   "last_commit": "e5c5bb7f4 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5866,7 +5867,7 @@
     "hep-ml",
     "hep-review"
    ],
-   "last_commit": "ff2ae8415 2026-12-11"
+   "last_commit": "e5c5bb7f4 2026-12-24"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
@@ -6119,7 +6120,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "c56c810c8 2026-12-19"
+   "last_commit": "e5c5bb7f4 2026-12-24"
   },
   {
    "path": "skills/hep-statistics/references/state-space-models.md",

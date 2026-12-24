@@ -135,7 +135,10 @@ no Poisson variance from it: subtract Phi_i from the diagonal of the test sample
 | Factor left out | d_i = (f_i - 1) Phi_i |
 | Background subtracted twice, not at all | minus, plus the background carried through the unfolding and the later factors |
 
-For a factor c_i that multiplies the counts, f_i = 1/c_i. For a factor that is the same in all bins the directed test is
+The first two rows hold for a factor that is applied per bin after the unfolding (or without one). A factor applied to the
+reconstructed counts before it moves neighbouring bins too: carry the change through the unfolding, as for the background.
+In any order, running the chain with the mistake on expected counts gives d. For a factor c_i that multiplies the counts,
+f_i = 1/c_i. For a factor that is the same in all bins the directed test is
 a fit of one common scale.
 
 **Which mistakes can the test see?** Compute sqrt(d^T V_corr^-1 d) with the covariance of the correction samples alone,

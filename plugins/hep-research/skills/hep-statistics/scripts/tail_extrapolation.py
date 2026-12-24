@@ -40,8 +40,8 @@ gaussian_sigma, note}, "handover", "warnings", "method_kind", "label".
 "assumption_ledger" (hep-statistics T2; contracts/tool_contracts/tail_extrapolation.json through
 core/stats/applicability_table.json; --applicability FILE): nominal-validated (fail: the nominal model's fit converged
 and it passed its validation), extrapolation-within-declared-maximum (warn) and model-uncertainty-assessed (warn: at
-least two models passed, so the envelope has a width), sf-range-within-max-range (refuse, target sf only; always true for a background tail); the
-warnings are the ones listed above.
+least two models passed, so the envelope has a width), sf-range-within-max-range (refuse) and sf-fit-describes-factors (warn),
+both for target sf only and always true for a background tail; the warnings are the ones listed above.
 
 Target sf. A correction factor SF(x) = eff_data / eff_MC, or any other factor with a covariance, is fitted in the
 control region and extrapolated to points up to a declared end; there is no signal region and no count.
@@ -52,10 +52,15 @@ control region and extrapolated to points up to a declared end; there is no sign
   Systematic covariances of the factors do not enter the fit weights; they are propagated through the fit to every point.
   Validation: each family is refitted without the validation region, and the weighted mean deviation of the factors
   measured there is tested (two-sided, Gaussian, its error from the predicted factors and the fit). It passes when
-  p >= validation_alpha. The envelope and its prescription are those above, for each point.
+  p >= validation_alpha. Deviations of opposite sign cancel in it; the goodness of fit in the control region sees them, and
+  a p-value below 0.01 gives a warning (sf-fit-describes-factors). It includes the systematic covariances.
+  The envelope and its prescription are those above, for each point.
   Range: "start" (in the control region: from there on the fitted factor is used) and "max_range" (the last value of x
   that may be used; its side of start gives the direction) are fixed before the result is seen. A point beyond max_range
-  is refused: no point gets a value. An extrapolation without a validation region is rejected.
+  is refused: no point gets a value. An extrapolation without a validation region is rejected, and so is a control region
+  whose first or last bin has no factor: it ends where the measured factors end.
+  Bin positions: x is taken from the input. efficiency_correction_factors.py writes the middle of each bin in its mode
+  binned and the geometric mean for its log models; for a log family give it the x you want.
   Limits: a change of the factor that sets in beyond the control region cannot be seen by any test here; max_range is the
   user's statement of how far the families hold. Intervals are symmetric first-order ones.
 Input JSON: {"target": "sf", "variable": TEXT, "correction_factors": PATH (relative to this file) or "factors": {"edges",
@@ -66,8 +71,8 @@ Input JSON: {"target": "sf", "variable": TEXT, "correction_factors": PATH (relat
 Output JSON: "points" [{x, region}], "models" {MODEL: {fit, validation {deviation, sigma, p_value, passed}, points {value,
 sigma_stat, sigma_syst, interval}}}, "envelope" (lists over the points), "handover" {value, covariance,
 build_covariance_sources: relative errors for build_covariance.py build}, and the common entries above.
-Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed) or refused (a point beyond max_range); 2 bad input (also a bad --applicability
-file); 3 NumPy or SciPy missing, or the applicability declaration is missing (incomplete).
+Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed) or refused (a point beyond max_range);
+2 bad input (also a bad --applicability file); 3 NumPy or SciPy missing, or the applicability declaration is missing (incomplete).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py --input tail.json [--allow-plugin]
 Requires NumPy and SciPy (not needed for --help).
 """
@@ -386,6 +391,7 @@ SF_FAMILIES = {"constant": 1, "linear": 2, "log-linear": 2, "log-quadratic": 3} 
 SF_KEYS = ("target", "variable", "correction_factors", "factors", "control_region", "validation_region", "start",
            "max_range", "evaluate_at", "models", "nominal", "validation_alpha", "cl", "envelope_prescription", "plugin")
 SF_STEPS = 200
+SF_FIT_LEVEL = 0.01  # a fit with a smaller p-value does not describe the factors (warning)
 SF_CONDITION = 1e10  # of the scaled information matrix, above which the parameters are not determined
 
 
@@ -545,6 +551,9 @@ def _parse_sf(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
     in_vr = [i for i in inside if vr is not None and edges[i] >= vr[0] and edges[i + 1] <= vr[1]]
     if not inside or (vr is not None and not in_vr):
         raise InputError("no bin with a factor in the control or the validation region")
+    if edges[inside[0]] != cr[0] or edges[inside[-1] + 1] != cr[1]:
+        raise InputError("the first or last bin of the control region has no factor: the control region must end where the "
+                         f"measured factors end, at most [{edges[inside[0]]:g}, {edges[inside[-1] + 1]:g}]")
     left_out = [i for i in range(len(x)) if edges[i] >= cr[0] and edges[i + 1] <= cr[1] and i not in inside]
     return {**m, "source": source, "cr": cr, "vr": vr, "bins_cr": inside, "bins_vr": in_vr, "left_out": left_out,
             "start": float(start), "end": float(end), "up": up, "points": points, "models": models,
@@ -669,6 +678,25 @@ def _sf_fit(m, name, idx) -> dict:
                              "bins"}
 
 
+def _sf_goodness(m, fit) -> float | None:
+    """p-value of the factors in the control region against the fit; None without degrees of freedom. The likelihood ratio
+    (or chi-square) of the fit; with systematics, the chi-square of the residuals with their full covariance."""
+    import numpy as np
+    from scipy.stats import chi2
+    idx = fit["bins"]
+    if not fit["freedom"] or not m["syst"][np.ix_(idx, idx)].any():
+        return fit["p_value"]
+    x = m["x"][idx]
+    fitted = fit["value"](fit["theta"], x)
+    stat = m["stat"][np.ix_(idx, idx)] if m["counts"] is None else np.diag(_binomial_variance(fitted, *m["counts"][:, idx]))
+    keep = np.eye(len(idx)) - fit["derivatives"](fit["theta"], x) @ fit["gain"]
+    covariance = keep @ (stat + m["syst"][np.ix_(idx, idx)]) @ keep.T
+    values, vectors = np.linalg.eigh((covariance + covariance.T) / 2)
+    used = slice(len(idx) - fit["freedom"], None)  # the fit removes one direction per parameter
+    along = vectors[:, used].T @ (m["values"][idx] - fitted)
+    return float(chi2.sf((along ** 2 / values[used]).sum(), fit["freedom"]))
+
+
 def _sf_predict(m, fit, x):
     """Values at x with their statistical and systematic covariance (first order in the fitted factors)."""
     row = fit["derivatives"](fit["theta"], x)
@@ -723,9 +751,10 @@ def _analyse_sf(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
         check = _sf_validate(m, name) if m["vr"] is not None else None
         entry: dict = {"fit": {"converged": fit["ok"]}, "validation": check, "points": None}
         if fit["ok"]:
+            fit["p_value"] = _sf_goodness(m, fit)
             entry["fit"].update(parameters=fit["theta"], covariance=fit["cov"], statistic=fit["statistic"],
                                 degrees_of_freedom=fit["freedom"], p_value=fit["p_value"])
-            if fit["p_value"] is not None and fit["p_value"] < 0.01:
+            if fit["p_value"] is not None and fit["p_value"] < SF_FIT_LEVEL:
                 warnings.append(f"model {name} does not describe the factors in the control region (p = {fit['p_value']:.2g})")
             if not refused:
                 value, stat, syst = _sf_predict(m, fit, x)
@@ -787,9 +816,15 @@ def _analyse_sf(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
                    "_applicability": {"validated": None if not failed and m["vr"] is None else not failed,
                                       "distance": max(0.0, float((x - m["cr"][1]).max() if m["up"] else (m["cr"][0] - x).max())),
                                       "max_extrapolation": abs(m["end"] - (m["cr"][1] if m["up"] else m["cr"][0])),
-                                      "passing": len(passing), "refused": refused},
+                                      "passing": len(passing), "refused": refused,
+                                      "describes": _describes(nominal["fit"].get("p_value"))},
                    "method_kind": ("binomial maximum likelihood of data and MC" if m["counts"] is not None else "chi-square")
                    + " with declared families, first-order propagation", "label": LABEL})
+
+
+def _describes(p_value) -> bool | None:
+    """Whether the nominal fit describes the factors of the control region; None when that cannot be tested."""
+    return None if p_value is None else bool(p_value >= SF_FIT_LEVEL)
 
 
 def _plain(v):
@@ -855,12 +890,13 @@ ENTRY = "skills/hep-statistics/scripts/tail_extrapolation.py"  # key of the decl
 def _apply(ctx, failed: bool, facts: dict, warnings: list) -> None:
     """The declared conditions (T2), from the analysis; their texts are already in the run's warnings list."""
     ctx.check("nominal-validated", facts.get("validated", not failed),
-              message="the nominal model's fit failed or it failed its validation: its prediction is not a background "
-                      "estimate")
+              message="the nominal model's fit failed or it failed its validation: its prediction is not a "
+                      + ("correction factor" if "refused" in facts else "background estimate"))
     ctx.check("extrapolation-within-declared-maximum", facts["distance"] <= facts["max_extrapolation"],
               evidence={"distance": facts["distance"], "max_extrapolation": facts["max_extrapolation"]})
     ctx.check("model-uncertainty-assessed", facts["passing"])
     ctx.check("sf-range-within-max-range", not facts.get("refused", False))
+    ctx.check("sf-fit-describes-factors", facts.get("describes", True))
     ctx.warnings = [w for w in ctx.warnings if not w.split(": ", 1)[0] in ctx.conditions]  # listed in warnings already
 
 

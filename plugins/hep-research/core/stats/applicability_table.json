@@ -13564,6 +13564,15 @@
       },
       "on_fail": "refuse",
       "reason": "target sf: a point lies beyond the declared max_range of the correction-factor extrapolation, so no value is given (always true for a background tail)"
+     },
+     {
+      "id": "sf-fit-describes-factors",
+      "check": {
+       "computed": "nominal_sf_fit_describes_factors",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "target sf: the nominal family does not describe the factors in the control region (p-value below 0.01, systematics included); the validation tests only their mean deviation and can miss this (always true for a background tail)"
      }
     ],
     "shared": {

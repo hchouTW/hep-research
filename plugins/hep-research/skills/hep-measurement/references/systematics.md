@@ -40,8 +40,8 @@ A fit of a spectral index or a break, and a ratio of bins, need the covariance b
 `build_covariance.py` builds it with one block per source from a declared model. Record your proposal in the source's
 `proposed_scheme` as a list with one entry per block: `model`, its parameter, `basis` (the evidence), and
 `variance_fraction` when a source is split into blocks (the fractions add up to 1; a block's error is the square root of
-its fraction times the source's error). `review_measurement_spec.py` reports an entry that the tool could not build
-(`covscheme.model_invalid`).
+its fraction times the source's error). `review_measurement_spec.py` checks the model names, the parameter keys
+and the fractions (`covscheme.model_invalid`); the tool itself checks the values.
 
 | `model` | Parameter | Correlation between bins |
 |---|---|---|

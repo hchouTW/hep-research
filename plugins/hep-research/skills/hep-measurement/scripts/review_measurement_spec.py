@@ -28,9 +28,9 @@ with no threshold, and methodval.injection_plan_missing (warning) a blinded spec
 chain-closure or blinding-compatibility test (references/analysis-validation.md, "Injection and method closure").
 Extrapolated corrections: sfextrap.range_undeclared (error) reports a `corrections[].extrapolation` without `start` or
 `max_range` (references/correction-chain.md, "Extrapolating a correction factor").
-Covariance schemes: covscheme.model_invalid (warning) reports a `systematics[].proposed_scheme` list that
-build_covariance.py could not build: an unknown model, a parameter that is missing or belongs to another model, or
-variance fractions that do not add up to 1. A text is not checked.
+Covariance schemes: covscheme.model_invalid (warning) reports a `systematics[].proposed_scheme` list with
+a model that build_covariance.py does not have, a parameter that is missing or belongs to another model, or variance
+fractions that do not add up to 1. Parameter values are left to build_covariance.py; a text is not checked.
 Output: JSON {"status", "verdict", "reason", "defects": [...ranked...], "unresolved": [...], "warnings": [...],
 "note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead.
 Exit codes: 0 verdict acceptable-with-open-inputs; 1 verdict blocked or needs-work (a finding); 2 unreadable or
@@ -241,7 +241,7 @@ def extrapolation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
 
 
 def _scheme_problems(blocks: list) -> list[str]:
-    """What build_covariance.py could not use in a proposed_scheme list."""
+    """Wrong model names, parameter keys and variance fractions in a proposed_scheme list."""
     if not blocks:
         return ['the list is empty']
     problems, parameters = [], {p for p in COVARIANCE_MODELS.values() if p}
@@ -255,7 +255,8 @@ def _scheme_problems(blocks: list) -> list[str]:
             problems.append(f"model {model!r} is not one of {', '.join(COVARIANCE_MODELS)}")
             continue
         needed = COVARIANCE_MODELS[model]
-        if needed and block.get(needed) is None:
+        given = block.get(needed) if needed else None
+        if needed and (given is None or (isinstance(given, str) and not given.strip())):
             problems.append(f'model {model} needs {needed}')
         foreign = sorted(k for k in parameters - {needed} if block.get(k) is not None)
         if foreign:
@@ -279,7 +280,7 @@ def covariance_scheme_findings(ext: dict) -> list[tuple[str, str, str, str]]:
         problems = _scheme_problems(scheme) if isinstance(scheme, list) else []
         if problems:
             out.append(('warning', 'covscheme.model_invalid', f'$.extension.systematics[{i}].proposed_scheme',
-                        f"build_covariance.py cannot build the scheme of '{source.get('name')}': " + '; '.join(problems)))
+                        f"the scheme of '{source.get('name')}' does not fit build_covariance.py: " + '; '.join(problems)))
     return out
 
 

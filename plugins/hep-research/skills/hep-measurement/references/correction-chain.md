@@ -69,13 +69,18 @@ before the result is seen, in `corrections[].extrapolation` of the spec:
   one family the model uncertainty is not assessed.
 - `validation_region`: bins at the end of the control sample, left out of a second fit and predicted by it.
 - `start`: the value of x from which the fitted factor replaces the measured ones. It lies inside the control sample.
-- `max_range`: the largest distance as a value of x, with its reason in `basis`. Beyond it there is no result.
+- `max_range`: the last value of x that may be used, with its reason in `basis`. Beyond it there is no result.
   `review_measurement_spec.py` reports an extrapolation without `start` or `max_range` (`sfextrap.range_undeclared`).
 
 `<plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py` with `"target": "sf"` does this. It reads the output
 file of hep-detector's `efficiency_correction_factors.py`, or factors with their covariance from any other source, fits
 each family, validates it, and gives the value and its covariance at each requested x with the envelope over the families
-that pass. A point beyond `max_range` is refused. Then:
+that pass. A point beyond `max_range` is refused. For a family in ln x, give hep-detector's tool the bin positions `x`: its
+default in mode `binned` is the middle of each bin. Then:
+
+- **Look at both tests.** The validation tests the mean deviation of the bins left out, so deviations of opposite sign
+  cancel. The goodness of fit sees those; a warning (`sf-fit-describes-factors`) means the family does not describe the
+  measured factors, and it should not be extrapolated.
 
 - **In the chain.** Multiply the simulated efficiency by the factor once: measured factors below `start`, fitted ones
   from there on. Do not smooth the measured factors and keep their independent errors.
@@ -85,9 +90,10 @@ that pass. A point beyond `max_range` is refused. Then:
   control sample: use the fitted factor on both sides when their correlation matters.
 - **The model spread** is not a standard deviation. It becomes a source only through a prescription that the analysis
   declares; otherwise state it next to the result.
-- **What no test can show.** The validation sees deviations inside the control sample only. A change that sets in later
-  passes unseen, and the envelope does not cover it either. In a synthetic study a bend that began near the end of the
-  control sample passed the validation in about a quarter of the trials, and the interval never contained the truth.
+- **What the tests can miss.** A change that sets in beyond the control sample passes unseen, and the envelope does not
+  cover it. Even one inside it can pass: in a synthetic study with control bins from 1 to 256 and validation above 64, a
+  slope of -0.03 per unit of ln x that began at 40 passed in a quarter of the trials, and the 95% interval at 512 never
+  contained the truth.
   Choose `max_range` from what is known about the detector, not from the fit.
 
 ## Acceptance from generation records
@@ -173,8 +179,8 @@ Any particle can interact in the material above the measuring layers: protons, a
   and gives P at each point ([method](../../hep-detector/references/nuclear-interactions-in-detector-material.md#survival)).
 - **Uncertainty.** A common relative error s of the cross sections changes P by `P ln P x s`; the tool gives `dP_dscale`
   per point and, with `--scale-nuisance`, the variation. It is one source, correlated between the bins.
-- **In a ratio it does not cancel** unless the cross sections are equal. An antiparticle has a larger one than its
-  particle, most at low energy. Declare it in `ratio.cancellations[]` with `effect` `survival`: `treatment` `correlated`,
+- **In a ratio it does not cancel** unless the cross sections are equal. Antiprotons and antinuclei have larger ones than
+  protons and nuclei, most at low energy. Declare it in `ratio.cancellations[]` with `effect` `survival`: `treatment` `correlated`,
   `partial` or `independent`, and in `correlation_model` which part of the two cross-section errors is common (a shared
   model, normalization or material budget) with its source. For relative errors s_a and s_b with correlation rho the
   relative variance of the ratio is `u_a^2 + u_b^2 - 2 rho u_a u_b`, with `u = |ln P| s` for each species. The material

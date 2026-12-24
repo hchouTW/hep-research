@@ -8,3 +8,6 @@ Card: `tasks/wp-b.md`, registered with SHA-256 `0bd8c2cc964918e0bcf5259dee367c09
 - **Background mode unchanged.** Three inputs (one family; three families with a prescription; beyond the declared distance at 0.95) give byte-identical results with the script of the branch point and this one.
 - **C3.** 160 files, reviews identical to the branch point.
 - **Chain study repeated with the corrected covariance.** Every criterion passed (`studies/wp-b/chain_closure.json`): the nominal chain is rejected at 0.0315, every defect at 0.999 or more, the second spectrum is accepted at 0.9915.
+- **First full run, `e5c5bb7f4` (jobs 8935015 to 8935017, 5.15 core-hours).** 23 failures in 16,421 tests. Cause: the tool contract named a failure state `refused`, which the schema does not have, and `tools/skill_scripts.json` was not regenerated. Both fixed; the refusal is part of the one failure state with exit 1.
+- **Broken variants at `e5c5bb7f4`.** 56 variants, 5 not caught: one changed nothing; the others (both sources given, a failed family in the envelope, a zero fraction, the number of defects in the threshold) got a test.
+- **Review and fix round.** `review-dispositions/wp-b.md`.
