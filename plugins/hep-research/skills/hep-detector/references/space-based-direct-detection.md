@@ -252,7 +252,8 @@ resolution (PSF, for example the 68% containment radius R68) versus energy; and 
 (zenith, conditions). Numbers come from the experiment's IRF release or profile, not from this file.
 
 Also state the material above the instrument (balloon overburden, in g/cm^2, and the correction for secondaries
-made in it) and fragmentation of nuclei inside the instrument, which moves events between species.
+made in it) and fragmentation of nuclei inside the instrument, which moves events between species. Efficiencies from
+flight data and their correction factors: [inputs to absolute measurements](detector-inputs-to-absolute-measurements.md).
 
 ## Deliverables
 

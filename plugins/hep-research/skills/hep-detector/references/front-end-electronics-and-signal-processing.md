@@ -19,7 +19,8 @@ gives the threshold dispersion left by a trim DAC (`threshold-trim`). Reconstruc
 sampled waveforms, pileup, photosensor and LAr TPC readout, digital pulse processing and
 pulse-shape discrimination are in [front-end waveform processing](front-end-waveform-processing.md);
 the calibration chain and the simulation of the electronics in
-[front-end calibration and simulation](front-end-calibration.md).
+[front-end calibration and simulation](front-end-calibration.md). Tests of modules and boards before and after thermal
+cycling, burn-in or vibration: [hardware qualification](hardware-qualification-and-stress-screening.md).
 
 **Scope.** This file models electronics *as part of the response*: what it does to the
 numbers an analysis sees, how to calibrate it, and how to simulate it. It does not cover

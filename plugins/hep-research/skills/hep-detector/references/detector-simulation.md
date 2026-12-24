@@ -21,6 +21,9 @@ and running them is in the hep-computing operations guide it links.
 Calibrating simulator parameters against control samples (stage graph, field binding, references, candidate
 methods) per detector type: [simulator-calibration specializations](simulation-calibration/index.md).
 
+Measuring a detector in a particle beam, and what its simulation must contain: [beam-test
+measurements](beam-test-measurements.md).
+
 ## What full simulation does
 
 A full simulation (Geant4 being the standard toolkit) transports each particle through

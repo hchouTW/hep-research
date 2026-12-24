@@ -1,0 +1,9 @@
+{
+ "note": "SYNTHETIC: invented tolerances for stress-screening.example.json, not values of any standard.",
+ "fixed_on": "2026-12-01",
+ "quantities": {
+  "noise_e": {"relative": 0.1, "high": 700},
+  "pedestal_adc": {"absolute": 2.0, "low": 80, "high": 120}
+ },
+ "max_failed_channels": 0
+}

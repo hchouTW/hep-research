@@ -17,6 +17,8 @@
    "references/detector-design-principles.md",
    "references/front-end-electronics-and-signal-processing.md",
    "references/event-reconstruction.md",
+   "references/reconstruction-performance-and-truth-matching.md",
+   "references/calibration-and-alignment.md",
    "references/simulation-calibration/index.md"
   ],
   "hep-ml": [

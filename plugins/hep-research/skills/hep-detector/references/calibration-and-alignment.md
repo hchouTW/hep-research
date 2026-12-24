@@ -23,6 +23,8 @@ calibration was applied" is not a single answer.
 
 ## Test-beam versus in-situ calibration
 
+Planning and analysing a beam test, and the transfer of its results: [beam-test measurements](beam-test-measurements.md).
+
 **Test-beam** calibration measures the response of detector modules to particles of
 known type and energy before installation: an absolute reference, but for a small sample
 of modules, under conditions - no magnetic field, no surrounding material, no pileup
@@ -173,7 +175,8 @@ Detectors change: gains drift with temperature, sensors accumulate radiation dam
 gas composition and pressure vary, channels die, and alignment moves with thermal
 cycles and magnet ramps. Calibration constants are therefore time-dependent payloads
 indexed by run or by a finer interval-of-validity, and this creates its own set of
-requirements:
+requirements (measuring the dependence on temperature or pressure, the lag of a sensor, and how often to align:
+[operating conditions](operating-conditions-and-environmental-corrections.md)):
 
 - **Simulation must follow the conditions run by run or period by period**: assign
   simulated events to runs or periods in proportion to the luminosity or exposure
