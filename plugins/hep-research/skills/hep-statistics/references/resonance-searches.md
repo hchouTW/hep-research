@@ -107,9 +107,12 @@ conditional ensembles test such a grid value when the fit of the nuisances on th
 pull within 2 prior widths allows it or its statistic is at most the chi2_2 quantile of `--cl` (5.99 at 0.95; larger
 values are rejected in any case). The toys are generated at that fit, which defines these ensembles. The row carries
 `excluded_at_nominal` and `theta_gen`, and `grid.untested_g` lists the g intervals that remain.
+At a g allowed at the nominal nuisances the best nuisances on the data can also lie on the moving bound. There, and at a
+g next to the nominal bound, the general toy generator does not converge, and the conditional ensembles draw the toys at
+the tool's own best fit. `generation.tool_fit_g` lists every g with such toys. Version 0.87.0 refused these runs.
 The plug-in ensemble tests a g within 2 widths when its `--theta-gen` point allows it. `unconditional-prior` cannot: its toys draw
 nuisances that make the expectation negative there. A grid value left out for such a reason is named in the warning
-`excluded-g-reachable`: the interval may omit allowed values. An excluded interval that lies between two neighbouring
+`excluded-g-reachable`: the interval may omit allowed values. So is one that needs a larger pull when its fit fails. An excluded interval that lies between two neighbouring
 grid values stays excluded without a warning; raise `--points` to put values into it. Versions up to 0.87.0 tested no g beyond the nominal bound.
 
 The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of

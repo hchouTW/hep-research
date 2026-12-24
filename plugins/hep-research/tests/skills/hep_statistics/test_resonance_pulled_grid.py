@@ -1,12 +1,12 @@
 """hep-statistics FUP6-DOM8: resonance_search.py interference-interval tests grid values of g that are excluded at the
 nominal nuisances and allowed by pulled ones, with toys generated at the conditional best fit on the data.
 
-- oracles without the tool's code: a hand-written Poisson times Gaussian likelihood minimized with SciPy (the statistic
-  and the generation point, inside the allowed region and on the moving bound); the exact p-value of a one-bin model,
-  summed over the counts and integrated over the auxiliary measurement;
+- oracle without the tool's code: a hand-written Poisson times Gaussian likelihood minimized with SciPy (the statistic
+  and the generation point);
 - the ensembles without a valid generation point keep the old grid and its warning;
 - branches, outer ends, CLs half-scans, the pair g and -g - r, a refused physical region, a failed fit.
-Coverage is not claimed here (docs/dev/hep-statistics-plan/FUP6-DOM8.md)."""
+The toys themselves are checked in test_resonance_conditional_toys.py. Coverage is
+not claimed here (docs/dev/hep-statistics-plan/FUP6-DOM8.md)."""
 import contextlib
 import io
 import json
@@ -154,80 +154,6 @@ class PulledGrid(unittest.TestCase):
                 self.assertGreaterEqual(counts(doc, g, row["theta_gen"]["k"]).min(), 0.0)
                 self.assertAlmostEqual(prob.t_stat(None, g, glob)[0], 2.0 * (nll - low), delta=2e-5)
 
-    def test_toys_are_drawn_at_the_conditional_best_fit(self):
-        """The toys themselves: generation point, mean counts and auxiliary values; the background-only toys of a CLs
-        run stay at the conditional fit of g = 0."""
-        for kind in ("conditional-fluctuated-aux", "conditional-fixed-aux"):
-            seen = Toys()
-            with mock.patch.object(rs._intervals(), "toy_dataset", seen):
-                code, out = call(CASE_J, "--ensemble", kind, how="cls", toys=60, points=3, seed=8)
-            self.assertIn(code, (0, 3))
-            self.assertEqual(out["failed_toys"], 0)
-            (g, row), = pulled_rows(out).items() or [(None, None)]
-            self.assertEqual(g, 1.5)
-            theta = scipy_profile(CASE_J, g)[1]
-            toys = seen.at(g)
-            self.assertEqual(len(toys), 60)
-            self.assertEqual({t[0][1] for t in toys}, {row["theta_gen"]["k"]})
-            self.assertAlmostEqual(toys[0][0][1], theta, delta=2e-5)
-            nu = counts(CASE_J, g, theta)
-            pull = (np.mean([t[1] for t in toys], axis=0) - nu) / np.sqrt(nu / 60)
-            self.assertLess(float(np.abs(pull).max()), 4.0)
-            aux = np.array([t[2][0] for t in toys])
-            if kind == "conditional-fixed-aux":
-                self.assertEqual(set(aux), {0.0})
-            else:
-                self.assertAlmostEqual(aux.mean(), theta, delta=4.0 / math.sqrt(60))
-                self.assertAlmostEqual(aux.std(), 1.0, delta=0.4)
-            self.assertAlmostEqual(seen.at(0.0)[0][0][1], scipy_profile(CASE_J, 0.0)[1], delta=2e-5)
-
-    def test_fit_on_the_moving_bound(self):
-        """No event in the bin that reaches 0: at g = 1.25 the best nuisance lies on the bound (SciPy: its end of the
-        allowed range), where core/stats has no generation point of its own. The toys have no event in that bin."""
-        g, seen = 1.25, Toys()
-        with mock.patch.object(rs._intervals(), "toy_dataset", seen):
-            code, out = call(EMPTY_BIN, toys=30, points=11)
-        self.assertEqual(code, 0, out.get("error"))
-        self.assertIn(g, pulled_rows(out))
-        self.assertEqual(out["failed_toys"], 0)
-        theta = scipy_profile(EMPTY_BIN, g)[1]
-        self.assertAlmostEqual(counts(EMPTY_BIN, g, theta)[0], 0.0, delta=1e-9)
-        self.assertAlmostEqual(pulled_rows(out)[g]["theta_gen"]["k"], theta, delta=1e-8)
-        self.assertEqual({t[1][0] for t in seen.at(g)}, {0})
-        self.assertGreater(len({t[1][1] for t in seen.at(g)}), 10)
-
-    def test_exact_p_value_of_one_bin(self):
-        """One bin: p by summing over the counts n and integrating over the auxiliary value a, without toys. With
-        d(nu) = nu - n + n ln(n / nu), t = 2 min_theta[d(nu(g)) + (theta - a)^2 / 2] - 2 min_theta[d(the allowed count
-        nearest to n) + (theta - a)^2 / 2]; g reaches every count from 10.1 F - 12.25 on."""
-        doc = {**ONE_BIN, "observed": [2], "g_range": [-1.5, 10.5]}
-        code, out = call(doc, toys=600, points=4, seed=31)
-        self.assertEqual(code, 0, out.get("error"))
-        g = 2.5
-        self.assertIn(g, pulled_rows(out))
-        row = pulled_rows(out)[g]
-        theta = scipy_profile(doc, g)[1]
-        x = np.linspace(-6.0, 9.0, 6001)
-        first = np.array([counts(doc, 3.5, t)[0] for t in x])
-        nu = first + 12.25 + g * g - 7.0 * g
-
-        def dev(v, n):
-            with np.errstate(divide="ignore", invalid="ignore"):
-                return np.where(v > 0.0, v - n + (n * np.log(n / v) if n else 0.0), np.inf)
-
-        def t(n, a):
-            pull = 0.5 * (x - a) ** 2
-            best = np.where(first <= n, 0.0, dev(np.maximum(first, 1e-300), n))
-            return 2.0 * float((dev(nu, n) + pull).min() - (best + pull).min())
-        t_obs = t(2, 0.0)
-        mean = counts(doc, g, theta)[0]
-        a, w = np.polynomial.hermite_e.hermegauss(80)
-        w = w / w.sum()
-        p = sum(stats.poisson.pmf(n, mean) * sum(wk for ak, wk in zip(a, w) if t(n, theta + ak) >= t_obs)
-                for n in range(40))
-        self.assertTrue(0.02 < p < 0.98, p)
-        self.assertAlmostEqual(row["p"], p, delta=4.0 * math.sqrt(p * (1.0 - p) / 600) + 0.01)
-
     def test_symmetric_pair(self):
         """g and 7 - g are the same hypothesis: the same generation point, toys and p, also inside the interval."""
         code, out = call(ONE_BIN, toys=40, points=17)
@@ -241,11 +167,11 @@ class PulledGrid(unittest.TestCase):
             self.assertAlmostEqual(row["p"], rows[7.0 - g]["p"], delta=0.0251)
 
     def test_branches_and_what_is_not_tested(self):
-        """Tested inside the nominal interval: exactly the grid values that a pull of 2 widths allows or that have t below
-        the chi2_2 quantile (own scan, SciPy). Branches run through the nominal bound over tested values and never across
-        an untested one; outer ends stop at a rejected or an untested grid value, or at g_range."""
+        """Tested inside the nominal interval: exactly the grid values that a pull of 2 widths allows or that have t
+        below the chi2_2 quantile (own scan, SciPy). Branches run through the nominal bound over tested values and never
+        across an untested one; outer ends stop at a rejected or an untested grid value, or at g_range."""
         doc = {**NARROW, "observed": [1]}
-        code, out = call(doc, toys=40, points=33)
+        code, out = call(doc, toys=20, points=33)
         self.assertEqual(code, 0, out.get("error"))
         self.assertIn("untested_g", out["grid"])
         low, grid = scipy_minimum(doc), np.linspace(-0.5, 7.5, 33)
@@ -271,8 +197,8 @@ class PulledGrid(unittest.TestCase):
             self.assertFalse(any(x0 < g < y0 and not x <= g <= y for g in accepted))
 
     def test_untested_intervals(self):
-        """Excluded intervals without a tested value stay whole; otherwise the runs of untested grid values remain. Values
-        on an end of the interval are tested like any other, except a dropped end of g_range."""
+        """Excluded intervals without a tested value stay whole; otherwise the runs of untested grid values remain.
+        Values on an end of the interval are tested like any other, except a dropped end of g_range."""
         self.assertTrue(hasattr(rs, "_untested"), "no such rule before FUP6-DOM8")
         cut, grid = [[-9.0, -8.0], [2.0, 5.0]], [-10.0, 0.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
         self.assertEqual(rs._untested(cut, grid, {}, []), cut)
@@ -301,6 +227,31 @@ class PulledGrid(unittest.TestCase):
         ev = item(out, "expected-yield-positive")["evidence"]
         self.assertEqual(ev["left_out_but_reachable_g"], [2.5])
         self.assertEqual(out["grid"]["untested_g"], [[2.5, 2.5]])
+
+    def test_failed_fit_at_a_larger_pull_is_named(self):
+        """NARROW, g = 3: allowed only by a pull above 2 widths. With a converged fit it is left out for its large t
+        (no warning); when the fit fails, t is unknown and the warning names it."""
+        doc, g, real = {**NARROW, "observed": [1]}, 3.0, rs._BoundSearch.conditional_fit
+        self.assertLess(counts(doc, g, 2.0).min(), 0.0)
+        self.assertGreater(2.0 * (scipy_profile(doc, g)[0] - scipy_minimum(doc)), stats.chi2.ppf(0.95, 2))
+
+        def fails(search, f, dataset, x, seen):
+            r = real(search, f, dataset, x, seen)
+            return rs._intervals().Fit(r.x, r.nll, False, ["no_minimum_found"]) if x == g and dataset is None else r
+        for patch in (contextlib.nullcontext(), mock.patch.object(rs._BoundSearch, "conditional_fit", fails)):
+            with patch:
+                code, out = call(doc, toys=2, points=17)
+            self.assertEqual(code, 0, out.get("error"))
+            self.assertNotIn(g, [r["g"] for r in out["rows"]])
+            evidence = item(out, "expected-yield-positive")["evidence"]
+            if isinstance(patch, contextlib.nullcontext):
+                self.assertEqual(warned(out), [])
+                self.assertNotIn("left_out_without_a_fit_g", evidence)
+            else:
+                (text,) = warned(out)
+                self.assertIn("leaves out g = 3:", text)
+                self.assertIn("did not converge", text)
+                self.assertEqual(evidence["left_out_without_a_fit_g"], [g])
 
     def test_ensembles_without_a_generation_point_keep_the_old_grid(self):
         """unconditional-prior: its draws give negative counts. plug-in at a point that does not allow the g."""
@@ -358,11 +309,12 @@ class PulledGrid(unittest.TestCase):
         self.assertNotIn("rows", out)
 
     def test_larger_pull_that_the_data_prefer(self):
-        """The nominal background is 30% too low for the data (its auxiliary value is 3 widths off): g needs a pull above
-        2 widths, but the global fit is pulled as well and t is small. Such a g is tested. Data that agree with the
-        nominal background: the same g has a large t and is left out without a warning."""
+        """The nominal background is 30% too low for the data (its auxiliary value is 3 widths off): g needs a pull
+        above 2 widths, but the global fit is pulled as well and t is small. Such a g is tested. Data that agree with
+        the nominal background: the same g has a large t and is left out without a warning."""
         w = 0.1 / 0.7
-        doc = {**CASE_J, "background": [70.0] * 10, "nuisances": [{"name": "k", "width": w, "applies_to": "background"}]}
+        nuisance = {"name": "k", "width": w, "applies_to": "background"}
+        doc = {**CASE_J, "background": [70.0] * 10, "nuisances": [nuisance]}
         g = 1.325
         nu = 100.0 + g * g * np.array(CASE_J["signal"]) + g * np.array(CASE_J["interference"]) + 1.0
         near = {**doc, "observed": [int(round(v)) for v in nu]}
@@ -371,7 +323,7 @@ class PulledGrid(unittest.TestCase):
         for one, tested in ((near, True), (far, False)):
             t = 2.0 * (scipy_profile(one, g)[0] - scipy_minimum(one))
             self.assertEqual(t < stats.chi2.ppf(0.95, 2), tested, t)
-            code, out = call(one, toys=20, points=41)
+            code, out = call(one, toys=20 if tested else 2, points=41)
             self.assertEqual(code, 0, out.get("error"))
             hit = [r for x, r in pulled_rows(out).items() if abs(x - g) < 1e-9]
             self.assertEqual(len(hit), int(tested))

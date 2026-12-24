@@ -2413,7 +2413,9 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   edge. A grid value excluded at the nominal nuisances that a pull within 2 prior widths allows, or whose statistic is
   not above the chi2_2 quantile of `--cl`, is tested by the conditional ensembles, with toys at the conditional best fit
   on the data (`excluded_at_nominal` and `theta_gen` in the row, `grid.untested_g`). Plug-in tests one within 2 widths
-  when its point allows it. `excluded-g-reachable` names those within 2 widths that are not tested.
+  when its point allows it. `excluded-g-reachable` names those within 2 widths that are not tested, and any other whose
+  fit failed. `generation.tool_fit_g` lists the g whose conditional toys are drawn at the tool's own best fit: the values
+  above, and allowed ones where the generator of `core/stats` does not converge (best fit on the moving bound).
 
 Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound
 listed in the ledger (`expected-yield-positive`, with the excluded g intervals); a declared `physical_region` that

@@ -13,6 +13,11 @@ Software checks establish contract consistency only, not physical validity.
   only: more rows (`excluded_at_nominal`, `theta_gen`), and branches, outer ends and CLs limits that can reach beyond
   the nominal bound. Runs without nuisances or without such a grid value are unchanged. Coverage of the new rule is not
   studied yet (docs/dev/hep-statistics-plan/FUP6-DOM8.md).
+- `resonance_search.py interference-interval` with a conditional ensemble no longer refuses a run (exit 2, "no toy is
+  generated", since 0.87.0) when the best nuisances on the data lie on the positivity bound at a grid value, or a grid
+  value is next to the nominal bound: the toys are drawn at the tool's own conditional best fit, and
+  `generation.tool_fit_g` lists these g. Runs that gave a result are unchanged. The warning `excluded-g-reachable` now
+  also names a g that needs a pull above 2 prior widths and whose fit failed.
 - sci-fix NEYMAN-TOY-P-VALUE (S1, advisory SFA-2026-098; affected 0.81.0 to 0.87.0): toy-based Neyman and Feldman-Cousins
   intervals accepted a value when k / n of the toys exceeded 1 - CL, which covers slightly less than stated: 0.941 at CL
   0.95 with 100 toys, 0.949 with 1000. The toy p-value is now (k + 1) / (n + 1). **Changed results:** printed toy p-values

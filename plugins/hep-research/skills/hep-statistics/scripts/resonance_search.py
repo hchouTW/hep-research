@@ -79,7 +79,11 @@ that fit, and either a pull within 2 prior widths allows the g or t_g on the dat
 evidence of expected-yield-positive lists these g, and "grid"."untested_g" the g intervals that remain. A g within 2
 widths that is not tested is named in the warning "excluded-g-reachable" (also in that evidence): all of them with
 unconditional-prior, whose toys draw nuisances for which the expected counts are negative, and those without a valid
-fit or point. Others are left out without a warning.
+fit or point. One that needs a larger pull is named too when its fit fails; the others have a larger t and no warning.
+At an allowed g the conditional toys come from the generator of core/stats. Where its fit of the nuisances does not
+converge (the best fit lies on the moving bound, or g is next to the nominal bound) they are generated at the tool's own
+conditional best fit: "generation"."tool_fit_g" lists every g with such toys, and its row carries "theta_gen". When that
+fit fails too the run fails (fit-converged, exit 1) and names the g.
 An outer branch end stops at an interval that is not tested. That is a limit of the grid, not a rejection by toys: with
 nuisances the allowed region can continue into the interval. No warning says so when the interval lies between two
 neighbouring grid values; it then stays excluded at the nominal nuisances (more --points put values into it).
@@ -1684,37 +1688,69 @@ def _reachable_left_out(spec: dict, grid: list, plug: dict | None, widths: float
     return out
 
 
-def _pulled_points(prob, glob, ensemble: str, plug: dict | None, reachable: list, far: list, t_max: float) -> dict:
-    """{g: generation point} of the left-out grid values that can be tested. reachable: allowed by pulls within
-    PULL_WIDTHS; far: allowed by larger ones, tested only with t <= t_max on the data (data that pull the global fit as
-    well leave t small at a large pull). The fit of the nuisances on the data at g must converge (finite -ln L, so every
-    expected count >= 0; on the moving bound under the KKT conditions), and the ensemble must have a valid generation
-    point there:
+def _pulled_points(prob, glob, ensemble: str, plug: dict | None, reachable: list, far: list, t_max: float) -> tuple:
+    """({g: generation point} of the left-out grid values that can be tested, the far values whose fit failed).
+    reachable: allowed by pulls within PULL_WIDTHS; far: allowed by larger ones, tested only with t <= t_max on the data
+    (data that pull the global fit as well leave t small at a large pull). The fit of the nuisances on the data at g
+    must converge (finite -ln L, so every expected count >= 0; on the moving bound under the KKT conditions), and the
+    ensemble must have a valid generation point there:
     - conditional-*: that fit itself, the point the kind is defined by (toy_ensemble.py);
     - plug-in: the --theta-gen point, when it gives every expected count >= 0 at g (far is not used: t of toys whose
       auxiliary values stay away from their generation point has no such limit);
     - unconditional-prior: none. The nuisances of its toys are drawn from the prior, and at such a g the draws around
       the nominal value give negative expected counts (the generator would set them to 0: no toys of this model)."""
     out: dict = {}
+    failed: list = []
     if not glob.ok or ensemble == "unconditional-prior":
-        return out
+        return out, failed
     nll = prob.nll_fn(None)
     for g in sorted({*reachable, *far}):
         fit = prob.profile(None, g, glob)
-        if not fit.ok or (g not in reachable and 2.0 * (fit.nll - glob.nll) > t_max):
+        if not fit.ok or not math.isfinite(fit.nll):
+            failed += [] if g in reachable else [g]
+            continue
+        if g not in reachable and 2.0 * (fit.nll - glob.nll) > t_max:
             continue
         th = fit.x if ensemble != "plug-in" else _generation_point(prob.model, ensemble, plug, g)
-        if math.isfinite(fit.nll) and math.isfinite(nll(th)):
+        if math.isfinite(nll(th)):
             out[g] = list(th)
-    return out
+    return out, failed
 
 
-class _PulledModel:
-    """The model of a run whose grid holds values excluded at the nominal nuisances (points: g -> conditional best fit
-    on the data). core/stats starts every conditional generation point from the nominal nuisances, where -ln L is
-    infinite at such a g, and refuses it. Here theta() puts the fitted nuisances in, and the toys of such a g are drawn
-    exactly there: by the same builtin generator on a card whose nuisances are held (role fixed; the auxiliary
-    measurements still fluctuate). Everything else, all other g included, is the model itself."""
+def _refused_points(prob, glob, ensemble: str, grid: list) -> tuple:
+    """({g: conditional best fit on the data}, [g without a converged fit]) of the allowed grid values at which
+    core/stats generates no conditional toys: its fit of the nuisances starts at their nominal values and knows no
+    moving bound, so it does not converge when the best fit lies on that bound (an empty bin) or when g is so close to
+    the nominal bound that its first steps leave the domain. The tool's fit has the same target, the smallest -ln L over
+    the nuisances where every expected count is >= 0, and accepts a point on the bound by the KKT conditions. Every g at
+    which core/stats does converge is left to it."""
+    from core.stats.toy_ensemble import EnsembleError
+    out: dict = {}
+    failed: list = []
+    nll = prob.nll_fn(None)
+    for g in grid:
+        start = prob.model.init()
+        start[prob.p] = g
+        if math.isfinite(nll(start)):
+            try:
+                prob.model.toy_generator(ensemble, start)
+                continue
+            except EnsembleError:
+                pass
+        fit = prob.profile(None, g, glob)
+        if fit.ok and math.isfinite(fit.nll):
+            out[g] = list(fit.x)
+        else:
+            failed.append(g)
+    return out, failed
+
+
+class _HeldModel:
+    """The model of a run with grid values at which core/stats generates no conditional toys (points: g -> conditional
+    best fit on the data): those excluded at the nominal nuisances, where its fit starts and -ln L is infinite, and
+    those of _refused_points. Here theta() puts the fitted nuisances in, and the toys of such a g are drawn exactly
+    there: by the same builtin generator on a card whose nuisances are held (role fixed; the auxiliary measurements
+    still fluctuate). Everything else, all other g included, is the model itself."""
 
     def __init__(self, model, points: dict):
         from core.stats import model_spec as ms
@@ -1769,14 +1805,18 @@ def _physical_region(ctx, spec: dict) -> list:
     return out
 
 
-def _yield_item(ctx, pos: list, left: list | None = None, pulled: list | None = None) -> None:
+def _yield_item(ctx, pos: list, left: list | None = None, pulled: list | None = None,
+                failed: list | None = None) -> None:
     """The ledger item of the excluded intervals. left: grid values left out that the nuisances can reach
-    (_reachable_left_out); pulled: those tested (_pulled_points). They are only added to the evidence."""
+    (_reachable_left_out); pulled: those tested; failed: those that need a larger pull and have no converged fit
+    (_pulled_points). They are only added to the evidence."""
     evidence: dict = {"excluded": pos}
     if left:
         evidence.update(left_out_but_reachable_g=left, prior_widths=PULL_WIDTHS)
     if pulled:
         evidence["tested_at_pulled_nuisances_g"] = pulled
+    if failed:
+        evidence["left_out_without_a_fit_g"] = failed
     ctx.check("expected-yield-positive", not any(o["excluded_g"] for o in pos), evidence=evidence)
 
 
@@ -2068,9 +2108,9 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     far = []
     if spec["nuisances"] and glob.ok and ensemble.startswith("conditional"):
         far = _reachable_left_out(spec, grid, plug, _pull_limit(spec, glob, _t_limit(cl)))
-    pulled = _pulled_points(prob, glob, ensemble, plug, reachable, far, _t_limit(cl))
+    pulled, no_fit = _pulled_points(prob, glob, ensemble, plug, reachable, far, _t_limit(cl))
     left = [g for g in reachable if g not in pulled]
-    _yield_item(ctx, pos, left, list(pulled))
+    _yield_item(ctx, pos, left, list(pulled), no_fit)
     excl = pos[0]["excluded_g"]
     nll = prob.nll_fn(None)
     inside = [prob.bound.usable(g, nll) for g in grid if not any(a < g < c for a, c in excl)]
@@ -2084,9 +2124,8 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
                                                                              and any(g in e for e in excl)])
     if pulled:
         inside = sorted([*inside, *pulled])
-        if ensemble != "plug-in":
-            prob.model = _PulledModel(model, pulled)
-        excl = _untested(excl, grid, pulled, [g for g in (lo, hi) if g not in inside])    # from here on: what the grid does not test
+        # from here on: what the grid does not test
+        excl = _untested(excl, grid, pulled, [g for g in (lo, hi) if g not in inside])
     ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons})
     _bound_item(ctx, [glob])
     ctx.check("two-branch-symmetry", not reg["symmetric"], evidence={"r": reg.get("r"), "partner": "g -> -g - r"})
@@ -2105,6 +2144,11 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
             "expected count is negative at the nominal nuisances, but nuisance values within "
             f"{PULL_WIDTHS:g} prior widths make every expected count >= 0 there: these g were not tested and the "
             "interval may omit allowed values")
+    if no_fit:
+        warned.append(
+            f"excluded-g-reachable: the grid leaves out g = {', '.join(f'{g:.6g}' for g in no_fit)}: an expected count "
+            f"is negative there unless a nuisance is pulled by more than {PULL_WIDTHS:g} prior widths, and the fit of "
+            "the nuisances on the data did not converge, so it is not known whether the data exclude these g")
     if warned:
         out["warnings"] = warned
     if not glob.ok:
@@ -2112,6 +2156,24 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
     sample: list = []
     _generation_point(model, ensemble, plug)          # validates --theta-gen
     out["generation"] = _generation_record(ensemble, plug)
+    held: dict = {}
+    if spec["nuisances"] and ensemble.startswith("conditional"):
+        refused, bad = _refused_points(prob, glob, ensemble, [g for g in inside if g not in pulled])
+        if bad:
+            ctx.check("fit-converged", False, evidence={"error": (
+                "no conditional toys can be generated at g = " + ", ".join(f"{g:.6g}" for g in bad) + ": the fit of "
+                "the nuisances on the data does not converge there, neither in core/stats nor in this tool; another "
+                "g_range or --points moves the grid values")})
+            return out
+        held = {**pulled, **refused}
+        if refused:
+            out["generation"]["conditional_fit_of_the_tool"] = (
+                "at an allowed grid value whose row has a theta_gen the generator of core/stats does not reach the "
+                "conditional best fit (on the moving positivity bound, or g next to the nominal bound): the toys are "
+                "generated at the tool's own conditional best fit")
+        if held:
+            out["generation"]["tool_fit_g"] = sorted(held)
+            prob.model = _HeldModel(model, held)
     if pulled:
         out["generation"]["excluded_at_nominal"] = (
             "a grid value where an expected count is negative at the nominal nuisances is tested with toys generated "
@@ -2176,9 +2238,11 @@ def interference_interval(spec: dict, construction: str, cl: float, points: int,
         raise SearchError(str(exc)) from exc
     _ensemble_item(ctx, prob, ensemble, sample)
     for row in rows:
+        point = pulled.get(row["g"], held.get(row["g"]))
         if row["g"] in pulled:
             row["excluded_at_nominal"] = True
-            row["theta_gen"] = {n: v for n, v in zip(model.names, pulled[row["g"]]) if n != "g"}
+        if point is not None:
+            row["theta_gen"] = {n: v for n, v in zip(model.names, point) if n != "g"}
     br = _branches(rows, excl)
     edge = bool(br) and (br[0][0] == inside[0] or br[-1][1] == inside[-1])
     ctx.check("grid-edge", not edge, evidence={"branches": br})
