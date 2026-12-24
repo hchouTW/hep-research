@@ -652,8 +652,10 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return math.fsum(r[0][1]) + math.fsum(abs(c) for c in r[1])
 
     def conditional(th, aux):
-        """Nuisances at their conditional best fit on the observed data, POIs and fixed parameters held."""
-        from core.stats.fit_diagnostics import newton_fit
+        """Nuisances at their conditional best fit on the observed data, POIs and fixed parameters held. newton_fit
+        cannot leave a bound nor converge on one: a fit it does not accept is repeated within the bounds."""
+        from core.stats.fit_diagnostics import FitError, bounded_minimum, newton_fit
+        from core.stats.toy_ensemble import EnsembleError
         free = [i for i, p in enumerate(params) if p.role == "nuisance"]
         if not free:
             return list(th)
@@ -665,10 +667,17 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             if not all(params[i].inside(z[i]) for i in free):
                 return math.inf
             return nll(z, {"observed": flat["observed"], "aux": aux})
-        r = newton_fit(f, [th[i] for i in free])
+        start = [th[i] for i in free]
+        r = newton_fit(f, start)
+        best = r.x
+        if not r.ok:
+            try:
+                best = bounded_minimum(f, start, [(params[i].lower, params[i].upper) for i in free])
+            except FitError as exc:
+                raise EnsembleError(f"binned-poisson: conditional nuisances: {exc}: no toy is generated") from None
         z = list(th)
         for a, i in enumerate(free):
-            z[i] = r.x[a]
+            z[i] = best[a]
         return z
 
     def generator(kind, th, aux_obs):
