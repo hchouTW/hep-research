@@ -11,3 +11,7 @@ Card: `tasks/wp-b.md`, registered with SHA-256 `0bd8c2cc964918e0bcf5259dee367c09
 - **First full run, `e5c5bb7f4` (jobs 8935015 to 8935017, 5.15 core-hours).** 23 failures in 16,421 tests. Cause: the tool contract named a failure state `refused`, which the schema does not have, and `tools/skill_scripts.json` was not regenerated. Both fixed; the refusal is part of the one failure state with exit 1.
 - **Broken variants at `e5c5bb7f4`.** 56 variants, 5 not caught: one changed nothing; the others (both sources given, a failed family in the envelope, a zero fraction, the number of defects in the threshold) got a test.
 - **Review and fix round.** `review-dispositions/wp-b.md`.
+- **Second full run, `6df88f2b9` (jobs 8936088 to 8936090, 5.20 core-hours).** 16,428 tests, 0 failed; 31 static checks pass, 2 host checks skipped.
+- **Extrapolation study repeated at `6df88f2b9`.** The result file is byte-identical to the first.
+- **Final full run, `624634e6d` (jobs 8936526 to 8936528, 5.37 core-hours).** 16,430 tests, 0 failed; 31 static checks pass, 2 skipped. Snapshot identical (160 files). Quick load 25,472 bytes, unchanged.
+- **Merge.** `d2746a6a7`, the tree of `624634e6d`.

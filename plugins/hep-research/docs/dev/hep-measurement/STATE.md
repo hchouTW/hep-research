@@ -24,7 +24,7 @@ steps:
 packages:
   WP-0: {status: merged, branch: task/hep-measurement-wp-0, branch_point: 009bf3a06, card_sha256: fae1265eb0e28be0d2d2dfce6e93b1b7f9cfb62af1da3b06eb0c86bd316e52aa, head: 6744c64c5, review: {findings: {critical: 0, major: 0, minor: 5}, fixed: 4, not_fixed: [loose unresolved_inputs match]}, merge_commit: ffef94d25}
   WP-A: {status: merged, branch: task/hep-measurement-wp-a, branch_point: a26d31d9d, card_sha256: 0716809b3e05e1cbd7aa0ce38f69faa4e693cc188ca5538852b7386517738226, head: 7e2c32881, review: {findings: {critical: 0, major: 4, minor: 12}, fixed: 16, not_fixed: []}, merge_commit: 9da19ee2c}
-  WP-B: {status: in-progress, branch: task/hep-measurement-wp-b}
+  WP-B: {status: merged, branch: task/hep-measurement-wp-b, branch_point: c10dfd087, card_sha256: 0bd8c2cc964918e0bcf5259dee367c09c87f82213e317c7073be48f09c654552, head: 624634e6d, review: {findings: {critical: 0, major: 3, minor: 7}, fixed: 10, not_fixed: [pointer in a hep-detector page, follow-up]}, merge_commit: d2746a6a7}
   WP-D: {status: in-progress, branch: task/hep-measurement-wp-d}
   WP-E: {status: not-started}
   WP-F: {status: not-started}
@@ -32,7 +32,7 @@ packages:
   WP-I1: {status: in-progress, branch: task/hep-measurement-wp-i1, notes: "2 major findings partly resolved after the fix round; a second round is asked for"}
   WP-I2: {status: not-started}
 stops: []
-next_action: "WP-B, WP-D; WP-I1 after the author's answer"
+next_action: "WP-D, then WP-E and WP-G; WP-I1 after the author's answer"
 ```
 
 ## Log
