@@ -7636,3 +7636,20 @@ Scope: sci-fix MODEL-SPEC-PARAMETER-NAMES (`core/stats/model_spec.py` and the im
   mean, 1.5e-6 of the error against a limit of 1e-6) with the same value on the unfixed code.
 
 Passing checks show software consistency, not physical validity.
+
+## PHOTON-MULTISTART-TIE (2026-12-24, job 8910833): pin renewed for the photon multistart test
+
+`tests/adapters/test_photon_likelihood_multistart.py` `WrongMaximumRecovered` asked for exact equality of the reported ln L and
+the highest of the converged starts. The code counts starts within `tie_tolerance` (1e-6) as tied and may report any of them; on
+some CI runners the two differed by 2.8e-14 and the weekly job failed. The test now allows `tie_tolerance`. No adapter code changes.
+
+Pin renewed: job 8910833 (hpa-wn25, AMD EPYC 9645, 2026-12-24, 16 min 36 s, JOB RESULT PASS; manifest `82e6b3fe…` at `0f2ed9c9`,
+from a checked copy with the live tree hidden; MaxRSS 1.3 GB) ran the changed module on the recording platform:
+`recording_erfc()` true (glibc 2.34), Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; the six photon-likelihood adapter modules 233 run, OK
+with no skip, the changed test and `TwoSourceHarness.test_main_dead_and_saturation_outputs_are_unchanged` among them; the example
+twice live (byte-equal) and its tests 32 run, OK; the records test failing only on that one pin. Readings: the example's live
+recording and offline replay equal the committed ones. The pin in `test_photon_likelihood_records.py` is renewed from the job's
+`RAN-SHA256` line (`9f090577…`). The job of record for adapter 0.3.1 (8062865) and the adapter version are unchanged. The
+calo-cluster modules were not run: none of their files changed.
+
+Passing checks show software consistency, not physical validity.

@@ -23,6 +23,8 @@ Software checks establish contract consistency only, not physical validity.
 - `adapters/pyhf-combine/assets/model_card.py` (`pyhf-workspace` adapter of model-spec): a model with a unit-width
   Gaussian constraint (every normalization uncertainty) no longer ends with an AttributeError when it is built with a
   real pyhf. pyhf sets no `sigmas` attribute there; the width is 1. The adapter failed loudly, so no result changes.
+- `test_photon_likelihood_multistart`: tied maxima are compared within the code's own `tie_tolerance` (1e-6) instead of
+  exactly, which failed on some CI runners; its pin is renewed from job 8910833. No adapter code changes.
 - Tests and CI: the optional jobs that run in full only on main (red since at least
   2026-12-16) are repaired. The study script `studies/INF-1/pyhf_toy_cls.py` (never run) builds a valid card and bounds
   the POI below by 0 as preregistered; `test_anisotropy_ledger` accepts both argparse spellings of the choices of an
