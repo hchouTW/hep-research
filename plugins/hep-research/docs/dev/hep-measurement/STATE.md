@@ -16,8 +16,8 @@ steps:
   T3: {status: done}
   T4: {status: done}
   T5: {status: done}
-  T6: {status: in-progress}
-  T7: {status: not-started}
+  T6: {status: done}
+  T7: {status: in-progress, notes: "review: 0 critical, 3 major, 7 minor; fix round and re-review done"}
   T8: {status: not-started}
   T9: {status: not-started}
   T10: {status: not-started}
@@ -30,9 +30,10 @@ packages:
   WP-F: {status: merged, branch: task/hep-measurement-wp-f, branch_point: 6c096bff6, card_sha256: d2fda2b8572c421843cd993e470e76ef19ad9a65de4521e82a3a38d182b3505c, head: f3a1bc7f0, review: {findings: {critical: 0, major: 1, minor: 6}, fixed: 6, not_fixed: [Linsley mark in anisotropy.py and its contract, follow-up]}, notes: "two criteria not met as registered, replaced with the approval of the author; Linsley and Sullivan read as abstracts only", merge_commit: 118fcc295}
   WP-G: {status: merged, branch: task/hep-measurement-wp-g, branch_point: 4812833d5, card_sha256: 3a000ef5fdabe989e2f0bb6506e18fdc47979c9738ec1526d1cce40f89f0c7e9, head: 1f3bba571, review: {findings: {critical: 0, major: 2, minor: 8}, fixed: 9, not_fixed: [hep-detector page, follow-up]}, notes: "five differences from Part B, listed in wp-g-log.md for the final report", merge_commit: 96745aa0f}
   WP-I1: {status: merged, branch: task/hep-measurement-wp-i1, branch_point: a26d31d9d, card_sha256: 2d0416372d84979c93f13727d2318961d61908d302f153482973b1983a504d07, head: f4057ffab, review: {findings: {critical: 0, major: 6, minor: 9}, fixed: 14, not_fixed: [an accepted minor one]}, notes: "second fix round approved by the author; unseen openings: 15 of 96 right rejected, 10 of 78 wrong accepted", merge_commit: 6c0c4120b}
-  WP-I2: {status: in-progress, branch: task/hep-measurement-wp-i2, notes: "one major finding left after the fix round; a second round is asked for (2026-12-24)"}
+  WP-I2: {status: merged, branch: task/hep-measurement-wp-i2, branch_point: 076b34298, card_sha256: f36ac11ab0998d4498813094c55d87044ca323127c637f34f88435bb5ff70e49, head: 0ca60538e, review: {findings: {critical: 0, major: 4, minor: 8}, fixed: 10, not_fixed: ["pattern of the scale-factor case, known limit accepted by the author", "Hartlap text of hep-statistics, follow-up"]}, notes: "second fix round and one known limit approved by the author", merge_commit: 5b11e8339}
 stops: []
-next_action: "WP-I2, then T7"
+exceptions: ["C2, test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes: a failure of its timing check does not block (author, 2026-12-24)"]
+next_action: "merge task/hep-measurement-t7, then T8"
 ```
 
 ## Log
@@ -74,3 +75,14 @@ next_action: "WP-I2, then T7"
 - WP-E merge commit `be08317c8`, WP-G merge commit `96745aa0f`; each has the same tree as its tested package head. Gates in `tasks/wp-e-log.md` and `tasks/wp-g-log.md`.
 - hep-measurement quick load: 25,567 of 25,600 bytes. The remaining packages may not add to `SKILL.md` or the guide.
 - A re-review was held for both packages; its minor points were fixed without another review.
+
+### T4, WP-B and WP-D merged, 2026-12-24
+
+- WP-B merge commit `d2746a6a7`, WP-D merge commit `ceaa27371`, the same trees as the tested package heads. Gates in `tasks/wp-b-log.md` and `tasks/wp-d-log.md`.
+
+### T6, WP-F, WP-I1 and WP-I2 merged, 2026-12-24
+
+- WP-F merge commit `118fcc295`, WP-I1 `6c0c4120b`, WP-I2 `5b11e8339`, the same trees as the tested package heads. Gates and logs in `tasks/`; decisions of the author in `approvals.md`.
+- **WP-I2, full run of `0ca60538e`** (jobs 8947784 to 8947786, 5.11 core-hours): 16,534 tests, 1 failed, the timing test below. The version before, `a13653d2a`, had no failure; only the note of a case and three record files changed after it.
+- **Timing test of g4sim-digi, exception to C2.** `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` asserts that a time saving measured on the spot is above 0. It failed in the runs of `e10947f11` (WP-F) and `0ca60538e` (WP-I2), so C2 counts it as a failure. On the base commit `a696bad3b`, without this task's changes, it fails 4 of 96 times with 6 processes on 12 CPUs, and 24 of 96 times with 24 processes (job 8948026). This task changes no file of g4sim-digi. The author approved the exception.
+- Core-hours so far, from the accounting: 125 of 1,000.
