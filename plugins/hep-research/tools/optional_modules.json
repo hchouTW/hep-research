@@ -1,6 +1,6 @@
 {
  "note": "Test modules each optional CI extra needs (tests that the required jobs skip and the extra unlocks); run_all_checks.py --extra NAME runs only these on pull requests. Regenerate with tools/optional_selection.py generate from a full CI run; pushes to main check it with optional_selection.py verify.",
- "source": "GitHub Actions run 39573953922 (PR #191 head ad0fc1f8), ubuntu-latest, Python 3.13: required units shards 1/2 and 2/2 and the six full optional runs; 2026-10-21; tests.adapters.test_calo_zdcsim_root added to columnar and root-uproot (uproot and awkward), from main's full run 43653363099 (cd41d5f7) and 43657072905 (f6f8f8b6), 2026-11-15; tests.core.test_shapes, test_model_spec and test_intervals_studies and tests.skills.hep_statistics.test_format_readers and test_uncertainty_breakdown_pyhf added from the optional-selection report of main's full run 51220880262 (e65755c8), 2026-12-23",
+ "source": "GitHub Actions run 39573953922 (PR #191 head ad0fc1f8), ubuntu-latest, Python 3.13: required units shards 1/2 and 2/2 and the six full optional runs; 2026-10-21; tests.adapters.test_calo_zdcsim_root added to columnar and root-uproot (uproot and awkward), from main's full run 43653363099 (cd41d5f7) and 43657072905 (f6f8f8b6), 2026-11-15; tests.core.test_shapes, test_model_spec and test_intervals_studies and tests.skills.hep_statistics.test_format_readers and test_uncertainty_breakdown_pyhf added from the optional-selection report of main's full run 51220880262 (e65755c8), 2026-12-23; tests.adapters.test_pyhf_parameter_order added with it on 2026-12-24",
  "extras": {
   "ROOT": [
    "tests.adapters.test_root_cpp_assets",
@@ -36,6 +36,7 @@
    "tests.adapters.test_pyhf_adapter_statuses",
    "tests.adapters.test_pyhf_counting",
    "tests.adapters.test_pyhf_nuisance_diagnostics",
+   "tests.adapters.test_pyhf_parameter_order",
    "tests.adapters.test_pyhf_publication",
    "tests.adapters.test_pyhf_published_reproduction",
    "tests.adapters.test_pyhf_shape",

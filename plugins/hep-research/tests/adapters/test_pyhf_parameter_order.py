@@ -1,0 +1,186 @@
+"""pyhf-workspace adapter of model-spec (adapters/pyhf-combine/assets/model_card.py): parameters keep their meaning.
+
+pyhf orders parameters by modifier type (normfactor before normsys) and then by name; a card without a parameter table
+keeps the card's own order (the poi first). The adapter handed theta over by position, so a free normalization "b"
+sorted before the poi "mu" was evaluated as the poi, with no error.
+
+Oracle: scipy.stats Poisson and normal densities of a two-bin model whose expected counts are written out here. The
+normalization nuisances are evaluated at 0 and +-1 only, where the factor is 1, hi or lo by definition of normsys, so no
+interpolation formula enters. Tolerance, fixed before the first run: 1e-8 absolute on -ln L (values below 1e4).
+  RealPyhf  runs only where pyhf is installed (the optional pyhf job of CI), otherwise skipped and unverified;
+  StandIn   always runs where NumPy and SciPy are: a minimal pyhf stand-in with pyhf 0.7.6's order. It checks the
+            adapter's bookkeeping, not pyhf.
+All inputs SYNTHETIC."""
+import importlib.util
+import math
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "adapters" / "pyhf-combine" / "assets"))
+sys.dont_write_bytecode = True
+
+try:
+    import numpy as np
+    from scipy import stats
+except ImportError:
+    np = None
+HAVE_PYHF = np is not None and importlib.util.find_spec("pyhf") is not None
+
+SIGNAL, FREE, FIRST, SECOND = [4000.0, 1000.0], [2500.0, 7000.0], [900.0, 300.0], [200.0, 1500.0]
+HI_LO = {"zeta": (1.2, 0.9), "eta": (1.05, 0.7)}
+OBSERVED = [7600.0, 9800.0]
+NAMES = ("mu", "zeta", "b", "eta")                        # order of the card
+PYHF_ORDER = ("b", "mu", "eta", "zeta")
+POINTS = [dict(mu=1.0, b=1.0, zeta=0.0, eta=0.0), dict(mu=1.3, b=0.8, zeta=0.0, eta=0.0),
+          dict(mu=0.5, b=1.4, zeta=1.0, eta=0.0), dict(mu=1.1, b=0.9, zeta=0.0, eta=1.0),
+          dict(mu=0.9, b=1.2, zeta=-1.0, eta=1.0), dict(mu=2.0, b=0.6, zeta=1.0, eta=-1.0)]
+
+
+def card(table=None):
+    def con(p):
+        return {"type": "constrained-normalization", "parameter": p, "hi": HI_LO[p][0], "lo": HI_LO[p][1]}
+    doc = {"poi": "mu", "ensemble": "plug-in",
+           "channels": [{"name": "c", "role": "signal-region", "observed": list(OBSERVED)}],
+           "samples": [{"name": "s", "channel": "c", "yields": SIGNAL, "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                       {"name": "z", "channel": "c", "yields": FIRST, "modifiers": [con("zeta")]},
+                       {"name": "f", "channel": "c", "yields": FREE,
+                        "modifiers": [{"type": "free-normalization", "parameter": "b"}]},
+                       {"name": "e", "channel": "c", "yields": SECOND, "modifiers": [con("eta")]}],
+           "constraints": [{"parameter": p, "kind": "auxiliary-measurement", "aux_id": p + "-aux", "form": "gaussian"}
+                           for p in ("zeta", "eta")],
+           "nll": {"family": "binned-poisson", "constants": "full",
+                   "implementation": {"kind": "adapter", "ref": "pyhf-workspace"}}}
+    if table:
+        doc["parameters"] = [{"name": n, "role": "poi" if n == "mu" else "nuisance", "init": POINTS[0][n]} for n in table]
+    return doc
+
+
+def expected(p):
+    f = {n: 1.0 if p[n] == 0 else HI_LO[n][0] if p[n] == 1 else HI_LO[n][1] for n in HI_LO}
+    return [p["mu"] * s + p["b"] * b + f["zeta"] * z + f["eta"] * e for s, b, z, e in zip(SIGNAL, FREE, FIRST, SECOND)]
+
+
+def scipy_nll(p):
+    return -float(sum(stats.poisson.logpmf(n, v) for n, v in zip(OBSERVED, expected(p)))
+                  + stats.norm.logpdf(p["zeta"]) + stats.norm.logpdf(p["eta"]))
+
+
+def stand_in():
+    """The few pyhf calls of the adapter, with parameters ordered as pyhf 0.7.6 does."""
+    class Config:
+        def __init__(self, spec):
+            mods = {(m["type"] != "normfactor", m["name"]) for c in spec["channels"] for s in c["samples"]
+                    for m in s["modifiers"]}
+            self.par_order = [n for _, n in sorted(mods)]
+            self.auxdata_order = [n for constrained, n in sorted(mods) if constrained]
+            self.poi_name = spec["measurements"][0]["config"]["poi"]
+
+        def par_slice(self, name):
+            i = self.par_order.index(name)
+            return slice(i, i + 1)
+
+        def param_set(self, name):
+            return types.SimpleNamespace(pdf_type="normal")
+
+        def suggested_init(self):
+            return [0.0 if n in self.auxdata_order else 1.0 for n in self.par_order]
+
+        def suggested_bounds(self):
+            return [(-5.0, 5.0) if n in self.auxdata_order else (0.0, 50.0) for n in self.par_order]
+
+    class Model:
+        def __init__(self, spec):
+            self.spec, self.config = spec, Config(spec)
+
+        def expected_actualdata(self, th):
+            v = dict(zip(self.config.par_order, th))
+            out = np.zeros(2)
+            for s in self.spec["channels"][0]["samples"]:
+                f = 1.0
+                for m in s["modifiers"]:
+                    t = v[m["name"]]    # a smooth interpolation, exact at 0 and +-1
+                    f *= t if m["type"] == "normfactor" else math.exp(
+                        0.5 * t * (t + 1) * math.log(m["data"]["hi"]) + 0.5 * t * (t - 1) * math.log(m["data"]["lo"]))
+                out += f * np.asarray(s["data"])
+            return out
+
+        def logpdf(self, th, data):
+            aux = [th[self.config.par_order.index(n)] for n in self.config.auxdata_order]
+            return [float(stats.poisson.logpmf(data[:2], self.expected_actualdata(th)).sum()
+                          + stats.norm.logpdf(np.asarray(data[2:]) - np.asarray(aux)).sum())]
+
+    class Workspace:
+        def __init__(self, spec):
+            self.spec = spec
+
+        def model(self, **_):
+            return Model(self.spec)
+
+        def data(self, model):
+            return list(self.spec["observations"][0]["data"]) + [0.0] * len(model.config.auxdata_order)
+    mod = types.ModuleType("pyhf")
+    mod.Workspace, mod.set_backend, mod.__version__ = Workspace, lambda *a: None, "stand-in"
+    return mod
+
+
+class Order:
+    def model(self, table=None):
+        from core.stats import model_spec as ms
+        import model_card  # noqa: F401  (registers the adapter)
+        return ms.from_document(card(table))
+
+    def test_nll_by_name_against_scipy(self):
+        m = self.model()
+        self.assertEqual(set(m.names), set(NAMES))
+        for p in POINTS:
+            with self.subTest(point=p):
+                self.assertAlmostEqual(m.nll(p), scipy_nll(p), delta=1e-8)
+                self.assertAlmostEqual(m.nll([p[n] for n in m.names]), scipy_nll(p), delta=1e-8)
+
+    def test_a_table_in_pyhf_order_gives_the_same_values(self):
+        m, t = self.model(), self.model(PYHF_ORDER)
+        for p in POINTS:
+            self.assertAlmostEqual(m.nll(p), t.nll(p), delta=1e-9)
+
+    def test_toys_are_generated_at_the_named_values(self):
+        m = self.model()
+        for p in POINTS[1:]:
+            toy = m.toy_generator("plug-in", p)(np.random.default_rng(1), 0)
+            with self.subTest(point=p):
+                self.assertEqual(dict(zip(m.names, toy.theta_gen)), p)
+                for n, v in zip(toy.main["pyhf_data"], expected(p)):
+                    self.assertLess(abs(n - v), 6 * math.sqrt(v))
+
+    def test_the_conditional_fit_holds_the_poi(self):
+        m = self.model()
+        toy = m.toy_generator("conditional-fixed-aux", POINTS[1])(np.random.default_rng(1), 0)
+        got = dict(zip(m.names, toy.theta_gen))
+        self.assertEqual(got["mu"], POINTS[1]["mu"])
+        self.assertNotEqual(got["b"], POINTS[1]["b"])
+        self.assertLess(m.nll(got), m.nll(POINTS[1]))
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class StandIn(Order, unittest.TestCase):
+    def setUp(self):
+        patch = mock.patch.dict(sys.modules, {"pyhf": stand_in()})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+
+@unittest.skipUnless(HAVE_PYHF, "pyhf is an optional dependency")
+class RealPyhf(Order, unittest.TestCase):
+    def test_pyhf_orders_as_the_stand_in(self):
+        import model_card
+        import pyhf
+        model = pyhf.Workspace(model_card.to_pyhf(card())).model()
+        self.assertEqual(tuple(model.config.par_order), PYHF_ORDER)
+
+
+if __name__ == "__main__":
+    unittest.main()
