@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 13,
-   "bytes": 190853,
+   "bytes": 190879,
    "uncited": 0
   },
   "hep-ml": {
@@ -4188,7 +4188,7 @@
   {
    "path": "skills/hep-measurement/references/dis-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 24429,
+   "bytes": 24455,
    "lines": 339,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4203,7 +4203,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "untracked"
+   "last_commit": "1b45eff1b 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -4227,7 +4227,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "5922f2545 2026-12-24"
+   "last_commit": "1b45eff1b 2026-12-24"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -6491,7 +6491,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "9648218d4 2026-10-23"
+   "last_commit": "635de4d7f 2026-12-24"
   },
   {
    "path": "skills/hep-theory/references/drell-yan.md",
@@ -6530,7 +6530,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "635de4d7f 2026-12-24"
   },
   {
    "path": "skills/hep-theory/references/exclusive-and-gpd.md",
@@ -6601,7 +6601,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "10db758c8 2026-11-12"
+   "last_commit": "635de4d7f 2026-12-24"
   },
   {
    "path": "skills/hep-theory/references/higher-order-predictions.md",

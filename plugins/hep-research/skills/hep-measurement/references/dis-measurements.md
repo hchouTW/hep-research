@@ -59,8 +59,8 @@ particle level, with the QED radiation off and on.
 - Publish the result, C_rad per bin with its uncertainty, D, the generator version and the coupling. The result
   divided by C_rad is then the cross section at D.
 - If D has no window on hard initial-state radiation but the selection has one, the detector correction extrapolates
-  into a region without data. At Born level this model dependence cancels against C_rad, and undoing C_rad brings it
-  back. Put the window into D, or publish a second factor for it.
+  into a region without data. At Born level this model dependence cancels against C_rad if both use one generator, and
+  undoing C_rad brings it back. Put the window into D, or publish a second factor for it.
 
 Worked example (synthetic, one bin): 5300 events, 300 background, 100 pb^-1, 20000 radiative events generated in D and
 16000 reconstructed. The detector correction 0.80 gives 62.5 pb at D. The generator gives 63 pb at Born level and 60
@@ -141,8 +141,8 @@ beam energy) for a fully contained event without radiation.
 
 - **E - p_z window.** If the beam lepton is lost in the beam pipe, the rest of the event has E - p_z = 2 y E_e
   (derived: collinear lepton, all else seen). A lower limit of a fraction c of 2 E_e then removes photoproduction with
-  y < c, not that above. An undetected collinear initial-state photon of energy E_g gives 2 (E_e
-  - E_g), so the same cut limits the radiation and belongs to D.
+  y < c, not that above. An undetected collinear initial-state photon of energy E_g gives
+  2 (E_e - E_g), so the same cut limits the radiation and belongs to D.
 - **Wrong-charge estimate.** With N_R candidates of the beam charge, N_W of the opposite charge, the ratio k = (fakes
   of the beam charge)/(fakes of the opposite charge) and the probability w that a true lepton gets the wrong charge,
   the number of true leptons is (derived)
