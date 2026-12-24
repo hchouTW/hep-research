@@ -127,6 +127,69 @@ meaningful comparisons are in observables outside the tuning set.
   of weights of the full production, the negative-weight fraction, the effective sample size (sum w)^2 / sum w^2
   (N (1 - 2f)^2 for unit weights) and the bias that dropping or absolute-valuing negative weights would cause.
 
+## QED radiation in lepton scattering
+
+What a generator contains here decides what a "radiative correction" means. The place of the correction in a measurement
+and the `radiative_level` of its result are in
+[DIS measurements](../../hep-measurement/references/dis-measurements.md#the-radiative-correction-in-the-chain).
+
+**Record for each sample** which of these are on, and to which order in alpha:
+
+- photon emission from the initial and the final lepton, and their interference;
+- the photonic vertex correction and the lepton self-energy. They belong to the emission: the infrared divergences
+  cancel only in the sum of real and virtual parts;
+- vacuum polarization, that is, a running or a fixed coupling, and its hadronic input;
+- emission from the quarks or the hadron, its interference with the lepton side, and two-photon exchange. The
+  interference and two-photon terms change sign with the lepton charge; many generators leave them out;
+- weak corrections;
+- elastic and quasi-elastic radiative events, with their form factors.
+
+**Two ways to use the calculation.**
+
+- *Correction from a generator.* The ratio of the cross sections with the radiation off and on, in the same bins and
+  cuts, with the same PDFs and coupling. The cuts are part of the result, because a real photon changes the measured
+  kinematics.
+- *Factorized lepton distributions.* Collinear radiation goes into universal lepton distribution and fragmentation
+  functions, and the prediction is computed at the level with radiation, without a Born-level cross section extracted
+  from the data. It neglects powers of m_e/Q, and it needs data published with radiation, or with a correction that can
+  be undone. In SIDIS it also covers the change of the photon-hadron frame.
+
+**Limit of the hard scale.** Collinear radiation lowers the momentum transfer at the hadron from Q^2 to (xi/zeta) Q^2,
+with xi and zeta the momentum fractions kept by the incoming and the scattered lepton. The minimum is
+`Q2_min = Q^2 (1 - y) / (1 - x y)`. At large y and small x this can leave the perturbative region although Q^2 is large:
+the correction then needs structure functions at low Q^2, and elastic events enter.
+
+**Uncertainty of the correction.** Estimate each part that applies and keep them separate:
+
+| Part | Estimate |
+|---|---|
+| Higher orders in alpha | Next order, or fixed order against a resummation (exponentiation, shower, evolution) |
+| Input structure functions and form factors | Other parametrizations, also below the measured Q^2; iteration with the data |
+| Terms left out (quark emission, two-photon exchange) | A program that has them, or data with both lepton charges |
+| Cuts on photons and on the energy balance | Variation of the cut in the simulation |
+| Statistics of the two samples | Their weights |
+
+- The size of the correction does not measure its uncertainty: a cut can make the correction small and leave a large
+  dependence on neglected orders.
+- Two generators that take their radiation from the same library agree by construction. Compare programs with
+  independent QED parts, at the same order and with the same cuts.
+- The error is common to neighbouring bins, and to experiments that use the same program. It does not average out.
+- For an asymmetry compute both spin states. A correction common to both cancels; tails and spin-dependent parts do not.
+
+<!-- example: sources read for this section (2026-12-24, arXiv versions) -->
+- Yellow Report, arXiv:2103.05419, Section 7.6.2 (pp. 252-257): classes of diagrams, cancellation of the infrared
+  divergences, dependence on the acceptance, size against uncertainty.
+- T. Liu et al., arXiv:2008.02895, pp. 1-2: lepton distribution and fragmentation functions; the minimum of the momentum
+  transfer; corrections in SIDIS from the frame.
+- A. Afanasev et al., arXiv:2306.14578, Sections 4.1, 4.2.1 and 5 (introduction): requirements on generators, correlated
+  errors between points and experiments, parton shower and exponentiation. Partial read; its Section 4 treats mostly
+  elastic lepton-proton scattering.
+- H1, arXiv:2403.10109, Section 5: Djangoh and Rapgap both take QED from Heracles, which has no two-photon exchange; the
+  consistency with Hector and EPRC is quoted there from earlier studies.
+- arXiv:2604.04765, Section 1.5 (pp. 32-34): Heracles and Djangoh 6 are described as discontinued; event generators for
+  a future lepton-hadron collider need new implementations. Check the state of a program before planning with it.
+<!-- /example -->
+
 ## Reproducibility
 
 Record the generator and version, the process and its order, the PDF set and its
