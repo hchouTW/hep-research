@@ -32,8 +32,8 @@ over the lag, that of the lag is read off between the refined lags by linear int
   limit is max_no_dependence_p_value. Just above that limit a coefficient is still too large on average.
 - intervals.flagged: chi-square p-value below min_p_value, or lag-1 autocorrelation of the normalized residuals above
   max_autocorrelation, or too few readings: the intervals are then too short or displaced. Straight lines between readings flatten the
-  variable, which makes b too large. The variable is made again from thinner readings, twice, with every step at least two of the
-  longest intervals in it. For a smooth variable the mean error is proportional to the sum of the cubes of the intervals; the larger
+  variable, which makes b too large. The variable is made again from thinner readings, twice: with every step at least two of the
+  longest intervals in it, and with the readings in the middle of these steps. For a smooth variable the mean error is proportional to the sum of the cubes of the intervals; the larger
   change, scaled by that (one third for even spacing), estimates the error of the full set, and with it the size of the bias of b. Flagged above max_interpolation_bias standard errors, and with fewer
   than 5 readings. Rounded or noisy readings raise it too. A cycle shorter than two spacings cannot be noticed. "inflate": true multiplies Delta by (1 + r)/(1 - r), the variance factor of
   first-order autoregressive noise with autocorrelation r under a slowly varying variable, for r > 0. In a few hundred points
@@ -232,32 +232,27 @@ def usual_spacing(time) -> float:
 
 
 def thinned(time, max_gap) -> list[np.ndarray]:
-    """two selections of readings, shifted by half a step; each step is at least twice the longest interval in it. Readings closer than a
-    quarter of the usual spacing count as one, so that bursts do not hide it. Ends of gaps are kept"""
+    """two selections of readings: steps of at least twice the longest interval in them, and the readings nearest to the middle of these
+    steps, so that the two never agree. Readings closer than 0.6 of the usual spacing count as one: bursts do not hide it. Ends of gaps are kept"""
     step = np.diff(time)
     trusted = step <= max_gap * (1 + 1e-9)
-    close = usual_spacing(np.r_[0, np.cumsum(step[trusted])]) / 4 if trusted.any() else 0.0
+    close = 0.6 * usual_spacing(np.r_[0, np.cumsum(step[trusted])]) if trusted.any() else 0.0
     ends = np.flatnonzero(~trusted)
     selections = [[], []]
     for first, last in zip(np.r_[0, ends + 1], np.r_[ends, len(time) - 1]):
         single = [first]
         for k in range(first + 1, last + 1):
-            if time[k] - time[single[-1]] >= close:
+            if time[k] - time[single[-1]] >= close * (1 - 1e-9):
                 single.append(k)
-        at = time[single]
-
-        def chain(k):
-            kept, longest = [k], 0.0
-            for m in range(k + 1, len(at)):
-                longest = max(longest, at[m] - at[m - 1])
-                if at[m] - at[kept[-1]] >= 2 * longest * (1 - 1e-9):
-                    kept.append(m)
-                    longest = 0.0
-            return kept
-        steps = chain(0)
-        middle = (at[0] + (at[steps[1]] if len(steps) > 1 else at[-1])) / 2
-        for selection, kept in zip(selections, (steps, chain(int(np.abs(at - middle).argmin())))):
-            selection.extend([first, *(single[m] for m in kept), last])
+        at, kept, longest = time[single], [0], 0.0
+        for k in range(1, len(at)):
+            longest = max(longest, at[k] - at[k - 1])
+            if at[k] - at[kept[-1]] >= 2 * longest * (1 - 1e-9):
+                kept.append(k)
+                longest = 0.0
+        inner = [a + 1 + int(np.abs(at[a + 1:b] - (at[a] + at[b]) / 2).argmin()) for a, b in zip(kept, [*kept[1:], len(at) - 1]) if b - a > 1]
+        for selection, chosen in zip(selections, (kept, inner)):
+            selection.extend([first, *(single[k] for k in chosen), last])
     return [np.unique(selection) for selection in selections]
 
 
@@ -453,7 +448,7 @@ def apply(doc, fitted) -> tuple[dict, list[str], dict]:
     if (~known).any():
         warnings.append(f"{int((~known).sum())} points have no readings for their lag: outside the readings, or at a gap in them longer than {max_gap:g} (environment.max_gap)")
     large = valid & (error > (np.median((edges[1] - edges[0])[valid] / 2 - error[valid]) if valid.any() else 0))
-    if large.any() or len(environment["time"]) < 5:
+    if large.sum() > 0.01 * valid.sum() or len(environment["time"]) < 5:
         warnings.append(f"too few readings of the variable, or rounded or noisy ones: for {int(large.sum())} points the error of joining them is larger than the usual uncertainty of "
                         "the correction, and the correction interval may still be too short" + (", and fewer than 5 readings cannot be tested" if len(environment["time"]) < 5 else ""))
     if fitted["intervals"].get("flagged"):

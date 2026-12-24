@@ -350,17 +350,20 @@ class Fit(unittest.TestCase):
                 (np.arange(9.0), ([0, 2, 4, 6, 8], [0, 1, 3, 5, 7, 8]), 1),
                 (np.array([0, 0.1, 6, 6.1, 12, 12.1, 18, 18.1, 24, 24.1]), ([0, 4, 8, 9], [0, 2, 6, 9]), 5.9),  # pairs do not hide the spacing
                 (np.array([0.0, 1, 2, 3, 4, 40, 41, 42, 43, 44]), ([0, 2, 4, 5, 7, 9], [0, 1, 3, 4, 5, 6, 8, 9]), 1),
-                (np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16]), ([0, 2, 4, 6, 8], [0, 1, 3, 6, 8]), 3),
-                (np.array([0.0, 3, 6, 9, 10, 11, 12, 13, 14, 15, 16]), ([0, 2, 6, 8, 10], [0, 1, 3, 5, 7, 9, 10]), 3),
+                (np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16]), ([0, 4, 6, 8], [0, 2, 5, 7, 8]), 3),
+                (np.array([0.0, 3, 6, 9, 10, 11, 12, 13, 14, 15, 16]), ([0, 2, 7, 10], [0, 1, 3, 10]), 3),
                 (np.array([b + k for b in (0, 6, 12, 18, 24) for k in (0, 0.1, 0.2)]), ([0, 6, 12, 14], [0, 3, 9, 14]), 5.8),  # bursts
+                (np.array([0.0, 1, 2, 6, 7, 8, 12, 13, 14]), ([0, 6, 8], [0, 3, 8]), 4),  # wide bursts
+                (np.array([0.0, 1, 2, 4, 5]), ([0, 2, 4], [0, 1, 3, 4]), 1),  # the last step is shorter than twice its longest interval
+                (np.array([0.0, 2, 3.4, 5.5]), ([0, 3], [0, 2, 3]), 2),  # 3.4 is nearer to the middle, 2.75, than 2
                 (np.array([0, 0.1, 0.2, 6, 12, 18, 24, 30]), ([0, 4, 6, 7], [0, 3, 5, 7]), 6)):
             with self.subTest(time=time):
                 got = tool.thinned(time, 20)
                 self.assertEqual([list(kept) for kept in got], [list(kept) for kept in selections])
                 if spacing != 1 or time[-1] < 20:
                     self.assertAlmostEqual(tool.usual_spacing(time), spacing)
-        time = np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16])  # cubes: 112 in all, 448 and 568 when thinned
-        np.testing.assert_allclose(tool.error_per_change(time, 20), [112 / (448 - 112), 112 / (568 - 112)])
+        time = np.array([0.0, 1, 2, 3, 4, 7, 10, 13, 16])  # cubes: 112 in all; thinned 4^3 + 2 6^3 = 496 and 2^3 + 5^3 + 6^3 + 3^3 = 376
+        np.testing.assert_allclose(tool.error_per_change(time, 20), [112 / (496 - 112), 112 / (376 - 112)])
         long = np.arange(4001.0)
         np.testing.assert_allclose(tool.error_per_change(long, 3), 1 / 3, rtol=1e-3)
         np.testing.assert_allclose(tool.error_per_change(np.r_[long, long + 9000], 3), 1 / 3, rtol=1e-3)  # a gap does not count
@@ -455,6 +458,12 @@ class Apply(unittest.TestCase):
         self.assertGreater(count, 0)
         self.assertTrue(any("too few readings" in w and f"for {count} points" in w for w in out["warnings"]), out["warnings"])
         self.assertLess(np.mean([(row["interpolation_error"] or 0) > 0.1 for row in out["series"]]), 0.1)
+        response = {**self.doc["response"], "time": [t for t in self.doc["response"]["time"] if not 32 < t < 58]}  # one point at the outage does not warn
+        response["time"] = sorted([*response["time"], 45.0])
+        response.update(value=[100.0] * len(response["time"]), sigma=[0.5] * len(response["time"]))
+        out = cli("apply", self.later_input(environment=outage, response=response), fitted)[1]
+        self.assertGreater(max(row["interpolation_error"] or 0 for row in out["series"]), 0.3)
+        self.assertFalse(any("too few readings" in w for w in out["warnings"]))
         few = {**self.doc["environment"], "time": [-10, 40, 90, 140], "value": [18, 20, 22, 24], "max_gap": 60}
         self.assertTrue(any("fewer than 5 readings" in w for w in cli("apply", self.later_input(environment=few), fitted)[1]["warnings"]))
 

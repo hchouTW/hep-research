@@ -3172,7 +3172,7 @@
     "tests/skills/hep_detector/test_operating_condition_relations.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f531f09c5 2026-12-24"
+   "last_commit": "117ee4bc0 2026-12-24"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
