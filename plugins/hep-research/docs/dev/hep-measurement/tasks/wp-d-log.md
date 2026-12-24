@@ -30,3 +30,7 @@ Harness check: met at all 18 unit-weight points. Bias: all 10 judged points with
 ## Tests
 
 Each test of `test_weight_references.py` failed on a broken variant (11 variants, none committed): a wrong bias number, a wrong study number, a wrong effective count, a wrong ratio and a wrong combination rule in the references; a wrong sign of the bias, a wrong numerator, a sample density without the other sample, a wrong spectral index and a missing prescale in the test code; and the Kish variance in `weighted_summary`.
+
+## Checks before the review, at `fbfb5def3`
+
+Exit code 0 each: `check_layering.py`, `check_naming.py`, `check_wiring.py --since a26d31d9d`, `reference_inventory.py --check`, `check_packaging.py`, `check_routing_static.py`, `skill_scripts.py --check`, `lint_task.py`, and the modules `test_method_references`, `test_reference_links`, `test_one_owner_per_topic_x2`, `test_doc_consistency`, `test_weight_references`, `test_efficiency`, `test_skill_scripts`, `test_reference_overlap_error`. Snapshot: identical, 160 files (`wp-d/snapshots/head.json`). Quick load unchanged at 25,472 bytes. Open: the full suites (C1, C2) and the independent review (C13).
