@@ -34,7 +34,9 @@ Software checks establish contract consistency only, not physical validity.
   factor; `references/analysis-validation.md` the closure of the whole correction chain with directed tests.
   `skills/hep-statistics/scripts/tail_extrapolation.py` accepts `"target": "sf"`: it fits a correction factor, validates
   each family, gives values with their covariance and refuses points beyond the declared `max_range` (condition
-  `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails give the same numbers as before.
+  `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails
+  give the same numbers as before; their assumption ledger lists these two conditions as `pass`, although they do not
+  apply to them.
   `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
   `proposed_scheme` lists only).
 - hep-measurement parameters and rare signals (package WP-E). `references/measurements-and-unfolding.md` gains "Parameter
@@ -60,6 +62,13 @@ Software checks establish contract consistency only, not physical validity.
 - Behaviour cases for hep-measurement's "Check first" table (package WP-I1): 16 cases in
   `evals/behavior/cases/l2_execution.json`, one per row in English and in Traditional Chinese (tag `check-first`). Each
   asks for a mistake of the table; the answer has to correct it at the start.
+- hep-measurement whole-branch review. `review_measurement_spec.py --markdown` prints the warnings, which were only in
+  the JSON output; a review without warnings prints as before. `references/systematics.md` gives the correlation model
+  of an asymmetry's scale error, which changes sign with the asymmetry. The pages say how to blind a fitted value with
+  a hidden offset, what a parameter or an asymmetry has as `normalization`, `level` and `bin_semantics`, and what to
+  subtract in a closure test with weighted events; the review checklist has the rules of the new fields. The DIS page
+  of hep-detector no longer says that bin factors are not used or that hep-theory computes the correction, and links
+  the procedure.
 
 ## 0.86.0 (2026-12-24)
 
