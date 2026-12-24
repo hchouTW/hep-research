@@ -145,7 +145,7 @@ back through a field model, and state the model and epoch.
   for uniform exposure each Cartesian component has variance about `3/N` (Inferred from `Var(3 u_x) = 3` per event).
   Directions where `omega = 0` make the estimator undefined.
 - **Partial sky.** With incomplete coverage multipoles couple: a quadrupole leaks into the dipole.
-  Our rule: fix the maximum order L before looking. Fit all orders jointly: if part of the sky is unseen, errors grow
+  Our rule: fix the maximum order L before looking; fit all l <= L jointly. If part of the sky is unseen, errors grow
   exponentially with L and the data give no maximum L (Billoir & Deligny, JCAP 02 (2008) 009). `sky_anisotropy.py`
   warns (`lmax-sensitivity`) if the dipole moves too much at L + 1 (L too low or exposure wrong) or L - 1 (L - 1 too
   low); silence is no proof.

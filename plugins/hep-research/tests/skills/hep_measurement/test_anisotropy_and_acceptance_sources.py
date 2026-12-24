@@ -74,9 +74,9 @@ class MaximumMultipoleOrder(unittest.TestCase):
 
     def test_errors_grow_exponentially_only_with_a_hole_in_the_exposure(self):
         item = bullet(reference('cosmic-ray-measurements.md'), 'Partial sky.')
-        rule, reason = item.split(' Fit all orders jointly: ')
-        self.assertTrue(rule.endswith('Our rule: fix the maximum order L before looking.'), rule)
-        self.assertIn('if part of the sky is unseen, errors grow exponentially with L and the data give no maximum L '
+        rule, reason = item.split('; fit all l <= L jointly. ')
+        self.assertTrue(rule.endswith('Our rule: fix the maximum order L before looking'), rule)
+        self.assertIn('If part of the sky is unseen, errors grow exponentially with L and the data give no maximum L '
                       '(Billoir & Deligny, JCAP 02 (2008) 009).', reason)
         self.assertNotIn('Sommers', item)  # the paper says that a partial sky measures no multipole
         claims = json.loads(RECORD.read_text(encoding='utf-8'))['extension']['claims']

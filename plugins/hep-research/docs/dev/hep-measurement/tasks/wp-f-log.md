@@ -43,7 +43,7 @@ Met: the source records; the byte limits; the growth with a hole (steps 2.32, 2.
 
 1. **Dipole from a pure quadrupole at L = 1, band 0.04 to 0.06. BLOCKED: waits for the author.**
    - The tool gives 0.206. An independent weighted fit in one dimension gives 0.206 as well, so the tool is right for the sky as printed in the paper.
-   - The card applied the paper's 5% to the dipole d. The paper gives it for a_10, and d is sqrt(3) larger. The band could not be met even if the paper were right. In units of a_10 the result is 0.119, not about 5%.
+   - The card applied the paper's 5% to the dipole d. The paper does not name the quantity ("an artefact amplitude of about 5%", Sec. 5.5); its units and its Fig. 8 fit a_10, not d, and d is sqrt(3) larger. Read this way, the band could not be met even if the paper were right. In units of a_10 the result is 0.119, not about 5%.
    - The paper also has 8 of 1000 samples accepted at -2 ln(lambda) < 11.07. That needs a quadrupole 2.4 times weaker than the printed one, and then a_10 is 0.0525 (0.053 by maximum likelihood). So the two results of the paper agree with each other and not with its formula.
    - An angle not counted from the pole does not explain it. With the axis tilted by 50 to 60 degrees the dipole is near 0.05 in the same units, but -2 ln(lambda) of the expected counts is above 500.
    - Reviewer's independent numbers: own fit 0.2064, maximum likelihood 0.214 (a_10 = 0.119 and 0.123). 1000 simulated samples of 100,000 events for the printed sky give a mean -2 ln(lambda) of 155, smallest 84, none accepted; the paper has 25 to 35 and 8 accepted. With the quadrupole divided by 2.4: mean 31, 12 accepted, a_10 0.054. The reviewer concludes that the paper's example is inconsistent with itself.
