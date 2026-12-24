@@ -10,6 +10,7 @@ Software checks establish contract consistency only, not physical validity.
   0.95 with 100 toys, 0.949 with 1000. The toy p-value is now (k + 1) / (n + 1). **Changed results:** printed toy p-values
   grow slightly, and accepted sets can only grow. It applies to `core/stats/intervals.py` (`neyman` with toys, and `wald`
   and `profile` routed to it), `resonance_search.py interference-interval --construction fc` and `oscillation_stats.py`.
+  The maintainer signed off the correction.
 
 - SFA-2026-072 to SFA-2026-084 now name 0.81.0 as the fixed release (they named none, so later versions were still listed
   as affected), and 15 ledger entries name that release. No fix changes.

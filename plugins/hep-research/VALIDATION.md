@@ -7923,5 +7923,6 @@ All 36 test modules that name the engine or its callers passed with the core cha
 `global-scan`, whose module passes too, 34 tests). None of them had pinned the coverage of the rule. Not changed: CLs
 limits, exact constructions, and `isotope_fraction.py`, which has its own copy of the rule with the same decisions at its
 default 100 toys. The frozen coverage studies used the earlier rule and are not repeated; with 1000 toys the change is one
-rank in 1001. `CORE_VERSION` is unchanged, as for earlier corrections in `core/`. Grade C3 D3, no maintainer sign-off yet.
+rank in 1001. `CORE_VERSION` is unchanged, as for earlier corrections in `core/`. Grade C3 D3; the maintainer
+signed off the entry as recorded on 2026-12-24.
 Passing checks show software consistency, not physical validity.

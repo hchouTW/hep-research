@@ -16719,10 +16719,14 @@
     "the global-scan of oscillation_stats.py is checked against its own printed k and n, not by a coverage calculation",
     "coverage studies run with the earlier rule (HEPSTATS-FUP5-DOM8-COVERAGE and those of DOM-6 and DOM-8) are not repeated; with 1000 toys the change is one rank in 1001",
     "CLs limits (cls_scan), one-sided p-values of other tools and the isotope_fraction.py copy of the rule (the same decisions at its default 100 toys) are unchanged",
-    "the fix commit is on the fix/toy-accept-rule branch; its hash holds only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the fix commit is on the fix/toy-accept-rule branch; its hash holds only if the branch is merged with a merge commit"
    ],
-   "note": "Found when the average coverage of the interference-interval study (0.9470) was explained: VALIDATION HEPSTATS-FOLLOWUPS-081. The maintainer approved the change of the rule on 2026-12-24. Accepted sets can only grow. VALIDATION NEYMAN-TOY-P-VALUE."
+   "note": "Found when the average coverage of the interference-interval study (0.9470) was explained: VALIDATION HEPSTATS-FOLLOWUPS-081. The maintainer approved the change of the rule on 2026-12-24. Accepted sets can only grow. VALIDATION NEYMAN-TOY-P-VALUE.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
