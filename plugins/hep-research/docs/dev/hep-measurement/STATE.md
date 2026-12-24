@@ -11,8 +11,8 @@ slurm: {partition: "edr1-al9_short_serial, edr1-al9_moderate_serial", account: a
 open_questions: {OQ-1 to OQ-10: "default"}
 steps:
   T0: {status: done, notes: "node check job 8920977"}
-  T1: {status: in-progress}
-  T2: {status: not-started}
+  T1: {status: done, baseline: {static: {pass: all, fail: 0, skip: 2 host checks}, units: {passed: 14973, failed: 0, errors: 0, skipped: 647, modules: 931}, ams_optional: pass, failing_ids_file: baseline/failing_ids.txt (empty), snapshot: baseline/snapshot.json, routing_part_bytes: {hep-measurement: 3347}, skill_md_bytes: {hep-measurement: 9386}}}
+  T2: {status: in-progress}
   T3: {status: not-started}
   T4: {status: not-started}
   T5: {status: not-started}
@@ -22,7 +22,7 @@ steps:
   T9: {status: not-started}
   T10: {status: not-started}
 packages:
-  WP-0: {status: not-started}
+  WP-0: {status: in-progress, branch: task/hep-measurement-wp-0, branch_point: 009bf3a06, card_sha256: fae1265eb0e28be0d2d2dfce6e93b1b7f9cfb62af1da3b06eb0c86bd316e52aa}
   WP-A: {status: not-started}
   WP-B: {status: not-started}
   WP-D: {status: not-started}
@@ -32,7 +32,7 @@ packages:
   WP-I1: {status: not-started}
   WP-I2: {status: not-started}
 stops: []
-next_action: "T1 baseline"
+next_action: "WP-0 gates and review"
 ```
 
 ## Log
@@ -57,3 +57,5 @@ next_action: "T1 baseline"
 - **C1.** Every static check passes except `naming`, which rejected an argument named `new` in the snapshot tool; renamed, and rerun before the commit.
 - **C8.** hep-measurement `SKILL.md` 9,386 bytes, quick load 25,336 (headroom 264, at least 250 needed); hep-statistics quick load 19,140. Routing part of the hep-measurement guide 3,347 bytes.
 - **Facts of Part B, all confirmed:** README words "twelve method references" and "twenty command-line helpers"; "stays under 8 KiB" in the README; `cosmic-ray-measurements.md` 24,193 bytes; 143 fixtures at 3.36.0; 63 behavior cases; 15 `BLOCKING` codes and 5 own review rules; `SHAPE_ERRORS` = `schema.type`, `schema.any_of`; difflib cutoff 0.85. **Drifted:** `CORE_VERSION` 2.5.0 → 2.6.0; plugin 0.83.0 → 0.86.0.
+- **C2.** Commit `9e6a2c9f4`, tree `dd65d4d6…`, run worktree `run-integration-9e6a2c9-1`. Units: job 8923941 (array 1-4, 12 CPUs, 16 GB, 1 h requested, 3 to 5 min used); AMS-optional: job 8923942 (array 1-2, the same). 931 modules, 15,620 tests, 14,973 passed, 647 skipped, 0 failed; both AMS-optional shards pass. 4.9 core-hours. Partition `edr1-al9_short_serial`, script `jobs/checks.sh`, records read with `tools/collect_check_runs.py`.
+- **Behavior-eval harness.** 55 tests pass; `run.py validate` and `coverage` report no error.
