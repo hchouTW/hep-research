@@ -59,6 +59,37 @@ with the same denominator. Its systematic comes from the control-sample statisti
 the tag definition, and the extrapolation from the control kinematics to the signal kinematics. Apply SF to the
 simulated efficiency once; a selection already reweighted by SF in the event weight must not be divided by it again.
 
+### Extrapolating a correction factor
+
+A control sample often ends before the measurement does. The last bins (high rigidity, energy or transverse momentum;
+sometimes the lowest ones) then need the fitted factor beyond the data. That is an assumption about its shape. Fix it
+before the result is seen, in `corrections[].extrapolation` of the spec:
+
+- `fit_families`: at least two shapes with a reason each (constant, linear in ln x, a curve from a detector model). With
+  one family the model uncertainty is not assessed.
+- `validation_region`: bins at the end of the control sample, left out of a second fit and predicted by it.
+- `start`: the value of x from which the fitted factor replaces the measured ones. It lies inside the control sample.
+- `max_range`: the largest distance as a value of x, with its reason in `basis`. Beyond it there is no result.
+  `review_measurement_spec.py` reports an extrapolation without `start` or `max_range` (`sfextrap.range_undeclared`).
+
+`<plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py` with `"target": "sf"` does this. It reads the output
+file of hep-detector's `efficiency_correction_factors.py`, or factors with their covariance from any other source, fits
+each family, validates it, and gives the value and its covariance at each requested x with the envelope over the families
+that pass. A point beyond `max_range` is refused. Then:
+
+- **In the chain.** Multiply the simulated efficiency by the factor once: measured factors below `start`, fitted ones
+  from there on. Do not smooth the measured factors and keep their independent errors.
+- **In the covariance.** The fitted values share a few parameters, so their errors are strongly correlated between the
+  bins. The output's `handover` holds them as a `matrix` source for `build_covariance.py`
+  ([starting models](systematics.md#a-correlation-model-for-each-source)). Bins on both sides of `start` share the same
+  control sample: use the fitted factor on both sides when their correlation matters.
+- **The model spread** is not a standard deviation. It becomes a source only through a prescription that the analysis
+  declares; otherwise state it next to the result.
+- **What no test can show.** The validation sees deviations inside the control sample only. A change that sets in later
+  passes unseen, and the envelope does not cover it either. In a synthetic study a bend that began near the end of the
+  control sample passed the validation in about a quarter of the trials, and the interval never contained the truth.
+  Choose `max_range` from what is known about the detector, not from the fit.
+
 ## Acceptance from generation records
 
 An acceptance from simulation is `A(x) = G_gen N_sel(x) / N_gen(x)`: the generation factor times the fraction of the
@@ -77,6 +108,9 @@ tends to `pi^2 R^2` at L = 0 (R1 = R2 = R) and to `A1 A2 / L^2` far apart (the f
 1971; to-verify, checked here against a Monte Carlo). Reweighting to a target spectrum changes the acceptance within
 wide bins; a target taken from this measurement's own flux makes the result depend on itself (iterate and report it; the
 script warns).
+
+**Check the whole chain.** Each factor can be right and the chain still apply one twice or leave one out. The
+[closure of the whole chain](analysis-validation.md#closure-of-the-correction-chain) on simulation finds that.
 
 ## Worked example (synthetic)
 
@@ -123,13 +157,41 @@ Worked example (synthetic): period 1 has N = 100 in exposure 1.0e4, period 2 has
 period). Fluxes 1.0e-2 and 1.5e-2; the exposure-weighted average is 130 / 1.2e4 = 1.083e-2, while the plain mean of the
 two fluxes would be 1.25e-2, 15% higher.
 
+## Survival in the material
+
+Any particle can interact in the material above the measuring layers: protons, antiprotons, pions, nuclei, antinuclei.
+(Electrons and positrons mostly radiate instead: take that loss from simulation.)
+
+- **Survival probability.** A particle that crosses layers of grammage x_k survives without an inelastic interaction with
+  probability `P = exp(-sum_k x_k / lambda_k)`; for a nucleus selected by its charge, count charge-changing interactions
+  instead. lambda_k is the interaction length of that species in that material for that kind of cross section. The
+  top-of-instrument flux divides by P. If the simulated acceptance already contains the loss, do not divide again: only
+  the ratio of true to simulated survival is left as a correction.
+- **It depends on species and energy.** The correction is per bin, from cross sections at that energy: from a measurement,
+  a cited parametrization, a profile or the user, never a default.
+  `<plugin root>/skills/hep-detector/scripts/survival_feeddown.py compute --points POINTS` reads tables of cross sections
+  and gives P at each point ([method](../../hep-detector/references/nuclear-interactions-in-detector-material.md#survival)).
+- **Uncertainty.** A common relative error s of the cross sections changes P by `P ln P x s`; the tool gives `dP_dscale`
+  per point and, with `--scale-nuisance`, the variation. It is one source, correlated between the bins.
+- **In a ratio it does not cancel** unless the cross sections are equal. An antiparticle has a larger one than its
+  particle, most at low energy. Declare it in `ratio.cancellations[]` with `effect` `survival`: `treatment` `correlated`,
+  `partial` or `independent`, and in `correlation_model` which part of the two cross-section errors is common (a shared
+  model, normalization or material budget) with its source. For relative errors s_a and s_b with correlation rho the
+  relative variance of the ratio is `u_a^2 + u_b^2 - 2 rho u_a u_b`, with `u = |ln P| s` for each species. The material
+  budget is a second source, common to both.
+- **Check with data.** Use particles identified in the upper layers that interact in lower ones: compare the rate of
+  such events per grammage in data and simulation, for each species that can be selected. It tests the cross section
+  times the material there, not in the layers above the first measurement.
+
+Worked example (synthetic, invented cross sections): with x / lambda = 0.10 for the particle and 0.15 for the
+antiparticle, P = 0.905 and 0.861, so the ratio of survival probabilities is 0.951 and leaving it out biases the ratio by
+5%. Errors of 5% and 10% on the two cross sections give u = 0.5% and 1.5%: 1.58% on the ratio if independent, 1.0% if
+fully correlated.
+
 ## Nuclei and isotopes
 
-- **Survival probability.** A nucleus crossing material of grammage x survives without an inelastic (for a
-  charge-tagged selection, charge-changing) interaction with probability `P = exp(-x / lambda_int)`, with lambda_int
-  the interaction length of that nucleus in that material for that kind of cross section; the
-  top-of-instrument flux divides by P for the material above the measuring layers. lambda_int comes from measured
-  cross sections or a validated simulation, per species and energy; its uncertainty is a systematic.
+- **Survival probability.** As [above](#survival-in-the-material), with charge-changing cross sections for a
+  charge-tagged selection and inelastic ones for an isotope.
 - **Fragmentation in the detector and above it.** A heavier nucleus that fragments in the material above the layers
   that fix its charge can be reconstructed as a lighter one (for example carbon into boron), so the lighter species
   gains a feed-down background `N_feed = N_heavy (1 - P_heavy) f(heavy -> light)`, with N_heavy the heavy nuclei

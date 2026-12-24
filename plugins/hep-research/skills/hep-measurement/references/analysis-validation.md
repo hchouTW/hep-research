@@ -107,12 +107,51 @@ coverage are computed by hep-statistics.
   `background_functions.py spurious-signal`
   ([choice of background function](../../hep-statistics/references/nuisance-modeling.md#choice-of-background-function)).
 - **Correction-chain closure** (`chain-closure`). Run the whole [correction chain](correction-chain.md) on simulation
-  that did not build the corrections, and compare with the generated truth. Repeat with a second truth spectrum: the
-  first alone passes even when the unfolding or a bin-averaged efficiency depends on the assumed shape.
+  that did not build the corrections, and compare with the generated truth; then with a second truth spectrum
+  ([below](#closure-of-the-correction-chain)). For a flux or a cross section this is the most basic test of all.
 - **Blinding compatibility** (`blinding-compatibility`). Inject into simulation or a sideband and check that the
   procedure runs and gives the injected value without the signal region. An injection into signal-region data happens
   only through the collaboration's documented [salting](rare-event-and-neutrino-measurements.md#blinding-and-salting);
   the agent never unblinds and never reads signal-region data.
+
+### Closure of the correction chain
+
+Run selection, efficiencies, acceptance and unfolding on simulation with a known generated spectrum, in the order and with
+the factors that the spec's `corrections[]` lists, and compare the recovered spectrum with the generated one. The test
+sample must be independent of the sample that built the corrections. Closure tests the bookkeeping of the chain and the
+unfolding. It says nothing about the data/simulation corrections.
+
+Let r be recovered minus generated, and V the full covariance: the test sample, the samples that built the corrections,
+and the correlations from the unfolding. If the truth is the number of events generated in the test sample itself, r has
+no Poisson variance from it: subtract Phi_i from the diagonal of the test sample's part of V. Two kinds of test decide:
+
+1. **All bins together:** chi-square of r with V against the number of bins, at the level alpha_chi2.
+2. **One directed test per possible mistake,** with the shift vector d that it would cause: z = (d^T V^-1 r) /
+   sqrt(d^T V^-1 d), at the level alpha_d each. With m such tests keep alpha_chi2 + m alpha_d at or below alpha.
+
+| Mistake | Shift vector, for a factor f_i that divides the counts, and the truth Phi_i |
+|---|---|
+| Factor applied twice | d_i = (1/f_i - 1) Phi_i |
+| Factor left out | d_i = (f_i - 1) Phi_i |
+| Background subtracted twice, not at all | minus, plus the background carried through the unfolding and the later factors |
+
+For a factor c_i that multiplies the counts, f_i = 1/c_i. For a factor that is the same in all bins the directed test is
+a fit of one common scale.
+
+**Which mistakes can the test see?** Compute sqrt(d^T V_corr^-1 d) with the covariance of the correction samples alone,
+the limit of a very large test sample. It must exceed z(1 - alpha_d/2) + z(1 - beta/K) for K mistakes that are all to be
+found with probability 1 - beta. That is 3.6 for alpha_d = beta = 0.05 and K = 1, and 4.45 for alpha = 0.05,
+alpha_chi2 = 0.025, m = 5, beta = 0.05 and K = 1. Then choose the test sample so large that the full V reaches the same
+value. Inject every such mistake once: each must fail the test. List the mistakes that are too small to be seen.
+
+**A second spectrum.** Repeat with another generated spectrum and the corrections unchanged. Bin averages, migration and
+the unfolding prior depend on the shape, so this test need not close within statistics. The deviation must stay within the
+systematic uncertainty declared for the spectral shape, combined with V. Take a spectrum inside the range which that
+systematic claims to cover, but not the one it was computed from.
+
+Fix alpha, alpha_chi2, beta, the list of mistakes and both spectra in `method_validation_plan[]` before the test.
+
+### Thresholds
 
 **The threshold is a convention of the analysis.** State yours with its reason; there is no default.
 `review_measurement_spec.py` reports a plan entry without a threshold, and a blinded spec whose plan has no signal

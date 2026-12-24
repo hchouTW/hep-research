@@ -1,0 +1,254 @@
+"""tail_extrapolation.py with target sf: extrapolation of a data/MC correction factor beyond its control sample
+(hep-measurement strengthening, WP-B). Oracles: hep-detector's efficiency_correction_factors.py for the fits inside the
+control sample, a closed-form weighted mean and generalized least squares, a fully correlated systematic, the refusal
+beyond the declared range, and coverage in toys with a known factor. Inputs are SYNTHETIC."""
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+SCRIPT = PLUGIN / "skills" / "hep-statistics" / "scripts" / "tail_extrapolation.py"
+PRODUCER = PLUGIN / "skills" / "hep-detector" / "scripts" / "efficiency_correction_factors.py"
+sys.path[:0] = [str(PLUGIN), str(SCRIPT.parent)]
+try:
+    import numpy as np
+    import scipy  # noqa: F401
+    import build_covariance
+    import tail_extrapolation as te
+    HAVE = True
+except ImportError:
+    HAVE = False
+
+EDGES = [2.0 ** i for i in range(9)]
+FAMILIES = ("constant", "linear", "log-linear", "log-quadratic")
+
+
+def run(command, folder, document, *options):
+    path = Path(folder) / "input.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    done = subprocess.run([sys.executable, "-B", str(command), "--input", str(path), *options],
+                          capture_output=True, text=True, timeout=300)
+    return done.returncode, json.loads(done.stdout) if done.stdout.strip() else done.stderr
+
+
+def settings(**changes):
+    out = {"target": "sf", "variable": "SYNTHETIC x", "control_region": [1, 256], "validation_region": [64, 256],
+           "start": 128, "max_range": 512, "evaluate_at": [150, 300, 512], "models": ["constant", "log-linear"],
+           "nominal": "log-linear", "validation_alpha": 0.05, "cl": 0.6827}
+    out.update(changes)
+    return {k: v for k, v in out.items() if v is not ...}
+
+
+@unittest.skipUnless(HAVE, "NumPy or SciPy is missing")
+class Extrapolation(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.x = np.sqrt(np.array(EDGES[:-1]) * np.array(EDGES[1:]))
+
+    def factors(self, slope=-0.008, seed=3, model=None, weighted=False, systematics=(), trials=60000):
+        """An output of hep-detector's tool for a factor 1 + slope ln x."""
+        rng = np.random.default_rng(seed)
+        total = np.rint(trials * self.x ** -0.8).astype(int)
+        passing = rng.binomial(total, 0.85 * (1 + slope * np.log(self.x)))
+        passing_mc = rng.binomial(2 * total, 0.85)
+        document = {"variable": {"name": "x", "unit": "1"}, "edges": EDGES, "mode": "model" if model else "binned",
+                    "data": {"pass": passing.tolist(), "total": total.tolist()},
+                    "mc": {"pass": passing_mc.tolist(), "total": (2 * total).tolist()}}
+        if weighted:
+            weights = [rng.gamma(4, 0.25, 2 * n) for n in total]
+            document["mc"] = {"pass_weights": [w[:k].tolist() for w, k in zip(weights, passing_mc)],
+                              "fail_weights": [w[k:].tolist() for w, k in zip(weights, passing_mc)]}
+        if model:
+            document["model"] = model
+        if systematics:
+            document["systematics"] = list(systematics)
+        code, result = run(PRODUCER, self.folder, document)
+        self.assertEqual(code, 0, result)
+        (self.folder / "factors.json").write_text(json.dumps(result), encoding="utf-8")
+        return result
+
+    def extrapolate(self, code=0, options=(), **changes):
+        got, result = run(SCRIPT, self.folder, settings(**{"correction_factors": "factors.json", **changes}), *options)
+        self.assertEqual(got, code, result)
+        return result
+
+    def test_fits_of_the_detector_tool(self):
+        for weighted in (False, True):
+            for family in FAMILIES:
+                with self.subTest(family=family, weighted=weighted):
+                    oracle = self.factors(model=family, weighted=weighted, trials=6000 if weighted else 60000)["fit"]
+                    fit = self.extrapolate(validation_region=..., evaluate_at=self.x.tolist(), models=[family],
+                                           nominal=family)["models"][family]["fit"]
+                    error = np.sqrt(np.diag(oracle["covariance"]))
+                    shift = np.abs(np.array(fit["parameters"]) - oracle["parameters"]) / error
+                    self.assertLess(shift.max(), 1e-4)
+                    np.testing.assert_allclose(np.array(fit["covariance"]) / np.outer(error, error),
+                                               np.array(oracle["covariance"]) / np.outer(error, error), atol=1e-4)
+
+    def test_chi_square_form_is_generalized_least_squares(self):
+        errors = np.geomspace(0.004, 0.02, 8)
+        covariance = np.outer(errors, errors) * (np.eye(8) + 0.3 * (np.eye(8, k=1) + np.eye(8, k=-1)))
+        values = 1 - 0.01 * np.log(self.x) + errors * [1, -1, 0.5, 0, -0.5, 1, 0.3, -0.8]
+        source = {"edges": EDGES, "x": self.x.tolist(), "values": values.tolist(), "covariance": covariance.tolist()}
+        result = self.extrapolate(correction_factors=..., factors=source)
+        points = np.array([150.0, 300.0, 512.0])
+        design, target = np.stack([np.ones(8), np.log(self.x)], 1), np.stack([np.ones(3), np.log(points)], 1)
+        weight = np.linalg.inv(covariance)
+        fitted = np.linalg.inv(design.T @ weight @ design)
+        found = result["models"]["log-linear"]["points"]
+        np.testing.assert_allclose(found["value"], target @ fitted @ design.T @ weight @ values, rtol=1e-9)
+        np.testing.assert_allclose(found["sigma_stat"], np.sqrt(np.diag(target @ fitted @ target.T)), rtol=1e-9)
+        # validation: the residuals of the last two bins against the fit of the first six
+        early, late = design[:6], design[6:]
+        gain = np.linalg.inv(early.T @ np.linalg.inv(covariance[:6, :6]) @ early) @ early.T @ np.linalg.inv(covariance[:6, :6])
+        residual = np.hstack([-late @ gain, np.eye(2)])
+        inverse = np.linalg.inv(residual @ covariance @ residual.T)
+        check = result["models"]["log-linear"]["validation"]
+        self.assertAlmostEqual(check["sigma"], 1 / math.sqrt(inverse.sum()), places=12)
+        self.assertAlmostEqual(check["deviation"], (inverse @ residual @ values).sum() / inverse.sum(), places=12)
+
+    def test_common_systematic_stays_common(self):
+        self.factors(systematics=[{"name": "common", "sigma": [0.004] * 8, "correlation": "full"}])
+        result = self.extrapolate(models=list(FAMILIES), validation_region=[64, 256])
+        for family in FAMILIES:
+            with self.subTest(family=family):
+                np.testing.assert_allclose(result["models"][family]["points"]["sigma_syst"], 0.004, rtol=1e-9)
+
+    def test_refusal_beyond_the_declared_range(self):
+        self.factors()
+        inside = self.extrapolate(evaluate_at=[300, 512])
+        self.assertEqual(inside["status"], "ok")
+        self.assertEqual([p["region"] for p in inside["points"]], ["extrapolated", "extrapolated"])
+        refused = self.extrapolate(code=1, evaluate_at=[300, 512.001])
+        self.assertEqual(refused["status"], "refused")
+        self.assertTrue(all(m["points"] is None for m in refused["models"].values()))
+        self.assertIsNone(refused["handover"])
+        self.assertEqual([refused["envelope"][k] for k in ("low", "high", "interval", "gaussian_sigma")], [None] * 4)
+        self.assertEqual((self.condition(inside), self.condition(refused)), ("pass", "fail"))
+
+    @staticmethod
+    def condition(result, name="sf-range-within-max-range"):
+        found = [row for row in result["assumption_ledger"] if name in json.dumps(row)]
+        assert len(found) == 1, found
+        return found[0]["result"]
+
+    def test_extrapolation_downwards(self):
+        self.factors()
+        lower = {"validation_region": [1, 4], "start": 2, "control_region": [1, 256], "max_range": 0.5}
+        result = self.extrapolate(evaluate_at=[0.5, 1.5, 3], **lower)
+        self.assertEqual([p["region"] for p in result["points"]], ["extrapolated", "fitted", "before start"])
+        self.assertEqual(self.extrapolate(code=1, evaluate_at=[0.49], **lower)["status"], "refused")
+
+    def test_inputs_without_a_declared_limit(self):
+        self.factors()
+        for case, changes in {"no start": {"start": ...}, "no range": {"max_range": ...}, "no level": {"cl": ...},
+                              "no validation level": {"validation_alpha": ...}, "range inside": {"max_range": 200},
+                              "start outside": {"start": 300}, "extrapolation without validation": {"validation_region": ...},
+                              "validation region not at the edge": {"validation_region": [16, 64]},
+                              "validation region is everything": {"validation_region": [1, 256]},
+                              "far side": {"evaluate_at": [0.5]}, "misspelled key": {"max_rnage": 512},
+                              "both sources": {"factors": {}}, "unknown family": {"models": ["cubic"], "nominal": "cubic"},
+                              "nominal not fitted": {"nominal": "linear"}}.items():
+            with self.subTest(case=case):
+                code, result = run(SCRIPT, self.folder, settings(**{"correction_factors": "factors.json", **changes}))
+                self.assertEqual(code, 2, result)
+
+    def test_wrong_family_fails_and_gives_no_envelope(self):
+        x, errors = self.x, np.full(8, 0.004)
+        source = {"edges": EDGES, "x": x.tolist(), "covariance": np.diag(errors ** 2).tolist(),
+                  "values": (0.99 - 0.04 * np.maximum(0, np.log(x / 20))).tolist()}
+        result = self.extrapolate(code=1, correction_factors=..., factors=source)
+        self.assertFalse(result["models"]["log-linear"]["validation"]["passed"])
+        self.assertIsNone(result["envelope"]["interval"])
+        self.assertIsNone(result["handover"])
+
+    def test_envelope_and_handover(self):
+        self.factors(slope=-0.002, systematics=[{"name": "a", "sigma": [0.002] * 8, "correlation": "none"}])
+        plain = self.extrapolate()
+        self.assertEqual(plain["envelope"]["models"], ["constant", "log-linear"])
+        self.assertIsNone(plain["envelope"]["gaussian_sigma"])
+        self.assertEqual(len(plain["handover"]["build_covariance_sources"]), 1)
+        values = np.array([plain["models"][k]["points"]["value"] for k in ("constant", "log-linear")])
+        np.testing.assert_allclose(plain["envelope"]["low"], values.min(axis=0))
+        np.testing.assert_allclose(plain["envelope"]["high"], values.max(axis=0))
+        spread = self.extrapolate(envelope_prescription="half-range")
+        half = (values.max(axis=0) - values.min(axis=0)) / 2
+        np.testing.assert_allclose(spread["envelope"]["gaussian_sigma"], half)
+        handover = spread["handover"]
+        flux = np.array([3.0, 2.0, 1.0])
+        built = build_covariance.build({"values": flux.tolist(), "sources": handover["build_covariance_sources"]})
+        value = np.array(handover["value"])
+        relative = np.array(handover["covariance"]) / np.outer(value, value) + np.outer(half / value, half / value)
+        np.testing.assert_allclose(built["total"], relative * np.outer(flux, flux), rtol=1e-9)
+
+    def test_bins_without_a_factor_are_left_out(self):
+        self.factors()
+        document = json.loads((self.folder / "factors.json").read_text(encoding="utf-8"))
+        whole = self.extrapolate()
+        document["status"] = "refused"
+        (self.folder / "factors.json").write_text(json.dumps(document), encoding="utf-8")
+        code, _ = run(SCRIPT, self.folder, settings(correction_factors="factors.json"))
+        self.assertEqual(code, 2)
+        document["status"] = "ok"
+        document["bins"][2]["data"].pop("efficiency")
+        used = [i for i in range(8) if i != 2]
+        components = {k: np.array(v)[np.ix_(used, used)].tolist() for k, v in document["covariance"]["components"].items()}
+        document["covariance"].update(bins=used, components=components)
+        (self.folder / "factors.json").write_text(json.dumps(document), encoding="utf-8")
+        fewer = self.extrapolate()
+        self.assertTrue(any("[2]" in w for w in fewer["warnings"]))
+        self.assertGreater(fewer["models"]["constant"]["points"]["sigma_stat"][0],
+                           whole["models"]["constant"]["points"]["sigma_stat"][0])
+
+    def test_no_regular_maximum_is_a_failure(self):
+        self.factors()
+        document = json.loads((self.folder / "factors.json").read_text(encoding="utf-8"))
+        for row in document["bins"]:
+            row["data"].update({"total": 60, "pass": 60, "efficiency": 1.0})
+            row["mc"].update({"total": 120, "pass": 120, "efficiency": 1.0})
+        (self.folder / "factors.json").write_text(json.dumps(document), encoding="utf-8")
+        result = self.extrapolate(code=1)
+        self.assertFalse(result["models"]["log-linear"]["fit"]["converged"])
+        self.assertIsNone(result["handover"])
+
+    def test_plugin_family(self):
+        self.factors()
+        (self.folder / "curve.py").write_text("import math\nSTART = [1.0, 0.0]\n\n\ndef value(theta, x):\n"
+                                              "    return theta[0] + theta[1] * math.log(x)\n", encoding="utf-8")
+        chosen = {"models": ["log-linear", "plugin"], "plugin": "curve.py"}
+        code, _ = run(SCRIPT, self.folder, settings(correction_factors="factors.json", **chosen))
+        self.assertEqual(code, 2)
+        found = self.extrapolate(options=["--allow-plugin"], **chosen)["models"]
+        for key in ("value", "sigma_stat"):
+            np.testing.assert_allclose(found["plugin"]["points"][key], found["log-linear"]["points"][key], rtol=1e-5)
+
+    def test_background_mode_has_the_condition(self):
+        counts = [900, 600, 400, 270, 180, 120, 80, 55, 36, 24]
+        document = {"edges": list(range(100, 201, 10)), "counts": counts, "control_region": [100, 160],
+                    "validation_region": [140, 160], "signal_region": [160, 200], "models": ["exponential"],
+                    "nominal": "exponential", "max_extrapolation": 40, "validation_alpha": 0.05, "cl": 0.6827}
+        _, result = run(SCRIPT, self.folder, document)
+        self.assertEqual(self.condition(result), "pass")
+
+    def test_coverage(self):
+        """300 toys at the far end; the registered study has 4,000 per truth."""
+        rng, errors = np.random.default_rng(20261227), np.geomspace(0.004, 0.02, 8)
+        truth = 1 - 0.008 * np.log(self.x)
+        source = {"edges": EDGES, "x": self.x.tolist(), "covariance": np.diag(errors ** 2).tolist()}
+        covered = 0
+        for _ in range(300):
+            document = settings(factors={**source, "values": (truth + errors * rng.standard_normal(8)).tolist()},
+                                evaluate_at=[512], models=["log-linear"])
+            low, high = te.analyse(document, self.folder)["models"]["log-linear"]["points"]["interval"][0]
+            covered += low <= 1 - 0.008 * math.log(512) <= high
+        self.assertLess(abs(covered / 300 - 0.6827), 4 * math.sqrt(0.6827 * 0.3173 / 300))
+
+
+if __name__ == "__main__":
+    unittest.main()

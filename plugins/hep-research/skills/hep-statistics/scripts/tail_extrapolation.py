@@ -424,10 +424,10 @@ def _sf_counts(doc: dict) -> dict:
         raise InputError("correction_factors: one entry of bins is needed per bin")
     counts, used = np.full((4, n), np.nan), []
     for i, row in enumerate(rows):
-        data, mc = row.get("data"), row.get("mc")
-        if not isinstance(data, dict) or not isinstance(mc, dict):
+        measured, mc = row.get("data"), row.get("mc")
+        if not isinstance(measured, dict) or not isinstance(mc, dict):
             raise InputError(f"correction_factors: bin {i} has no data and mc entries")
-        if "efficiency" not in data:  # the producer gives such a bin no factor
+        if "efficiency" not in measured:  # the producer gives such a bin no factor
             continue
         try:
             eff = float(mc["efficiency"])
@@ -437,7 +437,7 @@ def _sf_counts(doc: dict) -> dict:
                 events = eff * (1.0 - eff) / float(mc["efficiency_variance"])
             else:
                 events = float(mc["total_sumw"]) ** 2 / float(mc["total_sumw2"])
-            row_counts = [float(data["pass"]), float(data["total"]), eff * events, events]
+            row_counts = [float(measured["pass"]), float(measured["total"]), eff * events, events]
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
             raise InputError(f"correction_factors: bin {i} has unusable counts") from None
         k, t, m, w = row_counts
