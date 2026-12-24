@@ -2410,12 +2410,14 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   example at the partner branch of the exact symmetry) the single-crossing limit of that side is not reported
   (`cls_limits.not_reported`, `cls-single-crossing` warns): the allowed set is `allowed_branches`. Plug-in toys of
   every g are made at the `--theta-gen` nuisances (`generation`). `grid-edge` warns when a branch touches the grid
-  edge. A grid value excluded at the nominal nuisances that a pull within 2 prior widths allows, or whose statistic is
-  not above the chi2_2 quantile of `--cl`, is tested by the conditional ensembles, with toys at the conditional best fit
-  on the data (`excluded_at_nominal` and `theta_gen` in the row, `grid.untested_g`). Plug-in tests one within 2 widths
-  when its point allows it. `excluded-g-reachable` names those within 2 widths that are not tested, and any other whose
-  fit failed. `generation.tool_fit_g` lists the g whose conditional toys are drawn at the tool's own best fit: the values
-  above, and allowed ones where the generator of `core/stats` does not converge (best fit on the moving bound).
+  edge. The conditional ensembles test every grid value that is excluded at the nominal nuisances and allowed at pulled
+  ones, with toys at the conditional best fit on the data (`excluded_at_nominal` and `theta_gen` in the row,
+  `grid.untested_g`); plug-in tests those that its point allows. `excluded-g-reachable` names every other one with the
+  reason (no converged fit, the plug-in point, a pull above 40 prior widths, unconditional-prior). The coverage with these
+  values has not been studied yet. `generation.tool_fit_g` lists the g whose conditional toys are drawn at the tool's own
+  best fit: the values above, and allowed ones where the generator of `core/stats` does not converge (best fit on the
+  moving bound). A CLs limit interpolated across g that are not tested is named in
+  `cls_limits.interpolated_across_untested_g` and in the warning `limit-across-untested-g`.
 
 Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound
 listed in the ledger (`expected-yield-positive`, with the excluded g intervals); a declared `physical_region` that

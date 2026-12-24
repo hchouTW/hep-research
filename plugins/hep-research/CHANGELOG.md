@@ -5,19 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- `resonance_search.py interference-interval` tests more couplings next to the expected-yield positivity bound. A grid
+- `resonance_search.py interference-interval` tests couplings beyond the nominal expected-yield positivity bound. A grid
   value of g where an expected count is negative at the nominal nuisances, but not at pulled ones, was left out. The
-  conditional ensembles now test it, with toys generated at the conditional best fit on the data, when a pull within 2
-  prior widths allows it or its statistic is at most the chi2_2 quantile of `--cl`; plug-in tests it when its
-  `--theta-gen` point allows it; `unconditional-prior` still leaves it out and warns. **Changed output** for such runs
-  only: more rows (`excluded_at_nominal`, `theta_gen`), and branches, outer ends and CLs limits that can reach beyond
-  the nominal bound. Runs without nuisances or without such a grid value are unchanged. Coverage of the new rule is not
-  studied yet (docs/dev/hep-statistics-plan/FUP6-DOM8.md).
+  conditional ensembles now test every such g, with toys generated at the conditional best fit on the data; plug-in tests
+  those that its `--theta-gen` point allows; `unconditional-prior` still tests none. The warning `excluded-g-reachable`
+  names every one that is left out and why. **Changed output** for runs with nuisances and such a grid value: more rows
+  (`excluded_at_nominal`, `theta_gen`), and branches, outer ends and CLs limits that can reach beyond the nominal bound;
+  these runs take longer (up to 5 times in our examples). In the evidence `left_out_but_reachable_g` is now an object by
+  reason, and `prior_widths` is gone. The coverage of the new rule is not studied yet
+  (docs/dev/hep-statistics-plan/FUP6-DOM8.md).
+- `interference-interval` warns (`limit-across-untested-g`) when a CLs limit is interpolated across g that are not tested,
+  also without nuisances. The limits do not change.
 - `resonance_search.py interference-interval` with a conditional ensemble no longer refuses a run (exit 2, "no toy is
   generated", since 0.87.0) when the best nuisances on the data lie on the positivity bound at a grid value, or a grid
   value is next to the nominal bound: the toys are drawn at the tool's own conditional best fit, and
-  `generation.tool_fit_g` lists these g. Runs that gave a result are unchanged. The warning `excluded-g-reachable` now
-  also names a g that needs a pull above 2 prior widths and whose fit failed.
+  `generation.tool_fit_g` lists these g. Rows that were given before are unchanged.
 - robust-fix BUILTIN-FACTOR-OVERFLOW (S4): the builtin binned-poisson model of `core/stats/model_spec.py` ended in an
   `OverflowError` when a fit step tried a nuisance value so large that its normalization factor overflows, for example
   42 observed events where 120 are expected with a 20% background uncertainty. Such a step now counts as outside the

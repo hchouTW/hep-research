@@ -2,9 +2,10 @@
 
 - Spec: FUP5-DOM8 "Open issues" 1, 5 and 6
 - Branch / FORK: hepstats/fup6-dom8-grid / 4cd864963 (after release 0.87.0)
-- Second round: merged fix/toy-accept-rule (c71c1a3ac: p = (k + 1) / (n + 1), current main); the comparisons below are
-  against that commit
-- Status: rule, tests and exploratory numbers done on the branch; no review, no preregistered coverage study, not merged
+- Second round: merged fix/toy-accept-rule (c71c1a3ac: p = (k + 1) / (n + 1), current main)
+- Third round, after an independent review of 8ec51b302: no grid value is left out silently any more; merged
+  fix/code4-overflow (19d604422), and the output comparison below is against that commit
+- Status: rule, tests and exploratory numbers done on the branch; second review open, no preregistered coverage study, not merged
 
 ## Current state check
 The expected counts are nu_k = b_k F_b + (g^2 S_k + g I_k) F_s. At FORK every grid value of g with a negative nu_k at the
@@ -22,8 +23,8 @@ What the engine does for the generation point (run at FORK, case J, 10% backgrou
 All in `skills/hep-statistics/scripts/resonance_search.py`; `core/` and the contracts are unchanged.
 | Ensemble | Toys are generated at | Rule for a g excluded at the nominal nuisances |
 |---|---|---|
-| conditional-fluctuated-aux, conditional-fixed-aux | the conditional best fit on the data | tested when that fit converges (KKT rule on the moving bound included) and a pull within 2 widths allows g, or t <= the chi2_2 quantile of `--cl` |
-| plug-in | `--theta-gen` | tested when a pull within 2 widths allows g, the `--theta-gen` point gives every nu >= 0 there, and the fit on the data converges |
+| conditional-fluctuated-aux, conditional-fixed-aux | the conditional best fit on the data | tested when that fit converges (KKT rule on the moving bound included), up to a pull of 40 prior widths |
+| plug-in | `--theta-gen` | tested when the `--theta-gen` point gives every nu >= 0 there and the fit on the data converges, at any pull |
 | unconditional-prior | nuisances drawn from the prior | not tested, as before: half of the draws or more give a negative nu, which the generator would set to 0. A prior cut at nu >= 0 is another ensemble and needs a change in core |
 
 - `_HeldModel` stands in for the model in such a run: for a tested g it puts the fitted nuisances into the generation
@@ -39,49 +40,77 @@ All in `skills/hep-statistics/scripts/resonance_search.py`; `core/` and the cont
   of a parameter, not the moving bound nu >= 0. In the 135 cases of the table below the point agrees with an
   independent minimizer to 2e-10 prior widths (-ln L to 4e-10); all 135 lie on the bound. On the bound a bin has nu = 0, so
   every toy has no event there.
-- Limit of the test. A width limit alone is wrong: when the data pull the global fit too, t is small at a pull above 2
-  widths. In the first 306 data sets below this happened twice (t = 0.01 and 2.23), so a first version with a fixed
-  width was dropped. The family b + h S + g I has two free amplitudes, so t is asymptotically at most chi2_2 distributed
-  and a g above its quantile is rejected in any case. g that need a pull with t certainly above it are not fitted
-  (`_pull_limit`).
+- No limit on t or on the pull, for fc and cls alike. Two earlier limits were wrong:
+  - a pull of 2 widths: when the data pull the global fit too, t is small at a larger pull (twice in the first 306 data
+    sets below, t = 0.01 and 2.23);
+  - t above the chi2_2 quantile of `--cl` (rounds 1 and 2): the review showed that it drops g the construction accepts.
+    With conditional-fixed-aux the auxiliary values of the toys stay at 0 while the toys are generated at theta, so
+    each t holds about theta^2 and is not chi2 distributed: one bin with b = 1000, S = 100, I = -700, 8% nuisance, 50
+    events, g = 3.5 has t = 9.9 and an exact p of 0.42. In CLs a p_s+b below alpha is divided by CLb: in the two-bin
+    example of the tests t = 9.28 (quantile 9.21 at CL 0.99) and CLs is about 0.02.
+  For fc with conditional-fluctuated-aux the chi2_2 limit would only be an asymptotic argument. It was dropped there as
+  well, to have one rule, although it costs run time (below).
+- The 40 widths are a numerical cap (`MAX_PULL`), not a statement about the data.
 - What is not tested: an excluded interval without a tested value stays as it was. In one with tested values, every run
   of untested grid values is an untested interval (`grid.untested_g`). `_branches`, `_outer` and `_grid_warning` use these
   intervals, so a branch can run through the nominal bound but not across an untested grid value.
 - New fields, only in such runs: `excluded_at_nominal` and `theta_gen` in the row, `grid.tested_at_pulled_nuisances`,
   `grid.untested_g`, `generation.excluded_at_nominal`, `tested_at_pulled_nuisances_g` in the evidence of
-  `expected-yield-positive`. `positivity.excluded_g` stays nominal. The warning names only values within 2 widths that are
-  still left out. A physical region that overlaps the nominal interval is still refused.
-- A g that needs a pull above 2 widths and whose fit fails is named in a second `excluded-g-reachable` warning and in
-  `left_out_without_a_fit_g` of the evidence: t is unknown there. A g whose smallest pull alone gives t above the limit
-  is not fitted and not named; it is excluded without a fit.
+  `expected-yield-positive`, with a note that these g can be accepted. `positivity.excluded_g` stays nominal. A physical
+  region that overlaps the nominal interval is still refused.
+- Every grid value that is excluded at the nominal nuisances and not tested is named in the warning
+  `excluded-g-reachable` with its reason: `no-fit`, `theta-gen`, `pull-cap` or `prior-draws`. The evidence holds all of
+  them in `left_out_but_reachable_g`, by reason (a list before; `prior_widths` is gone).
+- A CLs limit (observed or expected) that is interpolated between two grid values with an interval of untested g between
+  them is named in `cls_limits.interpolated_across_untested_g` and in the warning `limit-across-untested-g`, also without
+  nuisances. Its value does not change.
 - CLs half-scans hold the new values in the order outward from g = 0; limits can lie beyond the nominal bound.
 
 ## Verification
-`tests/skills/hep_statistics/test_resonance_pulled_grid.py` (13 tests, the grid rule, 149 s) and
-`test_resonance_conditional_toys.py` (8 tests, the toys, 191 s). On fix/toy-accept-rule 10 and 7 of them fail by
-assertion; the other 4 describe behavior that stays. Oracles: SciPy minimization of a hand-written likelihood (t to 2e-5,
-generation point, also on the moving bound); the exact p-value of a one-bin model from sums and quadrature, at a g
-excluded at the nominal nuisances and at an allowed g with the fit on the bound, where it is also 2 Phi(theta) in closed
-form; the symmetric pair g and -g - r.
-The first version was one module of 316 s. The exact p-value tests now generate toys at the tested g only, and two tests
-of the grid use fewer toys where no assertion depends on them; no check was dropped.
+In `tests/skills/hep_statistics/`:
+| Module | Tests | Time | Fail by assertion |
+|---|---|---|---|
+| `test_resonance_pulled_grid.py` (grid, branches, warnings) | 12 | 168 s | 5 on 8ec51b302 |
+| `test_resonance_conditional_toys.py` (generation points, refused runs) | 8 | 169 s | 7 on fix/toy-accept-rule (round 2) |
+| `test_resonance_large_pulls.py` (the reviewed cases, two nuisances) | 7 | 150 s | 6 on 8ec51b302 |
+
+Oracles: SciPy minimization of a hand-written likelihood (t to 2e-5, generation point, also on the moving bound, and with a
+background and a signal nuisance); exact p-values of one-bin models by sums and quadrature for fluctuated and fixed
+auxiliary values and plug-in; exact p_s+b and CLb of a two-bin model; the symmetric pair g and -g - r. In the background
+and signal case both versions pass: it guards the code, it does not show a fault. The mutants `most =` and `sg = 1` in the
+reach of the nuisances, toys with moved auxiliary values, and an empty list of untested intervals each fail a test.
 Two old tests in `test_resonance_boundary_minimum.py` asserted the old rule:
 - `test_warning_for_left_out_values_that_the_nuisances_reach`: its call with the nuisance now uses unconditional-prior,
-  where the values are still left out; the assertions are the same.
-- `test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value`: with the nuisance, g = 1.25 is now tested, so the largest
-  tested g and the number left out are asserted as 1.25 and 1 instead of below 1.0 and 2.
+  where the values are still left out; all of them are named now, not only those within 2 widths, and by reason.
+- `test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value`: with the nuisance, g = 1.25 and the end g = 2 are now
+  tested, so the largest tested g and the number left out are 2 and 0 instead of below 1.0 and 2.
 
-Outputs against fix/toy-accept-rule, 560 random calls (generator seeds [20261224, i], i < 560; fc and cls, all
-ensembles, 0 to 2 nuisances, `interference-test`):
-| Runs | Before | Now |
-|---|---|---|
-| 459 | any result, failure or refusal | byte-identical |
-| 95 | the old warning | new grid values tested; every old row and the exit code unchanged |
-| 6 | exit 2, "no toy is generated" | a result: 4 exit 0, 2 exit 3 (incomplete); 3 of them also test new grid values |
+Outputs against 19d604422, 560 random calls (generator seeds [20261224, i], i < 560; fc and cls, all ensembles, 0 to 2
+nuisances, `interference-test`):
 
-No toy failed in the 101 runs that differ. No run is refused for a toy generator that does not converge any more. The two
-runs of open issue 1 end in the same traceback on both sides and are among the 459. 40 plug-in runs are still
-refused, as before, because the `--theta-gen` point gives a negative count at a grid value.
+| Runs | What differs |
+|---|---|
+| 322 | nothing (byte-identical) |
+| 182 | more tested grid values; 13 of them also name g beyond the cap, 2 name g that the plug-in point does not allow; 6 were refused before ("no toy is generated") and now have a result |
+| 52 | warning or evidence only: g named as left out (51), or the evidence of a refused run (1) |
+| 4 | limit across untested g named (2; a third run is in the row above), or the g_range end of a plug-in run now marked (2) |
+
+No row that was given before changed in g, p, CLs or acceptance, no toy failed in the runs that differ, and every fit at an
+excluded g converged, up to a pull of 37 widths. Against 8ec51b302, 342 more grid values are tested, and 113 of them are
+accepted (with 12 toys per grid value, where fc at CL 0.95 cannot reject). 40 plug-in runs are still refused, as before,
+because the `--theta-gen` point gives a negative count at a grid value that is allowed at the nominal nuisances or at an
+end of g_range.
+
+CPU time in s, fc, conditional-fluctuated-aux, case J, 41 points, 20 toys per grid value:
+| Nuisance | 19d604422 | 8ec51b302 | now | grid values tested: 19d604422, 8ec51b302, now |
+|---|---|---|---|---|
+| 10% background | 18 | 34 | 76 | 26, 32, 42 |
+| 1% background | 17 | 20 | 78 | 26, 27, 42 |
+| 20% signal | 28 | 60 | 60 | 26, 42, 42 |
+| 10% background and 5% signal | 34 | 91 | 103 | 26, 40, 42 |
+
+The added grid values cost up to 6 times as much per toy as the others (1% case; the reason was not investigated).
+With 1000 toys the 1% case would take about an hour instead of 15 minutes on one core.
 
 Runs refused at an allowed g_true (case J, conditional-fluctuated-aux, seed 202612244, 300 data sets per cell; "left" are
 data sets where g_true is excluded at the nominal nuisances and the first rule applies):
@@ -108,7 +137,9 @@ Binomial error 0.009 (0.016 for the 207). In the first round it was 577 and 577 
 now have a result: two cover and two do not, in fc and in cls. The accept rule changes one more data set (fc, p = 0.050 to
 0.0547). Every other p-value is the old one with k / n replaced by (k + 1) / (n + 1), so the toys are the same. No
 failed toy or fit. In 4 of the 207 the pull needed is above 2 widths, all with t below 2.3. t agrees with the independent
-minimizer of `boundary_limits.py` to 6e-9 in all 612. This repeat calls the same functions as the tool at g_true, not the
+minimizer of `boundary_limits.py` to 6e-9 in all 612. The third round changes none of the 612: g_true was tested in all of
+them before, and the toys at a given g are the same (10 repeated with the final code, among them the 4 above 2 widths and
+the 4 formerly refused: identical). This repeat calls the same functions as the tool at g_true, not the
 command line with a whole grid.
 
 ## Nuisance scan range of +-8 widths (FUP5 open issue 5): not changed
@@ -124,32 +155,13 @@ data that exclude the model found a deeper minimum with it. The missed minimum o
 here, so a benefit is not shown.
 
 ## Open issues
-1. **`OverflowError` in the conditional fit of core (not changed, also at FORK; 2 of 560 random calls).** One bin with
-   b = 90, 20% nuisance on the background, signal 30, 42 events observed, g = 1:
-   ```
-   in.json: {"background": [90.0], "observed": [42], "signal": [30.0], "interference": [0.0], "g_range": [-1.0, 1.0],
-             "nuisances": [{"name": "k", "width": 0.2, "applies_to": "background"}]}
-   resonance_search.py interference-interval --input in.json --construction fc --toys 2 --seed 1 --points 3 \
-     --ensemble conditional-fixed-aux
-   core/stats/model_spec.py:721 generator: th_gen = conditional(th, aux0)
-   core/stats/model_spec.py:707 conditional: r = newton_fit(f, start)
-   core/stats/fit_diagnostics.py:298 newton_fit: fz = f(z)
-   core/stats/model_spec.py:705 f -> :679 nll -> :671 parts -> :624 expected
-   core/stats/model_spec.py:482 code4_factor: return hi ** t
-   OverflowError: (34, 'Numerical result out of range')
-   ```
-   Without the tool: `core/stats/toy_ensemble.py run-model --model card.json --ensemble conditional-fixed-aux --seed 1
-   --toys 1` with a card of the same bin (background 90 with the 20% constrained-normalization, constant signal 30, 42
-   observed) ends in the same line. The Newton fit tries theta = 107, 118, then 634345, and 1.2 ** 634345 overflows. Any
-   binned-poisson card with a normalization nuisance and data far below the nominal expectation can meet it. The tool
-   does not catch it: that would hide a fault that other users of the generator have as well.
-2. Coverage of the new rule needs a preregistered study (the frozen FUP5 studies refuse to run with the changed tool).
+1. Coverage of the new rule needs a preregistered study (the frozen FUP5 studies refuse to run with the changed tool).
    Proposal: case J and a signal nuisance, widths 1%, 5%, 10% and 20%, g_true at 0.3, 1 and 3 sigma_g below the bound and
    beyond the far end of the excluded interval; theta_true 0 and +-1; both conditional ensembles; one truth with a bin
    near 0 events; CL 0.95 and one truth at 0.99. A measured 0.12 s per toy (fc and cls, one nuisance, one core) gives
-   about 71 core-hours per truth for 2140 data sets with 1000 toys: about 1000 core-hours for 14 truths. The
-   `OverflowError` should be decided before the freeze: such runs give no result and count as not covering.
-3. An excluded interval between two neighbouring grid values still splits branches and stops outer ends without a warning
+   about 71 core-hours per truth for 2140 data sets with 1000 toys: about 1000 core-hours for 14 truths.
+   Add conditional-fixed-aux at a g_true that needs a large pull, and a 1% width at 0.3 sigma_g (fit on the bound).
+2. An excluded interval between two neighbouring grid values still splits branches and stops outer ends without a warning
    (now in the docstring).
-4. The `reason` text of `expected-yield-positive` in the tool contract still says that g with a negative nu at the nominal
+3. The `reason` text of `expected-yield-positive` in the tool contract still says that g with a negative nu at the nominal
    nuisances is excluded; contracts were out of scope.

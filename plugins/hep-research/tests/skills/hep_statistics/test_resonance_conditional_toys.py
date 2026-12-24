@@ -20,7 +20,33 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import resonance_search as rs  # noqa: E402
 from tests.skills.hep_statistics.test_resonance_pulled_grid import (  # noqa: E402
-    CASE_J, EMPTY_BIN, ONE_BIN, Toys, call, counts, pulled_rows, scipy_profile)
+    CASE_J, EMPTY_BIN, ONE_BIN, Toys, call, counts, failed_fits, one_value, pulled_rows, scipy_profile)
+
+
+def exact_p(doc, g, deepest, theta=None, aux=True):
+    """(p, theta) of a one-bin model at g, by summing over the counts n and integrating over the auxiliary value a,
+    without toys. With d(nu) = nu - n + n ln(n / nu), t = 2 min_theta[d(nu(g)) + (theta - a)^2 / 2] - 2 min_theta[
+    d(the allowed count nearest to n) + (theta - a)^2 / 2]; deepest is the g of the smallest count, and g_range
+    reaches every larger count that matters. theta: the generation point (default: the conditional best fit on the
+    data); aux: False keeps a = 0."""
+    s, i = doc["signal"][0], doc["interference"][0]
+    theta = scipy_profile(doc, g)[1] if theta is None else theta
+    x = np.linspace(-6.0, 9.0, 6001)
+    first = np.array([counts(doc, deepest, t)[0] for t in x])
+    nu = first + (g * g - deepest * deepest) * s + (g - deepest) * i
+
+    def dev(v, n):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.where(v > 0.0, v - n + (n * np.log(n / v) if n else 0.0), np.inf)
+
+    def t(n, a):
+        pull = 0.5 * (x - a) ** 2
+        best = np.where(first <= n, 0.0, dev(np.maximum(first, 1e-300), n))
+        return 2.0 * float((dev(nu, n) + pull).min() - (best + pull).min())
+    t_obs, mean = t(doc["observed"][0], 0.0), max(counts(doc, g, theta)[0], 0.0)
+    a = theta + stats.norm.ppf((np.arange(400) + 0.5) / 400) if aux else [0.0]          # equal steps of probability
+    top = 1 if mean < 1e-6 else int(mean + 10.0 * math.sqrt(mean) + 10.0)
+    return sum(stats.poisson.pmf(n, mean) * np.mean([t(n, ak) >= t_obs - 1e-9 for ak in a]) for n in range(top)), theta
 
 
 class ConditionalToys(unittest.TestCase):
@@ -56,58 +82,19 @@ class ConditionalToys(unittest.TestCase):
         allowed range), where core/stats has no generation point of its own. The toys have no event in that bin."""
         g, seen = 1.25, Toys()
         with mock.patch.object(rs._intervals(), "toy_dataset", seen):
-            code, out = call(EMPTY_BIN, toys=30, points=11)
-        self.assertEqual(code, 0, out.get("error"))
-        self.assertIn(g, pulled_rows(out))
-        self.assertEqual(out["failed_toys"], 0)
+            row, _ = one_value(self, EMPTY_BIN, g, 30, points=11)
+        self.assertTrue(row["excluded_at_nominal"])
         theta = scipy_profile(EMPTY_BIN, g)[1]
         self.assertAlmostEqual(counts(EMPTY_BIN, g, theta)[0], 0.0, delta=1e-9)
-        self.assertAlmostEqual(pulled_rows(out)[g]["theta_gen"]["k"], theta, delta=1e-8)
+        self.assertAlmostEqual(row["theta_gen"]["k"], theta, delta=1e-8)
         self.assertEqual({t[1][0] for t in seen.at(g)}, {0})
         self.assertGreater(len({t[1][1] for t in seen.at(g)}), 10)
 
-    def exact_p(self, doc, g, deepest):
-        """(p, theta) of a one-bin model at g, by summing over the counts n and integrating over the auxiliary value a,
-        without toys. With d(nu) = nu - n + n ln(n / nu), t = 2 min_theta[d(nu(g)) + (theta - a)^2 / 2] - 2 min_theta[
-        d(the allowed count nearest to n) + (theta - a)^2 / 2]; deepest is the g of the smallest count, and g_range
-        reaches every larger count that matters."""
-        s, i, theta = doc["signal"][0], doc["interference"][0], scipy_profile(doc, g)[1]
-        x = np.linspace(-6.0, 9.0, 6001)
-        first = np.array([counts(doc, deepest, t)[0] for t in x])
-        nu = first + (g * g - deepest * deepest) * s + (g - deepest) * i
-
-        def dev(v, n):
-            with np.errstate(divide="ignore", invalid="ignore"):
-                return np.where(v > 0.0, v - n + (n * np.log(n / v) if n else 0.0), np.inf)
-
-        def t(n, a):
-            pull = 0.5 * (x - a) ** 2
-            best = np.where(first <= n, 0.0, dev(np.maximum(first, 1e-300), n))
-            return 2.0 * float((dev(nu, n) + pull).min() - (best + pull).min())
-        t_obs, mean = t(doc["observed"][0], 0.0), max(counts(doc, g, theta)[0], 0.0)
-        a = (np.arange(400) + 0.5) / 400                       # equal steps of probability
-        a = stats.norm.ppf(a)
-        return sum(stats.poisson.pmf(n, mean) * np.mean([t(n, theta + ak) >= t_obs for ak in a])
-                   for n in range(40 if mean > 1e-6 else 1)), theta
-
-    def one_value(self, doc, g, toys, **kw):
-        """The row of g of a run whose toys are generated at that grid value only."""
-        real = rs._intervals().neyman_grid
-
-        def only(prob, ordering, cl, grid, *a, **k):
-            self.assertIn(g, grid)
-            return real(prob, ordering, cl, [g], *a, **k)
-        with mock.patch.object(rs._intervals(), "neyman_grid", only):
-            code, out = call(doc, toys=toys, **kw)
-        self.assertEqual(code, 0, out.get("error"))
-        self.assertEqual(out["failed_toys"], 0)
-        return out["rows"][0], out
-
     def test_exact_p_value_of_one_bin(self):
         doc, g = {**ONE_BIN, "observed": [2], "g_range": [-1.5, 10.5]}, 2.5
-        row, out = self.one_value(doc, g, 600, points=4, seed=31)
+        row, out = one_value(self, doc, g, 600, points=4, seed=31)
         self.assertIn(g, pulled_rows(out))
-        p, _ = self.exact_p(doc, g, 3.5)
+        p, _ = exact_p(doc, g, 3.5)
         self.assertTrue(0.02 < p < 0.98, p)
         self.assertAlmostEqual(row["p"], p, delta=4.0 * math.sqrt(p * (1.0 - p) / 600) + 0.01)
 
@@ -118,10 +105,10 @@ class ConditionalToys(unittest.TestCase):
         the general sum gives the same."""
         doc, g = {**ONE_BIN, "observed": [0], "g_range": [-3.0, 3.0]}, 1.5
         self.assertGreater(counts(doc, g, 0.0).min(), 0.0)
-        row, out = self.one_value(doc, g, 300, points=5, seed=32)
+        row, out = one_value(self, doc, g, 300, points=5, seed=32)
         self.assertEqual(out["generation"]["tool_fit_g"], [g, 3.0])
         self.assertNotIn("excluded_at_nominal", row)
-        p, theta = self.exact_p(doc, g, 3.0)
+        p, theta = exact_p(doc, g, 3.0)
         self.assertAlmostEqual(counts(doc, g, theta)[0], 0.0, delta=1e-9)
         self.assertAlmostEqual(row["theta_gen"]["k"], theta, delta=1e-8)
         self.assertAlmostEqual(p, 2.0 * stats.norm.cdf(theta), delta=0.01)
@@ -168,12 +155,8 @@ class ConditionalToys(unittest.TestCase):
         self.assertAlmostEqual(row["theta_gen"]["k"], theta, delta=2e-5)
 
     def test_failed_fit_at_an_allowed_value_is_named(self):
-        real, doc = rs._BoundSearch.conditional_fit, {**ONE_BIN, "observed": [0], "g_range": [-3.0, 3.0]}
-
-        def fails(search, f, dataset, g, seen):
-            r = real(search, f, dataset, g, seen)
-            return rs._intervals().Fit(r.x, r.nll, False, ["no_minimum_found"]) if g == 1.5 and dataset is None else r
-        with mock.patch.object(rs._BoundSearch, "conditional_fit", fails):
+        doc = {**ONE_BIN, "observed": [0], "g_range": [-3.0, 3.0]}
+        with failed_fits((1.5,)):
             code, out = call(doc, toys=2, points=5)
         self.assertEqual(code, 1)
         fit = next(x for x in reversed(out["assumption_ledger"]) if x["name"] == "fit-converged")

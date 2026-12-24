@@ -102,18 +102,22 @@ bound, so the check is made on the moving bound, not at the nominal nuisances. T
 `boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
 intervals in the ledger are those at the nominal nuisances.
 
-With a wide nuisance, a g next to the bound can be excluded at the nominal nuisances and allowed by a pull. The
-conditional ensembles test such a grid value when the fit of the nuisances on the data converges there and either a
-pull within 2 prior widths allows it or its statistic is at most the chi2_2 quantile of `--cl` (5.99 at 0.95; larger
-values are rejected in any case). The toys are generated at that fit, which defines these ensembles. The row carries
-`excluded_at_nominal` and `theta_gen`, and `grid.untested_g` lists the g intervals that remain.
+With a nuisance, a g excluded at the nominal nuisances can be allowed by a pull. The conditional ensembles test every
+such grid value at which the fit of the nuisances on the data converges, whatever its statistic: with fixed auxiliary
+values, and in CLs, a g with a large statistic can be accepted. The toys are generated at that fit, which defines these
+ensembles. The row carries `excluded_at_nominal` and `theta_gen`, and `grid.untested_g` lists the g intervals that
+remain. The coverage of intervals with these grid values has not been studied yet. Such a grid value can take several
+times the toy time of an ordinary one.
 At a g allowed at the nominal nuisances the best nuisances on the data can also lie on the moving bound. There, and at a
 g next to the nominal bound, the general toy generator does not converge, and the conditional ensembles draw the toys at
 the tool's own best fit. `generation.tool_fit_g` lists every g with such toys. Version 0.87.0 refused these runs.
-The plug-in ensemble tests a g within 2 widths when its `--theta-gen` point allows it. `unconditional-prior` cannot: its toys draw
-nuisances that make the expectation negative there. A grid value left out for such a reason is named in the warning
-`excluded-g-reachable`: the interval may omit allowed values. So is one that needs a larger pull when its fit fails. An excluded interval that lies between two neighbouring
-grid values stays excluded without a warning; raise `--points` to put values into it. Versions up to 0.87.0 tested no g beyond the nominal bound.
+The plug-in ensemble tests every g that its `--theta-gen` point allows. `unconditional-prior` tests none of them: its toys
+draw nuisances that make the expectation negative there. The warning `excluded-g-reachable` names every grid value that
+is left out, with the reason: this one, a `--theta-gen` point that does not allow it, a fit that does not converge, or a
+pull above 40 prior widths, the numerical cap of the tool. The interval may then omit allowed values.
+An excluded interval that lies between two neighbouring grid values stays excluded without a warning; raise `--points`
+to put values into it. Only a CLs limit that is interpolated across such an interval, or across any other g that is not
+tested, is named (`limit-across-untested-g`). Versions up to 0.87.0 tested no g beyond the nominal bound.
 
 The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of
 opposite sign when the signal dominates. The tool scans `g_range` in every free fit, fits each of them and takes the

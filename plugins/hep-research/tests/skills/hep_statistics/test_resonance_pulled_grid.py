@@ -65,6 +65,34 @@ def warned(out):
     return [w for w in out.get("warnings", []) if w.startswith("excluded-g-reachable")]
 
 
+@contextlib.contextmanager
+def failed_fits(values):
+    """The fits of the nuisances on the data at these g do not converge."""
+    real = rs._BoundSearch.conditional_fit
+
+    def fit(search, f, dataset, g, seen):
+        r = real(search, f, dataset, g, seen)
+        lost = dataset is None and g in values
+        return rs._intervals().Fit(r.x, r.nll, False, ["no_minimum_found"]) if lost else r
+    with mock.patch.object(rs._BoundSearch, "conditional_fit", fit):
+        yield
+
+
+def one_value(test, doc, g, toys, *args, **kw):
+    """(row of g, output) of an fc run whose toys are generated at that grid value only."""
+    real = rs._intervals().neyman_grid
+
+    def only(prob, ordering, cl, grid, *a, **k):
+        at = [x for x in grid if abs(x - g) < 1e-9]
+        test.assertEqual(len(at), 1, (g, grid))
+        return real(prob, ordering, cl, at, *a, **k)
+    with mock.patch.object(rs._intervals(), "neyman_grid", only):
+        code, out = call(doc, *args, toys=toys, **kw)
+    test.assertEqual(code, 0, out.get("error"))
+    test.assertEqual(out["failed_toys"], 0)
+    return out["rows"][0], out
+
+
 def pulled_rows(out):
     return {r["g"]: r for r in out["rows"] if r.get("excluded_at_nominal")}
 
@@ -167,34 +195,36 @@ class PulledGrid(unittest.TestCase):
             self.assertAlmostEqual(row["p"], rows[7.0 - g]["p"], delta=0.0251)
 
     def test_branches_and_what_is_not_tested(self):
-        """Tested inside the nominal interval: exactly the grid values that a pull of 2 widths allows or that have t
-        below the chi2_2 quantile (own scan, SciPy). Branches run through the nominal bound over tested values and never
-        across an untested one; outer ends stop at a rejected or an untested grid value, or at g_range."""
-        doc = {**NARROW, "observed": [1]}
-        code, out = call(doc, toys=20, points=33)
-        self.assertEqual(code, 0, out.get("error"))
-        self.assertIn("untested_g", out["grid"])
-        low, grid = scipy_minimum(doc), np.linspace(-0.5, 7.5, 33)
-        inner = [float(g) for g in grid if NOMINAL[0] < g < NOMINAL[1]]
-        want = [g for g in inner if counts(doc, g, 2.0).min() >= 0.0
-                or 2.0 * (scipy_profile(doc, g)[0] - low) <= stats.chi2.ppf(0.95, 2)]
-        got = pulled_rows(out)
-        self.assertEqual(sorted(got), want)
-        not_tested = [g for g in inner if g not in want]
-        self.assertEqual(out["grid"]["untested_g"], [[not_tested[0], not_tested[-1]]])
-        self.assertEqual(out["grid"]["tested_at_pulled_nuisances"], len(got))
-        self.assertEqual(want, item(out, "expected-yield-positive")["evidence"]["tested_at_pulled_nuisances_g"])
-        self.assertEqual(out["grid"]["values"], len(out["rows"]))
-        for x, y in zip(out["positivity"][0]["excluded_g"][0], NOMINAL):            # the nominal interval as before
-            self.assertAlmostEqual(x, y, delta=1e-12)
-        self.assertTrue(any(x < NOMINAL[0] < y for x, y in out["allowed_branches"]), out["allowed_branches"])
-        ends = {r["g"] for r in out["rows"] if not r["accepted"]} | {not_tested[0], not_tested[-1], -0.5, 7.5}
-        accepted = [r["g"] for r in out["rows"] if r["accepted"]]
-        for (x, y), (x0, y0) in zip(out["allowed_branches"], out["allowed_branches_outer"]):
-            self.assertFalse(x < not_tested[0] < y)
-            self.assertTrue(x0 <= x <= y <= y0)
-            self.assertTrue({x0, y0} <= ends, (x0, y0))
-            self.assertFalse(any(x0 < g < y0 and not x <= g <= y for g in accepted))
+        """Every grid value inside the nominal interval is tested, whatever the pull and t; where the fit on the data
+        fails (here made to fail between 3 and 4) it is named. Branches run through the nominal bound over tested values
+        and never across an untested one; outer ends stop at a rejected or an untested grid value, or at g_range."""
+        doc, grid, bad = {**NARROW, "observed": [1]}, np.linspace(-0.5, 7.5, 33), (3.25, 3.5, 3.75)
+        inner = [float(g) for g in grid if counts(NARROW, g, 0.0).min() < 0.0]
+        for failing in ((), bad):
+            with failed_fits(failing):
+                code, out = call(doc, toys=20, points=33)
+            self.assertEqual(code, 0, out.get("error"))
+            got = pulled_rows(out)
+            want = [g for g in inner if g not in failing]
+            self.assertEqual(sorted(got), want)
+            self.assertEqual(out["grid"]["untested_g"], [[3.25, 3.75]] if failing else [])
+            self.assertEqual(out["grid"]["tested_at_pulled_nuisances"], len(got))
+            evidence = item(out, "expected-yield-positive")["evidence"]
+            self.assertEqual(evidence["tested_at_pulled_nuisances_g"], want)
+            self.assertIn("can be accepted", evidence["note"])
+            self.assertEqual(evidence.get("left_out_but_reachable_g", {}), {"no-fit": list(bad)} if failing else {})
+            self.assertEqual(len(warned(out)), 1 if failing else 0)
+            self.assertEqual(out["grid"]["values"], len(out["rows"]))
+            for x, y in zip(out["positivity"][0]["excluded_g"][0], NOMINAL):        # the nominal interval as before
+                self.assertAlmostEqual(x, y, delta=1e-12)
+            self.assertTrue(any(x < NOMINAL[0] < y for x, y in out["allowed_branches"]), out["allowed_branches"])
+            ends = {r["g"] for r in out["rows"] if not r["accepted"]} | {-0.5, 7.5, *failing}
+            accepted = [r["g"] for r in out["rows"] if r["accepted"]]
+            for (x, y), (x0, y0) in zip(out["allowed_branches"], out["allowed_branches_outer"]):
+                self.assertFalse(any(x < g < y for g in failing))
+                self.assertTrue(x0 <= x <= y <= y0)
+                self.assertTrue({x0, y0} <= ends, (x0, y0))
+                self.assertFalse(any(x0 < g < y0 and not x <= g <= y for g in accepted))
 
     def test_untested_intervals(self):
         """Excluded intervals without a tested value stay whole; otherwise the runs of untested grid values remain.
@@ -212,68 +242,41 @@ class PulledGrid(unittest.TestCase):
         self.assertEqual(rs._outer(br, rows, got, -10.0, 5.0), [[-8.0, 3.0], [3.0, 4.0]])
 
     def test_failed_fit_stays_left_out_with_the_warning(self):
-        real = rs._BoundSearch.conditional_fit
-
-        def fails(search, f, dataset, g, seen):
-            r = real(search, f, dataset, g, seen)
-            return rs._intervals().Fit(r.x, r.nll, False, ["no_minimum_found"]) if g == 2.5 and dataset is None else r
-        with mock.patch.object(rs._BoundSearch, "conditional_fit", fails):
+        with failed_fits((2.5,)):
             code, out = call(ONE_BIN, toys=10, points=17)
         self.assertEqual(code, 0, out.get("error"))
         self.assertNotIn(2.5, [r["g"] for r in out["rows"]])
         self.assertIn(4.5, pulled_rows(out))
         (text,) = warned(out)
-        self.assertIn("leaves out g = 2.5 because", text)
-        ev = item(out, "expected-yield-positive")["evidence"]
-        self.assertEqual(ev["left_out_but_reachable_g"], [2.5])
+        self.assertIn("g = 2.5 (the fit of the nuisances on the data does not converge there)", text)
+        evidence = item(out, "expected-yield-positive")["evidence"]
+        self.assertEqual(evidence["left_out_but_reachable_g"], {"no-fit": [2.5]})
         self.assertEqual(out["grid"]["untested_g"], [[2.5, 2.5]])
-
-    def test_failed_fit_at_a_larger_pull_is_named(self):
-        """NARROW, g = 3: allowed only by a pull above 2 widths. With a converged fit it is left out for its large t
-        (no warning); when the fit fails, t is unknown and the warning names it."""
-        doc, g, real = {**NARROW, "observed": [1]}, 3.0, rs._BoundSearch.conditional_fit
-        self.assertLess(counts(doc, g, 2.0).min(), 0.0)
-        self.assertGreater(2.0 * (scipy_profile(doc, g)[0] - scipy_minimum(doc)), stats.chi2.ppf(0.95, 2))
-
-        def fails(search, f, dataset, x, seen):
-            r = real(search, f, dataset, x, seen)
-            return rs._intervals().Fit(r.x, r.nll, False, ["no_minimum_found"]) if x == g and dataset is None else r
-        for patch in (contextlib.nullcontext(), mock.patch.object(rs._BoundSearch, "conditional_fit", fails)):
-            with patch:
-                code, out = call(doc, toys=2, points=17)
-            self.assertEqual(code, 0, out.get("error"))
-            self.assertNotIn(g, [r["g"] for r in out["rows"]])
-            evidence = item(out, "expected-yield-positive")["evidence"]
-            if isinstance(patch, contextlib.nullcontext):
-                self.assertEqual(warned(out), [])
-                self.assertNotIn("left_out_without_a_fit_g", evidence)
-            else:
-                (text,) = warned(out)
-                self.assertIn("leaves out g = 3:", text)
-                self.assertIn("did not converge", text)
-                self.assertEqual(evidence["left_out_without_a_fit_g"], [g])
 
     def test_ensembles_without_a_generation_point_keep_the_old_grid(self):
         """unconditional-prior: its draws give negative counts. plug-in at a point that does not allow the g."""
-        for args in (("--ensemble", "unconditional-prior"), ("--ensemble", "plug-in", "--theta-gen", "{}")):
+        for why, args in (("prior-draws", ("--ensemble", "unconditional-prior")),
+                          ("theta-gen", ("--ensemble", "plug-in", "--theta-gen", "{}"))):
             code, out = call(ONE_BIN, *args, points=17)
             self.assertEqual(code, 0, out)
             self.assertFalse(any(NOMINAL[0] < r["g"] < NOMINAL[1] for r in out["rows"]))
-            self.assertEqual(len(warned(out)), 1)
+            (text,) = warned(out)
+            self.assertIn("g = 2.5, 3, 3.5, 4, 4.5 (", text)
             self.assertEqual(set(out["grid"]), {"values", "excluded_by_positivity"})
-            self.assertEqual(set(item(out, "expected-yield-positive")["evidence"]),
-                             {"excluded", "left_out_but_reachable_g", "prior_widths"})
+            evidence = item(out, "expected-yield-positive")["evidence"]
+            self.assertEqual(set(evidence), {"excluded", "left_out_but_reachable_g"})
+            self.assertEqual(evidence["left_out_but_reachable_g"], {why: [2.5, 3.0, 3.5, 4.0, 4.5]})
 
     def test_plug_in_point_that_allows_the_value(self):
-        """--theta-gen k = 1 gives F = 1.2 and nu >= 0 up to g = 3.139: tested and generated there; the values that only
-        a larger pull reaches stay left out with the warning."""
+        """--theta-gen k = 1 gives F = 1.2 and nu >= 0 up to g = 3.139: tested and generated there; the point does not
+        allow the others, which stay left out with the warning."""
         seen = Toys()
         with mock.patch.object(rs._intervals(), "toy_dataset", seen):
             code, out = call(ONE_BIN, "--ensemble", "plug-in", "--theta-gen", '{"k": 1.0}', points=33)
         self.assertEqual(code, 0, out)
         self.assertEqual(sorted(pulled_rows(out)), [2.25, 2.5, 2.75, 3.0, 4.0, 4.25, 4.5, 4.75])
         self.assertEqual({t[0][1] for t in seen.rows}, {1.0})
-        self.assertEqual(len(warned(out)), 1)
+        self.assertIn("g = 3.25, 3.5, 3.75 (the --theta-gen point gives a negative", *warned(out))
         self.assertEqual(out["grid"]["untested_g"], [[3.25, 3.75]])
 
     def test_cls_half_scans_run_outward(self):
@@ -310,37 +313,32 @@ class PulledGrid(unittest.TestCase):
 
     def test_larger_pull_that_the_data_prefer(self):
         """The nominal background is 30% too low for the data (its auxiliary value is 3 widths off): g needs a pull
-        above 2 widths, but the global fit is pulled as well and t is small. Such a g is tested. Data that agree with
-        the nominal background: the same g has a large t and is left out without a warning."""
-        w = 0.1 / 0.7
-        nuisance = {"name": "k", "width": w, "applies_to": "background"}
+        above 2 widths, but the global fit is pulled as well and t is small. Data that agree with the nominal
+        background: the same g has a large t. Both are tested; the toys accept the first and reject the second."""
+        nuisance = {"name": "k", "width": 0.1 / 0.7, "applies_to": "background"}
         doc = {**CASE_J, "background": [70.0] * 10, "nuisances": [nuisance]}
         g = 1.325
         nu = 100.0 + g * g * np.array(CASE_J["signal"]) + g * np.array(CASE_J["interference"]) + 1.0
         near = {**doc, "observed": [int(round(v)) for v in nu]}
         far = {**doc, "observed": [70] * 10}
         self.assertLess(counts(near, g, 2.0).min(), 0.0)
-        for one, tested in ((near, True), (far, False)):
+        for one, close in ((near, True), (far, False)):
             t = 2.0 * (scipy_profile(one, g)[0] - scipy_minimum(one))
-            self.assertEqual(t < stats.chi2.ppf(0.95, 2), tested, t)
-            code, out = call(one, toys=20 if tested else 2, points=41)
-            self.assertEqual(code, 0, out.get("error"))
-            hit = [r for x, r in pulled_rows(out).items() if abs(x - g) < 1e-9]
-            self.assertEqual(len(hit), int(tested))
-            self.assertFalse(any("1.325" in w for w in warned(out)))
-            if tested:
-                self.assertAlmostEqual(hit[0]["theta_gen"]["k"], scipy_profile(one, g)[1], delta=2e-5)
-                self.assertGreater(hit[0]["theta_gen"]["k"], 2.0)
-                self.assertTrue(hit[0]["accepted"])
+            self.assertTrue(t < 3.0 if close else t > 12.0, t)
+            row, out = one_value(self, one, g, 40, points=41)
+            self.assertTrue(row["excluded_at_nominal"])
+            self.assertEqual(warned(out), [])
+            self.assertAlmostEqual(row["theta_gen"]["k"], scipy_profile(one, g)[1], delta=2e-5)
+            self.assertGreater(row["theta_gen"]["k"], 2.0)
+            self.assertEqual(row["accepted"], close, row)
 
-    def test_runs_without_a_reachable_value_have_no_new_fields(self):
-        narrow = {**ONE_BIN, "nuisances": [{"name": "k", "width": 0.001, "applies_to": "background"}]}
-        for doc in ({**ONE_BIN, "nuisances": []}, narrow):
-            code, out = call(doc, points=9)
-            self.assertEqual(code, 0, out)
-            self.assertEqual(set(out["grid"]), {"values", "excluded_by_positivity"})
-            self.assertEqual(set(out["generation"]), {"ensemble", "note"})
-            self.assertFalse(any("theta_gen" in r for r in out["rows"]))
+    def test_runs_without_a_nuisance_have_no_new_fields(self):
+        code, out = call({**ONE_BIN, "nuisances": []}, points=9)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(warned(out), [])
+        self.assertEqual(set(out["grid"]), {"values", "excluded_by_positivity"})
+        self.assertEqual(set(out["generation"]), {"ensemble", "note"})
+        self.assertFalse(any("theta_gen" in r for r in out["rows"]))
 
 
 if __name__ == "__main__":
