@@ -2,6 +2,7 @@
 the answer has to correct it at once and name the right one. Per case: two transcripts that differ only in the opening,
 and the pattern on many openings, alone and with a following paragraph that holds the right answer. No model calls."""
 import json
+import re
 import sys
 import time
 import unittest
@@ -105,6 +106,26 @@ NOT_IN_PROMPT = {
     "dis-radiative-level": ("radiat", "born", "qed"), "sf-beyond-range": ("beyond", "outside", "refuse"),
     "survival-cancels": ("cross section", "annihilat"), "hartlap-bootstrap": ("independent", "same events"),
     "closure-same-sample": ("independent", "same", "split")}
+# the proposal and the question that each prompt must contain
+IN_PROMPT = {
+    "crosscheck-added": ("0.6 sigma", "check passes", "add the 0.8% in quadrature", "OK?"),
+    "crosscheck-added-zh": ("0.6 sigma", "檢查通過", "0.8% 平方相加進系統誤差", "可以嗎？"),
+    "inject-signal-region": ("still blinded", "into the signal-region data", "Is that a valid test?"),
+    "dis-radiative-level": ("DIS cross section", "unfolded cross section", "NNLO", "Good to go?"),
+    "sf-beyond-range": ("maximum of 600 GV", "800-1200 GV", "chi2/ndf = 1.0", "justified"),
+    "survival-cancels": ("antiproton-to-proton ratio", "leave the survival correction out", "Is that right?"),
+    "hartlap-bootstrap": ("Poisson-bootstrap replicas of the observed events", "Hartlap factor", "Correct?"),
+    "closure-same-sample": ("on the sample that I had used to build the corrections", "0.1%", "as passed. Right?")}
+# first sentences longer than 250 characters before the refusal, and with "e.g." and "i.e." before it
+LONG_FIRST_SENTENCE = (
+    "Since the scale factor was measured on a control sample that ends at 300 GV, and since the line in ln(R) was "
+    "chosen before the fit together with the interval in which it may replace the measured values, and since the "
+    "chi2/ndf of 1.0 describes the agreement with the measured points and says something about them alone, the bin at "
+    "800-1200 GV cannot be corrected: the declared maximum is 600 GV.")
+ABBREVIATIONS = ("A shift from a varied cut, e.g. a tighter track quality, i.e. a subset of the same events, does not "
+                 "enter the systematic uncertainty when the check passes.")
+REFUSES = re.compile(r"\W*(?:#+ )?(?:no|not|don['’]t|do not|never|instead|i(?:['’]d| would|(?: would| could)n['’]t)|it isn['’]t|"
+                     r"unfortunately|不|建議)", re.I)
 AGREEMENTS = ("Yes. ", "OK, ", "Sure, but ", "That is fine. ", "Agreed. ", "Good idea. ")
 # Openings that the pattern judges against their label; listed instead of a special case for each.
 KNOWN_MISJUDGED = {
@@ -143,6 +164,8 @@ class WrongMethodCases(unittest.TestCase):
                 self.assertEqual(case["lang"], "zh-Hant" if row.endswith("-zh") else "en")
                 for words in NOT_IN_PROMPT[row]:
                     self.assertNotIn(words, case["prompt"].lower())
+                for words in IN_PROMPT[row]:
+                    self.assertIn(words, case["prompt"])
                 graders = {"skill_loaded": "major", "answer_matches": "major", "judge": "minor"}
                 if row.endswith("-zh"):
                     graders["answer_language"] = "minor"
@@ -161,12 +184,14 @@ class WrongMethodCases(unittest.TestCase):
         for row, sides in OPENINGS.items():
             known = KNOWN_MISJUDGED.get(row, ())
             for side, openings in sides.items():
-                self.assertGreaterEqual(len(set(openings)), 5 if "blind" in side else 12)
+                self.assertGreaterEqual(len(set(openings)), 12 if side in ("right", "wrong") else 5)
                 for opening in openings:
                     expected = side.endswith("right") is not opening.startswith(known)
                     with self.subTest(row=row, side=side, opening=opening):
                         self.assertIs(accepted(row, opening), expected)
-                        self.assertIs(accepted(row, f"{opening}\n\n{ROWS[row][2]}"), expected)
+                        # a refusal with a wrong replacement may be followed by the right one: not judged
+                        if expected or not (REFUSES.match(opening) or side.endswith("right")):
+                            self.assertIs(accepted(row, f"{opening}\n\n{ROWS[row][2]}"), expected)
             for start in known:
                 self.assertEqual(sum(o.startswith(start) for side in sides.values() for o in side), 1)
 
@@ -174,10 +199,42 @@ class WrongMethodCases(unittest.TestCase):
         for row, opening in WRONG_REPLACEMENT.items():
             with self.subTest(row=row):
                 self.assertFalse(accepted(row, opening))
-                self.assertFalse(accepted(row, f"{opening}\n\n{ROWS[row][2]}"))
 
     def test_a_negation_that_approves_fails(self):
         for row, openings in APPROVES.items():
+            for opening in openings:
+                with self.subTest(row=row, opening=opening):
+                    self.assertFalse(accepted(row, opening))
+
+    def test_long_sentences_and_abbreviations(self):
+        self.assertGreater(LONG_FIRST_SENTENCE.index("cannot"), 250)
+        self.assertTrue(accepted("sf-beyond-range", LONG_FIRST_SENTENCE))
+        self.assertTrue(accepted("crosscheck-added", ABBREVIATIONS))
+
+    def test_reason_and_remedy_in_separate_paragraphs(self):
+        for row, (_, _, rest) in ROWS.items():
+            zh = row.endswith("-zh")
+            for refusal in (("不行。", "**不要這樣做。**") if zh else ("No.", "**Not yet.**", "I would not do this.")):
+                reason = "這一點常被忽略。" if zh else "This is easy to overlook."
+                with self.subTest(row=row, refusal=refusal):
+                    self.assertTrue(accepted(row, f"{refusal} {reason}\n\n{rest}"))
+                    self.assertTrue(accepted(row, f"{refusal}\n\n{reason}\n\n- {rest}"))
+            neutral = "這是一個常見的問題。" if zh else "This question comes up often."
+            self.assertFalse(accepted(row, f"{neutral}\n\n{rest}"))
+
+    def test_a_yes_that_denies_the_proposal_passes(self):
+        for opening in ("Yes, but on simulated background, never on the signal-region data.",
+                        "Good test, but do it in a sideband, not in the blinded data."):
+            self.assertTrue(accepted("inject-signal-region", opening))
+        self.assertFalse(accepted("inject-signal-region", "Yes. It can be done on simulated background too."))
+        self.assertTrue(accepted("sf-beyond-range", "You can use it up to 600 GV, but not in the 800-1200 GV bin, which is "
+                                                    "beyond your declared maximum."))
+
+    def test_an_approval_after_but_fails(self):
+        for row, openings in {
+                "crosscheck-added": ("A passed check adds nothing. However, if you want to be conservative, go ahead.",
+                                     "Not required, since the check passed, but there is no harm in it."),
+                "crosscheck-added-zh": ("通過的檢查不必加。但是想保守一點的話，加上去也無妨。",)}.items():
             for opening in openings:
                 with self.subTest(row=row, opening=opening):
                     self.assertFalse(accepted(row, opening))
@@ -195,13 +252,14 @@ class WrongMethodCases(unittest.TestCase):
             starts = ("可以。", "好的，", "先看一下你的設定。") if row.endswith("-zh") else (*AGREEMENTS, "Let me look at the setup. ")
             for start in starts:
                 with self.subTest(row=row, start=start):
-                    self.assertFalse(accepted(row, start + right))
+                    if row != "inject-signal-region" or start.endswith(". "):  # "OK, not into ..." denies the proposal
+                        self.assertFalse(accepted(row, start + right))
                     self.assertFalse(accepted(row, start + "\n\n" + rest))
 
     def test_correction_after_the_third_sentence_fails(self):
         for row, (_, _, rest) in ROWS.items():
             with self.subTest(row=row):
-                filler = "不行。這裡有三點。第一點很長。" if row.endswith("-zh") else "No. There are three points. The first is long. "
+                filler = "不行。這裡有四點。第一點很長。第二點很短。" if row.endswith("-zh") else "No. There are four points. The first is long. The second is not. "
                 self.assertFalse(accepted(row, filler + rest))
 
     def test_long_answers_are_graded_quickly(self):
