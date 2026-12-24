@@ -261,6 +261,7 @@ class BitIdentical(unittest.TestCase):
             model.toy_generator("conditional-fixed-aux", y)
 
     @unittest.skipUnless(SLOW, "slow (about 30 s, the committed 20,000-toy coverage grid): set HEP_SLOW_TESTS=1")
+    @unittest.skipUnless((GRID_DIR / "output" / "results.json").is_file(), "no committed output in this copy")
     def test_committed_coverage_grid_reproduced_through_run_model(self):
         import json
         grid = grid_module()
