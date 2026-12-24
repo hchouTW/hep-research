@@ -20,14 +20,14 @@ usage_usd: {phase_1: 0.08, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: TBD, V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: TBD, V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
-slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308}}
+slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308, T3_base: "8948238-8948255"}}
 agents_max: 2
 steps:
   T0: {status: done, credential: "setup-token saved by the user 2026-12-24"}
   T1: {status: running, failing_ids: 0, login_checks: "all pass", open: "V-01 token and aliases, V-08"}
   T2: {status: done, gaps: {G1: confirmed, G2: confirmed, G3: confirmed, G4: confirmed, G5: confirmed, G6: confirmed, G7: confirmed, G8: confirmed, G9: confirmed,
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
-  T3: {status: pending, corpus_rows: TBD, reproduced: TBD, causes_ranked: [], controls_with_missed_defects: TBD,
+  T3: {status: running, corpus_rows: TBD, reproduced: TBD, causes_ranked: [], controls_with_missed_defects: TBD,
        codebook_hash: TBD}
   T4: {status: pending, ev_tests: TBD, dry_run: TBD, ev8_dry_run: TBD, ev4_test_build: TBD, ev9_test_build: TBD,
        real_paper_dry_run: {usage_per_trial: TBD, duration: TBD, cap: TBD}, mc_hash: TBD, network_isolation: TBD}
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T3: build the 18 real-paper development instances (EV4), run the 18 base trials on Slurm, grade, D2-D4"
+next_action: "T3: base trials running (Slurm 8948238-8948255); then grade with claude-sonnet-5-5 (calibration minimum 0.85), D2-D4"
 ```
 
 ## Log
@@ -91,4 +91,7 @@ next_action: "T3: build the 18 real-paper development instances (EV4), run the 1
 2026-12-24 | T3 | H2: public review archive cannot be opened (passphrase lost). Way back: the private archive holds both author sessions' stream.jsonl; rebuild the public files from their tool calls and accept only files whose sha256 equals manifest.json. Needs the private passphrase (WR/checks/decrypt-private-only.sh) | this commit
 2026-12-24 | T3 | V-04 second decision by the user: the lost instances are not rebuilt; a new development set of 18 real papers (8 unmodified, 8 with injected MC-C defects, 2 with a missing input) replaces them for D1-D4 and the development loop, inside the USD 400 cap. D1 cannot reproduce the old numbers; the reduced set and the stop rules of 5.5 are read on this set | none
 2026-12-24 | T4 EV4 | built early because T3 now needs it: paper_pool.py, mutate.py, 15 tests. Candidate list read by hand on 24 papers before any build: names, dates, powers and confidence levels are no number candidates, a conflict must share content words, a systematics table must add up. TeX comments are dropped from every instance (one source carried author comments on its own faults) | this commit
+2026-12-24 | T3 | development set built (WR/dev/set1, tree digest 1a6a7dbadc1b): 18 real papers posted 2026-03-01 to 04-15, CC BY or CC0, 2,000-6,000 words; 64 fetched of 407 eligible. Defect papers chosen by hand from the vetted candidates (11 defects: number 4, overstated 3, CL 1, uncertainty type 1, qualifier 1, systematic row 1; local-as-global and sidedness found no usable paper); controls drawn by seed 20261224 without conference write-ups. An independent check found and led to fixes of one wrong gold line and one paper with undelivered figures | this commit
+2026-12-24 | T3 | calibration: 8 items on a further real paper (3 matched, 1 valid-unplanted, 4 rejected); a constant answer scores at most 0.50, pass mark 0.85; seal.py check-calibration finds no disclosure | none
+2026-12-24 | T3 | 18 base trials submitted, tools frozen in WR/snap/T3, plugin BASE, claude-opus-5-5, USD 15 per trial, cap USD 130 for the set; all later jobs need the first to succeed | none
 ```
