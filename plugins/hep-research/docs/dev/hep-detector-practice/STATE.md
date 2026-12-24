@@ -50,8 +50,10 @@ packages:
     T2: {status: done, counts: {C: 0, P: 5, M: 1}, reconciled_changes: [], found_not_written: []}
     T3: {status: done, markers: "13/13", check_rule: pass, sizes: {detector-inputs-to-absolute-measurements.md: 20737}, growth_bytes: {nuclear-interactions-in-detector-material.md: 1042}, environment_cells: {environments_sourced: 5, none_found: NUC}}
     T4: {status: done, verified: [1408.1251, 1611.09661, 1603.05598, 2103.15389, 1909.12860, 1206.1896, 1905.04229, 1007.0821, 1107.6000, 1111.6764, 1705.06655, 2005.11122, 2202.01549], corrected: [], not_reverifiable: [], claims: "22 rows, all supported, standard or derived"}
-    T5: {status: done, tests: {total: 28, planted_faults: "50 of 50 caught", gates_passed: "5 of 5"}, slow_modules: [test_efficiency_correction_factors]}
+    T5: {status: done, tests: {total: 28, planted_faults: "50 of 50 caught; 99 of 99 at c40b3ed53", gates_passed: "5 of 5"}, slow_modules: [test_efficiency_correction_factors]}
     T6: {status: done, hub: "reconstruction-performance-and-truth-matching.md (new)", cross_link: [data-mc-validation-and-detector-systematics.md, space-based-direct-detection.md], growth_bytes: {reconstruction-performance-and-truth-matching.md: 199, data-mc-validation-and-detector-systematics.md: 131, space-based-direct-detection.md: 140}, routing_cases: [pr-fx-1, pr-fx-nat-1, pr-fx-nb-1]}
+    T7: {status: "passed at c40b3ed53: units 4 of 4, static pass, slow tier rc 0, reconcile ok", out: wp-fx/units-c40b3ed53-1}
+    T8: {status: "done: three fix rounds, a re-review and two short checks; no critical or major finding open. The tests added in c40b3ed53 follow the last check and were not reviewed", content_head: 987720b57, fix_head: c40b3ed53}
   WP-OP: {}
 T9: {status: pending, exports: {}}
 hubs_registered: [detector-simulation.md, front-end-electronics-and-signal-processing.md (registered before the task), reconstruction-performance-and-truth-matching.md (WP-FX)]
@@ -142,7 +144,7 @@ fix_rounds_used: {WP-BT: 3, WP-HQ: 3, WP-FX: 3}
 gate_reruns: {K2-POWER-OWN-SPREAD: 1, K1-SYNC-FALSE-ALARM: 1, K1-SYNC-TWO-SLIPS: 1, K1-SYNC-EXCLUDED: 1, K1-PEAK-INTEGER-ACCEPT: 1, K1-PEAK-CHANNELS: 1, K1-PEAK-LONG-TAIL: 1}
 gates_failing: []   # K1-SYNC-UNMATCHED failed and was replaced, see decisions
 stops: []
-next_action: "WP-FX T8: fix round 3 (P1 to P4, approved by the user), T7, short check, merge into the task branch"
+next_action: "WP-OP T2: coverage audit, gates of K4"
 ```
 
 ## Log
@@ -222,3 +224,4 @@ next_action: "WP-FX T8: fix round 3 (P1 to P4, approved by the user), T7, short 
 2026-12-24 | T8/WP-FX | fix round 3: P1 to P4 fixed. K3-RARE-WEIGHTS (seed 20261504), K3-PASSING-WEIGHTS, K3-WEIGHTED-COVERAGE, K3-COVERAGE, K3-GOODNESS and K3-REFIT pass at full size; planted-fault check INVALID (see the correction below) | this commit
 2026-12-24 | T8/WP-FX | short check of e7aebe621: no critical or major finding; P1 to P4 closed; Q1 minor (condition of the new notice without a test), Q2 optional (comment). Both fixed here |
 2026-12-24 | T5/WP-FX | correction: the planted-fault runs of fix rounds 2 and 3 were invalid (relative path, the test module did not load in the copies, every fault counted as caught). Repeated with an unchanged copy as control: 95 of 99 caught; tests added for the four others, the code was right; now 99 of 99, control passes. The run of fix round 1 (72 of 72) was valid | this commit
+2026-12-24 | T7/WP-FX | c40b3ed53 clean (jobs 8891792, 8891793): units 4 of 4, slow tier rc 0, static pass, reconcile ok. WP-FX merged into task/hep-detector-practice (fast-forward); the commit of this line changes only this file | this commit
