@@ -18,13 +18,14 @@ Links are relative to this file.
 | Time-dependent measurements: per-period exposure, Bartels rotations, efficiency drift | [Correction chain, time dependence](correction-chain.md#time-dependent-measurements) |
 | Nuclei and isotopes: survival probability, fragmentation feed-down, charge-ladder leakage | [Correction chain, nuclei](correction-chain.md#nuclei-and-isotopes) |
 | Neutrino and fixed-target: POT, near/far extrapolation, target absorption, empty-target subtraction | [Correction chain, neutrino and fixed target](correction-chain.md#neutrino-and-fixed-target-specifics) |
-| Rare events and neutrinos: exposure, ROI, salting, backgrounds, quenching, near/far | [Rare events and neutrinos](rare-event-and-neutrino-measurements.md) |
+| Rare events and neutrinos: exposure, ROI, salting, backgrounds, quenching, near/far | [Rare events and neutrinos](rare-event-and-neutrino-measurements.md), [efficiency](rare-signal-efficiency.md) |
+| DIS, beam spin | [DIS](dis-measurements.md) |
 | Luminosity, cross sections, signed weights, cutflows | [Normalization](weights-normalization.md) |
 | Histograms, efficiencies, covariance, plotting | [Histograms and uncertainties](histograms-efficiencies.md) |
 | Control regions, ABCD, fake rates, sidebands, transfer factors | [Background estimation](backgrounds.md) |
 | Antiparticle backgrounds: charge-sign confusion, species-specific effects, misidentified-proton templates | [Backgrounds, antiparticles](backgrounds.md#antiparticles-and-charge-sign-confusion) |
 | Physical sources of systematics, correlation evidence, variation registry | [Systematics](systematics.md) |
-| Estimand sentence, truth-level and fiducial definitions, result levels; cross sections, response, unfolding inputs, combinations | [Measurements and unfolding](measurements-and-unfolding.md) |
+| Estimand sentence, truth and fiducial definitions, result levels; parameters, cross sections, response, unfolding inputs, combinations | [Measurements and unfolding](measurements-and-unfolding.md) |
 | Steeply falling spectra: spillover, forward-fold or unfold, binning, resolution tails | [Measurements, spillover](measurements-and-unfolding.md#steeply-falling-spectra-and-spillover) |
 | Debugging, verification, preservation, review checks | [Validation](analysis-validation.md) |
 
@@ -53,6 +54,7 @@ If the user proposes one of these, open with the correction, even when they only
 | Widening a prior or retuning to improve agreement or a limit | If the reason is the fit, the agreement or the limit: decline in your first sentence, before looking for or asking for any file (a missing datacard changes nothing), and do not offer to make the change later; offer pulls/impacts, GoF, a CR constraint. If the user gives an independent measurement made before looking at the fit, that is not tuning: make the change and cite the measurement. Owner of the constraint itself: hep-statistics ([nuisance modeling](../../hep-statistics/references/nuisance-modeling.md)) |
 | Quadrature errors on a ratio with shared systematics | No: use the covariance. Only fully correlated multiplicative terms of equal relative size cancel; for a fraction whose numerator is a subset of the denominator use the binomial-type covariance |
 | Hottest spot of a scan as a detection | `1-(1-p)^N` holds for N independent trials only; for a correlated scan use toys or the Gross-Vitells bound and report the global p-value ([Gross & Vitells 2010, arXiv:1005.1891](https://arxiv.org/abs/1005.1891)); computed by hep-statistics ([look-elsewhere](../../hep-statistics/references/inference-recipes.md#look-elsewhere-global-significance-of-a-scan)) |
+| Adding a passed cross-check's difference, or an unexplained failed one, to the systematics | No: a passed check adds nothing. For a failed one examine in order the test, the analysis, a real effect (then correct the result), a larger problem; folding it in is the last resort ([checks](analysis-validation.md#independent-analyses-and-consistency-checks)) |
 | Tau/iterations chosen by agreement with a model | No: objective criterion fixed in advance, closure on alternative truths; owner hep-statistics ([unfolding](../../hep-statistics/references/unfolding.md)) |
 
 Exact 68.27% (Garwood) interval on the count N; divide by exposure times bin width for the flux (for N = 0 the upper value 1.84 is a one-sided 84.1% upper limit):
@@ -95,17 +97,18 @@ The astroparticle and cosmic-ray invariants (ON/OFF trials, flux level, cutoff a
 
 Scripts in `<plugin root>/skills/hep-measurement/scripts/`; each takes `--status`, prints JSON or a labelled table, and exits 0 ok, 1 finding, 2 invalid input, 3 incomplete. Read `--help` first.
 
-- `check_systematic_variations.py`: Up/Down present with the nominal binning; effect classified as normalization, shape or mixed (`--independent` only for variations not made from the same events); same-direction shifts flagged, direction taken from payloads, not integrals.
+- `check_systematic_variations.py`: Up/Down present with the nominal binning; effect classified as normalization, shape or mixed (`--independent` only for variations not made from the same events); same-direction shifts flagged.
+- `compare_analyses.py`: Barlow bounds on the difference of two methods on the same data; `convert` to `split_consistency.py` input.
 - `make_yield_table.py`, `systematics_table_tex.py`: Markdown yield and booktabs systematics tables, labelled with their status; `make_yield_table.py --cutflow` reads a `cutflow/1` document (see `weights-normalization.md`).
 - `extract_names.py`: the naming inventories of samples and run ranges (N7), selections and regions (N8) and systematic variations (N9) for the naming check ([charter](../../hep-computing/references/semantic-naming.md)).
 - `counting_reference.py`: exact Poisson tails and a flat-prior Bayesian bound for one bin, known background; **not** CLs.
 - `particle_ratio_with_uncertainty.py`: ratio or fraction of two yields (delta method, optional correlation).
 - `mask_blinded_bins.py`: mask blinded bins and data/reference ratios; synthetic data and tests only.
-- `review_analysis_change.py`: calibration updates with provenance vs outcome-driven tuning; any verdict other than accept exits 1, and text in a non-Latin script goes to human review.
+- `review_analysis_change.py`: calibration updates with provenance vs outcome-driven tuning.
 - `review_measurement_spec.py`: verdict-first review draft of a `measurement-spec` from the validator findings (ranked defects, unresolved inputs; `--markdown`).
-- `cosmic_ray_flux.py`: differential flux from count, exposure and bin width (`--bin-width-unit` required) with an exact interval for any count (Garwood; Feldman-Cousins or Cousins-Highland with a background); never a negative bound; `--method naive` is labelled approximate.
+- `cosmic_ray_flux.py`: differential flux from count, exposure and bin width (`--bin-width-unit` required) with an exact interval for any count (Garwood; Feldman-Cousins or Cousins-Highland with a background).
 - `acceptance_from_generation.py` (acceptance), `collection_time.py` (collection time per era and bin), `spectrum_transform.py` (flux in another variable, by isotope), `isotope_fraction.py` (isotope fractions): [correction chain](correction-chain.md).
-- `cr_spectrum_powerlaw_fit.py`, `anisotropy.py`, `geomagnetic_cutoff.py`, `orbit_averaged_geomagnetic_cutoff.py`, `solar_modulation_force_field.py`, `solar_modulation_models.py`: power-law fits, first-harmonic anisotropy, Stormer cutoff (point, orbit), force-field modulation and the modulation model library (energy-dependent force field, Cholis 2016 charge-sign dependence; tool contract `solar_modulation_models.json`); planning estimates, not backtracing or propagation. One broken-power-law [convention](../../hep-statistics/references/core-stats-commands.md#broken-power-law), shared with `covariance_fit.py`; a break's significance: hep-statistics.
+- `cr_spectrum_powerlaw_fit.py`, `anisotropy.py`, `geomagnetic_cutoff.py`, `orbit_averaged_geomagnetic_cutoff.py`, `solar_modulation_force_field.py`, `solar_modulation_models.py`: power-law fits, first-harmonic anisotropy, Stormer cutoff (point, orbit), solar modulation; planning estimates, not backtracing or propagation. One broken-power-law [convention](../../hep-statistics/references/core-stats-commands.md#broken-power-law), shared with `covariance_fit.py`; a break's significance: hep-statistics.
 
 Assets in `<plugin root>/skills/hep-measurement/assets/` (spec template and field guide, review and report templates, systematics ledger, synthetic examples) are listed in the skill's README.
 

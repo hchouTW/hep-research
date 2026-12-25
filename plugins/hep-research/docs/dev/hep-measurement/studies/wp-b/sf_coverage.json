@@ -1,0 +1,113 @@
+{
+ "label": "SYNTHETIC",
+ "toys": 4000,
+ "seed": 20261225,
+ "results": {
+  "in family: constant": {
+   "coverage": {
+    "0.6827": [
+     0.69,
+     0.69
+    ],
+    "0.95": [
+     0.9495,
+     0.9495
+    ]
+   },
+   "rejection_rate": 0.0545,
+   "not_converged": 0,
+   "envelope_0.95_coverage_when_kept": 0.9505552617662613
+  },
+  "in family: log-linear": {
+   "coverage": {
+    "0.6827": [
+     0.69175,
+     0.6925
+    ],
+    "0.95": [
+     0.95,
+     0.95025
+    ]
+   },
+   "rejection_rate": 0.05275,
+   "not_converged": 0,
+   "envelope_0.95_coverage_when_kept": 0.9498548429664819
+  },
+  "in family: log-quadratic": {
+   "coverage": {
+    "0.6827": [
+     0.6875,
+     0.68925
+    ],
+    "0.95": [
+     0.95725,
+     0.95975
+    ]
+   },
+   "rejection_rate": 0.04475,
+   "not_converged": 0,
+   "envelope_0.95_coverage_when_kept": 0.9591729913635174
+  },
+  "in family, chi-square: log-linear": {
+   "coverage": {
+    "0.6827": [
+     0.694,
+     0.69675
+    ],
+    "0.95": [
+     0.952,
+     0.9535
+    ]
+   },
+   "rejection_rate": 0.05025,
+   "not_converged": 0,
+   "envelope_0.95_coverage_when_kept": 0.9541984732824428
+  },
+  "out of family: bend at 20": {
+   "coverage": {
+    "0.6827": [
+     0.0,
+     0.0
+    ],
+    "0.95": [
+     0.0,
+     0.0
+    ]
+   },
+   "rejection_rate": 0.99875,
+   "not_converged": 0,
+   "envelope_0.95_coverage_when_kept": 0.0
+  },
+  "out of family: bend at 40": {
+   "coverage": {
+    "0.6827": [
+     0.0,
+     0.0
+    ],
+    "0.95": [
+     0.0,
+     0.0
+    ]
+   },
+   "rejection_rate": 0.7535,
+   "not_converged": 0,
+   "envelope_0.95_coverage_when_kept": 0.0
+  }
+ },
+ "checks": {
+  "in family: constant: coverage at 0.6827": true,
+  "in family: constant: coverage at 0.95": true,
+  "in family: constant: rejection rate": true,
+  "in family: log-linear: coverage at 0.6827": true,
+  "in family: log-linear: coverage at 0.95": true,
+  "in family: log-linear: rejection rate": true,
+  "in family: log-quadratic: coverage at 0.6827": true,
+  "in family: log-quadratic: coverage at 0.95": true,
+  "in family: log-quadratic: rejection rate": true,
+  "in family, chi-square: log-linear: coverage at 0.6827": true,
+  "in family, chi-square: log-linear: coverage at 0.95": true,
+  "in family, chi-square: log-linear: rejection rate": true,
+  "out of family: bend at 20 rejected": true
+ },
+ "passed": true
+}
