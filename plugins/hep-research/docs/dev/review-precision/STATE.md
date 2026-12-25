@@ -14,7 +14,7 @@ main_checkout_t0: {path: "~/hep-research", head: c243b1b870562126e4b6ce28ed6a230
                    review_default_store_snapshot: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
 open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-5: default, OQ-6: default, OQ-7: default, OQ-8: default,
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
-h1: {a0: TBD, a1: TBD, a_cap_usd: 550, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
+h1: {a0: TBD, a1: TBD, a_cap_usd: 650, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
 usage_usd: {phase_1: 413, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
