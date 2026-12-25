@@ -42,7 +42,7 @@ Software checks establish contract consistency only, not physical validity.
   warns when such a result is worded as measured; and `build_response.py --input-record` writes the response with the
   label instead of refusing it. An artifact that lists its inputs with their status was already checked. No number, no
   comparable verdict and no shipped artifact changes. A test now fails when a new propagating label is missing in such a
-  list. Not signed off yet.
+  list. Signed off by the maintainer on 2026-12-25.
 
 ## 0.89.0 (2026-12-25)
 

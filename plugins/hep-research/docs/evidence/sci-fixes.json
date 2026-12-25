@@ -17186,10 +17186,14 @@
     "the exhaustive oracle covers the comparison gate only; build_response.py and the two writing checks have behavioral tests (each sticky label once)",
     "the label sets are exhaustive for one side at a time; on two sides only pairs of single labels are tested",
     "the source scan sees literal lists with four or more of the labels; a shorter list, or one built at run time, is not found",
-    "check_adaptation.py accepts a statement that says any one of the labels of its claim, before and after the fix: a claim labelled synthetic and optimization-biased passes with 'synthetic' alone",
-    "no maintainer sign-off (review)"
+    "check_adaptation.py accepts a statement that says any one of the labels of its claim, before and after the fix: a claim labelled synthetic and optimization-biased passes with 'synthetic' alone"
    ],
-   "note": "Introduced by 3819630f9 (contracts 3.32.0, first release 0.81.0). A consumer artifact that lists its input with the input's status is refused by contracts/validate.py (status.not_propagated; default, strict and publication gate), so there the loss was loud; the gate result, the grid-fit result and the writing checks are no artifacts, and nothing caught the loss there. No artifact in the repository carries either label: the validation of all 745 (fixtures and tests included), 3538 gate pairs and 15 claim audits is the same byte for byte before and after. The exemption beside a passed ledger item (LABEL_EVIDENCE) is unchanged. VALIDATION STICKY-LABEL-LOCAL-COPIES. Advisory SFA-2026-101."
+   "note": "Introduced by 3819630f9 (contracts 3.32.0, first release 0.81.0). A consumer artifact that lists its input with the input's status is refused by contracts/validate.py (status.not_propagated; default, strict and publication gate), so there the loss was loud; the gate result, the grid-fit result and the writing checks are no artifacts, and nothing caught the loss there. No artifact in the repository carries either label: the validation of all 745 (fixtures and tests included), 3538 gate pairs and 15 claim audits is the same byte for byte before and after. The exemption beside a passed ledger item (LABEL_EVIDENCE) is unchanged. VALIDATION STICKY-LABEL-LOCAL-COPIES. Advisory SFA-2026-101.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-25",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

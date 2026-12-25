@@ -8244,3 +8244,6 @@ Not tested: label sets on both sides at once beyond pairs of single labels; list
 built at run time; tools that print only their own `--status` and never read the labels of an input;
 the Chinese words for the two labels. `check_adaptation.py` still accepts any one label of a claim that has several, as
 before. Grade C2 D3; the entry waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off STICKY-LABEL-LOCAL-COPIES as
+  recorded, with the stated gaps.
