@@ -9,11 +9,18 @@
   "jeffreys": 0.9438275327935484
  },
  "coverage_gate_limit": 0.9353798084827865,
+ "covered_toys_needed": 1871,
  "probability_to_pass": {
   "clopper-pearson": 1.0,
   "wilson": 0.9999999982328864,
   "wald": 0.05209279727618465,
   "jeffreys": 0.9497541071448214
+ },
+ "probability_to_pass_with_rounded_limit_0.935": {
+  "clopper-pearson": 1.0,
+  "wilson": 0.999999999032263,
+  "wald": 0.06226202771092238,
+  "jeffreys": 0.9586481667048297
  },
  "ks_critical_distance": 0.005396375681897621,
  "ks_scan": [
@@ -148,6 +155,6 @@
    "500": 0.11905162921466338
   }
  },
- "wall_seconds": 491.4,
- "peak_process_memory_MB": 110
+ "wall_seconds": 956.0,
+ "peak_process_memory_MB": 111
 }

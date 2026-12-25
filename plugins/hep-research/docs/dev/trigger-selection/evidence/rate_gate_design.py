@@ -134,8 +134,62 @@ def evaluate(setup, experiments, seed):
         "power_against_variance_5_percent_low": float(np.mean((ratio * 0.95 < low) | (ratio * 0.95 > high))),
         "power_against_variance_5_percent_low_with_3.29_s":
             float(np.mean(np.abs(ratio * 0.95 - 1) > 3.29 * s)),
+        "power_against_variance_5_percent_high": float(np.mean((ratio * 1.05 < low) | (ratio * 1.05 > high))),
         "power_against_bias_0.2_sigma": float(np.mean(np.abs(pull + 0.2) > BIAS_LIMIT))})
     return out
+
+
+def mixed_weight_acceptance(mean_counts, weights, experiments, seed, size_shape=None):
+    """Variance interval and false-fail when accepted events carry several known weights.
+
+    Use: with prescales, an event accepted by the paths of pattern p has the weight 1/P(kept | p), for example d for
+    a single path of prescale d and 1/(1 - prod(1 - 1/d_i)) for independent prescales. `mean_counts` are the
+    expected numbers of accepted events per toy with each of the `weights`. Counts are drawn exactly; sizes, if any,
+    enter each class through the normal limit with the third-cumulant correction. One weight reproduces the
+    unweighted row, whatever that weight is.
+    """
+    generator = np.random.default_rng(seed)
+    mean_counts, weights = np.asarray(mean_counts, float), np.asarray(weights, float)
+    size = [size_moment(m, size_shape) for m in range(7)]
+    moment = [float(np.sum(mean_counts * weights ** m)) * size[m] for m in range(7)]
+    first, second = np.zeros((2, 2 * experiments))
+    for count, weight in zip(mean_counts, weights):
+        if size_shape is None:
+            accepted = generator.poisson(TOYS * count, 2 * experiments)
+            a, b = weight * accepted, weight ** 2 * accepted
+        else:
+            light = [size[m] * weight ** m for m in range(7)]
+            a, b = draw_sums({"mean_events": count, "light": light, "exact_light": False, "heavy_fraction": 0.0},
+                             2 * experiments, generator)
+        first += a
+        second += b
+    pull = (first / TOYS - moment[1]) / math.sqrt(moment[2])
+    ratio = second / (TOYS * moment[2])
+    low, high = np.quantile(ratio[:experiments], [0.0005, 0.9995], method="median_unbiased")
+    pull, ratio = pull[experiments:], ratio[experiments:]
+    bias_fail = np.abs(pull) > BIAS_LIMIT
+    unweighted_s = math.sqrt(size[4] / (1000 * size[2] ** 3) / TOYS)
+    return {"mean_counts": mean_counts, "weights": weights, "size_shape": size_shape,
+            "effective_events": moment[1] ** 2 / moment[2], "s": math.sqrt(moment[4] / TOYS) / moment[2],
+            "variance_interval": [low, high],
+            "false_fail": float(np.mean(bias_fail | (ratio < low) | (ratio > high))),
+            "false_fail_with_the_unweighted_interval": float(np.mean(np.abs(ratio - 1) > 3.29 * unweighted_s)),
+            "power_against_variance_5_percent_low": float(np.mean((ratio * 0.95 < low) | (ratio * 0.95 > high))),
+            "power_against_variance_5_percent_high": float(np.mean((ratio * 1.05 < low) | (ratio * 1.05 > high)))}
+
+
+def mixed_prescale_examples(experiments, seed):
+    """Common prescale 10; one tenth and one half of the accepted events at prescale 10; all with N_eff = 1000."""
+    examples = {}
+    for number, (name, share) in enumerate((("common prescale 10", 1.0), ("10 % of accepted events at 10", 0.1),
+                                            ("50 % of accepted events at 10", 0.5))):
+        accepted = 1000 * (1 - share + 100 * share) / (1 - share + 10 * share) ** 2
+        counts, weights = ([accepted], [10.0]) if share == 1 else ([accepted * (1 - share), accepted * share], [1.0, 10.0])
+        examples[name] = {"rate": mixed_weight_acceptance(counts, weights, experiments, seed + 2 * number)}
+        scale = size_moment(2, SIZE_SHAPE)
+        examples[name]["bandwidth"] = mixed_weight_acceptance([c * scale for c in counts], weights, experiments,
+                                                               seed + 2 * number + 1, SIZE_SHAPE)
+    return examples
 
 
 def pull_with_reported_error(toys, mean_events, seed):
@@ -207,6 +261,7 @@ def compute(seed, fast, processes):
     pull = pull_with_reported_error(4_000 if fast else 100_000, 4000, 21)
     return {
         "registered_checks": names, "checks": checks,
+        "mixed_prescales": mixed_prescale_examples(experiments // 4, seed * 100 + 50),
         "sum_of_false_fail_over_six_registered_checks": sum(c["false_fail"] for c in registered),
         "bias_part": {"false_fail": 2 * stats.norm.sf(0.11 * math.sqrt(1000)),
                       "power_against_0.2_sigma": stats.norm.sf((0.11 - 0.2) * math.sqrt(1000))},

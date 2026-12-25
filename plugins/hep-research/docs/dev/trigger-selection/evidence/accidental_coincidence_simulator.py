@@ -12,8 +12,8 @@ Counting rule of first-hit-window (the leading order is the same, the correction
                     the completing hit are consumed. Default.
   fixed-window      no new window opens while one is open, and it stays open for its full width.
 
-Closed forms: `leading_order_rate` (the formulas under test) and, for pulse-overlap and fixed-window,
-`exact_rate`. The exact forms check the simulator itself. This module shares no code with the tool it judges.
+Closed forms: `leading_order_rate` (the formulas under test) and `exact_rate`, for pulse-overlap, for fixed-window
+and, at k = 2 only, for sliding-reset. The exact forms check the simulator itself. This module shares no code with the tool it judges.
 
 Each chunk starts with no window open; the bias is of order max(tau)/(chunk duration), below 1e-4 here.
 """
@@ -24,6 +24,7 @@ import numpy as np
 CONVENTIONS = ("pulse-overlap", "first-hit-window")
 COUNTING_RULES = ("sliding-reset", "fixed-window")
 MAX_CHANNELS = 64  # one bit per channel in a uint64 mask
+BLOCKS = 400  # equal blocks of hits whose scatter gives the simulation error
 
 
 def _check(rates, widths, k, convention, counting):
@@ -75,7 +76,11 @@ def validity_variable(rates, widths, convention):
 
 
 def exact_rate(rates, widths, k, convention, counting="sliding-reset"):
-    """Exact stationary rate, or None for sliding-reset, which has no closed form here."""
+    """Exact stationary rate, or None for sliding-reset with k > 2, which has no closed form here.
+
+    Sliding-reset, k = 2: before a coincidence every live window belongs to the channel of the last hit, so that
+    channel is the state of a Markov chain over hits. `hits[i]` is the mean number of further hits to a coincidence.
+    """
     rates, widths = _check(rates, widths, k, convention, counting)
     n = rates.size
     if convention == "pulse-overlap":
@@ -87,6 +92,12 @@ def exact_rate(rates, widths, k, convention, counting="sliding-reset"):
         complete = [1.0 - _poisson_binomial(-np.expm1(-np.delete(rates, j) * widths[j]))[:k - 1].sum()
                     for j in range(n)]
         return float(np.dot(opener, complete) / (1.0 / rates.sum() + np.dot(opener, widths)))
+    if k == 2:
+        share = rates / rates.sum()
+        stay = np.exp(-rates.sum() * widths)[:, None] * share
+        np.fill_diagonal(stay, share)
+        hits = np.linalg.solve(np.eye(n) - stay, np.ones(n))
+        return float(rates.sum() / (1.0 + np.dot(share, hits)))
     return None
 
 
@@ -109,35 +120,36 @@ def completion_index(times, channels, widths, k):
     return completion
 
 
-def _count_sliding_reset(completion):
-    """Earliest completion first; openers up to the last completing hit are consumed."""
+def _sliding_reset(completion):
+    """Completing hits, earliest completion first; openers up to the last completing hit are consumed."""
     openers = np.flatnonzero(completion >= 0)
     ends = completion[openers]
     order = np.argsort(ends, kind="stable")
-    count, consumed = 0, -1
+    found, consumed = [], -1
     for opener, end in zip(openers[order].tolist(), ends[order].tolist()):
         if opener > consumed:
-            count += 1
+            found.append(end)
             consumed = end
-    return count
+    return found
 
 
-def _count_fixed_window(times, channels, widths, completion):
+def _fixed_window(times, channels, widths, completion):
     """Follow the chain of windows, but only in the clusters that contain a completed window."""
     starts = np.flatnonzero(np.concatenate(([True], np.diff(times) > widths.max())))
     candidates = np.flatnonzero(completion >= 0)
     clusters = np.unique(np.searchsorted(starts, candidates, side="right") - 1)
     stops = np.append(starts[1:], times.size)
-    count = 0
+    found = []
     for cluster in clusters.tolist():
         hit, stop = int(starts[cluster]), int(stops[cluster])
         while hit < stop:
-            count += int(completion[hit] >= 0)
+            if completion[hit] >= 0:
+                found.append(int(completion[hit]))
             hit = int(np.searchsorted(times, times[hit] + widths[channels[hit]], side="right"))
-    return count
+    return found
 
 
-def _count_pulse_overlap(times, channels, widths, k):
+def _pulse_overlap_times(times, channels, widths, k):
     rises, falls = [], []
     for channel, width in enumerate(widths):
         own = times[channels == channel]
@@ -147,52 +159,63 @@ def _count_pulse_overlap(times, channels, widths, k):
             falls.append(own[np.concatenate((separated, [True]))] + width)
     rises, falls = np.concatenate(rises), np.concatenate(falls)
     edges = np.concatenate((rises, falls))
-    signs = np.concatenate((np.ones(rises.size, np.int32), -np.ones(falls.size, np.int32)))[np.argsort(edges)]
-    return int(np.count_nonzero((np.cumsum(signs) == k) & (signs > 0)))
+    order = np.argsort(edges)
+    signs = np.concatenate((np.ones(rises.size, np.int32), -np.ones(falls.size, np.int32)))[order]
+    return edges[order][(np.cumsum(signs) == k) & (signs > 0)]
 
 
-def count_coincidences(times, channels, widths, k, convention, counting="sliding-reset"):
-    """Number of coincidences in one sorted hit list."""
+def coincidence_times(times, channels, widths, k, convention, counting="sliding-reset"):
+    """Completion times of the coincidences in one sorted hit list."""
     if convention == "pulse-overlap":
-        return _count_pulse_overlap(times, channels, widths, k)
+        return _pulse_overlap_times(times, channels, widths, k)
     completion = completion_index(times, channels, widths, k)
-    if counting == "fixed-window":
-        return _count_fixed_window(times, channels, widths, completion)
-    return _count_sliding_reset(completion)
+    found = (_fixed_window(times, channels, widths, completion) if counting == "fixed-window"
+             else _sliding_reset(completion))
+    return times[np.array(found, dtype=np.int64)]
 
 
 def simulate(rates, widths, k, convention, *, seed, counting="sliding-reset",
              target_coincidences=20_000, max_hits=50_000_000, chunk_hits=1_000_000):
     """Simulate until about `target_coincidences` are expected (leading order) or `max_hits` is reached.
 
-    Returns counts, live time, rate, and delta = simulated / leading order - 1, with
-    sigma_sim = 1/sqrt(coincidences). The number of chunks is fixed before the run, so it cannot bias the rate.
+    Returns counts, live time, rate, delta = simulated / leading order - 1, and sigma_sim, the relative standard
+    error of the rate. sigma_sim comes from the scatter of BLOCKS equal blocks of hits, so it is also right when
+    coincidences come in clusters; `sigma_poisson` = 1/sqrt(coincidences) is only right without clusters. The
+    scatter estimate is itself uncertain by about 1/sqrt(2 BLOCKS) = 3.5 %, more below BLOCKS coincidences (12 % at
+    20), and infinite for none. The number of hits is fixed before the run, so it cannot bias the rate.
     """
     rates, widths = _check(rates, widths, k, convention, counting)
     total_rate = rates.sum()
     formula = leading_order_rate(rates, widths, k, convention)
     hits_wanted = min(max_hits, target_coincidences * total_rate / formula)
-    chunk_hits = int(min(chunk_hits, max(hits_wanted, 1000)))
-    chunks = max(1, int(hits_wanted // chunk_hits))
+    block_hits = max(100, int(hits_wanted // BLOCKS))
+    blocks_per_chunk = max(1, min(BLOCKS, chunk_hits // block_hits))
     generator = np.random.default_rng(seed)
     cumulative = np.cumsum(rates / total_rate)
     cumulative[-1] = 1.0
     equal = bool(np.all(rates == rates[0]))
-    coincidences, live_time = 0, 0.0
-    for _ in range(chunks):
-        times = np.cumsum(generator.standard_exponential(chunk_hits)) / total_rate
+    counts, durations = [], []
+    for first in range(0, BLOCKS, blocks_per_chunk):
+        blocks = min(blocks_per_chunk, BLOCKS - first)
+        times = np.cumsum(generator.standard_exponential(blocks * block_hits)) / total_rate
         if equal:
-            channels = generator.integers(0, rates.size, chunk_hits)
+            channels = generator.integers(0, rates.size, times.size)
         else:
-            channels = np.searchsorted(cumulative, generator.random(chunk_hits), side="right")
-        coincidences += count_coincidences(times, channels, widths, k, convention, counting)
-        live_time += float(times[-1])
+            channels = np.searchsorted(cumulative, generator.random(times.size), side="right")
+        found = coincidence_times(times, channels, widths, k, convention, counting)
+        ends = times[block_hits - 1::block_hits]
+        counts.append(np.bincount(np.searchsorted(ends, found), minlength=blocks))
+        durations.append(np.diff(ends, prepend=0.0))
+    counts, durations = np.concatenate(counts), np.concatenate(durations)
+    coincidences, live_time = int(counts.sum()), float(durations.sum())
     rate = coincidences / live_time
+    scatter = math.sqrt(BLOCKS / (BLOCKS - 1) * float(np.sum((counts - rate * durations) ** 2)))
     return {"convention": convention, "counting": counting if convention == "first-hit-window" else "up-crossing",
-            "n": int(rates.size), "k": int(k), "seed": seed, "hits": chunks * chunk_hits,
+            "n": int(rates.size), "k": int(k), "seed": seed, "hits": BLOCKS * block_hits,
             "coincidences": coincidences, "live_time_s": live_time, "rate_hz": rate,
             "leading_order_hz": formula, "delta": rate / formula - 1.0,
-            "sigma_sim": (1.0 / math.sqrt(coincidences) if coincidences else math.inf),
+            "sigma_sim": scatter / coincidences if coincidences else math.inf,
+            "sigma_poisson": 1.0 / math.sqrt(coincidences) if coincidences else math.inf,
             "validity": validity_variable(rates, widths, convention)}
 
 
@@ -239,17 +262,19 @@ def self_test(seed=1):
         channels = generator.choice(n, 150, p=rates / rates.sum())
         for convention, counting in (("pulse-overlap", "sliding-reset"), ("first-hit-window", "sliding-reset"),
                                      ("first-hit-window", "fixed-window")):
-            fast = count_coincidences(times, channels, widths, k, convention, counting)
+            fast = coincidence_times(times, channels, widths, k, convention, counting).size
             slow = _brute_force_count(times, channels, widths, k, convention, counting)
             if fast != slow:
                 raise AssertionError((convention, counting, n, k, fast, slow))
     pulls = []
-    for convention, counting in (("pulse-overlap", "sliding-reset"), ("first-hit-window", "fixed-window")):
-        for k in (2, 3):
-            rates, widths = np.array([1.0, 2.0, 4.0, 8.0]), np.array([0.04, 0.02, 0.01, 0.005])
-            result = simulate(rates, widths, k, convention, counting=counting, seed=seed + k)
-            exact = exact_rate(rates, widths, k, convention, counting)
-            pulls.append((result["rate_hz"] / exact - 1.0) / result["sigma_sim"])
+    for number, (convention, counting, k) in enumerate((
+            ("pulse-overlap", "sliding-reset", 2), ("pulse-overlap", "sliding-reset", 3),
+            ("first-hit-window", "fixed-window", 2), ("first-hit-window", "fixed-window", 3),
+            ("first-hit-window", "sliding-reset", 2))):
+        rates, widths = np.array([1.0, 2.0, 4.0, 8.0]), np.array([0.04, 0.02, 0.01, 0.005])
+        result = simulate(rates, widths, k, convention, counting=counting, seed=1000 * seed + number)
+        exact = exact_rate(rates, widths, k, convention, counting)
+        pulls.append((result["rate_hz"] / exact - 1.0) / result["sigma_sim"])
     if max(map(abs, pulls)) > 4:
         raise AssertionError(pulls)
     return {"loop_cases_equal": 180, "pulls_against_exact_rate": pulls}

@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-25T09:09:42Z",
+ "updated": "2026-12-25T12:07:56Z",
  "phases": {
   "T0": {
    "state": "in-progress",
@@ -101,6 +101,14 @@
    "commit": "0f172843e",
    "state": "COMPLETED, 4 of 4",
    "result": "reconcile ok, no failing test id, static part passed"
+  },
+  {
+   "id": "9020821",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "ef930d674",
+   "state": "COMPLETED, 4 of 4",
+   "result": "three failing tests, all from this phase, fixed in round 1"
   }
  ],
  "decisions": [
@@ -175,6 +183,30 @@
    "by": "executor",
    "topic": "fixtures after rules",
    "decision": "the rules were written before the fixtures; that each fixture fails without its rule is shown by 37 planted faults"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "label lists",
+   "decision": "gate.py, build_response.py, result_artifact.py and write_ml_artifact.py gain illustrative only; the two labels of contracts 3.32.0 they miss are a released fault with its own correction record outside this task"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "seed prescales",
+   "decision": "kept share of a reference: at most 1/d times min(1, sum of the seed shares), at least 1/d times the smallest seed share; between them unresolved until kept_shares is stated"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "omissions",
+   "decision": "what a design leaves out is unresolved, a warning under illustrative; what does not apply is stated as such"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "review round 1",
+   "decision": "R2 review of ef930d674: no critical, 11 major findings, all fixed; submissions and export in the work root under T0/review"
   }
  ],
  "fact_check": {

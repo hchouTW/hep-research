@@ -5,33 +5,66 @@
  "inflation": {
   "even_split_0.99": {
    "signal_probes": 10000,
-   "simulated": 5.946022168081874,
-   "error": 0.0042044725961362306,
+   "probe_count": "fixed",
+   "simulated": 5.947446030049712,
+   "error": 0.0018807475715883321,
    "formula": 5.950505050505045
   },
   "all_in_fail_0.99": {
    "signal_probes": 10000,
-   "simulated": 10.90848595052861,
-   "error": 0.007713464388096961,
+   "probe_count": "fixed",
+   "simulated": 10.897684355406446,
+   "error": 0.003446150378466825,
+   "formula": 10.89999999999999
+  },
+  "all_in_fail_0.99_poisson": {
+   "signal_probes": 10000,
+   "probe_count": "Poisson",
+   "simulated": 10.90457988251338,
+   "error": 0.003448330935599359,
    "formula": 10.89999999999999
   },
   "sideband_r2": [
    {
     "signal_probes": 1000,
-    "simulated": 15.837299703364806,
-    "error": 0.011198662015932951,
+    "probe_count": "fixed",
+    "simulated": 15.853180018393946,
+    "error": 0.005013215701479491,
     "formula": 15.849999999999984
    },
    {
     "signal_probes": 3000,
-    "simulated": 15.844559552188638,
-    "error": 0.011203795504266673,
+    "probe_count": "fixed",
+    "simulated": 15.852410249632731,
+    "error": 0.005012972279223783,
     "formula": 15.849999999999984
    },
    {
     "signal_probes": 10000,
-    "simulated": 15.833174295753635,
-    "error": 0.011195744912235933,
+    "probe_count": "fixed",
+    "simulated": 15.853039334571294,
+    "error": 0.00501317121334854,
+    "formula": 15.849999999999984
+   },
+   {
+    "signal_probes": 1000,
+    "probe_count": "Poisson",
+    "simulated": 15.895741412669901,
+    "error": 0.0050266747961099385,
+    "formula": 15.849999999999984
+   },
+   {
+    "signal_probes": 3000,
+    "probe_count": "Poisson",
+    "simulated": 15.863484671466917,
+    "error": 0.005016474318900336,
+    "formula": 15.849999999999984
+   },
+   {
+    "signal_probes": 10000,
+    "probe_count": "Poisson",
+    "simulated": 15.858580037179378,
+    "error": 0.005014923337356457,
     "formula": 15.849999999999984
    }
   ]
@@ -155,6 +188,40 @@
    "spread_of_ratio": 0.01578191290454229,
    "power_sigma_10_percent_low": 0.99811,
    "power_sigma_10_percent_high": 0.99968
+  },
+  {
+   "name": "fail background known, S = 1e4, Poisson probes",
+   "eps": 0.99,
+   "signal_probes": 10000,
+   "expected_failing_probes": 100.00000000000009,
+   "false_fail": {
+    "value": 0.00158,
+    "error": 0.00012579634237139985,
+    "successes": 158,
+    "trials": 100000
+   },
+   "false_fail_upper_95": 0.0018027347856716708,
+   "mean_ratio": 0.9999682019284469,
+   "spread_of_ratio": 0.01583216022054221,
+   "power_sigma_10_percent_low": 0.99816,
+   "power_sigma_10_percent_high": 0.9997
+  },
+  {
+   "name": "fail background from sideband r = 2, S = 1e4, Poisson probes",
+   "eps": 0.99,
+   "signal_probes": 10000,
+   "expected_failing_probes": 100.00000000000009,
+   "false_fail": {
+    "value": 0.00156,
+    "error": 0.00012500140695769242,
+    "successes": 156,
+    "trials": 100000
+   },
+   "false_fail_upper_95": 0.0017814287363238494,
+   "mean_ratio": 1.0001418463138099,
+   "spread_of_ratio": 0.015767625591568975,
+   "power_sigma_10_percent_low": 0.99802,
+   "power_sigma_10_percent_high": 0.9998
   }
  ],
  "clopper_pearson_width_checks": [
@@ -206,6 +273,6 @@
  "false_fail_for_normal_estimates_2500_toys": 0.00040774340837306455,
  "upper_95_for_the_expected_16_failures_in_10000": 0.0024291096333008064,
  "upper_95_for_3_failures_in_3000": 0.002582505138293655,
- "wall_seconds": 62.9,
- "peak_process_memory_MB": 313
+ "wall_seconds": 167.0,
+ "peak_process_memory_MB": 132
 }

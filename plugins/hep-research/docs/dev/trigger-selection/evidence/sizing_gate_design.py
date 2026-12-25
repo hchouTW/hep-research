@@ -21,11 +21,15 @@ def variance_inflation(eps, pass_background, fail_background, sideband_ratio=Non
     return 1 + term * (1 if sideband_ratio is None else 1 + 1 / sideband_ratio)
 
 
-def estimates(generator, shape, eps, signal, pass_background, fail_background, sideband_ratio=None):
-    """Background-subtracted efficiencies; signal is the number of signal probes, backgrounds per signal probe."""
-    passed = generator.binomial(signal, eps, shape)
+def estimates(generator, shape, eps, signal, pass_background, fail_background, sideband_ratio=None, poisson=False):
+    """Background-subtracted efficiencies; backgrounds are per signal probe.
+
+    The number of signal probes is `signal` exactly, or Poisson with that mean (a fixed exposure).
+    """
+    probes = generator.poisson(signal, shape) if poisson else signal
+    passed = generator.binomial(probes, eps, shape)
     counts = []
-    for true, background in ((passed, pass_background * signal), (signal - passed, fail_background * signal)):
+    for true, background in ((passed, pass_background * signal), (probes - passed, fail_background * signal)):
         if background == 0:
             counts.append(true.astype(float))
             continue
@@ -35,17 +39,19 @@ def estimates(generator, shape, eps, signal, pass_background, fail_background, s
     return counts[0] / (counts[0] + counts[1])
 
 
-def width_ratios(runs, seed, eps, signal, fail_background, sideband_ratio):
+def width_ratios(runs, seed, eps, signal, fail_background, sideband_ratio, poisson):
     """Realized over predicted standard deviation for each run of 2000 toys."""
     generator = np.random.default_rng(seed)
     predicted = math.sqrt(eps * (1 - eps) / signal * variance_inflation(eps, 0.0, fail_background, sideband_ratio))
-    return estimates(generator, (runs, TOYS), eps, signal, 0.0, fail_background, sideband_ratio).std(axis=1, ddof=1) / predicted
+    return estimates(generator, (runs, TOYS), eps, signal, 0.0, fail_background, sideband_ratio,
+                     poisson).std(axis=1, ddof=1) / predicted
 
 
-def width_check(name, runs, seed, processes, eps, signal, fail_background=0.0, sideband_ratio=None):
+def width_check(name, runs, seed, processes, eps, signal, fail_background=0.0, sideband_ratio=None,
+                poisson=False):
     batch = 100
     ratios = np.concatenate(run_parallel(width_ratios, [(batch, seed * 1000 + i, eps, signal, fail_background,
-                                                         sideband_ratio) for i in range(runs // batch)], processes))
+                                                         sideband_ratio, poisson) for i in range(runs // batch)], processes))
     failed = int(np.count_nonzero(np.abs(ratios - 1) > TOLERANCE))
     return {"name": name, "eps": eps, "signal_probes": signal, "expected_failing_probes": signal * (1 - eps),
             "false_fail": fraction(failed, ratios.size),
@@ -68,11 +74,20 @@ def clopper_pearson_check(eps, trials, runs, seed):
             "false_fail": fraction(int(np.count_nonzero(np.abs(ratios - 1) > TOLERANCE)), runs)}
 
 
-def simulated_inflation(toys, seed, eps, signal, pass_background, fail_background, sideband_ratio=None):
-    generator = np.random.default_rng(seed)
-    variance = estimates(generator, toys, eps, signal, pass_background, fail_background, sideband_ratio).var(ddof=1)
-    value = variance / (eps * (1 - eps) / signal)
-    return {"signal_probes": signal, "simulated": value, "error": value * math.sqrt(2 / toys),
+def _moments(toys, seed, options):
+    values = estimates(np.random.default_rng(seed), toys, **options) - options["eps"]
+    return np.array([np.sum(values), np.sum(values ** 2)])
+
+
+def simulated_inflation(toys, seed, processes, eps, signal, pass_background, fail_background, sideband_ratio=None,
+                        poisson=False):
+    options = {"eps": eps, "signal": signal, "pass_background": pass_background, "fail_background": fail_background,
+               "sideband_ratio": sideband_ratio, "poisson": poisson}
+    batches = 20
+    first, second = sum(run_parallel(_moments, [(toys // batches, seed * 1000 + i, options) for i in range(batches)],
+                                     processes))
+    value = (second - first ** 2 / toys) / (toys - 1) / (eps * (1 - eps) / signal)
+    return {"signal_probes": signal, "probe_count": "Poisson" if poisson else "fixed", "simulated": value, "error": value * math.sqrt(2 / toys),
             "formula": variance_inflation(eps, pass_background, fail_background, sideband_ratio)}
 
 
@@ -84,19 +99,25 @@ def normal_false_fail(toys):
 
 
 def compute(seed, fast, processes):
-    runs, toys = (200, 20_000) if fast else (100_000, 4_000_000)
+    runs, toys = (200, 20_000) if fast else (100_000, 20_000_000)
     checks = [width_check(f"eps = {eps}, N = {n}", runs, seed + i, processes, eps, n) for i, (eps, n) in enumerate(
         ((0.5, 10_000), (0.9, 3_600), (0.99, 396), (0.99, 1_100), (0.99, 10_000)))]
     checks.append(width_check("fail background known, S = 1e4", runs, seed + 10, processes, 0.99, 10_000, 0.1))
     checks.append(width_check("fail background from sideband r = 2, S = 1e4", runs, seed + 11, processes, 0.99,
                               10_000, 0.1, 2.0))
+    checks.append(width_check("fail background known, S = 1e4, Poisson probes", runs, seed + 12, processes, 0.99,
+                              10_000, 0.1, None, True))
+    checks.append(width_check("fail background from sideband r = 2, S = 1e4, Poisson probes", runs, seed + 13,
+                              processes, 0.99, 10_000, 0.1, 2.0, True))
     wrong = math.sqrt(1.1)
     return {
         "inflation": {
-            "even_split_0.99": simulated_inflation(toys, 201, 0.99, 10_000, 0.05, 0.05),
-            "all_in_fail_0.99": simulated_inflation(toys, 202, 0.99, 10_000, 0.0, 0.1),
-            "sideband_r2": [simulated_inflation(toys, 406 + i, 0.99, s, 0.0, 0.1, 2.0)
-                            for i, s in enumerate((1_000, 3_000, 10_000))]},
+            "even_split_0.99": simulated_inflation(toys, 201, processes, 0.99, 10_000, 0.05, 0.05),
+            "all_in_fail_0.99": simulated_inflation(toys, 202, processes, 0.99, 10_000, 0.0, 0.1),
+            "all_in_fail_0.99_poisson": simulated_inflation(toys, 203, processes, 0.99, 10_000, 0.0, 0.1, None, True),
+            "sideband_r2": [simulated_inflation(toys, 406 + i, processes, 0.99, s, 0.0, 0.1, 2.0, poisson)
+                            for i, (s, poisson) in enumerate((s, p) for p in (False, True)
+                                                             for s in (1_000, 3_000, 10_000))]},
         "width_checks": checks,
         "clopper_pearson_width_checks": [clopper_pearson_check(e, n, runs // 100, seed + 20 + i) for i, (e, n) in
                                          enumerate(((0.5, 10_000), (0.9, 3_600), (0.99, 1_100)))],

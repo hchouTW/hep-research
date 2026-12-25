@@ -11,13 +11,16 @@ Threshold t: G((t - mu)/sigma) = fraction * G((x_max - mu)/sigma), with fraction
 Interval  the two t with 2*[NLL_profile(t) - NLL_min] = 1, (A, sigma) minimized at each t.
 
 All toys are fitted together (arrays with one row per toy). A root or fit that does not converge is counted and
-its toy is marked, never treated as "not covered". `endpoints_by_direct_search` repeats the interval for one toy
+its toy is marked, never treated as "not covered". `shape_spread` is the registered shape systematic.
+`direct_search` and `endpoints_by_direct_search` repeats the interval for one toy
 with a different parametrization and different optimizers (scipy), to test the reference against itself.
 """
 import numpy as np
 from scipy import optimize, special
 
 CLIP = 1e-12
+SHAPES = ("erf", "logistic", "gompertz")
+DIRECT_OPTIONS = {"xatol": 1e-10, "fatol": 1e-11, "maxiter": 4000, "maxfev": 4000}
 LOG_SQRT_2PI = 0.5 * np.log(2.0 * np.pi)
 
 
@@ -76,7 +79,8 @@ def fisher_scoring(model, parameters, passed, trials, upper=None, max_steps=200,
     """Batched binomial maximum likelihood.
 
     `model(parameters)` returns (efficiency, jacobian) of shapes (toys, bins) and (toys, bins, parameters).
-    `upper` holds upper bounds: a parameter at its bound whose gradient pushes outwards is frozen.
+    `upper` holds upper bounds: a parameter at its bound whose gradient pushes outwards is frozen. Only the first
+    parameter (the amplitude) may have a finite bound that a step reaches from inside.
     Steps are halved until the NLL does not rise. Converged: the predicted gain in NLL is below `tolerance`.
     Returns (parameters, nll, information, converged).
     """
@@ -86,6 +90,7 @@ def fisher_scoring(model, parameters, passed, trials, upper=None, max_steps=200,
     def evaluate(values, rows):
         efficiency, jacobian = model(values, rows)
         p = np.clip(efficiency, CLIP, 1.0 - CLIP)
+        jacobian = np.where((efficiency == p)[:, :, None], jacobian, 0.0)  # flat where clipped
         variance = p * (1.0 - p)
         nll = negative_log_likelihood(passed[rows], trials, p)
         gradient = np.einsum("tb,tbp->tp", (passed[rows] - trials * p) / variance, jacobian)
@@ -102,6 +107,12 @@ def fisher_scoring(model, parameters, passed, trials, upper=None, max_steps=200,
         reduced_information = np.where(frozen[:, :, None] | frozen[:, None, :], 0.0, information[active])
         reduced_information += np.einsum("tp,pq->tpq", frozen.astype(float), np.eye(theta.shape[1]))
         step = _solve(reduced_information, reduced_gradient)
+        over = np.flatnonzero(theta[active, 0] + step[:, 0] > upper[0])
+        if over.size:  # best step of the quadratic model with the amplitude on its bound
+            to_bound = upper[0] - theta[active[over], 0]
+            rest = reduced_gradient[over, 1:] - reduced_information[over, 1:, 0] * to_bound[:, None]
+            step[over, 0] = to_bound
+            step[over, 1:] = _solve(reduced_information[over, 1:, 1:], rest)
         done = np.einsum("tp,tp->t", step, reduced_gradient) < tolerance
         converged[active[done]] = True
         active, step = active[~done], step[~done]
@@ -206,6 +217,14 @@ def fit(x, passed, trials, shape="erf", x_max=None, fraction=0.99):
             "hessian_error": error, "converged": converged, "shape": shape, "x_max": x_max, "fraction": fraction}
 
 
+def shape_spread(x, passed, trials, x_max=None, fraction=0.99):
+    """Largest |threshold - erf threshold| of the logistic and Gompertz fits; returns (spread, fits by shape)."""
+    fits = {shape: fit(x, passed, trials, shape, x_max, fraction) for shape in SHAPES}
+    centre = fits["erf"]["threshold"]
+    return np.maximum(np.abs(fits["logistic"]["threshold"] - centre),
+                      np.abs(fits["gompertz"]["threshold"] - centre)), fits
+
+
 def fit_with_falling_edge(x, passed, trials, shape="erf"):
     """Free fit of the rising curve times the falling edge 1 - Phi((x - mu_high)/sigma_high)."""
     middle = x.size // 2
@@ -292,35 +311,56 @@ def _signed_root(x, passed, trials, result, t, rows, target):
     return np.sqrt(np.maximum(q, 0.0)) - target, converged
 
 
-def endpoints_by_direct_search(x, passed, trials, shape="erf", x_max=None, fraction=0.99, delta=1.0):
-    """One toy, second method: restarted Nelder-Mead in (logit A, log sigma, t), roots by Brent."""
+def _restarted_nelder_mead(function, start, restarts):
+    best = optimize.minimize(function, start, method="Nelder-Mead", options=DIRECT_OPTIONS)
+    for _ in range(restarts):
+        best = optimize.minimize(function, best.x, method="Nelder-Mead", options=DIRECT_OPTIONS)
+    return best
+
+
+def direct_search(x, passed, trials, shape="erf", x_max=None, fraction=0.99):
+    """Best fit of one toy by restarted Nelder-Mead in (sqrt(1 - A), log sigma, mu).
+
+    Returns (threshold, minimum of the NLL, (sqrt(1 - A), log sigma)). A = 1 is an interior point here.
+    """
     x_max = float(x[-1]) if x_max is None else x_max
 
-    def nll(logit_a, log_sigma, t):
-        sigma = np.exp(log_sigma)
+    def nll(p):
+        return negative_log_likelihood(passed, trials, (1.0 - p[0] ** 2)
+                                       * np.exp(log_shape(shape, (x - p[2]) / np.exp(p[1]))))
+    amplitude, mu, log_sigma = starting_values(x, passed[None, :], trials)[0]
+    # a single start can stall short of the minimum, so the lowest of three starts counts
+    best = min((_restarted_nelder_mead(nll, np.array([np.sqrt(1 - amplitude), log_sigma + shift, mu]), 3)
+                for shift in (-0.3, 0.0, 0.3)), key=lambda result: result.fun)
+    t = threshold(shape, best.x[2], np.exp(best.x[1]), x_max, fraction)
+    return float(t), float(best.fun), best.x[:2]
+
+
+def endpoints_by_direct_search(x, passed, trials, shape="erf", x_max=None, fraction=0.99, delta=1.0):
+    """Interval endpoints of one toy: mu from the threshold by Brent, the profile by Nelder-Mead, roots by Brent."""
+    x_max = float(x[-1]) if x_max is None else x_max
+    centre, minimum, nuisance = direct_search(x, passed, trials, shape, x_max, fraction)
+
+    def nll(p, t):
+        sigma = np.exp(p[1])
 
         def mismatch(mu):
             return (log_shape(shape, (t - mu) / sigma) - np.log(fraction)
                     - log_shape(shape, (x_max - mu) / sigma))
-        mu = optimize.brentq(mismatch, t - 12 * sigma, t + 6 * sigma, xtol=1e-13, rtol=1e-14)
-        efficiency = special.expit(logit_a) * np.exp(log_shape(shape, (x - mu) / sigma))
-        return negative_log_likelihood(passed, trials, efficiency)
-
-    amplitude, mu, log_sigma = starting_values(x, passed[None, :], trials)[0]
-    start = np.array([special.logit(amplitude), log_sigma,
-                      float(threshold(shape, mu, np.exp(log_sigma), x_max, fraction))])
-    options = {"xatol": 1e-10, "fatol": 1e-11, "maxiter": 4000, "maxfev": 4000}
-    best = optimize.minimize(lambda p: nll(*p), start, method="Nelder-Mead", options=options)
-    best = optimize.minimize(lambda p: nll(*p), best.x, method="Nelder-Mead", options=options)
+        if t >= x_max or mismatch(t + 12 * sigma) >= 0:
+            return np.inf  # no curve of this width has its threshold at t
+        mu = optimize.brentq(mismatch, t - 12 * sigma, t + 12 * sigma, xtol=1e-13, rtol=1e-14)
+        return negative_log_likelihood(passed, trials, (1.0 - p[0] ** 2)
+                                       * np.exp(log_shape(shape, (x - mu) / sigma)))
 
     def excess(t):
-        inner = optimize.minimize(lambda p: nll(p[0], p[1], t), best.x[:2], method="Nelder-Mead", options=options)
-        return np.sqrt(max(2.0 * (inner.fun - best.fun), 0.0)) - np.sqrt(delta)
+        inner = _restarted_nelder_mead(lambda p: nll(p, t), nuisance, 1)
+        return np.sqrt(max(2.0 * (inner.fun - minimum), 0.0)) - np.sqrt(delta)
 
     roots = []
     for sign in (-1, 1):
-        step = 0.02 * np.exp(best.x[1])
-        while excess(best.x[2] + sign * step) < 0:
+        step = 0.02 * np.exp(nuisance[1])
+        while excess(centre + sign * step) < 0:
             step *= 1.5
-        roots.append(optimize.brentq(excess, best.x[2], best.x[2] + sign * step, xtol=1e-9))
+        roots.append(optimize.brentq(excess, centre, centre + sign * step, xtol=1e-9))
     return roots[0], roots[1]

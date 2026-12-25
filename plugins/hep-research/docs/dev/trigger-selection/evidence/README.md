@@ -21,7 +21,7 @@ below. Child seeds are derived from the default seed inside each script. `slurm-
 
 | New script | Replaces | Content |
 |---|---|---|
-| `accidental_coincidence_simulator.py` | `accruns.py`, `acc3s.py`, `uneq2.py` (simulator part) | **Importable reference (a).** k-of-n accidental rate for per-channel rates and widths, both window conventions, streamed; exact rates for two rules; self-test |
+| `accidental_coincidence_simulator.py` | `accruns.py`, `acc3s.py`, `uneq2.py` (simulator part) | **Importable reference (a).** k-of-n accidental rate for per-channel rates and widths, both window conventions, streamed; sigma_sim from the scatter of blocks; exact rates (reset: k = 2 only); self-test |
 | `accidental_rate_checks.py` | `acc.py`, `acc2.py`, `acc3.py`, `acc4.py`, `accruns.py`, `uneq.py`, `uneq2.py`, `uneqstat.py` | quoted accidental-rate numbers and the C2 grid |
 | `k_of_n_efficiency_reference.py` | none (required by C2) | exact k-of-n efficiency in rationals; common-mode correlated model |
 | `burst_window_rate.py` | `burst.py` | sliding window against fixed bins |
@@ -44,19 +44,19 @@ stated error are given the task's 0.7 % (2e4 coincidences).
 
 | Quoted | Where | Seed | Reproduced (reset; fixed; overlap) | Verdict |
 |---|---|---|---|---|
-| 2-of-2: -1.0 +- 0.6 % at 0.010 | C2 | 46 | -0.82; -1.45; -0.50, each +- 0.16 % (exact: fixed -1.24, overlap -0.75) | agrees with all rules |
-| 2-of-2: -2.0 +- 0.6 % at 0.020 | C2 | 46 | -2.05; -2.32; -1.41, each +- 0.16 % | agrees with all rules |
-| 2-of-32: mean -2.70 %, spread 0.37 over seeds 501-506 at 0.020 | sections 7, C2 | 501-506 | mean -2.75; -2.80; -1.86 +- 0.15 %; spread 0.35; 0.35; 0.30 | agrees with reset and fixed; overlap is off by 0.8 % (4 sigma) |
-| 2-of-16: -13.1 % at 0.1 | C2 | 46 | -12.53; -13.32; -9.53 +- 0.17 % (exact: fixed -13.22, overlap -9.23) | agrees with reset and fixed only |
-| 3-of-16: -11.9 % at 0.1 | C2 | 46 | -11.49; -14.06; -9.20 +- 0.17 % (exact: fixed -14.40, overlap -8.95) | agrees with reset only |
-| 2-of-32: -3.2 % at 0.02 | Open Question 4 | 501-506 | -2.75 +- 0.15 % | single run of the original; superseded by the -2.70 % of C2 |
-| relative error about -(0.7 to 1.6) n R tau | section 7 | 46 | exact: overlap -0.65 to -0.98, fixed -1.15 to -1.47; reset -0.67 to -1.4 | agrees (lower edge set by overlap) |
+| 2-of-2: -1.0 +- 0.6 % at 0.010 | C2 | 46 | -0.82; -1.45; -0.50, each +- 0.16 % (exact -0.99; -1.24; -0.75) | agrees with all rules |
+| 2-of-2: -2.0 +- 0.6 % at 0.020 | C2 | 46 | -2.05; -2.32; -1.41, each +- 0.16 % (exact -1.96; -2.45; -1.49) | agrees with all rules |
+| 2-of-32: mean -2.70 %, spread 0.37 over seeds 501-506 at 0.020 | sections 7, C2 | 501-506 | mean -2.93; -2.98; -2.03 +- 0.15 %; spread 0.46; 0.46; 0.43 (exact -2.86; -2.90; -1.95) | agrees with reset and fixed; the exact overlap value is off by 0.75 % (5 sigma) |
+| 2-of-16: -13.1 % at 0.1 | C2 | 46 | -12.63; -13.27; -9.44 +- 0.17 % (exact -12.63; -13.22; -9.23) | agrees with reset and fixed only |
+| 3-of-16: -11.9 % at 0.1 | C2 | 46 | -11.46; -13.98; -9.33 +- 0.17 % (exact: fixed -14.40, overlap -8.95) | agrees with reset only |
+| 2-of-32: -3.2 % at 0.02 | Open Question 4 | exact | -2.86 % (reset) | a fluctuation of a single original run; superseded by the -2.70 % of C2 |
+| relative error about -(0.7 to 1.6) n R tau | section 7 | 46 | grid of equal channels: overlap -0.64 to -0.98, fixed -1.13 to -1.52 (exact), reset -0.75 to -1.45 (exact for k = 2, simulated for k = 3) | agrees (lower edge set by overlap) |
 | 3-of-3 at 0.05: about 1.4e4 coincidences, 0.85 % | C2 | 46 | 1.34e4, 0.87 % | agrees |
 | 3-of-4, spread 10, validity 0.01: 100-940 coincidences under the cap, sigma 3-10 % | C2 | exact | 102 (first-hit) and 937 (overlap), with rates and widths in opposite geometric order | agrees |
 | swapped convention "off by 0.46-2.16" | C2 | exact | formula **ratios** 0.463 and 2.159 | agrees, but these are ratios, not relative errors (-0.54 and +1.16) |
 | busy fast channel: sum(R tau) = 0.004, (sum R) max tau = 30, formula 30 times too high | sections 7, C2 | 4602 | 0.004, 30.0, 30.2 +- 0.4 | agrees |
-| the simulation exceeds the formula at some points (unequal channels) | section 7 | 46 | only within errors (largest +0.1 +- 0.7 %) | not confirmed as a real excess |
-| \|delta\| <= 2 v + 3 sigma_sim on the grid | C2 | 46 | holds at 30 points for each of the three rules (90 of 90) | agrees |
+| the simulation exceeds the formula at some points (unequal channels) | section 7 | 46 | only within errors (largest +1.3 +- 0.7 % at one of 93 points, true value -0.5 %) | not confirmed as a real excess |
+| \|delta\| <= 2 v + 3 sigma_sim on the grid | C2 | 46 | holds at 31 points for each of the three rules (93 of 93), with sigma_sim from the scatter of blocks and the busy fast channel included | agrees |
 | sliding / fixed burst rate 6.5 at lambda tau = 2, m = 10 | section 7 | 61 | 6.59 +- 0.03 counting each burst once; 8.21 +- 0.03 counting up-crossings | agrees when each burst is counted once |
 
 ## Numbers: C1
@@ -86,7 +86,7 @@ A = 0.97, efficiency taken at bin centres. Scans use 1e5 toys per point.
 | profile coverage at 500: 0.707 +- 0.027, 0.661 +- 0.012, 0.677 +- 0.019, "about 0.67 pooled" | 33; 403 | 0.681 +- 0.0015; 0.672 +- 0.007 (4000 toys) | agrees (the second is 1.7 sigma low) |
 | profile 0.671 +- 0.009 and Hessian 0.673 +- 0.009 at 50 | 31 | 0.680 and 0.676, +- 0.0015 | agrees |
 | "undercovers in the tail", a band around 0.6827 fails about 20 % | 31 | true coverage 0.676-0.681, at most 0.007 below nominal | the undercoverage is **mostly a fluctuation of the original runs**. With 0.662 taken as true, a 2.58 sigma band fails 28 %; with 0.680 it fails 1.3 % |
-| asymmetry 0.6-0.9 % of sigma per side; Hessian endpoints miss by 0.006-0.009 sigma on every toy | 6101 | mean shift 0.5 % and 1.1 %; larger miss per toy at least 0.0069; 200 of 200 toys miss by more than 1e-3 and 3e-3 | agrees **if sigma is the standard error of the threshold**. If sigma is the turn-on width (error/width = 0.063), only 128 of 200 toys miss by more than 1e-3 |
+| asymmetry 0.6-0.9 % of sigma per side; Hessian endpoints miss by 0.006-0.009 sigma on every toy | 6101 | design A: mean shift 0.5 % and 1.1 %; larger miss per toy at least 0.0069; 200 of 200 toys miss by more than 1e-3 and 3e-3 | agrees **if sigma is the standard error of the threshold**. If sigma is the turn-on width (error/width = 0.063), only 128 of 200 toys miss by more than 1e-3 |
 | two optimizers agree to 6e-9 sigma | 6101 | 1e-9 | agrees |
 | Delta NLL mis-scaled by 2: coverage 0.84 or 0.52 | exact; 33 | 0.843, 0.520; 0.841, 0.520 | agrees |
 | spurious stop about 9 % if the true value is 0.66 | exact | 9.1 % | agrees |
@@ -97,7 +97,7 @@ A = 0.97, efficiency taken at bin centres. Scans use 1e5 toys per point.
 | Quoted | Seed | Reproduced | Verdict |
 |---|---|---|---|
 | coverage at 1e-3, n = 1e4: CP 0.9755, Wilson 0.9627, Wald 0.9259 | exact | 0.9755, 0.9627, 0.9259 | agrees |
-| Wald rejected with power 0.94 (passes with 0.06) | exact | passes with 0.052 | agrees |
+| Wald rejected with power 0.94 (passes with 0.06) | exact | passes with 0.052 at the exact limit 0.93538 (1871 of 2000), 0.062 at the rounded 0.935 (1870) | agrees for the limit 0.935, which the original must have used; the gate registers 0.93538 |
 | KS power at a 2 % shift, log-normal: 0.99; 0.995 +- 0.003 | 204 | 0.9957 +- 0.0005 (log-width 1; the task does not state the width) | agrees |
 | exponential: 0.98 | 204 | 0.9874 +- 0.0008 | agrees to rounding |
 | binned chi-square: 0.23-0.67 | approximation | 0.72 (50 bins), 0.48 (100), 0.27 (200) | agrees as a range; the binning is not stated |
@@ -127,8 +127,8 @@ then all at 0.50.
 
 | Quoted | Seed | Reproduced | Verdict |
 |---|---|---|---|
-| inflation 6.0 (even split) and 10.9 (all fail) at eps = 0.99, B/S = 0.1 | 201, 202 | 5.946 +- 0.004 (formula 5.951); 10.908 +- 0.008 (formula 10.90) | agrees |
-| sideband r = 2: formula 15.85, simulation 15.87-15.91 | 406-408 | formula 15.85; 15.84, 15.85, 15.83, each +- 0.011 | formula agrees; the simulated excess of 0.02-0.06 is **not reproduced** (the original toy count and error are not stated) |
+| inflation 6.0 (even split) and 10.9 (all fail) at eps = 0.99, B/S = 0.1 | 201, 202 | 5.947 +- 0.002 (formula 5.951); 10.898 +- 0.003 (formula 10.90) | agrees |
+| sideband r = 2: formula 15.85, simulation 15.87-15.91 | 406-411 | formula 15.85; fixed number of probes 15.853, 15.852, 15.853; Poisson number 15.896, 15.863, 15.859, each +- 0.005 (S = 1000, 3000, 10,000) | formula agrees. A Poisson number of signal probes explains the excess at S = 1000; the quoted excess at S = 10,000 stays unexplained |
 | false-fail 0.03-0.20 % per eps | 32-36 | 0.165 (0.5), 0.151 (0.9), 0.196 % (0.99, N = 1100), each +- 0.013 %; 0.28 % at N = 396 | agrees for N(1-eps) of at least 11; the lower end 0.03 % is not reproduced for 2000 toys (normal limit 0.157 %) |
 | power at least 0.997 against a 10 % error in sigma | 32-43 | 0.9975-0.9998 (0.9968 at N = 396) | agrees |
 | 3 failures in 3000: 95 % limit 0.26 % | exact | 0.258 % | agrees |
@@ -139,9 +139,17 @@ then all at 0.50.
 
 ## Not reproducible or not attempted
 
-- The weights and band behind "-0.93/sqrt(N_eff)" and "1.8 %" (C1), and the toy counts behind "15.87-15.91" (C6).
+- The weights and band behind "-0.93/sqrt(N_eff)" and "1.8 %" (C1), and the excess of "15.87-15.91" at S = 10,000 (C6).
 - The 3-of-4 values of `acc.py`: the task itself discards them and quotes none.
 - Numbers of rejected earlier designs that the task mentions only in passing are not rerun.
+
+## Corrections after review round 1
+
+- sigma_sim was 1/sqrt(coincidences), about 6 times too small for clustered coincidences. All C2 results were rerun.
+- The turn-on reference used a wrong gradient where the efficiency is clipped at 1e-12. Fits of the Gompertz shape to
+  curves that rise late (design B) then failed to converge in about 1 % of toys. None of the results given before
+  depended on it: the rerun coverages, c_ref and c_out are the same.
+- The second optimizer stalled above the minimum in one of 200 Gompertz fits; it now takes the best of three starts.
 
 ## Points of the task text that need a decision
 

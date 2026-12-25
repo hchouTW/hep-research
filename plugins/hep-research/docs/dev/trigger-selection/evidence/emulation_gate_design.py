@@ -104,12 +104,16 @@ def compute(seed, fast, processes):
     registrable = [e["shift"] for e in scan if e["registrable"] and e["distribution"].startswith("log")]
     coverage = {m: exact_coverage(m, 1e-3, 10_000, 0.95) for m in ("clopper-pearson", "wilson", "wald", "jeffreys")}
     limit = 0.95 - 3 * math.sqrt(0.95 * 0.05 / GATE_TOYS)
+
+    def passes(needed):
+        """Probability that at least `needed` of the gate's toys are covered."""
+        return {m: float(stats.binom.sf(needed - 1, GATE_TOYS, c)) for m, c in coverage.items()}
     p_needed = optimize.brentq(lambda p: gate_failure(p) - 0.007, 0.99, 0.999)
     null_rate = counts[0] / toys
     return {
         "coverage_at_rate_1e-3_n_1e4": coverage, "coverage_gate_limit": limit,
-        "probability_to_pass": {m: float(stats.binom.sf(math.ceil(limit * GATE_TOYS) - 1, GATE_TOYS, c))
-                                for m, c in coverage.items()},
+        "covered_toys_needed": math.ceil(limit * GATE_TOYS), "probability_to_pass": passes(math.ceil(limit * GATE_TOYS)),
+        "probability_to_pass_with_rounded_limit_0.935": passes(1870),
         "ks_critical_distance": ks_critical_value(DATA_EVENTS, EMULATED_EVENTS, ALPHA), "ks_scan": scan,
         "smallest_registrable_shift": min(registrable, default=None),
         "specificity": {"limit": ALPHA + 3 * math.sqrt(ALPHA * (1 - ALPHA) / GATE_TOYS),

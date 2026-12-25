@@ -10,14 +10,18 @@ import numpy as np
 from scipy import stats
 
 from evidence_common import fraction, run_command_line, run_parallel
-from turn_on_profile_reference import (endpoints_by_direct_search, fit, fit_with_falling_edge, free_model,
-                                       log_shape, profile_delta, profile_interval, threshold)
+from turn_on_profile_reference import (SHAPES, direct_search, endpoints_by_direct_search, fit,
+                                       fit_with_falling_edge, free_model, log_shape, profile_delta, profile_interval,
+                                       shape_spread, threshold)
 
 BINS, PLATEAU, EVENTS = 30, 0.97, 500
 REGISTERED = {"low": 0.0, "high": 60.0, "mu": 30.0, "sigma": 5.0}
 ALTERNATIVES = ({"low": 0.0, "high": 60.0, "mu": 20.0, "sigma": 5.0},
                 {"low": 10.0, "high": 50.0, "mu": 20.0, "sigma": 4.0},
                 {"low": 0.0, "high": 100.0, "mu": 40.0, "sigma": 8.0})
+# The curve is still rising at the upper end, so the plateau value (maximum over the range) is not the asymptote A.
+UNREACHED = {"low": 0.0, "high": 60.0, "mu": 45.0, "sigma": 6.0}
+TOLERANCE = 1e-3  # of the deterministic clause, in standard errors of the threshold
 GOMPERTZ = {"low": 0.0, "high": 60.0, "mu": 28.0, "sigma": 4.0}
 FALLING = {"low": 0.0, "high": 60.0, "mu": 15.0, "sigma": 4.0, "mu_high": 48.0, "sigma_high": 4.0}
 BATCH = 4000
@@ -79,43 +83,66 @@ def registered_gate(c_ref):
             "power_against_coverage_0.843": rejection(0.843), "power_against_coverage_0.520": rejection(0.520)}
 
 
-def deterministic_clause(toys, seed, processes):
-    """Self-agreement of the reference across optimizers, and the miss of Hessian endpoints, on the same toys."""
-    x, passed, _ = generate(REGISTERED, "erf", EVENTS, toys, seed)
-    result = fit(x, passed, float(EVENTS), x_max=REGISTERED["high"])
-    interval = profile_interval(x, passed, float(EVENTS), result)
-    second = np.array(run_parallel(endpoints_by_direct_search,
-                                   [(x, passed[i], float(EVENTS), "erf", REGISTERED["high"]) for i in range(toys)],
-                                   processes))
-    first = np.stack([interval["low"], interval["high"]], axis=1)
+def _exceeding(difference):
+    """Per-toy distance in threshold errors: how a wrong definition shows up against TOLERANCE."""
+    return {"smallest": float(np.min(difference)), "median": float(np.median(difference)),
+            "largest": float(np.max(difference)), "toys_rejected": int(np.count_nonzero(difference > TOLERANCE))}
+
+
+def _direct_threshold(x, passed, shape, x_max):
+    return direct_search(x, passed, float(EVENTS), shape, x_max)[0]
+
+
+def deterministic_clause(design, truth_shape, toys, seed, processes):
+    """Per-toy comparison of interval endpoints and shape spread: self-agreement of the reference across two
+    optimizers, and the distance of the wrong definitions the clause must reject. All in threshold errors."""
+    x, passed, _ = generate(design, truth_shape, EVENTS, toys, seed)
+    trials, x_max = float(EVENTS), design["high"]
+    spread, fits = shape_spread(x, passed, trials, x_max)
+    result = fits["erf"]
     error = result["hessian_error"]
+    interval = profile_interval(x, passed, trials, result)
+    first = np.stack([interval["low"], interval["high"]], axis=1)
+    second = np.array(run_parallel(endpoints_by_direct_search,
+                                   [(x, passed[i], trials, "erf", x_max) for i in range(toys)], processes))
     hessian = np.stack([result["threshold"] - error, result["threshold"] + error], axis=1)
-    miss = np.abs(hessian - first)
-    return {"toys": toys, "seed": seed, "root_failures": int(interval["failed"].sum()),
-            "largest_disagreement_of_two_optimizers_in_threshold_errors":
-                float(np.max(np.abs(second - first) / error[:, None])),
-            "mean_signed_shift_in_threshold_errors": {
-                "low": float(np.mean((first[:, 0] - hessian[:, 0]) / error)),
-                "high": float(np.mean((first[:, 1] - hessian[:, 1]) / error))},
-            "hessian_miss_in_threshold_errors": {
-                "low_side_mean": float(np.mean(miss[:, 0] / error)), "high_side_mean": float(np.mean(miss[:, 1] / error)),
-                "smallest_of_larger_side": float(np.min(miss.max(axis=1) / error)),
-                "toys_missing_by_more_than_1e-3": int(np.count_nonzero(miss.max(axis=1) / error > 1e-3)),
-                "toys_missing_by_more_than_3e-3": int(np.count_nonzero(miss.max(axis=1) / error > 3e-3))},
-            "hessian_miss_in_turn_on_widths": {
-                "largest": float(np.max(miss) / REGISTERED["sigma"]),
-                "toys_missing_by_more_than_1e-3": int(np.count_nonzero(miss.max(axis=1) / REGISTERED["sigma"] > 1e-3))},
-            "threshold_error_over_turn_on_width": float(np.mean(error) / REGISTERED["sigma"])}
+    asymptote_fit = fit(x, passed, trials, "erf", 1e6)  # so far beyond the range that G = 1: plateau value = A
+    asymptote = profile_interval(x, passed, trials, asymptote_fit)
+
+    def distance(endpoints):
+        return np.max(np.abs(endpoints - first), axis=1) / error
+    direct = np.array(run_parallel(_direct_threshold, [(x, passed[i], shape, x_max) for shape in SHAPES
+                                                       for i in range(toys)], processes)).reshape(3, toys)
+    direct_spread = np.maximum(np.abs(direct[1] - direct[0]), np.abs(direct[2] - direct[0]))
+    values = np.stack([fits[shape]["threshold"] for shape in SHAPES])
+    alternatives = {"logistic only": np.abs(values[1] - values[0]),
+                    "half range": 0.5 * (values.max(axis=0) - values.min(axis=0)),
+                    "standard deviation": values.std(axis=0, ddof=1)}
+    return {"design": design, "truth": truth_shape, "toys": toys, "seed": seed, "tolerance": TOLERANCE,
+            "reference_failures": {"interval": int(interval["failed"].sum()),
+                                   **{shape + " fit": int(np.count_nonzero(~fits[shape]["converged"]))
+                                      for shape in SHAPES}},
+            "toys_with_amplitude_at_its_bound": {shape: int(np.count_nonzero(fits[shape]["amplitude"] >= 1.0))
+                                                 for shape in SHAPES},
+            "mean_threshold_error": float(error.mean()),
+            "endpoints": {"second_optimizer": _exceeding(distance(second)), "hessian_interval": _exceeding(distance(hessian)),
+                          "asymptote_as_plateau": _exceeding(distance(np.stack([asymptote["low"], asymptote["high"]], axis=1))),
+                          "asymptote_failures": int(asymptote["failed"].sum())},
+            "mean_signed_shift_of_profile_endpoints": ((first - hessian) / error[:, None]).mean(axis=0),
+            "toys_with_hessian_miss_above_1e-3_turn_on_widths":
+                int(np.count_nonzero(np.max(np.abs(hessian - first), axis=1) / design["sigma"] > 1e-3)),
+            "shape_spread": {"mean_in_threshold_errors": float(np.mean(spread / error)),
+                             "second_optimizer": _exceeding(np.abs(direct_spread - spread) / error),
+                             **{name: _exceeding(np.abs(value - spread) / error) for name, value in alternatives.items()}}}
 
 
 def out_of_family_batch(toys, seed):
     x, passed, truth = generate(GOMPERTZ, "gompertz", EVENTS, toys, seed)
-    fits = {shape: fit(x, passed, float(EVENTS), shape, GOMPERTZ["high"]) for shape in ("erf", "logistic", "gompertz")}
+    spread, fits = shape_spread(x, passed, float(EVENTS), GOMPERTZ["high"])
     interval = profile_interval(x, passed, float(EVENTS), fits["erf"])
     centre = fits["erf"]["threshold"]
     spreads = {"statistical_only": 0.0,
-               "largest_deviation_all_shapes": np.maximum(np.abs(fits["logistic"]["threshold"] - centre),
-                                                          np.abs(fits["gompertz"]["threshold"] - centre)),
+               "largest_deviation_all_shapes": spread,
                "deviation_of_logistic_only": np.abs(fits["logistic"]["threshold"] - centre)}
     ok = ~interval["failed"] & fits["logistic"]["converged"] & fits["gompertz"]["converged"]
     counts = {"toys": toys, "failed": int(np.count_nonzero(~ok))}
@@ -182,7 +209,9 @@ def compute(seed, fast, processes):
     return {
         "coverage_scan": scan,
         "registered_reference": reference, "registered_gate": registered_gate(reference["interval"]["value"]),
-        "deterministic_clause": deterministic_clause(20 if fast else 200, 6101, processes),
+        "deterministic_clause": [deterministic_clause(design, shape, 10 if fast else 200, clause_seed, processes)
+                                 for design, shape, clause_seed in ((REGISTERED, "erf", 6101), (UNREACHED, "erf", 6102),
+                                                                    (GOMPERTZ, "gompertz", 6103))],
         "out_of_family": out_of_family(1000 if fast else 20_000, 405, processes),
         "falling_edge": falling_edge(fast, 408),
         "arithmetic": {
