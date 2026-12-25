@@ -17209,6 +17209,273 @@
     "date": "2026-12-25",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "STICKY-LABEL-LOCAL-COPIES",
+   "title": "four local copies of the propagating (sticky) labels were not extended when contracts 3.32.0 added optimization-biased and component-unclosed: the comparison gate left both out of carried_statuses (and covariance_fit.py grid fits with it), check_adaptation.py passed a statement that drops them, audit_claims.py did not warn when such a result is worded as measured, all without a message, and build_response.py refused every --input-record that carries one; all four now use contracts.validate.STICKY_STATUSES",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics follow-ups"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/integration/test_sticky_labels_carried.py::BuildResponse::test_input_record_labels_reach_the_response",
+    "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_label_set_of_one_side",
+    "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_pair_of_labels_on_two_sides",
+    "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_the_labels_of_two_artifacts_are_what_the_validator_asks_of_their_consumer",
+    "tests/integration/test_sticky_labels_carried.py::DetectorLabelOrder::test_no_label_is_lost",
+    "tests/integration/test_sticky_labels_carried.py::EvidencedLabelMayBeDropped::test_only_beside_its_own_ledger_item",
+    "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_stale_review",
+    "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels",
+    "tests/integration/test_sticky_labels_carried.py::SourceScan::test_the_scan_finds_a_copy",
+    "tests/integration/test_sticky_labels_carried.py::Writing::test_adaptation_reports_a_dropped_label",
+    "tests/integration/test_sticky_labels_carried.py::Writing::test_audit_warns_when_a_labelled_claim_is_worded_as_measured"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_label_set_of_one_side",
+     "basis": "exhaustive",
+     "detail": "all 4096 sets of the 12 artifact labels on the prediction with none on the measurement, and the reverse; the expected list is the intersection with the contract's own list in contracts/validate.py, written with set operations in the test",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_pair_of_labels_on_two_sides",
+     "basis": "exhaustive",
+     "detail": "all 144 pairs of one label on the prediction and one on the measurement; expected as above",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "5a37ae11b5654428b34167baffcb6b0edddc70e7",
+    "fix": "57da6ec390c4979f944ab47307b3d60dba45e64e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_label_set_of_one_side",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_pair_of_labels_on_two_sides",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_the_labels_of_two_artifacts_are_what_the_validator_asks_of_their_consumer",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::BuildResponse::test_input_record_labels_reach_the_response",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::Writing::test_adaptation_reports_a_dropped_label",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::Writing::test_audit_warns_when_a_labelled_claim_is_worded_as_measured",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::EvidencedLabelMayBeDropped::test_only_beside_its_own_ledger_item",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::DetectorLabelOrder::test_no_label_is_lost",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_stale_review",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/integration/test_sticky_labels_carried.py::SourceScan::test_the_scan_finds_a_copy",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "STICKY-LABEL-LOCAL-COPIES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "revert",
+     "detail": "the parent's file, with its own six-label list",
+     "killed_by": [
+      "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_label_set_of_one_side",
+      "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_every_pair_of_labels_on_two_sides",
+      "tests/integration/test_sticky_labels_carried.py::ComparisonGate::test_the_labels_of_two_artifacts_are_what_the_validator_asks_of_their_consumer",
+      "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/build_response.py::labels",
+     "mutation": "revert",
+     "detail": "the parent's file, with its own six-label list",
+     "killed_by": [
+      "tests/integration/test_sticky_labels_carried.py::BuildResponse::test_input_record_labels_reach_the_response",
+      "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels"
+     ]
+    },
+    {
+     "function": "skills/hep-authoring/scripts/communication_lib/claims.py",
+     "mutation": "revert",
+     "detail": "the parent's file: PROMOTED with six labels, read by both writing checks",
+     "killed_by": [
+      "tests/integration/test_sticky_labels_carried.py::Writing::test_adaptation_reports_a_dropped_label",
+      "tests/integration/test_sticky_labels_carried.py::Writing::test_audit_warns_when_a_labelled_claim_is_worded_as_measured",
+      "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels"
+     ]
+    },
+    {
+     "function": "skills/hep-authoring/scripts/communication_lib/adaptation.py",
+     "mutation": "revert",
+     "detail": "the parent's file: STATUS_WORDS without the two labels; the label itself is still found as a word, so only the scan sees it",
+     "killed_by": [
+      "tests/integration/test_sticky_labels_carried.py::SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels"
+     ]
+    }
+   ],
+   "gaps": [
+    "the exhaustive oracle covers the comparison gate only; build_response.py and the two writing checks have behavioral tests (each sticky label once)",
+    "the label sets are exhaustive for one side at a time; on two sides only pairs of single labels are tested",
+    "the source scan sees literal lists with four or more of the labels; a shorter list, or one built at run time, is not found",
+    "check_adaptation.py accepts a statement that says any one of the labels of its claim, before and after the fix: a claim labelled synthetic and optimization-biased passes with 'synthetic' alone"
+   ],
+   "note": "Introduced by 3819630f9 (contracts 3.32.0, first release 0.81.0). A consumer artifact that lists its input with the input's status is refused by contracts/validate.py (status.not_propagated; default, strict and publication gate), so there the loss was loud; the gate result, the grid-fit result and the writing checks are no artifacts, and nothing caught the loss there. No artifact in the repository carries either label: the validation of all 745 (fixtures and tests included), 3538 gate pairs and 15 claim audits is the same byte for byte before and after. The exemption beside a passed ledger item (LABEL_EVIDENCE) is unchanged. VALIDATION STICKY-LABEL-LOCAL-COPIES. Advisory SFA-2026-101.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-25",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

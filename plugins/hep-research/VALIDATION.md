@@ -8255,4 +8255,60 @@ Not run: beam-test data, confidence levels other than 95%, the quenching model w
 waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
 
 - **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED as
+
+## STICKY-LABEL-LOCAL-COPIES (2026-12-25, login node, E6): every consumer of the contracts carries every propagating label
+
+Contracts 3.32.0 (`3819630f9`, first release 0.81.0) added `optimization-biased` and `component-unclosed` to
+`STICKY_STATUSES` of `contracts/validate.py`. Four literal copies kept the six older labels. The parent is 5a37ae11b.
+
+| Place | Input or claim with one of the two labels, parent | Fix |
+|---|---|---|
+| `contracts/comparison/gate.py`, `carried_statuses` | label missing, no message | carried |
+| `covariance_fit.py` grid fit (takes the gate's list) | label missing, no message | carried |
+| `check_adaptation.py`, a statement without the label | no finding | error `adaptation.status_dropped` |
+| `audit_claims.py`, the claim worded as measured | no finding | warning `wording.status_promotion` |
+| `build_response.py --input-record` | refused, exit 1, `status.not_propagated`, nothing written | written with the label |
+
+Does a later check catch the loss? For a statistical-result that lost both labels, default validation, strict validation and
+the publication gate all give `status.not_propagated` when the artifact lists the input with its status. None of them
+reports anything when the input is listed without its status, or not at all.
+
+New module `tests/integration/test_sticky_labels_carried.py` (11 tests, about 5 to 20 s). Parent: a copy of the parent tree
+with this module added.
+
+| Test | Oracle | Parent | Fix |
+|---|---|---|---|
+| `ComparisonGate::test_every_label_set_of_one_side` | exhaustive: 4096 label sets on each side | fail (assertion, 6144 of 8192) | pass |
+| `ComparisonGate::test_every_pair_of_labels_on_two_sides` | exhaustive: 144 pairs | fail (assertion) | pass |
+| `ComparisonGate::test_the_labels_of_two_artifacts_are_what_the_validator_asks_of_their_consumer` | consistency with the validator | fail (assertion, the 2 new labels) | pass |
+| `BuildResponse::test_input_record_labels_reach_the_response` | behavioral | fail (assertion, exit 1) | pass |
+| `Writing::test_adaptation_reports_a_dropped_label` | behavioral, each label | fail (assertion, the 2 new labels) | pass |
+| `Writing::test_audit_warns_when_a_labelled_claim_is_worded_as_measured` | behavioral, each label | fail (assertion, the 2 new labels) | pass |
+| `SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels` | source scan | fail (assertion, 4 files) | pass |
+| `EvidencedLabelMayBeDropped::test_only_beside_its_own_ledger_item` | behavioral | pass | pass |
+| `DetectorLabelOrder::test_no_label_is_lost` | invariant: 255 label sets, 6 tools | pass | pass |
+| `SourceScan::test_no_stale_review`, `test_the_scan_finds_a_copy` | the scan itself | pass | pass |
+
+Mutants: each of the four files put back alone is killed. `adaptation.py` is killed by the scan only, because the label
+itself is found as a word without an entry. With a ninth label added to the contract in a copy, the tools with the shared
+list carry it, and the scan fails and names the literal lists without it.
+
+Before and after, byte for byte equal: default and strict validation of the 745 artifacts in the repository (examples,
+fixtures and tests included), the publication gate of the statistical-results among them, the gate result of 3538 prediction
+and measurement pairs without a plan (all not comparable) and 15 claim audits. No artifact in the repository carries either
+label. The gate results of `published-comparison` and `recasting`, run before and after with their plans (9 calls, 8
+comparable), are also equal. The example tests, the slow `test_theory_comparison` included, pass with no regenerated output.
+No example or study record stores the sha256 of a changed file.
+
+Reviewed and left as they are: the precedence lists of `calibration_solver.py`, `calorimeter_cluster_shapes.py`,
+`check_geant4_study.py`, `geant4_benchmarks.py`, `multisample_pid.py` and `software_compensation.py` only order the labels;
+`write_ml_artifact.py`, `train_emulator.py` and `train_classifier.py` refuse the two labels with a message;
+`hepdata_export.py` and `systematics_table_tex.py` write every label, but their note or caption names only some.
+
+Not tested: label sets on both sides at once beyond pairs of single labels; lists with fewer than four of the labels, or
+built at run time; tools that print only their own `--status` and never read the labels of an input;
+the Chinese words for the two labels. `check_adaptation.py` still accepts any one label of a claim that has several, as
+before. Grade C2 D3; the entry waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off STICKY-LABEL-LOCAL-COPIES as
   recorded, with the stated gaps.

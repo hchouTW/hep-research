@@ -69,7 +69,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from contracts.comparison.conventions import compare_conventions  # noqa: E402
-from contracts.validate import SHAPE_ERRORS, validate_artifact  # noqa: E402
+from contracts.validate import SHAPE_ERRORS, STICKY_STATUSES, validate_artifact  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 from core.protected.guard import ProtectedUseRefused, guard, protected_main  # noqa: E402
 from contracts import KNOWN_CAPABILITIES  # noqa: E402
@@ -77,7 +77,6 @@ from contracts import KNOWN_CAPABILITIES  # noqa: E402
 KINDS = ("level-identification", "fiducial-restriction", "rebin", "variable-change", "unit-conversion",
          "bin-integrate", "multiply-by-normalization", "forward-fold", "apply-correction")
 NON_GAUSSIAN = {"scale-envelope", "model-alternative", "truncation"}
-STICKY = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied"]
 QUANTITY_AFTER_INTEGRATION = {"differential-cross-section": "cross-section", "differential-flux": "flux"}
 EDGE_TOL = 1e-12
 # contracts 3.30.0: the axis of a side, from observable.axis or from a known (variable name, unit) pair
@@ -537,7 +536,7 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
     cov = measurement.get("covariance")
     if cov in ("absent", "partial"):
         notes.append({"field": "covariance", "note": f"measurement covariance is {cov}: it stays {cov}; inference must not assume a diagonal matrix"})
-    statuses = sorted({s for side in (prediction, measurement) for s in side.get("status", []) if s in STICKY})
+    statuses = sorted({s for side in (prediction, measurement) for s in side.get("status", []) if s in STICKY_STATUSES})
     status = "comparable" if not mism else ("unresolved" if all(x["kind"] == "unresolved" for x in mism) else "not-comparable")
     return {"comparable": not mism, "status": status, "mismatches": mism, "notes": notes, "transformations": record,
             "definition_mappings_applied": applied_defs,
