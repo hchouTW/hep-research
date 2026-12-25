@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: full suite on the S0 commit (slurm/T5-suite2); iteration 1 under dev-loop.md after the usage window resets (02:20 UTC). T4: cause readers resume by checks/dry_classify2.sh"
+next_action: "T5: check slurm/T5-suite3; grade iteration 1 (jobs 8990113-8990122, dev/loop/it1) with two graders and two materiality readers, compare with the base trials of the same papers, record in dev-loop.md. T4: cause readers resume by checks/dry_classify2.sh"
 ```
 
 ## Log
@@ -127,4 +127,6 @@ next_action: "T5: full suite on the S0 commit (slurm/T5-suite2); iteration 1 und
 2026-12-25 | T5 S0 | claims are scoped by required capabilities: REQUIRED_CAPABILITIES per tier with a test that scans the code's reads, host_requirements_digest in the fingerprint (with the verifier packet), evidence steps with their own results and hosts, applicability per host in every report, migration of both shipped claims (still needs-reassessment; other fields unchanged). Ruling: evidence can only add scope_limits, so a step cannot widen a scope without anyone judging prose. The design-spec section 15.6 is not in the repository (only cited) | this commit
 2026-12-25 | T5 P5 | bug of cefdc62c2: report crashed on a review without a plan; found by test_host_profile_selection, fixed with its own test. The suite on cefdc62c2 (slurm/T5-suite) is expected to fail there | this commit
 2026-12-25 | T5 | coordinator-prompt-precision.md and the draw of the 10 iteration papers | 817390241
+2026-12-25 | T5 | suite: the array on 2528776ae was cancelled at once (stale reference inventory, regenerated in 70392467a); full suite on 70392467a is Slurm 8990093, slurm/T5-suite3 | none
+2026-12-25 | T5 loop | iteration 1 scheduled for 02:35 UTC, after the usage window: 10 drawn papers, one trial, plugin 70392467a, prompt from snap/T5a (sha256 f91719b2b26fb492...), Slurm 8990113-8990122, cap USD 100; the first trial alone, then two chains | none
 ```
