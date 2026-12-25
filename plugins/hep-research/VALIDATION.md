@@ -8358,3 +8358,27 @@ The three misses were missed in most earlier runs too; `d-ms-aniso-1` also misse
 Runs and misses: `evals/routing/README.md`. Three open misroutes stay: `c-nuc-iso-1`, `c-nuc-iso-2`, `d-ms-aniso-1`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEP-MEASUREMENT-ISOTOPE-ANISOTROPY-ROUTING (2026-12-25, E6): the description names isotope fractions and the first harmonic
+
+The hep-measurement description gains "isotope fractions from mass templates, first-harmonic anisotropy" (952 to 1,017
+characters, limit 1,024). `isotope_fraction.py` and `anisotropy.py` belong to this skill, but no description named them. The
+full-sky fit on an exposure map stays with hep-statistics (`sky_anisotropy.py`).
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | Before, all recorded runs | After |
+|---|---|---|
+| `c-nuc-iso-1` | 0/8 | 5/5 |
+| `c-nuc-iso-2` | 4/18 | 5/5 |
+| `d-ms-aniso-1` | 5/23 | 5/5 |
+| `c-nuc-iso-3`, `-4`, `d-ms-aniso-3` (new wordings) | 6/6 | 15/15 |
+| `c-nuc-iso-5`, `-6`, `d-ms-aniso-4` (new, stay with hep-statistics or hep-detector) | not run | 15/15 |
+| 125 cases that involve hep-measurement, or are close to the two topics | - | 120/125 |
+
+The new wordings pass without the change too: they are guards, not evidence for it. The earlier runs used several CLI versions.
+
+Five misses of the wide run. `c-nuc-cc-1` (0/8 before) and `t19-turns-3` (0/12 before) never passed. The other three were
+repeated with and without the change, at the same time: `th14-reco-1` 1/8 and 0/8 (to hep-measurement 6 times in both),
+`c-det-design-1` 3/4 and 3/4, `st-simcal-nat-2` 0/4 and 0/4. No regression is shown; so few repeats cannot exclude a small
+one. USD 18.94. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.

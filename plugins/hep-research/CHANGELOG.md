@@ -8,6 +8,9 @@ Software checks establish contract consistency only, not physical validity.
 - hep-measurement: the skill description names the conversion of a measured flux from rigidity to kinetic energy per
   nucleon (`spectrum_transform.py`). Requests for it went to hep-theory, whose description names cosmic-ray propagation
   since 2026-10-23. Three routing cases added (579), one of them a theory prediction that must stay with hep-theory.
+- hep-measurement: the skill description names isotope fractions from mass templates (`isotope_fraction.py`) and
+  first-harmonic anisotropy (`anisotropy.py`). Most requests for them went to hep-statistics or hep-detector. Six routing
+  cases added (585), three of them neighbours that must stay with hep-statistics or hep-detector.
 
 ## 0.90.0 (2026-12-25)
 

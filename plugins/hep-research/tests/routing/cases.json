@@ -4350,7 +4350,7 @@
    "prompt": "Fit the 7Be, 9Be and 10Be fractions per rigidity bin from mass templates built from my rigidity and velocity resolution.",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "isotope fractions from mass templates"
    ]
   },
   {
@@ -4360,8 +4360,49 @@
    "prompt": "用質量模板擬合每個剛度區間的鈹同位素比例，速度解析度的尾巴還沒用資料驗證怎麼辦？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "isotope fractions from mass templates"
    ]
+  },
+  {
+   "id": "c-nuc-iso-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My tracker and RICH give a mass for each lithium nucleus. How do I get the 6Li/7Li ratio as a function of rigidity?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "isotope fractions from mass templates"
+   ]
+  },
+  {
+   "id": "c-nuc-iso-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我想從重建質量的分布得到每個剛度區間的氦三與氦四比例，要怎麼做？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "natural": true
+  },
+  {
+   "id": "c-nuc-iso-5",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My template fit to a histogram has two floating yields and templates with few simulated events. How do I get intervals on the yields with correct coverage?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "template fits"
+   ],
+   "not": "hep-measurement"
+  },
+  {
+   "id": "c-nuc-iso-6",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "RICH 的速度解析度有非高斯尾巴，要怎麼用資料量測這個尾巴並和模擬比較？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "Cherenkov/RICH ring reconstruction"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "c-th-import-1",
@@ -5434,7 +5475,7 @@
    "prompt": "How do I test my cosmic-ray arrival directions for a first-harmonic anisotropy in right ascension, with the exposure and an upper limit on the amplitude?",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "cosmic-ray measurements"
+    "first-harmonic anisotropy"
    ]
   },
   {
@@ -5444,8 +5485,29 @@
    "prompt": "宇宙線到達方向在赤經上的一次諧波各向異性要怎麼分析？曝光怎麼算，振幅上限怎麼給？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "cosmic-ray measurements"
+    "first-harmonic anisotropy"
    ]
+  },
+  {
+   "id": "d-ms-aniso-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My air-shower array ran for two years with gaps. Are the right ascensions of the events uniform once the uneven sky coverage is taken into account?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "first-harmonic anisotropy"
+   ]
+  },
+  {
+   "id": "d-ms-aniso-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the dipole and the quadrupole of arrival directions jointly on a HEALPix exposure map and calibrate the p-value with isotropic toys.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "toys and Asimov datasets"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "lit-neighbor-1",

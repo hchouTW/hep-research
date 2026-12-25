@@ -445,8 +445,12 @@ C = [
  ("c-nuc-coupled-1", "en", "direct", "My boron background is carbon fragmenting above the detector, and I measure carbon in the same data; should I subtract it as a fixed number?", "hep-measurement", ["background estimation"], None, None, {}),
  ("c-nuc-coupled-2", "zh-Hant", "direct", "反質子樣本的背景來自同時量測的質子電荷誤判，背景估計要用固定扣除還是聯合擬合？", "hep-measurement", ["background estimation"], None, None, {}),
     # batch C, M8: isotope fractions
- ("c-nuc-iso-1", "en", "direct", "Fit the 7Be, 9Be and 10Be fractions per rigidity bin from mass templates built from my rigidity and velocity resolution.", "hep-measurement", ["correction chains"], None, None, {}),
- ("c-nuc-iso-2", "zh-Hant", "direct", "用質量模板擬合每個剛度區間的鈹同位素比例，速度解析度的尾巴還沒用資料驗證怎麼辦？", "hep-measurement", ["correction chains"], None, None, {}),
+ ("c-nuc-iso-1", "en", "direct", "Fit the 7Be, 9Be and 10Be fractions per rigidity bin from mass templates built from my rigidity and velocity resolution.", "hep-measurement", ["isotope fractions from mass templates"], None, None, {}),
+ ("c-nuc-iso-2", "zh-Hant", "direct", "用質量模板擬合每個剛度區間的鈹同位素比例，速度解析度的尾巴還沒用資料驗證怎麼辦？", "hep-measurement", ["isotope fractions from mass templates"], None, None, {}),
+ ("c-nuc-iso-3", "en", "direct", "My tracker and RICH give a mass for each lithium nucleus. How do I get the 6Li/7Li ratio as a function of rigidity?", "hep-measurement", ["isotope fractions from mass templates"], None, None, {}),
+ ("c-nuc-iso-4", "zh-Hant", "direct", "我想從重建質量的分布得到每個剛度區間的氦三與氦四比例，要怎麼做？", "hep-measurement", [], None, None, {"natural": True}),
+ ("c-nuc-iso-5", "en", "neighboring", "My template fit to a histogram has two floating yields and templates with few simulated events. How do I get intervals on the yields with correct coverage?", "hep-statistics", ["template fits"], "hep-measurement", None, {}),
+ ("c-nuc-iso-6", "zh-Hant", "neighboring", "RICH 的速度解析度有非高斯尾巴，要怎麼用資料量測這個尾巴並和模擬比較？", "hep-detector", ["Cherenkov/RICH ring reconstruction"], "hep-measurement", None, {}),
     # batch C, Th8: published-data import (import_published_table.py)
  ("c-th-import-1", "en", "direct", "I downloaded the HEPData YAML and a CSV of this published spectrum; turn them into a dataset record so I can compare my model with it.", "hep-theory", ["comparing a model with an experiment's published data"], None, None, {}),
  ("c-th-import-2", "zh-Hant", "direct", "我下載了論文附的 FITS 表格，想拿來和我的模型比較，欄位、單位和誤差分解要怎麼讀進來？", "hep-theory", ["predictions"], None, None, {}),
@@ -592,8 +596,10 @@ C = [
  ("d-ms-accept-1", "en", "direct", "My simulation generated 1e7 protons with a cosine law on a 3.9 m^2 plane; how do I turn the selected events into an acceptance per rigidity bin?", "hep-measurement", ["correction chains"], None, None, {}),
  ("d-ms-accept-2", "zh-Hant", "direct", "模擬在 3.9 平方公尺的平面上以 cosine 分布產生了一千萬個質子，要怎麼把選到的事件換算成每個剛度區間的接受度？", "hep-measurement", ["correction chains"], None, None, {}),
     # batch D, M9: anisotropy in right ascension (anisotropy.py)
- ("d-ms-aniso-1", "en", "direct", "How do I test my cosmic-ray arrival directions for a first-harmonic anisotropy in right ascension, with the exposure and an upper limit on the amplitude?", "hep-measurement", ["cosmic-ray measurements"], None, None, {}),
- ("d-ms-aniso-2", "zh-Hant", "direct", "宇宙線到達方向在赤經上的一次諧波各向異性要怎麼分析？曝光怎麼算，振幅上限怎麼給？", "hep-measurement", ["cosmic-ray measurements"], None, None, {}),
+ ("d-ms-aniso-1", "en", "direct", "How do I test my cosmic-ray arrival directions for a first-harmonic anisotropy in right ascension, with the exposure and an upper limit on the amplitude?", "hep-measurement", ["first-harmonic anisotropy"], None, None, {}),
+ ("d-ms-aniso-2", "zh-Hant", "direct", "宇宙線到達方向在赤經上的一次諧波各向異性要怎麼分析？曝光怎麼算，振幅上限怎麼給？", "hep-measurement", ["first-harmonic anisotropy"], None, None, {}),
+ ("d-ms-aniso-3", "en", "direct", "My air-shower array ran for two years with gaps. Are the right ascensions of the events uniform once the uneven sky coverage is taken into account?", "hep-measurement", ["first-harmonic anisotropy"], None, None, {}),
+ ("d-ms-aniso-4", "en", "neighboring", "Fit the dipole and the quadrupole of arrival directions jointly on a HEALPix exposure map and calibrate the p-value with isotropic toys.", "hep-statistics", ["toys and Asimov datasets"], "hep-measurement", None, {}),
     # split of the communication skill into hep-citations and hep-authoring (restructuring plan 4.4, G4, G5)
  ("lit-neighbor-1", "en", "neighboring", "Import the AMS-02 B/C table from HEPData and compare it with my propagation model's prediction.", "hep-theory", ["comparing a model with an experiment's published data"], "hep-citations", None, {"set": "SPLIT", "profiles": ["experiment:ams-02"]}),
  ("lit-negative-1", "en", "negative", "Are the AMS-02 and PAMELA proton fluxes compatible? Give me the goodness of fit with their covariances.", "hep-statistics", ["goodness of fit"], "hep-citations", None, {"set": "SPLIT", "profiles": ["experiment:ams-02"]}),
