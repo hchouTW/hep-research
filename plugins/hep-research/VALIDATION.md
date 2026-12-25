@@ -8382,3 +8382,28 @@ repeated with and without the change, at the same time: `th14-reco-1` 1/8 and 0/
 one. USD 18.94. Runs: `evals/routing/README.md`.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.90.1 release check (2026-12-25, CI, Slurm and login node)
+
+Release commit `de161acc` on `release/0.90.1`, based on main `607cb01a` (PR #518 merged). Patch release, approved by the
+maintainer on 2026-12-25 ("auto continue, make the release when main is green"):
+- PR #516 (section HEP-MEASUREMENT-FLUX-CONVERSION-ROUTING) and PR #518 (section HEP-MEASUREMENT-ISOTOPE-ANISOTROPY-ROUTING);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- no science correction and no advisory.
+
+What changed on the release branch: version 0.90.1 in the same 15 files as 0.90.0; a CHANGELOG `0.90.1` section made from
+the former `Unreleased` entries; the manifest window of the plugin's `.gitattributes` moves to 0.65.0..0.90.1 (0.64.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `b941f1f2` (PR #518, the content of main `607cb01a`), Slurm | 16,663 tests, 0 failed, 656 skipped |
+| CI on PRs #516 and #518 at their merged heads `cbcc4584` and `b941f1f2` | 38 and 33 pass, 3 skipped each |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, advisory and release-manifest tests | pass |
+| CI on main `607cb01a` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.90.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
