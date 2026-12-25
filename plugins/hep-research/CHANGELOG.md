@@ -34,6 +34,15 @@ Software checks establish contract consistency only, not physical validity.
   and `end_mc_error` by about 1%. With some other `--boundary-toys` (for example 20, 200, 300, 500, 1000, 2000) one more
   count is accepted, so an interval can grow. The exact coverage without nuisances was 0.6816 with 200 toys and is now
   0.6866. Signed off by the maintainer on 2026-12-25.
+- sci-fix STICKY-LABEL-LOCAL-COPIES (S2, advisory SFA-2026-101; affected since 0.81.0): four places kept their own list of the
+  labels that a consumer must carry, and missed `optimization-biased` and `component-unclosed` (contracts 3.32.0). They now
+  use the list of `contracts/validate.py`. **Changed results**, only for an input or a claim with one of these labels:
+  `carried_statuses` of `contracts/comparison/gate.py`, and of a `covariance_fit.py` grid fit, contains the label;
+  `check_adaptation.py` gives the error `adaptation.status_dropped` when a statement leaves it out; `audit_claims.py`
+  warns when such a result is worded as measured; and `build_response.py --input-record` writes the response with the
+  label instead of refusing it. An artifact that lists its inputs with their status was already checked. No number, no
+  comparable verdict and no shipped artifact changes. A test now fails when a new propagating label is missing in such a
+  list. Not signed off yet.
 
 ## 0.89.0 (2026-12-25)
 
