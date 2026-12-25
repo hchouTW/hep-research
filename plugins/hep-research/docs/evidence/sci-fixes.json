@@ -16732,8 +16732,8 @@
    "id": "ISOTOPE-FRACTION-TOY-P-VALUE",
    "title": "isotope_fraction.py fit accepted a fraction in the toy-calibrated 68.27% interval of a bin at a valid boundary minimum when (k + failed) / n of the toys exceeded 1 - CL, which under-covers for many finite numbers of toys: 0.6816 with 200 toys, 0.6826 with 500, 0.6823 with 1000 (no nuisances, exact); the p-value is now (k + failed + 1) / (n + 1), the data counted as one more toy; at the default 100 toys no decision changes (0.6832 before and after)",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics follow-ups"
+    "kind": "release",
+    "release": "0.90.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -16919,7 +16919,7 @@
     "the tests give the engine its statistics: toy generation and fits are not tested here; the exact statement holds without nuisances, and with nuisances the conditional toys make it approximate",
     "no coverage study of the whole route (grid, bisection, extension) was run, before or after the fix",
     "end_mc_error keeps its formula and only gets the new p-values: it grows by about 1 / n, more where the p-value at the end is small; its own accuracy is not tested",
-    "the fix commit is on the fix/isotope-accept-rule branch, not merged"
+    "the fix commit is on the fix/isotope-accept-rule branch, merged with a merge commit (PR #511)"
    ],
    "note": "The tool's own copy of the rule corrected by NEYMAN-TOY-P-VALUE (0.88.0), named there as a gap. The maintainer approved the change. Accepted sets can only grow. VALIDATION ISOTOPE-FRACTION-TOY-P-VALUE.",
    "review": {
@@ -16932,8 +16932,8 @@
    "id": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
    "title": "beam_test_checks.py charge-scale took the median of ADC counts with an event-by-event correction (common mode) or with many slightly different channel gains as continuous when signal_step was not declared, and gave intervals that are too short without saying so: the 95% slope interval missed in 49, 29 and 35 of 100 synthetic runs (width, events, common mode in steps: 3, 1000, 0.15; 5, 3000, 0.2; 10, 5000, 0.15). Every median without signal_step now carries a warning; the numbers do not change. A step far too small is refused in small samples as well, and one overflow or zero value no longer makes continuous signals 'digitized'",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-detector, review of charge-scale"
+    "kind": "release",
+    "release": "0.90.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -17214,8 +17214,8 @@
    "id": "STICKY-LABEL-LOCAL-COPIES",
    "title": "four local copies of the propagating (sticky) labels were not extended when contracts 3.32.0 added optimization-biased and component-unclosed: the comparison gate left both out of carried_statuses (and covariance_fit.py grid fits with it), check_adaptation.py passed a statement that drops them, audit_claims.py did not warn when such a result is worded as measured, all without a message, and build_response.py refused every --input-record that carries one; all four now use contracts.validate.STICKY_STATUSES",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics follow-ups"
+    "kind": "release",
+    "release": "0.90.0"
    },
    "severity": "S2",
    "evidence_tests": [

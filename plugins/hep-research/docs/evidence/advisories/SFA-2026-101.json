@@ -22,6 +22,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.90.0"
       }
      ]
     }
@@ -29,7 +32,8 @@
    "database_specific": {
     "introduced_commit": "3819630f96f8d866b9c75b4fb0ae83d91eca2454",
     "fixed_commit": "57da6ec390c4979f944ab47307b3d60dba45e64e",
-    "introduced_basis": "the two labels were added in this commit and the local lists were not extended; first release that contains it"
+    "introduced_basis": "the two labels were added in this commit and the local lists were not extended; first release that contains it",
+    "fixed_basis": "fixed on fix/carry-caution-labels (PR #515), released in 0.90.0"
    }
   }
  ],
