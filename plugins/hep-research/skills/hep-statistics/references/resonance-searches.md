@@ -70,12 +70,12 @@ shapes) understates it.
 Intervals: the profile-likelihood ratio in g is two-sided and the allowed set can be two disjoint branches, one per
 sign of g. `interference-interval` reports the branches (Feldman-Cousins ordering, or CLs run separately on each
 sign, both scans starting at g = 0); never quote the hull of the branches as one interval, and never a symmetric
-Wald interval in g. Branches are split at every g interval excluded by positivity. The tool gives the outermost
+Wald interval in g. Branches are split at every g interval that is not tested (positivity, see below). The tool gives the outermost
 accepted grid values (`allowed_branches`) and, beyond them, the next grid values that were rejected
-(`allowed_branches_outer`, stopped at `g_range` and at excluded intervals). The true end lies between the two, apart
-from the toy error, so use a step that is small against the precision you quote. This holds within the
-couplings allowed at the nominal nuisances: with a nuisance, the allowed region can continue into an interval that is
-excluded only at the nominal values, and the outer end stops at that interval. An unresolved CLs value does not
+(`allowed_branches_outer`, stopped at `g_range` and at intervals not tested). The true end lies between the two, apart
+from the toy error, so use a step that is small against the precision you quote. An outer end at an
+interval that is not tested is a limit of the grid, not a rejection: with a nuisance, the allowed region can continue
+into it. An unresolved CLs value does not
 bound a branch: the outer end goes on to the next rejected value, and the outer ranges of two branches can then
 overlap. Versions 0.82.0 to 0.84.0 put the outer end half a step out, where the true end can lie beyond it. The best
 fit `g_hat` always belongs to the set. When no grid value next to it is accepted, or a CLs limit excludes it, the
@@ -100,10 +100,24 @@ keeps improving down to 0. This is a valid boundary minimum, not a failed fit, a
 likelihood falls neither along the bound nor away from it. A nuisance on the background or on the signal moves the
 bound, so the check is made on the moving bound, not at the nominal nuisances. The ledger then lists
 `boundary-minimum`: no Hessian error applies to such a fit; use the toy-based p-value or interval. The excluded g
-intervals and the grid values left out are still those at the nominal nuisances. With a wide nuisance this matters: a
-g next to the bound can be left out of the grid although a pull of the nuisance would allow it. The tool warns
-(`excluded-g-reachable`) and names the grid values that nuisances within 2 prior widths would allow; it does not test
-them, so the interval may omit allowed values.
+intervals in the ledger are those at the nominal nuisances.
+
+With a nuisance, a g excluded at the nominal nuisances can be allowed by a pull. The conditional ensembles test every
+such grid value at which the fit of the nuisances on the data converges, whatever its statistic: with fixed auxiliary
+values, and in CLs, a g with a large statistic can be accepted. The toys are generated at that fit, which defines these
+ensembles. The row carries `excluded_at_nominal` and `theta_gen`, and `grid.untested_g` lists the g intervals that
+remain. A preregistered coverage study of these grid values passed for the conditional ensembles (next section). Such a grid
+value can take several times the toy time of an ordinary one.
+At a g allowed at the nominal nuisances the best nuisances on the data can also lie on the moving bound. There, and at a
+g next to the nominal bound, the general toy generator does not converge, and the conditional ensembles draw the toys at
+the tool's own best fit. `generation.tool_fit_g` lists every g with such toys. Version 0.87.0 refused these runs.
+The plug-in ensemble tests every g that its `--theta-gen` point allows. `unconditional-prior` tests none of them: its toys
+draw nuisances that make the expectation negative there. The warning `excluded-g-reachable` names every grid value that
+is left out, with the reason: this one, a `--theta-gen` point that does not allow it, a fit that does not converge, or no
+pull within 40 prior widths that allows it, the numerical cap of the tool (the fit itself can go further). The interval may then omit allowed values.
+An excluded interval that lies between two neighbouring grid values stays excluded without a warning; raise `--points`
+to put values into it. Only a CLs limit whose crossing lies across such an interval, or across any other g that is not
+tested, is named (`limit-across-untested-g`). Versions up to 0.87.0 tested no g beyond the nominal bound.
 
 The likelihood can have several separate minima in g: one in each interval that positivity leaves, and pairs of
 opposite sign when the signal dominates. The tool scans `g_range` in every free fit, fits each of them and takes the
@@ -133,8 +147,9 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
   model ([likelihood fitting](likelihood-fitting.md)).
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
-- No general coverage guarantee close to the positivity bound. On synthetic models with at most one nuisance of width
-  1% the preregistered study passed there (0.95 within 0.015, FC and CLs); wider or several nuisances are not tested.
+- No general coverage guarantee close to the positivity bound. Two preregistered studies on synthetic models passed there
+  (FC and CLs): with at most one nuisance of width 1%, and with one nuisance of 1% to 20% and grid values beyond the nominal
+  bound (conditional ensembles, pulls up to 3). Several nuisances, wider ones, and plug-in there are not tested.
 - No complete CLs run for data far from g = 0: grid values far from the data stay `cls-unresolved` (exit 3). The
   Feldman-Cousins runs of the same study were all complete.
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan
