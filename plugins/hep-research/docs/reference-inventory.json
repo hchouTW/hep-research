@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 87,
-   "bytes": 1505000,
+   "bytes": 1505010,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1987,7 +1987,7 @@
   {
    "path": "skills/hep-detector/references/beam-test-measurements.md",
    "owner": "hep-detector",
-   "bytes": 24566,
+   "bytes": 24576,
    "lines": 318,
    "linked_from_skill_md": false,
    "cited_by": [

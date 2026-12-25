@@ -5,6 +5,16 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (S1, advisory SFA-2026-100; affected since 0.86.0): `charge-scale` of
+  `beam_test_checks.py` (hep-detector) refuses digitized signals that share values when `signal_step` is missing, but took
+  ADC counts with an event-by-event correction (common mode) or with many slightly different channel gains as continuous.
+  The intervals of their medians are too short: with a common mode of 0.15 to 0.2 steps the 95% slope interval missed in
+  29 to 49 of 100 synthetic runs, 13 to 30 of them without any warning. The tool cannot recognize such signals, so every median without `signal_step` now carries a
+  warning that asks for it; the numbers do not change. **Changed results:** a step far too small is now refused in small samples
+  too (with 20 events per charge a correct step is also refused in about 15% of the runs with six charges, with 50 in none);
+  one overflow value or one value of zeros at the end of continuous signals no longer makes them "digitized", so these inputs
+  are accepted again, with a warning; new warnings for many equal smallest values and for an unused `signal_step` with
+  `peak: mean`. The output has the new key `signal_step`. The correction is not signed off yet.
 - sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%
   interval of `isotope_fraction.py fit` (bins at a valid boundary minimum) had its own copy of the accept rule corrected in
   0.88.0, and still accepted a fraction when (k + failed) / n > 1 - CL. The p-value is now (k + failed + 1) / (n + 1).

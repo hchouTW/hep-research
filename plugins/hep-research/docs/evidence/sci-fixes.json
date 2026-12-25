@@ -16927,6 +16927,283 @@
     "date": "2026-12-25",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+   "title": "beam_test_checks.py charge-scale took the median of ADC counts with an event-by-event correction (common mode) or with many slightly different channel gains as continuous when signal_step was not declared, and gave intervals that are too short without saying so: the 95% slope interval missed in 49, 29 and 35 of 100 synthetic runs (width, events, common mode in steps: 3, 1000, 0.15; 5, 3000, 0.2; 10, 5000, 0.15). Every median without signal_step now carries a warning; the numbers do not change. A step far too small is refused in small samples as well, and one overflow or zero value no longer makes continuous signals 'digitized'",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-detector, review of charge-scale"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_a_correct_step_is_not",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_a_step_far_too_small_is_refused_in_small_samples",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_the_mean_ignores_the_step_and_says_so",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::OneValueAtAnEnd::test_overflow_and_zeros_do_not_make_continuous_signals_digitized",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::OneValueAtAnEnd::test_peaks_on_two_to_four_values_are_still_refused",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_negative_control_the_criterion_finds_the_earlier_output",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_no_interval_misses_too_often_without_the_warning",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_peak_intervals_against_the_analytic_coverage",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_scipy_quantile_test_rejects_few_unflagged_peaks",
+    "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_the_warning_depends_on_the_declaration_only"
+   ],
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_no_interval_misses_too_often_without_the_warning",
+     "basis": "locator",
+     "detail": "general result: a 95% interval contains the true value in at least 95% of repeated experiments (PDG RPP 2025 Statistics sec. 40.4.2, p. 27, read 2026-12-25). 180 simulated runs with a known slope (integer counts, a common mode of 0.15 or 0.2 steps subtracted): at most 19 (binomial, 0.001) may miss without the warning, and at most 19 may miss at all with signal_step; bounds and seeds fixed before the first run. The parent gives more than 19 misses without the warning",
+     "source_id": "scifix:S1201",
+     "locator_id": "scifix:C1204",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_scipy_quantile_test_rejects_few_unflagged_peaks",
+     "basis": "third-party",
+     "detail": "scipy.stats.quantile_test (its own exact binomial test of a quantile) of the true peak as the median, p < 0.05: 270 peaks with a common mode and 100 peaks with 4096 channels of 2% gain spread. At most 26 and 13 rejected peaks (binomial, 0.001, for 5%) may come without the warning; at least twice as many are rejected; undigitized signals pass the same bound",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0f172843eaefd67e2a446636d8410dada9c26566",
+    "fix": "97f40f21238e3f94146df1f621df6d889113ca02",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_no_interval_misses_too_often_without_the_warning",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_peak_intervals_against_the_analytic_coverage",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_scipy_quantile_test_rejects_few_unflagged_peaks",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_the_warning_depends_on_the_declaration_only",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_a_step_far_too_small_is_refused_in_small_samples",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::OneValueAtAnEnd::test_overflow_and_zeros_do_not_make_continuous_signals_digitized",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_the_mean_ignores_the_step_and_says_so",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_negative_control_the_criterion_finds_the_earlier_output",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_a_correct_step_is_not",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_beam_test_undeclared_step.py::OneValueAtAnEnd::test_peaks_on_two_to_four_values_are_still_refused",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/beam_test_checks.py::charge_scale",
+     "mutation": "revert",
+     "detail": "the warning for a median without signal_step removed (the parent's behavior)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_no_interval_misses_too_often_without_the_warning",
+      "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_peak_intervals_against_the_analytic_coverage",
+      "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_scipy_quantile_test_rejects_few_unflagged_peaks",
+      "tests/skills/hep_detector/test_beam_test_undeclared_step.py::UndeclaredStep::test_the_warning_depends_on_the_declaration_only"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/beam_test_checks.py::dense",
+     "mutation": "revert",
+     "detail": "repeats counted after the spreading, as in the parent",
+     "killed_by": [
+      "tests/skills/hep_detector/test_beam_test_undeclared_step.py::DeclaredStep::test_a_step_far_too_small_is_refused_in_small_samples"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/beam_test_checks.py::coarse",
+     "mutation": "revert",
+     "detail": "the value at an end counted, as in the parent",
+     "killed_by": [
+      "tests/skills/hep_detector/test_beam_test_undeclared_step.py::OneValueAtAnEnd::test_overflow_and_zeros_do_not_make_continuous_signals_digitized"
+     ]
+    }
+   ],
+   "gaps": [
+    "the tool does not detect such signals: the fix is a warning on every median without signal_step, also for truly continuous signals; an undeclared common mode still gives the same too short interval",
+    "the oracles show that the warned intervals are too short and that the declared step repairs them on synthetic Gaussian signals; no beam-test data were used",
+    "two criteria of the first version of the tests failed on the inputs, not on the tool, and were replaced with new seeds (VALIDATION); they were not fixed before every run",
+    "the analytic coverage of each peak comes from this repository's own derivation without a located source, so it is evidence but not counted as an independent kind",
+    "with 20 events per charge a correct step is refused in about 15% of the runs with six charges, with 30 events in 4 to 8%",
+    "the coverage runs replace the tool's bootstrap by an exact sampler of the bootstrap median"
+   ],
+   "note": "Found by an independent review of charge-scale after its release; present since the script was added. Not signed off. VALIDATION CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED."
   }
  ],
  "documentation_fixes": [

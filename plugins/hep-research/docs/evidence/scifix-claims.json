@@ -668,6 +668,25 @@
   "last_reviewed": "2026-11-17"
  },
  {
+  "id": "scifix:C1204",
+  "claim": "The coverage probability is the fraction of intervals, in an ensemble of repeated experiments, that contain the true parameter value; confidence intervals are constructed so that it is greater than or equal to the given confidence level, whatever the true value.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S1201"
+  ],
+  "location": "RPP 2025 Statistics sec. 40.4.2, p. 27",
+  "scope": {
+   "text": "beam_test_checks.py charge-scale, intervals of digitized signals (CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-25"
+ },
+ {
   "id": "scifix:C915",
   "claim": "The timing precision of a scintillation detector generally depends on five parameters: the rise and decay times of the scintillator, the time dispersion of optical photons in the scintillator, the time response and jitter of the photodetector signal for single photons, and the number of photons that produce the photodetector signal.",
   "claim_types": [
