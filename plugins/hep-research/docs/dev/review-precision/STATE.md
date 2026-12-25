@@ -21,7 +21,7 @@ to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
 slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user 2026-12-24", jobs: {T1_baseline: 8946307, T1_probe: 8946308, T3_base: "8948238-8948255"}}
-agents_max: 2
+agents_max: 8
 steps:
   T0: {status: done, credential: "setup-token saved by the user 2026-12-24"}
   T1: {status: running, failing_ids: 0, login_checks: "all pass", open: "V-01 token and aliases, V-08"}
@@ -128,8 +128,9 @@ next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compa
 2026-12-25 | T5 P5 | bug of cefdc62c2: report crashed on a review without a plan; found by test_host_profile_selection, fixed with its own test. The suite on cefdc62c2 (slurm/T5-suite) is expected to fail there | this commit
 2026-12-25 | T5 | coordinator-prompt-precision.md and the draw of the 10 iteration papers | 817390241
 2026-12-25 | T5 | suite: the array on 2528776ae was cancelled at once (stale reference inventory, regenerated in 70392467a); full suite on 70392467a is Slurm 8990093, slurm/T5-suite3 | none
-2026-12-25 | T5 loop | iteration 1 scheduled for 02:35 UTC, after the usage window: 10 drawn papers, one trial, plugin 70392467a, prompt from snap/T5a (sha256 f91719b2b26fb492...), Slurm 8990113-8990122, cap USD 100; the first trial alone, then two chains | none
+2026-12-25 | T5 loop | iteration 1 scheduled for 02:35 UTC, after the usage window: 10 drawn papers, one trial, plugin 70392467a, prompt from snap/T5a (sha256 f91719b2b26fb492...), Slurm 8990113-8990122, cap USD 100; the first trial alone, then two chains (changed the same day, see below) | none
 2026-12-25 | T5 | full suites: cefdc62c2 7 of 9 parts, 70392467a 7 of 9 parts. Failures: report without a plan (fixed in 2528776ae), two new test files not importable from the plugin root (fixed in 8a66a1a15, tests only), and once the CPU budget of test_tool_contract (132 of 120 s, module 474 s against 177 s at the baseline; passes on 70392467a in 237 s, contracts/ unchanged). One more full suite is owed on the final T5 head | none
 2026-12-25 | T5 loop | user: "grade the trial round when it finishes, then start round two". Grading is chained to the reviews (checks/loop_grade.sh dev/loop/it1 T5a) and starts only if all ten succeed | none
 2026-12-25 | T5 loop | user: "run the full confirmation on 18 papers after round two": one pass over all 18 development papers on the plugin of iteration 2, unchanged, judged by rule (a) of dev-loop.md; the phase-1 cap of USD 550 still holds | none
+2026-12-25 | T5 | user: "make this task with max angent = 8": at most 8 agents at the same time (was 2). Applied also to the model jobs: iteration 1 runs its first review alone, then at most 8 at once (was 2); grading at most 8 jobs (was 4) | none
 ```
