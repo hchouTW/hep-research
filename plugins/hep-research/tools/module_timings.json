@@ -925,6 +925,7 @@
   "tests.skills.hep_statistics.test_resonance_boundary_study": 42.8,
   "tests.skills.hep_statistics.test_resonance_conditional_toys": 168.8,
   "tests.skills.hep_statistics.test_resonance_far_minimum": 79.3,
+  "tests.skills.hep_statistics.test_resonance_grid_rule_study": 110.0,
   "tests.skills.hep_statistics.test_resonance_large_pulls": 150.4,
   "tests.skills.hep_statistics.test_resonance_limit_coverage_study": 2.2,
   "tests.skills.hep_statistics.test_resonance_outer_ends": 104.0,

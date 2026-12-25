@@ -157,13 +157,24 @@ command line with a whole grid.
 data that exclude the model found a deeper minimum with it. The missed minimum of the third FUP5 review was not reproduced
 here, so a benefit is not shown.
 
+## Study
+`studies/FUP6-DOM8/`: `grid_rule_coverage.prereg.json` (DRAFT; the runner refuses it until it is frozen),
+`grid_rule_coverage.py` (run, verdict), `grid_rule_coverage.sbatch`. Approved by the user on 2026-12-24 with 399 toys and
+at most 600 core-hours.
+- 14 truths x fc, cls; 2140 data sets each. g_true is taken through the functions of the tool in the order of
+  `interference_interval`; 70 whole command-line runs per construction check that the printed set agrees with that decision.
+- Eleven truths draw the auxiliary value with the counts (conditional-fluctuated-aux), three keep it at 0
+  (conditional-fixed-aux, coverage given that value, true pull +1, -1 and +3).
+- Lower limits only, on exact binomial counts: 2002 of 2140 at CL 0.95, 2104 of 2140 at CL 0.99, and 26335 of 27820
+  summed over the 13 truths at CL 0.95. Family-wise error rate at most 0.05. A single truth detects a coverage of 0.94 with
+  power 0.18 and 0.93 with 0.83; the sum detects 0.94 with power 1, if it is common to all truths.
+- Everything without an answer at g_true, an unresolved CLs included, is not covered. The fits of the first 100 data sets
+  of every truth are compared with the independent minimizer of FUP5-DOM8.
+- One JSON line per item, continued after a kill; the lines do not depend on the split into tasks.
+- Exploratory shares, times and coverage of every truth are in the preregistration.
+
 ## Open issues
-1. Coverage of the new rule needs a preregistered study (the frozen FUP5 studies refuse to run with the changed tool).
-   Proposal: case J and a signal nuisance, widths 1%, 5%, 10% and 20%, g_true at 0.3, 1 and 3 sigma_g below the bound and
-   beyond the far end of the excluded interval; theta_true 0 and +-1; both conditional ensembles; one truth with a bin
-   near 0 events; CL 0.95 and one truth at 0.99. A measured 0.12 s per toy (fc and cls, one nuisance, one core) gives
-   about 71 core-hours per truth for 2140 data sets with 1000 toys: about 1000 core-hours for 14 truths.
-   Add conditional-fixed-aux at a g_true that needs a large pull, and a 1% width at 0.3 sigma_g (fit on the bound).
+1. Coverage of the new rule: the preregistered study is drafted (section Study), not frozen and not run.
 2. An excluded interval between two neighbouring grid values still splits branches and stops outer ends without a warning
    (now in the docstring).
 3. The `reason` text of `expected-yield-positive` in the tool contract still says that g with a negative nu at the nominal
