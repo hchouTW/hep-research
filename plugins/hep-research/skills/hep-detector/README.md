@@ -157,7 +157,7 @@ Script notes:
 
 ## Validation
 
-- `tests/skills/hep_detector/`: 113 test modules (the scripts, their validity-range guards, the front-end electronics script (relations in `test_frontend_response.py`; sampled waveforms, the Landau distribution, hit efficiency, the waveform toy, S-curves and trim in `test_frontend_waveforms.py`), reference values, the audit regression suite, a link check of every reference, design evaluation and search, Geant4 checks).
+- `tests/skills/hep_detector/`: 114 test modules (the scripts, their validity-range guards, the front-end electronics script (relations in `test_frontend_response.py`; sampled waveforms, the Landau distribution, hit efficiency, the waveform toy, S-curves and trim in `test_frontend_waveforms.py`), reference values, the audit regression suite, a link check of every reference, design evaluation and search, Geant4 checks).
 - `tests/contracts/test_response_contract.py`: the response contract.
 - Examples under the plugin's `examples/`: `detector-resolution` and `recasting`.
 - What is and is not validated: `docs/capability-matrix.md`; the evidence: `VALIDATION.md`.

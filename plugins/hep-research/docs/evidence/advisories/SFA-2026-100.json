@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-100",
+ "published": "2026-12-25T00:00:00Z",
+ "modified": "2026-12-25T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED"
+ ],
+ "summary": "beam_test_checks.py charge-scale gave intervals that are too short, without a warning, for medians of digitized signals that it did not recognize: ADC counts with an event-by-event correction (common mode) or many slightly different channel gains, without a declared signal_step. The fixed version warns whenever signal_step is missing.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/beam_test_checks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.86.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6edcd9455ed00bc73d5f9c633ec9d1490d1cfda5",
+    "fixed_commit": "97f40f21238e3f94146df1f621df6d889113ca02",
+    "introduced_basis": "the script was added in this commit, with a bootstrap of the median that does not know the readout step; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "parameters (value, u, interval), groups[].peak, u_peak and interval, chi2 and p_value of charge-scale with peak: median"
+  ],
+  "bias": "with a common mode of 0.15 to 0.2 steps and peaks 3 to 10 steps wide the 95% slope interval missed the truth in 29 to 49 of 100 synthetic runs (1000 to 5000 events per charge); with signal_step declared in 4 to 7 of 100",
+  "trigger": "charge-scale with the median, no signal_step, and ADC counts from which a common mode was subtracted event by event, or pooled channels with many different gains"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/beam_test_checks.py"
+   ],
+   "how_to_recognize": "a charge-scale output without the key signal_step and without the warning 'spread uniformly over signal_step for the median', from an input with peak: median (the default) and digitized signals"
+  }
+ },
+ "remedy": "Rerun with signal_step, the ADC step in the unit of the signals. The fixed version alone gives the same numbers with a warning. Signals that were never digitized are not affected.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/97f40f21238e3f94146df1f621df6d889113ca02"
+ ]
+}

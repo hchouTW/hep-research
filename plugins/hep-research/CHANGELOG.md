@@ -5,6 +5,16 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (S1, advisory SFA-2026-100; affected since 0.86.0): `charge-scale` of
+  `beam_test_checks.py` (hep-detector) refuses digitized signals that share values when `signal_step` is missing, but took
+  ADC counts with an event-by-event correction (common mode) or with many slightly different channel gains as continuous.
+  The intervals of their medians are too short: with a common mode of 0.15 to 0.2 steps the 95% slope interval missed in
+  29 to 49 of 100 synthetic runs, 13 to 30 of them without any warning. The tool cannot recognize such signals, so every median without `signal_step` now carries a
+  warning that asks for it; the numbers do not change. **Changed results:** a step far too small is now refused in small samples
+  too (with 20 events per charge a correct step is also refused in about 15% of the runs with six charges, with 50 in none);
+  one overflow value or one value of zeros at the end of continuous signals no longer makes them "digitized", so these inputs
+  are accepted again, with a warning; new warnings for many equal smallest values and for an unused `signal_step` with
+  `peak: mean`. The output has the new key `signal_step`. Signed off by the maintainer on 2026-12-25.
 - `resonance_search.py interference-interval` tests couplings beyond the nominal expected-yield positivity bound. A grid
   value of g where an expected count is negative at the nominal nuisances, but not at pulled ones, was left out. The
   conditional ensembles now test every such g, with toys generated at the conditional best fit on the data; plug-in tests

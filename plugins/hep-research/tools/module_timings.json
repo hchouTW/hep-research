@@ -517,6 +517,7 @@
   "tests.skills.hep_detector.test_beam_test_checks": 55.0,
   "tests.skills.hep_detector.test_beam_test_pooled_channels": 45.0,
   "tests.skills.hep_detector.test_beam_test_signals": 43.0,
+  "tests.skills.hep_detector.test_beam_test_undeclared_step": 33.0,
   "tests.skills.hep_detector.test_build_response": 15.5,
   "tests.skills.hep_detector.test_calibration_solver": 18.9,
   "tests.skills.hep_detector.test_charge_confusion_rate": 3.0,
