@@ -1,0 +1,65 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-101",
+ "published": "2026-12-25T00:00:00Z",
+ "modified": "2026-12-25T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "STICKY-LABEL-LOCAL-COPIES"
+ ],
+ "summary": "The comparison gate left the caution labels optimization-biased and component-unclosed out of carried_statuses, and so did the grid fits of covariance_fit.py. check_adaptation.py and audit_claims.py did not report a text that drops them. No message was given. build_response.py refused an --input-record with one of these labels.",
+ "affected": [
+  {
+   "paths": [
+    "contracts/comparison/gate.py",
+    "skills/hep-authoring/scripts/communication_lib/adaptation.py",
+    "skills/hep-authoring/scripts/communication_lib/claims.py",
+    "skills/hep-detector/scripts/build_response.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.90.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3819630f96f8d866b9c75b4fb0ae83d91eca2454",
+    "fixed_commit": "57da6ec390c4979f944ab47307b3d60dba45e64e",
+    "introduced_basis": "the two labels were added in this commit and the local lists were not extended; first release that contains it",
+    "fixed_basis": "fixed on fix/carry-caution-labels (PR #515), released in 0.90.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "carried_statuses of a comparison gate result and of a covariance_fit.py grid fit",
+   "the verdict of check_adaptation.py (adaptation.status_dropped) and the warning wording.status_promotion of audit_claims.py",
+   "the exit code of build_response.py with --input-record"
+  ],
+  "bias": "a label is missing; no number, comparable verdict or interval changes",
+  "trigger": "an input artifact or claim with the status optimization-biased (a selection chosen and evaluated on the same data) or component-unclosed (a user component without closure evidence)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "contracts/comparison/gate.py",
+    "skills/hep-authoring/scripts/check_adaptation.py",
+    "skills/hep-authoring/scripts/audit_claims.py",
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "how_to_recognize": "a gate or grid-fit result whose carried_statuses lacks optimization-biased or component-unclosed although an input artifact's status has it; a passed text check of a record in which a claim has one of the two labels"
+  }
+ },
+ "remedy": "Look at the status of the input artifacts and claims. If one has either label, add the label to what was made from the result, or rerun with the fixed version. An artifact that lists its inputs with their status was already checked by contracts/validate.py.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/57da6ec390c4979f944ab47307b3d60dba45e64e"
+ ]
+}

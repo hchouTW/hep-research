@@ -8191,6 +8191,156 @@ coverage, at least one of 24 independent results at CL 0.95 would be this low wi
 
 Passing checks show software consistency, not physical validity.
 
+## CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (2026-12-25, login node, E6): a median without signal_step carries a warning
+
+An independent review of `beam_test_checks.py charge-scale` found that ADC counts with an event-by-event correction (common
+mode) or with many slightly different channel gains share no values, pass the check for digitized signals, and get intervals
+that are too short without a word. The script cannot recognize them. It now warns at every median without `signal_step`. New
+module `tests/skills/hep_detector/test_beam_test_undeclared_step.py` (14 tests, 33 s); the parent is 0f172843e with this
+module added.
+
+| Test | Oracle | Parent | Fix |
+|---|---|---|---|
+| `test_no_interval_misses_too_often_without_the_warning` | coverage of a 95% interval (PDG 2025, Statistics, sec. 40.4.2, p. 27), 180 runs | fail (assertion) | pass |
+| `test_scipy_quantile_test_rejects_few_unflagged_peaks` | `scipy.stats.quantile_test` (third party), 370 peaks | fail (assertion) | pass |
+| `test_peak_intervals_against_the_analytic_coverage` | density of rounded and corrected signals, binomial ranks (own derivation) | fail (assertion) | pass |
+| `test_the_warning_depends_on_the_declaration_only` | property: unit, order of the charges, kind of signals | fail (assertion) | pass |
+| `test_a_step_far_too_small_is_refused_in_small_samples` | behavioral | fail (assertion) | pass |
+| `test_overflow_and_zeros_do_not_make_continuous_signals_digitized` | behavioral | fail (assertion) | pass |
+| `test_the_mean_ignores_the_step_and_says_so` | behavioral | fail (assertion) | pass |
+| `test_the_output_states_the_step` | behavioral, a new output key | error (not counted) | pass |
+| `test_negative_control_the_criterion_finds_the_earlier_output` | negative control: the new warning taken away | pass | pass |
+| the other five (correct step, peaks on 2 to 4 values, malformed steps, skew of both signs, identical signals) | behavioral | pass | pass |
+
+Mutants of the fixed script: the warning removed is killed by the first four tests; the repeats counted after the spreading,
+and the value at an end counted, each by its own test (these three restore the parent). Eight others are killed as well: the
+value at an end dropped even when it holds half of the events, no note for the mean, `signal_step` 0 accepted, spreading also
+for the mean, the skew bias without its sign, no warning for zeros, the step not stated, and the warning also with a step.
+
+**First run of the tests.** Two criteria failed because of their own inputs, not because of the script, and were replaced with
+new seeds. The analytic test compared the rms error of the median with the rms quoted error (ratio 1.03 to 1.12): the quoted
+errors vary from sample to sample and the ratio does not show the lost coverage. The SciPy test asked for p < 1e-4, which 1 of
+90 peaks reached, and its 1024 channels gave shared values, which the script refuses. The zeros now go into narrower peaks, so
+that they are the smallest value. The bounds of the coverage test are the first ones.
+
+Slope interval at 95%, 100 synthetic runs each (common mode in steps; a generator separate from the tests). "Silent": missed
+without a warning other than that of the spreading.
+
+| Width, events, common mode | Missed, no step | Silent before, after | Missed with step 1 |
+|---|---|---|---|
+| 3, 1000, 0.15 | 49 | 13, 0 | 6 |
+| 5, 3000, 0.2 | 29 | 20, 0 | 4 |
+| 10, 5000, 0.15 | 35 | 30, 0 | 7 |
+
+A wrong or correct step for integer counts (true step 1), 200 runs of six charges, runs accepted before and after:
+
+| Width, events | Step 0.5 | Step 0.1 | Step 0.001 |
+|---|---|---|---|
+| 3, 200 | 200, 159 | 200, 0 | 200, 0 |
+| 3, 300 | 200, 10 | 114, 0 | 114, 0 |
+| 5, 300 | 200, 200 | 200, 0 | 200, 0 |
+| 5, 500 | 200, 200 | 197, 0 | 15, 0 |
+
+The correct step 1 at width 2, 3 and 5: with 20 events 199, 200, 200 accepted before and 169, 165, 172 after; with 30 events
+200 before and 193, 187, 184 after; with 50 and 100 events all, before and after.
+
+Continuous signals of width 3, 1000 events, 60 runs: with 2, 5 or 10% in an overflow bin none was accepted before; now all are,
+55 cover, and all carry the full-scale warning. With 2% zeros 45 are accepted, 34 of them cover; with 10% zeros 46 are accepted and none
+covers. All carry the new warning about the smallest value. The other runs are still refused, because some signals at
+Z = 1 are negative and the zeros are then not at the end. All ways to share 10, 12 or 20 events among 2, 3 or 4 neighbouring values are still refused.
+
+The four earlier beam-test modules pass unchanged, fast and with `HEP_SLOW_TESTS=1`.
+
+Not run: beam-test data, confidence levels other than 95%, the quenching model with such signals. Grade C3 D3; the S1 entry
+waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED as
+
+## STICKY-LABEL-LOCAL-COPIES (2026-12-25, login node, E6): every consumer of the contracts carries every propagating label
+
+Contracts 3.32.0 (`3819630f9`, first release 0.81.0) added `optimization-biased` and `component-unclosed` to
+`STICKY_STATUSES` of `contracts/validate.py`. Four literal copies kept the six older labels. The parent is 5a37ae11b.
+
+| Place | Input or claim with one of the two labels, parent | Fix |
+|---|---|---|
+| `contracts/comparison/gate.py`, `carried_statuses` | label missing, no message | carried |
+| `covariance_fit.py` grid fit (takes the gate's list) | label missing, no message | carried |
+| `check_adaptation.py`, a statement without the label | no finding | error `adaptation.status_dropped` |
+| `audit_claims.py`, the claim worded as measured | no finding | warning `wording.status_promotion` |
+| `build_response.py --input-record` | refused, exit 1, `status.not_propagated`, nothing written | written with the label |
+
+Does a later check catch the loss? For a statistical-result that lost both labels, default validation, strict validation and
+the publication gate all give `status.not_propagated` when the artifact lists the input with its status. None of them
+reports anything when the input is listed without its status, or not at all.
+
+New module `tests/integration/test_sticky_labels_carried.py` (11 tests, about 5 to 20 s). Parent: a copy of the parent tree
+with this module added.
+
+| Test | Oracle | Parent | Fix |
+|---|---|---|---|
+| `ComparisonGate::test_every_label_set_of_one_side` | exhaustive: 4096 label sets on each side | fail (assertion, 6144 of 8192) | pass |
+| `ComparisonGate::test_every_pair_of_labels_on_two_sides` | exhaustive: 144 pairs | fail (assertion) | pass |
+| `ComparisonGate::test_the_labels_of_two_artifacts_are_what_the_validator_asks_of_their_consumer` | consistency with the validator | fail (assertion, the 2 new labels) | pass |
+| `BuildResponse::test_input_record_labels_reach_the_response` | behavioral | fail (assertion, exit 1) | pass |
+| `Writing::test_adaptation_reports_a_dropped_label` | behavioral, each label | fail (assertion, the 2 new labels) | pass |
+| `Writing::test_audit_warns_when_a_labelled_claim_is_worded_as_measured` | behavioral, each label | fail (assertion, the 2 new labels) | pass |
+| `SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels` | source scan | fail (assertion, 4 files) | pass |
+| `EvidencedLabelMayBeDropped::test_only_beside_its_own_ledger_item` | behavioral | pass | pass |
+| `DetectorLabelOrder::test_no_label_is_lost` | invariant: 255 label sets, 6 tools | pass | pass |
+| `SourceScan::test_no_stale_review`, `test_the_scan_finds_a_copy` | the scan itself | pass | pass |
+
+Mutants: each of the four files put back alone is killed. `adaptation.py` is killed by the scan only, because the label
+itself is found as a word without an entry. With a ninth label added to the contract in a copy, the tools with the shared
+list carry it, and the scan fails and names the literal lists without it.
+
+Before and after, byte for byte equal: default and strict validation of the 745 artifacts in the repository (examples,
+fixtures and tests included), the publication gate of the statistical-results among them, the gate result of 3538 prediction
+and measurement pairs without a plan (all not comparable) and 15 claim audits. No artifact in the repository carries either
+label. The gate results of `published-comparison` and `recasting`, run before and after with their plans (9 calls, 8
+comparable), are also equal. The example tests, the slow `test_theory_comparison` included, pass with no regenerated output.
+No example or study record stores the sha256 of a changed file.
+
+Reviewed and left as they are: the precedence lists of `calibration_solver.py`, `calorimeter_cluster_shapes.py`,
+`check_geant4_study.py`, `geant4_benchmarks.py`, `multisample_pid.py` and `software_compensation.py` only order the labels;
+`write_ml_artifact.py`, `train_emulator.py` and `train_classifier.py` refuse the two labels with a message;
+`hepdata_export.py` and `systematics_table_tex.py` write every label, but their note or caption names only some.
+
+Not tested: label sets on both sides at once beyond pairs of single labels; lists with fewer than four of the labels, or
+built at run time; tools that print only their own `--status` and never read the labels of an input;
+the Chinese words for the two labels. `check_adaptation.py` still accepts any one label of a claim that has several, as
+before. Grade C2 D3; the entry waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off STICKY-LABEL-LOCAL-COPIES as
+  recorded, with the stated gaps.
+
+## 0.90.0 release check (2026-12-25, CI and login node)
+
+Release commit `aa20ab89` on `release/0.90.0`, with main `218f6e81` (PR #515 merged) merged in; that merge changes no
+file. Minor release (maintainer, standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #511 (ISOTOPE-FRACTION-TOY-P-VALUE), PR #512 (BOOTSTRAP-FINITE-REPLICA-CORRECTIONS, S3), PR #513
+  (CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED), PR #514 (`interference-interval` beyond the nominal bound, with its coverage
+  study) and PR #515 (STICKY-LABEL-LOCAL-COPIES);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entries ISOTOPE-FRACTION-TOY-P-VALUE and CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (both
+  C3 D3) and the S2 entry STICKY-LABEL-LOCAL-COPIES (C2 D3) on 2026-12-25, as recorded with the stated gaps.
+
+What changed on the release branch: version 0.90.0 in the same 15 files as 0.89.0; a CHANGELOG `0.90.0` section made
+from the former `Unreleased` entries; the advisories SFA-2026-099, SFA-2026-100 and SFA-2026-101 get their `fixed` 0.90.0
+event and a `fixed_basis`; their ledger entries name release 0.90.0; the manifest window of the plugin's `.gitattributes`
+moves to 0.64.0..0.90.0 (0.63.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PRs #511 and #512 at their merged heads `19ff8710` and `d8ae8947` | 38 pass, 3 skipped each |
+| CI on PRs #513, #514 and #515 at their merged heads `008690c2`, `93298723` and `a34c437b` | 33 pass, 3 skipped each; the content of main `218f6e81` is that of `a34c437b` |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory, schema, volume and inventory tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.90.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
 ## HEP-MEASUREMENT-FLUX-CONVERSION-ROUTING (2026-12-25, E6): the description names the rigidity conversion
 
 The hep-measurement description gains "converting a measured flux from rigidity to kinetic energy per nucleon" (881 to 952
