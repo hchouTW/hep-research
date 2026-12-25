@@ -34,8 +34,10 @@ Decide for each row of the cards in scope, before obligations are written, and l
 
 - A row that could change a number, claim or conclusion of this manuscript applies, even if the text says nothing about
   it. `ms-model`, `ms-open`, `ms-conv`, `ms-syst` and `ms-stat` apply for what a result depends on, not as a checklist.
-- Rows about the same sentences share one obligation. A manuscript under 1,500 words gets no more obligations than its
-  claims need; a long one is split by section into packets.
+- One obligation per claim of the abstract and conclusions, per inference pattern that applies (at its step), and per
+  row that applies: a reviewer answers the question it is given and overlooks those folded into it. Merge two rows only
+  when they ask the same question of the same sentences. A manuscript under 1,500 words gets no more obligations than
+  its claims need; a long one is split by section into packets.
 - Citations at standard depth: only sentences with a number, a comparison, an interpretation or a priority claim, and one
   obligation per source when it backs several sentences of one kind.
 - R0 writes no obligations: read with the cards as a checklist and use the

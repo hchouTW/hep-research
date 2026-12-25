@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 72751,
+   "bytes": 74354,
    "uncited": 0
   },
   "hep-statistics": {
@@ -5316,8 +5316,8 @@
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
    "owner": "hep-review",
-   "bytes": 18241,
-   "lines": 161,
+   "bytes": 18736,
+   "lines": 167,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/astroparticle-and-cosmic-ray-papers.md",
@@ -5330,7 +5330,8 @@
     "skills/hep-review/references/domains/index.md",
     "skills/hep-review/references/support-matrix.md",
     "tests/skills/hep_authoring/test_manuscript_review_route.py",
-    "tests/skills/hep_review/test_domain_cards.py"
+    "tests/skills/hep_review/test_domain_cards.py",
+    "tests/skills/hep_review/test_precision_rules.py"
    ],
    "cited_by_other_skills": [
     "hep-authoring"
@@ -5407,8 +5408,8 @@
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
    "owner": "hep-review",
-   "bytes": 7042,
-   "lines": 93,
+   "bytes": 7909,
+   "lines": 101,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -5479,8 +5480,8 @@
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
    "owner": "hep-review",
-   "bytes": 8966,
-   "lines": 109,
+   "bytes": 9207,
+   "lines": 111,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",

@@ -16,7 +16,7 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 550, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: 191.21, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+usage_usd: {phase_1: 301, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
@@ -36,7 +36,7 @@ steps:
     s0_migration: TBD
     items: {P1: pending, P2: pending, P3: pending, P4: pending, P5: pending, P6: pending, P7: pending, P8: pending,
             S0: pending}
-    dev_loop: {iterations: [], stop_reason: TBD}
+    dev_loop: {iterations: [{n: 1, plugin: 70392467a, burden_ratio: 0.18, material_ratio: 0.41, defects: "6 of 6", rejected_majors: 0}], stop_reason: TBD}
     go_signal_2b_R: TBD
     dev_loop_confirmed_on_full_set: TBD
     markers: TBD
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compare with the base trials of the same papers, record in dev-loop.md, change what the result shows, then start iteration 2 on the same 10 papers, then the full pass over 18 papers with no plugin change after iteration 2 (user 2026-12-25; ask before the USD 550 cap would be passed)"
+next_action: "T5: iteration 2 on the same 10 papers after the usage window resets (05:50 UTC 2026-12-25), graded by checks/loop_grade.sh dev/loop/it2 T5b; then the full pass over 18 papers with no plugin change (ask before the USD 550 cap would be passed); final full suite owed"
 ```
 
 ## Log
@@ -136,4 +136,5 @@ next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compa
 2026-12-25 | T5 loop | checks/loop_compare.py computes the four conditions; on the base trials it gives burden 17.5, 23.5 material findings, 0.375 rejected majors per control and 11 defects, as committed. The base still lacked the third materiality reader that dev-loop.md asks for: 46 control items (42 valid, 4 rejected) are queued for it after the usage window (checks/base_third.sh); the same step is added to loop_grade.sh | none
 2026-12-25 | T4 | second trials of the two dry-run controls against their first trials, same plugin version, two readers: burden per control 15.0 -> 11.0 (ratio 0.73), rejected 5.5 -> 2.0, rejected majors 1.0 -> 0, material 17.5 -> 18.0; items on which the readers split 4.0 -> 7.0 per control, no third reader. Written before any result of iteration 1: a ratio near 0.7 on few papers can be chance, so rule (a) is judged only on the full pass. T4 done | none
 2026-12-25 | T5 loop | third reader done on 46 control items: base burden 16.38 (was 17.5), material 24.62 (was 23.5), rejected majors 0.375 per control, 11 defects; limits of rule (a): 9.83, 18.47, 0.375, 10. On the 10 iteration papers: 15.8, 26.8, 0.6, 6 defects. Written in dev-loop.md before the first review of iteration 1 started | this commit
+2026-12-25 | T5 loop | iteration 1 graded: burden ratio 0.18, material ratio 0.41 (limit 0.75), 6 of 6 defects, no rejected major; causes and changes in dev-loop.md. Usage of phase 1 about USD 301 (recorded sessions 299, sub-agents estimated) | this commit
 ```

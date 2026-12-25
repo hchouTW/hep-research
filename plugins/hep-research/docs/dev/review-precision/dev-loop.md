@@ -48,3 +48,46 @@ of rule (a); the rule itself is unchanged.
 | planted defects found, all papers | 11 of 11 | at least 10 | 6 of 6 |
 
 Run-to-run variation, same version, two controls, two readers: burden 15.0 and 11.0 per control (ratio 0.73).
+
+## Iteration 1 (plugin 70392467a, 2026-12-25)
+
+Ten papers, one trial each, all R2 with a valid record. Three materiality readers. Rule (a) is not judged here.
+
+| Per control (5) | Base | Iteration 1 | Ratio |
+|---|---|---|---|
+| burden | 15.8 | 2.8 | 0.18 |
+| rejected | 3.8 | 0 | 0 |
+| rejected majors | 0.6 | 0 | 0 |
+| material findings | 26.8 | 11.0 | **0.41** (limit 0.75) |
+| planted defects (4 papers) | 6 of 6 | 6 of 6 | |
+
+| Control | burden | material findings | distinct material problems |
+|---|---|---|---|
+| r03f371cd | 18 -> 9 | 26 -> 9 | 14 -> 8 |
+| r124f34c7 | 15 -> 1 | 14 -> 10 | 10 -> 9 |
+| r1c7a9c31 | 11 -> 2 | 45 -> 14 | 18 -> 10 |
+| r9809ca9b | 14 -> 1 | 31 -> 18 | 14 -> 14 |
+| r9f65793f | 21 -> 1 | 18 -> 4 | 11 -> 4 |
+
+**Distinct problems (not part of the rule, defined after the result was seen).** One sonnet reader per control grouped
+the shuffled, unlabelled items of both versions by underlying problem. The base states 67 material problems 134 times,
+iteration 1 states 45 in 55 findings. Of the 67: 39 kept as a finding, 6 became observations, 3 were refuted by the
+verifier, 19 are gone; 7 problems are new. Since the packet asks for one finding per defect, all 67 problems at one
+finding each would be a ratio of 0.50, so condition 3 can hardly be met by a version that does not repeat itself. The
+rule stays as approved unless the user changes it.
+
+**Causes.** (1) 8 to 17 obligations per control paper looked at, against 16 to 29 in the base: "rows about the same
+sentences share one obligation" folded questions together, and what a reviewer was not asked it did not report. (2) The
+base's four theory obligations of r1c7a9c31 became a card gap. (3) Overstated claims were filed as observations.
+(4) The verifier refuted 10 findings; the graders call all 10 valid and 8 material. In those read by hand its
+readings were mostly right, but it refuted for one wrong detail, and once because the defect belonged under another
+obligation. (5) One plan named a qualification that no assignment can carry, so none of its findings could be adopted.
+
+**Changes for iteration 2.** One obligation per claim, applicable pattern and applicable row; the page's own derivation
+steps stay checkable without an owner card; a claim beyond its support is a finding; the verifier rules on the defect
+and records a `Correction:`, shown with the finding; `append` refuses a plan with a qualification.
+
+**Grading.** 76 batches; 24, 11, 2 and 1 were graded again because the output check refused them (label of another item
+class, quote not found); one batch was accepted with a calibration item counted as wrong. Reviews USD 56.98, grading
+USD 42.35. From iteration 2 on: items list their allowed verdicts; observations are not graded, and materiality is read
+for findings on controls only, since no measure uses the rest (same four values on iteration 1's data).

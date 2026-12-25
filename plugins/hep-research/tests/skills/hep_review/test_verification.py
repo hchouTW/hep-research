@@ -65,6 +65,11 @@ class Verification(VerifierBase):
         self.assertIn("0.042 expected", packet)
         self.assertEqual(self.state(), ("supported", "violated", "R2"))
 
+    def test_a_correction_of_a_confirmed_finding_is_shown_with_it(self):
+        fid = self.violated()
+        self.verify([{"finding_id": fid, "verdict": "supported", "reason": "Correction: line 13, not line 12"}])
+        self.assertIn("Correction: line 13, not line 12", self.report()["text"])
+
     def test_rejected_finding_is_not_adopted_and_stays_recorded(self):
         fid = self.violated()
         self.verify([{"finding_id": fid, "verdict": "refuted", "reason": "the caption on line 14 gives it"}])

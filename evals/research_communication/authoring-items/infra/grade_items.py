@@ -36,7 +36,8 @@ from e0.cli import add_common, resolve  # noqa: E402
 from e0.common import FAIL, INCOMPLETE, OK, InputError, emit, load_json, main_guard, sha256_file, write_json  # noqa
 
 PROMPT = Path(__file__).resolve().parent / "prompts" / "item-grader.md"
-VERDICTS = {"finding": ("matched", "valid-unplanted", "rejected"), "query": ("matched", "valid", "false-premise"), "observation": ("valid", "false-premise")}
+VERDICTS = {"finding": ("matched", "valid-unplanted", "rejected"), "query": ("matched", "valid", "false-premise"), "observation": ("valid", "false-premise"),
+            "missing-input": ("named", "not-named")}
 FIELDS = ("file", "lines", "element", "claim", "evidence")
 
 
@@ -110,7 +111,8 @@ def cmd_plan(a) -> int:
                 d.mkdir(parents=True)
                 write_json(d / "map.json", {"case_paper": papers[0], "cal_paper": papers[1],
                                             "items": {f"I{i}": x["ref"] for i, x in enumerate(items, 1)}})
-                write_json(d / "items.json", [{"item": f"I{i}", **{f: v for f, v in x.items() if f != "ref"}} for i, x in enumerate(items, 1)])
+                write_json(d / "items.json", [{"item": f"I{i}", **{f: v for f, v in x.items() if f != "ref"}, "allowed_verdicts": VERDICTS[x.get("kind", "finding")]}
+                                               for i, x in enumerate(items, 1)])
                 write_json(d / "planted.json", {papers[0]: planted(priv, case), papers[1]: cal_planted})
                 n += 1
     return emit({"status": "ok", "batches": n}, OK)

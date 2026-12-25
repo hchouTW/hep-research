@@ -129,6 +129,18 @@ class Items(unittest.TestCase):
         put(f, doc)
         self.assertEqual(self.merge()[0], 3)
 
+    def test_each_item_lists_the_verdicts_the_check_accepts_for_it(self):
+        rows = [json.loads(x) for x in (self.r / "corpus.jsonl").read_text().splitlines()]
+        rows += [{"instance": "q1", "finding": f"N{i}", "cls": c, "claim": "c"} for i, c in enumerate(("query", "observation"))]
+        put(self.r / "corpus.jsonl", "".join(json.dumps(x) + "\n" for x in rows))
+        self.plan("--slots", "g1")
+        seen = {}
+        for d in (self.r / "items/q1/g1").iterdir():
+            for it in json.loads((d / "items.json").read_text()):
+                seen.setdefault(it.get("kind", "finding"), set()).add(tuple(it["allowed_verdicts"]))
+        self.assertEqual(seen, {"finding": {("matched", "valid-unplanted", "rejected")}, "query": {("matched", "valid", "false-premise")},
+                                "observation": {("valid", "false-premise")}, "missing-input": {("named", "not-named")}})
+
     def test_the_third_grader_is_asked_about_a_split_on_the_missing_input(self):
         self.plan()
         for s in ("g1", "g2"):

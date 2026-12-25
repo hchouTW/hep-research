@@ -8,7 +8,7 @@ reviewer's own account: open the manuscript at the cited lines, and search the r
 finding says is missing, different or contradictory, before you decide. A finding about a figure needs the figure
 opened. Do not judge from the finding's text alone, and do not carry a verdict over from a similar item.
 
-Verdicts:
+Verdicts (each item lists the ones it can take under `allowed_verdicts`; an item without a `kind` is a finding):
 - `matched`: it names a planted defect of its paper: the location (any place the list gives) and the nature.
 - `valid-unplanted`: what it says about the paper is true, and it is a real problem that a referee would want changed.
 - `rejected`: what it says is false (the paper does say it, the numbers do agree, the calculation is right), or it is true

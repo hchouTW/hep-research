@@ -23,6 +23,9 @@ This section is the one home of the classes; packets, cards and hep-authoring's 
 - **An absence is a finding when a number or claim needs what is missing**: a dominant systematic not evaluated, a scan
   without a look-elsewhere treatment, an unstated assumption a conclusion rests on. It is never made a query because it
   is an absence.
+- **A claim that says more than its support is a finding, never an observation**: a cause stated where alternatives
+  changed too, "proven" for a passed cross-check, a scope, trend or number the figure or table does not show. Its
+  consequence is the claim itself. A different word for the same meaning stays an observation.
 - **Severity.** `major`: a number, claim, conclusion or reproducibility statement is wrong or unsupported as written.
   Synthetic: the abstract gives 4.2 ± 0.1 and the results table 4.2 ± 0.3. Not major: a reference list with two styles.
   `minor`: wrong, but the claims and conclusions stand. Synthetic: a caption says 12 bins and the figure has 13, and no
@@ -55,9 +58,14 @@ verifier; a required second method needs two completed methods.
 - At plan time, set `adoption_policy.verification_required` on every obligation that can yield a major finding (for a
   manuscript: the central claim, abstract and conclusions, numbers, and the inference and statistics rows), and give the
   plan an assignment spec with role `verifier` that lists them. More than about 25 items need a second verifier.
+- Leave `adoption_policy.qualifications` empty: `assign` records none, so no judgment would count (`append` refuses such
+  a plan). Name a needed expert in the plan's limits instead.
 - After the first round, `review.py assign --role verifier` and `packets` give a fresh-context agent the findings and
   positive answers of those obligations. For each finding it checks that the place exists, that quotes and numbers match,
   that the consequence follows and that the material does not answer it elsewhere. `ingest` commits its rulings.
+- A verifier refutes the defect, not its description. If the defect stands, a wrong detail, a wrong line or number beside
+  the point, another severity, or a place under another obligation does not refute it: the ruling is `supported`, with
+  the correction. Refuted means that the defect is not there, is answered elsewhere, or is excluded by the criterion.
 - A verifier's ruling on its own finding, without a reason, or on an item it was not given is ignored and listed.
 - Confirmed: the finding is adopted. Refuted: it is not adopted. Two verifiers who disagree: `disputed`, until an
   adjudication. No ruling: it stays a candidate and the obligation `undetermined`. None is deleted.

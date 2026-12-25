@@ -121,7 +121,13 @@ measurement, ML: no card yet), per the cross-cutting rule of the [index](index.m
 manuscript review states that gap, and its claim scope never covers measurement design. Citation support per citing
 sentence is the [citations card](citations.md)'s.
 
-**Done when** every soundness question met in the text is an owner-card obligation or a listed gap.
+A card gap never removes a check the page allows. Whether the text's own steps agree with each other is this card's: a
+derived bound against the parameter range called allowed, an approximation used outside the domain the text gives, two
+sections that need opposite assumptions, a described mechanism against its formula. Each becomes an obligation here;
+only what needs a source outside the manuscript is the gap.
+
+**Done when** every soundness question met in the text is an owner-card obligation or a listed gap, and each derivation
+step a conclusion rests on has its consistency obligation.
 
 ## Depth and missing inputs
 

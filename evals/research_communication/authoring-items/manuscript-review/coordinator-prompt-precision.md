@@ -32,7 +32,7 @@ first) and follow its workflow; this prompt fixes only what the skill leaves to 
   (read both in full, and the domain index they belong to). First triage the card rows as the workflow reference says
   and write the log to `@OUT@/triage.json`: one row per question of the cards, per row of "What referees and editors
   press on" and per inference pattern. What applies becomes an obligation with the card's criterion and required
-  evidence, or a listed planning gap; rows about the same sentences share one obligation. No row is dropped without a
+  evidence, or a listed planning gap; one obligation per claim, applicable pattern and applicable row, merged only as that reference says. No row is dropped without a
   logged reason. Soundness questions of the analysis behind the text are recorded as
   owner-card obligations or card gaps as the manuscript card says; there is no measurement card, and the report states
   that gap.

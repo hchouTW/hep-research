@@ -58,7 +58,9 @@ def lines(bundle: dict, layer1: dict, triage=None) -> list[str]:
                f"state: {row['state']}{', stale' if row['stale'] else ''})"
         if row["state"] in ("refuted", "disputed"):
             groups["not adopted"].append("; ".join([text] + [f"{j['verdict']}: {j['reason']}" for j in said]))
-        elif f.get("severity") == "minor":
+            continue
+        text = "; ".join([text] + [j["reason"] for j in said if j["reason"].startswith("Correction:")])
+        if f.get("severity") == "minor":
             groups["minor"].append(text)
         else:  # a finding without a severity is shown with the major ones, never hidden among the minor
             confirmed = any(j["verdict"] == "supported" for j in said) and row["state"] != "candidate"

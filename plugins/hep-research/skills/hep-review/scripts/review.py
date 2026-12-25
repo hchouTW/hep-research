@@ -176,6 +176,10 @@ def run(args) -> int:
         status = C.head_continuity(st0, st)
         st0.close()
         return emit({"status": "ok", "head_continuity": status}, 0)
+    if cmd == "append":
+        objs = read_json(args.objects)
+        objs = objs if isinstance(objs, list) else [objs]
+        K.check_qualifications(objs)
     store = open_store(args)
     try:
         if cmd == "start":
@@ -185,8 +189,7 @@ def run(args) -> int:
             return emit({"status": "ok", "start": st.start, "head_continuity": C.head_continuity(store, st)}, 0)
         if cmd == "append":
             st = load_state(args.state)
-            objs = read_json(args.objects)
-            res = C.append(store, st, objs if isinstance(objs, list) else [objs], args.operation_id)
+            res = C.append(store, st, objs, args.operation_id)
             save_state(args.state, st)
             return emit({"status": "ok", "result": res.status, "head": res.head}, 0)
         if cmd == "snapshot":
