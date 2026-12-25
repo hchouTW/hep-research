@@ -6,6 +6,9 @@ When all values are equal no bootstrap says anything: the interval is flagged `d
 majority-detection count stands in, if given."""
 from __future__ import annotations
 
+import math
+from fractions import Fraction
+
 import numpy as np
 from scipy.stats import beta, norm
 
@@ -42,3 +45,22 @@ def mean_interval(values, *, seed: int, boot: int = 9999, level: float = 0.95, e
             out["method"] = "Clopper-Pearson on the majority-detection count (all values equal)"
             out["exact"] = {"k": exact[0], "n": exact[1]}
     return out
+
+
+def sign_flip(diffs: list) -> float | None:
+    """One-sided exact p-value that the mean of DIFFS (one per paper) is below zero: the share of the 2^n sign patterns whose
+    sum is at most the observed one. It asks about papers in general; a permutation within papers only asks whether any
+    paper changed, and rejects too often for the mean when the change differs between papers."""
+    if not diffs:
+        return None
+    x = [Fraction(d) for d in diffs]
+    m = math.lcm(*(d.denominator for d in x))
+    dist = {0: 1}
+    for v in (abs(int(d * m)) for d in x):
+        new = {}
+        for t, k in dist.items():
+            for u in (t - v, t + v):
+                new[u] = new.get(u, 0) + k
+        dist = new
+    obs = sum(int(d * m) for d in x)
+    return sum(k for t, k in dist.items() if t <= obs) / 2 ** len(x)

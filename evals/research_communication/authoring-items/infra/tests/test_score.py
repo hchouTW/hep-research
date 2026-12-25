@@ -40,6 +40,15 @@ class Intervals(unittest.TestCase):
         self.assertLessEqual(A.d_block(BRIEF_A, a, np.random.default_rng(1))["high"], 1.0)
         self.assertTrue(A.d_block([1.0] * 8, a, np.random.default_rng(1))["degenerate"])
 
+    def test_sign_flips_over_papers(self):
+        self.assertEqual(V.sign_flip([-1] * 5), 1 / 32)
+        self.assertEqual(V.sign_flip([-1, 1]), 0.75)
+        rng = np.random.default_rng(4)
+        d = rng.integers(-5, 6, 8)
+        signs = np.array(np.meshgrid(*[[-1, 1]] * 8)).reshape(8, -1)
+        self.assertEqual(V.sign_flip([V.Fraction(int(x), 6) for x in d]), float((d @ signs <= d.sum()).mean()))
+        self.assertIsNone(V.sign_flip([]))
+
 
 def item(arm, inst, trial, verdict, n=1, **kw):
     base = {"arm": arm, "instance": inst, "trial": trial, "verdict": verdict, "severity": "minor", "cause": "r", "changes": "claim"}
@@ -125,6 +134,16 @@ class Simulation(unittest.TestCase):
         base = {"controls": 14, "burden": [20, 18, 17, 21, 18, 16, 21, 9], "cv": 0.2, "n_sim": 300, "seed": 1}
         self.assertLessEqual(M.rule1_rate({**base, "ratio": 1.0}), 0.09)
         self.assertGreaterEqual(M.rule1_rate({**base, "ratio": 0.5}), 0.95)
+
+    def test_a_ratio_that_differs_between_papers_costs_power(self):
+        base = {"controls": 6, "burden": [6, 5, 7], "cv": 0.0, "n_sim": 400, "seed": 2, "ratio": 0.7}
+        self.assertEqual(M.rule1_rate(base), M.rule1_rate({**base, "ratio_sd": 0.0}))
+        self.assertLess(M.rule1_rate({**base, "ratio_sd": 1.0}), M.rule1_rate(base))
+
+    def test_papers_that_change_both_ways_are_no_improvement(self):
+        r = M.simulate({"controls": 14, "burden": [18, 15, 11, 23, 22, 14, 21, 7], "cv": 0.0, "n_sim": 400, "seed": 3, "ratio": 1.0, "ratio_sd": 0.56})
+        self.assertGreater(r["rule1_within"], 0.12)  # the test within papers alone
+        self.assertLessEqual(r["rule1"], 0.09)
 
 
 if __name__ == "__main__":

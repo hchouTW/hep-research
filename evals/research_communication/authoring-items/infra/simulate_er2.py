@@ -5,11 +5,13 @@
 
 CONFIG: {"controls": 14, "trials_a": 2, "trials_b": 3, "both_arm_defects": 8, "burden": [burden per control paper on
 development papers], "majors": mean rejected majors per arm-A trial, "rejected": mean rejected findings per arm-A control
-trial, "mc_instances": 11, "defects": [defects per instance, cycled], "n_sim", "seed", "grid": {"ratio": [B's burden as a
+trial, "mc_instances": 11, "defects": [defects per instance, cycled], "ratio_sd": spread of the
+ratio between papers (standard deviation of its logarithm, mean kept; default 0), "n_sim", "seed", "grid": {"ratio": [B's burden as a
 share of A's], "cv": [trial-to-trial coefficient of variation beyond Poisson], "d_b": [...], "spread": [...]},
 "target": {"ratio", "cv", "d_b", "spread"}}.
 A control's arm-A mean is drawn from "burden"; a trial is Poisson around it times a gamma factor of the given cv; arm B's
-mean is ratio times it, for burden, rejected findings and majors alike. Detection is simulated per instance with a beta
+mean is ratio times it, for burden, rejected findings and majors alike; with ratio_sd each control has a ratio of its own. Rule 1 needs both tests of
+score.py, within papers and over papers; rule1_within is the first alone. Detection is simulated per instance with a beta
 effect and judged with intervals.mean_interval, as score.py does. Also reported: the power of the earlier rule on the
 share of control trials with any rejected finding, on the same simulated trials.
 Exit codes: 0 limits met; 1 a limit is not met (type-I error above 0.05 + 2 standard errors, target below 0.8); 2 bad input.
@@ -31,7 +33,7 @@ import intervals  # noqa: E402
 from e0.common import FAIL, OK, InputError, emit, load_json, main_guard  # noqa: E402
 
 DEFAULT = {"controls": 14, "trials_a": 2, "trials_b": 3, "both_arm_defects": 8, "majors": 0.4, "rejected": 3.5, "mc_instances": 11,
-           "defects": [1, 2, 2, 3], "n_sim": 1000, "seed": 1}
+           "defects": [1, 2, 2, 3], "ratio_sd": 0.0, "n_sim": 1000, "seed": 1}
 
 
 def exact_p(a: np.ndarray, b: np.ndarray) -> tuple:
@@ -51,7 +53,7 @@ def exact_p(a: np.ndarray, b: np.ndarray) -> tuple:
     return float(dist[:k + 1].sum()), float(dist[k:].sum())
 
 
-def draw(rng, mean_a: np.ndarray, ratio: float, cv: float, na: int, nb: int) -> tuple:
+def draw(rng, mean_a: np.ndarray, ratio, cv: float, na: int, nb: int) -> tuple:
     def arm(mu, t):
         g = rng.gamma(1 / cv ** 2, cv ** 2, (len(mu), t)) if cv else 1.0
         return rng.poisson(np.broadcast_to(mu[:, None] * g, (len(mu), t)))
@@ -62,11 +64,15 @@ def simulate(cfg: dict) -> dict:
     """One grid cell: {rule or combination: share of simulated evaluations in which it holds}."""
     cfg = {**DEFAULT, **cfg}
     rng = np.random.default_rng(cfg["seed"])
-    na, nb, hit = cfg["trials_a"], cfg["trials_b"], dict.fromkeys(("rule1", "rule2", "rule3", "rule4", "rules1-4", "old_rule1"), 0)
+    na, nb, hit = cfg["trials_a"], cfg["trials_b"], dict.fromkeys(("rule1", "rule1_within", "rule2", "rule3", "rule4", "rules1-4", "old_rule1"), 0)
     for k in range(cfg["n_sim"]):
         mu = rng.choice(np.asarray(cfg["burden"], float), cfg["controls"])
-        lower, higher = exact_p(*draw(rng, mu, cfg["ratio"], cfg["cv"], na, nb))
-        r1, r2 = lower <= 0.05, higher > 0.05
+        sd = cfg["ratio_sd"]
+        ratio = cfg["ratio"] * rng.lognormal(-sd ** 2 / 2, sd, cfg["controls"]) if sd else cfg["ratio"]
+        a, b = draw(rng, mu, ratio, cfg["cv"], na, nb)
+        lower, higher = exact_p(a, b)
+        within, r2 = lower <= 0.05, higher > 0.05
+        r1 = within and intervals.sign_flip((na * b.sum(axis=1) - nb * a.sum(axis=1)).tolist()) <= 0.025
         ja, jb = draw(rng, np.full(cfg["controls"] + cfg["both_arm_defects"], float(cfg["majors"])), cfg["ratio"], cfg["cv"], na, nb)
         r4 = exact_p(ja, jb)[1] > 0.05
         ra, rb = draw(rng, np.full(cfg["controls"], float(cfg["rejected"])), cfg["ratio"], cfg["cv"], na, nb)
@@ -80,7 +86,7 @@ def simulate(cfg: dict) -> dict:
                 v.append(x.mean() / nb)
                 maj, tot = maj + int((x >= nb // 2 + 1).sum()), tot + d
             r3 = (intervals.mean_interval(v, seed=k, boot=999, exact=(maj, tot))["low"] or 0) >= 0.80
-        for n, x in (("rule1", r1), ("rule2", r2), ("rule3", r3), ("rule4", r4), ("rules1-4", r1 and r2 and r3 and r4), ("old_rule1", old)):
+        for n, x in (("rule1", r1), ("rule1_within", within), ("rule2", r2), ("rule3", r3), ("rule4", r4), ("rules1-4", r1 and r2 and r3 and r4), ("old_rule1", old)):
             hit[n] += bool(x)
     if not cfg.get("d_b"):  # detection was not simulated in this cell
         del hit["rule3"], hit["rules1-4"]

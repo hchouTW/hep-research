@@ -17,7 +17,9 @@ rejected or immaterial (material: cause r and `changes` not nothing). Next to it
 false-premise material queries), the submitted burden (plus not-adopted findings), and the share of control trials with
 any rejected finding. The material findings per control trial are reported so that a shorter report that also loses real
 problems shows. Decision, arm B against arm A:
-  1 burden lower, 2 sensitivity burden not higher, 4 rejected majors not higher: exact within-instance permutation;
+  1 burden lower: exact within-instance permutation and exact sign flips over the control papers, at most alpha and
+  alpha / 2 (the flips reject a little too often when the change differs much between papers);
+  2 sensitivity burden not higher, 4 rejected majors not higher: exact within-instance permutation;
   3 the lower 95 % bound of B's D over MC defect instances at least 0.80 (intervals.mean_interval).
 Rule 5 (engineering gate) is reported as counts; people decide it from the ledger.
 Exit codes: 0 ok; 2 bad input; 3 items without a verdict, cause or materiality (nothing is scored).
@@ -160,6 +162,7 @@ def compare(trials: list, by: dict, key: str, kinds: tuple) -> dict | None:
     iv = r["interval"]
     return {"instances": len(cases), "mean_difference_b_minus_a": -iv["mean"], "low": None if iv["high"] is None else -iv["high"],
             "high": None if iv["low"] is None else -iv["low"], "p_b_lower": r["p_candidate_better_float"], "p_b_higher": r["p_baseline_better_float"],
+            "p_b_lower_papers": intervals.sign_flip([sum(v["baseline"]) / len(v["baseline"]) - sum(v["candidate"]) / len(v["candidate"]) for v in cases.values()]),
             "leave_one_out_max_p_b_lower": max((float(Fraction(x["p_candidate_better"])) for x in r["leave_one_case_out"].values() if x["p_candidate_better"]), default=None)}
 
 
@@ -170,7 +173,7 @@ def decide(trials: list, by: dict, arms: dict, alpha: float) -> dict:
     low = arms["B"]["detection"]["MC"]["low"]
     return {"alpha": alpha, "burden": burden, "sensitivity_burden": sens, "rejected_majors": majors,
             "material_on_controls": compare(trials, by, "material", ctrl), "d_low": low,
-            "rule1": bool(burden and burden["p_b_lower"] <= alpha), "rule2": bool(sens and sens["p_b_higher"] > alpha),
+            "rule1": bool(burden and burden["p_b_lower"] <= alpha and burden["p_b_lower_papers"] <= alpha / 2), "rule2": bool(sens and sens["p_b_higher"] > alpha),
             "rule3": low is not None and low >= 0.80, "rule4": bool(majors and majors["p_b_higher"] > alpha),
             "note": "rule 5 (engineering gate, isolation) is decided from the trial counts and the ledger"}
 

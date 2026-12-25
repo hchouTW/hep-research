@@ -43,7 +43,7 @@ steps:
   T6: {status: running, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: TBD, pool_start_date: TBD,
        pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: TBD,
        control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: TBD, mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
-       simulation: {false_pass: TBD, power: TBD, d_width: TBD}, sealed_by_user: TBD, protocol_commit: TBD}
+       simulation: {false_pass: "0.03-0.04 (0.06 with strong spread)", power: "0.84 (0.71)", d_width: "rule 3 passes 0.88 at D 0.95"}, sealed_by_user: TBD, protocol_commit: TBD}
   T7: {status: pending, content_head: TBD}
   T8: {status: pending, final_head: TBD, findings: {}, fixed: [], not_fixed: [], re_review: TBD}
   T9:
@@ -146,4 +146,6 @@ next_action: "T6: draft the protocols, briefs, prompts and adapters of E-R2, E-S
 2026-12-25 | T5 loop | confirmation graded: rule (a) met on all four conditions; grading USD 54.02, phase 1 about USD 603 of 650 | this commit
 2026-12-25 | T5 | phase-1-report.md, asked for by the user: go signal for 2b-R, phase-2 estimates from measured usage plus 30 %. T1 closed (V-01 and V-08 were answered at T3); T5 done | this commit
 2026-12-25 | H1(b) | user: "approve 2a, 2b-S and the preparation of 2b-R": 2a about USD 200, 2b-S about USD 80, 2b-R only its preparation, about USD 50; the full E-R2 run is not approved. Push, pull request, merge and release are not approved | this commit
+2026-12-25 | T6 | simulation: burden ratios differ between papers (sd of the log 0.56 in the confirmation, about 0.35 without counting noise). With that, rule 1 of 6.7 (relabelling within papers) passes in 13-21 % of evaluations without a mean difference. Rule 1 now also needs exact sign flips over the paper means at 0.025 (score.py, simulate_er2.py, intervals.sign_flip, tests): 3-4 %, 6 % with strong spread. Level 0.05 for the flips was tried first and gave 7-10 %. The planned size (14 controls, 11 MC instances, 138 trials) meets the limits at spread 0.35 | this commit
+2026-12-25 | T6 | drafts of the three protocols: manuscript-review-2/protocol.md, hep-review/g4/protocol-e-s1.md and protocol-e-s2.md; next the pre-freeze review by a fresh methodologist | this commit
 ```
