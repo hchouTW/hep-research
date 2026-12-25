@@ -7964,3 +7964,51 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.88.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## ISOTOPE-FRACTION-TOY-P-VALUE (2026-12-25, login node, E6): toy p-value (k + failed + 1) / (n + 1) in isotope_fraction.py
+
+`_accepted` of `isotope_fraction.py` computes its own p-value from the counts of core `neyman_grid`, with failed toys
+counted as accepting, so NEYMAN-TOY-P-VALUE (0.88.0) did not reach it. The maintainer approved the change. n is the number
+of usable and failed toys. New module `tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py` (7 tests, 0.5 s);
+the parent is 35a8f7240 with this module added.
+
+| Test | Oracle | Parent | Fix fb779c406 |
+|---|---|---|---|
+| `test_every_rank_gives_at_least_the_nominal_coverage` | exhaustive: all ranks, 13 toy numbers | fail (assertion, 11 of 13) | pass |
+| `test_every_set_of_failed_toys_keeps_the_coverage` | exhaustive: all ranks and all sets of failed toys, 1 to 7 toys | fail (assertion, 10 of 254 sets) | pass |
+| `test_p_value_matches_scipy_monte_carlo_test` | `scipy.stats.monte_carlo_test` (third party) | fail (assertion, 15 of 20) | pass |
+| `Route::test_the_printed_p_values_and_the_ends_follow_the_rule` | behavioral, given counts at 200 toys | fail (assertion) | pass |
+| `test_a_monotone_change_and_the_toy_order_change_nothing` | property | pass | pass |
+| `test_a_failing_toy_never_lowers_the_p_value` | property | pass | pass |
+| `test_negative_control_the_earlier_rule_under_covers` | negative control | pass | pass |
+
+Mutants: the reverted line is killed by the first four tests. Four other wrong forms are killed as well: failed toys left
+out of k, or of k and n; + 1 only in the denominator; + 1 only in the numerator.
+
+Exact coverage without nuisances at CL 0.6827, and the smallest accepted count (k + failed):
+
+| Toys | Before | After | Count before, after |
+|---|---|---|---|
+| 100 (default) | 0.6832 | 0.6832 | 32, 32 |
+| 200 | 0.6816 | 0.6866 | 64, 63 |
+| 300 | 0.6811 | 0.6844 | 96, 95 |
+| 500 | 0.6826 | 0.6846 | 159, 158 |
+| 1000 | 0.6823 | 0.6833 | 318, 317 |
+| 2000 | 0.6827 (0.68266) | 0.6832 | 635, 634 |
+
+The decision changes for 1366 of the toy numbers 1 to 2000. Outputs before and after on the pure-A bin of
+`test_isotope_fraction_boundary.py`, same seeds:
+
+| Toys, seed | Lower end | `end_mc_error` |
+|---|---|---|
+| 20, 11 | 0.99321 -> 0.99151 (one more grid value accepted) | 0.00155 -> 0.00480 |
+| 100, 3 | 0.991795 (unchanged) | 0.000798 -> 0.000811 |
+| 200, 3 | 0.991795 (unchanged; no tested value has the changed count) | 0.000564 -> 0.000569 |
+
+What follows from p: the bisection uses the same rule and prints the new p-values; `end_mc_error` keeps its formula. Its
+slope, from two p-values, shrinks by n / (n + 1). Its clipping of p to [1 / n, 1 - 1 / n] still acts where no toy, now
+p = 1 / (n + 1), or every toy reaches the observed statistic. `p_mc_error_at_threshold` and the seeds do not change.
+
+`test_isotope_fraction`, `test_isotope_fraction_boundary` and `test_isotope_fraction_evidence` pass (one slow test skipped).
+Not run: a coverage study of the whole route with fits. Grade C3 D3; the S1 entry waits for the maintainer's sign-off.
+Passing checks show software consistency, not physical validity.

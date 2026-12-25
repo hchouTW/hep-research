@@ -16727,6 +16727,201 @@
     "date": "2026-12-24",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "ISOTOPE-FRACTION-TOY-P-VALUE",
+   "title": "isotope_fraction.py fit accepted a fraction in the toy-calibrated 68.27% interval of a bin at a valid boundary minimum when (k + failed) / n of the toys exceeded 1 - CL, which under-covers for many finite numbers of toys: 0.6816 with 200 toys, 0.6826 with 500, 0.6823 with 1000 (no nuisances, exact); the p-value is now (k + failed + 1) / (n + 1), the data counted as one more toy; at the default 100 toys no decision changes (0.6832 before and after)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics follow-ups"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::Route::test_the_printed_p_values_and_the_ends_follow_the_rule",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_failing_toy_never_lowers_the_p_value",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_monotone_change_and_the_toy_order_change_nothing",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_negative_control_the_earlier_rule_under_covers",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+     "basis": "exhaustive",
+     "detail": "every rank k = 0..n of the data among n toys, for 13 toy numbers (8 to 1000), counted by neyman_grid and judged by the tool's rule; the ranks are equally likely without nuisances, so the accepted share is the exact coverage; it must lie in [CL, CL + 1 / (n + 1)]",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+     "basis": "exhaustive",
+     "detail": "every rank and every set of failed toys for 1 to 7 toys (254 sets): coverage at least CL, and no value rejected that the true statistics of the failed toys would accept",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+     "basis": "third-party",
+     "detail": "scipy.stats.monte_carlo_test on the same observed and toy statistics (19 to 1000 toys, 0 to 14 of them failed and given a value above the observed one, four observed values each), whose p-value is defined as (k + 1) / (n + 1); equal within 1e-12",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "35a8f7240b416436bfabceb7a0f6f9129f0335f1",
+    "fix": "fb779c40640e97fb53161d2f03c13b5098c647d0",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::Route::test_the_printed_p_values_and_the_ends_follow_the_rule",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_failing_toy_never_lowers_the_p_value",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_monotone_change_and_the_toy_order_change_nothing",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_negative_control_the_earlier_rule_under_covers",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/isotope_fraction.py::_accepted",
+     "mutation": "revert",
+     "detail": "p = (k + failed) / n restored (the parent's line, the only code change)",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::Route::test_the_printed_p_values_and_the_ends_follow_the_rule"
+     ]
+    }
+   ],
+   "gaps": [
+    "the tests give the engine its statistics: toy generation and fits are not tested here; the exact statement holds without nuisances, and with nuisances the conditional toys make it approximate",
+    "no coverage study of the whole route (grid, bisection, extension) was run, before or after the fix",
+    "end_mc_error keeps its formula and only gets the new p-values: it grows by about 1 / n, more where the p-value at the end is small; its own accuracy is not tested",
+    "the fix commit is on the fix/isotope-accept-rule branch, not merged"
+   ],
+   "note": "The tool's own copy of the rule corrected by NEYMAN-TOY-P-VALUE (0.88.0), named there as a gap. The maintainer approved the change. Accepted sets can only grow. Not signed off. VALIDATION ISOTOPE-FRACTION-TOY-P-VALUE."
   }
  ],
  "documentation_fixes": [

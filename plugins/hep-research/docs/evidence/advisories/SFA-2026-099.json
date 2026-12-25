@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-099",
+ "published": "2026-12-25T00:00:00Z",
+ "modified": "2026-12-25T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "ISOTOPE-FRACTION-TOY-P-VALUE"
+ ],
+ "summary": "The toy-calibrated 68.27% interval of isotope_fraction.py accepted a fraction when (k + failed) / n of the toys exceeded 1 - CL. For many numbers of toys n this covers less than the stated level, so the interval can be slightly too narrow. The default 100 toys give the same decisions as the corrected rule.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4eb874bb86ebecffc95bd0afc27272044bc1676c",
+    "fixed_commit": "fb779c40640e97fb53161d2f03c13b5098c647d0",
+    "introduced_basis": "the toy-calibrated interval was added in this commit; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "toy_calibrated_interval_68, the p-values of boundary_route and the fraction_uncertainty of composition_table in bins at a valid boundary minimum"
+  ],
+  "bias": "exact coverage without nuisances at CL 0.6827: 0.6832 with 100 toys (unchanged by the fix), 0.6816 with 200 (fixed 0.6866), 0.6826 with 500 (0.6846), 0.6823 with 1000 (0.6833); printed p-values are too small by (1 - p) / (n + 1)",
+  "trigger": "isotope_fraction.py fit with --boundary-toys other than the default, for example 20, 200, 300, 500, 1000 or 2000, a bin at a valid boundary minimum, and a tested fraction with exactly the one count whose decision changes; at 100 toys only printed p-values and end_mc_error change"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "how_to_recognize": "a boundary_route record whose p_values are multiples of 1 / toys_per_grid_value; a rejected value p with (p n + 1) / (n + 1) above 0.3173 would now be accepted"
+  }
+ },
+ "remedy": "Rerun with the fixed version. With 100 toys the interval does not change.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/fb779c40640e97fb53161d2f03c13b5098c647d0"
+ ]
+}
