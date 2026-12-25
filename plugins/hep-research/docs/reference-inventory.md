@@ -362,8 +362,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | a238b86a9 2026-12-08 |
 | `domains/manuscript.md` | hep-review | 18.7 | no | 12 | hep-authoring | 030df0145 2026-12-25 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 35 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
-| `evaluation-and-claims.md` | hep-review | 5.0 | yes | 4 | - | 2528776ae 2026-12-25 |
-| `evidence-and-adjudication.md` | hep-review | 7.9 | yes | 10 | hep-authoring, hep-citations | 030df0145 2026-12-25 |
+| `evaluation-and-claims.md` | hep-review | 5.0 | yes | 4 | - | f2530b39c 2026-12-25 |
+| `evidence-and-adjudication.md` | hep-review | 8.8 | yes | 10 | hep-authoring, hep-citations | 030df0145 2026-12-25 |
 | `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | 0d25b5538 2026-12-08 |
 | `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | a238b86a9 2026-12-08 |
 | `support-matrix.md` | hep-review | 6.8 | yes | 9 | hep-authoring | 2528776ae 2026-12-25 |

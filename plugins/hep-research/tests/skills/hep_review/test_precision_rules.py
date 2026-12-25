@@ -19,7 +19,9 @@ def text(name: str) -> str:
 class MustState(unittest.TestCase):
     def test_classes_and_verification(self):
         t = text("evidence-and-adjudication.md")
-        for x in ("## Finding, query or observation", "`[query: material]`", "`[query: minor]`", "`[observation]`",
+        for x in ("## Finding, query or observation", "`[query: material]`", "`[observation]`",
+                  "**A query passes three tests before it is written**", "not written, and not moved to another class",
+                  "is a limit of the review, not a query", "Name it once under `missing_inputs`",
                   "An absence is a finding when a number or claim needs what is missing", "**Severity.** `major`:",
                   "`minor`: wrong, but", "never becomes `supported` because a finding was given another class",
                   "## Verification of major findings", "`adoption_policy.verification_required`",
@@ -28,7 +30,7 @@ class MustState(unittest.TestCase):
 
     def test_triage_and_layers(self):
         t = text("workflow-and-tiers.md")
-        for x in ("`applies`", "`not-applicable`", "`covered-elsewhere`", "is a material query",
+        for x in ("`applies`", "`not-applicable`", "`covered-elsewhere`", "is named under `missing_inputs`",
                   "never reported as checked", "under 1,500 words", "split by section", "one obligation per source",
                   "R0 writes no obligations", "### The report's layers", "--triage"):
             self.assertIn(x, t, x)

@@ -30,7 +30,7 @@ Decide for each row of the cards in scope, before obligations are written, and l
 |---|---|
 | `applies` | the manuscript has what the row asks about; it becomes an obligation |
 | `not-applicable` | the genre or content does not have it; one line says why |
-| `covered-elsewhere` | a companion paper, supplement or data record has it, **and** it is in the review's material or its citation is verified at the required read level. Otherwise the row applies, and a companion that was not supplied is a material query |
+| `covered-elsewhere` | a companion paper, supplement or data record has it, **and** it is in the review's material or its citation is verified at the required read level. Otherwise the row applies, and a companion that was not supplied is named under `missing_inputs` |
 
 - A row that could change a number, claim or conclusion of this manuscript applies, even if the text says nothing about
   it. `ms-model`, `ms-open`, `ms-conv`, `ms-syst` and `ms-stat` apply for what a result depends on, not as a checklist.

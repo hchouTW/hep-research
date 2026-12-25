@@ -66,9 +66,10 @@ class Layers(Base):
 
     def test_packet_states_the_classes(self):
         text = K.packet_text({"assignment_id": "a", "obligations": [], "materials": [], "drop": "d/s.json"})
-        for x in ("[query: material]", "[query: minor]", "[observation]", "An absence is a finding", "Read tool",
+        for x in ("[query: material]", "[observation]", "only the authors can answer", "do not move it to another class", "An absence is a finding", "Read tool",
                   "never judge a figure from its caption"):
             self.assertIn(x, text)
+        self.assertNotIn("[query: minor]", text)  # still read from older records, no longer asked for
 
 
 class NotAdopted(VerifierBase):

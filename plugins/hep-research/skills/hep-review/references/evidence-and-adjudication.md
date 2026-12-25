@@ -17,7 +17,7 @@ This section is the one home of the classes; packets, cards and hep-authoring's 
 | Class | What it is | Where it is written | Counts as a defect |
 |---|---|---|---|
 | finding | the obligation's criterion for `violated` is met, with place, evidence and a consequence: a number, a claim, a conclusion, or whether a reader can reproduce or verify the result | `findings` | yes |
-| query | something the reviewer needed and could not find, put to the authors; `material` if the answer could change a number, claim or conclusion, else `minor` | a line of the answer's `reasoning` starting `[query: material]` or `[query: minor]` | no |
+| query | a question only the authors can answer, whose answer could change a number, claim or conclusion that it names | a line of the answer's `reasoning` starting `[query: material]` | no |
 | observation | clarity, style, presentation, a suggestion | a line starting `[observation]` | no |
 
 - **An absence is a finding when a number or claim needs what is missing**: a dominant systematic not evaluated, a scan
@@ -26,18 +26,26 @@ This section is the one home of the classes; packets, cards and hep-authoring's 
 - **A claim that says more than its support is a finding, never an observation**: a cause stated where alternatives
   changed too, "proven" for a passed cross-check, a scope, trend or number the figure or table does not show. Its
   consequence is the claim itself. A different word for the same meaning stays an observation.
+- **A query passes three tests before it is written**: the whole material was searched and does not answer it (captions,
+  footnotes, appendices, tables, the supplied records); the authors, not a library, can answer it; and it says which number,
+  claim or conclusion moves, and how. Synthetic: "Is the 3 % in Table 2 an absolute or a relative change? If relative, the gain
+  in the abstract is half as large." Not a query: whether code or data will be released, a bibliographic detail, a
+  convention that the numbers already show. One that fails a test is not written, and not moved to another class.
+- **What the review could not see is a limit of the review, not a query**: the full text of a cited source, a record or a
+  figure that was not supplied. Name it once under `missing_inputs`, for the obligation it leaves `undetermined`.
+- Older records may hold `[query: minor]`; reports still show it, and new ones do not use it.
 - **Severity.** `major`: a number, claim, conclusion or reproducibility statement is wrong or unsupported as written.
   Synthetic: the abstract gives 4.2 ± 0.1 and the results table 4.2 ± 0.3. Not major: a reference list with two styles.
   `minor`: wrong, but the claims and conclusions stand. Synthetic: a caption says 12 bins and the figure has 13, and no
   result depends on it. Not minor: a sentence the reviewer would have worded differently, which is an observation.
-- **An obligation is `violated` only with a finding that meets its criterion.** What does not meet it is a query or an
-  observation. An open material query then makes the obligation `undetermined`; otherwise its evidence decides. It never
+- **An obligation is `violated` only with a finding that meets its criterion.** What does not meet it is a query, an
+  observation, or nothing. An open material query then makes the obligation `undetermined`; otherwise its evidence decides. It never
   becomes `supported` because a finding was given another class.
 - **Nothing is dropped silently.** The reviewer chooses the class before submitting. After that no one rewrites a
   finding: only a recorded verification or adjudication takes it out of the adopted ones, and the report shows it with
   the original text and the reason.
 
-**Done when** every remark is a finding with its consequence, a query with its weight, or an observation.
+**Done when** every remark is a finding with its consequence, a query that passed its three tests, or an observation.
 
 ## Findings
 

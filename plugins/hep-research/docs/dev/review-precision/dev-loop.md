@@ -175,3 +175,7 @@ second try: if a condition fails, the loop stops and the user decides. It passes
 
 Limit of this pass: the rule for queries was written after reading the queries of these same papers, so a pass here is
 weaker evidence than on new ones.
+
+Design: all 18 papers, one fresh review each, order drawn with seed 20261226, 6 at once in the running usage window and 12 after
+its reset. Runner, coordinator prompt, graders, readers and codebook are those of the confirmation (tools of snapshot T5b); only the plugin
+differs. Queries are read in batches of their own, as for the confirmation. Review cap USD 165.

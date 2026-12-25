@@ -73,7 +73,7 @@ obligation from a row uses this table for its criterion:
 
 **An unusual choice that is correct, with its reason stated, is not a finding** in any row. A stated but wrong choice is
 one: Δχ² = 1 for a two-parameter 68 % region stays wrong when the text states it. A Letter's brevity and a companion
-paper that has the detail are legitimate; a companion that was not supplied is a query.
+paper that has the detail are legitimate; a companion that was not supplied is a missing input.
 
 **Done when** each row that applies is an obligation, and a row that does not apply to the genre says why.
 
