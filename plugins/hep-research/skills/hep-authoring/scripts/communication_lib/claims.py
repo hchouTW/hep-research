@@ -20,10 +20,11 @@ from communication_lib.reporting import check_reporting
 from contracts.communication import evidence_fingerprint, format_of
 from contracts.communication_project import normalize_dependency_report
 from contracts.evidence import STRENGTH
+from contracts.validate import STICKY_STATUSES
 
 NOTE = ("assessment recorded by its assessor and checked for consistency with the record; whether the evidence supports "
         "the wording is the reader's judgment, not established by this audit; wording findings are advisory")
-PROMOTED = {"synthetic", "asimov", "preliminary", "unvalidated", "failed", "user-supplied"}
+PROMOTED = frozenset(STICKY_STATUSES)  # labels a sentence about the claim keeps (check_adaptation reads this set too)
 # English, Traditional Chinese (RC-A10) and Simplified Chinese (F-12): each CJK character that differs between the two
 # scripts is a character class, so mixed forms match too. CJK alternatives carry no \\b: CJK characters are word
 # characters.
