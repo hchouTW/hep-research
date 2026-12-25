@@ -1,0 +1,87 @@
+{
+ "schema": "trigger-rate-table/1",
+ "table_id": "synthetic-software-stage",
+ "status": [
+  "synthetic"
+ ],
+ "source_class": "enhanced-bias-weighted",
+ "samples": [
+  "sample_a"
+ ],
+ "paths": {
+  "sw_muon": [
+   "main"
+  ],
+  "sw_muon_tight": [
+   "main"
+  ],
+  "sw_muon_loose": [
+   "monitor"
+  ],
+  "sw_jet": [
+   "monitor"
+  ]
+ },
+ "entries": [
+  {
+   "column": "low_intensity",
+   "stage": "software",
+   "table": {
+    "prescale_state": "after-prescale",
+    "patterns": [
+     {
+      "paths": [
+       "sw_muon"
+      ],
+      "rate_hz": 60.0,
+      "bandwidth_Bps": 60000.0
+     },
+     {
+      "paths": [
+       "sw_muon",
+       "sw_muon_tight"
+      ],
+      "rate_hz": 20.0,
+      "bandwidth_Bps": 20000.0
+     },
+     {
+      "paths": [
+       "sw_muon_loose"
+      ],
+      "rate_hz": 8.0,
+      "bandwidth_Bps": 8000.0
+     },
+     {
+      "paths": [
+       "sw_jet"
+      ],
+      "rate_hz": 2.0,
+      "bandwidth_Bps": 2000.0
+     },
+     {
+      "paths": [
+       "sw_muon",
+       "sw_muon_loose"
+      ],
+      "rate_hz": 10.0,
+      "bandwidth_Bps": 20000.0
+     },
+     {
+      "paths": [],
+      "rate_hz": 900.0,
+      "bandwidth_Bps": 900000.0
+     }
+    ]
+   },
+   "or_rate_hz": 100.0,
+   "bandwidth_Bps": 110000.0,
+   "prescales": {
+    "sw_muon": 1,
+    "sw_muon_tight": 1,
+    "sw_muon_loose": 10,
+    "sw_jet": 1
+   }
+  }
+ ],
+ "notes": "SYNTHETIC structural fixture; values are placeholders, not physics"
+}

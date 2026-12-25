@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
+  Contracts 3.38.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1-rc`, a release candidate) for a joint
+  trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
+  efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
+  disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget
+  verdicts are derived, never read. `contracts/trigger_design.py check` adds the parts that need other files (rate-table
+  file, registration before the search, evidence ids, exposure record, blinded data); `rate-table` validates the new
+  `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
+  (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with
+  `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`.
+  `CORE_VERSION` 2.7.0: the two labels in `core.status.ARTIFACT_LABELS`, also accepted by `--data-status` of the skill
+  scripts. Artifacts of contracts 3.37 and earlier keep their outcome.
 - sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%
   interval of `isotope_fraction.py fit` (bins at a valid boundary minimum) had its own copy of the accept rule corrected in
   0.88.0, and still accepted a fraction when (k + failed) / n > 1 - CL. The p-value is now (k + failed + 1) / (n + 1).

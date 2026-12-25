@@ -1,0 +1,37 @@
+{
+ "record_version": "1.0.0",
+ "analysis": "synthetic-trigger",
+ "source": {
+  "snapshot_id": "synthetic",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "previous_sha256": null,
+ "entries": [
+  {
+   "seq": 1,
+   "release_id": "release-1",
+   "via": {
+    "kind": "session",
+    "id": "synthetic-session"
+   },
+   "seen": [
+    "signal-region"
+   ],
+   "time": "2026-11-01T00:00:00Z",
+   "actor": "synthetic actor"
+  },
+  {
+   "seq": 2,
+   "release_id": "release-2",
+   "via": {
+    "kind": "session",
+    "id": "synthetic-session"
+   },
+   "seen": [
+    "control-region"
+   ],
+   "time": "2026-11-02T00:00:00Z",
+   "actor": "synthetic actor"
+  }
+ ]
+}

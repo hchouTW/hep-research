@@ -79,7 +79,7 @@ MODE_PARAMETERS = {'tof': ('path', 'time_resolution'), 'dedx': ('material', 'rel
                    'velocity': ('beta_resolution',)}  # detector parameters per mode: a default is warned (F-06)
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
             'validated-in-scope', 'projection', 'outside-validated-range',
-            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
+            'optimization-biased', 'component-unclosed', 'illustrative', 'provisional')  # contracts/vocab/core.json artifact_statuses
 
 
 class JsonArgumentParser(argparse.ArgumentParser):

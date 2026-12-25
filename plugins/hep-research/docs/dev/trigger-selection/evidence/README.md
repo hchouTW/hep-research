@@ -13,7 +13,7 @@ arrangements tried, it alone gives 100-940 and 0.46-2.16), and the log-width 1 o
 
 ## Running
 
-`python3 <script>.py [--fast] [--processes 1..4] [--seed N] [--output results/<script>.json]`, with NumPy 2 and SciPy;
+`python3 <script>.py [--fast] [--processes 1..4] [--seed N] [--results-file results/<script>.json]`, with NumPy 2 and SciPy;
 set `OMP_NUM_THREADS=1`. The committed `results/*.json` are full runs with the default seeds and hold every value
 below. Child seeds are derived from the default seed inside each script. `slurm-needed.md` lists what is left for a job.
 

@@ -46,7 +46,7 @@ def run_command_line(description, compute, default_seed):
     parser.add_argument("--seed", type=int, default=default_seed)
     parser.add_argument("--fast", action="store_true", help="small statistics, for a smoke test")
     parser.add_argument("--processes", type=int, default=1, help=f"at most {MAX_PROCESSES}")
-    parser.add_argument("--output", help="write the JSON result here")
+    parser.add_argument("--results-file", help="write the JSON result here")
     args = parser.parse_args()
     start = time.perf_counter()
     result = {"seed": args.seed, "fast": args.fast, "numpy": np.__version__}
@@ -56,7 +56,7 @@ def run_command_line(description, compute, default_seed):
     result["peak_process_memory_MB"] = round(peak / 1024)
     text = json.dumps(result, indent=1, default=_plain)
     print(text)
-    if args.output:
-        os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-        with open(args.output, "w", encoding="utf-8") as stream:
+    if args.results_file:
+        os.makedirs(os.path.dirname(os.path.abspath(args.results_file)), exist_ok=True)
+        with open(args.results_file, "w", encoding="utf-8") as stream:
             stream.write(text + "\n")

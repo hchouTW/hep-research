@@ -13,7 +13,7 @@ from scipy import optimize, special, stats
 
 from evidence_common import fraction, run_command_line, run_parallel
 
-DATA, EMULATED, ALPHA, GATE_TOYS = 100_000, 1_000_000, 0.01, 2000
+DATA_EVENTS, EMULATED_EVENTS, ALPHA, GATE_TOYS = 100_000, 1_000_000, 0.01, 2000
 SHIFT_GRID = (0.0, 0.005, 0.010, 0.015, 0.020, 0.025, 0.030)  # fixed in advance, steps of 0.5 %
 EXPONENTIAL_SHIFT = 0.020
 
@@ -58,16 +58,16 @@ def sorted_uniforms(generator, size):
 def flagged_toys(toys, seed):
     """Flagged toys: one count per log-normal shift, then the exponential at EXPONENTIAL_SHIFT; same toys for all."""
     generator = np.random.default_rng(seed)
-    critical = ks_critical_value(DATA, EMULATED, ALPHA)
-    steps = np.arange(DATA + 1) / DATA
+    critical = ks_critical_value(DATA_EVENTS, EMULATED_EVENTS, ALPHA)
+    steps = np.arange(DATA_EVENTS + 1) / DATA_EVENTS
     counts = np.zeros(len(SHIFT_GRID) + 1, dtype=int)
     for _ in range(toys):
-        emulated, data = sorted_uniforms(generator, EMULATED), sorted_uniforms(generator, DATA)
-        normal = special.ndtri(data)
+        emulated, measured = sorted_uniforms(generator, EMULATED_EVENTS), sorted_uniforms(generator, DATA_EVENTS)
+        normal = special.ndtri(measured)
         moved = [special.ndtr(normal + math.log1p(shift)) for shift in SHIFT_GRID]
-        moved.append(-np.expm1((1 + EXPONENTIAL_SHIFT) * np.log1p(-data)))
+        moved.append(-np.expm1((1 + EXPONENTIAL_SHIFT) * np.log1p(-measured)))
         for i, values in enumerate(moved):
-            below = np.searchsorted(emulated, values) / EMULATED
+            below = np.searchsorted(emulated, values) / EMULATED_EVENTS
             distance = max(np.max(steps[1:] - below), np.max(below - steps[:-1]))
             counts[i] += distance > critical
     return counts
@@ -81,7 +81,7 @@ def binned_chi2_power(shift, bins, exponential=False):
     """Two-sample chi-square in equal-probability bins (noncentral chi-square approximation)."""
     edges = np.linspace(0, 1, bins + 1)
     moved = 1 - (1 - edges) ** (1 / (1 + shift)) if exponential else special.ndtr(special.ndtri(edges) - math.log1p(shift))
-    noncentrality = DATA * EMULATED / (DATA + EMULATED) * np.sum((np.diff(moved) - 1 / bins) ** 2 * bins)
+    noncentrality = DATA_EVENTS * EMULATED_EVENTS / (DATA_EVENTS + EMULATED_EVENTS) * np.sum((np.diff(moved) - 1 / bins) ** 2 * bins)
     return float(stats.ncx2.sf(stats.chi2.isf(ALPHA, bins - 1), bins - 1, noncentrality))
 
 
@@ -110,7 +110,7 @@ def compute(seed, fast, processes):
         "coverage_at_rate_1e-3_n_1e4": coverage, "coverage_gate_limit": limit,
         "probability_to_pass": {m: float(stats.binom.sf(math.ceil(limit * GATE_TOYS) - 1, GATE_TOYS, c))
                                 for m, c in coverage.items()},
-        "ks_critical_distance": ks_critical_value(DATA, EMULATED, ALPHA), "ks_scan": scan,
+        "ks_critical_distance": ks_critical_value(DATA_EVENTS, EMULATED_EVENTS, ALPHA), "ks_scan": scan,
         "smallest_registrable_shift": min(registrable, default=None),
         "specificity": {"limit": ALPHA + 3 * math.sqrt(ALPHA * (1 - ALPHA) / GATE_TOYS),
                         "false_fail_at_nominal_alpha": float(stats.binom.sf(33, GATE_TOYS, ALPHA)),
