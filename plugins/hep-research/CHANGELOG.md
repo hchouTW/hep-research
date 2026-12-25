@@ -5,6 +5,9 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-measurement: the skill description names the conversion of a measured flux from rigidity to kinetic energy per
+  nucleon (`spectrum_transform.py`). Requests for it went to hep-theory, whose description names cosmic-ray propagation
+  since 2026-10-23. Three routing cases added (579), one of them a theory prediction that must stay with hep-theory.
 - `resonance_search.py interference-interval` tests couplings beyond the nominal expected-yield positivity bound. A grid
   value of g where an expected count is negative at the nominal nuisances, but not at pulled ones, was left out. The
   conditional ensembles now test every such g, with toys generated at the conditional best fit on the data; plug-in tests

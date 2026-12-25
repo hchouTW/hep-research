@@ -403,8 +403,11 @@ C = [
  ("b-det-eff-1", "en", "direct", "My tag-and-probe sample has simulation event weights: what is the efficiency per pT bin with a proper interval?", "hep-detector", ["tag-and-probe"], None, None, {}),
  ("b-det-eff-2", "zh-Hant", "direct", "加權的 tag-and-probe 效率要怎麼算區間？每個 pT bin 都要。", "hep-detector", ["tag-and-probe"], None, None, {}),
     # batch B, M7: spectral-variable transformation (spectrum_transform.py)
- ("b-ms-transform-1", "en", "direct", "Convert my helium flux from rigidity bins to kinetic energy per nucleon, propagating the 3He/4He composition uncertainty.", "hep-measurement", ["correction chains"], None, None, {}),
- ("b-ms-transform-2", "zh-Hant", "direct", "把以剛度分箱的硼通量換成每核子動能，同位素比例的不確定度要怎麼傳遞？", "hep-measurement", ["correction chains"], None, None, {}),
+ ("b-ms-transform-1", "en", "direct", "Convert my helium flux from rigidity bins to kinetic energy per nucleon, propagating the 3He/4He composition uncertainty.", "hep-measurement", ["from rigidity to kinetic energy per nucleon"], None, None, {}),
+ ("b-ms-transform-2", "zh-Hant", "direct", "把以剛度分箱的硼通量換成每核子動能，同位素比例的不確定度要怎麼傳遞？", "hep-measurement", ["from rigidity to kinetic energy per nucleon"], None, None, {}),
+ ("b-ms-transform-3", "en", "direct", "My carbon spectrum is measured in GV bins. How do I publish it against GeV/n, and how does the unknown isotope mix enter the errors?", "hep-measurement", ["from rigidity to kinetic energy per nucleon"], None, None, {}),
+ ("b-ms-transform-4", "zh-Hant", "direct", "我量到的鋰能譜是以 GV 分箱，想改用 GeV/n 發表，鋰六與鋰七的比例不準會帶來多大誤差？", "hep-measurement", [], None, None, {"natural": True}),
+ ("b-ms-transform-5", "en", "neighboring", "My cosmic-ray propagation model predicts the helium spectrum in kinetic energy per nucleon. State the conventions and give the prediction as a function of rigidity.", "hep-theory", ["cosmic-ray propagation"], "hep-measurement", None, {}),
     # batch B, M3: multi-era design (eras in the spec, review rules)
  ("b-ms-eras-1", "en", "direct", "A tracking layer was added halfway through data taking; how should my measurement spec handle the two detector eras before I review it?", "hep-measurement", ["verdict-first measurement review"], None, None, {}),
  ("b-ms-eras-2", "zh-Hant", "direct", "資料取樣期間偵測器換過組態，我的量測設計要怎麼切分時期，系統誤差在不同時期之間的相關性要怎麼宣告？", "hep-measurement", ["verdict-first measurement review"], None, None, {}),

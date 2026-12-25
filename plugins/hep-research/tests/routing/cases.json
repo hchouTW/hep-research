@@ -4059,7 +4059,7 @@
    "prompt": "Convert my helium flux from rigidity bins to kinetic energy per nucleon, propagating the 3He/4He composition uncertainty.",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "from rigidity to kinetic energy per nucleon"
    ]
   },
   {
@@ -4069,8 +4069,38 @@
    "prompt": "把以剛度分箱的硼通量換成每核子動能，同位素比例的不確定度要怎麼傳遞？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "from rigidity to kinetic energy per nucleon"
    ]
+  },
+  {
+   "id": "b-ms-transform-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My carbon spectrum is measured in GV bins. How do I publish it against GeV/n, and how does the unknown isotope mix enter the errors?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "from rigidity to kinetic energy per nucleon"
+   ]
+  },
+  {
+   "id": "b-ms-transform-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我量到的鋰能譜是以 GV 分箱，想改用 GeV/n 發表，鋰六與鋰七的比例不準會帶來多大誤差？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "natural": true
+  },
+  {
+   "id": "b-ms-transform-5",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My cosmic-ray propagation model predicts the helium spectrum in kinetic energy per nucleon. State the conventions and give the prediction as a function of rigidity.",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [
+    "cosmic-ray propagation"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "b-ms-eras-1",
