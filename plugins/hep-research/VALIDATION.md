@@ -8312,3 +8312,31 @@ before. Grade C2 D3; the entry waits for the maintainer's sign-off. Passing chec
 
 - **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off STICKY-LABEL-LOCAL-COPIES as
   recorded, with the stated gaps.
+
+## 0.90.0 release check (2026-12-25, CI and login node)
+
+Release commit `aa20ab89` on `release/0.90.0`, with main `218f6e81` (PR #515 merged) merged in; that merge changes no
+file. Minor release (maintainer, standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #511 (ISOTOPE-FRACTION-TOY-P-VALUE), PR #512 (BOOTSTRAP-FINITE-REPLICA-CORRECTIONS, S3), PR #513
+  (CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED), PR #514 (`interference-interval` beyond the nominal bound, with its coverage
+  study) and PR #515 (STICKY-LABEL-LOCAL-COPIES);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entries ISOTOPE-FRACTION-TOY-P-VALUE and CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (both
+  C3 D3) and the S2 entry STICKY-LABEL-LOCAL-COPIES (C2 D3) on 2026-12-25, as recorded with the stated gaps.
+
+What changed on the release branch: version 0.90.0 in the same 15 files as 0.89.0; a CHANGELOG `0.90.0` section made
+from the former `Unreleased` entries; the advisories SFA-2026-099, SFA-2026-100 and SFA-2026-101 get their `fixed` 0.90.0
+event and a `fixed_basis`; their ledger entries name release 0.90.0; the manifest window of the plugin's `.gitattributes`
+moves to 0.64.0..0.90.0 (0.63.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PRs #511 and #512 at their merged heads `19ff8710` and `d8ae8947` | 38 pass, 3 skipped each |
+| CI on PRs #513, #514 and #515 at their merged heads `008690c2`, `93298723` and `a34c437b` | 33 pass, 3 skipped each; the content of main `218f6e81` is that of `a34c437b` |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory, schema, volume and inventory tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.90.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
