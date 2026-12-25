@@ -227,7 +227,7 @@ class DeclaredStep(unittest.TestCase):
             path = Path(td) / "in.json"
             for step in (0, -1, "1", None, True):
                 path.write_text(json.dumps({**document(integers(3, 20, 1)), "signal_step": step}))
-                res = subprocess.run([sys.executable, str(SCRIPT), "charge-scale", "--input", str(path)], capture_output=True, text=True)
+                res = subprocess.run([sys.executable, str(SCRIPT), "charge-scale", "--input", str(path)], capture_output=True, timeout=120, text=True)
                 out = json.loads(res.stdout)
                 with self.subTest(step=step):
                     self.assertEqual((res.returncode, out["status"]), (2, "rejected"))
