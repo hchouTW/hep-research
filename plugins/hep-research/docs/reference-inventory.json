@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 215875,
+   "bytes": 215804,
    "uncited": 0
   },
   "hep-ml": {
@@ -1997,7 +1997,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "97f40f212 2026-12-25"
+   "last_commit": "38e7ae23f 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
@@ -4225,8 +4225,8 @@
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
    "owner": "hep-measurement",
-   "bytes": 16181,
-   "lines": 116,
+   "bytes": 16110,
+   "lines": 115,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -4245,7 +4245,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "1f3bba571 2026-12-24"
+   "last_commit": "1449a336d 2026-12-25"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
