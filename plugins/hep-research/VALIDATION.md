@@ -8012,3 +8012,6 @@ p = 1 / (n + 1), or every toy reaches the observed statistic. `p_mc_error_at_thr
 `test_isotope_fraction`, `test_isotope_fraction_boundary` and `test_isotope_fraction_evidence` pass (one slow test skipped).
 Not run: a coverage study of the whole route with fits. Grade C3 D3; the S1 entry waits for the maintainer's sign-off.
 Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off ISOTOPE-FRACTION-TOY-P-VALUE as
+  recorded, with the stated gaps.

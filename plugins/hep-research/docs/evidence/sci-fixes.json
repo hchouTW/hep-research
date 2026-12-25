@@ -16921,7 +16921,12 @@
     "end_mc_error keeps its formula and only gets the new p-values: it grows by about 1 / n, more where the p-value at the end is small; its own accuracy is not tested",
     "the fix commit is on the fix/isotope-accept-rule branch, not merged"
    ],
-   "note": "The tool's own copy of the rule corrected by NEYMAN-TOY-P-VALUE (0.88.0), named there as a gap. The maintainer approved the change. Accepted sets can only grow. Not signed off. VALIDATION ISOTOPE-FRACTION-TOY-P-VALUE."
+   "note": "The tool's own copy of the rule corrected by NEYMAN-TOY-P-VALUE (0.88.0), named there as a gap. The maintainer approved the change. Accepted sets can only grow. VALIDATION ISOTOPE-FRACTION-TOY-P-VALUE.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-25",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
