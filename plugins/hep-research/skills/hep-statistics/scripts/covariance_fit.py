@@ -136,7 +136,8 @@ Input (fit --covariance-from-samples N, and fit-sellentin-heavens; UNC-1): the p
   uncorrected. Output adds "sample_covariance" (factors, what they multiply, the checks), "chi2_uncorrected",
   "theta_errors_uncorrected"; p_value is the Hotelling T^2 value. The data vector should be declared independent of
   the replicas (--applicability declarations: data-independent-of-samples; otherwise a warning); a y equal to a
-  replica or to their mean is refused (core/stats/sample_covariance.py has the formulas).
+  replica or to their mean is refused. For a bootstrap of the observed events, leave it undeclared: the corrections
+  cover only the finite number of replicas, not the error of the bootstrap covariance itself (core/stats/sample_covariance.py has the formulas).
 
 Usage: covariance_fit.py fit --input FILE [--allow-plugin] [--applicability FILE] [--covariance-from-samples N
          [--sample-mean estimated|known] [--parameter-errors exact|dodelson-schneider|percival] [--shrinkage ledoit-wolf]]
@@ -1789,8 +1790,9 @@ def fit_from_samples(doc: dict, op: str, ctx: applicability.Context, n_samples: 
     else:
         ctx.check("data-not-a-replica", None)   # cov input: the replicas are not available to compare
     ctx.check("data-independent-of-samples",
-              message="the data vector is not declared independent of the replicas: if it is the data the replicas "
-                      "were resampled from, or their mean, the Hartlap and Sellentin-Heavens corrections do not hold")
+              message="the data vector is not declared independent of the replicas: for a bootstrap of the observed "
+                      "events the corrections cover only the finite number of replicas, not the error of the bootstrap "
+                      "covariance itself; for the replicas' mean they do not hold")
 
     def run(cov):
         return fit(y, cov, model, doc.get("x"), cons, doc.get("start"), None, model_options=doc.get("model_options"),

@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 625829,
+   "bytes": 626352,
    "uncited": 0
   },
   "hep-theory": {
@@ -5769,8 +5769,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 242834,
-   "lines": 2495,
+   "bytes": 243089,
+   "lines": 2497,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -6126,8 +6126,8 @@
   {
    "path": "skills/hep-statistics/references/resampling.md",
    "owner": "hep-statistics",
-   "bytes": 16170,
-   "lines": 202,
+   "bytes": 16438,
+   "lines": 204,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/tool_contracts/resample.json",
@@ -6138,6 +6138,7 @@
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/attribution-in-correlations.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "tests/skills/hep_statistics/test_bootstrap_covariance_corrections.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [

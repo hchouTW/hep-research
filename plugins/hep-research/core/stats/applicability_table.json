@@ -5160,7 +5160,7 @@
        "declared": "data-independent-of-samples"
       },
       "on_fail": "warn",
-      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations); undeclared, the result is not certainly wrong (replicas generated from the model are independent of y), so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
+      "reason": "the Hartlap and Sellentin-Heavens corrections need a covariance estimate that is independent of the data vector (replicas generated from the model); only the user can declare it (--applicability declarations). In a bootstrap of the observed events the replicas are independent draws given the data, so the corrections cover the finite number of replicas but not the error of the bootstrap covariance itself. Undeclared, the result is not certainly wrong, so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
      },
      {
       "id": "samples-exceed-dimension",
@@ -5314,7 +5314,7 @@
        "declared": "data-independent-of-samples"
       },
       "on_fail": "warn",
-      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations); undeclared, the result is not certainly wrong (replicas generated from the model are independent of y), so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
+      "reason": "the Hartlap and Sellentin-Heavens corrections need a covariance estimate that is independent of the data vector (replicas generated from the model); only the user can declare it (--applicability declarations). In a bootstrap of the observed events the replicas are independent draws given the data, so the corrections cover the finite number of replicas but not the error of the bootstrap covariance itself. Undeclared, the result is not certainly wrong, so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
      },
      {
       "id": "samples-exceed-dimension",
