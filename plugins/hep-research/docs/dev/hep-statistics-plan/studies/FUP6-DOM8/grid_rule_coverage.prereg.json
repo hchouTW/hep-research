@@ -1,7 +1,7 @@
 {
  "study": "FUP6-DOM8-grid-rule-coverage",
  "package": "FUP6-DOM8",
- "status": "DRAFT 2026-12-24, not frozen: the runner refuses it. After the freeze this file is not edited; results go to separate files.",
+ "status": "FROZEN 2026-12-25, before any study data. This file is not edited any more; results go to separate files.",
  "decision": "user 2026-12-24: reduced-toys coverage study, 399 toys, at most 600 core-hours in total.",
  "software": {
   "numpy": "2.4.6",
@@ -606,7 +606,7 @@
  "seed_fc": 202700201,
  "seed_cls": 202700301,
  "seed_rule": "toy_seed(base + truth index, data set index); inner toys of the background-only hypothesis use seed + 1 inside core/stats",
- "seed_disjointness": "Scanned 2026-12-24: no number 202700NNN in docs/dev and tests of the 134 refs of the node-local clone and of the 229 refs of the ceph repository (git grep). *** TO FILL BEFORE THE FREEZE: result of the seed scan of the ceph job folders (.hepstats/jobs), running with the coordinator. *** Exploratory runs of this package used 202612241-202612244, 990100-990314, 990400-990613 (restart and lock tests) and the generator seeds 990700 and 990701; the reviewer used 881101-881314; the unit tests use 999501-999714.",
+ "seed_disjointness": "Scanned 2026-12-24: no number 202700NNN in docs/dev and tests of the 134 refs of the node-local clone and of the 229 refs of the ceph repository (git grep). Scanned 2026-12-25: none in the text files of the 4292 entries of the campaign folder .hepstats on ceph (job and package folders, without lintenv), the photon-record folder and the run notes (grep; a planted control number was found, no read error). Exploratory runs of this package used 202612241-202612244, 990100-990314, 990400-990613 (restart and lock tests) and the generator seeds 990700 and 990701; the reviewer used 881101-881314; the unit tests use 999501-999714.",
  "covered_means": "g_true is in the allowed set of the tool (allowed_branches), with no failed toy at g_true. It does not mean that a whole run ends with status ok: whole cls runs often end incomplete, because CLs is unresolved at other grid values.",
  "not_covering": "Every item stays in the denominator. Not covered, counted by reason: rejected; not-tested (the tool leaves g_true out); data-fit-failed; toys-failed (one failed toy fit is enough: the tool calls such a run incomplete); unresolved (CLs is None because no background-only toy reaches t_obs); refused; error (an unexpected exception, also outside the constructions: the item is written with the text of the exception, and a fit check that was due, or the grid check, fails). A fault of the node (OSError, MemoryError) is no answer of the tool: no row is written, the task stops and is submitted again under resubmission_rule.",
  "unresolved_rule": "An unresolved CLs (None) counts as not covering at every truth, the control and the CL 0.99 truth included, although the tool prints it as undecided and not as rejected. A small but non-zero k_b is used as it is. The number of unresolved values is reported per truth.",

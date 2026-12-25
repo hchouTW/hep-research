@@ -158,7 +158,7 @@ data that exclude the model found a deeper minimum with it. The missed minimum o
 here, so a benefit is not shown.
 
 ## Study
-`studies/FUP6-DOM8/`: `grid_rule_coverage.prereg.json` (DRAFT; the runner refuses it until it is frozen),
+`studies/FUP6-DOM8/`: `grid_rule_coverage.prereg.json` (FROZEN 2026-12-25, before any study data),
 `grid_rule_coverage.py` (run, verdict), `grid_rule_coverage.sbatch`. Approved by the user on 2026-12-24 with 399 toys and
 at most 600 core-hours.
 - 14 truths x fc, cls; 2140 data sets each. g_true is taken through the functions of the tool in the order of
@@ -185,7 +185,7 @@ at most 600 core-hours.
 - Exploratory shares, times and coverage of every truth are in the preregistration.
 
 ## Open issues
-1. Coverage of the new rule: the preregistered study is drafted (section Study), not frozen and not run.
+1. Coverage of the new rule: the preregistered study is frozen (section Study), not run yet.
 2. An excluded interval between two neighbouring grid values still splits branches and stops outer ends without a warning
    (now in the docstring).
 3. The `reason` text of `expected-yield-positive` in the tool contract still says that g with a negative nu at the nominal
