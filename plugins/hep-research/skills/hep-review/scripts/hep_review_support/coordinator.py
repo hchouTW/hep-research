@@ -17,7 +17,7 @@ from hep_review_support import materials as M
 from hep_review_support import report_layers as L
 from hep_review_support import submissions as SUB
 from hep_review_support.store import (AppendResult, HostProfileUnknown, Store, check_current_validator,  # noqa: F401
-                                     select_host_profile)
+                                     host_profile_files, select_host_profile)
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 PACKET = """# hep-review packet {aid}
@@ -321,6 +321,8 @@ def report(store: Store, state: C.CoordinatorState, context_id: str, *, validato
     else:
         disclosure.append(f"host profile {host.get('id')} is not measured: every capability is unknown, and the tiers "
                           "are what the kernel computes from that")
+    from hep_review_support import evaluation  # it imports this module
+    disclosure.append(evaluation.claims_on_host(host))
     persistence, persistence_scope = store_persistence, None
     if persistence is None:
         cap = host["capabilities"].get("store_persistence", {})

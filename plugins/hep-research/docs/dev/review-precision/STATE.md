@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: full suite on this commit (slurm/T5-suite); arm-B coordinator prompt; S0; then iteration 1 under dev-loop.md. T4: cause readers resume by checks/dry_classify2.sh"
+next_action: "T5: full suite on the S0 commit (slurm/T5-suite2); iteration 1 under dev-loop.md after the usage window resets (02:20 UTC). T4: cause readers resume by checks/dry_classify2.sh"
 ```
 
 ## Log
@@ -124,4 +124,7 @@ next_action: "T5: full suite on this commit (slurm/T5-suite); arm-B coordinator 
 2026-12-25 | T5 P1-P7 | first version: classes, severity and verification in evidence-and-adjudication.md; triage and the report's layers in workflow-and-tiers.md; "violated when" and "not a finding" per card row with an unusual-but-correct case; packet text; pointers in hep-authoring and hep-citations | this commit
 2026-12-25 | T5 P4 | gap found: kernel and schema know verification records, but no script could commit one (the store refused every type but submission), so verification_required alone would have left each finding a candidate. Ruling: submissions.py and store.py derive verification records from the raw drop file, review.py assign has --role verifier; no schema change. The policy also binds positive answers, so the verifier assesses them too | this commit
 2026-12-25 | T5 P5 | report_layers.py; report --triage FILE; layer 1 unchanged (tested) | this commit
+2026-12-25 | T5 S0 | claims are scoped by required capabilities: REQUIRED_CAPABILITIES per tier with a test that scans the code's reads, host_requirements_digest in the fingerprint (with the verifier packet), evidence steps with their own results and hosts, applicability per host in every report, migration of both shipped claims (still needs-reassessment; other fields unchanged). Ruling: evidence can only add scope_limits, so a step cannot widen a scope without anyone judging prose. The design-spec section 15.6 is not in the repository (only cited) | this commit
+2026-12-25 | T5 P5 | bug of cefdc62c2: report crashed on a review without a plan; found by test_host_profile_selection, fixed with its own test. The suite on cefdc62c2 (slurm/T5-suite) is expected to fail there | this commit
+2026-12-25 | T5 | coordinator-prompt-precision.md and the draw of the 10 iteration papers | 817390241
 ```

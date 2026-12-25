@@ -18,7 +18,9 @@ def assessments(aid, rows):
                        "assessments": rows}).encode()
 
 
-class Verification(Base):
+class VerifierBase(Base):
+    """One obligation whose findings and positive answers need verification; no tests of its own."""
+
     def setUp(self):
         super().setUp()
         ob = F.obligation("O1")
@@ -45,6 +47,8 @@ class Verification(Base):
         layer = self.report()["layer1"]
         return layer["findings"][0]["state"], layer["obligations"][0]["outcome"], layer["achieved_tier"]
 
+
+class Verification(VerifierBase):
     def test_unverified_finding_is_a_candidate(self):
         self.violated()
         self.assertEqual(self.state()[:2], ("candidate", "undetermined"))

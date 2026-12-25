@@ -41,6 +41,8 @@ def _place(f: dict) -> str:
 
 
 def lines(bundle: dict, layer1: dict, triage=None) -> list[str]:
+    if layer1.get("input_error"):  # no plan or no trustworthy scope: nothing was reviewed, so there is nothing to list
+        return []
     records = [o for c in bundle["commits"] for o in c["objects"] if o["record_kind"] == "record"]
     findings = {f["id"]: f for r in records for f in r["findings"]}
     rulings: dict[str, list[dict]] = {}

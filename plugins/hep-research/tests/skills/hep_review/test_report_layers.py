@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from test_coordinator import F, K, Base, submission
-from test_verification import FINDING, Verification
+from test_coordinator import C, F, K, Base, submission
+from test_verification import FINDING, VerifierBase
 
 REASONING = ("Checked section 3.\n[query: material] Which data set fixes the scale?\n[query: minor] Which tune?\n"
              "[observation] Figure 2 is hard to read.\nThe [observation] inside a line is prose.")
@@ -45,6 +45,13 @@ class Layers(Base):
         self.assertEqual(a["layer1"], b["layer1"])
         self.assertIn("Card rows: no triage was recorded", a["text"])
 
+    def test_a_review_without_a_plan_still_reports_its_input_error(self):
+        C.append(self.s, self.session, [F.intent()], "op-1")
+        out = self.report()
+        self.assertIn("input_error", out["layer1"])
+        self.assertIn("input-error", out["text"])
+        self.assertNotIn("Major findings", out["text"])
+
     def test_bad_triage_is_refused(self):
         self.seed()
         for bad in ({"rows": [{"row": "ms-syst", "decision": "skipped", "reason": "x"}]}, {"rows": "x"}, [],
@@ -60,8 +67,7 @@ class Layers(Base):
             self.assertIn(x, text)
 
 
-class NotAdopted(Verification):
-    """Uses the verifier helpers; the inherited tests run once more here, which is harmless."""
+class NotAdopted(VerifierBase):
     def test_rejected_and_confirmed_findings_are_shown_apart(self):
         fid = self.violated()
         self.verify([{"finding_id": fid, "verdict": "refuted", "reason": "line 14 gives it"}])

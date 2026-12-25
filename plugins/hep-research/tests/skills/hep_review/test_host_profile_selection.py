@@ -1,6 +1,6 @@
 """hep-review host-profile selection (paper-quality RV3): HEP_REVIEW_HOST_PROFILE=<profile id> picks the profile, never
-the platform; the selection reaches the store, the coordinator, the capability fingerprint and the claim check; the
-default profile's fingerprint and the shipped claims are unchanged; the Linux profile is the one measured on 2026-12-07
+the platform; the selection reaches the store, the coordinator and the report, and never a claim's fingerprint
+(test_claim_requirements.py); the Linux profile is the one measured on 2026-12-07
 inside the E0 bwrap sandbox (every capability observed or unknown with its own evidence, nothing copied from macOS),
 and a recorded R2 review with fresh-context reviewers reaches R2 with it."""
 from __future__ import annotations
@@ -209,25 +209,19 @@ class ShippedProfileIsSiteNeutral(unittest.TestCase):
 
 
 class Fingerprint(unittest.TestCase):
-    def test_default_profile_fingerprint_is_unchanged(self):
+    def test_the_fingerprint_does_not_depend_on_the_selected_profile(self):
         with unset():
-            self.assertEqual(E.host_capabilities_digest(K.load_host_profile()), RECORDED_MACOS_DIGEST)
-            parts = E.fingerprint_parts(model_alias="m", model_pinned=False, date="d")
-        self.assertEqual(parts["host_capabilities_digest"], RECORDED_MACOS_DIGEST)
+            default = E.fingerprint_parts(model_alias="m", model_pinned=False, date="d")
         with mock.patch.dict(os.environ, {VAR: LINUX}):
-            linux_parts = E.fingerprint_parts(model_alias="m", model_pinned=False, date="d")
-        self.assertNotEqual(linux_parts["host_capabilities_digest"], RECORDED_MACOS_DIGEST)
+            self.assertEqual(E.fingerprint_parts(model_alias="m", model_pinned=False, date="d"), default)
 
-    def test_shipped_claims_record_their_host_and_its_unchanged_digest(self):
-        """Each shipped claim names a measured host, and that host's profile still has the digest recorded when it
-        was measured (claims may come from any measured host, not only macOS; paper-quality follow-up)."""
+    def test_shipped_claims_keep_the_host_they_were_measured_on(self):
+        """The recorded digest is still that profile's digest, and it stays in the parts the claim was measured with."""
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
-            host = c["scope"]["host"]
-            self.assertIn(host, RECORDED_DIGESTS, c["id"])
-            recorded = RECORDED_DIGESTS[host]
-            for key in ("initial_fingerprint_parts", "fingerprint_parts"):
-                self.assertEqual(c[key]["host_capabilities_digest"], recorded, (c["id"], key))
-            self.assertEqual(E.host_capabilities_digest(E.host_for_claim(c)), recorded)
+            event = next(s for s in c["history"] if s.get("event") == "scope-migrated")
+            for m in event["measured_on"]:
+                self.assertEqual(m["profile_digest"], RECORDED_DIGESTS[m["profile_id"]], c["id"])
+            self.assertEqual(c["initial_fingerprint_parts"]["host_capabilities_digest"], RECORDED_MACOS_DIGEST)
 
     def test_measured_profiles_keep_their_recorded_digests(self):
         for host, recorded in RECORDED_DIGESTS.items():
@@ -238,40 +232,6 @@ class Fingerprint(unittest.TestCase):
         for env in ({}, {VAR: LINUX}):
             with unset(), mock.patch.dict(os.environ, env):
                 self.assertEqual(E.check_registry(CLAIMS, current=True), [], env)
-
-
-class ClaimHost(unittest.TestCase):
-    SCOPE = {"domain": "statistics", "method": "m", "format": "f", "tier": "R2", "material": "synthetic"}
-    GATE = {"engineering_gate": True, "graders_calibrated": True, "kind": "held-out-evaluation", "report": "r"}
-
-    def live_claim(self, host_id: str) -> dict:
-        parts = E.fingerprint_parts(model_alias="m", model_pinned=False, date="d",
-                                    host=K.load_host_profile(profile_id=host_id))
-        c = E.make_claim(f"t/{host_id}", self.SCOPE | {"host": host_id}, {}, results={}, limitations=[], parts=parts,
-                         measured_at="x")
-        return E.transition(c, "evaluated-scope", evidence=self.GATE, at="x")
-
-    def check(self, *claims):
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "claims.json"
-            path.write_text(json.dumps({"claims": list(claims)}))
-            with unset():
-                return E.check_registry(path, current=True)
-
-    def test_a_claim_measured_on_linux_is_checked_against_the_linux_profile(self):
-        self.assertEqual(self.check(self.live_claim(LINUX), self.live_claim(MACOS)), [])
-
-    def test_a_claim_naming_an_unknown_host_is_a_problem(self):
-        c = self.live_claim(MACOS)
-        c["scope"]["host"] = "claude-code-cli-nowhere"
-        c["initial_fingerprint_parts"] = c["fingerprint_parts"]
-        problems = self.check(c)
-        self.assertTrue(problems and "no host profile with this id" in problems[0], problems)
-
-    def test_a_claim_must_record_its_host(self):
-        with self.assertRaises(E.ClaimError):
-            E.make_claim("t/no-host", self.SCOPE, {}, results={}, limitations=[], measured_at="x",
-                         parts=E.fingerprint_parts(model_alias="m", model_pinned=False, date="d"))
 
 
 if __name__ == "__main__":
