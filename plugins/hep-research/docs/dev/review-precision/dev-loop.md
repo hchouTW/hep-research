@@ -159,3 +159,19 @@ Not part of rule (a). The 104 valid queries on the 8 controls got two readers an
 models used for the findings: 54 material, 50 not. With 7 false-premise ones, 57 of 111 are empty. By the reviewer's own weight:
 flagged material, 37 of 61 valid ones matter; flagged minor, 17 of 43. Burden plus empty queries per control: 16.38 -> 14.50 (0.89, 0.66 to 1.35;
 sign flips over 8 papers p = 0.32). Reading and problem check together: USD 12.12.
+
+## Rule for the pass on queries, fixed before it (2026-12-25)
+
+The user on 2026-12-25: "raise the cap to USD 820 and run one more pass". One change to the plugin, one full pass over the 18 papers, no
+second try: if a condition fails, the loop stops and the user decides. It passes when all hold:
+
+1. **empty findings plus empty queries** per control at most 0.6 times the base's burden: 9.83 (confirmation: 14.50). Empty query:
+   false premise, or valid without a consequence, read by two readers and a third on splits as for findings;
+2. at least 10 of the 11 planted defects found, as findings;
+3. material **findings** per control at least 18.47 (0.75 times the base's); material queries are reported beside it, not added;
+4. rejected findings rated major per control at most 0.375;
+5. nothing is only moved: observations plus missing inputs per control at most 46.4, 1.25 times the 37.1 of the confirmation (25.5
+   observations, 11.6 missing inputs).
+
+Limit of this pass: the rule for queries was written after reading the queries of these same papers, so a pass here is
+weaker evidence than on new ones.
