@@ -1997,7 +1997,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "38e7ae23f 2026-12-23"
+   "last_commit": "97f40f212 2026-12-25"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
