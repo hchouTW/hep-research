@@ -129,4 +129,5 @@ next_action: "T5: check slurm/T5-suite3; grade iteration 1 (jobs 8990113-8990122
 2026-12-25 | T5 | coordinator-prompt-precision.md and the draw of the 10 iteration papers | 817390241
 2026-12-25 | T5 | suite: the array on 2528776ae was cancelled at once (stale reference inventory, regenerated in 70392467a); full suite on 70392467a is Slurm 8990093, slurm/T5-suite3 | none
 2026-12-25 | T5 loop | iteration 1 scheduled for 02:35 UTC, after the usage window: 10 drawn papers, one trial, plugin 70392467a, prompt from snap/T5a (sha256 f91719b2b26fb492...), Slurm 8990113-8990122, cap USD 100; the first trial alone, then two chains | none
+2026-12-25 | T5 | full suites: cefdc62c2 7 of 9 parts, 70392467a 7 of 9 parts. Failures: report without a plan (fixed in 2528776ae), two new test files not importable from the plugin root (fixed in 8a66a1a15, tests only), and once the CPU budget of test_tool_contract (132 of 120 s, module 474 s against 177 s at the baseline; passes on 70392467a in 237 s, contracts/ unchanged). One more full suite is owed on the final T5 head | none
 ```
