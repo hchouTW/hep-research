@@ -16,7 +16,7 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 650, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: 413, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+usage_usd: {phase_1: 603, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
@@ -24,7 +24,7 @@ slurm: {partition: edr2-al9_short_serial, account: ams, standing_approval: "user
 agents_max: 8
 steps:
   T0: {status: done, credential: "setup-token saved by the user 2026-12-24"}
-  T1: {status: running, failing_ids: 0, login_checks: "all pass", open: "V-01 token and aliases, V-08"}
+  T1: {status: done, failing_ids: 0, login_checks: "all pass", open: none}
   T2: {status: done, gaps: {G1: confirmed, G2: confirmed, G3: confirmed, G4: confirmed, G5: confirmed, G6: confirmed, G7: confirmed, G8: confirmed, G9: confirmed,
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
   T3: {status: done, corpus_rows: 822, reproduced: "not possible, old outputs deleted (V-04)", causes_ranked: [style, not-owed, already-present, misreads, doubted-rejection, citation-read-level, question],
@@ -32,14 +32,14 @@ steps:
   T4: {status: done, ev_tests: "167 pass", dry_run: ok, ev8_dry_run: ok, ev4_test_build: ok, ev9_test_build: ok,
        real_paper_dry_run: {usage_per_trial: "USD 5.4-6.3", duration: "9-12 min", cap: "USD 15"}, mc_hash: "mutation-catalogue.sha256", network_isolation: ok}
   T5:
-    status: pending
-    s0_migration: TBD
-    items: {P1: pending, P2: pending, P3: pending, P4: pending, P5: pending, P6: pending, P7: pending, P8: pending,
-            S0: pending}
-    dev_loop: {iterations: [{n: 1, plugin: 70392467a, burden_ratio: 0.18, material_ratio: 0.41, defects: "6 of 6", rejected_majors: 0}, {n: 2, plugin: 030df0145, burden_ratio: 0.33, material_ratio: 1.02, defects: "6 of 6", rejected_majors: 0}], stop_reason: TBD}
-    go_signal_2b_R: TBD
-    dev_loop_confirmed_on_full_set: TBD
-    markers: TBD
+    status: done
+    s0_migration: done
+    items: {P1: done, P2: done, P3: done, P4: done, P5: done, P6: done, P7: done, P8: "at T10",
+            S0: done}
+    dev_loop: {iterations: [{n: 1, plugin: 70392467a, burden_ratio: 0.18, material_ratio: 0.41, defects: "6 of 6", rejected_majors: 0}, {n: 2, plugin: 030df0145, burden_ratio: 0.33, material_ratio: 1.02, defects: "6 of 6", rejected_majors: 0}], stop_reason: "(a), confirmation on 030df0145: burden_ratio 0.45, material_ratio 0.86, defects 11 of 11, rejected_majors 0.125"}
+    go_signal_2b_R: go
+    dev_loop_confirmed_on_full_set: yes
+    markers: "69 of 69, WR/checks/content_check.py"
   T6: {status: pending, budget_b: TBD, cuts: [], pre_freeze_review: TBD, pool_start_date: TBD,
        pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: TBD,
        control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: TBD, mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: full pass over the 18 development papers on plugin 030df0145 (WR/dev/loop/conf18, Slurm 9017338-9017349 from 10:53 UTC and 9017350-9017355 from 16:00 UTC 2026-12-25), graded by checks/conf18_wait.sh and judged by rule (a) of dev-loop.md; phase-1 cap USD 650. Then the T5 content check, the phase-1 report and H1(b)"
+next_action: "await user: H1(b), the decision on 2a, 2b-S and 2b-R (phase-1-report.md); T6 does not start before it"
 ```
 
 ## Log
@@ -141,5 +141,8 @@ next_action: "T5: full pass over the 18 development papers on plugin 030df0145 (
 2026-12-25 | T5 loop | iteration 2 graded: burden ratio 0.33, material ratio 1.02, 6 of 6 defects, no rejected major on the controls; distinct material problems 65 -> 71. Reviews USD 78.94, grading USD 33.06, phase 1 about USD 413. The full pass needs about USD 200 and would pass the cap: asked the user, not started | this commit
 2026-12-25 | T5 loop | user: "raise the cap to USD 650 and start the full confirmation": phase-1 cap USD 650 (was 550). All 18 papers get a fresh review on 030df0145, prompt sha256 1d4ac90199f0f60e...; shuffled, 12 from 10:53 UTC and 6 from 16:00 UTC, since one usage window does not hold 18; at most 8 at once; review cap USD 165; grading starts only if all 18 succeed and the cap leaves room | this commit
 2026-12-25 | T5 loop | all 18 confirmation reviews ok (USD 136.21). Item grading ended; the usage guard held 17 of 19 sonnet materiality batches at 80 % of the window, so checks/conf18_resume.sh runs the rest of the same chain from 20:53 UTC (same plans, seeds, models) | none
-2026-12-25 | T5 | content check 5.6 (WR/checks/content_check.py): 68 marker phrases of P1-P7 and S0 found; the capability-claims section lacked its Done when line, added here after the last confirmation review had ended. No instruction a manuscript review uses is changed; the measured plugin stays 030df0145. Two empty files with colour codes as names, committed by accident in a035aa050, removed | this commit
+2026-12-25 | T5 | content check 5.6 (WR/checks/content_check.py): 69 marker phrases of P1-P7 and S0 found; the capability-claims section lacked its Done when line, added here after the last confirmation review had ended. No instruction a manuscript review uses is changed; the measured plugin stays 030df0145. Two empty files with colour codes as names, committed by accident in a035aa050, removed | this commit
+2026-12-25 | T5 | full suite on f2530b39c (Slurm 9031385): 7 of 9 parts at once; parts 5 and 8 failed on hep_computing test_executor_b2 (limits of 1 and 2 s, code unchanged by this branch) and passed on a second run of the same commit (9031522) | none
+2026-12-25 | T5 loop | confirmation graded: rule (a) met on all four conditions; grading USD 54.02, phase 1 about USD 603 of 650 | this commit
+2026-12-25 | T5 | phase-1-report.md, asked for by the user: go signal for 2b-R, phase-2 estimates from measured usage plus 30 %. T1 closed (V-01 and V-08 were answered at T3); T5 done | this commit
 ```

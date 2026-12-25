@@ -124,3 +124,31 @@ holds only for a version that does not. The grouping was made anew (iteration 1'
 
 No plugin change follows: the full pass over the 18 papers uses 030df0145. At these costs it needs about USD 200, more
 than the cap of USD 550 left (about USD 413 used); the user raised the cap to USD 650 for it.
+
+## Full confirmation (plugin 030df0145, 2026-12-25): rule (a) met
+
+All 18 papers reviewed anew, one trial each, all R2; three materiality readers; no item undecided.
+
+| Condition | Base | Confirmation | Limit |
+|---|---|---|---|
+| burden per control | 16.38 | 7.38 (0.45) | 9.83 |
+| planted defects found | 11 of 11 | 11 of 11 | 10 |
+| material findings per control | 24.62 | 21.25 (0.86) | 18.47 |
+| rejected majors per control | 0.375 | 0.125 | 0.375 |
+
+| Control | burden | material findings | used in iterations 1 and 2 |
+|---|---|---|---|
+| r03f371cd | 18 -> 9 | 26 -> 19 | yes |
+| r124f34c7 | 15 -> 4 | 14 -> 12 | yes |
+| r1c7a9c31 | 11 -> 4 | 45 -> 28 | yes |
+| r9809ca9b | 14 -> 5 | 31 -> 36 | yes |
+| r9f65793f | 21 -> 10 | 18 -> 14 | yes |
+| r20e138e9 | 23 -> 10 | 33 -> 27 | no |
+| r5961767b | 22 -> 6 | 17 -> 20 | no |
+| rda4c92ba | 7 -> 11 | 13 -> 14 | no |
+
+Bootstrap over the 8 controls: burden ratio 0.34 to 0.64, material ratio 0.73 to 1.04 (95 %). Controls with a rejected
+finding: 3 of 8 (base 7 of 8), above the 0.25 of the task file's original rule. Reviews USD 136.21, grading USD 54.02.
+The usage guard held 17 materiality batches from 17:15 to 20:53 UTC; they ran with the same plans, seeds and models.
+
+**The loop stopped by rule (a).** What it means for phase 2: [phase 1 report](phase-1-report.md).
