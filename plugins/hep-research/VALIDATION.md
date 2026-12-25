@@ -8191,6 +8191,71 @@ coverage, at least one of 24 independent results at CL 0.95 would be this low wi
 
 Passing checks show software consistency, not physical validity.
 
+## CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (2026-12-25, login node, E6): a median without signal_step carries a warning
+
+An independent review of `beam_test_checks.py charge-scale` found that ADC counts with an event-by-event correction (common
+mode) or with many slightly different channel gains share no values, pass the check for digitized signals, and get intervals
+that are too short without a word. The script cannot recognize them. It now warns at every median without `signal_step`. New
+module `tests/skills/hep_detector/test_beam_test_undeclared_step.py` (14 tests, 33 s); the parent is 0f172843e with this
+module added.
+
+| Test | Oracle | Parent | Fix |
+|---|---|---|---|
+| `test_no_interval_misses_too_often_without_the_warning` | coverage of a 95% interval (PDG 2025, Statistics, sec. 40.4.2, p. 27), 180 runs | fail (assertion) | pass |
+| `test_scipy_quantile_test_rejects_few_unflagged_peaks` | `scipy.stats.quantile_test` (third party), 370 peaks | fail (assertion) | pass |
+| `test_peak_intervals_against_the_analytic_coverage` | density of rounded and corrected signals, binomial ranks (own derivation) | fail (assertion) | pass |
+| `test_the_warning_depends_on_the_declaration_only` | property: unit, order of the charges, kind of signals | fail (assertion) | pass |
+| `test_a_step_far_too_small_is_refused_in_small_samples` | behavioral | fail (assertion) | pass |
+| `test_overflow_and_zeros_do_not_make_continuous_signals_digitized` | behavioral | fail (assertion) | pass |
+| `test_the_mean_ignores_the_step_and_says_so` | behavioral | fail (assertion) | pass |
+| `test_the_output_states_the_step` | behavioral, a new output key | error (not counted) | pass |
+| `test_negative_control_the_criterion_finds_the_earlier_output` | negative control: the new warning taken away | pass | pass |
+| the other five (correct step, peaks on 2 to 4 values, malformed steps, skew of both signs, identical signals) | behavioral | pass | pass |
+
+Mutants of the fixed script: the warning removed is killed by the first four tests; the repeats counted after the spreading,
+and the value at an end counted, each by its own test (these three restore the parent). Eight others are killed as well: the
+value at an end dropped even when it holds half of the events, no note for the mean, `signal_step` 0 accepted, spreading also
+for the mean, the skew bias without its sign, no warning for zeros, the step not stated, and the warning also with a step.
+
+**First run of the tests.** Two criteria failed because of their own inputs, not because of the script, and were replaced with
+new seeds. The analytic test compared the rms error of the median with the rms quoted error (ratio 1.03 to 1.12): the quoted
+errors vary from sample to sample and the ratio does not show the lost coverage. The SciPy test asked for p < 1e-4, which 1 of
+90 peaks reached, and its 1024 channels gave shared values, which the script refuses. The zeros now go into narrower peaks, so
+that they are the smallest value. The bounds of the coverage test are the first ones.
+
+Slope interval at 95%, 100 synthetic runs each (common mode in steps; a generator separate from the tests). "Silent": missed
+without a warning other than that of the spreading.
+
+| Width, events, common mode | Missed, no step | Silent before, after | Missed with step 1 |
+|---|---|---|---|
+| 3, 1000, 0.15 | 49 | 13, 0 | 6 |
+| 5, 3000, 0.2 | 29 | 20, 0 | 4 |
+| 10, 5000, 0.15 | 35 | 30, 0 | 7 |
+
+A wrong or correct step for integer counts (true step 1), 200 runs of six charges, runs accepted before and after:
+
+| Width, events | Step 0.5 | Step 0.1 | Step 0.001 |
+|---|---|---|---|
+| 3, 200 | 200, 159 | 200, 0 | 200, 0 |
+| 3, 300 | 200, 10 | 114, 0 | 114, 0 |
+| 5, 300 | 200, 200 | 200, 0 | 200, 0 |
+| 5, 500 | 200, 200 | 197, 0 | 15, 0 |
+
+The correct step 1 at width 2, 3 and 5: with 20 events 199, 200, 200 accepted before and 169, 165, 172 after; with 30 events
+200 before and 193, 187, 184 after; with 50 and 100 events all, before and after.
+
+Continuous signals of width 3, 1000 events, 60 runs: with 2, 5 or 10% in an overflow bin none was accepted before; now all are,
+55 cover, and all carry the full-scale warning. With 2% zeros 45 are accepted, 34 of them cover; with 10% zeros 46 are accepted and none
+covers. All carry the new warning about the smallest value. The other runs are still refused, because some signals at
+Z = 1 are negative and the zeros are then not at the end. All ways to share 10, 12 or 20 events among 2, 3 or 4 neighbouring values are still refused.
+
+The four earlier beam-test modules pass unchanged, fast and with `HEP_SLOW_TESTS=1`.
+
+Not run: beam-test data, confidence levels other than 95%, the quenching model with such signals. Grade C3 D3; the S1 entry
+waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED as
+
 ## STICKY-LABEL-LOCAL-COPIES (2026-12-25, login node, E6): every consumer of the contracts carries every propagating label
 
 Contracts 3.32.0 (`3819630f9`, first release 0.81.0) added `optimization-biased` and `component-unclosed` to
