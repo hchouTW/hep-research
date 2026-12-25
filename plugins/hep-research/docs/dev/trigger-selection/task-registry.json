@@ -1,4 +1,12 @@
 {
  "schema": "trigsel-task-registry/1",
- "entries": []
+ "entries": [
+  {
+   "card": "tasks/T0.md",
+   "sha256": "1e7d020f4ce7fffee199781830a68d11cbd3ec49588e972a8bb8481ea2afdeea",
+   "registered_at": "2026-12-25T08:44:24Z",
+   "card_commit": "73c7091f42484f709875e96f36ec50b1a9783e11",
+   "reason": "first registration, before any gate run"
+  }
+ ]
 }
