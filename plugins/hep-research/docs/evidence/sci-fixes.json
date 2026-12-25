@@ -20503,9 +20503,10 @@
    ],
    "gaps": [
     "the paper covers the bias of the inverse only; the Hotelling p-value (the law behind the Sellentin-Heavens form) and the parameter-error factor rest on the internal test",
-    "tested with Poisson counts of some hundred events per bin; with few events per bin the bootstrap covariance itself is inaccurate at any number of replicas"
+    "tested with Poisson counts of some hundred events per bin or more; with 20 to 55 events per bin a fitted normalization is 3% (0.4 of its error) low at any number of replicas",
+    "the paper resamples galaxy pairs, not Poisson-weighted events, and says that the use outside Gaussian, independent data vectors 'should be checked from case to case'"
    ],
-   "note": "fix commit b9ff34e9caf8035f6d352095af4041b36783eb97; text and one warning message only, no number, status, exit code or condition id changes. On the parent the two StatedRule tests fail by assertion; the two simulation tests pass there too, because the code did not change"
+   "note": "fix commit b9ff34e9caf8035f6d352095af4041b36783eb97; follow-up after review in the next commits; text and one warning message only, no number, status, exit code or condition id changes. On the parent the three StatedRule tests fail by assertion; the two simulation tests pass there too, because the code did not change"
   }
  ],
  "superseded": [

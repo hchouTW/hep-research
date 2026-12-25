@@ -8110,8 +8110,9 @@ Fix commit `b9ff34e9c`, parent `0f172843e`. Text and one warning message; no com
 |---|---|---|---|
 | `StatedRule::test_reference_states_the_rule` | behavioral, text | fail (assertion) | pass |
 | `StatedRule::test_tool_condition_names_the_bootstrap` | behavioral, text | fail (assertion) | pass |
-| `BootstrapOfTheFittedEvents::test_hotelling_p_value_is_calibrated` | general result, size of a p-value | pass | pass |
-| `BootstrapOfTheFittedEvents::test_exact_factor_gives_the_scatter_of_the_parameter` | simulation, with a negative control | pass | pass |
+| `StatedRule::test_command_reference_and_module_agree` | behavioral, text | fail (assertion) | pass |
+| `BootstrapOfTheFittedEvents::test_hotelling_p_value_is_calibrated` | general result, size of a p-value, negative control | pass | pass |
+| `BootstrapOfTheFittedEvents::test_exact_factor_gives_the_scatter_of_the_parameter` | simulation, negative controls | pass | pass |
 
 The simulation tests pass on the parent because the code was right and only the text was wrong.
 
@@ -8127,6 +8128,17 @@ replicas' mean. "Limit" is the same fit with infinitely many replicas.
 | 10, 30, about 20 to 55 | bootstrap of the fitted events | 0.0520 | 0.0544 | 1.043 | 1.065 |
 | 10, 30, about 20 to 55 | independent | 0.0498 | 0.0508 | 0.994 | 0.983 |
 
-With few events the slope is also shifted by -0.1 of its error: the bootstrap covariance follows the fluctuations of the
-data. No number of replicas removes this. Not tested: a nonlinear model, and `--sample-mean known` in a kept test.
+The bootstrap covariance follows the fluctuations of the data, which shifts the fit; no number of replicas removes this.
+Shift in units of the scatter, 30 replicas (infinitely many replicas), 20,000 spectra:
+
+| Bins, events per bin | Scale | Slope |
+|---|---|---|
+| 10, about 700 to 1,850 | -0.06 (-0.08) | -0.01 (-0.02) |
+| 20, about 700 to 1,850 | -0.08 (-0.12) | -0.02 (-0.04) |
+| 10, about 20 to 55 | -0.39 (-0.46) | -0.10 (-0.11) |
+
+The scale is 2.9% low in the last row. An independent review derived the rule and confirmed it with its own simulation,
+for both conventions of the replicas' mean and down to 5 events per bin; it asked for the shift of the scale, for the
+negative controls and for the tests of all five changed texts. Not tested: a nonlinear model, and `--sample-mean known`
+in a kept test. A factor wrong by less than about 5% would not be seen by the kept tests.
 Passing checks show software consistency, not physical validity.

@@ -1992,7 +1992,8 @@ def main(argv=None) -> int:
                         "runs with your permissions")
     applicability.add_argument(p)
     p.add_argument("--covariance-from-samples", type=int, metavar="N", default=None,
-                   help="cov (or cov_samples) was estimated from N replicas independent of y: Hartlap-corrected chi2 "
+                   help="cov (or cov_samples) was estimated from N replicas independent of y (or a bootstrap of the observed "
+                        "events: only the finite number of replicas is covered): Hartlap-corrected chi2 "
                         "and frequentist parameter errors; chi2 routed to Sellentin-Heavens where Hartlap does not hold (UNC-1)")
     p.add_argument("--sample-mean", choices=("estimated", "known"), default=None,
                    help="the replicas' covariance is about their sample mean (default, nu = N - 1) or a known mean "

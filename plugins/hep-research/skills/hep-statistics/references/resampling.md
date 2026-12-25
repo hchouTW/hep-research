@@ -191,10 +191,12 @@ sums. Commands: [command reference](core-stats-commands.md#poisson_bootstrappy-c
   combination (`combine_measurements.py`, likelihood-level combinations) as the statistical correlation. Inverting a
   replica covariance in a χ² is noisy at finite R. Given the observed events the replicas are independent draws, so
   the corrections of `covariance_fit.py --covariance-from-samples` (Hartlap, Sellentin–Heavens, parameter errors)
-  account for the finite number of replicas here too (Hartlap, Simon and Schneider, astro-ph/0608064, Sec. 5: about 1%
-  bias left with 40 bootstrap realisations). They do not replace replicas: the fit stays less precise than
-  with many, and the error of the bootstrap covariance itself (few events, weights that follow the fluctuations of the
-  data) stays at any R. Use enough replicas that the replica noise is negligible against the covariance, and state R.
+  account for the finite number of replicas here too. For the Hartlap factor see Hartlap, Simon and Schneider,
+  astro-ph/0608064, Sec. 5 (about 1% bias of the inverse left with 40 bootstrap realisations); the others were checked by
+  simulation. They do not replace replicas: the fit stays less precise than with many. The error of the bootstrap
+  covariance itself stays at any R: its weights follow the fluctuations of the data, which pulls a fitted normalization
+  low (in one simulation with 10 bins of 20 to 55 events, by 3%, 0.4 of its error). Use enough replicas that the
+  replica noise is negligible against the covariance, and state R.
 - **Who owns which case.** Within one analysis that has event-level pass flags, the yields' correlation is a direct
   computation from the flags (planned for the cutflow statistics, hep-statistics SEL-3). Across analyses, or without
   flags, use this tool. The
