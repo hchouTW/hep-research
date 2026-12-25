@@ -15,6 +15,13 @@ Software checks establish contract consistency only, not physical validity.
   one overflow value or one value of zeros at the end of continuous signals no longer makes them "digitized", so these inputs
   are accepted again, with a warning; new warnings for many equal smallest values and for an unused `signal_step` with
   `peak: mean`. The output has the new key `signal_step`. The correction is not signed off yet.
+- sci-fix BOOTSTRAP-FINITE-REPLICA-CORRECTIONS (S3, wrong guidance): hep-statistics said that the Hartlap and
+  Sellentin-Heavens corrections do not apply to a covariance from a bootstrap of the observed events, against
+  hep-measurement and against Hartlap et al. (astro-ph/0608064, Sec. 5). Given the events the replicas are independent
+  draws, so the corrections of `covariance_fit.py --covariance-from-samples` do cover the finite number of replicas. They
+  do not replace replicas, and the error of the bootstrap covariance itself stays. Changed: `resampling.md`,
+  `core-stats-commands.md`, the help and one warning message of `covariance_fit.py`, and the reason of its condition
+  `data-independent-of-samples`, which still warns. No number, status or exit code changes.
 - sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%
   interval of `isotope_fraction.py fit` (bins at a valid boundary minimum) had its own copy of the accept rule corrected in
   0.88.0, and still accepted a fraction when (k + failed) / n > 1 - CL. The p-value is now (k + failed + 1) / (n + 1).
