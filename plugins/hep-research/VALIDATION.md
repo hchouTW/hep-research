@@ -8190,3 +8190,21 @@ coverage, at least one of 24 independent results at CL 0.95 would be this low wi
   hold for `9b108a734`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEP-MEASUREMENT-FLUX-CONVERSION-ROUTING (2026-12-25, E6): the description names the rigidity conversion
+
+The hep-measurement description gains "converting a measured flux from rigidity to kinetic energy per nucleon" (881 to 952
+characters). The conversion tool `spectrum_transform.py` belongs to this skill, but no description named it.
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | Before | After |
+|---|---|---|
+| `b-ms-transform-2` (boron, Chinese) | 0/4 | 4/4 |
+| `b-ms-transform-1` (helium, English) | 0/1 | 4/4 |
+| `b-ms-transform-3`, `-4` (new, other wordings) | not run | 8/8 |
+| `b-ms-transform-5` (new, a model prediction, to hep-theory) | not run | 4/4 |
+| 88 cases that involve hep-measurement, or are close to the conversion | - | 85/88 |
+
+The three misses were missed in most earlier runs too; `d-ms-aniso-1` also misses on main without the change (0/6). USD 11.22.
+Runs and misses: `evals/routing/README.md`. Three open misroutes stay: `c-nuc-iso-1`, `c-nuc-iso-2`, `d-ms-aniso-1`.
+
+Passing checks show software consistency, not physical validity.

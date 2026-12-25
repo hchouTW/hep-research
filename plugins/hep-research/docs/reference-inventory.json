@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 215875,
+   "bytes": 215804,
    "uncited": 0
   },
   "hep-ml": {
@@ -4225,8 +4225,8 @@
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
    "owner": "hep-measurement",
-   "bytes": 16181,
-   "lines": 116,
+   "bytes": 16110,
+   "lines": 115,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",

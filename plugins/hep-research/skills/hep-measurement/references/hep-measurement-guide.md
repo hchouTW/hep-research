@@ -1,7 +1,6 @@
 # Measurement design and review: routing and invariants (guide)
 
 The hep-measurement routing table, then check-first corrections, working procedure, invariants and scripts.
-Links are relative to this file.
 
 ## Reference routing
 
@@ -43,7 +42,7 @@ Links are relative to this file.
 
 ## Check first: proposals to correct before answering
 
-If the user proposes one of these, open with the correction, even when they only ask "is that right?". Each row restates an invariant below.
+If the user proposes one of these, open with the correction, even when they only ask "is that right?".
 
 | User proposes | Answer |
 |---|---|
