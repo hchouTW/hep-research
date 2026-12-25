@@ -14,7 +14,7 @@ Software checks establish contract consistency only, not physical validity.
   too (with 20 events per charge a correct step is also refused in about 15% of the runs with six charges, with 50 in none);
   one overflow value or one value of zeros at the end of continuous signals no longer makes them "digitized", so these inputs
   are accepted again, with a warning; new warnings for many equal smallest values and for an unused `signal_step` with
-  `peak: mean`. The output has the new key `signal_step`. The correction is not signed off yet.
+  `peak: mean`. The output has the new key `signal_step`. Signed off by the maintainer on 2026-12-25.
 - sci-fix BOOTSTRAP-FINITE-REPLICA-CORRECTIONS (S3, wrong guidance): hep-statistics said that the Hartlap and
   Sellentin-Heavens corrections do not apply to a covariance from a bootstrap of the observed events, against
   hep-measurement and against Hartlap et al. (astro-ph/0608064, Sec. 5). Given the events the replicas are independent

@@ -17203,7 +17203,12 @@
     "with 20 events per charge a correct step is refused in about 15% of the runs with six charges, with 30 events in 4 to 8%",
     "the coverage runs replace the tool's bootstrap by an exact sampler of the bootstrap median"
    ],
-   "note": "Found by an independent review of charge-scale after its release; present since the script was added. Not signed off. VALIDATION CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED."
+   "note": "Found by an independent review of charge-scale after its release; present since the script was added. VALIDATION CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-25",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

@@ -8205,3 +8205,6 @@ The four earlier beam-test modules pass unchanged, fast and with `HEP_SLOW_TESTS
 
 Not run: beam-test data, confidence levels other than 95%, the quenching model with such signals. Grade C3 D3; the S1 entry
 waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED as
+  recorded, with the stated gaps.
