@@ -48,6 +48,7 @@
                                                 "properties": {"variable": {"$ref": "#/$defs/nonempty"}, "unit": {"type": "string"},
                                                                "low": {"type": ["number", "null"]}, "high": {"type": ["number", "null"]}}}}}},
         "level": {"type": "string", "x-vocab": "levels"},
+        "radiative_level": {"type": "string", "$comment": "Optional: the QED radiative level of a lepton-scattering result (born, non-radiative, with-radiation); the type only: review_measurement_spec.py judges the value in a measurement-spec, nothing judges it in a prediction or dataset-record. Not the level above"},
         "frame": {"type": "string"},
         "normalization": {"$ref": "#/$defs/normalization"},
         "bin_semantics": {"anyOf": [{"type": "string", "x-vocab": "bin_semantics"}, {"$ref": "#/$defs/missing"}], "$comment": "a missing marker is allowed for metadata-only records (for example a published result read at abstract level); the validator reports it as unresolved"},

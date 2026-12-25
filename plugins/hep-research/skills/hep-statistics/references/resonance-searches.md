@@ -106,8 +106,8 @@ With a nuisance, a g excluded at the nominal nuisances can be allowed by a pull.
 such grid value at which the fit of the nuisances on the data converges, whatever its statistic: with fixed auxiliary
 values, and in CLs, a g with a large statistic can be accepted. The toys are generated at that fit, which defines these
 ensembles. The row carries `excluded_at_nominal` and `theta_gen`, and `grid.untested_g` lists the g intervals that
-remain. The coverage of intervals with these grid values has not been studied yet. Such a grid value can take several
-times the toy time of an ordinary one.
+remain. A preregistered coverage study of these grid values passed for the conditional ensembles (next section). Such a grid
+value can take several times the toy time of an ordinary one.
 At a g allowed at the nominal nuisances the best nuisances on the data can also lie on the moving bound. There, and at a
 g next to the nominal bound, the general toy generator does not converge, and the conditional ensembles draw the toys at
 the tool's own best fit. `generation.tool_fit_g` lists every g with such toys. Version 0.87.0 refused these runs.
@@ -147,8 +147,9 @@ g = 0 is also the test of g = -r and every exclusion holds for the pair.
 - No unbinned fit, no background shape fit and no signal-shape systematics beyond normalization nuisances; use a full
   model ([likelihood fitting](likelihood-fitting.md)).
 - No asymptotic limit on g: limits are toy-based (Feldman-Cousins or CLs).
-- No general coverage guarantee close to the positivity bound. On synthetic models with at most one nuisance of width
-  1% the preregistered study passed there (0.95 within 0.015, FC and CLs); wider or several nuisances are not tested.
+- No general coverage guarantee close to the positivity bound. Two preregistered studies on synthetic models passed there
+  (FC and CLs): with at most one nuisance of width 1%, and with one nuisance of 1% to 20% and grid values beyond the nominal
+  bound (conditional ensembles, pulls up to 3). Several nuisances, wider ones, and plug-in there are not tested.
 - No complete CLs run for data far from g = 0: grid values far from the data stay `cls-unresolved` (exit 3). The
   Feldman-Cousins runs of the same study were all complete.
 - No look-elsewhere correction for searches across several spectra or channels; combine the statistics in one scan

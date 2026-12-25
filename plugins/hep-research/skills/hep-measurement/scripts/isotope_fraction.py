@@ -561,9 +561,11 @@ def boundary_seed(base: int, k: int, name: str) -> int:
 def _accepted(fc_row: dict) -> tuple:
     """(p, accepted) of one grid value's Feldman-Cousins test with the failed toys counted as t >= t_obs: the p-value
     is then the largest any values of the failed toys could give, so the accepted set, and the interval, contain the
-    ones the construction would give with those toys' true statistics (never narrower)."""
+    ones the construction would give with those toys' true statistics (never narrower). The data count as one more toy,
+    p = (k + failed + 1) / (n + 1), n the usable and the failed toys, as in intervals.neyman_grid: without nuisances a
+    finite number of toys then causes no under-coverage."""
     n = fc_row["n"] + fc_row["failed"]
-    p = (fc_row["k"] + fc_row["failed"]) / n if n else None
+    p = (fc_row["k"] + fc_row["failed"] + 1) / (n + 1) if n else None
     return p, p is not None and p > 1.0 - BOUNDARY_CL
 
 
@@ -591,8 +593,9 @@ def _bisect_end(prob, engine, acc: float, rej: float, p_rej: float, n_toys: int,
 
 def end_mc_error(p_end: float, p_acc: float, p_rej: float, f_acc: float, f_rej: float, n_toys: int):
     """Monte Carlo error of a refined end (review r2 C1): the binomial error of the p-value at the end,
-    sqrt(p (1 - p) / n_toys) with p clipped to [1 / n_toys, 1 - 1 / n_toys] (a p of 0 still has an error), divided
-    by the slope |dp/df| of the p-value curve between the bracketing grid values (accepted f_acc, rejected f_rej).
+    sqrt(p (1 - p) / n_toys) with p clipped to [1 / n_toys, 1 - 1 / n_toys] (an end where no toy, p = 1 / (n_toys + 1),
+    or every toy, p = 1, reaches the observed statistic still has an error), divided by the slope |dp/df| of the p-value
+    curve between the bracketing grid values (accepted f_acc, rejected f_rej).
     None when the slope is 0 (the end is then not determined by the toys)."""
     if p_end is None or p_acc is None or p_rej is None or f_acc == f_rej:
         return None

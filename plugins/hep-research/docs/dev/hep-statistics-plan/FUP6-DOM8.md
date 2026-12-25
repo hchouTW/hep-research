@@ -5,7 +5,7 @@
 - Second round: merged fix/toy-accept-rule (c71c1a3ac: p = (k + 1) / (n + 1), current main)
 - Third round, after an independent review of 8ec51b302: no grid value is left out silently any more; merged
   fix/code4-overflow (19d604422), and the output comparison below is against that commit
-- Status: rule, tests and exploratory numbers done on the branch; second review open, no preregistered coverage study, not merged
+- Status: rule and tests done, two independent reviews answered; the preregistered coverage study ran on 2026-12-25: PASS
 
 ## Current state check
 The expected counts are nu_k = b_k F_b + (g^2 S_k + g I_k) F_s. At FORK every grid value of g with a negative nu_k at the
@@ -184,8 +184,14 @@ at most 600 core-hours.
 - One JSON line per item, continued after a kill; the lines do not depend on the split into tasks.
 - Exploratory shares, times and coverage of every truth are in the preregistration.
 
+### Result (2026-12-25)
+**PASS**, by the frozen script, run once after all 570 tasks had ended. fc 26460 of 27820 (0.9511), cls 22371 of 23540
+(0.9503). Lowest: cls at `fixed_up1_near1`, 2007 of 2140 (0.938, needs 2002). Table and reading: VALIDATION
+HEPSTATS-FUP6-DOM8-COVERAGE; output: `grid_rule_coverage.result.json`.
+
 ## Open issues
-1. Coverage of the new rule: the preregistered study is frozen (section Study), not run yet.
+1. Closed: the preregistered study of the new rule passed (section Study, Result). Not studied: plug-in at these g, several
+   nuisances, widths above 20%, pulls above 3.
 2. An excluded interval between two neighbouring grid values still splits branches and stops outer ends without a warning
    (now in the docstring).
 3. The `reason` text of `expected-yield-positive` in the tool contract still says that g with a negative nu at the nominal

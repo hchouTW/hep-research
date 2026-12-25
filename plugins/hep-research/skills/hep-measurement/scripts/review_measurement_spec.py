@@ -19,8 +19,27 @@ dates; values that cannot be compared are not checked. Specs without eras are re
 Coupled backgrounds (M4): when the spec declares `coupled_backgrounds` ([{background, species, treatment, source}]),
 coupled.fixed_subtraction (warning) flags one subtracted as a fixed amount: the other species is measured at the same
 time, so fit them jointly or iterate (references/backgrounds.md, "Coupled species").
+Cross-checks: when the spec declares `cross_checks`, two warnings compare outcome and disposition:
+crosscheck.passed_folded_into_systematic (a passed check adds nothing to the systematic uncertainty) and
+crosscheck.disposition_mismatch (any other pair that does not fit). Values that are missing, unknown or outside the
+vocabulary are left to the validator.
+Method validation: when the spec declares `method_validation_plan`, methodval.threshold_missing (error) reports an entry
+with no threshold, and methodval.injection_plan_missing (warning) a blinded spec whose plan has no signal-injection,
+chain-closure or blinding-compatibility test (references/analysis-validation.md, "Injection and method closure").
+Extrapolated corrections: sfextrap.range_undeclared (error) reports a `corrections[].extrapolation` without `start` or
+`max_range` (references/correction-chain.md, "Extrapolating a correction factor").
+Covariance schemes: covscheme.model_invalid (warning) reports a `systematics[].proposed_scheme` list with
+a model that build_covariance.py does not have, a parameter that is missing or belongs to another model, or variance
+fractions that do not add up to 1. Parameter values are left to build_covariance.py; a text is not checked.
+Proxy species: when a correction declares `proxy_species` (species with a control sample that stand in for a signal
+species without one), signal.efficiency_unvalidated (warning) reports one without `evidence_ids`: nothing then shows that
+the factor was tested on them (references/rare-signal-efficiency.md).
+Radiative level: dis.radiative_level_invalid (error) reports an `observable.radiative_level` that is blank or not one of
+born, non-radiative and with-radiation (references/dis-measurements.md, "Radiative level"). `unknown` and `not-provided`
+are left to the validator, and so is a value that is no text.
 Output: JSON {"status", "verdict", "reason", "defects": [...ranked...], "unresolved": [...], "warnings": [...],
-"note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead.
+"note"}; --markdown prints the review in the order of assets/measurement-review-template.md instead,
+with a section on warnings only when there are any. Warnings change neither the verdict nor the exit code.
 Exit codes: 0 verdict acceptable-with-open-inputs; 1 verdict blocked or needs-work (a finding); 2 unreadable or
 invalid input (not JSON, not a measurement-spec, a malformed project config or one with errors, such as a
 profile that did not load cleanly). Standard library only.
@@ -48,7 +67,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root, also under python3 -I
-from contracts.validate import validate_artifact  # noqa: E402
+from contracts.validate import PLACEHOLDER_TOKENS, validate_artifact  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
@@ -63,6 +82,17 @@ BLOCKING = ('measurement.normalization_double_counted', 'measurement.duplicate_c
             'measurement.backgrounds_empty', 'status.conflict', 'status.not_propagated')
 OWNER = {'measurement.blinding_mask_missing': 'hep-measurement (mask from the collaboration policy)',
          'status.conflict': 'hep-measurement', 'measurement.normalization_double_counted': 'hep-measurement'}
+# Dispositions that fit each outcome of a cross-check (references/analysis-validation.md).
+CROSS_CHECK_DISPOSITIONS = {
+    'passed': ('passed-no-action',),
+    'inconclusive': ('inconclusive-recorded', 'investigated-resolved'),
+    'failed': ('investigated-resolved', 'real-effect-corrected', 'folded-into-systematic')}
+METHOD_TESTS_WHILE_BLINDED = ('signal-injection', 'chain-closure', 'blinding-compatibility')
+MISSING_MARKERS = ('unknown', 'not-provided')  # reported by the validator
+# models of hep-statistics' build_covariance.py with the key of their parameter
+COVARIANCE_MODELS = {'none': None, 'full': None, 'length': 'length', 'log10-gauss': 'length', 'exp-time': 'tau',
+                     'ar1': 'rho', 'antisymmetric': 'pivot', 'matrix': 'correlation'}
+RADIATIVE_LEVELS = ('born', 'non-radiative', 'with-radiation')
 NOTE = ('draft from the contract validator: it checks consistency, not physical validity; a human review writes the '
         'physics judgement and may raise the verdict')
 
@@ -151,7 +181,156 @@ def coupled_findings(ext: dict) -> list[tuple[str, str, str, str]]:
     return out
 
 
-def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True) -> dict:
+def cross_check_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the cross-check rules; empty when the spec declares no cross_checks."""
+    out = []
+    checks = ext.get('cross_checks')
+    known = {d for fitting in CROSS_CHECK_DISPOSITIONS.values() for d in fitting}
+    for i, check in enumerate(checks if isinstance(checks, list) else []):
+        if not isinstance(check, dict):
+            continue
+        outcome, disposition = check.get('outcome'), check.get('disposition')
+        if not (isinstance(outcome, str) and outcome in CROSS_CHECK_DISPOSITIONS
+                and isinstance(disposition, str) and disposition in known):
+            continue  # absent, a missing marker or out of vocabulary: the validator reports it
+        field, name = f'$.extension.cross_checks[{i}]', check.get('name')
+        fitting = CROSS_CHECK_DISPOSITIONS[outcome]
+        if outcome == 'passed' and disposition == 'folded-into-systematic':
+            out.append(('warning', 'crosscheck.passed_folded_into_systematic', field,
+                        f"cross-check '{name}' passed, but its difference is added to the systematic uncertainty: a "
+                        'passed check is no evidence of an effect; record it with passed-no-action'))
+        elif disposition not in fitting:
+            out.append(('warning', 'crosscheck.disposition_mismatch', field,
+                        f"cross-check '{name}' has outcome '{outcome}' and disposition '{disposition}'; for this outcome "
+                        f"the disposition is {' or '.join(fitting)}"))
+    return out
+
+
+def method_validation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rules on the injection and closure plan; empty without a plan."""
+    plan = ext.get('method_validation_plan')
+    if not isinstance(plan, list) or not plan:
+        return []
+    out = []
+    for i, entry in enumerate(plan):
+        if not isinstance(entry, dict):
+            continue
+        threshold = entry.get('threshold', '')
+        if isinstance(threshold, str) and not threshold.strip():
+            out.append(('error', 'methodval.threshold_missing', f'$.extension.method_validation_plan[{i}]',
+                        f"test '{entry.get('test')}' has no threshold: state what counts as a pass before unblinding "
+                        '(unknown, listed in unresolved_inputs, while it is not decided)'))
+    blinding = ext.get('blinding')
+    # a test still marked missing may become one of the three: the validator reports the marker
+    settled = METHOD_TESTS_WHILE_BLINDED + ('unknown', 'not-provided')
+    if isinstance(blinding, dict) and blinding.get('blinded') is True and not any(
+            isinstance(e, dict) and e.get('test') in settled for e in plan):
+        out.append(('warning', 'methodval.injection_plan_missing', '$.extension.method_validation_plan',
+                    'the measurement is blinded and the plan has no signal-injection, chain-closure or '
+                    'blinding-compatibility test: nothing shows before unblinding that the method returns a known value'))
+    return out
+
+
+def extrapolation_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on extrapolated correction factors; empty without one."""
+    out = []
+    corrections = ext.get('corrections')
+    for i, correction in enumerate(corrections if isinstance(corrections, list) else []):
+        plan = correction.get('extrapolation') if isinstance(correction, dict) else None
+        if not isinstance(plan, dict):
+            continue
+        absent = [key for key in ('start', 'max_range')
+                  if plan.get(key) is None or (isinstance(plan[key], str) and not plan[key].strip())]
+        if absent:
+            out.append(('error', 'sfextrap.range_undeclared', f'$.extension.corrections[{i}].extrapolation',
+                        f"the extrapolated correction '{correction.get('effect_id')}' has no {' and no '.join(absent)}: "
+                        'fix where it starts and how far it may reach before the result is seen'))
+    return out
+
+
+def _scheme_problems(blocks: list) -> list[str]:
+    """Wrong model names, parameter keys and variance fractions in a proposed_scheme list."""
+    if not blocks:
+        return ['the list is empty']
+    problems, parameters = [], {p for p in COVARIANCE_MODELS.values() if p}
+    for block in blocks:
+        if not isinstance(block, dict):
+            return []  # a shape error of the validator
+        model = block.get('model')
+        if isinstance(model, str) and model in MISSING_MARKERS:
+            continue
+        if not isinstance(model, str) or model not in COVARIANCE_MODELS:
+            problems.append(f"model {model!r} is not one of {', '.join(COVARIANCE_MODELS)}")
+            continue
+        needed = COVARIANCE_MODELS[model]
+        given = block.get(needed) if needed else None
+        if needed and (given is None or (isinstance(given, str) and not given.strip())):
+            problems.append(f'model {model} needs {needed}')
+        foreign = sorted(k for k in parameters - {needed} if block.get(k) is not None)
+        if foreign:
+            problems.append(f"model {model} does not take {', '.join(foreign)}")
+    fractions = [block.get('variance_fraction') for block in blocks]
+    if any(isinstance(f, str) and f in MISSING_MARKERS for f in fractions) or fractions == [None]:
+        return problems
+    if not all(isinstance(f, (int, float)) and not isinstance(f, bool) and 0 < f <= 1 for f in fractions):
+        problems.append('every block needs a variance_fraction above 0 and at most 1')
+    elif abs(sum(fractions) - 1) > 1e-6:
+        problems.append(f'the variance fractions add up to {sum(fractions):g}, not 1')
+    return problems
+
+
+def covariance_scheme_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on proposed_scheme lists; a text is not checked."""
+    out = []
+    systematics = ext.get('systematics')
+    for i, source in enumerate(systematics if isinstance(systematics, list) else []):
+        scheme = source.get('proposed_scheme') if isinstance(source, dict) else None
+        problems = _scheme_problems(scheme) if isinstance(scheme, list) else []
+        if problems:
+            out.append(('warning', 'covscheme.model_invalid', f'$.extension.systematics[{i}].proposed_scheme',
+                        f"the scheme of '{source.get('name')}' does not fit build_covariance.py: " + '; '.join(problems)))
+    return out
+
+
+def _named(value) -> list[str]:
+    """The texts in a text or a list of texts that state something: no blank, no placeholder, no 'not-applicable'."""
+    texts = [t for t in (value if isinstance(value, list) else [value]) if isinstance(t, str)]
+    return [t for t in texts if t.strip() and t.strip().lower() not in PLACEHOLDER_TOKENS | {'not-applicable'}]
+
+
+def proxy_species_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on factors that rest on a proxy species; empty without one."""
+    out = []
+    corrections = ext.get('corrections')
+    for i, correction in enumerate(corrections if isinstance(corrections, list) else []):
+        if not isinstance(correction, dict):
+            continue
+        # The validator reports a missing marker written exactly; ' unknown ' or 'Unknown' is reported here.
+        species = [n.strip() for n in _named(correction.get('proxy_species')) if n not in MISSING_MARKERS]
+        evidence = [e for e in _named(correction.get('evidence_ids'))
+                    if e in MISSING_MARKERS or e.strip().lower() not in MISSING_MARKERS]
+        if species and not evidence:
+            out.append(('warning', 'signal.efficiency_unvalidated', f'$.extension.corrections[{i}]',
+                        f"the correction '{correction.get('effect_id')}' rests on {', '.join(species)} but names no "
+                        'evidence_ids: cite the study that tested this factor on them'))
+    return out
+
+
+def radiative_level_findings(ext: dict) -> list[tuple[str, str, str, str]]:
+    """(severity, code, field, message) of the rule on observable.radiative_level; empty when it is not declared."""
+    observable = ext.get('observable')
+    level = observable.get('radiative_level') if isinstance(observable, dict) else None
+    if not isinstance(level, str) or level in RADIATIVE_LEVELS or level in MISSING_MARKERS:
+        return []
+    return [('error', 'dis.radiative_level_invalid', '$.extension.observable.radiative_level',
+             f"the radiative level {level!r} is not one of {', '.join(RADIATIVE_LEVELS)}: without it the result cannot "
+             'be compared with a prediction; leave the field out when the measurement has no QED radiative level')]
+
+
+def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, coupled_checks: bool = True,
+          cross_check_checks: bool = True, method_validation_checks: bool = True,
+          extrapolation_checks: bool = True, covariance_scheme_checks: bool = True,
+          proxy_species_checks: bool = True, radiative_level_checks: bool = True) -> dict:
     if not isinstance(doc, dict) or doc.get('artifact_type') != 'measurement-spec':
         raise ValueError('input is not a measurement-spec artifact')
     rep = validate_artifact(doc, vocab, strict=True)
@@ -160,6 +339,18 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
         found += era_findings(doc['extension'])
     if coupled_checks and isinstance(doc.get('extension'), dict):
         found += coupled_findings(doc['extension'])
+    if cross_check_checks and isinstance(doc.get('extension'), dict):
+        found += cross_check_findings(doc['extension'])
+    if method_validation_checks and isinstance(doc.get('extension'), dict):
+        found += method_validation_findings(doc['extension'])
+    if extrapolation_checks and isinstance(doc.get('extension'), dict):
+        found += extrapolation_findings(doc['extension'])
+    if covariance_scheme_checks and isinstance(doc.get('extension'), dict):
+        found += covariance_scheme_findings(doc['extension'])
+    if proxy_species_checks and isinstance(doc.get('extension'), dict):
+        found += proxy_species_findings(doc['extension'])
+    if radiative_level_checks and isinstance(doc.get('extension'), dict):
+        found += radiative_level_findings(doc['extension'])
     rank = {c: i for i, c in enumerate(BLOCKING)}
     errors = sorted((f for f in found if f[0] == 'error'), key=lambda f: (rank.get(f[1], len(BLOCKING)), f[2]))
     defects = [{'rank': i + 1, 'code': c, 'evidence': p, 'why': m,
@@ -180,13 +371,25 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
             'warnings': warnings, 'note': NOTE}
 
 
+def _one_line(text) -> str:
+    """User text for a Markdown line: a line break in a name must not start a heading or a table row."""
+    return ' '.join(str(text).split())
+
+
+def _cell(text) -> str:
+    return _one_line(text).replace('|', '\\|')
+
+
 def markdown(review: dict, name: str, status: str) -> str:
-    lines = [f'# Measurement review: {name}', '', f'Status of the reviewed material: {status}.', '', '## Verdict', '',
+    lines = [f'# Measurement review: {_one_line(name)}', '', f'Status of the reviewed material: {status}.', '', '## Verdict', '',
              f"`{review['verdict']}` - {review['reason']}.", '', '## Defects, largest impact first', '',
              '| # | Evidence | Why it moves the result | Owner |', '|---|---|---|---|']
-    lines += [f"| {d['rank']} | `{d['evidence']}` ({d['code']}) | {d['why']} | {d['owner']} |" for d in review['defects']]
+    lines += [f"| {d['rank']} | `{_cell(d['evidence'])}` ({d['code']}) | {_cell(d['why'])} | {_cell(d['owner'])} |" for d in review['defects']]
+    if review['warnings']:  # they do not change the verdict; the section is left out when there are none
+        lines += ['', '## Warnings', '']
+        lines += [f"- `{_one_line(w['field'])}` ({w['code']}): {_one_line(w['message'])}" for w in review['warnings']]
     lines += ['', '## Unresolved inputs', '']
-    lines += [f"- `{u['field']}`: {u['message']}" for u in review['unresolved']] or ['- none']
+    lines += [f"- `{_one_line(u['field'])}`: {_one_line(u['message'])}" for u in review['unresolved']] or ['- none']
     lines += ['', '## Not reviewed', '', f"- {review['note']}", '']
     return '\n'.join(lines)
 

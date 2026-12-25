@@ -58,6 +58,63 @@ class ReviewScriptTests(unittest.TestCase):
         self.assertEqual(rms.draft(template)['verdict'], 'acceptable-with-open-inputs')
         self.assertIn('## Verdict', rms.markdown(out, 'x', 'synthetic'))
 
+    def test_markdown_prints_the_warnings(self):
+        """Every warning a spec triggers is printed, in the template's order; without warnings there is no section."""
+        sys.path.insert(0, str(SKILL / 'scripts'))
+        import review_measurement_spec as rms
+        doc = json.loads((SKILL / 'assets' / 'worked-spec.cosmic-ray.synthetic.json').read_text(encoding='utf-8'))
+        clean = rms.draft(doc)
+        self.assertEqual(clean['warnings'], [])
+        headings = [line for line in rms.markdown(clean, 'x', 'synthetic').splitlines() if line.startswith('#')]
+        self.assertEqual(headings, ['# Measurement review: x', '## Verdict', '## Defects, largest impact first',
+                                    '## Unresolved inputs', '## Not reviewed'])
+        ext = doc['extension']
+        pair = {'kind': 'subset', 'outcome': 'passed'}
+        ext['cross_checks'] = [{'name': 'a', **pair, 'disposition': 'folded-into-systematic'},
+                               {'name': 'b', **pair, 'disposition': 'real-effect-corrected'}]
+        ext['method_validation_plan'] = [{'test': 'spurious-signal', 'threshold': 0.2}]
+        ext['corrections'][0]['proxy_species'] = 'deuteron'
+        ext['corrections'][0].pop('evidence_ids', None)
+        ext['systematics'][0]['proposed_scheme'] = [{'model': 'guess'}]
+        review = rms.draft(doc)
+        codes = {w['code'] for w in review['warnings']}
+        self.assertLessEqual({'crosscheck.passed_folded_into_systematic', 'crosscheck.disposition_mismatch',
+                              'methodval.injection_plan_missing', 'signal.efficiency_unvalidated',
+                              'covscheme.model_invalid'}, codes)
+        text = rms.markdown(review, 'x', 'synthetic')
+        section = text.split('\n## Warnings\n')[1].split('\n## ')[0]
+        for warning in review['warnings']:
+            with self.subTest(code=warning['code']):
+                self.assertIn(f"- `{warning['field']}` ({warning['code']}): {warning['message']}\n", section)
+        self.assertEqual(section.count('\n- '), len(review['warnings']))
+        printed = [line for line in text.splitlines() if line.startswith('## ')]
+        template = (SKILL / 'assets' / 'measurement-review-template.md').read_text(encoding='utf-8')
+        self.assertEqual(printed, [line for line in template.splitlines()
+                                   if line.startswith('## ') and line != '## Proposals'])
+
+    def test_markdown_keeps_user_text_on_one_line(self):
+        """A line break in a name must not start a heading, and a bar must not split a cell of the table."""
+        sys.path.insert(0, str(SKILL / 'scripts'))
+        import review_measurement_spec as rms
+        name = 'a|b\n\n## Verdict'
+        finding = {'field': name, 'evidence': name, 'message': name, 'why': name, 'owner': name, 'code': 'c', 'rank': 1}
+        text = rms.markdown({'verdict': 'blocked', 'reason': 'r', 'note': 'n', 'defects': [finding],
+                             'warnings': [finding], 'unresolved': [finding]}, name, 'synthetic')
+        self.assertEqual([line for line in text.splitlines() if line == '## Verdict'], ['## Verdict'])
+        row = next(line for line in text.splitlines() if line.startswith('| 1 |'))
+        self.assertEqual(len(re.findall(r'(?<!\\)\|', row)), 5)
+        self.assertTrue(text.startswith('# Measurement review: a|b ## Verdict\n'))
+
+    def test_checklist_names_every_rule_of_the_script(self):
+        page = (SKILL / 'references' / 'review-and-artifacts.md').read_text(encoding='utf-8')
+        checklist = page.split('\n## Checklist\n')[1].split('\n## ')[0]
+        script = (SKILL / 'scripts' / 'review_measurement_spec.py').read_text(encoding='utf-8')
+        rules = set(re.findall(r"'((?:crosscheck|methodval|sfextrap|covscheme|signal|dis)\.[a-z_]+)'", script))
+        self.assertEqual(len(rules), 8)
+        for rule in rules:
+            with self.subTest(rule=rule):
+                self.assertIn(f'`{rule}`', checklist)
+
 
 class WorkedSpecTests(unittest.TestCase):
     """ANA-P4-2 / P3-12: one collider and one cosmic-ray spec with backgrounds (control region, closure) and an active

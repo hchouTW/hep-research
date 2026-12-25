@@ -959,8 +959,9 @@ declaration). Standard library only.
 ## Covariances estimated from samples
 
 `covariance_fit.py fit --covariance-from-samples N` (hep-statistics UNC-1; skill script) fits with a covariance that
-was itself estimated from N replicas: simulations or a parametric bootstrap generated from the model, never resampled
-from the data in the fit. The input is the plain fit (`y`, `x`, `model`, `constraints`, `start`; no `multiplicative`,
+was itself estimated from N replicas: simulations or a parametric bootstrap generated from the model. For a bootstrap
+of the observed events the corrections cover only the finite number of replicas
+([resampling](resampling.md#overlapping-samples-the-poisson-bootstrap), "Downstream"). The input is the plain fit (`y`, `x`, `model`, `constraints`, `start`; no `multiplicative`,
 `datasets` or grid) with either `cov` (the sample covariance) or `cov_samples` (the N x n replicas; the tool computes
 S and checks the replicas' marginal skewness and kurtosis with the D'Agostino and Anscombe-Glynn tests: a warning
 when the smallest p-value times the number of tests is below 0.01 `[Proposal]`; not checked below N = 8 for the
@@ -995,7 +996,8 @@ are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Ho
   the run warns.
 - **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean. A warning when the
   independence of `y` from the replicas is not declared (`--applicability` with `"declarations": [{"name":
-  "data-independent-of-samples", "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
+  "data-independent-of-samples", "justification": ...}]`). Do not declare it for a bootstrap of the observed events:
+  the warning then says what the corrections leave out. Conditions and ledger: [applicability](applicability.md).
 
 ## Extension points (`extension_points.py`)
 
@@ -1034,7 +1036,8 @@ multistart by default (last item).
   gets the toy-calibrated 68.27% Feldman-Cousins interval of `core/stats/intervals.py` `neyman_grid` through the
   model-spec adapter `fraction_model` (`toy_calibrated_interval_68`, `interval_68_method`, the record
   `boundary_route` with seeds, toys, p-values, end resolution and p-value error; `profile_interval_68` stays as the
-  asymptotic interval). Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
+  asymptotic interval). The toy p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, failed
+  toys counted in k. Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
   at their conditional best fit, the data and the MC template counts regenerated as Poisson counts in every toy
   (holding the MC fixed leaves out the template statistics and undercovers). Each refined end is the innermost
   rejected point: never narrower than the bisection bracket, but not free of the toys' Monte Carlo error, which

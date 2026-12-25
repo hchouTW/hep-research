@@ -79,7 +79,8 @@ evidence of expected-yield-positive lists these g, and "grid"."untested_g" the g
 g is named with its reason in the warning "excluded-g-reachable" (also in that evidence): no converged fit, a
 --theta-gen point that does not allow it, no pull within 40 prior widths that allows it (a numerical cap; the fit
 itself can go further), or unconditional-prior, whose
-toys draw nuisances for which the expected counts are negative. The coverage with these g is not studied yet.
+toys draw nuisances for which the expected counts are negative. A preregistered study with one nuisance of 1% to
+20% found the stated coverage with these g for the conditional ensembles; plug-in was not studied.
 At an allowed g the conditional toys come from the generator of core/stats. Where its fit of the nuisances does not
 converge (the best fit lies on the moving bound, or g is next to the nominal bound) they are generated at the tool's own
 conditional best fit: "generation"."tool_fit_g" lists every g with such toys, and its row carries "theta_gen". When that

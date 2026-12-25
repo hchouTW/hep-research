@@ -70,6 +70,7 @@ profile, never from this file.
 | Background from misidentified abundant species | [Backgrounds, antiparticles](backgrounds.md#antiparticles-and-charge-sign-confusion), [sidebands](backgrounds.md#sidebands-and-data-driven-shapes) |
 | Selection optimized without seeing the signal region | [Selection optimization](analysis-design.md#selection-optimization-without-bias), [blinding](analysis-design.md#blinding) |
 | Trials over bins, species or windows fixed in advance | [Look-elsewhere at the design stage](analysis-design.md#look-elsewhere-at-the-design-stage) |
+| Signal efficiency without a control sample | [Rare-signal efficiency](rare-signal-efficiency.md) |
 | Upper limits and significance | hep-statistics: [CLs and upper limits](../../hep-statistics/references/inference-recipes.md#cls-and-upper-limits), [astroparticle look-elsewhere](../../hep-statistics/references/astroparticle-statistics.md#the-look-elsewhere-effect-in-its-astroparticle-forms) |
 
 ## Anisotropy
@@ -126,7 +127,7 @@ back through a field model, and state the model and epoch.
 
 ### Estimators
 
-- **Harmonic analysis** (Linsley, Phys. Rev. Lett. 34 (1975) 1530): with right ascensions `alpha_i` and weights
+- **Harmonic analysis** (Linsley, PRL 34 (1975) 1530; to-verify): with right ascensions `alpha_i` and weights
   `w_i = 1 / omega(alpha_i)` that correct the relative exposure in right ascension, `a = (2/W) sum w_i cos alpha_i`,
   `b = (2/W) sum w_i sin alpha_i`, `W = sum w_i`, amplitude `r = sqrt(a^2 + b^2)`, phase `phi = atan2(b, a)`. Under
   isotropy, for large N and uniform exposure, a and b are Gaussian with variance `2/N` each, so r follows the Rayleigh
@@ -143,9 +144,11 @@ back through a field model, and state the model and epoch.
   `d = 3 sum_i (u_i / omega(u_i)) / sum_i (1 / omega(u_i))`, the unit vectors `u_i` weighted by the inverse exposure;
   for uniform exposure each Cartesian component has variance about `3/N` (Inferred from `Var(3 u_x) = 3` per event).
   Directions where `omega = 0` make the estimator undefined.
-- **Partial sky.** With incomplete coverage the multipoles couple: a quadrupole leaks into the dipole estimate.
-  Fix the maximum multipole order before looking and estimate the coefficients jointly (Sommers 2001; Billoir &
-  Deligny, JCAP 02 (2008) 009).
+- **Partial sky.** With incomplete coverage multipoles couple: a quadrupole leaks into the dipole.
+  Our rule: fix the maximum order L before looking; fit all l <= L jointly. If part of the sky is unseen, errors grow
+  exponentially with L and the data give no maximum L (Billoir & Deligny, JCAP 02 (2008) 009). `sky_anisotropy.py`
+  warns (`lmax-sensitivity`) if the dipole moves too much at L + 1 (L too low or exposure wrong) or L - 1 (L - 1 too
+  low); silence is no proof.
 - **Amplitude bias.** r is positive by construction, so for a small true amplitude it is biased upward: under isotropy
   and uniform exposure its mean is `sqrt(pi/N)`. For a true amplitude s, r follows the Rice distribution with the same
   width; the phase is meaningful only when s is well above that width.

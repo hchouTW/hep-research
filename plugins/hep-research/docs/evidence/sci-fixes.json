@@ -16549,8 +16549,8 @@
    "id": "NEYMAN-TOY-P-VALUE",
    "title": "intervals.py neyman_grid (neyman on a toy model, the boundary route of wald and profile, interference-interval --construction fc of resonance_search.py, interval and raster of oscillation_stats.py) and the global-scan of oscillation_stats.py accepted a parameter value when the toy p-value k / n exceeded 1 - CL, which under-covers for a finite number of toys: 0.941 at CL 0.95 and 0.980 at CL 0.99 with 100 toys, 0.949 at CL 0.95 with 1000 (no nuisances, exact); the p-value is now (k + 1) / (n + 1), the data counted as one more toy",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics follow-ups"
+    "kind": "release",
+    "release": "0.88.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -16719,12 +16719,212 @@
     "the global-scan of oscillation_stats.py is checked against its own printed k and n, not by a coverage calculation",
     "coverage studies run with the earlier rule (HEPSTATS-FUP5-DOM8-COVERAGE and those of DOM-6 and DOM-8) are not repeated; with 1000 toys the change is one rank in 1001",
     "CLs limits (cls_scan), one-sided p-values of other tools and the isotope_fraction.py copy of the rule (the same decisions at its default 100 toys) are unchanged",
-    "the fix commit is on the fix/toy-accept-rule branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the fix/toy-accept-rule branch, merged with a merge commit (PR #506)"
    ],
    "note": "Found when the average coverage of the interference-interval study (0.9470) was explained: VALIDATION HEPSTATS-FOLLOWUPS-081. The maintainer approved the change of the rule on 2026-12-24. Accepted sets can only grow. VALIDATION NEYMAN-TOY-P-VALUE.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-24",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "ISOTOPE-FRACTION-TOY-P-VALUE",
+   "title": "isotope_fraction.py fit accepted a fraction in the toy-calibrated 68.27% interval of a bin at a valid boundary minimum when (k + failed) / n of the toys exceeded 1 - CL, which under-covers for many finite numbers of toys: 0.6816 with 200 toys, 0.6826 with 500, 0.6823 with 1000 (no nuisances, exact); the p-value is now (k + failed + 1) / (n + 1), the data counted as one more toy; at the default 100 toys no decision changes (0.6832 before and after)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics follow-ups"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::Route::test_the_printed_p_values_and_the_ends_follow_the_rule",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_failing_toy_never_lowers_the_p_value",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_monotone_change_and_the_toy_order_change_nothing",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_negative_control_the_earlier_rule_under_covers",
+    "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+     "basis": "exhaustive",
+     "detail": "every rank k = 0..n of the data among n toys, for 13 toy numbers (8 to 1000), counted by neyman_grid and judged by the tool's rule; the ranks are equally likely without nuisances, so the accepted share is the exact coverage; it must lie in [CL, CL + 1 / (n + 1)]",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+     "basis": "exhaustive",
+     "detail": "every rank and every set of failed toys for 1 to 7 toys (254 sets): coverage at least CL, and no value rejected that the true statistics of the failed toys would accept",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+     "basis": "third-party",
+     "detail": "scipy.stats.monte_carlo_test on the same observed and toy statistics (19 to 1000 toys, 0 to 14 of them failed and given a value above the observed one, four observed values each), whose p-value is defined as (k + 1) / (n + 1); equal within 1e-12",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "35a8f7240b416436bfabceb7a0f6f9129f0335f1",
+    "fix": "fb779c40640e97fb53161d2f03c13b5098c647d0",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::Route::test_the_printed_p_values_and_the_ends_follow_the_rule",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_failing_toy_never_lowers_the_p_value",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_a_monotone_change_and_the_toy_order_change_nothing",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_negative_control_the_earlier_rule_under_covers",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "ISOTOPE-FRACTION-TOY-P-VALUE",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/isotope_fraction.py::_accepted",
+     "mutation": "revert",
+     "detail": "p = (k + failed) / n restored (the parent's line, the only code change)",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_rank_gives_at_least_the_nominal_coverage",
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_every_set_of_failed_toys_keeps_the_coverage",
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::ToyPValue::test_p_value_matches_scipy_monte_carlo_test",
+      "tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py::Route::test_the_printed_p_values_and_the_ends_follow_the_rule"
+     ]
+    }
+   ],
+   "gaps": [
+    "the tests give the engine its statistics: toy generation and fits are not tested here; the exact statement holds without nuisances, and with nuisances the conditional toys make it approximate",
+    "no coverage study of the whole route (grid, bisection, extension) was run, before or after the fix",
+    "end_mc_error keeps its formula and only gets the new p-values: it grows by about 1 / n, more where the p-value at the end is small; its own accuracy is not tested",
+    "the fix commit is on the fix/isotope-accept-rule branch, not merged"
+   ],
+   "note": "The tool's own copy of the rule corrected by NEYMAN-TOY-P-VALUE (0.88.0), named there as a gap. The maintainer approved the change. Accepted sets can only grow. VALIDATION ISOTOPE-FRACTION-TOY-P-VALUE.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-25",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
   }
@@ -20276,6 +20476,37 @@
     "the issue's needs text 'no recorded value uses this code path' is wrong (verifier): design-minimal-spectrometer ladder bench.results.json records this benchmark; the docstring change leaves it unchanged (expected 141.421 ps)"
    ],
    "note": "fix commit bbd0602a5cf0ceb87039a7fe9f0d2c0e25835abc (fix:), test 3d6bc4ba3c3da5641aaf796833f6f874e56373d3 (parent of the fix). Docstring only; the width rule sqrt(2) sigma_t_ps is unchanged and pinned by the test (mutant G4-M8 killed). E2 regeneration for the script hash. Parent records and mutants in VALIDATION DC-H-E2 (parent 3d6bc4ba3, fix bbd0602a5); E2 regeneration 4092517890da18dd32aabe9ab75143dd31f73134"
+  },
+  {
+   "id": "BOOTSTRAP-FINITE-REPLICA-CORRECTIONS",
+   "title": "resampling.md, core-stats-commands.md, sample_covariance.py and the condition data-independent-of-samples of covariance_fit.py said that the Hartlap and Sellentin-Heavens corrections do not hold for a covariance from a bootstrap of the observed events; they do account for the finite number of replicas there, and leave the error of the bootstrap covariance itself",
+   "severity": "S3",
+   "sources": [
+    {
+     "kind": "external",
+     "citation": "J. Hartlap, P. Simon, P. Schneider, A&A 464 (2007) 399, arXiv:astro-ph/0608064v2",
+     "locator": "Sec. 5 and Fig. 3, solid line: covariance from 40 bootstrap realisations of the one observed field; the corrected inverse is wrong by only about 1% and 'may well be used in bootstrap applications like this'",
+     "read": "2026-12-25"
+    },
+    {
+     "kind": "internal",
+     "citation": "tests/skills/hep_statistics/test_bootstrap_covariance_corrections.py::BootstrapOfTheFittedEvents",
+     "locator": "8,000 synthetic spectra, 10 bins, 30 replicas: Hotelling p-value calibrated at 5% and 31.73%, exact parameter-error factor within 7% of the scatter",
+     "read": "2026-12-25"
+    },
+    {
+     "kind": "internal",
+     "citation": "tests/skills/hep_measurement/test_bootstrap_inverse.py",
+     "locator": "the Hartlap factor removes the average bias of the inverse of a bootstrap covariance",
+     "read": "2026-12-25"
+    }
+   ],
+   "gaps": [
+    "the paper covers the bias of the inverse only; the Hotelling p-value (the law behind the Sellentin-Heavens form) and the parameter-error factor rest on the internal test",
+    "tested with Poisson counts of some hundred events per bin or more; with 20 to 55 events per bin a fitted normalization is 3% (0.4 of its error) low at any number of replicas",
+    "the paper resamples galaxy pairs, not Poisson-weighted events, and says that the use outside Gaussian, independent data vectors 'should be checked from case to case'"
+   ],
+   "note": "fix commit b9ff34e9caf8035f6d352095af4041b36783eb97; follow-up after review in the next commits; text and one warning message only, no number, status, exit code or condition id changes. On the parent the three StatedRule tests fail by assertion; the two simulation tests pass there too, because the code did not change"
   }
  ],
  "superseded": [

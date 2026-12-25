@@ -7937,3 +7937,256 @@ observed, 30 + 90 expected, 20% normalization, gaussian and lognormal) against t
 kinds) and both evaluations end in `OverflowError`; the lognormal fit passes there too. The `interference-interval` run that
 showed the fault now ends with exit 0.
 Passing checks show software consistency, not physical validity.
+
+## 0.88.0 release check (2026-12-24, CI and login node)
+
+Release commit `dc9b6184` on `release/0.88.0`, based on main `3f8d69df` (PR #507 merged). Minor release (maintainer,
+standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #503 (evidence and sign-off of three older S1 entries), PR #504 (fixed release named in 13 advisories), PR #505
+  (macOS CI and two tests), PR #506 (NEYMAN-TOY-P-VALUE) and PR #507 (BUILTIN-FACTOR-OVERFLOW, S4);
+- `CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entry NEYMAN-TOY-P-VALUE (C3 D3) on 2026-12-24. No S1 entry is unsigned.
+
+What changed on the release branch: version 0.88.0 in the same 15 files as 0.87.0; a CHANGELOG `0.88.0` section made
+from the former `Unreleased` entries; advisory SFA-2026-098 gets its `fixed` 0.88.0 event and a `fixed_basis`; its ledger
+entry names release 0.88.0; the manifest window of the plugin's `.gitattributes` moves to 0.62.0..0.88.0 (0.61.0 dropped).
+The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PRs #503, #504 and #505 at their merged heads | 33 pass, 3 skipped each |
+| CI on PRs #506 and #507 at `c71c1a3a` and `19d60442` | 38 pass, 3 skipped each; macOS parts were restarted because GitHub gave them no machine |
+| full macOS run 51620209779 on the branch of PR #505 | pass after one part was restarted |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory and release-manifest tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.88.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## HEP-MEASUREMENT-STRENGTHENING — 2026-12-24 (Linux, AlmaLinux 9 kernel 5.14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; not installed there: pyhf, iminuit, uproot, jsonschema, PyYAML, torch; host CLI checks skipped with `--no-cli`; version 0.86.0 + unreleased)
+
+Scope: validation design, correction chain, parameters and rare signals, DIS, citations and behaviour cases of
+hep-measurement, from branch `task/hep-measurement` at base `a696bad3b`. Nine packages and a review of the whole branch.
+Logs, registered cards, studies, dispositions and approvals are in `docs/dev/hep-measurement/`. All studies use
+simulated data. The only paid model run is the routing check below.
+
+### Whole branch (tested at `7a6f588ce`, the tree of the merge commit `b1d363721`)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Static checks | `run_all_checks.py --part static`, baseline and final | all pass in both; 31 at the end; 2 host checks skipped |
+| Unit and AMS-optional suites | Slurm, four shards and two parts, baseline `9e6a2c9f4` and final | baseline 931 modules, 15,620 tests, 14,973 passed, 647 skipped, 0 failed; final 943 modules, 16,543 tests, 15,890 passed, 653 skipped, 0 failed |
+| Slow tier | the eight modules that use the changed tools | 171 tests, 0 failed, 0 skipped |
+| Existing artifacts | `docs/dev/hep-measurement/tools/snapshot_reviews.py`, 160 files (51 measurement-specs, 29 predictions, 80 dataset records) | findings identical to the baseline. `--markdown` prints a new section on warnings for 4 of the 51 specs |
+| Independent review | one reviewer who had written none of it; one fix round, one re-review | 0 critical, 3 major, 7 minor; then 2 minor. None is open; two minor points are follow-ups |
+| Load budgets | `measure_entrypoints.py` | `SKILL.md` 9,386 bytes, unchanged; quick load 25,567 of 25,600 bytes |
+
+One test outside this task fails by chance: `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` asserts
+that a time saving measured on the spot is above 0. It failed in 2 full runs of the packages and in the last run below.
+On the base commit it fails
+4 of 96 times with 6 processes on 12 CPUs and 24 of 96 times with 24 processes. The author approved an exception for it.
+
+### Merge with `main` (tested at `6ff8a8158`: `main` at `043bde7a4`, contracts 3.37.0)
+
+| Item | Evidence | Result |
+|---|---|---|
+| Static checks | `run_all_checks.py --part static` | 31 pass, 2 host checks skipped |
+| Unit and AMS-optional suites | Slurm, four shards and two parts | 947 modules, 16,576 tests, 15,919 passed, 656 skipped, 1 failed: the timing check named above (-0.32 core-minutes), covered by the exception. `700cc930b`, before the last merge of `main`: 16,570 tests, 0 failed |
+| Slow tier | the same eight modules | 171 tests, 0 failed, 0 skipped |
+| Existing artifacts | snapshot at `700cc930b` against `main` at `50d7b9ea6`, 160 files | findings identical |
+| Live routing | 72 cases that involve hep-measurement, `claude-sonnet-5-5`, Claude Code 2.1.358 | 67 of 72, 0 loading violations; with six repeats USD 6.90 |
+
+The routing check cannot show an effect of this work on the first skill chosen: every `SKILL.md` and manifest is
+byte-identical to `main`, and all five misses are first choices. It does cover the reading after hep-measurement is
+loaded, where the guide changed. Three misses were frequent in earlier runs. `d-ms-accept-2` passed 3 of 3 repeats.
+`b-ms-transform-2` passed 5 of 5 runs in October and now missed 4 of 4; the cause is not known, and it is a follow-up.
+
+After release 0.88.0 was merged into the branch (`6a1076b3d`), the full run had 16,578 tests and 0 failed, the timing
+check included; the slow tier 171 tests and 0 failed; the 160 artifacts have the same findings as before.
+
+### Packages
+
+Each package had a card registered before the runs it judges, an independent review and a full run without open failures,
+except for the timing test above.
+
+| Package | Evidence | Result |
+|---|---|---|
+| WP-0, contract fields | schema and validator tests, snapshot | review 0 critical, 0 major, 5 minor |
+| WP-A, cross-checks, null and injection tests | `compare_analyses.py`; 81 broken variants | all caught; review 4 major, 12 minor, all fixed |
+| WP-B, extrapolated factor | study `sf_coverage`, seeds registered, 4,000 toys per truth | coverage 0.6875 to 0.6968 at 0.6827 and 0.9495 to 0.9598 at 0.95. A bend beyond the measured range at x = 40 is rejected in only 0.754 of the toys, and the interval at `max_range` then never contains the truth; the page says so |
+| WP-B, closure of the chain | study `chain_closure` | nominal chain rejected at 0.0315, every planted defect at 0.999 or more, the second spectrum accepted at 0.9915; repeated once after the covariance was corrected, with the same seed and criteria |
+| WP-D, weighted efficiencies | study `coverage_study`, run once | **band not met** at 22 of 78 points for `weighted` and 28 of 78 for `weighted-bootstrap`; no band was changed. The page states the limitation; the tool is unchanged |
+| WP-E, parameters and rare signals | formulas recomputed in tests | review 5 major, 8 minor, all fixed |
+| WP-F, citations | sources read; formula of two discs derived and tested | two registered criteria not met; replaced with the author's approval, and the replacements are not blind. Linsley 1975 and Sullivan 1971 stay `to-verify` |
+| WP-G, DIS and polarization | formulas and examples recomputed in tests | review 2 major, 8 minor, fixed; five differences from the specification are listed in its log |
+| WP-I1, 16 behaviour cases | offline grading; 218 broken variants, all caught | new openings: 15 of 96 right ones rejected, 10 of 78 wrong ones accepted |
+| WP-I2, 8 behaviour cases | offline grading; 192 broken variants, all caught | new openings at `fa9083212`: 17 of 71 right ones rejected, 4 of 48 wrong ones accepted. Known limit, accepted by the author: `l2-meas-wrong-sf-beyond-range` accepted 7 of 14 new wrong answers that use the factor with a larger error, so a pass counts only with the judge score or after reading the answer |
+
+The patterns of the behaviour cases were never tried on answers of a real model. Passing checks show contract and
+documentation consistency, not physical validity of the methods described.
+
+## 0.89.0 release check (2026-12-25, CI, Slurm and login node)
+
+Release commit `9a04906c` on `release/0.89.0`, based on the head `314e4e7d` of PR #508. Minor release, approved by the
+maintainer on 2026-12-24 ("auto continue with the merge and the release"):
+- PR #508, the hep-measurement strengthening (section HEP-MEASUREMENT-STRENGTHENING above, with its known limits);
+- contracts 3.37.0 (minor, from 3.36.0); `CORE_VERSION` 2.6.0, adapter and profile versions unchanged;
+- no science correction and no advisory.
+
+What changed on the release branch: version 0.89.0 in the same 15 files as 0.88.0; a CHANGELOG `0.89.0` section made
+from the former `Unreleased` entries; the manifest window of the plugin's `.gitattributes` moves to 0.63.0..0.89.0 (0.62.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run and slow tier of `6a1076b3` (PR #508 with 0.88.0), Slurm; only records were committed between it and `314e4e7d` | 16,578 tests and 171 tests, 0 failed |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, advisory and release-manifest tests | pass |
+| CI on PR #508 at its merged head | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.89.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## ISOTOPE-FRACTION-TOY-P-VALUE (2026-12-25, login node, E6): toy p-value (k + failed + 1) / (n + 1) in isotope_fraction.py
+
+`_accepted` of `isotope_fraction.py` computes its own p-value from the counts of core `neyman_grid`, with failed toys
+counted as accepting, so NEYMAN-TOY-P-VALUE (0.88.0) did not reach it. The maintainer approved the change. n is the number
+of usable and failed toys. New module `tests/skills/hep_measurement/test_isotope_fraction_toy_p_value.py` (7 tests, 0.5 s);
+the parent is 35a8f7240 with this module added.
+
+| Test | Oracle | Parent | Fix fb779c406 |
+|---|---|---|---|
+| `test_every_rank_gives_at_least_the_nominal_coverage` | exhaustive: all ranks, 13 toy numbers | fail (assertion, 11 of 13) | pass |
+| `test_every_set_of_failed_toys_keeps_the_coverage` | exhaustive: all ranks and all sets of failed toys, 1 to 7 toys | fail (assertion, 10 of 254 sets) | pass |
+| `test_p_value_matches_scipy_monte_carlo_test` | `scipy.stats.monte_carlo_test` (third party) | fail (assertion, 15 of 20) | pass |
+| `Route::test_the_printed_p_values_and_the_ends_follow_the_rule` | behavioral, given counts at 200 toys | fail (assertion) | pass |
+| `test_a_monotone_change_and_the_toy_order_change_nothing` | property | pass | pass |
+| `test_a_failing_toy_never_lowers_the_p_value` | property | pass | pass |
+| `test_negative_control_the_earlier_rule_under_covers` | negative control | pass | pass |
+
+Mutants: the reverted line is killed by the first four tests. Four other wrong forms are killed as well: failed toys left
+out of k, or of k and n; + 1 only in the denominator; + 1 only in the numerator.
+
+Exact coverage without nuisances at CL 0.6827, and the smallest accepted count (k + failed):
+
+| Toys | Before | After | Count before, after |
+|---|---|---|---|
+| 100 (default) | 0.6832 | 0.6832 | 32, 32 |
+| 200 | 0.6816 | 0.6866 | 64, 63 |
+| 300 | 0.6811 | 0.6844 | 96, 95 |
+| 500 | 0.6826 | 0.6846 | 159, 158 |
+| 1000 | 0.6823 | 0.6833 | 318, 317 |
+| 2000 | 0.6827 (0.68266) | 0.6832 | 635, 634 |
+
+The decision changes for 1366 of the toy numbers 1 to 2000. Outputs before and after on the pure-A bin of
+`test_isotope_fraction_boundary.py`, same seeds:
+
+| Toys, seed | Lower end | `end_mc_error` |
+|---|---|---|
+| 20, 11 | 0.99321 -> 0.99151 (one more grid value accepted) | 0.00155 -> 0.00480 |
+| 100, 3 | 0.991795 (unchanged) | 0.000798 -> 0.000811 |
+| 200, 3 | 0.991795 (unchanged; no tested value has the changed count) | 0.000564 -> 0.000569 |
+
+What follows from p: the bisection uses the same rule and prints the new p-values; `end_mc_error` keeps its formula. Its
+slope, from two p-values, shrinks by n / (n + 1). Its clipping of p to [1 / n, 1 - 1 / n] still acts where no toy, now
+p = 1 / (n + 1), or every toy reaches the observed statistic. `p_mc_error_at_threshold` and the seeds do not change.
+
+`test_isotope_fraction`, `test_isotope_fraction_boundary` and `test_isotope_fraction_evidence` pass (one slow test skipped).
+Not run: a coverage study of the whole route with fits. Grade C3 D3; the S1 entry waits for the maintainer's sign-off.
+Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off ISOTOPE-FRACTION-TOY-P-VALUE as
+  recorded, with the stated gaps.
+
+## HEPSTATS-BOOTSTRAP-CORRECTIONS (2026-12-25, E6): sci-fix BOOTSTRAP-FINITE-REPLICA-CORRECTIONS (S3)
+
+Fix commit `b9ff34e9c`, parent `0f172843e`. Text and one warning message; no computed value changes. SYNTHETIC input.
+
+| Evidence test (`test_bootstrap_covariance_corrections.py`) | Oracle kind | Parent commit result | Fix commit result |
+|---|---|---|---|
+| `StatedRule::test_reference_states_the_rule` | behavioral, text | fail (assertion) | pass |
+| `StatedRule::test_tool_condition_names_the_bootstrap` | behavioral, text | fail (assertion) | pass |
+| `StatedRule::test_command_reference_and_module_agree` | behavioral, text | fail (assertion) | pass |
+| `BootstrapOfTheFittedEvents::test_hotelling_p_value_is_calibrated` | general result, size of a p-value, negative control | pass | pass |
+| `BootstrapOfTheFittedEvents::test_exact_factor_gives_the_scatter_of_the_parameter` | simulation, negative controls | pass | pass |
+
+The simulation tests pass on the parent because the code was right and only the text was wrong.
+
+A wider simulation before the fix, not kept as a test: 20,000 spectra per row, a scale and a slope fitted, S about the
+replicas' mean. "Limit" is the same fit with infinitely many replicas.
+
+| Bins, replicas, events per bin | Replicas | P(p < 0.05) | Limit | Scatter^2 of the slope / exact error^2 | Limit |
+|---|---|---|---|---|---|
+| 10, 30, about 700 to 1,850 | bootstrap of the fitted events | 0.0510 | 0.0505 | 1.004 | 0.994 |
+| 10, 30, about 700 to 1,850 | independent | 0.0509 | 0.0485 | 0.994 | 1.009 |
+| 20, 30, about 700 to 1,850 | bootstrap of the fitted events | 0.0509 | 0.0499 | 0.993 | 0.989 |
+| 20, 30, about 700 to 1,850 | independent | 0.0500 | 0.0483 | 0.998 | 1.002 |
+| 10, 30, about 20 to 55 | bootstrap of the fitted events | 0.0520 | 0.0544 | 1.043 | 1.065 |
+| 10, 30, about 20 to 55 | independent | 0.0498 | 0.0508 | 0.994 | 0.983 |
+
+The bootstrap covariance follows the fluctuations of the data, which shifts the fit; no number of replicas removes this.
+Shift in units of the scatter, 30 replicas (infinitely many replicas), 20,000 spectra:
+
+| Bins, events per bin | Scale | Slope |
+|---|---|---|
+| 10, about 700 to 1,850 | -0.06 (-0.08) | -0.01 (-0.02) |
+| 20, about 700 to 1,850 | -0.08 (-0.12) | -0.02 (-0.04) |
+| 10, about 20 to 55 | -0.39 (-0.46) | -0.10 (-0.11) |
+
+The scale is 2.9% low in the last row. An independent review derived the rule and confirmed it with its own simulation,
+for both conventions of the replicas' mean and down to 5 events per bin; it asked for the shift of the scale, for the
+negative controls and for the tests of all five changed texts. Not tested: a nonlinear model, and `--sample-mean known`
+in a kept test. A factor wrong by less than about 5% would not be seen by the kept tests.
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP6-DOM8-COVERAGE (2026-12-25, Slurm E6): coverage of interference-interval with grid values beyond the nominal bound (task hep-statistics FUP6-DOM8)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/FUP6-DOM8/`, frozen at `9b108a734` before any study data and run
+there with 399 toys per result (Slurm 8991920 for the two pilot tasks, whose items count, and 9001459 for the other 568; all
+completed at the first attempt, 375 core-hours). The verdict was computed once by the frozen script. SYNTHETIC input.
+
+**Verdict: PASS.** No failure, no missing, repeated or damaged item, no error row. Each truth has 2140 data sets. "Excluded": data
+sets in which g_true was excluded at the nominal nuisances and tested by the new rule; "on bound": the fit at g_true lies on the
+moving bound.
+
+| Truth | CL | g_true | Excluded | On bound | FC covered | FC coverage | CLs covered | CLs coverage | Least covered |
+|---|---|---|---|---|---|---|---|---|---|
+| w01_near03 | 0.95 | 1.2969 | 354 | 359 | 2032 | 0.9495 | 2037 | 0.9519 | 2002 |
+| w05_near03 | 0.95 | 1.2926 | 840 | 642 | 2032 | 0.9495 | 2020 | 0.9439 | 2002 |
+| w10_near1_up | 0.95 | 1.4398 | 738 | 25 | 2026 | 0.9467 | 2033 | 0.9500 | 2002 |
+| w10_far03 | 0.95 | 4.0429 | 940 | 363 | 2023 | 0.9453 | 2024 | 0.9458 | 2002 |
+| w20_near1_down | 0.95 | 0.8916 | 809 | 3 | 2037 | 0.9519 | 2046 | 0.9561 | 2002 |
+| w20_near3 | 0.95 | 1.0558 | 397 | 0 | 2038 | 0.9523 | 2042 | 0.9542 | 2002 |
+| w10_far3 | 0.95 | 4.2688 | 266 | 0 | 2041 | 0.9537 | 2043 | 0.9547 | 2002 |
+| signal_near1 | 0.95 | 1.2548 | 841 | 89 | 2037 | 0.9519 | 2027 | 0.9472 | 2002 |
+| empty_bin | 0.95 | 0.7047 | 192 | 78 | 2054 | 0.9598 | 2131 | 0.9958 | 2002 |
+| w10_near1_cl99 | 0.99 | 1.2319 | 680 | 16 | 2117 | 0.9893 | 2115 | 0.9883 | 2104 |
+| control | 0.95 | 1.0000 | 0 | 0 | 2043 | 0.9547 | 2104 | 0.9832 | 2002 |
+| fixed_up1_near1 | 0.95 | 1.4398 | 2140 | 34 | 2020 | 0.9439 | 2007 | 0.9379 | 2002 |
+| fixed_down1_near1 | 0.95 | 1.0533 | 0 | 10 | 2033 | 0.9500 | 2044 | 0.9551 | 2002 |
+| fixed_pull3_near1 | 0.95 | 2.3593 | 2140 | 57 | 2044 | 0.9551 | 2048 | 0.9570 | 2002 |
+
+| Sum at CL 0.95 | Covered | Coverage | Least covered |
+|---|---|---|---|
+| FC, 13 truths | 26460 of 27820 | 0.9511 | 26335 |
+| CLs, 11 truths | 22371 of 23540 | 0.9503 | 22276 |
+
+The binomial error of one truth is 0.0047 at CL 0.95 and 0.0013 for a sum. The lowest result, CLs at `fixed_up1_near1` (0.9379),
+is 2.6 binomial errors below 0.95 and passes with a margin of 5 data sets; FC there has 0.9439 (1.3 errors). With exact
+coverage, at least one of 24 independent results at CL 0.95 would be this low with probability 0.16, but a loss of about 0.01 at that truth alone is not excluded.
+
+- The fits at g_true of the first 100 data sets of every truth agree with the independent minimizer (1400 of 1400).
+- In all 70 whole command-line runs per construction the printed set agrees with the decision at g_true.
+- In `empty_bin` and `control` CLs overcovers by design (0.996 and 0.983); they are not in the CLs sum.
+- The criteria are lower limits only. A coverage of 0.94 at a single truth is found with probability 0.18, 0.93 with 0.83; the sums
+  find a mean of 0.945 with 0.88 (FC) and 0.81 (CLs).
+- Not studied: plug-in and `unconditional-prior`, several nuisances, widths above 20%, pulls above 3. Conditional toys are made at
+  the fitted nuisance, not at the true one. Coverage means that g_true is accepted, not that a whole CLs run ends complete.
+- After the study the module text of `resonance_search.py` was changed to name it, and main was merged; the study's hashes
+  hold for `9b108a734`.
+
+Passing checks show software consistency, not physical validity.

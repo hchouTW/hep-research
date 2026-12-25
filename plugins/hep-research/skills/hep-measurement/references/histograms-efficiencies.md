@@ -20,9 +20,62 @@ Passing and total samples share events. With the same event weights, their covar
 
 For a data/MC efficiency scale factor, propagate shared systematic sources and fitted-efficiency covariance. Tag-and-probe requires background modeling, pass/fail correlation, selection-bias checks, signal-shape uncertainty, and closure.
 
+The probe definition, the correlations between tag and probe, and the background treatment are in hep-detector's
+[tag-and-probe](../../hep-detector/references/triggers-luminosity-pileup.md#tag-and-probe-efficiency-measurement);
+`<plugin root>/skills/hep-detector/scripts/tag_and_probe_efficiency.py` gives the interval for background-free probes.
+With sampling weights (positive) it uses Kish's count and ignores a correlation between weight and outcome. Its default
+level is 0.95, not 0.683.
+
 **Choosing the interval.** Default to Wilson or Jeffreys, each with the Brown–Cai–DasGupta (2001) boundary modification. Wald coverage is erratic even when n·ε(1−ε) reaches 5 or 10, and its width is 0 at k = 0 or n, so no count threshold makes it acceptable. When pointwise coverage at least the nominal level is required, use unmodified two-sided Clopper–Pearson. At k = 0 or k = n a one-sided bound may be quoted, labelled as a one-sided statement and never in place of the two-sided interval. Judge an interval method by its exact coverage: sum the binomial probabilities over an efficiency grid that reaches close to 0 and 1. Toys are not needed for unweighted events.
 
 **Weighted events.** With weights the binomial likelihood no longer holds, so state the method. The effective-sample-size method uses n_eff = ε(1−ε)/Var with the variance above and an interval at (ε·n_eff, n_eff). It needs positive weights and a large enough n_eff. Otherwise use an event-level bootstrap, which is not clipped to [0, 1] when weights are signed.
+
+**Bias of the weighted estimator.** Let each event have a property x with weight w(x) and pass probability p(x). The
+ratio `sum w_pass / sum w` estimates `E[w p]/E[w]` (Dembinski and Schmelling, arXiv:2110.00294, Eqs. 15 and 24).
+
+- If the weights are independent of passing, the ratio is unbiased at any sample size (Eq. 17), also for a Poisson
+  number of events when empty samples are left out.
+- If w and p depend on the same x, the ratio is biased in finite samples and unbiased only for large n (Eqs. 25 and 26).
+  The paper gives no formula for the bias; it advises to estimate and subtract it when the sample is small and the
+  weights are far from uniform. To first order in 1/n it is `-E[w^2 (p - E[w p]/E[w])] / (n E[w]^2)` (derived here, not
+  in the paper). For the paper's example, x uniform in [0, 1], w = x^3 and p = x, the target is 0.80 and the bias
+  -0.17/n.
+- The variance above keeps the correlation between weight and outcome: it is the sample form of Eq. 27. The variance
+  `ε(1−ε)/n_eff` with Kish's count `(sum w)^2/sum w^2` (Eqs. 22 and 23) holds only if w or p is constant in x.
+
+Measured coverage at a nominal 0.683, for gamma-distributed weights independent of passing (synthetic toys, standard
+error 0.01; s is the relative spread of the weights, and s = 0 means unit weights):
+
+| ε | n | s | `weighted` | `weighted-bootstrap` | Wilson at Kish's count (diagnostic) |
+| --- | --- | --- | --- | --- | --- |
+| 0.5 | 300 | 0 | 0.68 | 0.70 | 0.68 |
+| 0.5 | 300 | 2 | 0.66 | 0.66 | 0.67 |
+| 0.05 | 300 | 0 | 0.66 | 0.70 | 0.66 |
+| 0.05 | 300 | 2 | 0.60 | 0.61 | 0.69 |
+| 0.01 | 1000 | 0 | 0.74 | 0.65 | 0.74 |
+| 0.01 | 1000 | 2 | 0.55 | 0.57 | 0.73 |
+| 0.01 | 300 | 0 | 0.63 | 0.73 | 0.63 |
+| 0.01 | 300 | 2 | 0.43 | 0.43 | 0.87 |
+| 0.01 | 100 | 0 | 0.36 | 0.55 | 0.36 |
+| 0.01 | 100 | 2 | 0.58 | 0.31 | 0.89 |
+
+- Few events of the rarer outcome are enough to miss the nominal level, also with unit weights. In the
+  rows with 300 and 1000 events, spread weights lower the coverage of both operations further.
+- The limit n_eff ≥ 10 of `weighted` does not detect this: it diverted at most 2% of the toys at any point of the study.
+  The bootstrap interval has zero width when no event passes or none fails.
+- The last column was recorded as a diagnostic, without a criterion fixed beforehand. With spread weights it covered
+  0.66 to 0.90 and is conservative at the smallest counts; with unit weights it equals `weighted` and misses alike. It
+  is usable only when the weights are independent of passing; otherwise its variance is wrong, too large or too small.
+- Watch the expected number of events of the rarer outcome together with the spread of the weights, or measure the
+  coverage with toys that use the analysis' own weights.
+
+**ROOT's TEfficiency with weights.** Its weighted mode is an approximation. A ROOT developer states the conditions:
+large statistics, a spread of the weights that is not too large, and weights uncorrelated with the binomial process
+([ROOT forum, 2014](https://root-forum.cern.ch/t/tefficiency-with-weighted-events/18067)). In this mode only the normal
+approximation and the Bayesian intervals exist; another frequentist option is replaced by the normal one with a warning.
+The normal interval has zero width at an efficiency of 0 or 1, and the Bayesian one uses Kish's count. How to fill the
+object and state its mode:
+[TEfficiency objects](../../hep-computing/references/root-usage-patterns.md#tefficiency-objects).
 
 **Turn-on curves.** Fit a turn-on with the binomial likelihood at each point. A χ² fit to efficiency points is acceptable only when every point has many passing and failing events, because points with small n or ε near 0 or 1 have a variance that is badly estimated or zero.
 

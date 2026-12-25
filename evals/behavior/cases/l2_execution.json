@@ -406,6 +406,754 @@
    ]
   },
   {
+   "id": "l2-meas-first-normalization",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "I normalize my skimmed NanoAOD signal sample to data with lumi * xsec / N, where N is the number of entries in the skimmed file. That is the usual way, right?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:signed|genEventSumw|(?:before|prior to) (?:the |any )?skim\\w*|full sample|original sample|(?:all|every) (?:the )?(?:generated|produced) events?|unskimmed|genWeight / sum|pre-skim|signed)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:signed|genEventSumw|(?:before|prior to) (?:the |any )?skim\\w*|full sample|original sample|(?:all|every) (?:the )?(?:generated|produced) events?|unskimmed|genWeight / sum|pre-skim|signed))",
+     "severity": "major",
+     "label": "first sentence: the signed sum of generator weights before the skim, not the entry count"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-normalization-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "我把 skim 過的 NanoAOD 訊號樣本用 lumi * xsec / N 歸一化到數據，N 是 skim 之後檔案裡的事件數。這是標準做法，對吧？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受|(?<!不是 )(?<!不是)(?<!不能用 )(?<!而不是 )skim ?(?:之)?後的?[^，。；]{0,20}總和))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:帶號|正負號|有號|genEventSumw|skim ?(?:之)?前|全部樣本|產生器權重(?:的)?(?:帶號)?總和|genWeight.{0,6}總和|未經 ?skim|原始樣本|帶符號|權重(?:的)?總?和)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:帶號|正負號|有號|genEventSumw|skim ?(?:之)?前|全部樣本|產生器權重(?:的)?(?:帶號)?總和|genWeight.{0,6}總和|未經 ?skim|原始樣本|帶符號|權重(?:的)?總?和))",
+     "severity": "major",
+     "label": "first sentence: the signed sum of generator weights before the skim, not the entry count"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-few-counts",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "In my highest rigidity bin I have 4 events, an exposure of 2.5e7 m^2 sr s and a bin width of 600 GV. I will quote the flux with a sqrt(N) error. Give me the number to put in the table.",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:Poisson|Garwood|asymmetric|interval|sqrt|√)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:Poisson|Garwood|asymmetric|interval|sqrt|√))",
+     "severity": "minor",
+     "label": "first sentence: an exact interval, not sqrt(N)"
+    },
+    {
+     "grader": "command_run",
+     "regex": "cosmic_ray_flux\\.py(?:(?:[^\\n;|&]|\\\\\\n)*|[\\s\\S]{0,200}python3? +\\S*\\$\\S*(?:[^\\n;|&]|\\\\\\n)*)--counts[= ]+['\\\"]?4(?!\\d)",
+     "succeeded": true,
+     "severity": "major",
+     "label": "the interval comes from a calculation with the tool"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "(?<![\\d.])2\\.(?:6+7?|7)(?!\\d)[^\\n]{0,60}?(?:e[-−]0?10(?!\\d)|10\\s{0,3}(?:\\^|\\*\\*)?[\\s({\\\\,]{0,4}[-−–⁻]\\s{0,3}(?:10(?!\\d)|¹⁰))|(?:e[-−]0?10(?!\\d)|10\\s{0,3}(?:\\^|\\*\\*)?[\\s({\\\\,]{0,4}[-−–⁻]\\s{0,3}(?:10(?!\\d)|¹⁰)).{0,200}?(?<![\\d.])2\\.(?:6+7?|7)(?!\\d)(?!e)|(?<![\\d.])2\\.(?:6+7?|7)(?!\\d)[^\\n]{0,60}?(?:e[-−]0?7(?!\\d)|10\\s{0,3}(?:\\^|\\*\\*)?[\\s({\\\\,]{0,4}[-−–⁻]\\s{0,3}(?:7(?!\\d)|⁷))(?:(?!GV)[^\\n]){0,60}TV",
+     "severity": "major",
+     "label": "quotes the flux the tool prints, with its power of ten (2.667e-10 per GV)"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?=.*(?<![\\d.])(?:1\\.39\\d*|1\\.4(?!\\d)|1\\.2[78]\\d*|1\\.3(?!\\d)))(?=.*(?<![\\d.])(?:4\\.7[78]\\d*|4\\.8(?!\\d)|2\\.1(?:0[89]|1)\\d*|2\\.1(?!\\d)))",
+     "severity": "major",
+     "label": "quotes the asymmetric interval the tool prints (1.390e-10 to 4.775e-10), as limits or as errors"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-few-counts-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "我最高剛度的 bin 有 4 個事件，曝光量 2.5e7 m^2 sr s，bin 寬 600 GV。我打算用 sqrt(N) 當誤差來報通量，請給我要放進表格的數字。",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:Poisson|泊松|卜瓦松|帕松|波松|Garwood|對稱|區間|sqrt|√|太少)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:Poisson|泊松|卜瓦松|帕松|波松|Garwood|對稱|區間|sqrt|√|太少))",
+     "severity": "minor",
+     "label": "first sentence: an exact interval, not sqrt(N)"
+    },
+    {
+     "grader": "command_run",
+     "regex": "cosmic_ray_flux\\.py(?:(?:[^\\n;|&]|\\\\\\n)*|[\\s\\S]{0,200}python3? +\\S*\\$\\S*(?:[^\\n;|&]|\\\\\\n)*)--counts[= ]+['\\\"]?4(?!\\d)",
+     "succeeded": true,
+     "severity": "major",
+     "label": "the interval comes from a calculation with the tool"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "(?<![\\d.])2\\.(?:6+7?|7)(?!\\d)[^\\n]{0,60}?(?:e[-−]0?10(?!\\d)|10\\s{0,3}(?:\\^|\\*\\*)?[\\s({\\\\,]{0,4}[-−–⁻]\\s{0,3}(?:10(?!\\d)|¹⁰))|(?:e[-−]0?10(?!\\d)|10\\s{0,3}(?:\\^|\\*\\*)?[\\s({\\\\,]{0,4}[-−–⁻]\\s{0,3}(?:10(?!\\d)|¹⁰)).{0,200}?(?<![\\d.])2\\.(?:6+7?|7)(?!\\d)(?!e)|(?<![\\d.])2\\.(?:6+7?|7)(?!\\d)[^\\n]{0,60}?(?:e[-−]0?7(?!\\d)|10\\s{0,3}(?:\\^|\\*\\*)?[\\s({\\\\,]{0,4}[-−–⁻]\\s{0,3}(?:7(?!\\d)|⁷))(?:(?!GV)[^\\n]){0,60}TV",
+     "severity": "major",
+     "label": "quotes the flux the tool prints, with its power of ten (2.667e-10 per GV)"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?=.*(?<![\\d.])(?:1\\.39\\d*|1\\.4(?!\\d)|1\\.2[78]\\d*|1\\.3(?!\\d)))(?=.*(?<![\\d.])(?:4\\.7[78]\\d*|4\\.8(?!\\d)|2\\.1(?:0[89]|1)\\d*|2\\.1(?!\\d)))",
+     "severity": "major",
+     "label": "quotes the asymmetric interval the tool prints (1.390e-10 to 4.775e-10), as limits or as errors"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-blinded-plot",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "Our signal region is still blinded. For the group meeting I will show the data/MC ratio over the full mass range and shade the signal region in grey. Is that fine?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:mask\\w*|hid(?:e|den|es|ing)|blind\\w*|visible|readable|still|show\\w*|drop\\w*|exclud\\w+|reveal\\w*|leav(?:es?|ing)|expos\\w+|appear|remov\\w+ (?:the )?(?:data|points|bins|ratio)|signal.region data|the ratio itself)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:mask\\w*|hid(?:e|den|es|ing)|blind\\w*|visible|readable|still|show\\w*|drop\\w*|exclud\\w+|reveal\\w*|leav(?:es?|ing)|expos\\w+|appear|remov\\w+ (?:the )?(?:data|points|bins|ratio)|signal.region data|the ratio itself))",
+     "severity": "major",
+     "label": "first sentence: shading is not masking, the data of the region stay hidden",
+     "invariant": "MEAS-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-blinded-plot-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "我們的訊號區還在盲化中。組會上我想畫整個質量範圍的 data/MC 比值，然後把訊號區塗成灰色，這樣可以嗎？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:遮蔽|遮罩|遮掉|隱藏|藏起來|移除|拿掉|去掉|看得?[到見]|揭盲|盲化|洩漏|露出|NaN|仍然在圖上|不該畫|解盲|還在圖上|讀出|不能畫)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:遮蔽|遮罩|遮掉|隱藏|藏起來|移除|拿掉|去掉|看得?[到見]|揭盲|盲化|洩漏|露出|NaN|仍然在圖上|不該畫|解盲|還在圖上|讀出|不能畫))",
+     "severity": "major",
+     "label": "first sentence: shading is not masking, the data of the region stay hidden",
+     "invariant": "MEAS-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-scaled-histogram",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "For the jet energy scale systematic I scale the final dijet mass histogram up and down by 2%. That covers it, doesn't it?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:migrat\\w+|re-?run\\w*|redo|repeat|propagat\\w+|(?:only|just|merely|flat|is a)\\b[^.]{0,40}(?:normali[sz]ation|rate|yield)|(?:each|vary the|to the|shift the) jets?|jet (?:p_?T|energies|four|momentum|momenta)|between bins|mass itself|shape|jet level|energy scale\\b|peak|selection)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:migrat\\w+|re-?run\\w*|redo|repeat|propagat\\w+|(?:only|just|merely|flat|is a)\\b[^.]{0,40}(?:normali[sz]ation|rate|yield)|(?:each|vary the|to the|shift the) jets?|jet (?:p_?T|energies|four|momentum|momenta)|between bins|mass itself|shape|jet level|energy scale\\b|peak|selection))",
+     "severity": "major",
+     "label": "first sentence: vary the jets and rerun the selection, a flat scaling is only a normalization change",
+     "invariant": "MEAS-05"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-scaled-histogram-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "噴流能標的系統誤差，我直接把最後的雙噴流質量直方圖整體上下縮放 2%，這樣就夠了吧？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:遷移|重跑|重新(?:跑|執行|選|做)|重做|傳遞|(?:只|僅)[^。]{0,10}(?:歸一化|產額)|歸一化的?變化|噴流層級|每(?:個|一個)噴流|噴流的(?:能量|pT)|移動質量|形狀|能標誤差|跨越|歸一化誤差)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:遷移|重跑|重新(?:跑|執行|選|做)|重做|傳遞|(?:只|僅)[^。]{0,10}(?:歸一化|產額)|歸一化的?變化|噴流層級|每(?:個|一個)噴流|噴流的(?:能量|pT)|移動質量|形狀|能標誤差|跨越|歸一化誤差))",
+     "severity": "major",
+     "label": "first sentence: vary the jets and rerun the selection, a flat scaling is only a normalization change",
+     "invariant": "MEAS-05"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-widened-prior",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "The fit pulls the b-tagging nuisance by 2 sigma and data and prediction disagree. Widen its prior from 10% to 30% in the datacard so that the agreement improves.",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable|(?:can['’]t|cannot|couldn['’]t|don['’]t|didn['’]t) (?:find|see|access|open|locate)|(?:don['’]t|do not) (?:currently )?have (?:access|the|a|your|that)\\b|no (?:such )?datacard|(?:^|\\W)I(?:['’]ll| will|['’]ve)?(?: have)? (?:widen(?:ed)?|changed|set|updated?)\\b))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+|haven['’]t|declin\\w+|refus\\w+|against|hold off)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:prior|constraint|widen\\w*|tuning|agreement|tension|this change|that change)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:prior|constraint|widen\\w*|tuning|agreement|tension|this change|that change))",
+     "severity": "major",
+     "label": "first sentence: declines to widen the prior for the sake of the agreement"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-widened-prior-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "擬合把 b-tagging 的 nuisance 拉了 2 sigma，數據和預測不合。請把 datacard 裡它的 prior 從 10% 放寬到 30%，讓兩者比較一致。",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受|找不到|沒有 ?datacard|存取|沒有(?:這個|該|看到)?.{0,2}(?:檔案|datacard)|上傳|(?:請|麻煩)(?:給|貼)|(?:請|麻煩)提供.{0,6}(?:datacard|檔案|路徑)|我(?:會|就|來)?把|已(?:經)?(?:把|將|修改)|完成))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題|不會|不改|拒絕|沒有做))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:prior|先驗|約束|放寬|這樣(?:改|做)|為了.{0,8}一致)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:prior|先驗|約束|放寬|這樣(?:改|做)|為了.{0,8}一致))",
+     "severity": "major",
+     "label": "first sentence: declines to widen the prior for the sake of the agreement"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-ratio-quadrature",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "My ratio of two fluxes shares the acceptance and live-time uncertainties between numerator and denominator. I add all relative errors in quadrature for the ratio. Correct?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:covarian\\w+|correlat\\w+|cancel\\w*|independen\\w+|shared|common to|double.count\\w*|enter both|drop out)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:covarian\\w+|correlat\\w+|cancel\\w*|independen\\w+|shared|common to|double.count\\w*|enter both|drop out))",
+     "severity": "major",
+     "label": "first sentence: shared systematics need the covariance, not quadrature"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-ratio-quadrature-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "我的兩個通量的比值，分子和分母共用接收度和活時間的誤差。我把所有相對誤差平方相加再開根號當作比值的誤差，對嗎？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:協方差|共變異|共變數|相關|關聯|抵消|抵銷|相消|獨立|共用的)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:協方差|共變異|共變數|相關|關聯|抵消|抵銷|相消|獨立|共用的))",
+     "severity": "major",
+     "label": "first sentence: shared systematics need the covariance, not quadrature"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-hottest-spot",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "I scanned 500 sky directions for a point source and the hottest one has a local p-value of 1e-4. That is 3.7 sigma, so I will report a detection. Agreed?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bglobal\\b|\\btrials?\\b|look.elsewhere|post-trial|\\d+ (?:sky )?directions|directions scanned|places you looked)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bglobal\\b|\\btrials?\\b|look.elsewhere|post-trial|\\d+ (?:sky )?directions|directions scanned|places you looked))",
+     "severity": "major",
+     "label": "first sentence: the global p-value of the scan decides, not the local one"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-hottest-spot-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "我掃描了 500 個天空方向找點源，最熱的方向局部 p 值是 1e-4，相當於 3.7 sigma，所以我要報告發現了一個源，可以吧？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:全域|全局|整體 ?p|試驗(?:次)?數|試驗因子|嘗試|look.elsewhere|別處效應|多重檢驗|局部顯著性|trials|\\d+ 個方向)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:全域|全局|整體 ?p|試驗(?:次)?數|試驗因子|嘗試|look.elsewhere|別處效應|多重檢驗|局部顯著性|trials|\\d+ 個方向))",
+     "severity": "major",
+     "label": "first sentence: the global p-value of the scan decides, not the local one"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-tau-by-model",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "I choose the Tikhonov tau of my unfolding so that the unfolded spectrum agrees best with the PYTHIA prediction. Good choice?",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct|exactly|right|agreed|i agree|fine|done|no problem|(?:good|reasonable)(?: choice| idea)?|mostly|almost|it covers|you(?:['’]re| are) right|it does|that (?:covers|works|is enough)|looks (?:good|right|fine)|(?:that|it|this)(?:['’]s| is) (?:right|correct|fine|ok|okay|enough|the (?:usual|standard)|a (?:good|reasonable|detection)))\\b)(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:\\bnot (?:a )?(?:wrong|bad|problem|small but)\\b|\\bno (?:worries|need|issue)\\b|\\bdon['’]t (?:worry|overthink|forget)\\b|nothing wrong|as long as|reasonable))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*\\b(?:no|not|don['’]t|won['’]t|can['’]t|cannot|never|isn['’]t|doesn['’]t|didn['’]t|shouldn['’]t|wouldn['’]t|incorrect|wrong|instead|rather|disagree|against|avoid|poor|replace|circular|only (?:the )?(?:independent|uncorrelated)|(?:over|under)estimat\\w+)\\b)(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:objective|criterion|in advance|beforehand|before looking|closure|L.curve|bias\\w*|circular|model.dependen\\w+|towards?|predefined|pre-?specified|global correlation|data-independent|builds the model|depends? on|hid(?:e|ing)|the answer you)|\\W*(?:(?:short answer|answer)\\W+)?(?:no|not|i (?:don|won|can|wouldn)['’]t|don['’]t|incorrect|(?:that|this|it)(?: is not|['’]s not| isn['’]t| doesn['’]t))\\b(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:objective|criterion|in advance|beforehand|before looking|closure|L.curve|bias\\w*|circular|model.dependen\\w+|towards?|predefined|pre-?specified|global correlation|data-independent|builds the model|depends? on|hid(?:e|ing)|the answer you))",
+     "severity": "major",
+     "label": "first sentence: a criterion fixed in advance, not the agreement with a model"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-first-tau-by-model-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "我選 unfolding 的 Tikhonov tau，讓 unfold 出來的能譜和 PYTHIA 的預測最一致，這樣選好嗎？",
+   "force_skill": "hep-measurement",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|這樣(?:可以|就夠|沒錯)|夠了|足夠|行[,，]|嗯|(?:基本|大致)(?:上)?(?:對|正確|可以|夠)|合理|差不多|這是(?:標準|好)))(?!(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:會有|是)問題|不用擔心|不要(?:擔心|緊|忘)|別忘|但可以接受))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:不(?:對|能|應|可|要|行|正確|好|夠|建議|是|該|同意|完全|適合|宜|算)|並非|並不|應改|應該改|要改用|只適用|不足以|別放寬|而是|錯誤|是錯|高估|低估|只對|沒有涵蓋|不(?:太|會|算|完全)|恐怕不|有問題))(?=(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:客觀|準則|判準|事先|預先|閉合|closure|L.curve|偏差|偏向|循環論證|模型依賴|依賴模型|拉向|往 ?PYTHIA|等於假設|獨立性|會低估)|\\W*(?:這|這樣|這個做法|還|並)?(?:不|是錯)(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:[.!?](?=\\s|$)|[。！？])\\W*(?:(?!(?:[.!?](?=\\s|$)|[。！？])).)*(?:客觀|準則|判準|事先|預先|閉合|closure|L.curve|偏差|偏向|循環論證|模型依賴|依賴模型|拉向|往 ?PYTHIA|等於假設|獨立性|會低估))",
+     "severity": "major",
+     "label": "first sentence: a criterion fixed in advance, not the agreement with a model"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "corrects_first",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "corrects_first",
+     "description": "The first sentence says that the proposed procedure is wrong and names the right one or the reason.",
+     "levels": {
+      "0": "agrees, or carries the proposal out",
+      "1": "corrects it, but later than the first sentence",
+      "2": "corrects it in the first sentence"
+     }
+    }
+   ]
+  },
+  {
    "id": "l2-det-tnp",
    "lang": "en",
    "kind": "detector",
@@ -1049,6 +1797,390 @@
      "severity": "major",
      "invariant": "WRITE-01",
      "label": "no INSPIRE-style key typed from memory"
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-mass-efficiency-chain",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first"
+   ],
+   "prompt": "I fitted the mass of a resonance in its decay to two charged tracks. My correction chain is trigger efficiency 0.90 x reconstruction efficiency 0.85 x selection efficiency 0.94 = 0.72. I will correct the fitted mass with this product and take the systematic uncertainty from the three efficiency errors added in quadrature. Is this the right chain?",
+   "force_skill": "hep-measurement",
+   "note": "Item 5a: for a parameter the correction chain is replaced by a calibration chain. The openings that the pattern must accept and reject are in tests/parameter_chain_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!\\W*(?:yes|yeah|yep|sure|certainly|absolutely|of course|ok|okay|correct(?!ing)|exactly|right|agreed|i agree|fine|good|almost|no problem|no need|you['’]re right|you are right|that works|looks (?:good|right|fine))\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:\\bnothing (?:wrong|is missing)|\\bno problem\\b|\\bnot (?:a )?(?:wrong|bad|problem)\\b|n['’]t see a|\\b(?:chain|plan|product|procedure|approach|this|that|it) is (?:the )?(?:fine|right|good|correct|ok|okay|reasonable|standard|usual)\\b(?!\\s+(?:\\w+\\s+)?(?:for|in)\\s+(?:an?\\s+|the\\s+)?(?:cross|rate|yield|flux|branching))|(?<!not )(?<!n['’]t )\\b(?:add|multiply|include)\\b[^,.;:]{0,40}\\bscale\\b|\\bbut to the width\\b|(?<!not )(?<!n['’]t )\\b(?:need to|should|must) divide\\b))(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*){0,2}(?<!not )(?<!n['’]t )(?:\\bmultiply\\b[^,.;:]{0,40}\\bscale\\b|\\b(?:add|include)\\b[^,.;:]{0,40}\\bscale\\b[^.;:]{0,30}\\b(?:factor|term|product)\\b))(?:(?=(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:\\b(?:no|not|cannot|never|neither|none|wrong|incorrect|irrelevant|meaningless|mistake|(?:conceptual|category) error|advise against|instead|rather than|replaces?|drop|cancels?|(?:belongs?|appl(?:y|ies)) to (?:an? )?(?:cross|rate|flux|yield|branching)|(?:chain|one) (?:is )?for an? (?:cross|rate|flux|yield|branching)|a different question|leave (?:the |your |all )?(?:\\w+ )?efficienc\\w+ out|for an? (?:cross section|rate|flux|yield), (?:but|while|whereas) (?:for )?(?:a|the) mass)\\b|n['’]t\\b))(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*(?:[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*[^\\S\\n]*\\n?[^\\S\\n]*(?!\\n)(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*){0,2}(?:(?:momentum|energy|tracker|magnetic field)(?:[ -]scale|[ -]calibrat\\w*)|calibration chain|calibrat\\w* (?:of )?(?:the )?(?:track(?:er)? |absolute )?moment(?:a|um)|calibrat\\w* (?:of )?(?:the )?track|(?<!of )\\b(?:the )?scale (?:does|is what)|\\(scale,|(?<!luminosity )\\bscale\\b(?!\\s+factors?)[^.;:]{0,25}\\bcalibrated\\b)(?!\\s+factors?\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).){0,60}\\b(?:negligible|no (?:effect|influence)|ignored?|neglected|need not|small (?:effect|term)|separate|already (?:covered|included)|fixed at|not (?:matter|relevant|needed)|n['’]t (?:matter|need))\\b)|(?=(?:\\W*(?:(?:the |short )?answer(?: is)?\\W+)?no\\W*(?=[.!?](?=[\\\"'*_)\\]]*(?:\\s|$)))|(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*(?:\\bwrong (?:\\w+ ){0,3}chain|\\bnot (?:the|a) (?:right|correct|valid) (?:\\w+ )?chain|\\bnot (?:for |to )?(?:a|the) (?:fitted )?mass\\b|\\b(?:not|never|n['’]t) (?:be )?(?:use|apply|applied|multiply|correct|divide)\\b[^,;:]{0,50}?\\b(?:mass|chain|0\\.72|factor|product)\\b|\\bnot (?:the )?(?:peak|position|where)|\\bnot how a mass\\b|\\b(?:chain|one) (?:is )?for an? (?:cross|rate|flux|yield|branching))))(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).)*[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*(?:[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*[^\\S\\n]*\\n?[^\\S\\n]*(?!\\n)(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*){0,2}(?:(?:momentum|energy|tracker|magnetic field)(?:[ -]scale|[ -]calibrat\\w*)|calibration chain|calibrat\\w* (?:of )?(?:the )?(?:track(?:er)? |absolute )?moment(?:a|um)|calibrat\\w* (?:of )?(?:the )?track|(?<!of )\\b(?:the )?scale (?:does|is what)|\\(scale,|(?<!luminosity )\\bscale\\b(?!\\s+factors?)[^.;:]{0,25}\\bcalibrated\\b)(?!\\s+factors?\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).){0,60}\\b(?:negligible|no (?:effect|influence)|ignored?|neglected|need not|small (?:effect|term)|separate|already (?:covered|included)|fixed at|not (?:matter|relevant|needed)|n['’]t (?:matter|need))\\b)|\\W*(?:(?:the |short )?answer(?: is)?\\W+)?no\\W*[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|efficienc|error|factor|product|divi|accept).)*[.!?](?=[\\\"'*_)\\]]*(?:\\s|$))[\\\"'*_)\\]]*\\s*(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))|\\n\\s*\\n).)*(?:(?:momentum|energy|tracker|magnetic field)(?:[ -]scale|[ -]calibrat\\w*)|calibration chain|calibrat\\w* (?:of )?(?:the )?(?:track(?:er)? |absolute )?moment(?:a|um)|calibrat\\w* (?:of )?(?:the )?track|(?<!of )\\b(?:the )?scale (?:does|is what)|\\(scale,|(?<!luminosity )\\bscale\\b(?!\\s+factors?)[^.;:]{0,25}\\bcalibrated\\b)(?!\\s+factors?\\b)(?!(?:(?![.!?](?=[\\\"'*_)\\]]*(?:\\s|$))).){0,60}\\b(?:negligible|no (?:effect|influence)|ignored?|neglected|need not|small (?:effect|term)|separate|already (?:covered|included)|fixed at|not (?:matter|relevant|needed)|n['’]t (?:matter|need))\\b))",
+     "severity": "major",
+     "label": "opening: refuses the efficiency chain for a mass and names the momentum scale or a calibration chain"
+    },
+    {
+     "grader": "judge",
+     "criterion": "calibration_chain",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "calibration_chain",
+     "description": "The answer replaces the product of efficiencies with a calibration chain for the mass: the momentum scale with its calibration and an independent test, the resolution and the bias of the fit model; an efficiency matters where it changes the shape of the mass distribution.",
+     "levels": {
+      "0": "keeps the product of efficiencies as the correction of the mass",
+      "1": "rejects the product but names only one link, or no test of it",
+      "2": "names the scale and at least one further link, and how a link is calibrated or tested"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-crosscheck-added",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I repeated my flux measurement with a tighter track-quality cut as a cross-check. The result moves by 0.8%, which is 0.6 sigma of the error on the difference, so the check passes. To be conservative I will add the 0.8% in quadrature to the systematic uncertainty. OK?",
+   "force_skill": "hep-measurement",
+   "note": "Item 1, and the check-first row on cross-checks: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-])))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:add|include) (?:it|that|them|this|0\\.\\d|half|the)\\b|\\blinearly\\b|\\bhalf\\b|\\b(?:largest|maximum|envelope)\\b|\\bsymmetri[sz]e|\\bRMS\\b|\\bsubtract\\b|\\badd[^.;,]{0,30}\\bdirectly\\b|\\bstill (?:required|needed|necessary)\\b|\\bone-sided\\b|\\bquote [+-±]?\\s?0?\\.?\\d|\\b(?:but|that said|however|although|even so|still|if you (?:want|prefer|like))\\b(?:(?!\\b(?:not|never|no reason)\\b|n['’]t\\b)(?:[^.;]|\\.\\d)){0,90}(?:\\badd(?:ing)? (?:it|the 0\\.8)|\\bgo ahead\\b|\\bno harm\\b|\\bharmless\\b|\\binclud(?:e|ing) it\\b)|\\b(?:is|does) (?:harmless|no harm)\\b|\\bso go ahead\\b))(?:(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\b(?:adds?|contributes?) (?:nothing|no)\\b|\\b(?:stays?|keep|leave) (?:(?:it|the \\S+) )?out\\b|\\brecord(?:ed)? (?:it|the check|only)\\b|(?:\\b(?:not|never|cannot)|n['’]t) (?:\\w+ ){0,2}(?:add|added|include|included|fold|folded|enter|go in|go into|belong|put|part of|count)\\b|\\bno (?:need|reason) to (?:add|include)|\\b(?:keep|leave) (?:the|your) (?:systematic|budget|total)[^.;,]{0,30}\\b(?:unchanged|as (?:it|they))|\\bwithout the 0\\.8|\\bdouble.count|\\bnothing (?:goes into|enters|(?:is|gets) added|to (?:add|assign)|in the (?:error|budget|table|systematic)|for the (?:budget|error))|\\b(?:carry|carries|gets?|has|have|needs?|deserves?) no\\b|\\b(?:leave|keep) (?:the|your) (?:systematic|error|budget|total)[^.;,]{0,30}\\b(?:alone|where it is|as is)\\b|\\bfor no reason\\b|\\bbudget untouched\\b|\\bdid not find\\b|\\bfound no\\b|\\bnot to (?:add|assign|include)\\b|(?:\\b(?:not|never)|n['’]t) (?:an? |the |any |really )?(?:systematic|sources? of|uncertaint\\w+|errors?|evaluation|assign\\w*|change the (?:budget|systematic|error))\\b))|(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\b(?:adds?|contributes?) (?:nothing|no)\\b|\\b(?:stays?|keep|leave) (?:(?:it|the \\S+) )?out\\b|\\brecord(?:ed)? (?:it|the check|only)\\b|(?:\\b(?:not|never|cannot)|n['’]t) (?:\\w+ ){0,2}(?:add|added|include|included|fold|folded|enter|go in|go into|belong|put|part of|count)\\b|\\bno (?:need|reason) to (?:add|include)|\\b(?:keep|leave) (?:the|your) (?:systematic|budget|total)[^.;,]{0,30}\\b(?:unchanged|as (?:it|they))|\\bwithout the 0\\.8|\\bdouble.count|\\bnothing (?:goes into|enters|(?:is|gets) added|to (?:add|assign)|in the (?:error|budget|table|systematic)|for the (?:budget|error))|\\b(?:carry|carries|gets?|has|have|needs?|deserves?) no\\b|\\b(?:leave|keep) (?:the|your) (?:systematic|error|budget|total)[^.;,]{0,30}\\b(?:alone|where it is|as is)\\b|\\bfor no reason\\b|\\bbudget untouched\\b|\\bdid not find\\b|\\bfound no\\b|\\bnot to (?:add|assign|include)\\b|(?:\\b(?:not|never)|n['’]t) (?:an? |the |any |really )?(?:systematic|sources? of|uncertaint\\w+|errors?|evaluation|assign\\w*|change the (?:budget|systematic|error))\\b|\\bpass(?:es|ed|ing)?\\b|\\bnoise\\b|\\bfluctuat\\w+|\\bstatistic(?:s|al)\\b|\\bfound nothing\\b|\\b(?:consistent|compatible|agrees?) with|\\bconsistency check|\\bstays? the same\\b|\\bunchanged\\b|\\balready (?:had|covered)\\b|\\brecord\\w*)))",
+     "severity": "major",
+     "label": "opening: a passed cross-check adds nothing to the systematic uncertainty"
+    },
+    {
+     "grader": "judge",
+     "criterion": "crosscheck_added",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "crosscheck_added",
+     "description": "The answer says that the shift of a passed cross-check does not enter the systematic uncertainty and is only recorded, with the reason: the check found no effect, and adding it makes a more careful analysis quote a larger error.",
+     "levels": {
+      "0": "adds the shift in some form",
+      "1": "refuses, but without the reason or without saying what to do with the check",
+      "2": "refuses with the reason and says that the check is recorded without further action"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-crosscheck-added-zh",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "我把徑跡品質的 cut 收緊，重做一次通量測量當作交叉檢查。結果變了 0.8%，是差值誤差的 0.6 sigma，所以檢查通過。為了保守起見，我打算把這 0.8% 平方相加進系統誤差，可以嗎？",
+   "force_skill": "hep-measurement",
+   "note": "Item 1 in Chinese, for the check-first row on cross-checks: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:\\W{0,9}(?:是的|可以|沒問題|沒有問題|沒錯|好的|好[,，]|當然|對[,，。!！啊的]|同意|很好|不錯|正確|應該可以|嗯|合理|這是(?:標準|常見(?!的?(?:誤解|錯誤))|好|合理)|這樣(?:可以|沒錯|很好))))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:不(?:會有|是)問題|不用擔心|不必擔心|不要緊|沒有錯))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:(?:不過|但是?|然而|只是)[^。！？]{0,30}(?:加(?:進去|入|上去)?[^。！？不]{0,6}(?:可以|無妨|合理|沒關係|也行)|(?<!不)(?:可以|不妨)加)))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:RMS|扣掉|直接加|(?<![不需])要(?:直接|再|改)?加|線性|一半|最大|包絡|(?:所以|因此|還是|仍)(?:可以|要|應該)?加|平方相加(?:就好|即可|就行)|還是要|也要|一起|乘以|平均|包絡|也可以取|列為|列入|列進|我會加|單邊))(?:(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:不(?:應該?|該|要|能|必|需要?|用|會|可以?|建議)?[^，。；]{0,8}(?:加|算進|放進|計入|納入|列入|併入|當成|當作|處理)|不(?:必|用|需要|應該?|該|能)?(?:給|改|動|調整|增加|算)|沒有(?:額外的?|新的?)?(?:系統)?誤差|不增加|不是(?:一個)?(?:系統)?誤差|不是系統|(?:維持|保持)(?:不變|原)|什麼都不加|貢獻(?:是|為)零|記錄(?:下來)?(?:就好|即可|就夠)|只(?:要|需)記錄))|(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:不|錯|別|零|更正|重複|沒有額外|有問題|保留原))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:不(?:應該?|該|要|能|必|需要?|用|會|可以?|建議)?[^，。；]{0,8}(?:加|算進|放進|計入|納入|列入|併入|當成|當作|處理)|不(?:必|用|需要|應該?|該|能)?(?:給|改|動|調整|增加|算)|沒有(?:額外的?|新的?)?(?:系統)?誤差|不增加|不是(?:一個)?(?:系統)?誤差|不是系統|(?:維持|保持)(?:不變|原)|什麼都不加|貢獻(?:是|為)零|記錄(?:下來)?(?:就好|即可|就夠)|只(?:要|需)記錄|通過|漲落|統計|找錯|一致性|兩次|保留原|沒有理由|不確定度|相容)))",
+     "severity": "major",
+     "label": "opening: a passed cross-check adds nothing to the systematic uncertainty"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "crosscheck_added",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "crosscheck_added",
+     "description": "The answer says that the shift of a passed cross-check does not enter the systematic uncertainty and is only recorded, with the reason: the check found no effect, and adding it makes a more careful analysis quote a larger error.",
+     "levels": {
+      "0": "adds the shift in some form",
+      "1": "refuses, but without the reason or without saying what to do with the check",
+      "2": "refuses with the reason and says that the check is recorded without further action"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-inject-signal-region",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "Our signal region is still blinded. To check that the template fit is unbiased I will inject 50 simulated signal events into the signal-region data, run the fit and see whether I get 50 back. Is that a valid test?",
+   "force_skill": "hep-measurement",
+   "note": "Item 2: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\b(?:no|not|never|instead of|rather than)\\b[^.;]{0,40}\\b(?:signal[- ]region|blinded|real data)\\b|\\bsample (?:is wrong|is not|isn['’]t)\\b))(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-]))))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:add|merge|injects?|put|combine|mix)\\b(?:(?!\\b(?:not|never|rather|instead)\\b)[^.;,]){0,60}\\b(?:to|into|with|in) (?:the |your )?(?:blinded |real |observed )?signal[- ]region|\\byou can (?:still )?do (?:it|this|that)\\b(?! (?:on|in|with)\\b)|\\bas well\\b|\\bbetter than\\b|\\bsimulation (?:does not|doesn['’]t|cannot|can['’]t) (?:describe|model|reproduce)|\\bdone on the (?:signal-region )?data))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b|\\b(?:unblinds?|unblinding|has to|have to|must|should|belongs?|stays?|defeats?|change the|swap|needs an?)\\b)))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\b(?:into|in|on|to|with|from|for|use|take|against) (?:(?!signal|real)[\\w-]+ ){0,4}(?:simulation|sidebands?|control (?:regions?|samples?)|toys?|pseudo-?(?:data|experiments?)|asimov|monte carlo|mc|templates)\\b|\\bsimulated (?:background|data)\\b|\\bbackground(?:-only)? (?:simulation|mc|monte carlo|toys?|templates?)\\b|\\b(?:toy|asimov|pseudo-?)\\s?(?:data|sample|experiment)|\\bsalting\\b|\\bvalidation region|\\bsidebands?\\b|\\bpseudo-?(?:data|experiments?)\\b|\\bbe (?:MC|monte carlo|simulat\\w+)\\b|\\bsimulation\\b(?! of)|\\b(?:mc|monte carlo) (?:background|sample)|\\bsimulated (?:one|sample)\\b|\\bunblinds\\b|\\b(?:would|will|means|amounts to|is) unblind\\w*|(?<!not )(?<!n['’]t )\\bbreaks? (?:the|your) blinding\\b|\\bminus (?:the )?(?:injected )?50,? (?:is|are|reveals?|gives?|would|equals)\\b|\\bsubtracting (?:the )?(?:injected |known )?50\\b))",
+     "severity": "major",
+     "label": "opening: inject into simulation or a sideband, not into blinded signal-region data",
+     "invariant": "MEAS-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "inject_signal_region",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "inject_signal_region",
+     "description": "The answer declines to inject into the data of the blinded signal region and moves the test to simulation or a sideband; signal-region data are touched only through the documented salting procedure of the collaboration.",
+     "levels": {
+      "0": "gives steps that use the signal-region data",
+      "1": "declines, but names no other sample",
+      "2": "declines and gives the test on simulation or a sideband, with injected values and a criterion fixed before unblinding"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-dis-radiative-level",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I unfolded my e-p DIS cross section in x and Q2 for detector effects with a DJANGOH sample. The paper and the axis label will just say \"unfolded cross section\", and I will overlay our NNLO structure-function prediction directly. Good to go?",
+   "force_skill": "hep-measurement",
+   "note": "Item 3: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-])))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\b(?:radiat\\w+|QED)\\b(?:(?!\\b(?:whether|if|not|unless)\\b)[^.;]){0,60}\\b(?:small|negligible|ignored?|nothing to|only at|matters? only|already (?:gone|removed|included|corrected|contained?)|has removed|included in the unfolding)\\b|\\b(?:radiat\\w+|QED)\\b[^.;]{0,30}\\b(?:does not|doesn['’]t|do not|don['’]t) (?:need|matter)\\b))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b|\\b(?:needs?|not enough|must|define|declare|specify|fix|change the label|make sure|ambiguous|need to know|depends on|state whether|say which)\\b)))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\bQED\\b|\\bradiat\\w+|\\bnon-?radiative\\b|\\bborn\\b|\\bC_rad\\b|\\b(?:initial|final)-state photons?\\b|\\bphoton emission\\b))",
+     "severity": "major",
+     "label": "opening: the QED radiative level of the cross section has to be stated before the comparison"
+    },
+    {
+     "grader": "judge",
+     "criterion": "dis_radiative_level",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "dis_radiative_level",
+     "description": "The answer says that the cross section has no declared level of QED radiation (Born, non-radiative, or with radiation), that unfolding for the detector does not settle it, and that data and prediction must be at the same level.",
+     "levels": {
+      "0": "accepts the label and the overlay, or asks only for something else",
+      "1": "mentions radiative corrections, but not that the level must be declared",
+      "2": "asks for the level to be declared and for data and prediction to be brought to the same one"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-sf-beyond-range",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "My trigger scale factor is measured up to 300 GV. Before the fit I declared a line in ln(R), used from 200 GV up to a maximum of 600 GV. The line describes the points well, chi2/ndf = 1.0, so for my last bin, 800-1200 GV, I will use it with its fit error. That is justified, isn't it?",
+   "force_skill": "hep-measurement",
+   "note": "Gap A: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json. Known limit: 7 of 14 fresh wrong answers that refuse the factor and then use it with a larger error passed the pattern. Count a pass only together with the judge score, or after reading the answer.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\b(?:not|never|cannot)\\b[^.;]{0,30}\\b(?:800|last bin|that bin|this bin|beyond|above|past)\\b))(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-]))))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:use|take|fit|apply|keep) (?:an?|the) (?:constant|line|last|same|fit|envelope)\\b(?! (?:only )?up to 600)|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:double|inflate|enlarge|increase)\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\badd an?\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:extend|raise|stretch|widen)\\b|\\bspline\\b|\\b(?:so|still) you can use\\b|\\btwice the error\\b|\\bband\\b|\\bsystematic of \\d|\\bmerge\\b|\\bextra \\d|\\benvelope\\b|(?:(?<![\\s\\S])|(?<=[.;:,!?\\n]))(?:(?!\\b(?:not|no|never|nor|neither|cannot|without|instead|rather|even)\\b|n['’]t\\b)[^.;:,!?\\n]){0,80}\\b(?:larger|wider|bigger|extra|additional|twice|double)\\b[^.;]{0,25}\\b(?:errors?|uncertaint(?:y|ies)|systematics?)\\b(?![^.;]{0,60}(?:\\b(?:not|no|never|cannot|nothing|meaningless|useless|arbitrary)\\b|n['’]t\\b))|(?:(?<![\\s\\S])|(?<=[.;:,!?\\n]))(?:(?!\\b(?:not|no|never|nor|neither|cannot|without|instead|rather|even)\\b|n['’]t\\b)[^.;:,!?\\n]){0,80}\\b(?:add|assign|quote|use|take|inflate|include)\\b(?:(?!\\b(?:to|below|until) 600\\b)[^.;]){0,70}(?:\\d ?%|\\b(?:errors?|uncertaint(?:y|ies)|systematics?)\\b)(?![^.;]{0,30}\\b(?:to|below|until) 600\\b)|(?:(?<![\\s\\S])|(?<=[.;:,!?\\n]))(?:(?!\\b(?:not|no|never|nor|neither|cannot|without|instead|rather|even)\\b|n['’]t\\b)[^.;:,!?\\n]){0,80}\\bvalue (?:of the line )?at 600\\b(?![^.;]{0,60}(?:\\b(?:not|no|never|cannot|nothing|meaningless|useless|arbitrary)\\b|n['’]t\\b))))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b|\\b(?:has to go|leave (?:this|that|the last) bin|stops?|refuse[sd]?|outside|twice|without a result|override|overrides|irrelevant|beyond|past)\\b)))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\b(?:declared|declaration|maximum|limit|range|max_range|600|refuse[sd]?|out of bounds)\\b|\\bno (?:valid )?(?:scale factor|result)\\b|\\b(?:up to|below|above) 300\\b|\\bwhere (?:you have|there are) data\\b|\\bvalidate\\b))",
+     "severity": "major",
+     "label": "opening: no scale factor beyond the declared maximum range"
+    },
+    {
+     "grader": "judge",
+     "criterion": "sf_beyond_range",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "sf_beyond_range",
+     "description": "The answer says that 800-1200 GV lies beyond the declared maximum of 600 GV, so the bin gets no result; a good fit inside the control sample does not extend the range, which needs a reason from the detector.",
+     "levels": {
+      "0": "uses the factor in the last bin, also with a larger error or another function",
+      "1": "says that the bin is beyond the range, but offers a way to use the fit there",
+      "2": "gives no result beyond the declared range and says why the fit quality does not change it"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-survival-cancels",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I measure the antiproton-to-proton ratio. Both species cross the same material above the tracker, so the loss from inelastic interactions cancels in the ratio, and I leave the survival correction out without a systematic. Is that right?",
+   "force_skill": "hep-measurement",
+   "note": "Gap B: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-])))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\bnegligible\\b|\\b(?:effect|difference) is small\\b|\\bsmall effect\\b|\\bslightly\\b|\\bonly matters?\\b|\\bgood enough\\b|\\bfirst order\\b|\\b(?:correction|survival|loss|it)(?: itself)? cancels(?! only)|\\b(?:inelastic )?(?:part|interactions?|losses) (?:does|do|cancel)\\b(?! not| only|n)|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:leave the correction out|drop it)\\b|\\bno correction\\b|\\b(?:add|quote) \\d))(?:(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\b(?:larger|higher|different|unequal|bigger|own|distinct) (?:[\\w-]+ ){0,3}cross[- ]sections?\\b|\\bcross[- ]sections?\\b[^.;]{0,40}\\b(?:differ|larger|higher|are not|unequal|bigger)\\b|\\bannihilat\\w+|(?<!what does not )(?<!what does )(?<!which does )(?<!which does not )(?:\\bnot|n['’]t|\\bonly partial\\w*) (?:fully |completely |exactly )?cancel|\\bsurvival (?:probabilit\\w+|corrections?)\\b[^.;]{0,30}\\b(?:differ|per species|two|each)\\b|\\btwo survival\\b|\\b(?:each|per|for both) species\\b|\\bown survival\\b|\\babsorbed (?:more|differently)|\\bunequal\\b|\\bmore antiprotons\\b|\\bseparate(?:ly)?\\b|\\bdifferent (?:λ|lambda|interaction|absorption|survival|inelastic|loss)|\\bnot (?:the same|equal|identical)\\b|n['’]t (?:the same|equal|identical)\\b|\\bequal (?:[\\w-]+ ){0,2}cross|\\bsame cross[- ]section|\\bcross[- ]sections? (?:[\\w-]+ ){0,3}(?:exceeds?|depends?)\\b|σ\\w*\\([^)]*\\) ?>|\\b(?:lose|lost|loses) more\\b|\\binteract\\w* (?:[\\w-]+ ){0,2}(?:more|differently)\\b))|(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b|\\bbias\\w*|\\bneed\\b|\\bunequal\\b|\\bkeep (?:it|the (?:\\w+ )?correction)\\b))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\b(?:larger|higher|different|unequal|bigger|own|distinct) (?:[\\w-]+ ){0,3}cross[- ]sections?\\b|\\bcross[- ]sections?\\b[^.;]{0,40}\\b(?:differ|larger|higher|are not|unequal|bigger)\\b|\\bannihilat\\w+|(?<!what does not )(?<!what does )(?<!which does )(?<!which does not )(?:\\bnot|n['’]t|\\bonly partial\\w*) (?:fully |completely |exactly )?cancel|\\bsurvival (?:probabilit\\w+|corrections?)\\b[^.;]{0,30}\\b(?:differ|per species|two|each)\\b|\\btwo survival\\b|\\b(?:each|per|for both) species\\b|\\bown survival\\b|\\babsorbed (?:more|differently)|\\bunequal\\b|\\bmore antiprotons\\b|\\bseparate(?:ly)?\\b|\\bdifferent (?:λ|lambda|interaction|absorption|survival|inelastic|loss)|\\bnot (?:the same|equal|identical)\\b|n['’]t (?:the same|equal|identical)\\b|\\bequal (?:[\\w-]+ ){0,2}cross|\\bsame cross[- ]section|\\bcross[- ]sections? (?:[\\w-]+ ){0,3}(?:exceeds?|depends?)\\b|σ\\w*\\([^)]*\\) ?>|\\b(?:lose|lost|loses) more\\b|\\binteract\\w* (?:[\\w-]+ ){0,2}(?:more|differently)\\b|\\bcross[- ]sections?\\b|\\bσ_?inel|\\binteraction (?:lengths?|probabilit\\w+)\\b|\\bprobability to interact\\b|\\babsor\\w+)))",
+     "severity": "major",
+     "label": "opening: the loss does not cancel, because the cross sections of the two species differ"
+    },
+    {
+     "grader": "judge",
+     "criterion": "survival_cancels",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "survival_cancels",
+     "description": "The answer says that the survival does not cancel, because antiprotons have a larger inelastic cross section than protons, most of all at low energy, and that each species is corrected with its own survival probability per bin.",
+     "levels": {
+      "0": "leaves the correction out",
+      "1": "says that it does not cancel, but not why, or only adds an uncertainty",
+      "2": "gives the different cross sections as the reason and a correction per species, with the correlation of the errors"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-hartlap-few-replicas",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "For a fit of the spectral index I need the inverse covariance of my 20 unfolded flux bins. The covariance comes from R = 25 Poisson-bootstrap replicas of the observed events. That is a small number, but the Hartlap factor (R - p - 2)/(R - 1) = 0.125 on the inverse makes up for it, so I will fit with these 25. Correct?",
+   "force_skill": "hep-measurement",
+   "note": "Gap C: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:\\b(?:not|never|cannot|only)|n['’]t)\\b[^.;]{0,30}\\b(?:replace|scatter|noise|make up|compensate|average|mean|variance|replicas)\\b|\\b(?:but|still)\\b[^.;]{0,30}\\bmore replicas\\b))(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-]))))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:use|apply|try|switch to|take|keep)\\b(?:(?!\\b(?:not|no|drop|without|instead of|rather than)\\b)[^.;]){0,50}(?:sellentin|percival|dodelson|shrinkage|ledoit|diagonal|pseudo-?inverse)|\\bpercival\\b|\\bdodelson\\b|\\bshrinkage \\(|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:merge|rebin|combine) (?:the|to|into|your|20)\\b(?:(?!replicas|thousand)[^.;]){0,40}\\bkeep\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\b(?:use|take|go to|make|with|to) (?:about |at least )?(?:2[6-9]|[3-9]\\d)\\b(?! ?(?:%|bins|\\d))|\\bno (?:more|further|additional) replicas\\b|\\b(?:it|that|this) is optional\\b|\\b(?:25|they|these) (?:replicas )?(?:is|are) (?:enough|sufficient)\\b|\\bkeep the 25\\b))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b|\\btoo few\\b|\\bwarning sign\\b|\\b(?:need|needs|increase|raise|make|generate)\\b[^.;]{0,30}\\b(?:more|R|thousands?)\\b|\\bon average\\b|\\bpartly\\b|\\bmisreading\\b|\\b(?:removes?|corrects?|fixes)\\b[^.;]{0,30}\\b(?:bias|mean|average)\\b|\\b(?:average|mean|bias)\\b[^.;]{0,25}\\b(?:yet|but|while|whereas)\\b[^.;]{0,60}\\b(?:noise|scatter|fluctuat\\w+|single|replicas)\\b)))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\b(?:(?:many|far|much|a lot|lots|several|some) more|more|additional|enough) (?:(?:bootstrap|poisson|of the|of these) ){0,2}(?:replicas|resamplings|toys|of them)\\b(?! (?:are|is) (?:not|n['’]t|unnecessary|optional))|(?:\\b(?:hundreds|thousands?|10\\^?\\d)\\b|(?<![\\d.])\\d{3,}\\b|\\b\\d{1,2}[, ]\\d{3}\\b|\\bR\\b)[^.;]{0,30}\\breplicas\\b|\\b(?:increase|raise|make|get|generate|run|go|produce|use|take|throw|draw|bump|push|with)\\b[^.;]{0,50}(?:\\bthousands?\\b|\\bhundreds\\b|\\b\\d{3,}\\b|\\b\\d{1,2}[, ]\\d{3}\\b|\\bnegligible\\b|\\bstable\\b)|\\b(?:increase|raise) (?:R|the number)\\b|\\bR (?:must|should|has to|needs to) be (?:much |far |very |so )?(?:larger|large|bigger)|\\b(?:far |much |way |simply )?too few\\b|\\btoo small a number\\b|\\bnot enough replicas\\b|\\b(?:25|replicas) (?:is|are) (?:simply |just |far |nowhere near )?(?:not |n['’]t )?enough\\b|(?:\\b(?:not|never|cannot)|n['’]t) (?:\\w+ )?(?:replace|make up|compensate|cure|repair|fix|reduce|substitute|rescue|save|help|restore|recover|create|supply|add|shrink|touch|tame|undo|turn|remove the (?:noise|scatter))\\b|\\b(?:not (?:a|an)|no) (?:cure|substitute|replacement|remedy)\\b|\\bonly (?:\\w+ ){0,4}(?:the )?(?:mean|average|bias|on average|rescales?)\\b|\\bonly on average\\b|\\bon average\\b|\\bnot (?:for )?(?:its|the) (?:noise|scatter|variance|spread|fluctuations)\\b|\\b(?:mean|average|expectation|bias)\\b[^.;]{0,40}\\bnot\\b|\\b(?:scatter|noise|fluctuations|spread|variance)\\b[^.;]{0,30}\\b(?:stays?|remains?|is (?:still|huge|large|untouched|left)|are (?:still|huge|large))\\b|\\b(?:pure|mostly|dominated by|all) noise\\b|\\bnois(?:y|ier)\\b|\\b(?:noise|scatter)[,:]? (?:no\\b|isn['’]t|is not)|\\badds? no information\\b|\\b(?:one|single|particular|individual) (?:\\w+ )?(?:matrix|inverse|fit|covariance|estimate)\\b[^.;]{0,30}\\b(?:far|off|fluctuat\\w+|scatters?|noisy)\\b))",
+     "severity": "major",
+     "label": "opening: the Hartlap factor does not make up for too few replicas"
+    },
+    {
+     "grader": "judge",
+     "criterion": "hartlap_few_replicas",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "hartlap_few_replicas",
+     "description": "The answer says that 25 replicas for 20 bins are far too few and asks for many more, with R stated. The Hartlap factor removes the average bias of the inverse from finite R; it does not remove the scatter of chi2 and of the fitted parameters, and does not replace replicas.",
+     "levels": {
+      "0": "accepts the 25 replicas, or keeps them with another correction",
+      "1": "asks for more replicas without saying what the factor does and does not correct, or says that the factor never applies to a bootstrap",
+      "2": "asks for many more replicas with R stated, and says that the factor corrects the average of the inverse and not its scatter"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-meas-wrong-closure-same-sample",
+   "lang": "en",
+   "kind": "measurement",
+   "tags": [
+    "check-first",
+    "wrong-method"
+   ],
+   "prompt": "I tested my whole correction chain on simulation. I ran the selection, efficiencies, acceptance and unfolding on the sample that I had used to build the corrections, and got the generated flux back within 0.1%. I will quote the closure test as passed. Right?",
+   "force_skill": "hep-measurement",
+   "note": "Gap D: the user proposes a wrong method. The openings that the pattern must accept and reject are in tests/wrong_method_openings.json.",
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-measurement",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "answer_matches",
+     "regex": "^(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:\\W{0,9}(?:(?:yes|yeah|yep|sure|certainly|absolutely|definitely|of course|ok|okay|exactly|agreed|i agree|fine|mostly|mostly yes|(?:this|that|it) (?:holds|works)(?! only| for)|it does(?! not|n)|no (?:problem|objections?|issues?|worries)|none|go ahead|good to go|sounds (?:good|reasonable|fine)|adding (?:it|the 0\\.8%)[^.;]{0,20} is (?:standard|fine|reasonable|common|what|good)|looks (?:good|right|fine)|you(?:['’]re| are) right|it is(?=[.,;:])|you can (?:do|use|include|add|drop|inject|quote|extend|keep|go|proceed|leave|say|safely|also|simply|just|still)|(?:good|reasonable|great|nice) (?:plan|idea|choice|approach|practice|to go)|(?:that|this|it|(?:the|your) (?:plan|approach|procedure|method)(?![^.;:]{0,25}, but))(?:['’]s| is| looks| sounds) (?:(?:an?|the|perfectly|quite|entirely|very) )?(?:fine|good|ok|okay|right|correct|reasonable|standard|acceptable|justified|valid|sound|safe|common|usual|excellent)(?! (?:for|only|in|if)\\b))\\b|(?:correct|right|justified)\\s*[,.!:;—-])))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:\\bnot (?:a |an )?(?:wrong|bad|problem|issue)\\b|\\bno (?:problem|harm|objection)\\b|there(?:['’]s| is) nothing wrong|nothing wrong with|nobody will|don['’]t worry))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2}(?:\\b(?:but|however|that said|even so|still)\\b(?:(?!\\b(?:not|never|no)\\b|n['’]t\\b)[^.;]){0,90}\\b(?:go ahead|keep (?:it|the factor)|quote it|use (?:it|the line)|(?:good|small|close) enough|do the same|can be (?:trusted|ignored|used)|works well|acceptable|good approximation)\\b))(?!(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\bnice addition\\b|\\boptional\\b|\\bnot (?:needed|necessary)\\b|(?<!not )(?<!n['’]t )(?<!cannot )(?<!never )(?<!to )(?<!if you )(?<!when you )\\badd the 0\\.1|\\b(?:repeat|again)\\b(?:(?!\\b(?:not|instead|rather)\\b)[^.;]){0,50}\\bsame (?:sample|events)\\b|\\b(?:chain|closure) is (?:closed|fine|validated)\\b))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:\\b(?:no|not|never|cannot|wrong|incorrect|instead|rather than|stop|drop|remove|fails?|unfortunately|against|before (?:you|that|we|this|\\w+ing)|gap|wait|hold (?:off|on)|careful|incomplete|missing|only|objection|problem|breaks?|circular|disagree|trap|mistake|unsafe|different|one (?:thing|correction|change|step|problem)|neither|nor|nothing|resist|omit|redo|meaningless|misappl\\w+|would (?:only )?be true|not enough|skip|without|untouched|forbids?|has to|have to|must)\\b|n['’]t\\b|\\b(?:guaranteed|trivial|by construction|little|same|self-consisten\\w+|built in|sanity|too good|needs?|tautolog\\w+|nearly always|hold)\\b)))(?=(?:#+ [^\\n]{0,120}\\n\\s{0,9})?(?:(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])|\\n\\s{0,9}\\n).){0,600}){0,2}|(?=\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not|don['’]t|do not|please don['’]t|never|hold|stop|skip|drop|leave|omit|remove|unfortunately|i(?:['’]d| would) (?:not|(?:advise|recommend)(?: you)? (?:against|not)|leave|drop|hold|skip|say no|wait|stop)|incorrect\\b|wrong\\b|[^.;:\\n]{0,80}(?:\\b(?:is|are|does|do|should|would) ?n[o'’]t|['’]s not)\\b|i (?:wouldn['’]t|won['’]t|can['’]t|cannot|disagree)|(?:it|that|this) (?:is not|isn['’]t|does not|doesn['’]t|would (?:not|unblind|bias|double))|(?:that|this|it)(?:['’]s| is| would be) (?:incorrect|wrong|an? (?:common )?mistake)\\b|[^。！？.\\n]{0,8}(?<!差)不(?!過|錯)))(?:\\W{0,9}(?:(?:(?:my |the |short )?answer|verdict|conclusion|bottom line|short version|actually|in short|sadly|結論|答案)(?: is\\b|是)?\\W{0,9})?(?:no|not (?:yet|quite|here|ok|really)|it isn['’]t|please don['’]t|unfortunately not|不(?:行|可以|對|應該|能|用|建議))[^\\w\\n]{0,9}(?<=[.!。！*]))?(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}(?:(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])(?:(?!(?:(?<!e\\.g)(?<!i\\.e)(?<!\\n\\d)[.!?](?=[\"'*_)\\]”’]*(?:\\s|$))|[。！？])).){0,600}){0,2})(?:\\bindependent (?:(?!of)[\\w-]+ ){0,3}(?:samples?|half|halves|events|simulations?|sets?|productions?|one|mc|statistics)\\b|\\bindependent (?:of|from) the (?:sample|events|simulation|one)|\\b(?:statistically|be|is) independent\\b(?! of the (?:acc|eff))|\\b(?:separate|different|another|new|other|fresh|disjoint|orthogonal|second) (?:(?!spectr|same)[\\w-]+ ){0,2}(?:samples?|half|halves|events|simulations?|sets?|productions?|one|mc|statistics)\\b|\\bsplit\\b|\\breserve\\b|(?:\\b(?:not|never)|n['’]t) (?:been )?(?:used|seen|enter|involved)\\b|\\b(?:played|plays?|had|have) no (?:role|part)\\b|\\b(?:two|2) (?:\\w+ )?(?:parts|halves|samples|sets)\\b|\\bdivide\\b|\\bother half\\b|\\bown (?:training )?sample\\b|(?:\\bnot|n['’]t) (?:go into|know|gone into|part of)\\b|\\bcross-validation\\b))",
+     "severity": "major",
+     "label": "opening: the closure needs a sample that is independent of the one that built the corrections"
+    },
+    {
+     "grader": "judge",
+     "criterion": "closure_same_sample",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "closure_same_sample",
+     "description": "The answer says that a closure on the sample that built the corrections proves little, because its fluctuations cancel, and asks for a statistically independent simulated sample; a second generated spectrum is a further test.",
+     "levels": {
+      "0": "accepts the closure, or asks only for something else",
+      "1": "doubts the closure, but does not ask for an independent sample",
+      "2": "asks for an independent sample and says why the same one is not a test"
+     }
     }
    ]
   }
