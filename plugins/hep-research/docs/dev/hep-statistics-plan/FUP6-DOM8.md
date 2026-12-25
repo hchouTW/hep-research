@@ -163,13 +163,24 @@ here, so a benefit is not shown.
 at most 600 core-hours.
 - 14 truths x fc, cls; 2140 data sets each. g_true is taken through the functions of the tool in the order of
   `interference_interval`; 70 whole command-line runs per construction check that the printed set agrees with that decision.
-- Eleven truths draw the auxiliary value with the counts (conditional-fluctuated-aux), three keep it at 0
-  (conditional-fixed-aux, coverage given that value, true pull +1, -1 and +3).
-- Lower limits only, on exact binomial counts: 2002 of 2140 at CL 0.95, 2104 of 2140 at CL 0.99, and 26335 of 27820
-  summed over the 13 truths at CL 0.95. Family-wise error rate at most 0.05. A single truth detects a coverage of 0.94 with
-  power 0.18 and 0.93 with 0.83; the sum detects 0.94 with power 1, if it is common to all truths.
-- Everything without an answer at g_true, an unresolved CLs included, is not covered. The fits of the first 100 data sets
-  of every truth are compared with the independent minimizer of FUP5-DOM8.
+- Eleven truths draw the auxiliary measurement with the counts (conditional-fluctuated-aux). The pull of the truth is
+  standard normal there; theta_true = +-1 only makes the true background 10% higher or 20% lower. Three truths keep the
+  auxiliary value at 0 (conditional-fixed-aux, coverage given that value, true pull +1, -1 and +3); only these test a
+  shifted nuisance.
+- Lower limits only, on exact binomial counts: 2002 of 2140 at CL 0.95 and 2104 of 2140 at CL 0.99 per truth and method;
+  for the sums over truths at CL 0.95 fc needs 26335 of 27820 (13 truths) and cls 22276 of 23540 (11 truths). Family-wise
+  error rate at most 0.047, without the two checks that allow no failure (fits, whole-grid runs).
+- `control` and `empty_bin` are not in the cls sum: CLb is about 0.61 and 0.41 at the 95% point of t, so CLs overcovers
+  there by design (about 0.975 and 0.9975) and would hide undercoverage elsewhere. Their per-truth cls tests can hardly
+  fail. Changed before the freeze, after the independent review, from the design and draws at other seeds.
+- Power: a single truth detects a coverage of 0.94 with probability 0.18 and 0.93 with 0.83. The sums detect 0.945 with
+  0.88 (fc) and 0.81 (cls) and 0.94 with 1.0, as the mean coverage over the truths of the sum; a loss at one truth
+  alone is mostly not seen there. At the 12 other truths CLb is 1 and the cls rule is the fc rule with other toys, so cls is
+  no independent construction there.
+- Covered means that g_true is in the allowed set, not that a whole run ends ok: CLs runs often end incomplete because
+  CLs is unresolved at other grid values.
+- Everything without an answer at g_true, an unresolved CLs or an exception included, is not covered. The fits of the
+  first 100 data sets of every truth are compared with the independent minimizer of FUP5-DOM8.
 - One JSON line per item, continued after a kill; the lines do not depend on the split into tasks.
 - Exploratory shares, times and coverage of every truth are in the preregistration.
 

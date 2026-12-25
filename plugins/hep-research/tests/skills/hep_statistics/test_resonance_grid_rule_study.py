@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -22,7 +23,7 @@ S = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(S)
 try:
     import numpy as np
-    import scipy  # noqa: F401
+    import scipy
     HAVE_NUMPY = True
 except ImportError:
     HAVE_NUMPY = False
@@ -32,7 +33,9 @@ def small(names, data_sets=2, toys=3, **more):
     p = copy.deepcopy(PREREG)
     p["truths"] = [t for t in p["truths"] if t["name"] in names]
     p.update(status="FROZEN: small copy", data_sets_per_truth=data_sets, toys=toys, checked_data_sets=1,
-             grid_runs_per_truth=1, grid_points=5, seed_data=999501, seed_fc=999601, seed_cls=999701, **more)
+             grid_runs_per_truth=1, grid_points=5, seed_data=999501, seed_fc=999601, seed_cls=999701,
+             software={"numpy": np.__version__, "scipy": scipy.__version__})
+    p.update(more)
     p["tool_sha256"] = {f: S.sha256(ROOT / f) for f in p["tool_sha256"]}
     p["script_sha256"] = {f: S.sha256(STUDY / f) for f in p["script_sha256"]}
     return p
@@ -73,13 +76,62 @@ class Runs(unittest.TestCase):
             for name in p[field]:
                 with self.assertRaisesRegex(SystemExit, re.escape(name) + ".*|nothing was run: .*" + Path(name).name):
                     S.run({**p, field: {**p[field], name: "0" * 64}}, 0, 1, out)
+        for name in ("numpy", "scipy"):
+            with self.assertRaisesRegex(SystemExit, "versions differ"):
+                S.run({**p, "software": {**p["software"], name: "0.0"}}, 0, 1, out)
         self.assertFalse(out.exists())
         with self.assertRaisesRegex(SystemExit, "outside"):
             S.run(p, 0, S.n_items(p) + 1, out)
         S.run(p, 0, 1, out)
+        self.assertLessEqual(p["software"].items(), self.lines("out")[0].items())
         for q, stop in (({**p, "toys": 4}, 1), (p, 2)):
             with self.assertRaisesRegex(SystemExit, "another preregistration or range"):
                 S.run(q, 0, stop, out)
+
+    def test_exception_in_an_item(self):
+        """An exception outside the constructions is a row that counts against the study, and the task goes on; an
+        interrupt and a tool that does not load stop it."""
+        p = small(("control",))
+        out = self.work / "out"
+        tool = S._tool()
+        with mock.patch.object(tool, "_left_out", side_effect=ValueError("injected")), \
+                mock.patch.object(S, "_tool", return_value=tool):
+            self.assertEqual(S.run(p, 0, 3, out), 3)
+        first, second, whole = self.lines("out")[1:]
+        for row in (first, second, whole):
+            self.assertEqual((row["error"], row["fc"], row["cls"]), ("ValueError: injected", "error", "error"))
+            self.assertEqual((row["fc_accept"], row["cls_accept"]), (None, None))
+        self.assertEqual((first["check_error"], "check_error" in second), (1, False))     # one checked data set
+        for m in S.METHODS:
+            self.assertEqual(whole[f"{m}_printed"], "no-interval")
+            self.assertFalse(S.grid_agrees(whole, m))
+        with mock.patch.object(S, "point_item", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            S.run(p, 0, 2, self.work / "stopped")
+        self.assertEqual(len(self.lines("stopped")), 1)
+        with mock.patch.object(S, "_tool", side_effect=ImportError("no tool")), self.assertRaises(ImportError):
+            S.run(p, 0, 2, self.work / "none")
+        self.assertFalse((self.work / "none").exists())
+
+    def test_exception_of_the_command_line(self):
+        p = small(("control",), data_sets=0)
+        tool = S._tool()
+        with mock.patch.object(tool, "main", side_effect=ValueError("injected")), \
+                mock.patch.object(S, "_tool", return_value=tool):
+            row = S.item(p, 0)
+        for m in S.METHODS:
+            self.assertEqual((row[f"{m}_printed"], row[f"{m}_printed_error"]), ("no-interval", "ValueError: injected"))
+            self.assertFalse(S.grid_agrees(row, m))
+
+    def test_failed_toy_is_no_disagreement(self):
+        """One toy without a fit: g_true is not covered, but the printed set holds it, as the point decision says."""
+        from core.stats import intervals as iv
+        p = small(("control",), data_sets=0, toys=19)
+        real = iv._ok_values
+        with mock.patch.object(iv, "_ok_values", side_effect=lambda res: real(res)[1:]):
+            row = S.item(p, 0)
+        for m in S.METHODS:
+            self.assertEqual((row[m], row[f"{m}_accept"], row[f"{m}_printed"]), ("toys-failed", True, "contains"), row)
+            self.assertTrue(S.grid_agrees(row, m))
 
     def test_whole_run_prints_the_point_decision(self):
         """The command line takes the decision of point_result at g_true, here at a g excluded at nominal nuisances."""
@@ -125,6 +177,16 @@ class Criteria(unittest.TestCase):
             x = (1.0 - cl) * (PREREG["toys"] + 1)
             self.assertAlmostEqual(x, round(x), places=9)
 
+    def test_sums(self):
+        """cls leaves out the two truths where CLb < 1 makes it overcover; both stay in the per-truth criteria."""
+        fc, cls = (PREREG["overall_truths"][m] for m in S.METHODS)
+        self.assertEqual(fc, [t["name"] for t in PREREG["truths"] if t["cl"] == 0.95])
+        self.assertEqual(set(fc) - set(cls), {"control", "empty_bin"})
+        got = PREREG["criteria"]["overall"]
+        self.assertEqual([(got[m]["least_covered"], got[m]["of"]) for m in S.METHODS], [(26335, 27820), (22276, 23540)])
+        with self.assertRaisesRegex(SystemExit, "overall_truths"):
+            S.derive({**PREREG, "overall_truths": {"fc": fc, "cls": [*cls, "w10_near1_cl99"]}})
+
     def test_least_covered_is_the_binomial_quantile(self):
         """Against a sum of the exact probabilities."""
         from fractions import Fraction
@@ -162,7 +224,8 @@ class Verdicts(unittest.TestCase):
             j, k = divmod(i if i < first else i - first, n_truths)
             name = PREREG["truths"][k]["name"]
             got = answer if i < first and j < (lost or {}).get(name, 0) else "covered"
-            row = {"i": i, "truth": name, "excluded": 0, "on_bound": 0, "tool_toys": 0, "fc": got, "cls": got}
+            row = {"i": i, "truth": name, "excluded": 0, "on_bound": 0, "tool_toys": 0, "fc": got, "cls": got,
+                   "fc_accept": got == "covered", "cls_accept": got == "covered"}
             row.update({"kind": "point"} if i < first else
                        {"kind": "grid", "fc_printed": "contains", "cls_printed": "contains"})
             rows.append(row)
@@ -182,21 +245,47 @@ class Verdicts(unittest.TestCase):
                 self.assertEqual(res["truths"][name]["fc"][answer], most + 1)
 
     def test_overall(self):
-        """A small loss everywhere passes every truth and fails the sum."""
-        whole = PREREG["criteria"]["overall"]
-        each = (whole["of"] - whole["least_covered"]) // whole["truths"]
-        names = [t["name"] for t in PREREG["truths"] if t["cl"] == PREREG["overall_cl"]]
-        self.assertEqual(S.verdict(PREREG, [self.made_up(dict.fromkeys(names, each))])["verdict"], "PASS")
-        res = S.verdict(PREREG, [self.made_up(dict.fromkeys(names, each + 1))])
-        self.assertEqual([f.split(":")[0] for f in res["failures"]], ["overall fc", "overall cls"])
+        """A small loss at every truth of a sum passes each truth and fails the sum."""
+        for m in S.METHODS:
+            whole, names = PREREG["criteria"]["overall"][m], PREREG["overall_truths"][m]
+            each, rest = divmod(whole["of"] - whole["least_covered"], len(names))
+            most = {name: each + (k < rest) for k, name in enumerate(names)}
+            one_more = {**most, names[-1]: most[names[-1]] + 1}
+            res = [S.verdict(PREREG, [self.made_up(x)]) for x in (most, one_more)]
+            self.assertFalse([f for f in res[0]["failures"] if f.startswith(f"overall {m}")])
+            self.assertEqual([f.split(":")[0] for f in res[1]["failures"] if f.startswith(f"overall {m}")],
+                             [f"overall {m}"])
+            self.assertEqual(res[1]["overall"][m]["of"], whole["of"])
+
+    def test_overcovering_truths_do_not_hide_a_loss_in_cls(self):
+        """cls covers 0.946 at eleven truths and always at control and empty_bin: the sum over 13 truths would pass."""
+        n, names = PREREG["data_sets_per_truth"], PREREG["overall_truths"]["cls"]
+        lost = {name: 116 for name in names}                                        # 2024 of 2140: 0.9458 each
+        res = S.verdict(PREREG, [self.made_up(lost)])
+        self.assertEqual([f.split(":")[0] for f in res["failures"]], ["overall cls"])
+        self.assertGreaterEqual(13 * n - 11 * 116, PREREG["criteria"]["overall"]["fc"]["least_covered"])
 
     def test_other_failures(self):
         first = S.point_items(PREREG)
-        for change in ({0: {"check_t": 1}}, {3: {"check_data_failed": 1}}, {first: {"fc_printed": "leaves-out"}},
-                       {first: {"cls_printed": "no-interval"}}, {first + 1: {"cls": "rejected"}}):
+        error = {"error": "ValueError: injected", "fc": "error", "cls": "error", "fc_accept": None, "cls_accept": None}
+        for change in ({0: {"check_t": 1}}, {3: {"check_data_failed": 1}}, {0: {**error, "check_error": 1}},
+                       {first: {"fc_printed": "leaves-out"}}, {first: {"cls_printed": "no-interval"}},
+                       {first + 1: {"cls": "rejected", "cls_accept": False}},
+                       {first: {**error, "fc_printed": "no-interval", "cls_printed": "no-interval"}},
+                       {first: {"cls": "rejected", "cls_accept": False, "cls_printed": "no-interval",
+                                "cls_printed_error": "ValueError: injected"}}):
             self.assertEqual(S.verdict(PREREG, [self.made_up(change=change)])["verdict"], "FAIL", change)
-        same = {first: {"cls": "rejected", "cls_printed": "leaves-out"}}
-        self.assertEqual(S.verdict(PREREG, [self.made_up(change=same)])["verdict"], "PASS")
+        for same in ({"cls": "rejected", "cls_accept": False, "cls_printed": "leaves-out"},
+                     {"cls": "toys-failed", "cls_accept": True, "cls_printed": "contains"},
+                     {"cls": "unresolved", "cls_accept": None, "cls_printed": "leaves-out"}):
+            self.assertEqual(S.verdict(PREREG, [self.made_up(change={first: same})])["verdict"], "PASS", same)
+
+    def test_two_writers_of_one_file(self):
+        """What two runs leave in one file without a lock: a second header, repeated items, a line cut by another."""
+        rows = self.made_up()
+        for bad in ([rows[0], *rows], [*rows[:3], *rows[1:]]):
+            self.assertEqual(S.verdict(PREREG, [bad])["verdict"], "INCONCLUSIVE")
+        self.assertEqual(S.verdict(PREREG, [rows], damaged=1)["verdict"], "INCONCLUSIVE")
 
     def test_incomplete(self):
         rows = self.made_up()

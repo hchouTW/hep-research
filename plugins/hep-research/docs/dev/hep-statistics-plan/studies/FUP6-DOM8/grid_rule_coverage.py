@@ -11,15 +11,20 @@ Two kinds of item, in one index range:
 
 Data. True yields: background b F_b(theta_true), signal part (g^2 S + g I) F_s(theta_true), F the code-4 response.
   fixed        the auxiliary value is 0 in every data set, only the counts vary; the input is the nominal model.
-               Coverage claimed: at this theta_true, given that auxiliary value.
-  fluctuating  an auxiliary value a = theta_true + N(0, 1) is drawn as well. The input format has the auxiliary value
-               0, so the nominal yields of the data set are the true ones divided by F(theta_true - a): the pull of the
-               truth is theta_true - a and the model of the input gives the true yields exactly there. Coverage claimed:
-               over counts and auxiliary value, at this theta_true.
+               The pull of the truth is theta_true. Coverage claimed: at this theta_true, given that auxiliary value.
+  fluctuating  counts and an auxiliary measurement vary. The pull of the truth is standard normal at every truth;
+               theta_true only sets the true yields (theta_true = +1, width 0.1: a true background 10% above b). The
+               input format has the auxiliary value 0, so the nominal yields of a data set are the true ones divided by
+               F(pull), and the model of the input gives the true yields exactly at that pull. Re-centring the response
+               at the auxiliary value with the same relative width is a choice of this study: the code-4 response is
+               not exactly shift-invariant. Coverage claimed: over counts and auxiliary value, at these true yields.
 
 run writes one JSON line per item to --out, after a header that names the preregistration and the checksums, and
 flushes it to disk. The same command again continues after the last whole line; a line cut by a kill is dropped. No
 times or host names are in the lines, so they do not depend on the split into tasks (`--times F` writes times apart).
+An unexpected exception in the work of one item is a row with the answer "error", which never covers and fails the
+fit or grid check of that item; a failed check of the preregistration, the files or the versions stops the run.
+"covered" means that g_true is in the allowed set, not that a whole run ends with status ok.
 verdict needs every item exactly once, from files with one header, else it is inconclusive (or fails, if a failure is
 proven already). Everything that gives no answer at g_true counts as not covering.
 Run: grid_rule_coverage.py derive|run|verdict --prereg P [--start A --stop B --out F [--times F] | --results F ...]
@@ -47,7 +52,8 @@ PLUGIN = F5.F4.PLUGIN
 METHODS = ("fc", "cls")
 # answers of a method at g_true; only the first one covers
 ANSWERS = ("covered", "rejected", "not-tested", "data-fit-failed", "toys-failed", "unresolved", "refused", "error")
-CHECK_FAILS = ("check_worse", "check_t", "check_failed", "check_data_failed", "check_not_tested")
+CHECK_FAILS = ("check_worse", "check_t", "check_failed", "check_data_failed", "check_not_tested",
+               "check_error")
 
 
 def sha256(path) -> str:
@@ -62,6 +68,11 @@ def check_frozen(prereg: dict) -> None:
     bad = [str(p) for p, h in wanted if not p.is_file() or sha256(p) != h]
     if bad:
         sys.exit("sha256 differs from the preregistration, nothing was run: " + ", ".join(bad))
+    import numpy
+    import scipy
+    found = {"numpy": numpy.__version__, "scipy": scipy.__version__}
+    if found != prereg["software"]:
+        sys.exit(f"versions differ from the preregistration, nothing was run: {found}, not {prereg['software']}")
 
 
 def _tool():
@@ -115,7 +126,7 @@ def draw(prereg: dict, k: int, j: int) -> dict:
     true, g = yields(prereg, truth), truth["g_true"]
     nu = [b + g * g * s + g * i for b, s, i in zip(true["background"], true["signal"], true["interference"])]
     counts = [int(n) for n in rng.poisson(np.maximum(nu, 0.0))]
-    # fixed: auxiliary value 0, so the pull is theta_true; fluctuating: theta_true - a is standard normal
+    # fixed: auxiliary value 0, so the pull is theta_true; fluctuating: standard normal whatever theta_true is
     pull = truth["theta_true"] if truth["data"] == "fixed" else -float(rng.normal())
     return {**yields(prereg, truth, pull), "observed": counts}
 
@@ -128,7 +139,8 @@ def point_result(tool, doc: dict, g: float, cl: float, ensemble: str, toys: int,
     model, _reg, prob = tool._bind(spec, spec["points"][0], ensemble)
     glob = prob.fit(None, None)
     near, far = tool._left_out(spec, [g])
-    out: dict = {"excluded": int(bool(near or far)), "on_bound": 0, "tool_toys": 0, "pull": None}
+    out: dict = {"excluded": int(bool(near or far)), "on_bound": 0, "tool_toys": 0, "pull": None,
+                 **{f"{m}_accept": None for m in METHODS}}
     if not glob.ok:
         return {**out, **{m: "data-fit-failed" for m in METHODS}, **({"check_data_failed": 1} if check else {})}
     pulled = tool._pulled_points(prob, glob, ensemble, None, near, far)[0]
@@ -169,8 +181,10 @@ def point_result(tool, doc: dict, g: float, cl: float, ensemble: str, toys: int,
             out[m] = "refused"
         except Exception as exc:  # noqa: BLE001  (counted as a run without a result, never hidden)
             out[m] = "error"
-            out[f"{m}_error"] = f"{type(exc).__name__}: {exc}"[:200]
+            out[f"{m}_error"] = error_text(exc)
         else:
+            # the accept decision as the tool prints it; the answer is stricter (a failed toy does not cover)
+            out[f"{m}_accept"] = None if accepted is None else bool(accepted)
             out[m] = ("toys-failed" if res["failed_toys"] else "unresolved" if accepted is None
                       else "covered" if accepted else "rejected")
     return out
@@ -209,13 +223,16 @@ def grid_item(prereg: dict, k: int, j: int) -> dict:
     point = point_result(tool, doc, g, truth["cl"], truth["ensemble"], prereg["toys"], seeds)
     out = {"excluded": point["excluded"], "on_bound": point["on_bound"]}
     for m in METHODS:
-        out[m] = point[m]
-        out[f"{m}_printed"] = printed(tool, prereg, truth, doc, g, m, seeds[m])
+        out.update({x: point[x] for x in (m, f"{m}_accept", f"{m}_error") if x in point})
+        out[f"{m}_printed"], error = printed(tool, prereg, truth, doc, g, m, seeds[m])
+        if error:
+            out[f"{m}_printed_error"] = error
     return out
 
 
-def printed(tool, prereg: dict, truth: dict, doc: dict, g: float, method: str, seed: int) -> str:
-    """contains, leaves-out or no-interval: g and the allowed set that a run of the command line prints."""
+def printed(tool, prereg: dict, truth: dict, doc: dict, g: float, method: str, seed: int) -> tuple:
+    """(contains, leaves-out or no-interval: g and the allowed set that a run of the command line prints; the text of
+    an exception, which the tool must not raise, or None)."""
     buf = io.StringIO()
     with tempfile.TemporaryDirectory() as work:
         path = Path(work) / "in.json"
@@ -226,30 +243,50 @@ def printed(tool, prereg: dict, truth: dict, doc: dict, g: float, method: str, s
                            str(truth["cl"]), "--points", str(prereg["grid_points"]), "--toys", str(prereg["toys"]),
                            "--seed", str(seed), "--ensemble", truth["ensemble"]])
             branches = json.loads(buf.getvalue()).get("allowed_branches")
-        except Exception:  # noqa: BLE001  (counted, never hidden)
-            branches = None
+        except Exception as exc:  # noqa: BLE001  (a failed grid check, never hidden)
+            return "no-interval", error_text(exc)
     if branches is None:
-        return "no-interval"
-    return "contains" if any(a <= g <= c for a, c in branches) else "leaves-out"
+        return "no-interval", None
+    return "contains" if any(a <= g <= c for a, c in branches) else "leaves-out", None
 
 
 def grid_agrees(row: dict, m: str) -> bool:
-    return (row[m] == "covered") == (row[f"{m}_printed"] == "contains")
+    """The printed set holds g_true exactly when the point decision accepts it. An exception on either side is a
+    disagreement."""
+    if row[m] == "error" or f"{m}_printed_error" in row:
+        return False
+    return (row[f"{m}_accept"] is True) == (row[f"{m}_printed"] == "contains")
 
 
 # -------------------------------------------------------------------------------------------------- run and restart
+def error_text(exc: Exception) -> str:
+    return f"{type(exc).__name__}: {exc}"[:200]
+
+
 def item(prereg: dict, i: int) -> dict:
-    n_truths, first = len(prereg["truths"]), point_items(prereg)
-    if i < first:
-        k, j = i % n_truths, i // n_truths
-        return {"i": i, "truth": prereg["truths"][k]["name"], "kind": "point", **point_item(prereg, k, j)}
-    k, j = (i - first) % n_truths, (i - first) // n_truths
-    return {"i": i, "truth": prereg["truths"][k]["name"], "kind": "grid", **grid_item(prereg, k, j)}
+    first = point_items(prereg)
+    kind, work = ("point", point_item) if i < first else ("grid", grid_item)
+    j, k = divmod(i if kind == "point" else i - first, len(prereg["truths"]))
+    row = {"i": i, "truth": prereg["truths"][k]["name"], "kind": kind}
+    try:
+        return {**row, **work(prereg, k, j)}
+    except Exception as exc:  # noqa: BLE001  (the item must not stop its task for good; it counts against the study)
+        row.update(excluded=0, on_bound=0, error=error_text(exc))
+        for m in METHODS:
+            row.update({m: "error", f"{m}_accept": None})
+            if kind == "grid":
+                row[f"{m}_printed"] = "no-interval"
+        if kind == "point":
+            row.update(tool_toys=0, pull=None)
+            if j < prereg["checked_data_sets"]:
+                row["check_error"] = 1
+        return row
 
 
 def header(prereg: dict) -> dict:
+    """The versions are those of the preregistration; check_frozen compares them with the installed ones."""
     text = json.dumps(prereg, sort_keys=True).encode()
-    return {"study": prereg["study"], "prereg_sha256": hashlib.sha256(text).hexdigest()}
+    return {"study": prereg["study"], "prereg_sha256": hashlib.sha256(text).hexdigest(), **prereg["software"]}
 
 
 def read_lines(path: Path) -> tuple:
@@ -270,6 +307,7 @@ def run(prereg: dict, start: int, stop: int, out, times=None) -> int:
     """Items [start, stop) that --out does not hold yet; the number of items done now."""
     import fcntl
     check_frozen(prereg)
+    _tool()                                 # a tool that does not load stops the run, it is no result
     if not 0 <= start < stop <= n_items(prereg):
         sys.exit(f"items [{start}, {stop}) outside [0, {n_items(prereg)})")
     out = Path(out)
@@ -282,7 +320,7 @@ def run(prereg: dict, start: int, stop: int, out, times=None) -> int:
         rows, size = read_lines(out)
         if rows and rows[0] != head:
             sys.exit(f"{out} belongs to another preregistration or range, nothing was run")
-        if [r["i"] for r in rows[1:]] != list(range(start, start + len(rows[1:]))):
+        if [r.get("i") for r in rows[1:]] != list(range(start, start + len(rows[1:]))):
             sys.exit(f"{out} does not hold the first items of the range in order, nothing was run")
         fh.truncate(size)
 
@@ -324,31 +362,42 @@ def derive(prereg: dict) -> dict:
         lower = [round(cl - x, 4) for x in ((0.01, 0.015, 0.02) if cl < 0.98 else (0.005, 0.01, 0.02))]
         out["per_truth"][str(cl)] = {"least_covered": c, "of": n, "error_rate": round(float(binom.cdf(c - 1, n, cl)), 8),
                                      "power": {str(x): round(float(binom.cdf(c - 1, n, x)), 4) for x in lower}}
-    same = [t for t in truths if t["cl"] == prereg["overall_cl"]]
-    total = n * len(same)
-    c = least_covered(total, prereg["overall_cl"], a_all)
-    out["overall"] = {"truths": len(same), "least_covered": c, "of": total,
-                      "error_rate": round(float(binom.cdf(c - 1, total, prereg["overall_cl"])), 8),
-                      "power": {str(x): round(float(binom.cdf(c - 1, total, x)), 4) for x in (0.947, 0.945, 0.94, 0.93)}}
-    results = [out["per_truth"][str(t["cl"])]["error_rate"] for t in truths] + [out["overall"]["error_rate"]]
-    out["family_error_rate_at_most"] = round(len(METHODS) * sum(results), 8)
+    x0, out["overall"] = prereg["overall_cl"], {}
+    for m in METHODS:
+        names = prereg["overall_truths"][m]
+        if {t["cl"] for t in truths if t["name"] in names} != {x0} or len(set(names)) != len(names):
+            sys.exit(f"overall_truths of {m} must be different truths at CL {x0}")
+        total = n * len(names)
+        c = least_covered(total, x0, a_all)
+        out["overall"][m] = {"truths": len(names), "least_covered": c, "of": total,
+                             "error_rate": round(float(binom.cdf(c - 1, total, x0)), 8),
+                             "power": {str(x): round(float(binom.cdf(c - 1, total, x)), 4)
+                                       for x in (0.947, 0.945, 0.94, 0.93)}}
+    out["family_error_rate_at_most"] = round(
+        len(METHODS) * sum(out["per_truth"][str(t["cl"])]["error_rate"] for t in truths)
+        + sum(v["error_rate"] for v in out["overall"].values()), 8)
     return out
 
 
-def verdict(prereg: dict, files: list) -> dict:
-    """files: lists of lines, header first, as read from the files of `run`."""
+def verdict(prereg: dict, files: list, damaged: int = 0) -> dict:
+    """files: lists of lines, header first, as read from the files of `run`; damaged: how many of them hold bytes that
+    are no whole lines. Two writers of one file, should the lock of `run` fail, leave repeated items, a second header or
+    a damaged line: no pass."""
     head, seen, twice, foreign = header(prereg), {}, [], 0
     for rows in files:
         if not rows or {k: rows[0].get(k) for k in head} != head:
             foreign += 1
             continue
         for r in rows[1:]:
+            if "i" not in r:
+                foreign += 1
+                continue
             (twice.append(r["i"]) if r["i"] in seen else seen.__setitem__(r["i"], r))
     limits, n = derive(prereg), prereg["data_sets_per_truth"]
     out: dict = {"truths": {}, "overall": {}, "failures": [], "missing_items": n_items(prereg) - len(seen),
-                 "repeated_items": len(twice), "foreign_files": foreign}
-    covered = dict.fromkeys(METHODS, 0)
-    done_overall = 0
+                 "repeated_items": len(twice), "foreign_files": foreign,
+                 "damaged_files": damaged, "error_items": sorted(i for i, r in seen.items() if "error" in r)}
+    covered, done = dict.fromkeys(METHODS, 0), dict.fromkeys(METHODS, 0)
     for t in prereg["truths"]:
         rows = [r for r in seen.values() if r["truth"] == t["name"]]
         points, grids = ([r for r in rows if r["kind"] == x] for x in ("point", "grid"))
@@ -359,8 +408,9 @@ def verdict(prereg: dict, files: list) -> dict:
                      **{c: sum(r.get(c, 0) for r in points) for c in CHECK_FAILS}}
         for m in METHODS:
             res[m] = {a: sum(r[m] == a for r in points) for a in ANSWERS}
-            if t["cl"] == prereg["overall_cl"]:
+            if t["name"] in prereg["overall_truths"][m]:
                 covered[m] += res[m]["covered"]
+                done[m] += len(points)
             # proven as soon as too many are not covered, whatever the missing data sets would give
             if len(points) - res[m]["covered"] > n - need:
                 out["failures"].append(f"coverage {t['name']} {m}: {res[m]['covered']} of {len(points)}, needs {need} of {n}")
@@ -370,17 +420,15 @@ def verdict(prereg: dict, files: list) -> dict:
             res[m]["grid_disagree"] = wrong
             if wrong:
                 out["failures"].append(f"grid {t['name']} {m}: items {wrong}")
-        done_overall += len(points) if t["cl"] == prereg["overall_cl"] else 0
         for c in CHECK_FAILS:
             if res[c]:
                 out["failures"].append(f"fit check {t['name']} {c}: {res[c]}")
         out["truths"][t["name"]] = res
-    whole = limits["overall"]
-    for m in METHODS:
-        out["overall"][m] = {"covered": covered[m], "of": done_overall, "least_covered": whole["least_covered"]}
-        if done_overall - covered[m] > whole["of"] - whole["least_covered"]:
-            out["failures"].append(f"overall {m}: {covered[m]} of {done_overall}, needs {whole['least_covered']}")
-    clean = not (out["missing_items"] or twice or foreign)
+    for m, whole in limits["overall"].items():
+        out["overall"][m] = {"covered": covered[m], "of": done[m], "least_covered": whole["least_covered"]}
+        if done[m] - covered[m] > whole["of"] - whole["least_covered"]:
+            out["failures"].append(f"overall {m}: {covered[m]} of {done[m]}, needs {whole['least_covered']}")
+    clean = not (out["missing_items"] or twice or foreign or damaged)
     out["verdict"] = "FAIL" if out["failures"] else "PASS" if clean else "INCONCLUSIVE"
     return out
 
@@ -407,7 +455,10 @@ def main(argv=None) -> int:
         return 0
     if not a.results:
         p.error("verdict needs --results")
-    res = verdict(prereg, [read_lines(Path(f))[0] for f in a.results])
+    check_frozen(prereg)
+    read = [read_lines(Path(f)) for f in a.results]
+    res = verdict(prereg, [rows for rows, _ in read],
+                  sum(size != Path(f).stat().st_size for f, (_, size) in zip(a.results, read)))
     print(json.dumps(res, indent=1))
     return 0 if res["verdict"] == "PASS" else 1
 

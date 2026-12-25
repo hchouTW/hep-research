@@ -3,13 +3,17 @@
  "package": "FUP6-DOM8",
  "status": "DRAFT 2026-12-24, not frozen: the runner refuses it. After the freeze this file is not edited; results go to separate files.",
  "decision": "user 2026-12-24: reduced-toys coverage study, 399 toys, at most 600 core-hours in total.",
+ "software": {
+  "numpy": "2.4.6",
+  "scipy": "1.17.1"
+ },
  "question": "Does interference-interval cover g_true at the stated CL, for fc and cls, now that g excluded only at the nominal nuisances is tested with toys at the conditional best fit?",
  "reading": "The study claims coverage at g_true for the 14 truths, two constructions and two conditional ensembles below, with one nuisance. A pass means that no undercoverage was found with the power stated in criteria; it does not prove coverage at other truths.",
  "ensembles": {
-  "fluctuating": "conditional-fluctuated-aux; every data set draws counts and an auxiliary value a = theta_true + N(0, 1). Claim: coverage over counts and auxiliary value at the stated theta_true. The input has the auxiliary value 0, so its nominal yields are the true ones divided by F(theta_true - a).",
-  "fixed": "conditional-fixed-aux; the auxiliary value is 0 in every data set, only the counts vary. Claim: coverage at the stated theta_true given this auxiliary value; no claim on an average over auxiliary values."
+  "fluctuating": "conditional-fluctuated-aux; every data set draws counts and an auxiliary measurement. The pull of the truth is standard normal at every such truth: theta_true only rescales the true yields (+1 at 10%: a true background 10% higher; -1 at 20%: 20% lower) and tests no shifted nuisance. Claim: coverage over counts and auxiliary measurement at these true yields. The input has the auxiliary value 0, so its nominal yields are the true ones divided by F(pull). This re-centring of the code-4 response at the auxiliary value, with the same relative width, is a modelling choice: the response is not exactly shift-invariant.",
+  "fixed": "conditional-fixed-aux; the auxiliary value is 0 in every data set, only the counts vary. Claim: coverage at the stated theta_true given this auxiliary value; no claim on an average over auxiliary values. Only these three truths (fixed_*) test a shifted nuisance."
  },
- "methods": "fc: accepted when (k + 1) / (n + 1) > 1 - CL. cls: accepted when (k_sb / n) / (k_b / n) >= 1 - CL. The two are evaluated on the same data sets with independent toys; a failure of one does not stop the other.",
+ "methods": "fc: accepted when (k + 1) / (n + 1) > 1 - CL. cls: accepted when (k_sb / n) / (k_b / n) >= 1 - CL. The two are evaluated on the same data sets with independent toys; a failure of one does not stop the other. At the 12 truths where CLb is 1 at the relevant t (all but control and empty_bin) the cls rule is the fc rule with other toys (both accept from the same number of toys on), so there cls is a repetition and not an independent construction.",
  "cases": {
   "J": {
    "background": [
@@ -181,11 +185,11 @@
     "seconds_per_data_set": 125.1,
     "milliseconds_per_toy": 157,
     "timed_data_sets": 14,
-    "covered_of_timed": [
-     9,
-     10,
-     10
-    ]
+    "covered_of_timed": {
+     "fc": 9,
+     "cls": 10,
+     "of": 10
+    }
    }
   },
   {
@@ -212,11 +216,11 @@
     "seconds_per_data_set": 166.9,
     "milliseconds_per_toy": 209,
     "timed_data_sets": 9,
-    "covered_of_timed": [
-     8,
-     8,
-     8
-    ]
+    "covered_of_timed": {
+     "fc": 8,
+     "cls": 8,
+     "of": 8
+    }
    }
   },
   {
@@ -233,7 +237,7 @@
     "sigmas": 1
    },
    "g_true": 1.4397532179196981,
-   "why": "10%, true nuisance at +1: exclusion at nominal nuisances, fit inside the allowed region",
+   "why": "10%, 1 sigma_g below the bound of a true background 10% higher: exclusion at nominal nuisances, fit inside the allowed region",
    "exploratory": {
     "data_sets": 200,
     "excluded_at_nominal": 62,
@@ -243,11 +247,11 @@
     "seconds_per_data_set": 57.4,
     "milliseconds_per_toy": 72,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -274,11 +278,11 @@
     "seconds_per_data_set": 189.2,
     "milliseconds_per_toy": 237,
     "timed_data_sets": 11,
-    "covered_of_timed": [
-     10,
-     10,
-     10
-    ]
+    "covered_of_timed": {
+     "fc": 10,
+     "cls": 10,
+     "of": 10
+    }
    }
   },
   {
@@ -295,7 +299,7 @@
     "sigmas": 1
    },
    "g_true": 0.8916459505759626,
-   "why": "20%, true nuisance at -1: the widest prior studied",
+   "why": "20%, 1 sigma_g below the bound of a true background 20% lower: the widest prior studied",
    "exploratory": {
     "data_sets": 200,
     "excluded_at_nominal": 67,
@@ -305,11 +309,11 @@
     "seconds_per_data_set": 46.7,
     "milliseconds_per_toy": 59,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -336,11 +340,11 @@
     "seconds_per_data_set": 38.6,
     "milliseconds_per_toy": 48,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -367,11 +371,11 @@
     "seconds_per_data_set": 60.0,
     "milliseconds_per_toy": 75,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -398,11 +402,11 @@
     "seconds_per_data_set": 73.1,
     "milliseconds_per_toy": 92,
     "timed_data_sets": 6,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -419,7 +423,7 @@
     "sigmas": 0.3
    },
    "g_true": 0.7046823285407591,
-   "why": "two bins, 0.06 expected events in the first at g_true: almost always an empty bin",
+   "why": "two bins, 0.06 expected events in the first at g_true: almost always an empty bin. CLb is about 0.41 at the 95% point of t, so cls overcovers and its test here can hardly fail",
    "exploratory": {
     "data_sets": 200,
     "excluded_at_nominal": 19,
@@ -429,11 +433,11 @@
     "seconds_per_data_set": 82.7,
     "milliseconds_per_toy": 104,
     "timed_data_sets": 10,
-    "covered_of_timed": [
-     10,
-     10,
-     10
-    ]
+    "covered_of_timed": {
+     "fc": 10,
+     "cls": 10,
+     "of": 10
+    }
    }
   },
   {
@@ -460,11 +464,11 @@
     "seconds_per_data_set": 69.0,
     "milliseconds_per_toy": 86,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -481,7 +485,7 @@
     "value": 1.0
    },
    "g_true": 1.0,
-   "why": "no g is excluded at any nuisance value: the ordinary path of the tool",
+   "why": "no g is excluded at any nuisance value: the ordinary path of the tool. CLb is about 0.61 at the 95% point of t, so cls overcovers and its test here can hardly fail",
    "exploratory": {
     "data_sets": 200,
     "excluded_at_nominal": 0,
@@ -491,11 +495,11 @@
     "seconds_per_data_set": 27.8,
     "milliseconds_per_toy": 35,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -522,11 +526,11 @@
     "seconds_per_data_set": 71.4,
     "milliseconds_per_toy": 89,
     "timed_data_sets": 74,
-    "covered_of_timed": [
-     66,
-     66,
-     74
-    ]
+    "covered_of_timed": {
+     "fc": 66,
+     "cls": 66,
+     "of": 74
+    }
    }
   },
   {
@@ -553,11 +557,11 @@
     "seconds_per_data_set": 45.4,
     "milliseconds_per_toy": 57,
     "timed_data_sets": 5,
-    "covered_of_timed": [
-     5,
-     5,
-     5
-    ]
+    "covered_of_timed": {
+     "fc": 5,
+     "cls": 5,
+     "of": 5
+    }
    }
   },
   {
@@ -584,11 +588,11 @@
     "seconds_per_data_set": 72.7,
     "milliseconds_per_toy": 91,
     "timed_data_sets": 102,
-    "covered_of_timed": [
-     100,
-     100,
-     102
-    ]
+    "covered_of_timed": {
+     "fc": 100,
+     "cls": 100,
+     "of": 102
+    }
    }
   }
  ],
@@ -602,13 +606,45 @@
  "seed_fc": 202700201,
  "seed_cls": 202700301,
  "seed_rule": "toy_seed(base + truth index, data set index); inner toys of the background-only hypothesis use seed + 1 inside core/stats",
- "seed_disjointness": "Scanned 2026-12-24: no number 202700NNN in docs/dev and tests of the 134 refs of the node-local clone and of the 229 refs of the ceph repository (git grep). Job folders on ceph were not scanned completely (time limit). Exploratory runs of this package used 202612241-202612244 and 990100-990314.",
- "not_covering": "Every item stays in the denominator. Not covered, counted by reason: rejected; not-tested (the tool leaves g_true out); data-fit-failed; toys-failed (one failed toy fit is enough: the tool calls such a run incomplete); unresolved (CLs is None because no background-only toy reaches t_obs); refused; error.",
+ "seed_disjointness": "Scanned 2026-12-24: no number 202700NNN in docs/dev and tests of the 134 refs of the node-local clone and of the 229 refs of the ceph repository (git grep). *** TO FILL BEFORE THE FREEZE: result of the seed scan of the ceph job folders (.hepstats/jobs), running with the coordinator. *** Exploratory runs of this package used 202612241-202612244 and 990100-990314.",
+ "covered_means": "g_true is in the allowed set of the tool (allowed_branches), with no failed toy at g_true. It does not mean that a whole run ends with status ok: whole cls runs often end incomplete, because CLs is unresolved at other grid values.",
+ "not_covering": "Every item stays in the denominator. Not covered, counted by reason: rejected; not-tested (the tool leaves g_true out); data-fit-failed; toys-failed (one failed toy fit is enough: the tool calls such a run incomplete); unresolved (CLs is None because no background-only toy reaches t_obs); refused; error (an unexpected exception, also outside the constructions: the item is written with the text of the exception, and a fit check that was due, or the grid check, fails).",
  "unresolved_rule": "An unresolved CLs (None) counts as not covering at every truth, the control and the CL 0.99 truth included, although the tool prints it as undecided and not as rejected. A small but non-zero k_b is used as it is. The number of unresolved values is reported per truth.",
- "criteria_rule": "Lower limits only: CLs, and fc with discrete counts, may overcover. A result fails when fewer than least_covered data sets are covered. Per truth and method the exact binomial probability of a failure at the nominal coverage is at most alpha_per_truth_family / 28; for the sum over the 13 truths at CL 0.95, per method, at most alpha_overall_family / 2. Bonferroni, so no independence of fc and cls is assumed.",
+ "criteria_rule": "Lower limits only: CLs, and fc with discrete counts, may overcover. A result fails when fewer than least_covered data sets are covered. Per truth and method the exact binomial probability of a failure at the nominal coverage is at most alpha_per_truth_family / 28; for the sum over the truths of overall_truths, per method, at most alpha_overall_family / 2. Bonferroni, so no independence of fc and cls is assumed. The bound family_error_rate_at_most leaves out the two checks with no failure allowed (fit_check, grid_check). Evidence for them, at other seeds: 0 failed fit checks in 2800 data sets of the author and 0 in 319 of the reviewer; 0 grid disagreements in 20 data sets of the author and 74 of the reviewer (fc and cls each). This does not bound the chance of a false FAIL to a small number: 0 in 3119 allows a rate of 0.1% at 95% confidence, more than one failure expected in the 1400 checked data sets.",
  "alpha_per_truth_family": 0.04,
  "alpha_overall_family": 0.01,
  "overall_cl": 0.95,
+ "overall_truths": {
+  "fc": [
+   "w01_near03",
+   "w05_near03",
+   "w10_near1_up",
+   "w10_far03",
+   "w20_near1_down",
+   "w20_near3",
+   "w10_far3",
+   "signal_near1",
+   "empty_bin",
+   "control",
+   "fixed_up1_near1",
+   "fixed_down1_near1",
+   "fixed_pull3_near1"
+  ],
+  "cls": [
+   "w01_near03",
+   "w05_near03",
+   "w10_near1_up",
+   "w10_far03",
+   "w20_near1_down",
+   "w20_near3",
+   "w10_far3",
+   "signal_near1",
+   "fixed_up1_near1",
+   "fixed_down1_near1",
+   "fixed_pull3_near1"
+  ]
+ },
+ "overall_rule": "fc: the 13 truths at CL 0.95. cls: without control and empty_bin, where CLb is below 1 at the 95% point of t (about 0.61 and 0.41), so that cls overcovers by design (about 0.975 and 0.9975) and would hide undercoverage elsewhere in the sum. Both stay in the per-truth criteria for cls, where their tests can hardly fail. This was changed before the freeze, from the design and from the reviewer's own draws at other seeds (400 data sets per truth), not from study data.",
  "criteria": {
   "alpha_per_truth_result": 0.0014285714285714286,
   "alpha_per_overall_result": 0.005,
@@ -635,26 +671,40 @@
    }
   },
   "overall": {
-   "truths": 13,
-   "least_covered": 26335,
-   "of": 27820,
-   "error_rate": 0.00498942,
-   "power": {
-    "0.947": 0.3824,
-    "0.945": 0.8799,
-    "0.94": 1.0,
-    "0.93": 1.0
+   "fc": {
+    "truths": 13,
+    "least_covered": 26335,
+    "of": 27820,
+    "error_rate": 0.00498942,
+    "power": {
+     "0.947": 0.3824,
+     "0.945": 0.8799,
+     "0.94": 1.0,
+     "0.93": 1.0
+    }
+   },
+   "cls": {
+    "truths": 11,
+    "least_covered": 22276,
+    "of": 23540,
+    "error_rate": 0.00477984,
+    "power": {
+     "0.947": 0.3105,
+     "0.945": 0.8057,
+     "0.94": 1.0,
+     "0.93": 1.0
+    }
    }
   },
-  "family_error_rate_at_most": 0.04665822
+  "family_error_rate_at_most": 0.04644864
  },
  "fit_check": "Data sets 0 to 99 of every truth: the global -ln L and t at g_true against the independent minimizer of FUP5-DOM8 (own likelihood, 2801-point scan of g_range). One disagreement, failed fit or untested g_true fails the study.",
  "checked_data_sets": 100,
  "check_nll_tolerance": 0.0002,
  "check_t_tolerance": 0.001,
  "check_g_reported": 0.01,
- "grid_check": "70 whole runs of the command line per construction, 9 grid values, upper end of g_range moved so that g_true is one of them: the printed allowed set contains g_true exactly when the decision at g_true with the same seed accepts it. One disagreement fails the study; no printed set counts as not containing g_true.",
- "verdict_rule": "FAIL when a criterion, the fit check or the grid check fails, also with items missing when the missing ones cannot change it; else INCONCLUSIVE when an item is missing or present twice or a file belongs to another preregistration; else PASS. No more data sets are added after a verdict.",
+ "grid_check": "70 whole runs of the command line per construction, 9 grid values, upper end of g_range moved so that g_true is one of them: the printed allowed set contains g_true exactly when the decision at g_true with the same seed accepts it. Compared is the accept decision itself, not the coverage class: a failed toy at an accepted g_true is not covered but no disagreement; an exception on either side is one. One disagreement fails the study; no printed set counts as not containing g_true.",
+ "verdict_rule": "FAIL when a criterion, the fit check or the grid check fails, also with items missing when the missing ones cannot change it; else INCONCLUSIVE when an item is missing or present twice or a file belongs to another preregistration or holds a damaged line; else PASS. The verdict makes the same checks of status, checksums and versions as the run. No more data sets are added after a verdict.",
  "tasks": {
   "script": "grid_rule_coverage.sbatch",
   "number": 570,
@@ -672,6 +722,8 @@
  },
  "pilot": "Tasks 0 and 535 first, after the freeze. Only elapsed time, memory and exit status are read, no result. Their items count and are not run again. Go on only when 535 x the time of task 0 plus 35 x the time of task 535 is below 500 core-hours; otherwise ask the user.",
  "resubmission_rule": "A lost or timed-out task is submitted again with the same index and continues after its last finished item. Before that: core-hours used so far (sacct) plus time limit x tasks still to run must stay below 600; otherwise stop and ask the user. A finished item is never run again.",
+ "one_writer_rule": "One task file has one writer: run takes an exclusive flock and refuses a file in use. On the kernel ceph client flock is a lock of the metadata server, so it should also hold between nodes (measured on ceph: 500 microseconds per lock and unlock, against 1 on a local disk, so the server is asked). It was tested between processes of one node only. If it failed, the verdict would see repeated items, a second header or a damaged line and could not be PASS; two runs with the lock taken out, writing one file on ceph at the same time, gave INCONCLUSIVE with every item repeated.",
+ "exploratory_columns": "data_sets: simulated for the counts excluded_at_nominal, fit_on_bound and toys_at_the_tools_fit. covered_of_timed: of the data sets run with 399 toys for the timing (of), how many fc and cls covered.",
  "cost": {
   "login_node": "CPU time on this node (Cascade Lake 2.1 GHz, up to 8 processes), weighted with the shares of the 200 data sets: 1126 s per data set of all truths, 669 core-hours, and 11 for the 70 grid items (mean 560 s, 6 timed)",
   "batch_node": "FUP5-DOM8 used 266 core-hours on the batch nodes (job 8863295, sacct) for 507 by login timing, factor 0.524: 356 core-hours expected, 428 with a 20% margin",
@@ -680,7 +732,7 @@
  "disclosure": [
   "Exploratory coverage seen before this design (202612241-202612243; 200 toys): case J, 10% background, 1 sigma_g below the bound, theta_true 0: fc 580 and cls 579 of 612. The truths w10_near1_up and w10_near1_cl99 are close to it.",
   "The exploratory column of every truth (seeds 9901NN-9903NN) set the choice of truths and the cost, not the criteria. Two truths were changed for their cost: signal and fixed +1 from 0.3 to 1 sigma_g below the bound. Six data sets of each had been seen then (6 and 5 covered, fc and cls alike); of case J at +3, replaced below, 6 of 6. For the pull of +3 case P (more counts) replaced case J, which costs three times as much; in case J the data constrain the nuisance less (a shrinkage of the fitted pull of about 9%), so conditional coverage at large pulls with few counts is not studied.",
-  "At fixed_up1_near1 the timing runs gave 66 of 74 covered. This was looked into before the freeze: the p-values of the tool agree with independent toys (up to 1500 at each of six nuisance values), and 1500 data sets judged by these toys give a coverage of 0.949 +- 0.006; the same calculation for case J at a pull of +3 (not in the study) gives 0.957 +- 0.006 (1200 data sets). The truth stays as it is."
+  "At fixed_up1_near1 the timing runs gave 66 of 74 covered. This was looked into before the freeze: the p-values of the tool agree with independently generated toys, same fit and statistic (1000 to 1500 at each of six nuisance values), and 1500 data sets judged by these toys give a coverage of 0.948 +- 0.006; the same calculation for case J at a pull of +3 (not in the study) gives 0.957 +- 0.006 (1200 data sets). The truth stays as it is."
  ],
  "known_limitations": [
   "One nuisance; plug-in and unconditional-prior ensembles, pulls above 3 and other models are not studied.",
@@ -688,7 +740,7 @@
   "At CL 0.99 the rejection rests on 4 of 400 toys, and only one truth tests it."
  ],
  "script_sha256": {
-  "grid_rule_coverage.py": "6d8a51972308fc82f24617b58f803cb554c849f962f94226a289902c5ad3e4f1",
+  "grid_rule_coverage.py": "040e17552aa3c3653ac49f7caabbffe0b7ef3f4d428588285e704fb2642f72ca",
   "grid_rule_coverage.sbatch": "64e0266d44073957749bb1e614b19e896d7538354d228e03711e004093a61de0",
   "../FUP5-DOM8/boundary_limits.py": "f75833565c066dce2fc3cea3474f613f8f130ad00ee951c69e7c11b9bdebbe19",
   "../FUP4-DOM8/limit_coverage.py": "94fa3efc96712ff591cc4b50ee44aa200de6c1f55dcff9e42ffa47948b56ab40"
