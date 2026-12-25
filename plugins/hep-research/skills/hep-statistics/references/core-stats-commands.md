@@ -1034,7 +1034,8 @@ multistart by default (last item).
   gets the toy-calibrated 68.27% Feldman-Cousins interval of `core/stats/intervals.py` `neyman_grid` through the
   model-spec adapter `fraction_model` (`toy_calibrated_interval_68`, `interval_68_method`, the record
   `boundary_route` with seeds, toys, p-values, end resolution and p-value error; `profile_interval_68` stays as the
-  asymptotic interval). Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
+  asymptotic interval). The toy p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, failed
+  toys counted in k. Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
   at their conditional best fit, the data and the MC template counts regenerated as Poisson counts in every toy
   (holding the MC fixed leaves out the template statistics and undercovers). Each refined end is the innermost
   rejected point: never narrower than the bisection bracket, but not free of the toys' Monte Carlo error, which

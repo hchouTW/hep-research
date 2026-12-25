@@ -5,6 +5,14 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%
+  interval of `isotope_fraction.py fit` (bins at a valid boundary minimum) had its own copy of the accept rule corrected in
+  0.88.0, and still accepted a fraction when (k + failed) / n > 1 - CL. The p-value is now (k + failed + 1) / (n + 1).
+  **Changed results:** at the default 100 toys no accept decision and no interval changes; the printed p-values grow slightly,
+  and `end_mc_error` by about 1%. With some other `--boundary-toys` (for example 20, 200, 300, 500, 1000, 2000) one more
+  count is accepted, so an interval can grow. The exact coverage without nuisances was 0.6816 with 200 toys and is now
+  0.6866. Signed off by the maintainer on 2026-12-25.
+
 ## 0.89.0 (2026-12-25)
 
 Minor release (PR #508). It strengthens hep-measurement: planned cross-checks, injection and closure tests, correction
