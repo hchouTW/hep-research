@@ -8101,3 +8101,32 @@ Passing checks show software consistency, not physical validity.
 
 - **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off ISOTOPE-FRACTION-TOY-P-VALUE as
   recorded, with the stated gaps.
+
+## HEPSTATS-BOOTSTRAP-CORRECTIONS (2026-12-25, E6): sci-fix BOOTSTRAP-FINITE-REPLICA-CORRECTIONS (S3)
+
+Fix commit `b9ff34e9c`, parent `0f172843e`. Text and one warning message; no computed value changes. SYNTHETIC input.
+
+| Evidence test (`test_bootstrap_covariance_corrections.py`) | Oracle kind | Parent commit result | Fix commit result |
+|---|---|---|---|
+| `StatedRule::test_reference_states_the_rule` | behavioral, text | fail (assertion) | pass |
+| `StatedRule::test_tool_condition_names_the_bootstrap` | behavioral, text | fail (assertion) | pass |
+| `BootstrapOfTheFittedEvents::test_hotelling_p_value_is_calibrated` | general result, size of a p-value | pass | pass |
+| `BootstrapOfTheFittedEvents::test_exact_factor_gives_the_scatter_of_the_parameter` | simulation, with a negative control | pass | pass |
+
+The simulation tests pass on the parent because the code was right and only the text was wrong.
+
+A wider simulation before the fix, not kept as a test: 20,000 spectra per row, a scale and a slope fitted, S about the
+replicas' mean. "Limit" is the same fit with infinitely many replicas.
+
+| Bins, replicas, events per bin | Replicas | P(p < 0.05) | Limit | Scatter^2 of the slope / exact error^2 | Limit |
+|---|---|---|---|---|---|
+| 10, 30, about 700 to 1,850 | bootstrap of the fitted events | 0.0510 | 0.0505 | 1.004 | 0.994 |
+| 10, 30, about 700 to 1,850 | independent | 0.0509 | 0.0485 | 0.994 | 1.009 |
+| 20, 30, about 700 to 1,850 | bootstrap of the fitted events | 0.0509 | 0.0499 | 0.993 | 0.989 |
+| 20, 30, about 700 to 1,850 | independent | 0.0500 | 0.0483 | 0.998 | 1.002 |
+| 10, 30, about 20 to 55 | bootstrap of the fitted events | 0.0520 | 0.0544 | 1.043 | 1.065 |
+| 10, 30, about 20 to 55 | independent | 0.0498 | 0.0508 | 0.994 | 0.983 |
+
+With few events the slope is also shifted by -0.1 of its error: the bootstrap covariance follows the fluctuations of the
+data. No number of replicas removes this. Not tested: a nonlinear model, and `--sample-mean known` in a kept test.
+Passing checks show software consistency, not physical validity.
