@@ -420,6 +420,76 @@
     0.010547169100650518
    ],
    "toys_with_hessian_miss_above_1e-3_turn_on_widths": 128,
+   "wrong_implementations": {
+    "endpoints": {
+     "nuisance parameters fixed at the best fit": {
+      "smallest": 0.6095597860373796,
+      "median": 0.6534816737494182,
+      "largest": 0.6993546270238369,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 2": {
+      "smallest": 0.4046829511873945,
+      "median": 0.4226716431548237,
+      "largest": 0.4435909272253133,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 0.5": {
+      "smallest": 0.28451160445450197,
+      "median": 0.2972480528012976,
+      "largest": 0.3119708273273614,
+      "toys_rejected": 200
+     },
+     "plateau at the last bin centre": {
+      "smallest": 2.080583175973419e-07,
+      "median": 2.819716709933719e-06,
+      "largest": 2.942926443730636e-05,
+      "toys_rejected": 0
+     }
+    },
+    "central_threshold": {
+     "efficiency averaged over the bin": {
+      "smallest": 0.22117896156845418,
+      "median": 0.24878778126666184,
+      "largest": 0.27392014972000517,
+      "toys_rejected": 200
+     },
+     "chi-square fit": {
+      "smallest": 0.0020545317851961608,
+      "median": 0.1764928042117558,
+      "largest": 2.273685925210416,
+      "toys_rejected": 200
+     },
+     "amplitude without its bound": {
+      "smallest": 0.0,
+      "median": 0.0,
+      "largest": 0.0,
+      "toys_rejected": 0
+     }
+    },
+    "shape_spread": {
+     "amplitude without its bound": {
+      "smallest": 8.875746537442808e-08,
+      "median": 8.6642490217216e-06,
+      "largest": 1.7097285214595925e-05,
+      "toys_rejected": 0
+     }
+    },
+    "combined_interval": {
+     "linear sum of the two parts": {
+      "smallest": 0.94648228634056,
+      "median": 0.9886977488345187,
+      "largest": 1.0362936095573902,
+      "toys_rejected": 200
+     },
+     "spread left out": {
+      "smallest": 21.07714790907691,
+      "median": 23.38542710610475,
+      "largest": 26.685761002642472,
+      "toys_rejected": 200
+     }
+    }
+   },
    "shape_spread": {
     "mean_in_threshold_errors": 24.36158827560689,
     "second_optimizer": {
@@ -497,6 +567,76 @@
     -0.04847077048465475
    ],
    "toys_with_hessian_miss_above_1e-3_turn_on_widths": 200,
+   "wrong_implementations": {
+    "endpoints": {
+     "nuisance parameters fixed at the best fit": {
+      "smallest": 0.6820453832899626,
+      "median": 0.7375075064102774,
+      "largest": 0.8292540136883826,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 2": {
+      "smallest": 0.42749368907066704,
+      "median": 0.4605146543240773,
+      "largest": 0.5095206570257266,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 0.5": {
+      "smallest": 0.29486639463624287,
+      "median": 0.316075279072821,
+      "largest": 0.34782441215506144,
+      "toys_rejected": 200
+     },
+     "plateau at the last bin centre": {
+      "smallest": 1.17461301555316,
+      "median": 2.337489802711918,
+      "largest": 3.55634660762383,
+      "toys_rejected": 200
+     }
+    },
+    "central_threshold": {
+     "efficiency averaged over the bin": {
+      "smallest": 0.10867494656270772,
+      "median": 0.1288655468497481,
+      "largest": 0.1538232148312426,
+      "toys_rejected": 200
+     },
+     "chi-square fit": {
+      "smallest": 0.004230754799765127,
+      "median": 0.2681778220959137,
+      "largest": 2.037256277520929,
+      "toys_rejected": 200
+     },
+     "amplitude without its bound": {
+      "smallest": 0.0,
+      "median": 0.0,
+      "largest": 5.794401293506417e-06,
+      "toys_rejected": 0
+     }
+    },
+    "shape_spread": {
+     "amplitude without its bound": {
+      "smallest": 0.6220978129812544,
+      "median": 1.3553133431418014,
+      "largest": 2.151418711079596,
+      "toys_rejected": 200
+     }
+    },
+    "combined_interval": {
+     "linear sum of the two parts": {
+      "smallest": 0.8760944643055272,
+      "median": 0.9304708676170068,
+      "largest": 0.9936634819991365,
+      "toys_rejected": 200
+     },
+     "spread left out": {
+      "smallest": 2.9093181718503742,
+      "median": 3.8954819036945385,
+      "largest": 5.256269285327548,
+      "toys_rejected": 200
+     }
+    }
+   },
    "shape_spread": {
     "mean_in_threshold_errors": 4.763218956690491,
     "second_optimizer": {
@@ -574,6 +714,76 @@
     0.15994940530499327
    ],
    "toys_with_hessian_miss_above_1e-3_turn_on_widths": 200,
+   "wrong_implementations": {
+    "endpoints": {
+     "nuisance parameters fixed at the best fit": {
+      "smallest": 0.7207275952414073,
+      "median": 0.7981136194870049,
+      "largest": 0.8950807344719643,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 2": {
+      "smallest": 0.45027271459190443,
+      "median": 0.4836058724822287,
+      "largest": 0.5252425955221864,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 0.5": {
+      "smallest": 0.3164531709209293,
+      "median": 0.34009003847894054,
+      "largest": 0.36890933037258633,
+      "toys_rejected": 200
+     },
+     "plateau at the last bin centre": {
+      "smallest": 1.9723402893603016e-10,
+      "median": 2.390247936389082e-08,
+      "largest": 7.128488015234022e-07,
+      "toys_rejected": 0
+     }
+    },
+    "central_threshold": {
+     "efficiency averaged over the bin": {
+      "smallest": 0.2613500083530448,
+      "median": 0.29417756152479824,
+      "largest": 0.3370613509958535,
+      "toys_rejected": 200
+     },
+     "chi-square fit": {
+      "smallest": 0.5672777686163737,
+      "median": 2.087342691252705,
+      "largest": 4.415496838798948,
+      "toys_rejected": 200
+     },
+     "amplitude without its bound": {
+      "smallest": 0.0,
+      "median": 0.0,
+      "largest": 0.0,
+      "toys_rejected": 0
+     }
+    },
+    "shape_spread": {
+     "amplitude without its bound": {
+      "smallest": 9.819900834369948e-09,
+      "median": 4.206459086876704e-06,
+      "largest": 2.179539922841551e-05,
+      "toys_rejected": 0
+     }
+    },
+    "combined_interval": {
+     "linear sum of the two parts": {
+      "smallest": 1.046530822962251,
+      "median": 1.1216862694858187,
+      "largest": 1.2147019994436339,
+      "toys_rejected": 200
+     },
+     "spread left out": {
+      "smallest": 17.250303079678375,
+      "median": 19.153539524253432,
+      "largest": 20.873029880022653,
+      "toys_rejected": 200
+     }
+    }
+   },
    "shape_spread": {
     "mean_in_threshold_errors": 20.27073619491032,
     "second_optimizer": {
@@ -603,6 +813,90 @@
    }
   }
  ],
+ "deterministic_clause_falling_edge": {
+  "design": {
+   "low": 0.0,
+   "high": 60.0,
+   "mu": 15.0,
+   "sigma": 4.0,
+   "mu_high": 48.0,
+   "sigma_high": 4.0
+  },
+  "truth": "erf with a falling edge",
+  "toys": 200,
+  "seed": 6104,
+  "tolerance": 0.001,
+  "true_threshold": 24.299892169780584,
+  "reference_failures": {
+   "interval": 0,
+   "fit": 0
+  },
+  "toys_with_amplitude_at_its_bound": 0,
+  "mean_threshold_error": 0.2801847812544056,
+  "endpoints": {
+   "second_optimizer": {
+    "smallest": 2.50694718813423e-13,
+    "median": 1.836348728491922e-11,
+    "largest": 1.0015545807170922e-09,
+    "toys_rejected": 0
+   },
+   "hessian_interval": {
+    "smallest": 0.008035997033212821,
+    "median": 0.023240848043200292,
+    "largest": 0.05636194556164724,
+    "toys_rejected": 200
+   }
+  },
+  "falling_edge_position": {
+   "second_optimizer": {
+    "smallest": 1.643314067913972e-08,
+    "median": 7.656649213439894e-07,
+    "largest": 5.826495908780417e-06,
+    "toys_rejected": 0
+   }
+  },
+  "falling_edge_width": {
+   "second_optimizer": {
+    "smallest": 7.909773180699317e-09,
+    "median": 9.718805021042212e-07,
+    "largest": 8.390477656085948e-06,
+    "toys_rejected": 0
+   }
+  },
+  "central_threshold": {
+   "plateau = value at the upper end of the range": {
+    "smallest": 72.3335873388698,
+    "median": 76.17124298253715,
+    "largest": 81.4178743066907,
+    "toys_rejected": 200
+   },
+   "plateau = value at the last bin centre": {
+    "smallest": 69.00802020968496,
+    "median": 72.62580560032485,
+    "largest": 77.51156708930962,
+    "toys_rejected": 200
+   },
+   "plateau = asymptote A": {
+    "smallest": 0.006511734930942204,
+    "median": 0.019552045182621953,
+    "largest": 0.0477485699996794,
+    "toys_rejected": 200
+   },
+   "crossing on the falling side": {
+    "smallest": 47.26485435496178,
+    "median": 51.313266022184465,
+    "largest": 56.788819088494186,
+    "toys_rejected": 200
+   },
+   "falling edge left out of the fit": {
+    "smallest": 14.315615178888054,
+    "median": 15.912453274222752,
+    "largest": 3200029.912679796,
+    "toys_rejected": 200,
+    "toys_without_result": 44
+   }
+  }
+ },
  "out_of_family": {
   "truth": {
    "low": 0.0,
@@ -666,6 +960,6 @@
   "false_fail_of_out_of_family_clause_with_4000_reference_toys": 0.007152939217714809,
   "band_half_width_at_0.67": 0.042366335485854806
  },
- "wall_seconds": 354.4,
- "peak_process_memory_MB": 327
+ "wall_seconds": 685.4,
+ "peak_process_memory_MB": 334
 }

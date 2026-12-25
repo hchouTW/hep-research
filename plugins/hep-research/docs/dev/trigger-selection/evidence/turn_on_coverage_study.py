@@ -7,12 +7,13 @@ deterministic clause is read as the standard error of the fitted threshold (see 
 import math
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 from evidence_common import fraction, run_command_line, run_parallel
-from turn_on_profile_reference import (SHAPES, direct_search, endpoints_by_direct_search, fit,
-                                       fit_with_falling_edge, free_model, log_shape, profile_delta, profile_interval,
-                                       shape_spread, threshold)
+from turn_on_profile_reference import (SHAPES, direct_search, endpoints_by_constrained_optimization,
+                                       endpoints_by_direct_search, fisher_scoring, fit, fit_with_falling_edge, free_model,
+                                       location_at_threshold, log_shape, negative_log_likelihood, profile_delta,
+                                       profile_interval, shape_spread, starting_values, threshold)
 
 BINS, PLATEAU, EVENTS = 30, 0.97, 500
 REGISTERED = {"low": 0.0, "high": 60.0, "mu": 30.0, "sigma": 5.0}
@@ -85,12 +86,91 @@ def registered_gate(c_ref):
 
 def _exceeding(difference):
     """Per-toy distance in threshold errors: how a wrong definition shows up against TOLERANCE."""
-    return {"smallest": float(np.min(difference)), "median": float(np.median(difference)),
-            "largest": float(np.max(difference)), "toys_rejected": int(np.count_nonzero(difference > TOLERANCE))}
+    failed = np.isnan(difference)  # a wrong implementation without a result is rejected, too
+    result = {"smallest": float(np.nanmin(difference)), "median": float(np.nanmedian(difference)),
+              "largest": float(np.nanmax(difference)), "toys_rejected": int(np.count_nonzero(~(difference <= TOLERANCE)))}
+    return {**result, "toys_without_result": int(failed.sum())} if failed.any() else result
 
 
 def _direct_threshold(x, passed, shape, x_max):
     return direct_search(x, passed, float(EVENTS), shape, x_max)[0]
+
+
+def _smallest_failing(function, centre, step):
+    """Endpoints where 2*(NLL - NLL_min) of `function(t)` reaches 1, by bisection for all toys together."""
+    ends = []
+    for sign in (-1.0, 1.0):
+        low, high = np.zeros(centre.size), step.copy()
+        for _ in range(60):  # widen where the end is not yet outside
+            inside = function(centre + sign * high) < 1.0
+            if not inside.any():
+                break
+            high = np.where(inside, 1.3 * high, high)
+        for _ in range(50):
+            middle = 0.5 * (low + high)
+            inside = function(centre + sign * middle) < 1.0
+            low, high = np.where(inside, middle, low), np.where(inside, high, middle)
+        ends.append(centre + sign * 0.5 * (low + high))
+    return np.stack(ends, axis=1)
+
+
+def _least_squares_threshold(x, passed, trials, start, x_max):
+    """Threshold of a chi-square fit to the efficiencies with errors from the data (wrong at low counts)."""
+    ratio, smooth = passed / trials, (passed + 1) / (trials + 2)
+    error = np.sqrt(smooth * (1 - smooth) / trials)
+
+    def residual(p):
+        return (p[0] * np.exp(log_shape("erf", (x - p[1]) / p[2])) - ratio) / error
+    p = optimize.least_squares(residual, start, bounds=([0, -np.inf, 1e-3], [1, np.inf, np.inf]), xtol=1e-12).x
+    return float(threshold("erf", p[1], p[2], x_max))
+
+
+def wrong_implementations(x, passed, trials, design, result, first, spread):
+    """Distance per toy, in threshold errors, between the reference and plausible wrong implementations."""
+    x_max, error, centre = design["high"], result["hessian_error"], result["threshold"]
+    start = starting_values(x, passed, trials)
+    toys = len(passed)
+
+    def fixed_nuisance(t):
+        mu, _ = location_at_threshold("erf", t, result["sigma"], x_max)
+        curve = result["amplitude"][:, None] * np.exp(log_shape("erf", (x - mu[:, None]) / result["sigma"][:, None]))
+        return 2.0 * (negative_log_likelihood(passed, trials, curve) - result["nll"])
+
+    def bin_average(theta, rows):
+        parts = [free_model("erf", x + shift)(theta, rows) for shift in np.sqrt(0.6) * 0.5 * (x[1] - x[0]) * np.array([-1, 0, 1])]
+        return tuple(sum(w * part[i] for w, part in zip((5 / 18, 8 / 18, 5 / 18), parts)) for i in (0, 1))
+    averaged = fisher_scoring(bin_average, start, passed, trials, upper=[1.0, np.inf, np.inf])[0]
+    last_bin = profile_interval(x, passed, trials, fit(x, passed, trials, "erf", float(x[-1])))
+    unbounded = {}
+    for shape in SHAPES:
+        theta = fisher_scoring(free_model(shape, x), start, passed, trials)[0]
+        unbounded[shape] = threshold(shape, theta[:, 1], np.exp(theta[:, 2]), x_max)
+    unbounded_spread = np.maximum(np.abs(unbounded["logistic"] - unbounded["erf"]), np.abs(unbounded["gompertz"] - unbounded["erf"]))
+    chi_square = np.array([_least_squares_threshold(x, passed[i], trials, (min(result["amplitude"][i], 0.999), result["mu"][i],
+                                                                         result["sigma"][i]), x_max) for i in range(toys)])
+    statistical = np.abs(first - centre[:, None])
+
+    def ends(low_high):
+        return np.max(np.abs(low_high - first), axis=1) / error
+    quadrature = np.hypot(statistical, spread[:, None])
+    return {
+        "endpoints": {"nuisance parameters fixed at the best fit": _exceeding(ends(_smallest_failing(fixed_nuisance, centre, 0.5 * error))),
+                      "Delta(2 NLL) = 2": _exceeding(ends(_scaled_interval(x, passed, trials, result, 2.0))),
+                      "Delta(2 NLL) = 0.5": _exceeding(ends(_scaled_interval(x, passed, trials, result, 0.5))),
+                      "plateau at the last bin centre": _exceeding(ends(np.stack([last_bin["low"], last_bin["high"]], axis=1)))},
+        "central_threshold": {"efficiency averaged over the bin": _exceeding(
+                                  np.abs(threshold("erf", averaged[:, 1], np.exp(averaged[:, 2]), x_max) - centre) / error),
+                              "chi-square fit": _exceeding(np.abs(chi_square - centre) / error),
+                              "amplitude without its bound": _exceeding(np.abs(unbounded["erf"] - centre) / error)},
+        "shape_spread": {"amplitude without its bound": _exceeding(np.abs(unbounded_spread - spread) / error)},
+        "combined_interval": {"linear sum of the two parts": _exceeding(
+                                  np.max(np.abs(statistical + spread[:, None] - quadrature), axis=1) / error),
+                              "spread left out": _exceeding(np.max(np.abs(statistical - quadrature), axis=1) / error)}}
+
+
+def _scaled_interval(x, passed, trials, result, delta):
+    interval = profile_interval(x, passed, trials, result, delta=delta)
+    return np.stack([interval["low"], interval["high"]], axis=1)
 
 
 def deterministic_clause(design, truth_shape, toys, seed, processes):
@@ -131,6 +211,7 @@ def deterministic_clause(design, truth_shape, toys, seed, processes):
             "mean_signed_shift_of_profile_endpoints": ((first - hessian) / error[:, None]).mean(axis=0),
             "toys_with_hessian_miss_above_1e-3_turn_on_widths":
                 int(np.count_nonzero(np.max(np.abs(hessian - first), axis=1) / design["sigma"] > 1e-3)),
+            "wrong_implementations": wrong_implementations(x, passed, trials, design, result, first, spread),
             "shape_spread": {"mean_in_threshold_errors": float(np.mean(spread / error)),
                              "second_optimizer": _exceeding(np.abs(direct_spread - spread) / error),
                              **{name: _exceeding(np.abs(value - spread) / error) for name, value in alternatives.items()}}}
@@ -170,12 +251,60 @@ def out_of_family(toys, seed, processes):
     return result
 
 
-def falling_edge_batch(toys, seed):
+def generate_falling(toys, seed):
     x = bin_centres(FALLING)
     theta = np.array([[PLATEAU, FALLING["mu"], math.log(FALLING["sigma"]), FALLING["mu_high"],
                        math.log(FALLING["sigma_high"])]])
     efficiency = free_model("erf", x, falling=True)(theta, slice(None))[0][0]
-    passed = np.random.default_rng(seed).binomial(EVENTS, efficiency, size=(toys, BINS)).astype(float)
+    return x, np.random.default_rng(seed).binomial(EVENTS, efficiency, size=(toys, BINS)).astype(float)
+
+
+def deterministic_falling_edge(toys, seed, processes):
+    """Design D: the plateau is a maximum inside the range. Distances in standard errors, as in the other designs."""
+    (x, passed), trials = generate_falling(toys, seed), float(EVENTS)
+    x_min, x_max = FALLING["low"], FALLING["high"]
+    result = fit_with_falling_edge(x, passed, trials, x_min=x_min, x_max=x_max)
+    interval = profile_interval(x, passed, trials, result)
+    error, centre = result["hessian_error"], result["threshold"]
+    first = np.stack([interval["low"], interval["high"]], axis=1)
+    second = np.array(run_parallel(endpoints_by_constrained_optimization,
+                                   [(x, passed[i], trials, x_min, x_max) for i in range(toys)], processes))
+    edge, parameters = result["edge"], [result[name] for name in ("mu", "sigma", "mu_high", "sigma_high")]
+    top = edge.maximum(*parameters)
+
+    def crossing(level, low, high, rising):
+        for _ in range(70):
+            middle = 0.5 * (low + high)
+            below = (edge.parts(middle, *parameters)[0] < level + np.log(0.99)) == rising
+            low, high = np.where(below, middle, low), np.where(below, high, middle)
+        return 0.5 * (low + high)
+    start = result["mu"] - 40 * result["sigma"]
+    end_value = edge.parts(np.full(toys, x_max), *parameters)[0]
+    last_bin_value = edge.parts(np.full(toys, x[-1]), *parameters)[0]
+    with np.errstate(all="ignore"):  # this model does not describe the data; some fits run away
+        rising_only = fit(x, passed, trials, "erf", x_max)
+    hessian = np.stack([centre - error, centre + error], axis=1)
+    position_error = result["mu_high_error"]
+    wrong = {"plateau = value at the upper end of the range": crossing(end_value, start, top, True),
+             "plateau = value at the last bin centre": crossing(last_bin_value, start, top, True),
+             "plateau = asymptote A": crossing(np.zeros(toys), start, top, True),
+             "crossing on the falling side": crossing(edge.parts(top, *parameters)[0], top, np.full(toys, x_max), False),
+             "falling edge left out of the fit": np.where(rising_only["converged"], rising_only["threshold"], np.nan)}
+    return {"design": FALLING, "truth": "erf with a falling edge", "toys": toys, "seed": seed, "tolerance": TOLERANCE,
+            "true_threshold": float(edge.threshold(*[np.array([FALLING[k]]) for k in ("mu", "sigma", "mu_high", "sigma_high")])[0][0]),
+            "reference_failures": {"interval": int(interval["failed"].sum()), "fit": int(np.count_nonzero(~result["converged"]))},
+            "toys_with_amplitude_at_its_bound": int(np.count_nonzero(result["amplitude"] >= 1.0)),
+            "mean_threshold_error": float(error.mean()),
+            "endpoints": {"second_optimizer": _exceeding(np.max(np.abs(second[:, :2] - first), axis=1) / error),
+                          "hessian_interval": _exceeding(np.max(np.abs(hessian - first), axis=1) / error)},
+            "falling_edge_position": {"second_optimizer": _exceeding(np.abs(second[:, 5] - result["mu_high"]) / position_error)},
+            "falling_edge_width": {"second_optimizer": _exceeding(np.abs(second[:, 6] - result["sigma_high"])
+                                                                  / result["sigma_high_error"])},
+            "central_threshold": {name: _exceeding(np.abs(value - centre) / error) for name, value in wrong.items()}}
+
+
+def falling_edge_batch(toys, seed):
+    x, passed = generate_falling(toys, seed)
     result = fit_with_falling_edge(x, passed, float(EVENTS))
     return result["mu_high"], int(np.count_nonzero(~result["converged"]))
 
@@ -212,6 +341,7 @@ def compute(seed, fast, processes):
         "deterministic_clause": [deterministic_clause(design, shape, 10 if fast else 200, clause_seed, processes)
                                  for design, shape, clause_seed in ((REGISTERED, "erf", 6101), (UNREACHED, "erf", 6102),
                                                                     (GOMPERTZ, "gompertz", 6103))],
+        "deterministic_clause_falling_edge": deterministic_falling_edge(10 if fast else 200, 6104, processes),
         "out_of_family": out_of_family(1000 if fast else 20_000, 405, processes),
         "falling_edge": falling_edge(fast, 408),
         "arithmetic": {

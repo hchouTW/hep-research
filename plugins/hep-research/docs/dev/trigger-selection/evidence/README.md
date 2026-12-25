@@ -55,8 +55,8 @@ stated error are given the task's 0.7 % (2e4 coincidences).
 | 3-of-4, spread 10, validity 0.01: 100-940 coincidences under the cap, sigma 3-10 % | C2 | exact | 102 (first-hit) and 937 (overlap), with rates and widths in opposite geometric order | agrees |
 | swapped convention "off by 0.46-2.16" | C2 | exact | formula **ratios** 0.463 and 2.159 | agrees, but these are ratios, not relative errors (-0.54 and +1.16) |
 | busy fast channel: sum(R tau) = 0.004, (sum R) max tau = 30, formula 30 times too high | sections 7, C2 | 4602 | 0.004, 30.0, 30.2 +- 0.4 | agrees |
-| the simulation exceeds the formula at some points (unequal channels) | section 7 | 46 | only within errors (largest +1.3 +- 0.7 % at one of 93 points, true value -0.5 %) | not confirmed as a real excess |
-| \|delta\| <= 2 v + 3 sigma_sim on the grid | C2 | 46 | holds at 31 points for each of the three rules (93 of 93), with sigma_sim from the scatter of blocks and the busy fast channel included | agrees |
+| the simulation exceeds the formula at some points (unequal channels) | section 7 | 46 | only within errors (largest +0.8 +- 0.7 % at one of 94 points, true value -0.5 %) | not confirmed as a real excess |
+| \|delta\| <= 2 v + 3 sigma_sim on the grid | C2 | 46 | holds at 32 points for each of the three rules (96 of 96), with sigma_sim from the scatter of blocks and the busy fast channel included | agrees |
 | sliding / fixed burst rate 6.5 at lambda tau = 2, m = 10 | section 7 | 61 | 6.59 +- 0.03 counting each burst once; 8.21 +- 0.03 counting up-crossings | agrees when each burst is counted once |
 
 ## Numbers: C1
@@ -64,10 +64,10 @@ stated error are given the task's 0.7 % (2e4 coincidences).
 | Quoted | Seed | Reproduced | Verdict |
 |---|---|---|---|
 | s = 0.17 % for Exp(1), N_eff = 1000, mu = 2000 | exact | 0.173 % | agrees |
-| weight 300, p = 1e-6, mu = 1090: about 1 heavy event in 1000 toys; Gaussian tolerance fails 0.5 %; power 0.001 | 401 | 1.09; 0.52 % for the variance part, 0.57 % with the bias part; 0.0009 | agrees |
-| Exp(1): a single check fails 0.14 % (bias 5e-4, variance 1e-3) | 401 | 0.128 % for the union (bias 5.0e-4, 5.0e-4 exact) | agrees; the two parts overlap, so the union is below their sum of 0.15 % |
-| variance part at 0.075 % per side: union 0.15-0.19 % (weights 300, 30, 10) | 401 | 0.151; 0.174; 0.187 % | agrees |
-| power 0.98 against a 5 % variance underestimate, weight 300 | 401 | 0.977 (rate, 10 heavy events per toy) | agrees for the rate only; the **bandwidth** check has 0.63 at the same 10 heavy events (../registrations.md) |
+| weight 300, p = 1e-6, mu = 1090: about 1 heavy event in 1000 toys; Gaussian tolerance fails 0.5 %; power 0.001 | 401 | 1.09; 0.52 % for the variance part, 0.56 % with the bias part; 0.0009 | agrees |
+| Exp(1): a single check fails 0.14 % (bias 5e-4, variance 1e-3) | 401 | 0.127 % for the union (bias 5.0e-4, 5.0e-4 exact) | agrees; the two parts overlap, so the union is below their sum of 0.15 % |
+| variance part at 0.075 % per side: union 0.15-0.19 % (weights 300, 30, 10) | 401 | 0.152; 0.175; 0.186 % | agrees |
+| power 0.98 against a 5 % variance underestimate, weight 300 | 401 | 0.976 (rate, 10 heavy events per toy) | agrees for the rate only; the **bandwidth** check has 0.63 at the same 10 heavy events (../registrations.md) |
 | log-normal sizes, sigma = 1: nominal 0.05 % tail becomes about 0.2 % | 401 | 0.24 % (matched gamma), 0.23 +- 0.08 % (4000 simulated) | agrees |
 | bias part: power 0.998 against 0.2 sigma | exact | 0.9978 | agrees |
 | pull with reported sigma: skewed about -0.93/sqrt(N_eff) | 21 | Exp(1): -0.743/sqrt(N_eff), theory -0.75 | **disagrees** for Exp(1); the weight distribution of `gates.py` is not stated (the coefficient is -E[w^3]E[w]/(2E[w^2]^2): -0.5 unweighted, -4.8 for the weight-300 mixture, -0.90 for Exp(1) weights with the Gamma sizes of the bandwidth check) |
@@ -86,7 +86,7 @@ A = 0.97, efficiency taken at bin centres. Scans use 1e5 toys per point.
 | profile coverage at 500: 0.707 +- 0.027, 0.661 +- 0.012, 0.677 +- 0.019, "about 0.67 pooled" | 33; 403 | 0.681 +- 0.0015; 0.672 +- 0.007 (4000 toys) | agrees (the second is 1.7 sigma low) |
 | profile 0.671 +- 0.009 and Hessian 0.673 +- 0.009 at 50 | 31 | 0.680 and 0.676, +- 0.0015 | agrees |
 | "undercovers in the tail", a band around 0.6827 fails about 20 % | 31 | true coverage 0.676-0.681, at most 0.007 below nominal | the undercoverage is **mostly a fluctuation of the original runs**. With 0.662 taken as true, a 2.58 sigma band fails 28 %; with 0.680 it fails 1.3 % |
-| asymmetry 0.6-0.9 % of sigma per side; Hessian endpoints miss by 0.006-0.009 sigma on every toy | 6101 | design A: mean shift 0.5 % and 1.1 %; larger miss per toy at least 0.0069; 200 of 200 toys miss by more than 1e-3 and 3e-3 | agrees **if sigma is the standard error of the threshold**. If sigma is the turn-on width (error/width = 0.063), only 128 of 200 toys miss by more than 1e-3 |
+| asymmetry 0.6-0.9 % of sigma per side; Hessian endpoints miss by 0.006-0.009 sigma on every toy | 6101 | design A: mean shift 0.5 % and 1.1 %; larger miss per toy at least 0.0069; 200 of 200 toys miss by more than 1e-3 and 3e-3. Smallest, median and largest miss: 0.0069, 0.021, 0.059 | the size of the smallest miss agrees, the range 0.006-0.009 "on every toy" **does not**. The conclusion holds **if sigma is the standard error of the threshold**. If sigma is the turn-on width (error/width = 0.063), only 128 of 200 toys miss by more than 1e-3 |
 | two optimizers agree to 6e-9 sigma | 6101 | 1e-9 | agrees |
 | Delta NLL mis-scaled by 2: coverage 0.84 or 0.52 | exact; 33 | 0.843, 0.520; 0.841, 0.520 | agrees |
 | spurious stop about 9 % if the true value is 0.66 | exact | 9.1 % | agrees |
@@ -99,7 +99,7 @@ A = 0.97, efficiency taken at bin centres. Scans use 1e5 toys per point.
 | coverage at 1e-3, n = 1e4: CP 0.9755, Wilson 0.9627, Wald 0.9259 | exact | 0.9755, 0.9627, 0.9259 | agrees |
 | Wald rejected with power 0.94 (passes with 0.06) | exact | passes with 0.052 at the exact limit 0.93538 (1871 of 2000), 0.062 at the rounded 0.935 (1870) | agrees for the limit 0.935, which the original must have used; the gate registers 0.93538 |
 | KS power at a 2 % shift, log-normal: 0.99; 0.995 +- 0.003 | 204 | 0.9957 +- 0.0005 (log-width 1; the task does not state the width) | agrees |
-| exponential: 0.98 | 204 | 0.9874 +- 0.0008 | agrees to rounding |
+| exponential: 0.98 | 204 | 0.9874 +- 0.0008 | higher than quoted by 0.007: it rounds to 0.99. Compatible only if 0.98 is truncated, or came from about 1000 toys or fewer |
 | binned chi-square: 0.23-0.67 | approximation | 0.72 (50 bins), 0.48 (100), 0.27 (200) | agrees as a range; the binning is not stated |
 | p >= 0.9943 gives P = 0.67 %; point estimate at least about 0.9952 from 2e4 toys | exact | 0.67 % at 0.9943; estimate 0.9952 | agrees |
 | specificity clause 0.26 % | exact | 0.26 % at exactly 1 %; 0.37 % at the measured null rate 1.03 +- 0.07 % | agrees |
@@ -135,7 +135,7 @@ then all at 0.50.
 | E2: 2.6 sigma 0.47 %, 2 sigma 2.3 % | exact | 0.466 %, 2.28 % | agrees |
 | E3: 0.82 % at 5.4 sigma, under 1 % at 5.33 | exact | 0.82 %, 0.99 % per test | agrees per test (two tests, see below) |
 | f_live identities of sections 6 and 10 | 501 | both sides equal to 1e-14 on a synthetic orbit | agrees |
-| P1 kernel 25.7 ms, peak 187 MB | 6 | median 65 ms, minimum 60 ms, peak 176 MB | other machine and other code: only the ratio matters |
+| P1 kernel 25.7 ms, peak 187 MB | 6 | median 40 ms, minimum 37 ms, peak 172 MB, in blocks of 65,536 events; 69 ms without blocks | other machine and other code: only the ratio matters |
 
 ## Not reproducible or not attempted
 
@@ -151,11 +151,29 @@ then all at 0.50.
   depended on it: the rerun coverages, c_ref and c_out are the same.
 - The second optimizer stalled above the minimum in one of 200 Gompertz fits; it now takes the best of three starts.
 
+## Corrections after review round 2
+
+- C1: the unweighted interval was registered for one common prescale without saying that the prescales must be coherent. With
+  independent prescales and overlapping paths correct code fails it in 0.17 to 1.03 % of runs. The registration now names
+  the coherent case, and two checks with independent prescales have their own intervals.
+- C1: the variance limits are now exact quantiles from the characteristic function. The lower limit of the bandwidth with
+  enhanced bias was 0.9716, from 1e5 simulated checks; 0.072 % of correct runs lie below it. It is 0.97068.
+- C3: no design had its plateau inside the range. Design D has a falling edge. The reference now gives the threshold and
+  the profile interval for such a curve, checked by a constrained optimization of another kind.
+- P1: the reference kernel was slow because it read each sample in one piece. The 11 minutes for 1e4 evaluations came from
+  that kernel, not from the problem.
+- C4 and C3: two verdicts said "agrees" where the numbers do not (exponential shift; range of the Hessian misses).
+- C2: sigma_sim was only tested for clusters at k = 2. A clustered 3-of-4 case is added.
+- Search for wrong implementations that pass (tables in ../registrations.md). It found gaps, now closed: the mean width for
+  every channel, a wrong `--simulate`, and unequal k-of-n efficiencies (C2); the spread
+  added linearly and the fitted threshold itself (C3); bandwidth from a mean size, unequal prescales and streams (C1).
+
 ## Points of the task text that need a decision
 
 1. **Counting rule of overlapping windows (sections 7, C2).** The quoted corrections belong to the first-hit rule with
-   reset. Pulse-overlap gives a correction 30 % smaller. All rules pass C2, so C2 cannot detect a tool that counts
-   differently from what it states. The tool should state its rule; `simulate(..., counting=...)` offers both.
+   reset. Pulse-overlap gives a correction 30 % smaller. All rules pass the formula test of C2, which therefore cannot detect a tool
+   that counts differently from what it states. The added 2-of-16 comparison of the tool's own simulation can. The tool
+   should state its rule; `simulate(..., counting=...)` offers both.
 2. **"sigma" in the deterministic C3 clause** must be registered as the standard error of the threshold. With the
    turn-on width the clause does not reject a Hessian interval on every toy.
 3. **Weak injection.** "Power >= 0.999" and "delta about 0.20 (power 0.9988)" contradict each other: use 0.202 or more.
@@ -166,9 +184,9 @@ then all at 0.50.
 6. **C6.** 1e4 runs cannot show a false-fail of at most 0.2 %: the true value is 0.16 %, and 16 failures give a 95 %
    limit of 0.24 %. 1e5 runs show it for every registered check with N(1-eps) of at least about 100.
 7. **C1.** "Each toy with N_eff >= 1000" is read as the expected N_eff; the realized one fluctuates around it.
-8. **C1 bandwidth.** 10 heavy events per toy give a power of only 0.63 for the bandwidth; 25 give 0.994.
-9. **P1.** The kernel takes about 65 ms on the machine used here, so 10^4 evaluations at kernel speed already take 11
-   minutes, over the 10-minute limit. There the absolute limit is stricter than "2 times the kernel". The run needs
-   caching, or the limit needs a decision on the gate machine.
+8. **C1 bandwidth.** 10 heavy events per toy give a power of only 0.63 for the bandwidth; 25 give 0.992.
+9. **P1.** The kernel takes about 40 ms on the machine used here, so 10^4 evaluations at kernel speed take 6.7
+   minutes, inside the 10-minute limit. At the allowed 2 times the kernel they take 13.5 minutes, so there the absolute limit
+   is the stricter one: about 1.5 times the kernel.
 10. **C4.** A Jeffreys interval covers 0.9438 at this point and would pass the gate only 95 % of the time.
 11. **C2.** "Off by 0.46-2.16" are ratios of the two formulas.

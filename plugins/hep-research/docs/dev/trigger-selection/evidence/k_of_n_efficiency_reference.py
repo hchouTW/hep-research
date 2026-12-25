@@ -31,8 +31,16 @@ def simulate_common_mode(efficiencies, k, common_loss, trials, seed):
 
 
 if __name__ == "__main__":
+    unequal = [0.99, 0.95, 0.9, 0.8]
+    correct = float(exact_efficiency(unequal, 3))
+    exactly_k = correct - math.prod(unequal)
     simulated, error = simulate_common_mode([0.95] * 4, 3, 0.01, 1_000_000, seed=62)
     print(json.dumps({"3_of_4_at_0.95": float(exact_efficiency([0.95] * 4, 3)),
                       "with_1_percent_common_loss_exact": 0.99 * float(exact_efficiency([0.95] * 4, 3)),
                       "with_1_percent_common_loss_simulated": simulated, "error": error,
+                      "3_of_4_unequal_0.99_0.95_0.9_0.8": correct,
+                      "error_of_wrong_implementations_unequal": {
+                          "exactly k instead of at least k": exactly_k - correct,
+                          "mean efficiency for every channel": float(exact_efficiency([sum(unequal) / 4] * 4, 3)) - correct},
+                      "correlation_ignored_in_sigma": 0.01 * float(exact_efficiency([0.95] * 4, 3)) / error,
                       "16_of_32_at_0.6": float(exact_efficiency([0.6] * 32, 16))}, indent=1))

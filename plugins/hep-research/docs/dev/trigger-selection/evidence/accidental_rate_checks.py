@@ -5,6 +5,7 @@ Sections of the result
   seed_spread      2-of-32 at n*R*tau = 0.02 over six seeds
   gate_grid        every C2 grid point: |delta| <= 2 v + 3 sigma_sim, with the statistics C2 allows
   gate_false_fail  probability that a correct tool fails the accidental-rate gate, per rule and for all points
+  wrong_formulas, wrong_flags, wrong_simulations  plausible defects of the tool, and how far each lies outside the gate
   error_calibration  scatter of repeated runs over the returned sigma_sim
   unequal_channels formula ratio of the two conventions, coincidences under the hit cap, the busy fast channel
 """
@@ -13,8 +14,8 @@ import math
 import numpy as np
 from scipy import stats
 
-from accidental_coincidence_simulator import (BLOCKS, equal_channels, exact_rate, leading_order_rate, self_test, simulate,
-                                              validity_variable)
+from accidental_coincidence_simulator import (BLOCKS, coincidence_times, completion_index, equal_channels, exact_rate,
+                                              leading_order_rate, self_test, simulate, validity_variable)
 from evidence_common import run_command_line, run_parallel
 
 RULES = (("pulse-overlap", "sliding-reset"), ("first-hit-window", "sliding-reset"),
@@ -24,6 +25,11 @@ QUOTED = (  # k, n, n R tau, quoted delta, quoted error (None: not stated)
     (2, 16, 0.1, -0.131, None), (3, 16, 0.1, -0.119, None))
 SPREAD_RATES = np.geomspace(1.0, 10.0, 4)      # a factor 10 between the slowest and the busiest channel
 SPREAD_WIDTHS = np.geomspace(10.0, 1.0, 4)     # opposite order: the busy channel has the short width
+# One more point has the widths in the same order as the rates: only there does the first-hit formula with the mean
+# width for every channel miss the bound (it is 8 % off in the opposite order, 49 % in the same order).
+# k = 3 with clusters: while the slow gates overlap in pairs, every hit of the fast channel is a coincidence
+CLUSTER_RATES, CLUSTER_WIDTHS = (100.0, 0.1, 0.2, 0.3), (10e-6, 0.3, 0.3, 0.2)
+VALIDITY_LIMIT = 0.01
 BUSY_RATES, BUSY_WIDTHS = (100.0, 0.01), (10e-6, 0.3)
 
 
@@ -74,7 +80,9 @@ def error_calibration(repeats, seeds, processes):
     busy = (np.array(BUSY_RATES), np.array(BUSY_WIDTHS), 2)
     spread = (*scaled_to_validity(SPREAD_RATES, SPREAD_WIDTHS, "first-hit-window", 0.1), 3)
     cases = [("busy fast channel, pulse-overlap", *busy, *RULES[0], 1e9, 2_000_000),
-             ("busy fast channel, first hit, reset", *busy, *RULES[1], 1e9, 2_000_000)]
+             ("busy fast channel, first hit, reset", *busy, *RULES[1], 1e9, 2_000_000),
+             ("3-of-4, busy fast channel and three slow ones, pulse-overlap", np.array(CLUSTER_RATES),
+              np.array(CLUSTER_WIDTHS), 3, *RULES[0], 1e9, 2_000_000)]
     for rule in RULES:
         cases.append((f"2-of-32 at 0.02, {rule[0]}, {rule[1]}", *equal_channels(32, 0.02), 2, *rule, 20_000, 10**8))
         cases.append((f"2-of-2 at 0.1, {rule[0]}, {rule[1]}", *equal_channels(2, 0.1), 2, *rule, 20_000, 10**8))
@@ -93,6 +101,123 @@ def error_calibration(repeats, seeds, processes):
                        "error_of_ratios": 1 / math.sqrt(2 * repeats),
                        "spread_of_sigma_sim": runs[:, 1].std(ddof=1) / runs[:, 1].mean()})
     return tables
+
+
+def wrong_formulas(points):
+    """Smallest over the definitions of delta, largest over the points: distance beyond the bound in sigma_sim."""
+    def rate(p, rates=None, widths=None, convention=None):
+        return leading_order_rate(p["rates"] if rates is None else rates, p["widths"] if widths is None else widths,
+                                  p["k"], convention or p["convention"])
+
+    def level(values, statistic=np.mean):
+        return np.full(len(values), statistic(values))
+    other = {"pulse-overlap": "first-hit-window", "first-hit-window": "pulse-overlap"}
+    variants = {
+        "correct": rate,
+        "no C(n,k)": lambda p: rate(p) / math.comb(p["n"], p["k"]),
+        "ordered subsets, n!/(n-k)!": lambda p: rate(p) * math.factorial(p["k"]),
+        "no factor k": lambda p: rate(p) / p["k"],
+        "other window convention": lambda p: rate(p, convention=other[p["convention"]]),
+        "mean width for every channel": lambda p: rate(p, widths=level(p["widths"])),
+        "largest width for every channel": lambda p: rate(p, widths=level(p["widths"], np.max)),
+        "mean rate for every channel": lambda p: rate(p, rates=level(p["rates"])),
+        "mean rate and mean width": lambda p: rate(p, rates=level(p["rates"]), widths=level(p["widths"])),
+        "widths in the wrong channel order": lambda p: rate(p, widths=np.asarray(p["widths"])[::-1])}
+    table = {}
+    for name, variant in variants.items():
+        table[name] = {}
+        for convention in other:
+            distances = []
+            for p in points:
+                if p["convention"] == convention and p["counting"] != "fixed-window":
+                    ratio = variant(p) / (p["leading_order_hz"] * (1 + p["true_delta"]))
+                    deviation = min(abs(ratio - 1), abs(1 / ratio - 1))
+                    distances.append(((deviation - 2 * p["validity"]) / p["sigma_sim"] - 3, p))
+            largest, p = max(distances, key=lambda item: item[0])
+            table[name][convention] = {
+                "largest_distance_in_sigma": largest, "points_beyond_3_sigma": sum(d > 3 for d, _ in distances),
+                "points": len(distances), "at": f"{p['k']}-of-{p['n']} at {p['validity']:.3g}"
+                                                + (", unequal" if len(set(p["rates"])) > 1 else "")}
+    return table
+
+
+def wrong_flags(points):
+    """Points where a wrong validity variable or limit gives another flag than the registered one."""
+    def flag(value, limit=VALIDITY_LIMIT):
+        return value <= limit * (1 + 1e-9)
+    variants = {
+        "correct, limit without rounding margin": lambda p: validity_variable(p["rates"], p["widths"], p["convention"]) <= VALIDITY_LIMIT,
+        "sum(R tau) for both conventions": lambda p: flag(validity_variable(p["rates"], p["widths"], "pulse-overlap")),
+        "(sum R) max tau for both conventions": lambda p: flag(validity_variable(p["rates"], p["widths"], "first-hit-window")),
+        "k instead of n": lambda p: flag(p["k"] / p["n"] * p["validity"]),
+        "n x mean rate x mean width": lambda p: flag(p["n"] * np.mean(p["rates"]) * np.mean(p["widths"])),
+        "limit 0.02": lambda p: flag(p["validity"], 0.02)}
+    table = {}
+    for name, variant in variants.items():
+        wrong = sorted({f"{p['k']}-of-{p['n']} at {p['validity']:.3g}, {p['convention']}" for p in points
+                        if bool(variant(p)) != flag(p["validity"])})
+        table[name] = {"points_with_wrong_flag": len(wrong), "examples": wrong[:4]}
+    return table
+
+
+def simulation_points():
+    """The three points at which the tool's own simulation is compared with the reference: channels, k, hits."""
+    return {"2-of-16 at 0.1": (*equal_channels(16, 0.1), 2, 25_000_000),
+            "3-of-4 spread 10, same order, at 0.1": (*scaled_to_validity(SPREAD_RATES, SPREAD_WIDTHS[::-1], "first-hit-window", 0.1),
+                                                      3, 50_000_000),
+            "busy fast channel": (np.array(BUSY_RATES), np.array(BUSY_WIDTHS), 2, 50_000_000)}
+
+
+def _count(times, channels, widths, k, convention, counting, defect):
+    """Coincidences found by a simulation with one defect."""
+    if defect == "other window convention":
+        convention = "first-hit-window" if convention == "pulse-overlap" else "pulse-overlap"
+    elif defect == "other counting rule":
+        counting = "fixed-window" if counting == "sliding-reset" else "sliding-reset"
+    elif defect == "mean width for every channel":
+        widths = np.full(widths.size, widths.mean())
+    elif defect == "hits not consumed":
+        return np.count_nonzero(completion_index(times, channels, widths, k) >= 0)
+    elif defect == "hits of one channel counted as distinct":
+        inside = times[k - 1:] <= times[:1 - k] + widths[channels[:1 - k]]
+        count, free = 0, 0
+        for opener in np.flatnonzero(inside).tolist():
+            if opener >= free:
+                count, free = count + 1, opener + k
+        return count
+    return coincidence_times(times, channels, widths, k, convention, counting).size
+
+
+DEFECTS = ("other window convention", "other counting rule", "mean width for every channel", "hits not consumed",
+           "hits of one channel counted as distinct", "leading-order formula returned as simulation")
+
+
+def simulation_defects(point, rule, hits, seed):
+    """Relative difference of each defect from the correct rate, on the same hits, with the errors of the gate."""
+    rates, widths, k, registered_hits = simulation_points()[point]
+    convention, counting = rule
+    reference = simulate(rates, widths, k, convention, counting=counting, seed=seed, target_coincidences=1e12, max_hits=registered_hits
+                         if hits is None else hits)
+    exact = exact_rate(rates, widths, k, convention, counting)
+    tool_error = reference["sigma_sim"]
+    reference_error = 0.0 if exact is not None else tool_error
+    generator = np.random.default_rng(seed + 1)
+    applicable = [d for d in DEFECTS[:-1] if convention == "first-hit-window" or d in ("other window convention", "mean width for every channel")]
+    counts = dict.fromkeys(["correct", *applicable], 0)
+    for _ in range(max(1, (registered_hits if hits is None else hits) // 5_000_000)):
+        times = np.cumsum(generator.standard_exponential(1_000_000)) / rates.sum()
+        channels = np.searchsorted(np.cumsum(rates / rates.sum())[:-1], generator.random(times.size), side="right")
+        for defect in counts:
+            counts[defect] += _count(times, channels, widths, k, convention, counting, defect)
+    differences = {d: counts[d] / counts["correct"] - 1 for d in applicable}
+    differences[DEFECTS[-1]] = (reference["leading_order_hz"] / (exact or reference["rate_hz"])) - 1
+    gate_error = math.hypot(tool_error, reference_error)
+    return {"point": point, "convention": convention, "counting": counting, "hits": reference["hits"],
+            "coincidences": reference["coincidences"], "exact_rate_known": exact is not None,
+            "reference_rate_hz": exact or reference["rate_hz"], "tool_error": tool_error, "gate_error": gate_error,
+            "limit": 4 * gate_error,
+            "defects": {d: {"relative_difference": v, "distance_beyond_limit_in_sigma": abs(v) / gate_error - 4}
+                        for d, v in differences.items()}}
 
 
 def compute(seed, fast, processes):
@@ -134,6 +259,8 @@ def compute(seed, fast, processes):
         for validity in (0.05, 0.1):
             tasks.append((*scaled_to_validity(SPREAD_RATES, SPREAD_WIDTHS, rule[0], validity), 3, *rule,
                           next(seeds), gate_target, gate_cap))
+        tasks.append((*scaled_to_validity(SPREAD_RATES, SPREAD_WIDTHS[::-1], rule[0], 0.1), 3, *rule,
+                      next(seeds), gate_target, gate_cap))
         tasks.append((np.array(BUSY_RATES), np.array(BUSY_WIDTHS), 2, *rule, next(seeds), 1e9, gate_cap))
     grid = run_parallel(_point, tasks, processes)
     for point, task in zip(grid, tasks):
@@ -165,6 +292,11 @@ def compute(seed, fast, processes):
         "simulator_self_test": self_test(),
         "error_calibration": error_calibration(20 if fast else 400, seeds_calibration, processes),
         "gate_false_fail": gate_false_fail, "defects": defects,
+        "wrong_formulas": wrong_formulas(accuracy), "wrong_flags": wrong_flags(grid),
+        "wrong_simulations": run_parallel(simulation_defects, [(point, rule, 1_000_000 if fast else None, seed * 1000 + 900 + 10 * i + j)
+                                                               for i, point in enumerate(simulation_points())
+                                                               for j, rule in enumerate(RULES)], processes),
+        "one_4_sigma_comparison_false_fail": 2 * float(stats.t.sf(4, BLOCKS - 1)),
         "one_3_sigma_comparison_false_fail": 2 * float(stats.norm.sf(3)),
         "quoted_points": quoted_points, "seed_spread": seed_spread, "gate_grid": grid,
         "gate_grid_failures": [p for p in grid if not p["within_bound"]],
