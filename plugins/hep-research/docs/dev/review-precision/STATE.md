@@ -29,7 +29,7 @@ steps:
                                 G10: confirmed, G11: confirmed, G12: confirmed}}
   T3: {status: done, corpus_rows: 822, reproduced: "not possible, old outputs deleted (V-04)", causes_ranked: [style, not-owed, already-present, misreads, doubted-rejection, citation-read-level, question],
        controls_with_missed_defects: "8 of 8", codebook_hash: 555970fa2ea914c435326806a0acf25ddfcdef84b9627a13398f17fc843db938}
-  T4: {status: running, ev_tests: "167 pass", dry_run: ok, ev8_dry_run: ok, ev4_test_build: ok, ev9_test_build: ok,
+  T4: {status: done, ev_tests: "167 pass", dry_run: ok, ev8_dry_run: ok, ev4_test_build: ok, ev9_test_build: ok,
        real_paper_dry_run: {usage_per_trial: "USD 5.4-6.3", duration: "9-12 min", cap: "USD 15"}, mc_hash: "mutation-catalogue.sha256", network_isolation: ok}
   T5:
     status: pending
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compare with the base trials of the same papers, record in dev-loop.md, change what the result shows, then start iteration 2 on the same 10 papers, then the full pass over 18 papers with no plugin change after iteration 2 (user 2026-12-25; ask before the USD 550 cap would be passed). T4: cause readers resume by checks/dry_classify2.sh"
+next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compare with the base trials of the same papers, record in dev-loop.md, change what the result shows, then start iteration 2 on the same 10 papers, then the full pass over 18 papers with no plugin change after iteration 2 (user 2026-12-25; ask before the USD 550 cap would be passed)"
 ```
 
 ## Log
@@ -134,4 +134,5 @@ next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compa
 2026-12-25 | T5 loop | user: "run the full confirmation on 18 papers after round two": one pass over all 18 development papers on the plugin of iteration 2, unchanged, judged by rule (a) of dev-loop.md; the phase-1 cap of USD 550 still holds | none
 2026-12-25 | T5 | user: "make this task with max angent = 8": at most 8 agents at the same time (was 2). Applied also to the model jobs: iteration 1 runs its first review alone, then at most 8 at once (was 2); grading at most 8 jobs (was 4) | none
 2026-12-25 | T5 loop | checks/loop_compare.py computes the four conditions; on the base trials it gives burden 17.5, 23.5 material findings, 0.375 rejected majors per control and 11 defects, as committed. The base still lacked the third materiality reader that dev-loop.md asks for: 46 control items (42 valid, 4 rejected) are queued for it after the usage window (checks/base_third.sh); the same step is added to loop_grade.sh | none
+2026-12-25 | T4 | second trials of the two dry-run controls against their first trials, same plugin version, two readers: burden per control 15.0 -> 11.0 (ratio 0.73), rejected 5.5 -> 2.0, rejected majors 1.0 -> 0, material 17.5 -> 18.0; items on which the readers split 4.0 -> 7.0 per control, no third reader. Written before any result of iteration 1: a ratio near 0.7 on few papers can be chance, so rule (a) is judged only on the full pass. T4 done | none
 ```
