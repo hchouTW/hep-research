@@ -33,3 +33,18 @@ Drawn before any run, `random.Random(20261225).sample` over the sorted ids of ea
 An iteration is compared with the base trials of the same papers. Its result decides what to change next; only the full
 pass over the 18 papers is judged by rule (a). Coordinator prompt: `coordinator-prompt-precision.md`, which differs from
 the base prompt only in triage, verification, report sections, figures and the dispatch limit (8 instead of 6).
+
+## Base values with the third reader
+
+Computed on 2026-12-25 before the first review of iteration 1 started. The third reader (opus) decided the 46 control
+items the first two had left open or split; no item of a control is undecided now. These values replace the two-reader ones as the base
+of rule (a); the rule itself is unchanged.
+
+| Per control | 18 papers (8 controls) | Limit from rule (a) | 10 iteration papers (5 controls) |
+|---|---|---|---|
+| burden | 16.38 | at most 9.83 | 15.8 |
+| material findings | 24.62 | at least 18.47 | 26.8 |
+| rejected findings rated major | 0.375 | at most 0.375 | 0.6 |
+| planted defects found, all papers | 11 of 11 | at least 10 | 6 of 6 |
+
+Run-to-run variation, same version, two controls, two readers: burden 15.0 and 11.0 per control (ratio 0.73).
