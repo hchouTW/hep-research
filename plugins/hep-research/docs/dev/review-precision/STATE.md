@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: check slurm/T5-suite3; grade iteration 1 (jobs 8990113-8990122, dev/loop/it1) with two graders and two materiality readers, compare with the base trials of the same papers, record in dev-loop.md. T4: cause readers resume by checks/dry_classify2.sh"
+next_action: "T5: iteration 1 is graded by checks/loop_grade.sh (chained); compare with the base trials of the same papers, record in dev-loop.md, change what the result shows, then start iteration 2 on the same 10 papers (user 2026-12-25). T4: cause readers resume by checks/dry_classify2.sh"
 ```
 
 ## Log
@@ -130,4 +130,5 @@ next_action: "T5: check slurm/T5-suite3; grade iteration 1 (jobs 8990113-8990122
 2026-12-25 | T5 | suite: the array on 2528776ae was cancelled at once (stale reference inventory, regenerated in 70392467a); full suite on 70392467a is Slurm 8990093, slurm/T5-suite3 | none
 2026-12-25 | T5 loop | iteration 1 scheduled for 02:35 UTC, after the usage window: 10 drawn papers, one trial, plugin 70392467a, prompt from snap/T5a (sha256 f91719b2b26fb492...), Slurm 8990113-8990122, cap USD 100; the first trial alone, then two chains | none
 2026-12-25 | T5 | full suites: cefdc62c2 7 of 9 parts, 70392467a 7 of 9 parts. Failures: report without a plan (fixed in 2528776ae), two new test files not importable from the plugin root (fixed in 8a66a1a15, tests only), and once the CPU budget of test_tool_contract (132 of 120 s, module 474 s against 177 s at the baseline; passes on 70392467a in 237 s, contracts/ unchanged). One more full suite is owed on the final T5 head | none
+2026-12-25 | T5 loop | user: "grade the trial round when it finishes, then start round two". Grading is chained to the reviews (checks/loop_grade.sh dev/loop/it1 T5a) and starts only if all ten succeed | none
 ```
