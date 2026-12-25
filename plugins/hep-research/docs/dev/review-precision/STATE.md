@@ -14,7 +14,7 @@ main_checkout_t0: {path: "~/hep-research", head: c243b1b870562126e4b6ce28ed6a230
                    review_default_store_snapshot: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
 open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-5: default, OQ-6: default, OQ-7: default, OQ-8: default,
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
-h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
+h1: {a0: TBD, a1: TBD, a_cap_usd: 550, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
 usage_usd: {phase_1: 191.21, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T4: grading of the two dry-run trials (jobs 8989835-8989838) for trial-to-trial variation; stop rule of 5.5 restated for the burden measure, to be put to the user before the loop; then T5 P1"
+next_action: "T4: cause readers of the two dry-run trials (resume after the usage window, checks/dry_classify2.sh); T5: write P1-P8, then the loop under dev-loop.md"
 ```
 
 ## Log
@@ -120,4 +120,5 @@ next_action: "T4: grading of the two dry-run trials (jobs 8989835-8989838) for t
 2026-12-24 | T4 | 1.6 re-estimated: E-R2 138 trials at about USD 5.6 plus grading at about USD 3.3 per trial (T3) = about USD 1,230, plus audit and building, so the USD 1,300 estimate stands; E-S2 60 trials at about USD 0.35 plus grading = about USD 40, far below the USD 270 estimate | none
 2026-12-24 | T4 | infra tests: 16 modules, 167 tests pass | none
 2026-12-25 | T4 | the two dry-run trials graded: 72 findings, all graders 21 of 21 on calibration, USD 3.63; rejected 1 and 3 against 5 and 6 in the first trials. The cause readers did not start: the five-hour window stood at 80 % and the EV1 guard held all 12 batches; to be resumed after the reset (02:20 UTC). classify.py combine counted unjudged items as agreement; fixed and tested | this commit
+2026-12-25 | T5 | decided by the user ("approve the stopping rule, raise the cap to USD 550"): stop rule (a) of 5.5 replaced by the four conditions in dev-loop.md, fixed before any iteration; phase-1 cap USD 550 | this commit
 ```
