@@ -512,6 +512,12 @@
   "trigger_design_td0_incremental_without_menu.json": [
    "trigger_design.td0_existing_menu_missing"
   ],
+  "trigger_design_td0_repeated_column.json": [
+   "trigger_design.td0_repeated_row"
+  ],
+  "trigger_design_td0_repeated_live_time.json": [
+   "trigger_design.td0_repeated_row"
+  ],
   "trigger_design_td0_illustrative_stage_cycle.json": [
    "trigger_design.td0_cycle"
   ],
@@ -525,6 +531,9 @@
    "trigger_design.td1_reference_not_independent"
   ],
   "trigger_design_td1_bootstrap_not_looser.json": [
+   "trigger_design.td1_reference_not_looser"
+  ],
+  "trigger_design_td1_bootstrap_looser_than_seed_only.json": [
    "trigger_design.td1_reference_not_looser"
   ],
   "trigger_design_td1_not_nested.json": [
@@ -560,6 +569,15 @@
   "trigger_design_td2_prescale_not_sized.json": [
    "trigger_design.td2_prescale_larger_than_sized"
   ],
+  "trigger_design_td2_fraction_not_kept.json": [
+   "trigger_design.td2_prescale_larger_than_sized"
+  ],
+  "trigger_design_td2_monitoring_reference_switched_off.json": [
+   "trigger_design.td2_path_switched_off"
+  ],
+  "trigger_design_td2_background_without_estimate.json": [
+   "trigger_design.td2_sizing_incomplete"
+  ],
   "trigger_design_td2_too_few_events.json": [
    "trigger_design.td2_too_few_events"
   ],
@@ -578,6 +596,9 @@
   ],
   "trigger_design_td3_pattern_repeated.json": [
    "trigger_design.td3_pattern_repeated"
+  ],
+  "trigger_design_td3_stream_split_incomplete.json": [
+   "trigger_design.td3_table_incomplete"
   ],
   "trigger_design_td3_pattern_table_missing.json": [
    "trigger_design.td3_pattern_table_missing"
@@ -635,6 +656,10 @@
   ],
   "trigger_design_td7_accidentals_missing.json": [
    "trigger_design.td7_statement_missing"
+  ],
+  "trigger_design_td7_treatment_missing.json": [
+   "trigger_design.td7_statement_missing",
+   "trigger_design.td7_validity_variable_missing"
   ],
   "trigger_design_td7_veto_losses_missing.json": [
    "trigger_design.td7_statement_missing"
@@ -794,6 +819,42 @@
   ],
   "ml_v28_calibration_not_improving.json": [
    "ml.calibration_not_improving"
+  ],
+  "trigger_design_td1_physics_path_without_logic.json": [
+   "trigger_design.td1_path_logic_not_stated"
+  ],
+  "trigger_design_td1_reference_without_logic.json": [
+   "trigger_design.td1_reference_cuts_not_stated"
+  ],
+  "trigger_design_td1_opaque_reference.json": [
+   "trigger_design.td1_reference_cuts_not_stated"
+  ],
+  "trigger_design_td2_reference_without_plan.json": [
+   "trigger_design.td2_path_not_sized"
+  ],
+  "trigger_design_td2_sizing_without_samples.json": [
+   "trigger_design.td2_sizing_samples_not_stated"
+  ],
+  "trigger_design_td4_budget_omitted.json": [
+   "trigger_design.td4_budget_not_stated"
+  ],
+  "trigger_design_td4_dead_time_omitted.json": [
+   "trigger_design.td4_dead_time_not_stated"
+  ],
+  "trigger_design_td4_robustness_omitted.json": [
+   "trigger_design.td4_robustness_not_stated"
+  ],
+  "trigger_design_td5_offline_binding_omitted.json": [
+   "trigger_design.td5_offline_binding_not_stated"
+  ],
+  "trigger_design_td11_objective_omitted.json": [
+   "trigger_design.td11_objective_not_stated"
+  ],
+  "trigger_design_td13_rate_samples_omitted.json": [
+   "trigger_design.td13_rate_samples_not_stated"
+  ],
+  "trigger_design_td13_sample_not_named.json": [
+   "trigger_design.td13_sample_not_named"
   ],
   "trigger_design_bias_check_planned.json": [
    "trigger_design.td1_bias_check_not_run"

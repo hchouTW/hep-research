@@ -1,5 +1,5 @@
 {
- "$comment": "trigger-design/1-rc (contracts 3.38.0; owner hep-measurement): a joint trigger and offline selection design. Every numeric and descriptive leaf may be 'unknown' when unresolved_inputs lists it. The rules TD0 to TD13 are applied by contracts/trigger_design.py. No field is required that only a collider or only a space instrument has; experiment vocabulary goes under experiment_fields.",
+ "$comment": "trigger-design/1-rc (contracts 3.38.0; owner hep-measurement): a joint trigger and offline selection design. Every numeric and descriptive leaf may be 'unknown' when unresolved_inputs lists it; the exceptions are ids and references between blocks, lists, the logic operator, the path role, the status of a bias check and the mode. A block that does not apply says 'not-applicable' where the schema allows it (stage budget, sizing samples, offline_binding, online_inputs, robustness); leaving it out is unresolved, or a warning for online_inputs. The rules TD0 to TD13 are applied by contracts/trigger_design.py. No field is required that only a collider or only a space instrument has; experiment vocabulary goes under experiment_fields.",
  "type": "object",
  "required": ["schema", "mode", "conditions", "prescale_columns", "graph", "paths"],
  "additionalProperties": false,
@@ -43,8 +43,8 @@
    "additionalProperties": false,
    "properties": {
     "source_class": {"$ref": "#/$defs/source_class"},
-    "samples": {"type": "array", "items": {"$ref": "#/$defs/id"}},
-    "declared_rounding": {"$comment": "relative rounding of the declared totals; default: 1e-9 (TD3)", "type": "number", "minimum": 0, "maximum": 0.01},
+    "samples": {"$comment": "the samples the rates come from", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+    "declared_rounding": {"$comment": "relative rounding of the declared totals; default: 1e-9 (TD3)", "anyOf": [{"type": "number", "minimum": 0, "maximum": 0.01}, {"const": "unknown"}]},
     "extrapolation": {
      "type": "object",
      "required": ["form", "relative_uncertainty"],
@@ -59,11 +59,11 @@
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "efficiency_plan": {"type": "array", "items": {"$ref": "#/$defs/plan"}},
-  "offline_binding": {"type": "array", "items": {"$ref": "#/$defs/binding"}},
+  "offline_binding": {"anyOf": [{"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/binding"}}, {"const": "not-applicable"}]},
   "objective": {"$ref": "#/$defs/objective"},
   "optimization": {"$ref": "#/$defs/optimization"},
-  "online_inputs": {"$ref": "#/$defs/online_inputs"},
-  "robustness": {"type": "array", "items": {"$ref": "#/$defs/variation"}},
+  "online_inputs": {"anyOf": [{"$ref": "#/$defs/online_inputs"}, {"const": "not-applicable"}]},
+  "robustness": {"anyOf": [{"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/variation"}}, {"const": "not-applicable"}]},
   "exposure_record": {"$comment": "contracts/schemas/exposure_record.json (TD13)", "anyOf": [{"$ref": "#/$defs/file_ref"}, {"const": "unknown"}]},
   "experiment_fields": {"$comment": "profile-namespaced fields, '<ns>:<field>'", "type": "object"},
   "notes": {"type": "string"}},
@@ -79,7 +79,7 @@
   "count": {"anyOf": [{"type": "integer", "minimum": 1}, {"const": "unknown"}]},
   "prescale": {"$comment": "an integer; 0 switches the path off", "anyOf": [{"type": "integer", "minimum": 0}, {"const": "unknown"}]},
   "evidence_ids": {
-   "$comment": "the evidence of every numeric leaf inside the object that carries it (TD9)",
+   "$comment": "the evidence of every numeric leaf inside the object that carries it (TD9): claim or source ids of a bound profile or a literature-record, or arxiv:NNNN.NNNNN. An id cannot contain a slash, so a DOI or an old-style arXiv id is cited by the id of its literature-record source",
    "type": "array",
    "minItems": 1,
    "items": {"$ref": "common.json#/$defs/namespaced_id"}},
@@ -133,6 +133,10 @@
     "id": {"$ref": "#/$defs/id"},
     "intervals": {"$ref": "#/$defs/intervals"},
     "prescales": {"$comment": "path id -> prescale; a path left out keeps its own prescale", "type": "object", "additionalProperties": {"$ref": "#/$defs/prescale"}},
+    "kept_shares": {
+     "$comment": "path id -> measured share of the events of the path that its own and its seeds' prescales keep; needed when the path has several seeds and a sizing relies on more than its own share times the smallest seed share (TD2, TD8)",
+     "type": "object",
+     "additionalProperties": {"$ref": "#/$defs/fraction"}},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "budget": {
@@ -181,7 +185,7 @@
    "properties": {
     "id": {"$ref": "#/$defs/id"},
     "kind": {"enum": ["front-end-self-trigger", "hardware", "software", "filter", "buffer", "offline-reduction", "unknown"]},
-    "streaming": {"$comment": "true for a streaming-readout stage without a global trigger (TD8)", "type": "boolean"},
+    "streaming": {"$comment": "true for a streaming-readout stage without a global trigger (TD8)", "$ref": "#/$defs/yes_no"},
     "after": {"$comment": "the stages that feed this one", "type": "array", "items": {"$ref": "#/$defs/id"}},
     "inputs": {
      "type": "array",
@@ -195,8 +199,10 @@
        "online_resolution": {"$ref": "#/$defs/text"},
        "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
        "notes": {"type": "string"}}}},
-    "budget": {"$ref": "#/$defs/budget"},
-    "dead_time": {"$ref": "#/$defs/dead_time"},
+    "budget": {
+     "$comment": "not-applicable: nothing limits the stage, so it needs no rates either; a stage without this field is unresolved",
+     "anyOf": [{"$ref": "#/$defs/budget"}, {"const": "not-applicable"}]},
+    "dead_time": {"$comment": "model none when the stage has no dead time; a stage without this field is unresolved", "$ref": "#/$defs/dead_time"},
     "unreduced_sample": {"$ref": "#/$defs/unreduced_sample"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
@@ -251,9 +257,13 @@
    "properties": {
     "op": {"enum": ["threshold", "and", "or", "k-of-n", "coincidence-veto", "window-multiplicity", "random", "external", "score"]},
     "variable": {"$comment": "the quantity the node cuts on", "$ref": "#/$defs/id"},
-    "comparison": {"enum": [">=", "<="]},
+    "comparison": {"enum": [">=", "<=", "unknown"]},
     "value": {"$ref": "#/$defs/number"},
     "unit": {"$ref": "#/$defs/text"},
+    "cut_variables": {
+     "$comment": "the quantities a node other than a threshold depends on; [] states that it depends on none. Without it the independence of a reference that uses the node is unresolved (TD1)",
+     "type": "array",
+     "items": {"$ref": "#/$defs/id"}},
     "terms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/logic"}},
     "veto": {"$comment": "coincidence-veto: the condition that rejects the coincidence in terms", "$ref": "#/$defs/logic"},
     "k": {"$ref": "#/$defs/count"},
@@ -278,7 +288,10 @@
     "class": {"enum": ["event", "time-window-multiplicity", "external", "periodic-random", "calibration", "self-trigger-channel", "score", "unknown"]},
     "role": {"enum": ["physics", "reference", "unbiased", "monitoring", "calibration"]},
     "logic": {"$ref": "#/$defs/logic"},
-    "seeds": {"$comment": "paths of earlier stages this path requires; their cuts are cuts of this path", "type": "array", "items": {"$ref": "#/$defs/id"}},
+    "seeds": {
+     "$comment": "paths of earlier stages of which at least one must have accepted the event; their cuts count as cuts of this path",
+     "type": "array",
+     "items": {"$ref": "#/$defs/id"}},
     "prescale": {"$ref": "#/$defs/prescale"},
     "streams": {"type": "array", "items": {"$ref": "#/$defs/id"}},
     "probed_variables": {"$comment": "the variables whose efficiency is measured", "type": "array", "items": {"$ref": "#/$defs/id"}},
@@ -431,6 +444,9 @@
     "signal_probes": {"$comment": "expected signal probes S before the prescale or the unreduced fraction is applied", "$ref": "#/$defs/nonnegative"},
     "background_pass": {"$comment": "background under the passing probes, on the same basis as signal_probes", "$ref": "#/$defs/nonnegative"},
     "background_fail": {"$ref": "#/$defs/nonnegative"},
+    "fitted_background_variance": {
+     "$comment": "background_estimate fitted: variance of the efficiency from the fitted background, at the stated prescale or fraction (the kept sample)",
+     "$ref": "#/$defs/nonnegative"},
     "required_reference_events": {"$ref": "#/$defs/nonnegative"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
@@ -440,12 +456,13 @@
    "required": ["bins"],
    "additionalProperties": false,
    "properties": {
-    "samples": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+    "samples": {
+     "$comment": "the samples behind the expected counts; not-applicable when no sample was used",
+     "anyOf": [{"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}}, {"const": "not-applicable"}]},
     "prescale": {"$ref": "#/$defs/count"},
     "unreduced_fraction": {"$ref": "#/$defs/fraction"},
-    "background_estimate": {"enum": ["none", "known", "sideband", "fitted", "unknown"]},
+    "background_estimate": {"$comment": "how the background is known; needed when any bin has one", "enum": ["none", "known", "sideband", "fitted", "unknown"]},
     "sideband_width_ratio": {"$ref": "#/$defs/positive"},
-    "fitted_background_variance": {"$comment": "variance of the efficiency from the fitted background, added per bin", "$ref": "#/$defs/nonnegative"},
     "weight_inflation": {"$comment": "N/N_eff of weighted probes (Kish), at least 1", "$ref": "#/$defs/number"},
     "bins": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sizing_bin"}},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
@@ -466,7 +483,8 @@
       "tag-and-probe",
       "waveform-injection",
       "calibration-source",
-      "emulation-on-unbiased"]},
+      "emulation-on-unbiased",
+      "unknown"]},
     "reference_path": {"$ref": "#/$defs/id"},
     "injection": {
      "$comment": "what is injected, where, at what rate",
@@ -565,13 +583,20 @@
       "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
       "notes": {"type": "string"}}},
     "plateau_threshold": {
+     "$comment": "start of the plateau for a >= trigger, end of it for a trigger with <= cuts only; the offline cut stays the margin inside",
+     "type": "object",
+     "required": ["value", "margin"],
+     "additionalProperties": false,
+     "properties": {"value": {"$ref": "#/$defs/number"}, "margin": {"$ref": "#/$defs/nonnegative"}, "evidence_ids": {"$ref": "#/$defs/evidence_ids"}, "notes": {"type": "string"}}},
+    "plateau_end": {
+     "$comment": "end of the plateau; needed beside plateau_threshold when the trigger cuts from both sides (TD5)",
      "type": "object",
      "required": ["value", "margin"],
      "additionalProperties": false,
      "properties": {"value": {"$ref": "#/$defs/number"}, "margin": {"$ref": "#/$defs/nonnegative"}, "evidence_ids": {"$ref": "#/$defs/evidence_ids"}, "notes": {"type": "string"}}},
     "delta_plateau": {"$comment": "relative to the maximum of the curve on analysis_range; default 0.01", "$ref": "#/$defs/open_fraction"},
     "delta_plateau_reason": {"$ref": "#/$defs/text"},
-    "turn_on_applied": {"type": "boolean"},
+    "turn_on_applied": {"$ref": "#/$defs/yes_no"},
     "shape_uncertainty": {"$comment": "relative uncertainty from the turn-on shape", "$ref": "#/$defs/positive"},
     "object_multiplicity": {"$ref": "#/$defs/count"},
     "combination": {"$ref": "#/$defs/combination"},
@@ -721,7 +746,7 @@
    "properties": {
     "id": {"$ref": "#/$defs/id"},
     "description": {"$ref": "#/$defs/text"},
-    "must_hold": {"type": "boolean"},
+    "must_hold": {"$ref": "#/$defs/yes_no"},
     "columns": {"type": "array", "items": {"$ref": "#/$defs/column_rates"}},
     "live_time": {"type": "array", "items": {"$ref": "#/$defs/live_time"}},
     "targets": {

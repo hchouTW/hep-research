@@ -312,11 +312,11 @@
   "tools": [
    {
     "name": "check_geant4_study.py",
-    "version": "bbc9a4e7ba067db9"
+    "version": "7e991f7dfcdca1f4"
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "9958f9dd1728a926"
+    "version": "e0638b5cf3376f36"
    }
   ]
  },

@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import result_artifact as ra  # noqa: E402
 
-from contracts.validate import publication_gate, validate_artifact  # noqa: E402
+from contracts.validate import STICKY_STATUSES, publication_gate, validate_artifact  # noqa: E402
 from core.stats import likelihood_limits as ll  # noqa: E402
 
 DOC = {"bins": [{"n": 4, "b": 3.0, "s": 1.0}, {"n": 2, "b": 1.5, "s": 0.8}],
@@ -28,6 +28,10 @@ def run_cli(argv):
 
 
 class ResultArtifactStatus(unittest.TestCase):
+    def test_every_sticky_label_can_be_given(self):
+        """A result made from an input with a sticky status must be able to carry it; 'failed' follows from the fit."""
+        self.assertEqual(set(STICKY_STATUSES) - {"failed"} - set(ra.LABELS), set())
+
     def write(self, tmp, cli, *extra):
         src, out = Path(tmp) / "cli.json", Path(tmp) / "res.json"
         src.write_text(json.dumps(cli))

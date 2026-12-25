@@ -99,6 +99,10 @@
     {
      "id": "front_end",
      "kind": "front-end-self-trigger",
+     "budget": "not-applicable",
+     "dead_time": {
+      "model": "none"
+     },
      "unreduced_sample": {
       "kind": "random-trigger",
       "fraction": 0.01,
@@ -136,6 +140,9 @@
      "after": [
       "hardware"
      ],
+     "dead_time": {
+      "model": "none"
+     },
      "budget": {
       "headroom": 0.2,
       "rate_hz": 300.0,

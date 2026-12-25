@@ -90,6 +90,10 @@
     {
      "id": "front_end",
      "kind": "front-end-self-trigger",
+     "budget": "not-applicable",
+     "dead_time": {
+      "model": "none"
+     },
      "unreduced_sample": {
       "kind": "random-trigger",
       "fraction": 0.01,
@@ -127,6 +131,9 @@
      "after": [
       "hardware"
      ],
+     "dead_time": {
+      "model": "none"
+     },
      "budget": {
       "headroom": 0.2,
       "rate_hz": 300.0,
@@ -308,28 +315,6 @@
      "sha256": "651a863f8843d8d8f509257e5ad667fcd4428bd8076a868cb065707b8dd7284e"
     },
     "release_id": "release-1",
-    "observables_read": [
-     {
-      "variable": "cos_theta",
-      "low": -1.0,
-      "high": 0.5
-     }
-    ],
-    "regions_read": [
-     "control"
-    ]
-   },
-   {
-    "id": "sample_b",
-    "origin": "data",
-    "roles": [
-     "evaluation"
-    ],
-    "file": {
-     "ref": "files/samples_b.json",
-     "sha256": "1eaa1fdce8fb5262f9acc2057fd1b36b1ea4d279cea252d173c9ac12ed7d440c"
-    },
-    "release_id": "release-2",
     "observables_read": [
      {
       "variable": "cos_theta",
@@ -612,6 +597,9 @@
      }
     },
     "sizing": {
+     "samples": [
+      "sample_a"
+     ],
      "prescale": 1,
      "bins": [
       {
@@ -647,6 +635,9 @@
      }
     },
     "sizing": {
+     "samples": [
+      "sample_a"
+     ],
      "prescale": 20,
      "bins": [
       {
@@ -680,6 +671,9 @@
      }
     },
     "sizing": {
+     "samples": [
+      "sample_a"
+     ],
      "prescale": 1,
      "background_estimate": "sideband",
      "sideband_width_ratio": 2.0,
@@ -717,6 +711,7 @@
      }
     },
     "sizing": {
+     "samples": "not-applicable",
      "unreduced_fraction": 0.01,
      "bins": [
       {
@@ -724,6 +719,40 @@
        "target_sigma": 0.005,
        "efficiency": 0.9,
        "signal_probes": 1000000.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "coincidence_unbiased",
+    "path": "hw_coincidence",
+    "method": "unbiased-stream",
+    "reference_path": "hw_random",
+    "both_fired_rule": "counted once, in the reference sample",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "6dcccf334cbb15f585c42a7ac4cae27bb163ba904b8621bca4fa23dcf974e5e8"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 1,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.95,
+       "signal_probes": 10000.0,
+       "required_reference_events": 5000
       }
      ]
     }
@@ -866,6 +895,24 @@
     "minimum_effective_size": 100.0,
     "effective_size": 400.0
    }
+  },
+  "online_inputs": {
+   "data_model_agreement": [
+    {
+     "input": "online_muon_pt",
+     "sample": "sample_a",
+     "statistic": "Kolmogorov distance",
+     "value": 0.01,
+     "uncertainty": 0.01
+    }
+   ],
+   "emulator_agreement": [
+    {
+     "path": "sw_muon",
+     "agreeing_events": 999,
+     "events": 1000
+    }
+   ]
   },
   "robustness": [
    {

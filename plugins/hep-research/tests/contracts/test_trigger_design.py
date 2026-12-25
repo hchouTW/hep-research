@@ -77,8 +77,9 @@ class SingleFileRules(unittest.TestCase):
         self.assertIn(CODE + "td4_budget_exceeded", codes(rep, "warning"))
 
     def test_an_absent_block_is_an_error(self):
+        """Without an objective a design is unresolved (fixtures.OMITTED)."""
         expected = {"rate_estimate": "td3_rate_estimate_missing", "efficiency_plan": "td1_plan_missing",
-                    "objective": "td11_objective_missing", "optimization": "td6_optimization_missing"}
+                    "optimization": "td6_optimization_missing"}
         for key, code in expected.items():
             with self.subTest(key=key):
                 self.assertIn(CODE + code, codes(validate_artifact(fixtures.trigger_design(lambda _d, e, k=key: e.pop(k)))))
@@ -208,7 +209,7 @@ class ProjectCheckCases(unittest.TestCase):
     def test_command_line(self):
         def run(*args):
             out = subprocess.run([sys.executable, *child_flags(), str(ROOT / "contracts" / "trigger_design.py"), *map(str, args)],
-                                 capture_output=True, text=True, check=False)
+                                 capture_output=True, text=True, check=False, timeout=120)
             return out.returncode, json.loads(out.stdout)
         for case, code in (("valid", 0), ("td6_run_date_only", 3), ("validated_label_unsupported", 1)):
             root = fixtures.OUT / case

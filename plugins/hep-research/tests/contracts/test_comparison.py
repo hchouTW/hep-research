@@ -153,6 +153,13 @@ class GateTests(unittest.TestCase):
     def test_statuses_carried(self):
         self.assertEqual(gate(pred(), meas(), [], [], COND)["carried_statuses"], ["synthetic"])
 
+    def test_statuses_that_are_carried(self):
+        """'illustrative' since contracts 3.38.0; 'provisional' is not sticky."""
+        for status in ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied", "illustrative"):
+            with self.subTest(status=status):
+                prediction = {**pred(), "status": [status, "provisional"]}
+                self.assertEqual(gate(prediction, {**meas(), "status": ["observed"]}, [], [], COND)["carried_statuses"], [status])
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             pa, ma = Path(tmp) / "p.json", Path(tmp) / "m.json"

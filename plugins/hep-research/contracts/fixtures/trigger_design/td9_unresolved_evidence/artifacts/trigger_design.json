@@ -106,6 +106,10 @@
     {
      "id": "front_end",
      "kind": "front-end-self-trigger",
+     "budget": "not-applicable",
+     "dead_time": {
+      "model": "none"
+     },
      "unreduced_sample": {
       "kind": "random-trigger",
       "fraction": 0.01,
@@ -143,6 +147,9 @@
      "after": [
       "hardware"
      ],
+     "dead_time": {
+      "model": "none"
+     },
      "budget": {
       "headroom": 0.2,
       "rate_hz": 300.0,
@@ -586,6 +593,9 @@
      }
     },
     "sizing": {
+     "samples": [
+      "sample_a"
+     ],
      "prescale": 1,
      "bins": [
       {
@@ -625,6 +635,9 @@
      }
     },
     "sizing": {
+     "samples": [
+      "sample_a"
+     ],
      "prescale": 20,
      "bins": [
       {
@@ -662,6 +675,9 @@
      }
     },
     "sizing": {
+     "samples": [
+      "sample_a"
+     ],
      "prescale": 1,
      "background_estimate": "sideband",
      "sideband_width_ratio": 2.0,
@@ -703,6 +719,7 @@
      }
     },
     "sizing": {
+     "samples": "not-applicable",
      "unreduced_fraction": 0.01,
      "bins": [
       {
@@ -710,6 +727,44 @@
        "target_sigma": 0.005,
        "efficiency": 0.9,
        "signal_probes": 1000000.0
+      }
+     ]
+    },
+    "evidence_ids": [
+     "eic:C01",
+     "eic:C99999"
+    ]
+   },
+   {
+    "id": "coincidence_unbiased",
+    "path": "hw_coincidence",
+    "method": "unbiased-stream",
+    "reference_path": "hw_random",
+    "both_fired_rule": "counted once, in the reference sample",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 1,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.95,
+       "signal_probes": 10000.0,
+       "required_reference_events": 5000
       }
      ]
     },
@@ -859,6 +914,28 @@
     "value": 0.01,
     "uncertainty": 0.005
    },
+   "evidence_ids": [
+    "eic:C01",
+    "eic:C99999"
+   ]
+  },
+  "online_inputs": {
+   "data_model_agreement": [
+    {
+     "input": "online_muon_pt",
+     "sample": "sample_a",
+     "statistic": "Kolmogorov distance",
+     "value": 0.01,
+     "uncertainty": 0.01
+    }
+   ],
+   "emulator_agreement": [
+    {
+     "path": "sw_muon",
+     "agreeing_events": 999,
+     "events": 1000
+    }
+   ],
    "evidence_ids": [
     "eic:C01",
     "eic:C99999"

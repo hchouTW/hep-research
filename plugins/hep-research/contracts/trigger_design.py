@@ -4,8 +4,8 @@ trigger-rate-table/1 reader, and the project-level check. Standard library only.
 
 contracts/validate.py calls validate_extension() for every trigger-design. Budget verdicts are derived from the numbers
 in the file; a verdict written in the artifact is ignored. Finding codes are trigger_design.td<N>_<name>:
-  TD0  structure: acyclic stage graph and seeds, unique ids, every reference resolves, physics paths reach an output
-       stream, prescale columns (and condition bins) cover the operating range once
+  TD0  structure: acyclic stage graph and seeds, unique ids and rows of every keyed list, every reference resolves,
+       physics paths reach an output stream, prescale columns (and condition bins) cover the operating range once
   TD1  every physics path has an efficiency plan that meets its method's requirement, with a measured bias check; a
        check that is planned but not run is unresolved
   TD2  reference and unbiased paths have a budget share; the sizing meets the target sigma in every bin
@@ -22,6 +22,10 @@ in the file; a verdict written in the artifact is ignored. Finding codes are tri
   TD11 the objective contains the live fraction, summed over condition bins, when it is below 0.99 in any bin
   TD12 event-level efficiencies built from factors declare the independence assumption and point to its test
   TD13 [project] data samples are in the exposure record; nothing a bound measurement-spec blinds was read
+What a design leaves out is never silent: a missing stage budget, dead-time model or rates, robustness, objective,
+offline binding, rate or sizing samples, a data sample that no block names, a reference whose cuts are not stated and a
+reference path that no plan sizes are unresolved, one code each. A block that does not apply says 'not-applicable' (a
+stage without dead time: model none).
 An 'illustrative' design (structure only) keeps TD0, TD9 and, where values are present, TD3 as errors; TD6 and TD13 do
 not apply and the other rules are warnings. A listed 'unknown' a rule needs is unresolved, an unlisted one an error.
 
@@ -79,6 +83,7 @@ RATE_TABLE_SCHEMA = "trigger_rate_table.json"
 PROJECT_CHECK = "trigger_design.project_check_required"
 ILLUSTRATIVE_WARNINGS = frozenset({1, 2, 4, 5, 7, 8, 10, 11, 12})  # rules an illustrative design gets as warnings
 RATE_TOLERANCE = 1e-9
+MAX_ROUNDING = 0.01                       # the largest declared_rounding the schema allows
 DELTA_PLATEAU = 0.01
 ACCIDENTAL_VALIDITY = 0.01                # n R tau up to which the leading-order accidental formula is used
 LIVE_FRACTION_NEGLIGIBLE = 0.99
@@ -86,7 +91,8 @@ MAX_COVER_CELLS = 200000
 SAME_VALUE = 1e-12
 REFERENCE_CUT_METHODS = ("orthogonal-reference", "subsystem-orthogonal", "unbiased-stream", "emulation-on-unbiased")
 INJECTION_METHODS = ("waveform-injection", "calibration-source")
-ACCIDENTAL_FIELDS = ("rate_hz", "window_convention", "window_s", "retriggering", "within_validity", "relative_bound")
+OPAQUE_NODES = ("external", "score", "window-multiplicity")  # their variables are those listed in cut_variables
+ACCIDENTAL_FIELDS = ("rate_hz", "treatment", "window_convention", "window_s", "retriggering", "within_validity", "relative_bound")
 USAGE_COMPONENTS = ("cpu_s_per_event", "latency_s", "buffer_s", "buffer_bytes", "storage_or_downlink_Bps")
 
 
@@ -127,6 +133,10 @@ def table_totals(table: dict, prescales: dict, streams: dict) -> dict:
         rate, bandwidth = known(pattern["rate_hz"]), known(pattern["bandwidth_Bps"])
         by_stream = pattern.get("stream_bandwidth_Bps")
         if by_stream is not None:
+            written = {stream for path in fired for stream in streams.get(path, ())}
+            if set(by_stream) != written:
+                raise ValueError(f"pattern {fired}: stream_bandwidth_Bps has the streams {sorted(by_stream)}, its paths write "
+                                 f"to {sorted(written)}")
             total = math.fsum(known(v) for v in by_stream.values())
             if not math.isclose(total, bandwidth, rel_tol=RATE_TOLERANCE):
                 raise ValueError(f"pattern {fired}: stream bandwidths add up to {total:g}, bandwidth_Bps is {bandwidth:g}")
@@ -170,8 +180,10 @@ def repeated_patterns(table: dict) -> list:
     return out
 
 
-def total_problems(table: dict, declared: dict, prescales: dict, streams: dict, tolerance: float) -> list:
-    """[(severity, code suffix, message)]: the declared or_rate_hz, bandwidth_Bps and paths[] against the table."""
+def total_problems(table: dict, declared: dict, prescales: dict, streams: dict, tolerance) -> list:
+    """[(severity, code suffix, message)]: the declared or_rate_hz, bandwidth_Bps and paths[] against the table. With the
+    tolerance 'unknown' a difference that a declared rounding could explain is unresolved."""
+    largest = MAX_ROUNDING if tolerance == "unknown" else max(tolerance, RATE_TOLERANCE)
     twice = repeated_patterns(table)
     if twice:
         return [("error", "pattern_repeated", f"patterns {twice} are not exclusive: list each set of fired paths once")]
@@ -188,8 +200,11 @@ def total_problems(table: dict, declared: dict, prescales: dict, streams: dict, 
             return
         if value == "unknown":
             out.append(("unresolved", "input_unknown", f"{name} is unknown; the table gives {expected:.12g}"))
-        elif abs(value - expected) > max(tolerance, RATE_TOLERANCE) * max(abs(value), abs(expected)):
+        elif abs(value - expected) > largest * max(abs(value), abs(expected)):
             out.append(("error", code, f"{name} is {value:.12g}, the table gives {expected:.12g}"))
+        elif tolerance == "unknown" and abs(value - expected) > RATE_TOLERANCE * max(abs(value), abs(expected)):
+            out.append(("unresolved", "input_unknown", f"{name} is {value:.12g}, the table gives {expected:.12g}; the declared "
+                                                       "rounding is unknown"))
     compare("or_rate_hz", declared["or_rate_hz"], totals["rate_hz"], "or_rate_mismatch")
     compare("bandwidth_Bps", declared["bandwidth_Bps"], totals["bandwidth_Bps"], "bandwidth_mismatch")
     for row in declared.get("paths", []):
@@ -299,9 +314,14 @@ def live_fraction(dead_time: dict, entry: dict) -> float:
     return math.exp(-occupancy) if model == "paralyzable" else 1.0 / (1.0 + occupancy)
 
 
+def kept_share(sizing: dict) -> float:
+    """The share of the reference sample a sizing assumes: its unreduced fraction or 1/prescale."""
+    return known(sizing["unreduced_fraction"]) if "unreduced_fraction" in sizing else 1.0 / known(sizing["prescale"])
+
+
 def sizing_sigma(sizing: dict, row: dict) -> tuple[float, float]:
     """(signal probes kept, predicted standard deviation of the efficiency) of one sizing bin."""
-    kept = known(sizing["unreduced_fraction"]) if "unreduced_fraction" in sizing else 1.0 / known(sizing["prescale"])
+    kept = kept_share(sizing)
     eff, signal = known(row["efficiency"]), known(row["signal_probes"]) * kept
     if signal <= 0:
         return 0.0, math.inf
@@ -312,7 +332,7 @@ def sizing_sigma(sizing: dict, row: dict) -> tuple[float, float]:
         background *= 1.0 + 1.0 / known(sizing["sideband_width_ratio"])
     variance = (eff * (1.0 - eff) / signal + background / signal ** 2) * known(sizing.get("weight_inflation", 1.0))
     if estimate == "fitted":
-        variance += known(sizing["fitted_background_variance"])
+        variance += known(row["fitted_background_variance"])  # already that of the kept sample
     return signal, math.sqrt(variance)
 
 
@@ -322,6 +342,39 @@ def logic_nodes(node):
         yield node
         for child in [*node.get("terms", []), node.get("veto")]:
             yield from logic_nodes(child)
+
+
+def cut_variables(node: dict) -> set:
+    """The variables a logic node itself depends on, as far as the design states them."""
+    return ({node["variable"]} if "variable" in node else set()) | set(node.get("cut_variables", []))
+
+
+def is_opaque(node: dict) -> bool:
+    """A node whose variables the design does not state."""
+    hidden = node["op"] in OPAQUE_NODES or (node["op"] == "k-of-n" and not node.get("terms"))
+    return hidden and "variable" not in node and "cut_variables" not in node
+
+
+def evidence_ids(block: dict) -> list:
+    """The evidence ids of an object; [] unless they are a list of strings (free-form blocks can hold anything)."""
+    ids = block.get("evidence_ids")
+    return ids if isinstance(ids, list) and ids and all(isinstance(i, str) for i in ids) else []
+
+
+def without_not_applicable(ext: dict) -> tuple[dict, set]:
+    """(the extension without the blocks that say 'not-applicable', the paths of those blocks)."""
+    excluded = set()
+
+    def strip(block: dict, path: str, *keys: str) -> dict:
+        found = {k for k in keys if block.get(k) == "not-applicable"}
+        excluded.update(f"{path}{k}" for k in found)
+        return {k: v for k, v in block.items() if k not in found}
+    out = strip(ext, "", "offline_binding", "online_inputs", "robustness")
+    out["graph"] = dict(ext["graph"], stages=[strip(s, f"graph.stages.{s['id']}.", "budget") for s in ext["graph"]["stages"]])
+    if "efficiency_plan" in ext:
+        out["efficiency_plan"] = [dict(p, sizing=strip(p["sizing"], f"efficiency_plan.{p['id']}.sizing.", "samples")) if "sizing" in p
+                                  else p for p in ext["efficiency_plan"]]
+    return out, excluded
 
 
 def curve_at(curve: list, x: float) -> float:
@@ -340,7 +393,7 @@ def curve_range(curve: list, low: float, high: float) -> tuple[float, float]:
 def uncovered_numbers(value, path: str, covered: bool = False):
     """Paths of the numeric leaves with no evidence_ids in an object that contains them."""
     if isinstance(value, dict):
-        covered = covered or bool(value.get("evidence_ids"))
+        covered = covered or bool(evidence_ids(value))
         for key, item in value.items():
             yield from uncovered_numbers(item, f"{path}.{key}", covered)
     elif isinstance(value, list):
@@ -374,7 +427,8 @@ class DesignRules:
     """The single-file rules on one trigger-design whose schema is valid."""
 
     def __init__(self, doc: dict, rep: Report):
-        self.doc, self.ext, self.rep = doc, doc["extension"], rep
+        self.doc, self.rep = doc, rep
+        self.ext, self.excluded = without_not_applicable(doc["extension"])
         self.status = set(doc.get("status", []))
         self.illustrative = "illustrative" in self.status
         ext = self.ext
@@ -392,6 +446,10 @@ class DesignRules:
             severity = "warning"
         self.rep.add(severity, f"$.extension.{path}", f"trigger_design.td{rule}_{name}", message)
 
+    def omitted(self, rule: int, name: str, path: str, message: str) -> None:
+        """What the design does not state is unresolved, a warning under 'illustrative'."""
+        self.add(rule, name, path, message, "warning" if self.illustrative else "unresolved")
+
     def unknown(self, rule: int, path: str, what: str) -> None:
         self.add(rule, "input_unknown", path, f"{what}: an input is unknown", "warning" if rule == 7 else "unresolved")
 
@@ -400,6 +458,7 @@ class DesignRules:
         self.structure()                                  # TD0
         if any(f.code.startswith("trigger_design.td0_") and f.severity == "error" for f in self.rep.findings):
             return                                        # the other rules follow the references TD0 found broken
+        self.omissions()
         self.efficiency_plans()                           # TD1, TD2
         self.rate_totals()                                # TD3
         self.budgets()                                    # TD4
@@ -424,17 +483,84 @@ class DesignRules:
                 self.rep.add("warning" if td7.search(path) else "unresolved", path, "trigger_design.input_unresolved",
                              f"'{marker}': listed in unresolved_inputs")
 
+    def omissions(self) -> None:
+        """The blocks that every design states, at least as 'not-applicable'."""
+        for stage in self.stages.values():
+            where = f"graph.stages.{stage['id']}"
+            if not self.limits(stage) and f"{where}.budget" not in self.excluded:
+                self.omitted(4, "budget_not_stated", where, "the stage states no budget limit: give one, or budget 'not-applicable'")
+                rated = {c["column"] for c in self.rates.get("columns", []) for s in c["stages"] if s["stage"] == stage["id"]}
+                if self.rates and set(self.columns) - rated:
+                    self.omitted(4, "stage_rates_not_stated", where, f"no rates in columns {sorted(set(self.columns) - rated)}")
+            if "dead_time" not in stage:
+                self.omitted(4, "dead_time_not_stated", where, "the stage states no dead-time model: give one, or model 'none'")
+        for block, rule in (("robustness", 4), ("offline_binding", 5)):
+            if block not in self.ext and block not in self.excluded:
+                self.omitted(rule, f"{block}_not_stated", block, f"the design has no {block}: give it, or 'not-applicable'")
+        if self.rates and "samples" not in self.rates:
+            self.omitted(13, "rate_samples_not_stated", "rate_estimate", "the samples behind the rates are not named")
+        named = self.named_samples()
+        for sample in self.samples.values():
+            if sample["origin"] == "data" and set(sample["roles"]) - {"measurement"} and sample["id"] not in named:
+                self.omitted(13, "sample_not_named", f"samples.{sample['id']}", f"no block names data sample '{sample['id']}' "
+                             f"with the roles {sample['roles']}")
+        if "online_inputs" not in self.ext and "online_inputs" not in self.excluded:
+            self.rep.add("warning", "$.extension.online_inputs", "trigger_design.online_inputs_not_stated",
+                         "the agreement of the online quantities in data, simulation and emulation is not stated")
+
+    @staticmethod
+    def limits(stage: dict) -> dict:
+        """The budget components of a stage."""
+        return {k: v for k, v in stage.get("budget", {}).items() if k not in ("headroom", "verdict", "evidence_ids", "notes")}
+
+    def named_samples(self) -> set:
+        """The samples that some block of the design names."""
+        block = self.ext.get("optimization") or {}
+        named = {*block.get("optimization_samples", []), *block.get("evaluation_samples", []), *self.rates.get("samples", [])}
+        for plan in self.plans.values():
+            named |= set(plan.get("sizing", {}).get("samples", []))
+        return named | {r["sample"] for r in (self.ext.get("online_inputs") or {}).get("data_model_agreement", []) if "sample" in r}
+
     # -- TD0
-    def structure(self) -> None:
+    def keyed_lists(self):
+        """(path, rows, key fields) of every list whose rows are looked up by a key."""
         ext = self.ext
         for path, rows in (("graph.stages", ext["graph"]["stages"]), ("graph.streams", ext["graph"]["streams"]),
                            ("paths", ext["paths"]), ("prescale_columns", ext["prescale_columns"]),
                            ("conditions.bins", ext["conditions"].get("bins", [])), ("samples", ext.get("samples", [])),
                            ("efficiency_plan", ext.get("efficiency_plan", [])),
-                           ("offline_binding", ext.get("offline_binding", [])), ("robustness", ext.get("robustness", []))):
-            ids = [r["id"] for r in rows]
-            for repeated in sorted({i for i in ids if ids.count(i) > 1}):
-                self.add(0, "duplicate_id", path, f"id '{repeated}' is used twice")
+                           ("offline_binding", ext.get("offline_binding", [])), ("robustness", ext.get("robustness", [])),
+                           ("objective.signals", (ext.get("objective") or {}).get("signals", []))):
+            yield path, rows, ("id",)
+        yield "conditions.variables", ext["conditions"]["variables"], ("name",)
+        yield "optimization.search_space", (ext.get("optimization") or {}).get("search_space", []), ("name",)
+        for stage in ext["graph"]["stages"]:
+            yield f"graph.stages.{stage['id']}.inputs", stage.get("inputs", []), ("name",)
+        for plan in ext.get("efficiency_plan", []):
+            yield f"efficiency_plan.{plan['id']}.sizing.bins", plan.get("sizing", {}).get("bins", []), ("bin",)
+        for binding in ext.get("offline_binding", []):
+            yield f"offline_binding.{binding['id']}.turn_on.bins", binding.get("turn_on", {}).get("bins", []), ("bin",)
+        online = ext.get("online_inputs") or {}
+        yield "online_inputs.data_model_agreement", online.get("data_model_agreement", []), ("input", "sample", "statistic")
+        yield "online_inputs.emulator_agreement", online.get("emulator_agreement", []), ("path",)
+        for where, block in self.rate_blocks():
+            yield f"{where}.columns", block.get("columns", []), ("column",)
+            yield f"{where}.live_time", block.get("live_time", []), ("stage", "condition_bin")
+            yield f"{where}.targets", block.get("targets", []), ("name",)
+            for column in block.get("columns", []):
+                yield f"{where}.columns.{column['column']}.stages", column["stages"], ("stage",)
+                for entry in column["stages"]:
+                    yield f"{where}.columns.{column['column']}.{entry['stage']}.paths", entry.get("paths", []), ("path",)
+
+    def structure(self) -> None:
+        ext = self.ext
+        for path, rows, key in self.keyed_lists():
+            values = [tuple(r.get(k) for k in key) for r in rows]
+            for repeated in sorted({v for v in values if values.count(v) > 1}, key=str):
+                self.add(0, "duplicate_id" if key == ("id",) else "repeated_row", path,
+                         f"{', '.join(f'{k} {v!r}' for k, v in zip(key, repeated))} is used twice")
+        if any(f.code == "trigger_design.td0_repeated_row" for f in self.rep.findings):
+            return  # the checks below look rows up by their key
         self.references()
         self.acyclic("graph.stages", {k: s.get("after", []) for k, s in self.stages.items()})
         self.acyclic("paths", {k: p.get("seeds", []) for k, p in self.paths.items()})
@@ -472,7 +598,8 @@ class DesignRules:
             for node in logic_nodes(path.get("logic")):
                 self.logic_node(where, node)
         for column in self.columns.values():
-            resolve(f"prescale_columns.{column['id']}.prescales", column.get("prescales", {}), self.paths, "path")
+            for key in ("prescales", "kept_shares"):
+                resolve(f"prescale_columns.{column['id']}.{key}", column.get(key, {}), self.paths, "path")
         resolve("existing_menu.paths", (ext.get("existing_menu") or {}).get("paths", []), self.paths, "path")
         for plan in self.plans.values():
             where = f"efficiency_plan.{plan['id']}"
@@ -550,9 +677,41 @@ class DesignRules:
                 continue
             seen.add(current)
             path = self.paths[current]
-            out += [n for n in logic_nodes(path.get("logic")) if "variable" in n]
+            out += [n for n in logic_nodes(path.get("logic")) if cut_variables(n)]
             todo += [] if own else path.get("seeds", [])
         return out
+
+    def with_seeds(self, path_id: str) -> list:
+        """The path and every path it requires, directly or through another seed."""
+        found = [path_id]
+        for current in found:
+            found += [s for s in self.paths[current].get("seeds", []) if s not in found]
+        return found
+
+    def kept_share_range(self, path_id: str, column_id: str) -> tuple[float, float]:
+        """(low, high) share of its own events that a path keeps in a column behind its prescale and those of its seeds,
+        one of which must have accepted the event. No seed or one: exact. Several: at most 1/d times min(1, sum of their
+        shares); only 1/d times the smallest (0 for one switched off) is certain, since the events may have that seed
+        alone. A share the column states is exact."""
+        own = known(self.prescales(column_id)[path_id])
+        if own == 0:
+            return 0.0, 0.0
+        seeds = [self.kept_share_range(s, column_id) for s in self.paths[path_id].get("seeds", [])]
+        low = min((s[0] for s in seeds), default=1.0) / own
+        high = min(1.0, math.fsum(s[1] for s in seeds) if seeds else 1.0) / own
+        stated = self.columns[column_id].get("kept_shares", {}).get(path_id)
+        return (min(known(stated), high),) * 2 if stated is not None else (low, high)
+
+    def compare_kept_share(self, rule: int, name: str, where: str, share: float, path_id: str) -> None:
+        """share, which a sizing or a stage relies on, against what the path keeps in every column."""
+        kept = {c: self.kept_share_range(path_id, c) for c in self.columns}
+        above = [c for c, (_, high) in kept.items() if high > 0 and share > high * (1.0 + SAME_VALUE)]  # 0: switched off
+        still_open = [c for c, (low, high) in kept.items() if c not in above and high > 0 and share > low * (1.0 + SAME_VALUE)]
+        if above:
+            self.add(rule, name, where, f"'{path_id}' with its seeds keeps less than the share {share:g} in columns {above}")
+        if still_open:
+            self.omitted(rule, "kept_share_not_stated", where, f"'{path_id}' has several seeds, and whether it keeps the "
+                         f"share {share:g} depends on which of them accept its events: state kept_shares in columns {still_open}")
 
     # -- TD1 and TD2
     def efficiency_plans(self) -> None:
@@ -561,25 +720,26 @@ class DesignRules:
             if path["role"] == "physics":
                 if not any(p["path"] == path["id"] for p in self.plans.values()):
                     self.add(1, "plan_missing", where, f"physics path '{path['id']}' has no efficiency plan")
+                if "logic" not in path:
+                    self.omitted(1, "path_logic_not_stated", where, f"physics path '{path['id']}' does not state its logic")
                 probed = set(path.get("probed_variables", []))
-                left = sorted({n["variable"] for n in self.cuts(path["id"], own=True)} - probed)
+                left = sorted({v for n in self.cuts(path["id"], own=True) for v in cut_variables(n)} - probed)
                 if not probed:
                     self.add(1, "probed_variables_missing", where, f"physics path '{path['id']}' names no probed variable")
                 elif left:
                     self.add(1, "cut_not_probed", where, f"the path cuts on {left}, which no plan probes", "warning")
-            if path["role"] in ("reference", "unbiased"):
-                self.budget_share(path)
+        self.reference_paths()
         for plan in self.plans.values():
             where = f"efficiency_plan.{plan['id']}"
             try:
                 self.plan_method(where, plan)
             except UnknownInput:
-                self.unknown(1, where, f"requirement of method {plan['method']}")
+                self.unknown(1, where, f"requirement of method '{plan['method']}'")
             self.bias_check(where, plan)
             self.sizing(where, plan)
 
     def plan_method(self, where: str, plan: dict) -> None:
-        method, reference = plan["method"], plan.get("reference_path")
+        method, reference = known(plan["method"]), plan.get("reference_path")
         if method in INJECTION_METHODS:
             if "injection" not in plan:
                 self.add(1, "injection_missing", where, f"{method} describes what is injected, where and at what rate")
@@ -599,9 +759,14 @@ class DesignRules:
                      "state how an event that fires both the reference and the physics path is counted", "warning")
         probed = set(self.paths[plan["path"]].get("probed_variables", []))
         if method in REFERENCE_CUT_METHODS:
-            shared = sorted(probed & {n["variable"] for n in self.cuts(reference)})
+            shared = sorted(probed & {v for n in self.cuts(reference) for v in cut_variables(n)})
             if shared:
                 self.add(1, "reference_not_independent", where, f"reference '{reference}' cuts on the probed variables {shared}")
+            hidden = [p for p in self.with_seeds(reference)
+                      if "logic" not in self.paths[p] or any(is_opaque(n) for n in logic_nodes(self.paths[p]["logic"]))]
+            if hidden:
+                self.omitted(1, "reference_cuts_not_stated", where, f"the variables {hidden} depend on are not stated, so the "
+                             "independence of the reference is open: give their logic, with cut_variables where it is opaque")
             return
         chain = plan.get("chain")                         # bootstrap
         if chain is None:
@@ -611,8 +776,12 @@ class DesignRules:
             self.add(1, "non_nested_term_missing", where, "T2 does not imply T1: give the measured non-nested term")
 
         def thresholds(path_id: str) -> dict:
-            return {n["comparison"]: known(n["value"]) for n in self.cuts(path_id)
-                    if n["op"] == "threshold" and n["variable"] == chain["variable"]}
+            """The tightest threshold per comparison, of the path together with its seeds."""
+            values: dict = {}
+            for node in self.cuts(path_id):
+                if node["op"] == "threshold" and node["variable"] == chain["variable"]:
+                    values.setdefault(known(node["comparison"]), []).append(known(node["value"]))
+            return {c: max(v) if c == ">=" else min(v) for c, v in values.items()}
         loose, tight = thresholds(reference), thresholds(plan["path"])
         if not any(c in loose and (loose[c] < tight[c] if c == ">=" else loose[c] > tight[c]) for c in tight):
             self.add(1, "reference_not_looser", where,
@@ -635,25 +804,53 @@ class DesignRules:
                 self.add(1, "bias_check_significant", where,
                          f"measured bias {difference:g} +- {uncertainty:g} is above 3 standard deviations", "warning")
 
-    def budget_share(self, path: dict) -> None:
-        where = f"paths.{path['id']}"
-        share = path.get("budget_share")
-        if share == "unknown":
-            self.unknown(2, where, "budget share")
-        elif not share:
-            self.add(2, "budget_share_missing", where, f"{path['role']} path '{path['id']}' has no budget share above zero")
-        off = [c for c in self.columns if self.prescales(c)[path["id"]] == 0]
-        if off:
-            self.add(2, "path_switched_off", where, f"{path['role']} path '{path['id']}' is switched off in columns {off}")
+    def reference_paths(self) -> None:
+        """Every reference and unbiased path has a budget share and a plan; a path that a plan uses is never switched off."""
+        used = {p["reference_path"] for p in self.plans.values() if p.get("reference_path") not in (None, p["path"])}
+        needed = {k for k, p in self.paths.items() if p["role"] in ("reference", "unbiased")}
+        for path_id in sorted(needed):
+            where, share = f"paths.{path_id}", self.paths[path_id].get("budget_share")
+            if share == "unknown":
+                self.unknown(2, where, "budget share")
+            elif not share:
+                self.add(2, "budget_share_missing", where, f"{self.paths[path_id]['role']} path '{path_id}' has no budget share above zero")
+            if path_id not in used:
+                self.omitted(2, "path_not_sized", where, f"no efficiency plan uses '{path_id}' as its reference, so nothing sizes "
+                             "it; a path that is no reference has the role 'monitoring'")
+        for path_id in sorted(needed | used):
+            try:
+                off = [c for c in self.columns if self.kept_share_range(path_id, c)[1] == 0]
+            except UnknownInput:
+                continue  # reported with the markers, and by the sizing that needs it
+            if off:
+                self.add(2, "path_switched_off", f"paths.{path_id}", f"reference '{path_id}' or every seed of it is switched off "
+                                                                     f"in columns {off}")
+        for column in self.columns.values():
+            for path_id, stated in column.get("kept_shares", {}).items():
+                where = f"prescale_columns.{column['id']}.kept_shares"
+                try:
+                    bound = self.kept_share_range(path_id, column["id"])[1]  # never above the bound, whatever is stated
+                    if known(stated) > bound * (1.0 + SAME_VALUE):
+                        self.add(2, "stated_share_too_large", where, f"'{path_id}' can keep at most {bound:g}, {stated:g} is stated")
+                except UnknownInput:
+                    self.unknown(2, where, f"kept share of '{path_id}'")
 
     def sizing(self, where: str, plan: dict) -> None:
         sizing = plan.get("sizing")
         if sizing is None:
             return self.add(2, "sizing_missing", where, "a plan sizes its reference sample for a target sigma per bin")
-        needs = {"sideband": "sideband_width_ratio", "fitted": "fitted_background_variance"}.get(sizing.get("background_estimate", ""))
-        if ("prescale" in sizing) == ("unreduced_fraction" in sizing) or (needs and needs not in sizing):
-            return self.add(2, "sizing_incomplete", where, "give either prescale or unreduced_fraction"
-                            + (f", and {needs} for this background estimate" if needs else ""))
+        if "samples" not in sizing and f"efficiency_plan.{plan['id']}.sizing.samples" not in self.excluded:
+            self.omitted(2, "sizing_samples_not_stated", where, "name the samples behind the expected counts, or 'not-applicable'")
+        estimate = sizing.get("background_estimate", "none")
+        missing = [] if ("prescale" in sizing) != ("unreduced_fraction" in sizing) else ["either prescale or unreduced_fraction"]
+        if estimate == "none" and any(row.get(k, 0) != 0 for row in sizing["bins"] for k in ("background_pass", "background_fail")):
+            missing.append("background_estimate (known, sideband or fitted), since a bin has background")
+        if estimate == "sideband" and "sideband_width_ratio" not in sizing:
+            missing.append("sideband_width_ratio")
+        if estimate == "fitted" and any("fitted_background_variance" not in row for row in sizing["bins"]):
+            missing.append("fitted_background_variance in every bin")
+        if missing:
+            return self.add(2, "sizing_incomplete", where, f"the sizing needs {' and '.join(missing)}")
         reference = plan.get("reference_path")
         try:
             if known(sizing.get("weight_inflation", 1.0)) < 1.0:
@@ -666,20 +863,16 @@ class DesignRules:
                 if signal < known(row.get("required_reference_events", 0.0)) * (1.0 - SAME_VALUE):
                     self.add(2, "too_few_events", where, f"bin {row['bin']}: {signal:.6g} reference events are expected, "
                                                          f"{row['required_reference_events']:g} are required")
-            if reference is not None and "prescale" in sizing:
-                larger = [c for c in self.columns if known(self.prescales(c)[reference]) > known(sizing["prescale"])]
-                if larger:
-                    self.add(2, "prescale_larger_than_sized", where,
-                             f"'{reference}' has a larger prescale than {sizing['prescale']}, the sized one, in {larger}")
+            if reference is not None:
+                self.compare_kept_share(2, "prescale_larger_than_sized", where, kept_share(sizing), reference)
         except UnknownInput:
             self.unknown(2, where, "sizing")
 
     # -- TD3
     def rate_totals(self) -> None:
         if not self.rates:
-            if not self.illustrative:
-                self.add(3, "rate_estimate_missing", "rate_estimate", "a design states its rates")
-            return
+            return self.add(3, "rate_estimate_missing", "rate_estimate", "a design states its rates",
+                            "warning" if self.illustrative else "error")
         new_paths = set(self.paths) - set((self.ext.get("existing_menu") or {}).get("paths", []))
         for where, block in self.rate_blocks():
             for column in block.get("columns", []):
@@ -707,11 +900,10 @@ class DesignRules:
     def budgets(self) -> None:
         for where, block in self.rate_blocks():
             must_hold = block.get("must_hold", True)
-            severity = "error" if must_hold else "warning"
+            severity = {True: "error", False: "warning"}.get(must_hold, "unresolved")
             entries = {(c["column"], s["stage"]): s for c in block.get("columns", []) for s in c["stages"]}
             for stage in self.stages.values():
-                limits = {k: v for k, v in stage.get("budget", {}).items()
-                          if k not in ("headroom", "verdict", "evidence_ids", "notes")}
+                limits = self.limits(stage)
                 if not limits:
                     continue
                 if "headroom" not in stage["budget"]:
@@ -788,13 +980,13 @@ class DesignRules:
     # -- TD5
     def plateaus(self) -> None:
         bound: set = set()
-        cut_on = {n["variable"] for k, p in self.paths.items() if p["role"] == "physics" for n in self.cuts(k)}
+        cut_on = {v for k, p in self.paths.items() if p["role"] == "physics" for n in self.cuts(k) for v in cut_variables(n)}
         for binding in self.ext.get("offline_binding", []):
             followed = set(binding.get("trigger_variables", [])) | ({binding["variable"]} & cut_on)
             bound |= followed
             if followed:
                 try:
-                    self.plateau(f"offline_binding.{binding['id']}", binding)
+                    self.plateau(f"offline_binding.{binding['id']}", binding, self.cut_sides(binding, followed))
                 except UnknownInput:
                     self.unknown(5, f"offline_binding.{binding['id']}", "turn-on")
         left = sorted({n["variable"] for k, p in self.paths.items() if p["role"] == "physics" for n in self.cuts(k)
@@ -803,15 +995,22 @@ class DesignRules:
             self.add(5, "variable_not_bound", "offline_binding", f"physics paths cut on {left}, which no offline binding follows",
                      "warning")
 
-    def plateau(self, where: str, binding: dict) -> None:
+    def cut_sides(self, binding: dict, followed: set) -> set:
+        """The comparisons of the bound paths' thresholds on the followed variables. With '<=' alone the plateau ends at
+        plateau_threshold; with both it starts there and ends at plateau_end."""
+        paths = binding.get("paths") or [k for k, p in self.paths.items() if p["role"] == "physics"]
+        return {n["comparison"] for k in paths for n in self.cuts(k)
+                if n["op"] == "threshold" and n["variable"] in followed} - {"unknown"}
+
+    def plateau(self, where: str, binding: dict, sides: set) -> None:
         delta = known(binding.get("delta_plateau", DELTA_PLATEAU))
         applied = binding.get("turn_on_applied", False)
         if delta > DELTA_PLATEAU and "delta_plateau_reason" not in binding:
             self.add(5, "delta_plateau_reason_missing", where, f"delta_plateau {delta:g} is above {DELTA_PLATEAU} without a reason")
-        if (applied or delta > DELTA_PLATEAU) and "shape_uncertainty" not in binding:
+        if (applied is True or delta > DELTA_PLATEAU) and "shape_uncertainty" not in binding:
             self.add(5, "shape_uncertainty_missing", where,
                      "an applied turn-on, or a delta_plateau above the default, needs the turn-on shape uncertainty")
-        if applied:
+        if known(applied):
             return
         if "turn_on" not in binding or "analysis_range" not in binding:
             return self.add(5, "turn_on_missing", where, "a cut on a triggered variable needs its turn-on model and analysis_range")
@@ -820,9 +1019,18 @@ class DesignRules:
         start, stop = max(low, known(cut.get("low", low))), min(high, known(cut.get("high", high)))
         if not start < stop:
             return self.add(5, "selected_range_empty", where, "the cut leaves nothing of the analysis range")
-        threshold = binding.get("plateau_threshold")
-        if threshold is not None and start < known(threshold["value"]) + known(threshold["margin"]):
+        first, end = binding.get("plateau_threshold"), binding.get("plateau_end")
+        if len(sides) == 2 and (first is None) != (end is None):
+            self.omitted(5, "plateau_side_not_stated", where, "the trigger cuts from both sides: give plateau_threshold (its start) "
+                                                              "and plateau_end")
+        if sides == {"<="}:
+            first, ends = None, [first, end]
+        else:
+            ends = [end]
+        if first is not None and start < known(first["value"]) + known(first["margin"]):
             self.add(5, "margin_not_kept", where, f"the cut at {start:g} is below the plateau threshold plus its margin")
+        if any(e is not None and stop > known(e["value"]) - known(e["margin"]) for e in ends):
+            self.add(5, "margin_not_kept", where, f"the cut at {stop:g} is above the end of the plateau minus its margin")
         for row in binding["turn_on"]["bins"]:
             curve = row["curve"]
             for point in curve:
@@ -868,9 +1076,12 @@ class DesignRules:
     def coincidences(self) -> None:
         for path in self.paths.values():
             for node in logic_nodes(path.get("logic")):
+                where = f"paths.{path['id']}.logic"
+                if node["op"] == "and" and "window_s" in node:
+                    self.add(7, "window_without_coincidence", where, "an 'and' with a time window is a coincidence: write it as "
+                             "'k-of-n', which states its accidentals", "warning")
                 if node["op"] not in ("k-of-n", "coincidence-veto"):
                     continue
-                where = f"paths.{path['id']}.logic"
                 accidentals = node.get("accidentals", {})
                 missing = [f"accidentals.{k}" for k in ACCIDENTAL_FIELDS if k not in accidentals]
                 independence = node.get("channel_independence", {})
@@ -889,8 +1100,9 @@ class DesignRules:
         if "unknown" in (size, flag, bound):
             return self.unknown(7, where, "accidental validity")
         if size is None:
-            if formula:
-                self.add(7, "validity_variable_missing", where, "the leading-order formula needs its validity variable n R tau")
+            if formula or flag:
+                self.add(7, "validity_variable_missing", where, "the leading-order formula, and within_validity true, need the "
+                                                                "validity variable n R tau")
             return
         inside = size <= ACCIDENTAL_VALIDITY
         if flag is not None and flag != inside:
@@ -910,18 +1122,31 @@ class DesignRules:
                 continue
             where = f"graph.stages.{stage['id']}"
             sample = stage.get("unreduced_sample")
+            if sample is None and stage.get("streaming") == "unknown" and stage["kind"] != "front-end-self-trigger" \
+                    and stage["id"] not in self_triggered:
+                self.unknown(8, where, "whether the stage is streaming")
+                continue
             if sample is None or sample["fraction"] == 0:
                 self.add(8, "unreduced_sample_missing", where, "a streaming or self-triggered stage keeps an unreduced or "
                                                                "randomly triggered fraction above zero")
                 continue
             sizing = self.plans.get(sample["sizing_plan"], {}).get("sizing", {})
-            needed = sizing.get("unreduced_fraction")
-            if needed is None:
+            if ("prescale" in sizing) == ("unreduced_fraction" in sizing):
                 self.add(8, "fraction_not_sized", where, f"plan '{sample['sizing_plan']}' sizes no unreduced fraction")
-            elif "unknown" in (needed, sample["fraction"]):
+                continue
+            try:
+                needed, fraction = kept_share(sizing), known(sample["fraction"])
+            except UnknownInput:
                 self.unknown(8, where, "unreduced fraction")
-            elif sample["fraction"] < needed * (1.0 - SAME_VALUE):
-                self.add(8, "fraction_too_small", where, f"fraction {sample['fraction']:g} is below the sized {needed:g}")
+                continue
+            if fraction < needed * (1.0 - SAME_VALUE):
+                self.add(8, "fraction_too_small", where, f"fraction {fraction:g} is below the sized {needed:g}")
+            trigger = self.plans[sample["sizing_plan"]].get("reference_path")
+            if sample["kind"] == "random-trigger" and trigger is not None:
+                try:
+                    self.compare_kept_share(8, "fraction_not_kept", where, fraction, trigger)
+                except UnknownInput:
+                    self.unknown(8, where, f"kept share of '{trigger}'")
 
     # -- TD9, single-file part
     def needs_evidence(self) -> bool:
@@ -951,7 +1176,7 @@ class DesignRules:
     def live_time_objective(self) -> None:
         objective = self.ext.get("objective")
         if objective is None:
-            return self.add(11, "objective_missing", "objective", "a design states its objective")
+            return self.omitted(11, "objective_not_stated", "objective", "a design states its objective")
         rows = {(r["stage"], r["condition_bin"]): r for r in self.rates.get("live_time", [])}
         lowest = 1.0
         for bin_id in self.bins:
@@ -1091,6 +1316,7 @@ class ProjectCheck:
         return (doc,)
 
     def scan(self) -> None:
+        from contracts.validate import validate_artifact
         for path in sorted(self.artifacts.rglob("*.json")):
             if any(part.startswith(".") for part in path.relative_to(self.artifacts).parts) or not path.is_file():
                 continue
@@ -1106,8 +1332,13 @@ class ProjectCheck:
                 self.designs[real] = doc
             elif kind == "measurement-spec":
                 self.specs[real] = doc
-            elif kind == "literature-record" and isinstance(doc.get("extension"), dict):
-                self.sources += [*(doc["extension"].get("sources") or {}).values(), *(doc["extension"].get("claims") or {}).values()]
+            elif kind == "literature-record":
+                errors = sorted({f.code for f in validate_artifact(doc, self.vocab, context=self.context).errors})
+                if errors:
+                    self.rep.add("warning", real.relative_to(self.root).as_posix(), "trigger_design.literature_record_invalid",
+                                 f"the record gives no evidence: {', '.join(errors)}")
+                else:
+                    self.sources += [*doc["extension"].get("sources", {}).values(), *doc["extension"].get("claims", {}).values()]
 
     def dependencies(self, path: Path) -> dict:
         from contracts.dependencies import validate_dependencies  # dependencies never calls this check back
@@ -1202,7 +1433,7 @@ class ProjectCheck:
         while todo:
             value = todo.pop()
             if isinstance(value, dict):
-                cited |= set(value.get("evidence_ids", []))
+                cited |= set(evidence_ids(value))
                 todo += value.values()
             elif isinstance(value, list):
                 todo += value
@@ -1262,9 +1493,13 @@ class ProjectCheck:
             rules.add(6, "registered_after_search", where, "the objective was registered after the search ran")
 
     # -- TD13
-    def names(self, spec: dict, design: Path) -> bool:
+    @staticmethod
+    def design_ref(spec: dict):
         ext = spec.get("extension")
-        ref = ext.get("trigger_design_ref") if isinstance(ext, dict) else None
+        return ext.get("trigger_design_ref") if isinstance(ext, dict) else None
+
+    def names(self, spec: dict, design: Path) -> bool:
+        ref = self.design_ref(spec)
         return isinstance(ref, str) and (self.root / ref).resolve() == design
 
     def exposed_samples(self, rules: DesignRules, exposure, specs: list) -> None:
@@ -1294,15 +1529,11 @@ class ProjectCheck:
 
     @staticmethod
     def used_samples(rules: DesignRules) -> tuple[set, set]:
-        """(samples the design used, those used to optimize)."""
-        block = rules.ext.get("optimization") or {}
-        chosen = set(block.get("optimization_samples", []))
-        used = chosen | set(block.get("evaluation_samples", [])) | set(rules.rates.get("samples", []))
-        for plan in rules.plans.values():
-            used |= set(plan.get("sizing", {}).get("samples", []))
-        for row in (rules.ext.get("online_inputs") or {}).get("data_model_agreement", []):
-            used |= {row["sample"]} if "sample" in row else set()
-        return used, chosen
+        """(samples the design used, those used to optimize), from the blocks that name them and from their roles."""
+        def with_role(roles: set) -> set:
+            return {k for k, sample in rules.samples.items() if roles & set(sample["roles"])}
+        chosen = set((rules.ext.get("optimization") or {}).get("optimization_samples", [])) | with_role({"optimization"})
+        return chosen | rules.named_samples() | with_role({"rate", "evaluation", "reference-sizing", "online-input"}), chosen
 
     def bound_spec(self, rules: DesignRules, path: Path, reads: dict) -> None:
         from contracts.validate import _norm_id, validate_artifact
@@ -1344,6 +1575,11 @@ class ProjectCheck:
         top = self.rep
         if not self.designs:
             top.add("error", str(self.artifacts), "trigger_design.none_found", "the artifacts folder holds no trigger-design")
+        for path, spec in self.specs.items():
+            ref = self.design_ref(spec)
+            if ref is not None and not any(self.names(spec, design) for design in self.designs):
+                top.add("unresolved", path.relative_to(self.root).as_posix(), "trigger_design.spec_design_not_found",
+                        f"trigger_design_ref {ref!r} is no trigger-design of the artifacts folder")
         designs = [self.check_design(p) for p in self.designs]
         statuses = {report_status(top.findings), *(d["status"] for d in designs)}
         status = next(s for s in ("error", "unresolved", "ok") if s in statuses)

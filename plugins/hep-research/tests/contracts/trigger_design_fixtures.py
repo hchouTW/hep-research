@@ -84,7 +84,7 @@ def extension(refs=file_ref) -> dict:
             "result": {"difference": 0.001, "uncertainty": 0.002}, "file": refs("bias_check.json")}
 
     def sizing(**extra):
-        return {"prescale": 1, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.95, "signal_probes": 1.0e4,
+        return {"samples": ["sample_a"], "prescale": 1, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.95, "signal_probes": 1.0e4,
                                          "required_reference_events": 5000}], **extra}
     return {
         "schema": "trigger-design/1-rc", "mode": "new",
@@ -95,13 +95,13 @@ def extension(refs=file_ref) -> dict:
             {"id": "low_intensity", "intervals": {"instantaneous_intensity": {"low": 0.0, "high": 10.0}}, "prescales": {"sw_muon_loose": 10}},
             {"id": "high_intensity", "intervals": {"instantaneous_intensity": {"low": 10.0, "high": 20.0}}, "prescales": {"sw_muon_loose": 20}}],
         "graph": {"stages": [
-            {"id": "front_end", "kind": "front-end-self-trigger",
+            {"id": "front_end", "kind": "front-end-self-trigger", "budget": "not-applicable", "dead_time": {"model": "none"},
              "unreduced_sample": {"kind": "random-trigger", "fraction": 0.01, "sizing_plan": "coincidence_injection"}},
             {"id": "hardware", "kind": "hardware", "after": ["front_end"],
              "inputs": [{"name": "muon segments", "kind": "primitive", "online_resolution": "coarse"}],
              "budget": {"headroom": 0.2, "rate_hz": 3000.0, "bandwidth_Bps": 3.0e6, "latency_s": 4e-6},
              "dead_time": {"model": "non-paralyzable", "tau_s": 1e-5, "live_fraction_target": 0.95}},
-            {"id": "software", "kind": "software", "after": ["hardware"],
+            {"id": "software", "kind": "software", "after": ["hardware"], "dead_time": {"model": "none"},
              "budget": {"headroom": 0.2, "rate_hz": 300.0, "bandwidth_Bps": 3.5e5, "cpu_s_per_event": 0.03, "farm_cores": 50.0}}],
             "streams": [{"id": "main", "event_content": "full event", "event_size_bytes": 1000.0},
                         {"id": "monitor", "event_content": "reduced event", "event_size_bytes": 1000.0}]},
@@ -134,17 +134,20 @@ def extension(refs=file_ref) -> dict:
             {"id": "tight_bootstrap", "path": "sw_muon_tight", "method": "bootstrap", "reference_path": "sw_muon_loose",
              "chain": {"variable": "online_muon_pt", "nested": True}, "both_fired_rule": "counted once, in the reference sample",
              "bias_check": copy.deepcopy(done),
-             "sizing": {"prescale": 20, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.9, "signal_probes": 4.0e5}]}},
+             "sizing": {"samples": ["sample_a"], "prescale": 20, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.9, "signal_probes": 4.0e5}]}},
             {"id": "hardware_tag_and_probe", "path": "hw_muon", "method": "tag-and-probe",
              "tag_and_probe": {"tag": "tight muon matched to hw_muon", "probe": "second muon of the pair", "event_fired_by": "tag"},
              "bias_check": copy.deepcopy(done),
-             "sizing": {"prescale": 1, "background_estimate": "sideband", "sideband_width_ratio": 2.0,
+             "sizing": {"samples": ["sample_a"], "prescale": 1, "background_estimate": "sideband", "sideband_width_ratio": 2.0,
                         "bins": [{"bin": "all", "target_sigma": 0.0035, "efficiency": 0.95, "signal_probes": 1.0e4,
                                   "background_pass": 500.0, "background_fail": 500.0}]}},
             {"id": "coincidence_injection", "path": "hw_coincidence", "method": "waveform-injection",
              "injection": {"what": "recorded pulse shape", "where": "front-end input", "rate_hz": 1.0},
              "bias_check": copy.deepcopy(done),
-             "sizing": {"unreduced_fraction": 0.01, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.9, "signal_probes": 1.0e6}]}}],
+             "sizing": {"samples": "not-applicable", "unreduced_fraction": 0.01,
+                        "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.9, "signal_probes": 1.0e6}]}},
+            {"id": "coincidence_unbiased", "path": "hw_coincidence", "method": "unbiased-stream", "reference_path": "hw_random",
+             "both_fired_rule": "counted once, in the reference sample", "bias_check": copy.deepcopy(done), "sizing": sizing()}],
         "offline_binding": [
             {"id": "muon_pt", "variable": "offline_muon_pt", "unit": "GeV", "trigger_variables": ["online_muon_pt"], "paths": ["sw_muon"],
              "analysis_range": {"low": 10.0, "high": 200.0}, "cut": {"low": 32.0},
@@ -159,6 +162,9 @@ def extension(refs=file_ref) -> dict:
                          "evaluations": 11, "optimization_samples": ["sample_a"], "evaluation_samples": ["sample_b"],
                          "search_run": {"ref": "artifacts/search_run.json", "sha256": "0" * 64}, "pareto_file": refs("pareto.json"),
                          "optimism": {"value": 0.01, "uncertainty": 0.005}},
+        "online_inputs": {"data_model_agreement": [{"input": "online_muon_pt", "sample": "sample_a", "statistic": "Kolmogorov distance",
+                                                    "value": 0.01, "uncertainty": 0.01}],
+                          "emulator_agreement": [{"path": "sw_muon", "agreeing_events": 999, "events": 1000}]},
         "robustness": [
             {"id": "rate_up", "description": "all rates 10 percent higher", "must_hold": True,
              "columns": [rates("low_intensity", 1.1, tables=False), rates("high_intensity", 2.2, tables=False)], "live_time": live_time(1.1),
@@ -201,7 +207,8 @@ def rate_entry(ext: dict, column: int = 0, index: int = 1) -> dict:
 def illustrative(doc: dict, ext: dict) -> None:
     """A structure-only encoding of a published menu: the graph, the paths and what they cost, with their evidence."""
     doc["status"] = ["illustrative"]
-    for key in ("samples", "rate_estimate", "efficiency_plan", "offline_binding", "objective", "optimization", "robustness", "exposure_record"):
+    for key in ("samples", "rate_estimate", "efficiency_plan", "offline_binding", "objective", "optimization", "online_inputs",
+                "robustness", "exposure_record"):
         del ext[key]
     for block in (ext["conditions"], ext["graph"], *ext["prescale_columns"], *ext["paths"]):
         block["evidence_ids"] = ["arxiv:2610.00001"]
@@ -263,6 +270,7 @@ def wide_plateau(_doc: dict, ext: dict) -> None:
 
 def cross_fitted(_doc: dict, ext: dict) -> None:
     ext["optimization"].update(evaluation_samples=["sample_a"], cross_fitting={"folds": 5, "minimum_effective_size": 100.0, "effective_size": 400.0})
+    ext["samples"].pop()                                  # sample_b, which no block names any more
 
 
 def drop(table, key: str):
@@ -311,6 +319,9 @@ SINGLE_FILE = {
     "td0_column_overlap": (put(lambda e: e["prescale_columns"][1]["intervals"]["instantaneous_intensity"], low=9.0), [CODE + "td0_condition_overlap"]),
     "td0_logic_incomplete": (drop(lambda e: path(e, "sw_jet")["logic"], "value"), [CODE + "td0_logic_incomplete"]),
     "td0_incremental_without_menu": (lambda _d, e: e.update(mode="incremental"), [CODE + "td0_existing_menu_missing"]),
+    "td0_repeated_column": (lambda _d, e: e["rate_estimate"]["columns"].insert(0, rates("low_intensity", 10.0)), [CODE + "td0_repeated_row"]),
+    "td0_repeated_live_time": (lambda _d, e: e["rate_estimate"]["live_time"].insert(
+        0, {"stage": "hardware", "condition_bin": "high", "input_rate_hz": 1.0e7}), [CODE + "td0_repeated_row"]),
     "td0_illustrative_stage_cycle": (all_of(illustrative, put(lambda e: stage(e, "front_end"), after=["software"])), [CODE + "td0_cycle"]),
     "td1_plan_missing": (lambda _d, e: e["efficiency_plan"].remove(plan(e, "muon_orthogonal")), [CODE + "td1_plan_missing"]),
     "td1_reference_cuts_probed_variable": (lambda _d, e: plan(e, "muon_orthogonal").update(
@@ -318,6 +329,9 @@ SINGLE_FILE = {
                                            [CODE + "td1_reference_not_independent"]),
     "td1_reference_seed_cuts_probed_variable": (put(lambda e: path(e, "sw_jet"), seeds=["hw_muon"]), [CODE + "td1_reference_not_independent"]),
     "td1_bootstrap_not_looser": (put(lambda e: path(e, "sw_muon_loose")["logic"], value=28.0), [CODE + "td1_reference_not_looser"]),
+    "td1_bootstrap_looser_than_seed_only": (all_of(
+        put(lambda e: path(e, "sw_muon_loose"), logic=threshold("online_muon_pt", 30.0), seeds=["hw_muon"]),
+        drop(lambda e: path(e, "sw_muon_tight"), "seeds")), [CODE + "td1_reference_not_looser"]),
     "td1_not_nested": (put(lambda e: plan(e, "tight_bootstrap")["chain"], nested=False), [CODE + "td1_non_nested_term_missing"]),
     "td1_probe_fires_event": (put(lambda e: plan(e, "hardware_tag_and_probe")["tag_and_probe"], event_fired_by="probe"), [CODE + "td1_probe_fires_event"]),
     "td1_injection_missing": (drop(lambda e: plan(e, "coincidence_injection"), "injection"), [CODE + "td1_injection_missing"]),
@@ -329,6 +343,14 @@ SINGLE_FILE = {
     "td2_target_not_met": (put(lambda e: plan(e, "muon_orthogonal")["sizing"]["bins"][0], target_sigma=0.002), [CODE + "td2_target_not_met"]),
     "td2_background_ignored": (put(lambda e: plan(e, "hardware_tag_and_probe")["sizing"]["bins"][0], target_sigma=0.0025), [CODE + "td2_target_not_met"]),
     "td2_prescale_not_sized": (put(lambda e: plan(e, "tight_bootstrap")["sizing"], prescale=10), [CODE + "td2_prescale_larger_than_sized"]),
+    "td2_fraction_not_kept": (all_of(lambda _d, e: plan(e, "muon_orthogonal")["sizing"].pop("prescale"),
+                                     put(lambda e: plan(e, "muon_orthogonal")["sizing"], unreduced_fraction=1.0),
+                                     put(lambda e: path(e, "sw_jet"), prescale=1000)), [CODE + "td2_prescale_larger_than_sized"]),
+    "td2_monitoring_reference_switched_off": (all_of(put(lambda e: path(e, "sw_jet"), role="monitoring"),
+                                                     put(lambda e: e["prescale_columns"][1]["prescales"], sw_jet=0)),
+                                              [CODE + "td2_path_switched_off"]),
+    "td2_background_without_estimate": (drop(lambda e: plan(e, "hardware_tag_and_probe")["sizing"], "background_estimate"),
+                                        [CODE + "td2_sizing_incomplete"]),
     "td2_too_few_events": (put(lambda e: plan(e, "muon_orthogonal")["sizing"]["bins"][0], required_reference_events=20000),
                            [CODE + "td2_too_few_events"]),
     "td3_rate_sum_of_paths": (put(rate_entry, or_rate_hz=130.0), [CODE + "td3_or_rate_mismatch"]),
@@ -337,10 +359,12 @@ SINGLE_FILE = {
     "td3_prescale_models_mixed": (two_prescales("independent-random", 50.0), [CODE + "td3_or_rate_mismatch", CODE + "td3_bandwidth_mismatch"]),
     "td3_pattern_repeated": (lambda _d, e: rate_entry(e)["pattern_table"]["patterns"].append(
         {"paths": ["sw_muon"], "rate_hz": 0.0, "bandwidth_Bps": 0.0}), [CODE + "td3_pattern_repeated"]),
+    "td3_stream_split_incomplete": (all_of(raw_bits("independent-random"), lambda _d, e: rate_entry(e)["pattern_table"]["patterns"][2].update(
+        stream_bandwidth_Bps={"main": 4.0e4})), [CODE + "td3_table_incomplete"]),
     "td3_pattern_table_missing": (drop(rate_entry, "pattern_table"), [CODE + "td3_pattern_table_missing"]),
     "td3_illustrative_rate_mismatch": (all_of(
         lambda d, e: e.update(kept=e["rate_estimate"]), illustrative, lambda d, e: (
-            e.update(rate_estimate=e.pop("kept")), e["rate_estimate"].update(evidence_ids=["arxiv:2610.00001"], samples=[]),
+            e.update(rate_estimate=e.pop("kept")), e["rate_estimate"].update(evidence_ids=["arxiv:2610.00001"]), e["rate_estimate"].pop("samples"),
             rate_entry(e).update(or_rate_hz=130.0))), [CODE + "td3_or_rate_mismatch"]),
     "td4_headroom_ignored": (put(lambda e: stage(e, "software")["budget"], rate_hz=240.0), [CODE + "td4_budget_exceeded"]),
     "td4_farm_too_small": (put(lambda e: stage(e, "software")["budget"], farm_cores=35.0), [CODE + "td4_budget_exceeded"]),
@@ -360,6 +384,8 @@ SINGLE_FILE = {
     "td6_cross_fitting_too_small": (all_of(cross_fitted, lambda _d, e: e["optimization"]["cross_fitting"].update(effective_size=50.0)),
                                     [CODE + "td6_cross_fitting_too_small"]),
     "td7_accidentals_missing": (drop(lambda e: path(e, "hw_coincidence")["logic"], "accidentals"), [CODE + "td7_statement_missing"]),
+    "td7_treatment_missing": (lambda _d, e: [path(e, "hw_coincidence")["logic"]["accidentals"].pop(k) for k in ("treatment", "validity_variable")],
+                              [CODE + "td7_statement_missing", CODE + "td7_validity_variable_missing"]),
     "td7_veto_losses_missing": (all_of(veto, drop(lambda e: path(e, "hw_coincidence")["logic"], "random_veto_loss")), [CODE + "td7_statement_missing"]),
     "td7_formula_outside_validity": (put(lambda e: path(e, "hw_coincidence")["logic"]["accidentals"], validity_variable=0.05,
                                          within_validity=False, relative_bound=0.1), [CODE + "td7_formula_outside_validity"]),
@@ -388,13 +414,30 @@ SINGLE_FILE = {
 }
 INVALID = {f"trigger_design_{k}": (trigger_design(m), codes) for k, (m, codes) in SINGLE_FILE.items()}
 
-UNRESOLVED = {
+# what a design leaves out is unresolved (a warning under 'illustrative'), one code each
+OMITTED = {
+    "td1_physics_path_without_logic": (drop(lambda e: path(e, "sw_muon"), "logic"), "td1_path_logic_not_stated"),
+    "td1_reference_without_logic": (drop(lambda e: path(e, "sw_jet"), "logic"), "td1_reference_cuts_not_stated"),
+    "td1_opaque_reference": (put(lambda e: path(e, "sw_jet"), logic={"op": "external", "signal": "jet trigger"}), "td1_reference_cuts_not_stated"),
+    "td2_reference_without_plan": (lambda _d, e: e["efficiency_plan"].remove(plan(e, "coincidence_unbiased")), "td2_path_not_sized"),
+    "td2_sizing_without_samples": (drop(lambda e: plan(e, "muon_orthogonal")["sizing"], "samples"), "td2_sizing_samples_not_stated"),
+    "td4_budget_omitted": (drop(lambda e: stage(e, "software"), "budget"), "td4_budget_not_stated"),
+    "td4_dead_time_omitted": (drop(lambda e: stage(e, "hardware"), "dead_time"), "td4_dead_time_not_stated"),
+    "td4_robustness_omitted": (lambda _d, e: e.pop("robustness"), "td4_robustness_not_stated"),
+    "td5_offline_binding_omitted": (lambda _d, e: e.pop("offline_binding"), "td5_offline_binding_not_stated"),
+    "td11_objective_omitted": (lambda _d, e: e.pop("objective"), "td11_objective_not_stated"),
+    "td13_rate_samples_omitted": (lambda _d, e: e["rate_estimate"].pop("samples"), "td13_rate_samples_not_stated"),
+    "td13_sample_not_named": (lambda _d, e: e["samples"].append(
+        {"id": "sample_c", "origin": "data", "roles": ["reference-sizing"], "release_id": "release-1"}), "td13_sample_not_named"),
+}
+UNRESOLVED = {f"trigger_design_{k}": (trigger_design(m), [CODE + code]) for k, (m, code) in OMITTED.items()}
+UNRESOLVED.update({
     "trigger_design_bias_check_planned": (trigger_design(lambda _d, e: plan(e, "muon_orthogonal").update(
         bias_check={"status": "planned", "method": "comparison with the randomly triggered sample"})), [CODE + "td1_bias_check_not_run"]),
     "trigger_design_unknown_listed": (trigger_design(lambda _d, e: path(e, "sw_jet").update(budget_share="unknown"),
                                                      unresolved=["budget share of sw_jet: $.extension.paths[6].budget_share"]),
                                       [CODE + "input_unresolved", CODE + "td2_input_unknown"]),
-}
+})
 
 
 def relaxed(*edits):
