@@ -14,7 +14,7 @@ main_checkout_t0: {path: "~/hep-research", head: c243b1b870562126e4b6ce28ed6a230
                    review_default_store_snapshot: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
 open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-5: default, OQ-6: default, OQ-7: default, OQ-8: default,
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
-h1: {a0: TBD, a1: TBD, a_cap_usd: 650, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
+h1: {a0: TBD, a1: TBD, a_cap_usd: 650, b_prime: TBD, b: {phase_2a: "approved, USD 200", phase_2b_R: "preparation only (drafts, protocol review, simulation), USD 50; the full run is decided at (b-prime)", phase_2b_S: "approved, USD 80"}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
 usage_usd: {phase_1: 603, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
@@ -40,7 +40,7 @@ steps:
     go_signal_2b_R: go
     dev_loop_confirmed_on_full_set: yes
     markers: "69 of 69, WR/checks/content_check.py"
-  T6: {status: pending, budget_b: TBD, cuts: [], pre_freeze_review: TBD, pool_start_date: TBD,
+  T6: {status: running, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: TBD, pool_start_date: TBD,
        pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: TBD,
        control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: TBD, mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
        simulation: {false_pass: TBD, power: TBD, d_width: TBD}, sealed_by_user: TBD, protocol_commit: TBD}
@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "await user: H1(b), the decision on 2a, 2b-S and 2b-R (phase-1-report.md); T6 does not start before it"
+next_action: "T6: draft the protocols, briefs, prompts and adapters of E-R2, E-S1 and E-S2; pre-freeze protocol review; simulation; then ask the user at H1(b-prime). No E-R2 case build, no pool titles or ids read"
 ```
 
 ## Log
@@ -145,4 +145,5 @@ next_action: "await user: H1(b), the decision on 2a, 2b-S and 2b-R (phase-1-repo
 2026-12-25 | T5 | full suite on f2530b39c (Slurm 9031385): 7 of 9 parts at once; parts 5 and 8 failed on hep_computing test_executor_b2 (limits of 1 and 2 s, code unchanged by this branch) and passed on a second run of the same commit (9031522) | none
 2026-12-25 | T5 loop | confirmation graded: rule (a) met on all four conditions; grading USD 54.02, phase 1 about USD 603 of 650 | this commit
 2026-12-25 | T5 | phase-1-report.md, asked for by the user: go signal for 2b-R, phase-2 estimates from measured usage plus 30 %. T1 closed (V-01 and V-08 were answered at T3); T5 done | this commit
+2026-12-25 | H1(b) | user: "approve 2a, 2b-S and the preparation of 2b-R": 2a about USD 200, 2b-S about USD 80, 2b-R only its preparation, about USD 50; the full E-R2 run is not approved. Push, pull request, merge and release are not approved | this commit
 ```
