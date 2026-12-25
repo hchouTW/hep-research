@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 70972,
+   "bytes": 72751,
    "uncited": 0
   },
   "hep-statistics": {
@@ -839,7 +839,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f1b9bc434 2026-12-08"
+   "last_commit": "cefdc62c2 2026-12-25"
   },
   {
    "path": "skills/hep-authoring/references/revision-impact-tracking.md",
@@ -1048,7 +1048,7 @@
     "hep-review",
     "hep-theory"
    ],
-   "last_commit": "fff6c3e51 2026-12-08"
+   "last_commit": "cefdc62c2 2026-12-25"
   },
   {
    "path": "skills/hep-citations/references/claim-evidence-mapping.md",
@@ -5143,7 +5143,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "cefdc62c2 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/domains/computing.md",
@@ -5335,7 +5335,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "0157533a2 2026-12-08"
+   "last_commit": "cefdc62c2 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5392,15 +5392,17 @@
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
    "owner": "hep-review",
-   "bytes": 3563,
-   "lines": 52,
+   "bytes": 4802,
+   "lines": 64,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
-    "skills/hep-review/SKILL.md"
+    "skills/hep-review/SKILL.md",
+    "skills/hep-review/references/support-matrix.md",
+    "tests/skills/hep_review/test_claim_requirements.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "2528776ae 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
@@ -5424,7 +5426,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "dbebc92ce 2026-10-29"
+   "last_commit": "cefdc62c2 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
@@ -5455,8 +5457,8 @@
   {
    "path": "skills/hep-review/references/support-matrix.md",
    "owner": "hep-review",
-   "bytes": 6298,
-   "lines": 47,
+   "bytes": 6838,
+   "lines": 49,
    "linked_from_skill_md": true,
    "cited_by": [
     "README.md",
@@ -5466,12 +5468,13 @@
     "skills/hep-review/SKILL.md",
     "skills/hep-review/references/evaluation-and-claims.md",
     "skills/hep-review/references/workflow-and-tiers.md",
+    "tests/skills/hep_review/test_claim_requirements.py",
     "tests/skills/hep_review/test_claim_statements.py"
    ],
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "6e67a6249 2026-12-09"
+   "last_commit": "2528776ae 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
@@ -5496,7 +5499,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "cefdc62c2 2026-12-25"
   },
   {
    "path": "skills/hep-statistics/references/applicability.md",
