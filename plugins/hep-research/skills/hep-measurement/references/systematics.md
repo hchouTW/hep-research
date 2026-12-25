@@ -34,6 +34,59 @@ objects across thresholds, are both common bugs); write output objects using the
 naming the downstream datacard or plotting tool expects; and record skipped variations
 with a reason instead of silently dropping them.
 
+## A correlation model for each source
+
+A fit of a spectral index or a break, and a ratio of bins, need the covariance between bins. hep-statistics'
+`build_covariance.py` builds it with one block per source from a declared model. Record your proposal in the source's
+`proposed_scheme` as a list with one entry per block: `model`, its parameter, `basis` (the evidence), and
+`variance_fraction` when a source is split into blocks (the fractions add up to 1; a block's error is the square root of
+its fraction times the source's error). `review_measurement_spec.py` checks the model names, the parameter keys
+and the fractions (`covscheme.model_invalid`); the tool itself checks the values.
+
+| `model` | Parameter | Correlation between bins |
+|---|---|---|
+| `none`, `full` | none | none; complete |
+| `length` | `length` (in ln x) | falls exponentially with the distance in ln x |
+| `log10-gauss` | `length` (decades) | falls as a Gaussian of the distance in log10 x |
+| `antisymmetric` | `pivot` | complete, with the sign changing at the pivot |
+| `ar1` | `rho` | rho to the power of the distance in bins |
+| `exp-time` | `tau` | falls exponentially in time |
+| `matrix` | `correlation` | given |
+
+Starting points, each to be justified with evidence (the granularity of the detector, how the source was evaluated):
+
+- **Acceptance, cross sections, material:** mostly long-range. Two blocks: `full` for the normalization, and
+  `log10-gauss` or `length` for a slow trend.
+- **Rigidity or energy scale:** propagate the shift to every bin, delta_i, and use sigma_i = |delta_i|. `full` when all
+  shifts have one sign; `antisymmetric` with the pivot where the sign changes once; `matrix` with R_ij = s_i s_j
+  (s_i the sign of delta_i, +1 for zero) when it changes more often. Each gives the covariance delta_i delta_j.
+- **Asymmetry:** two sources. An offset common to all bins (relative luminosity, detection asymmetry) is `full`. A
+  scale error (polarization, dilution) shifts bin i by the same fraction of A_i, so delta_i changes sign where A does.
+  As for the energy scale: `full` only if A has one sign in all bins, `antisymmetric` if it changes sign once, else
+  `matrix`. sigma_i carries no sign, so `full` gives two bins of opposite sign a covariance of the wrong sign. Synthetic
+  example: A = (-0.02, 0.05, 0.10) with a scale error of 6.6% has a covariance of -4.36e-6 between the first two bins;
+  `full` gives +4.36e-6.
+- **Unfolding:** the statistical covariance of the unfolding itself (often negative between neighbours) as `matrix`; the
+  uncertainty of the response model as a smooth shape.
+- **Fitted correction factors:** the covariance of the fit, as `matrix`
+  ([extrapolation](correction-chain.md#extrapolating-a-correction-factor)).
+- **Selection efficiency:** follows the bins of the control sample. Measurement bins inside one control bin are fully
+  correlated in its statistical error, others not at all.
+
+**From replicas.** A few +-1 sigma variations are not replicas: each is one fully correlated source, not an estimate of a
+correlation. Real replicas have two routes, both in hep-statistics
+([resampling](../../hep-statistics/references/resampling.md#overlapping-samples-the-poisson-bootstrap)):
+
+- A Poisson bootstrap of the observed events: its correlation is a `matrix` source, with the replica standard deviations
+  as `sigma`. Use so many replicas R that their noise is negligible, and state R. For p bins the Hartlap factor
+  (R - p - 2)/(R - 1) removes the average bias of the inverse from finite R, but it does not replace replicas: the
+  scatter of chi2 and of the fitted parameters stays, and so does the error of the bootstrap covariance itself. It is
+  undefined for R <= p + 2.
+- Toys or simulated samples that are independent of the fitted data: `covariance_fit.py --covariance-from-samples`, which
+  applies the Hartlap or the Sellentin-Heavens correction.
+
+One source may have a covariance of rank 1; the sum of all sources must be positive definite to be inverted.
+
 ## Is a variation's shift significant?
 
 A varied selection shares most events with the nominal one, so the statistical spread of the shift is the

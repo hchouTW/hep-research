@@ -127,6 +127,7 @@
    "path": "contracts/comparison/gate.py",
    "depth": 2,
    "skills": [
+    "hep-measurement",
     "hep-statistics",
     "hep-theory"
    ]
@@ -306,6 +307,7 @@
    "path": "core/stats/poisson_bootstrap.py",
    "depth": 2,
    "skills": [
+    "hep-measurement",
     "hep-statistics"
    ]
   },
@@ -879,14 +881,16 @@
    "path": "skills/hep-detector/scripts/survival_feeddown.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
    "path": "skills/hep-detector/scripts/tag_and_probe_efficiency.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
@@ -943,6 +947,13 @@
   },
   {
    "path": "skills/hep-measurement/scripts/collection_time.py",
+   "depth": 3,
+   "skills": [
+    "hep-measurement"
+   ]
+  },
+  {
+   "path": "skills/hep-measurement/scripts/compare_analyses.py",
    "depth": 3,
    "skills": [
     "hep-measurement"
@@ -1765,6 +1776,7 @@
    "path": "skills/hep-statistics/scripts/tail_extrapolation.py",
    "depth": 3,
    "skills": [
+    "hep-measurement",
     "hep-statistics"
    ]
   },
@@ -2281,8 +2293,26 @@
   },
   {
    "skill": "hep-measurement",
+   "name": "background_functions.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:107",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "build_covariance.py",
+   "source": "skills/hep-measurement/references/correction-chain.md:89",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
    "name": "covariance_fit.py",
-   "source": "skills/hep-measurement/references/hep-measurement-guide.md:108",
+   "source": "skills/hep-measurement/references/hep-measurement-guide.md:111",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "cutflow_compare.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:31",
    "matches": []
   },
   {
@@ -2300,19 +2330,37 @@
   {
    "skill": "hep-measurement",
    "name": "cutflow_stats.py",
-   "source": "skills/hep-measurement/references/systematics.md:56",
+   "source": "skills/hep-measurement/references/analysis-validation.md:28",
    "matches": []
   },
   {
    "skill": "hep-measurement",
    "name": "efficiency.py",
-   "source": "skills/hep-measurement/references/histograms-efficiencies.md:31",
+   "source": "skills/hep-measurement/references/histograms-efficiencies.md:84",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "efficiency_correction_factors.py",
+   "source": "skills/hep-measurement/references/correction-chain.md:76",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "fisher_forecast.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:34",
    "matches": []
   },
   {
    "skill": "hep-measurement",
    "name": "global_significance.py",
    "source": "skills/hep-measurement/references/analysis-design.md:127",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "multiple_testing.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:49",
    "matches": []
   },
   {
@@ -2324,7 +2372,7 @@
   {
    "skill": "hep-measurement",
    "name": "sky_anisotropy.py",
-   "source": "skills/hep-measurement/references/cosmic-ray-measurements.md:201",
+   "source": "skills/hep-measurement/references/cosmic-ray-measurements.md:149",
    "matches": []
   },
   {
@@ -2682,8 +2730,8 @@
   }
  ],
  "counts": {
-  "scripts": 277,
-  "unresolved": 102,
+  "scripts": 278,
+  "unresolved": 108,
   "named_without_main": 51
  }
 }

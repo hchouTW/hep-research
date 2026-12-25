@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.36.0"
+CONTRACTS_VERSION = "3.37.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -235,6 +235,14 @@ CONTRACTS_VERSION = "3.36.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.37.0 (minor; hep-measurement strengthening, called CV-MEAS during the work): optional measurement-spec fields
+# cross_checks[], method_validation_plan[], corrections[].extrapolation, corrections[].proxy_species and
+# observable.radiative_level (also valid in a prediction or dataset-record, where nothing judges it yet);
+# systematics[].proposed_scheme may be a list with one entry per covariance block; correction effects
+# radiative_correction and relative_luminosity. No capability and no rule gated by the version: the new review rules
+# run only on a declared field. A 3.36 reader warns about the new keys of the extension and of
+# corrections[] (measurement.unknown_key) and ignores observable.radiative_level without a message. catalog_version
+# is unchanged.
 # 3.36.0 (minor; merge of origin/main 0.80.0 into hepstats/integration, 2026-12-16; no rule of it is gated by the
 # version): the union of the two lines of 3.31.0. Contracts 3.31.0 was issued twice: on main (paper-quality task,
 # hep-review RV2, the optional `rendering` of hep_review_manifest.json material items, released in plugin 0.80.0) and
