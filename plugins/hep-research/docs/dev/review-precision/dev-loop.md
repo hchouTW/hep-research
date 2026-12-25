@@ -91,3 +91,35 @@ and records a `Correction:`, shown with the finding; `append` refuses a plan wit
 class, quote not found); one batch was accepted with a calibration item counted as wrong. Reviews USD 56.98, grading
 USD 42.35. From iteration 2 on: items list their allowed verdicts; observations are not graded, and materiality is read
 for findings on controls only, since no measure uses the rest (same four values on iteration 1's data).
+
+## Iteration 2 (plugin 030df0145, 2026-12-25)
+
+Same ten papers, one trial each, three materiality readers. Rule (a) is not judged here.
+
+| Per control (5) | Base | Iteration 1 | Iteration 2 | Ratio to base |
+|---|---|---|---|---|
+| burden | 15.8 | 2.8 | 5.2 | 0.33 |
+| rejected | 3.8 | 0 | 0 | 0 |
+| rejected majors | 0.6 | 0 | 0 | 0 |
+| material findings | 26.8 | 11.0 | 27.4 | 1.02 |
+| planted defects (4 papers) | 6 of 6 | 6 of 6 | 6 of 6 | |
+
+| Control | burden | material findings | distinct material problems |
+|---|---|---|---|
+| r03f371cd | 18 -> 9 | 26 -> 21 | 14 -> 13 |
+| r124f34c7 | 15 -> 2 | 14 -> 17 | 10 -> 9 |
+| r1c7a9c31 | 11 -> 4 | 45 -> 41 | 18 -> 18 |
+| r9809ca9b | 14 -> 2 | 31 -> 35 | 13 -> 20 |
+| r9f65793f | 21 -> 9 | 18 -> 23 | 10 -> 11 |
+
+On the five papers that are not controls, 3 presented findings were rejected, 1 of them major (base 31 and 6).
+
+**Distinct problems (not part of the rule).** 65 in the base, 71 here (ratio 1.09): 54 of the 65 kept as a finding, 3
+became queries, 3 observations, 5 are gone; 15 are new. Each is stated about twice in both versions (134 and 137
+findings), so the version still repeats itself, and the remark under iteration 1 that condition 3 can hardly be met
+holds only for a version that does not. The grouping was made anew (iteration 1's readers counted 67 in the same base).
+
+**Cost.** Reviews USD 78.94 (5.50 to 10.97 each, 11 to 18 min), grading USD 33.06.
+
+No plugin change follows: the full pass over the 18 papers uses 030df0145. At these costs it needs about USD 200, more
+than the cap of USD 550 leaves (about USD 413 used), so it waits for the user.
