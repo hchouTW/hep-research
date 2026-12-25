@@ -16549,8 +16549,8 @@
    "id": "NEYMAN-TOY-P-VALUE",
    "title": "intervals.py neyman_grid (neyman on a toy model, the boundary route of wald and profile, interference-interval --construction fc of resonance_search.py, interval and raster of oscillation_stats.py) and the global-scan of oscillation_stats.py accepted a parameter value when the toy p-value k / n exceeded 1 - CL, which under-covers for a finite number of toys: 0.941 at CL 0.95 and 0.980 at CL 0.99 with 100 toys, 0.949 at CL 0.95 with 1000 (no nuisances, exact); the p-value is now (k + 1) / (n + 1), the data counted as one more toy",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics follow-ups"
+    "kind": "release",
+    "release": "0.88.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -16719,7 +16719,7 @@
     "the global-scan of oscillation_stats.py is checked against its own printed k and n, not by a coverage calculation",
     "coverage studies run with the earlier rule (HEPSTATS-FUP5-DOM8-COVERAGE and those of DOM-6 and DOM-8) are not repeated; with 1000 toys the change is one rank in 1001",
     "CLs limits (cls_scan), one-sided p-values of other tools and the isotope_fraction.py copy of the rule (the same decisions at its default 100 toys) are unchanged",
-    "the fix commit is on the fix/toy-accept-rule branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the fix/toy-accept-rule branch, merged with a merge commit (PR #506)"
    ],
    "note": "Found when the average coverage of the interference-interval study (0.9470) was explained: VALIDATION HEPSTATS-FOLLOWUPS-081. The maintainer approved the change of the rule on 2026-12-24. Accepted sets can only grow. VALIDATION NEYMAN-TOY-P-VALUE.",
    "review": {
