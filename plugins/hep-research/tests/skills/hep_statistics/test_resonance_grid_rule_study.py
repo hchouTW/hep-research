@@ -112,6 +112,24 @@ class Runs(unittest.TestCase):
             S.run(p, 0, 2, self.work / "none")
         self.assertFalse((self.work / "none").exists())
 
+    def test_fault_of_the_node(self):
+        """A full disk or no memory stops the task without a row; the same command then gives the usual rows."""
+        p = small(("control",))
+        S.run(p, 0, 3, self.work / "whole")
+        tool = S._tool()
+        for n, (name, fault) in enumerate((("_left_out", OSError(28, "injected")), ("_left_out", MemoryError()),
+                                           ("main", OSError(28, "injected")))):
+            out = self.work / f"out{n}"
+            with mock.patch.object(tool, name, side_effect=fault), mock.patch.object(S, "_tool", return_value=tool), \
+                    self.assertRaises(type(fault)):
+                S.run(p, 0, 3, out)
+            self.assertFalse(any("error" in row for row in self.lines(out.name)[1:]))
+            S.run(p, 0, 3, out)
+            self.assertEqual(out.read_bytes(), (self.work / "whole").read_bytes())
+        with mock.patch("core.stats.intervals.neyman_grid", side_effect=MemoryError()), \
+                self.assertRaises(MemoryError):
+            S.item(p, 0)
+
     def test_exception_of_the_command_line(self):
         p = small(("control",), data_sets=0)
         tool = S._tool()

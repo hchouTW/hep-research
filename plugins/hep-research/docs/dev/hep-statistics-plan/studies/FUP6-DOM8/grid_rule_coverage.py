@@ -23,7 +23,8 @@ run writes one JSON line per item to --out, after a header that names the prereg
 flushes it to disk. The same command again continues after the last whole line; a line cut by a kill is dropped. No
 times or host names are in the lines, so they do not depend on the split into tasks (`--times F` writes times apart).
 An unexpected exception in the work of one item is a row with the answer "error", which never covers and fails the
-fit or grid check of that item; a failed check of the preregistration, the files or the versions stops the run.
+fit or grid check of that item. A fault of the node (OSError, MemoryError: full disk, no memory) writes no row and stops
+the task, which can be started again; a failed check of the preregistration, the files or the versions stops it too.
 "covered" means that g_true is in the allowed set, not that a whole run ends with status ok.
 verdict needs every item exactly once, from files with one header, else it is inconclusive (or fails, if a failure is
 proven already). Everything that gives no answer at g_true counts as not covering.
@@ -50,6 +51,7 @@ F5 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(F5)            # the independent minimizer (no code of the tool); puts the plugin on sys.path
 PLUGIN = F5.F4.PLUGIN
 METHODS = ("fc", "cls")
+NODE_FAULTS = (OSError, MemoryError)     # not a property of the tool: no row, the task can be started again
 # answers of a method at g_true; only the first one covers
 ANSWERS = ("covered", "rejected", "not-tested", "data-fit-failed", "toys-failed", "unresolved", "refused", "error")
 CHECK_FAILS = ("check_worse", "check_t", "check_failed", "check_data_failed", "check_not_tested",
@@ -179,6 +181,8 @@ def point_result(tool, doc: dict, g: float, cl: float, ensemble: str, toys: int,
             out[m] = "data-fit-failed"
         except iv.IntervalsError:
             out[m] = "refused"
+        except NODE_FAULTS:
+            raise
         except Exception as exc:  # noqa: BLE001  (counted as a run without a result, never hidden)
             out[m] = "error"
             out[f"{m}_error"] = error_text(exc)
@@ -243,6 +247,8 @@ def printed(tool, prereg: dict, truth: dict, doc: dict, g: float, method: str, s
                            str(truth["cl"]), "--points", str(prereg["grid_points"]), "--toys", str(prereg["toys"]),
                            "--seed", str(seed), "--ensemble", truth["ensemble"]])
             branches = json.loads(buf.getvalue()).get("allowed_branches")
+        except NODE_FAULTS:
+            raise
         except Exception as exc:  # noqa: BLE001  (a failed grid check, never hidden)
             return "no-interval", error_text(exc)
     if branches is None:
@@ -270,6 +276,8 @@ def item(prereg: dict, i: int) -> dict:
     row = {"i": i, "truth": prereg["truths"][k]["name"], "kind": kind}
     try:
         return {**row, **work(prereg, k, j)}
+    except NODE_FAULTS:
+        raise
     except Exception as exc:  # noqa: BLE001  (the item must not stop its task for good; it counts against the study)
         row.update(excluded=0, on_bound=0, error=error_text(exc))
         for m in METHODS:
