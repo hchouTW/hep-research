@@ -5,9 +5,13 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 import unittest
+from pathlib import Path
 
-from test_coordinator import HOST, C, F, K, S, Base, submission  # noqa: F401  (sets sys.path)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from test_coordinator import HOST, C, F, K, S, Base, submission  # noqa: E402,F401  (sets sys.path)
 
 FINDING = {"id": "F1", "claim": "zero off-diagonal", "element": "covariance[0][1]", "evidence": "0.042 expected",
            "severity": "major", "locator": {"material_id": "M1", "lines": "12"}}

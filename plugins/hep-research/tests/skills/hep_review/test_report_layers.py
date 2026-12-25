@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import json
+import sys
 import unittest
+from pathlib import Path
 
-from test_coordinator import C, F, K, Base, submission
-from test_verification import FINDING, VerifierBase
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from test_coordinator import C, F, K, Base, submission  # noqa: E402
+from test_verification import FINDING, VerifierBase  # noqa: E402
 
 REASONING = ("Checked section 3.\n[query: material] Which data set fixes the scale?\n[query: minor] Which tune?\n"
              "[observation] Figure 2 is hard to read.\nThe [observation] inside a line is prose.")
