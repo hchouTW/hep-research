@@ -1399,6 +1399,10 @@
   "ok": true,
   "strict_ok": true
  },
+ "contracts/fixtures/artifacts/valid/trigger_design_complete.json": {
+  "ok": true,
+  "strict_ok": true
+ },
  "contracts/fixtures/artifacts/valid/trigger_design_cross_fitting.json": {
   "ok": true,
   "strict_ok": true
@@ -1424,6 +1428,10 @@
   "strict_ok": true
  },
  "contracts/fixtures/artifacts/valid/trigger_design_raw_bits_two_prescales.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_sized_by_column.json": {
   "ok": true,
   "strict_ok": true
  },

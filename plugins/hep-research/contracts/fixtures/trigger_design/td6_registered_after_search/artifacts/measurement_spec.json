@@ -21,7 +21,7 @@
   {
    "ref": "artifacts/trigger_design.json",
    "artifact_type": "trigger-design",
-   "sha256": "1086804b3d8746e376a72da3c91b9fb365ddca684873862fbc069ac56f2552b7",
+   "sha256": "99ef7783c8f29a8e8fe4f3ea3faf6e22fb3e8d1006e4f51f4867ea82c5f9be0d",
    "status": [
     "synthetic",
     "unvalidated"

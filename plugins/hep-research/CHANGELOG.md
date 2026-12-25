@@ -11,16 +11,22 @@ Software checks establish contract consistency only, not physical validity.
   efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
   disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget
   verdicts are derived, never read. What a design leaves out (a stage budget, dead-time model or rates, robustness, the
-  objective, the offline binding, sample names, the cuts or the sizing of a reference) is unresolved, never silent; a block
-  that does not apply says `not-applicable`. `contracts/trigger_design.py check` adds the parts that need other files (rate-table
+  objective, the offline binding, sample names, the cuts or the sizing of a reference) is unresolved; a block
+  that does not apply says `not-applicable`. The same holds for seeds, the order of the stages, the tag path, the figure of
+  merit and an offline binding that is linked to no trigger variable; what only completes the description (uncertainties,
+  limits, the record of the search, input rates that do not match) is a warning. The pattern table holds the paths of its
+  stage and no others. Seeds `[]` name no particular seed: every path of the stages before then counts as one, with its cuts
+  and prescales. A reference whose prescale differs between the prescale columns is sized by column
+  (`sizing.bins[].columns`). `contracts/trigger_design.py check` adds the parts that need other files (rate-table
   file, registration before the search, evidence ids, exposure record, blinded data); `rate-table` validates the new
   `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
   (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with
-  `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`.
+  `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`;
+  a plan reference without the design is an error.
   `CORE_VERSION` 2.7.0: the two labels in `core.status.ARTIFACT_LABELS`, also accepted by `--data-status` of the skill
   scripts. Artifacts of contracts 3.37 and earlier keep their outcome.
   The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
-  `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
+  `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. A paper blueprint can name a `trigger-design`. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
 - sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%
   interval of `isotope_fraction.py fit` (bins at a valid boundary minimum) had its own copy of the accept rule corrected in
   0.88.0, and still accepted a fraction when (k + failed) / n > 1 - CL. The p-value is now (k + failed + 1) / (n + 1).

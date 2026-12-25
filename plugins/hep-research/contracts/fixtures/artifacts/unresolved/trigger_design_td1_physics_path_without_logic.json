@@ -186,6 +186,9 @@
      "k": 2,
      "n": 8,
      "window_s": 1e-07,
+     "cut_variables": [
+      "time_difference"
+     ],
      "accidentals": {
       "rate_hz": 0.6,
       "treatment": "leading-order-formula",
@@ -201,7 +204,11 @@
       "test": {
        "method": "delayed-windows",
        "result": 0.01,
-       "uncertainty": 0.02
+       "uncertainty": 0.02,
+       "file": {
+        "ref": "files/independence_test.json",
+        "sha256": "aa3539847db6d8a00893672ae47c9869e45fe88f2ac07bf86511b6e6c3462153"
+       }
       }
      }
     },
@@ -265,6 +272,9 @@
     "stage": "software",
     "class": "event",
     "role": "reference",
+    "seeds": [
+     "hw_muon"
+    ],
     "streams": [
      "monitor"
     ],
@@ -282,6 +292,9 @@
     "stage": "software",
     "class": "event",
     "role": "reference",
+    "seeds": [
+     "hw_random"
+    ],
     "streams": [
      "monitor"
     ],
@@ -301,7 +314,9 @@
     "origin": "data",
     "roles": [
      "rate",
-     "optimization"
+     "optimization",
+     "reference-sizing",
+     "online-input"
     ],
     "file": {
      "ref": "files/samples_a.json",
@@ -347,6 +362,10 @@
    "samples": [
     "sample_a"
    ],
+   "extrapolation": {
+    "form": "none: measured in every column",
+    "relative_uncertainty": 0.0
+   },
    "columns": [
     {
      "column": "low_intensity",
@@ -354,7 +373,9 @@
       {
        "stage": "hardware",
        "or_rate_hz": 1000.0,
+       "or_rate_uncertainty_hz": 10.0,
        "bandwidth_Bps": 1000000.0,
+       "bandwidth_uncertainty_Bps": 10000.0,
        "usage": {
         "latency_s": 3e-06
        },
@@ -396,7 +417,9 @@
       {
        "stage": "software",
        "or_rate_hz": 100.0,
+       "or_rate_uncertainty_hz": 1.0,
        "bandwidth_Bps": 110000.0,
+       "bandwidth_uncertainty_Bps": 1100.0,
        "usage": {
         "input_rate_hz": 1000.0,
         "cpu_s_per_event": 0.015
@@ -405,12 +428,16 @@
         {
          "path": "sw_muon",
          "rate_hz": 90.0,
-         "unique_rate_hz": 60.0
+         "uncertainty_hz": 0.9,
+         "unique_rate_hz": 60.0,
+         "unique_uncertainty_hz": 0.6
         },
         {
          "path": "sw_muon_tight",
          "rate_hz": 20.0,
-         "unique_rate_hz": 0.0
+         "uncertainty_hz": 0.2,
+         "unique_rate_hz": 0.0,
+         "unique_uncertainty_hz": 0.1
         }
        ],
        "pattern_table": {
@@ -469,7 +496,9 @@
       {
        "stage": "hardware",
        "or_rate_hz": 2000.0,
+       "or_rate_uncertainty_hz": 20.0,
        "bandwidth_Bps": 2000000.0,
+       "bandwidth_uncertainty_Bps": 20000.0,
        "usage": {
         "latency_s": 3e-06
        },
@@ -511,7 +540,9 @@
       {
        "stage": "software",
        "or_rate_hz": 200.0,
+       "or_rate_uncertainty_hz": 2.0,
        "bandwidth_Bps": 220000.0,
+       "bandwidth_uncertainty_Bps": 2200.0,
        "usage": {
         "input_rate_hz": 2000.0,
         "cpu_s_per_event": 0.015
@@ -520,12 +551,16 @@
         {
          "path": "sw_muon",
          "rate_hz": 180.0,
-         "unique_rate_hz": 120.0
+         "uncertainty_hz": 0.9,
+         "unique_rate_hz": 120.0,
+         "unique_uncertainty_hz": 0.6
         },
         {
          "path": "sw_muon_tight",
          "rate_hz": 40.0,
-         "unique_rate_hz": 0.0
+         "uncertainty_hz": 0.2,
+         "unique_rate_hz": 0.0,
+         "unique_uncertainty_hz": 0.1
         }
        ],
        "pattern_table": {
@@ -616,6 +651,7 @@
       "sample_a"
      ],
      "prescale": 1,
+     "weight_inflation": 1.0,
      "bins": [
       {
        "bin": "all",
@@ -654,6 +690,7 @@
       "sample_a"
      ],
      "prescale": 20,
+     "weight_inflation": 1.0,
      "bins": [
       {
        "bin": "all",
@@ -668,6 +705,7 @@
     "id": "hardware_tag_and_probe",
     "path": "hw_muon",
     "method": "tag-and-probe",
+    "reference_path": "hw_muon",
     "tag_and_probe": {
      "tag": "tight muon matched to hw_muon",
      "probe": "second muon of the pair",
@@ -690,6 +728,7 @@
       "sample_a"
      ],
      "prescale": 1,
+     "weight_inflation": 1.0,
      "background_estimate": "sideband",
      "sideband_width_ratio": 2.0,
      "bins": [
@@ -761,6 +800,7 @@
       "sample_a"
      ],
      "prescale": 1,
+     "weight_inflation": 1.0,
      "bins": [
       {
        "bin": "all",
@@ -854,6 +894,20 @@
       "sha256": "aa3539847db6d8a00893672ae47c9869e45fe88f2ac07bf86511b6e6c3462153"
      }
     }
+   },
+   {
+    "id": "time_difference",
+    "variable": "offline_time_difference",
+    "unit": "s",
+    "trigger_variables": [
+     "time_difference"
+    ],
+    "paths": [
+     "hw_coincidence"
+    ],
+    "turn_on_applied": true,
+    "shape_uncertainty": 0.01,
+    "object_multiplicity": 1
    }
   ],
   "objective": {
@@ -869,7 +923,8 @@
     "included": true,
     "evaluation": "summed-over-condition-bins",
     "rate": "input-rate",
-    "time": "wall-clock"
+    "time": "wall-clock",
+    "within_bin_term": 0.0005
    },
    "registration": {
     "ref": "decisions/objective.json",
@@ -901,10 +956,16 @@
     "ref": "files/pareto.json",
     "sha256": "9282a789baa4a10e0fc228e8da6b30e4e3bedc4eb005bf44b39f35416a1bd1fd"
    },
+   "selection_rule": "largest yield within every budget",
    "optimism": {
     "value": 0.01,
     "uncertainty": 0.005
-   }
+   },
+   "flatness": {
+    "description": "yield 1 GeV from the optimum, relative to the optimum",
+    "value": 0.99
+   },
+   "figure_of_merit_uncertainty": 0.01
   },
   "online_inputs": {
    "data_model_agreement": [
@@ -913,14 +974,22 @@
      "sample": "sample_a",
      "statistic": "Kolmogorov distance",
      "value": 0.01,
-     "uncertainty": 0.01
+     "uncertainty": 0.01,
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "6dcccf334cbb15f585c42a7ac4cae27bb163ba904b8621bca4fa23dcf974e5e8"
+     }
     }
    ],
    "emulator_agreement": [
     {
      "path": "sw_muon",
      "agreeing_events": 999,
-     "events": 1000
+     "events": 1000,
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "6dcccf334cbb15f585c42a7ac4cae27bb163ba904b8621bca4fa23dcf974e5e8"
+     }
     }
    ]
   },
@@ -936,7 +1005,9 @@
        {
         "stage": "hardware",
         "or_rate_hz": 1100.0,
+        "or_rate_uncertainty_hz": 11.0,
         "bandwidth_Bps": 1100000.0,
+        "bandwidth_uncertainty_Bps": 11000.0,
         "usage": {
          "latency_s": 3e-06
         }
@@ -944,7 +1015,9 @@
        {
         "stage": "software",
         "or_rate_hz": 110.00000000000001,
+        "or_rate_uncertainty_hz": 1.1,
         "bandwidth_Bps": 121000.00000000001,
+        "bandwidth_uncertainty_Bps": 1210.0,
         "usage": {
          "input_rate_hz": 1100.0,
          "cpu_s_per_event": 0.015
@@ -953,12 +1026,16 @@
          {
           "path": "sw_muon",
           "rate_hz": 99.00000000000001,
-          "unique_rate_hz": 66.0
+          "uncertainty_hz": 0.9,
+          "unique_rate_hz": 66.0,
+          "unique_uncertainty_hz": 0.6
          },
          {
           "path": "sw_muon_tight",
           "rate_hz": 22.0,
-          "unique_rate_hz": 0.0
+          "uncertainty_hz": 0.2,
+          "unique_rate_hz": 0.0,
+          "unique_uncertainty_hz": 0.1
          }
         ]
        }
@@ -970,7 +1047,9 @@
        {
         "stage": "hardware",
         "or_rate_hz": 2200.0,
+        "or_rate_uncertainty_hz": 22.0,
         "bandwidth_Bps": 2200000.0,
+        "bandwidth_uncertainty_Bps": 22000.0,
         "usage": {
          "latency_s": 3e-06
         }
@@ -978,7 +1057,9 @@
        {
         "stage": "software",
         "or_rate_hz": 220.00000000000003,
+        "or_rate_uncertainty_hz": 2.2,
         "bandwidth_Bps": 242000.00000000003,
+        "bandwidth_uncertainty_Bps": 2420.0,
         "usage": {
          "input_rate_hz": 2200.0,
          "cpu_s_per_event": 0.015
@@ -987,12 +1068,16 @@
          {
           "path": "sw_muon",
           "rate_hz": 198.00000000000003,
-          "unique_rate_hz": 132.0
+          "uncertainty_hz": 0.9,
+          "unique_rate_hz": 132.0,
+          "unique_uncertainty_hz": 0.6
          },
          {
           "path": "sw_muon_tight",
           "rate_hz": 44.0,
-          "unique_rate_hz": 0.0
+          "uncertainty_hz": 0.2,
+          "unique_rate_hz": 0.0,
+          "unique_uncertainty_hz": 0.1
          }
         ]
        }

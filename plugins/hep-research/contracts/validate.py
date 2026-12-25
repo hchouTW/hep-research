@@ -2080,7 +2080,8 @@ def _trigger_binding(doc: dict, ext: dict, corrections: list, rep: Report) -> No
     """contracts 3.38.0: trigger_design_ref (the trigger-design file, relative to the project root) and
     corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
     measurement:trigger-design-v1. A bound spec lists the design in inputs[] with its sha256, and its
-    trigger_efficiency correction names its plan entry; contracts/trigger_design.py check resolves both."""
+    trigger_efficiency correction names its plan entry; a plan entry without a design is an error.
+    contracts/trigger_design.py check resolves both."""
     x = "$.extension"
     used = [(f"{x}.trigger_design_ref", ext["trigger_design_ref"])] if "trigger_design_ref" in ext else []
     used += [(f"{x}.corrections[{i}].trigger_plan_ref", c["trigger_plan_ref"])
@@ -2092,6 +2093,9 @@ def _trigger_binding(doc: dict, ext: dict, corrections: list, rep: Report) -> No
         if _blank(value) or not isinstance(value, str):
             rep.add("error", path, "measurement.bad_trigger_design_ref", f"{value!r} is not a reference")
     ref = ext.get("trigger_design_ref")
+    if ref is None and used:
+        rep.add("error", f"{x}.corrections", "measurement.trigger_design_ref_missing",
+                "trigger_plan_ref names a plan of the design in trigger_design_ref: give both")
     if ref is None or not _at_least(doc.get("contract_version"), TRIGGER_BINDING_FROM):
         return
     if not any(i.get("ref") == ref and i.get("artifact_type") == "trigger-design" and i.get("sha256") for i in doc.get("inputs", [])):

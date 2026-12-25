@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 import trigger_design_fixtures as fixtures  # noqa: E402
-from contracts.trigger_design import PROJECT_CHECK, check_project, check_rate_table  # noqa: E402
+from contracts.trigger_design import PROJECT_CHECK, USAGE_COMPONENTS, check_project, check_rate_table  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 from tests.protected_fixture import ProtectedProject  # noqa: E402
 from trigger_design_fixtures import (all_of, binding, drop, path, plan, put, rate_entry, stage, threshold,  # noqa: E402
@@ -90,6 +90,13 @@ def seeded(ext: dict, reference: str, *prescales: int) -> None:
     ext["paths"] += [{"id": n, "stage": "hardware", "class": "event", "role": "monitoring", "prescale": d,
                       "logic": threshold("online_jet_et", 50.0)} for n, d in zip(names, prescales)]
     path(ext, reference)["seeds"] = names
+    silent_seeds(ext, *names)
+
+
+def silent_seeds(ext: dict, *names: str) -> None:
+    """The table of the hardware stage names every path of the stage."""
+    for i in (0, 1):
+        rate_entry(ext, i, 0)["pattern_table"]["patterns"] += fixtures.silent(*names)
 
 
 def sized_behind_seeds(share: float, *seeds: int, own: int = 1, stated: tuple = (), seed_of_seed: int = 0):
@@ -102,9 +109,17 @@ def sized_behind_seeds(share: float, *seeds: int, own: int = 1, stated: tuple = 
         if seed_of_seed:
             ext["paths"].append(dict(copy.deepcopy(path(ext, "seed_0")), id="first_seed", prescale=seed_of_seed))
             path(ext, "seed_0")["seeds"] = ["first_seed"]
+            silent_seeds(ext, "first_seed")
         for column, value in zip(ext["prescale_columns"], stated):
             column["kept_shares"] = {"sw_jet": value}
     return extension(edit)
+
+
+def other_random(ext: dict) -> None:
+    """sw_jet behind a second random trigger, so that a change of hw_random does not reach it."""
+    ext["paths"].append({"id": "other_random", "stage": "hardware", "class": "periodic-random", "role": "monitoring", "logic": {"op": "random", "rate_hz": 1.0}})
+    path(ext, "sw_jet")["seeds"] = ["other_random"]
+    silent_seeds(ext, "other_random")
 
 
 def two_seeds_of_the_only_seed(ext: dict) -> None:
@@ -122,6 +137,7 @@ def random_trigger(fraction: float, *seeds: int, kind: str = "random-trigger", s
         sizing["bins"][0]["signal_probes"] = 1.0e8
         stage(ext, "front_end")["unreduced_sample"] = {"kind": kind, "fraction": fraction, "sizing_plan": "coincidence_unbiased"}
         seeded(ext, "hw_random", *seeds)
+        other_random(ext)
         for column, value in zip(ext["prescale_columns"], stated):
             column["kept_shares"] = {"hw_random": value}
     return extension(edit)
@@ -155,7 +171,8 @@ def background(estimate, **extra):
 def component(name: str, limit: float, usage: float | None = None):
     """Give the software stage the single budget component name; usage is written in every column and variation."""
     def edit(ext: dict) -> None:
-        stage(ext, "software")["budget"] = {"headroom": 0.2, name: limit}
+        stage(ext, "software")["budget"] = {"headroom": 0.2, **dict.fromkeys(("rate_hz", "bandwidth_Bps", *USAGE_COMPONENTS), "not-applicable"),
+                                            "farm_cores": "not-applicable", name: limit}
         if usage is not None:
             for entry in every_entry(ext, "software"):
                 entry["usage"][name] = usage
@@ -178,9 +195,9 @@ def upper_threshold(cut_high: float, seed: str = ">="):
     def edit(ext: dict) -> None:
         for name in ("sw_muon", "sw_muon_tight"):
             path(ext, name)["logic"] = dict(threshold("online_muon_pt", 100.0), comparison="<=")
-            path(ext, name)["seeds"] = []
+            path(ext, name)["seeds"] = ["hw_random"]
         path(ext, "hw_muon")["streams"] = ["main"]
-        path(ext, "sw_muon_loose")["logic"] = dict(threshold("online_muon_pt", 120.0), comparison="<=")
+        path(ext, "sw_muon_loose").update(logic=dict(threshold("online_muon_pt", 120.0), comparison="<="), seeds=["hw_random"])
         falling = [{"x": x, "efficiency": e} for x, e in ((10.0, 0.95), (90.0, 0.95), (110.0, 0.0), (200.0, 0.0))]
         binding(ext).update(cut={"high": cut_high}, plateau_threshold={"value": 85.0, "margin": 3.0})
         for row in binding(ext)["turn_on"]["bins"]:
@@ -235,8 +252,8 @@ def nested_coincidence(ext: dict) -> None:
 
 
 def coincidence_as_and(ext: dict) -> None:
-    path(ext, "hw_coincidence")["logic"] = {"op": "and", "window_s": 1e-7, "cut_variables": [], "terms": [
-        {"op": "external", "signal": "counter A"}, {"op": "external", "signal": "counter B"}]}
+    path(ext, "hw_coincidence")["logic"] = {"op": "and", "window_s": 1e-7, "terms": [
+        {"op": "external", "signal": f"counter {x}", "cut_variables": ["time_difference"]} for x in "AB"]}
 
 
 def self_trigger_stage(ext: dict) -> None:
@@ -248,7 +265,8 @@ def plan_combination(kind: str, **extra):
     return put(muon, combination={"built_from": kind, **extra})
 
 
-PROBED = "warning td5_variable_not_bound"
+PROBED, NO_THRESHOLD = "warning td5_variable_not_bound", "warning td5_plateau_threshold_not_stated"
+PARAMETER, ROLES = "warning td0_logic_parameter_not_stated", "warning td13_sample_roles_differ"
 SIGMA = (0.95 * 0.05 / 1.0e4) ** 0.5  # muon_orthogonal: efficiency 0.95 with 10000 probes
 LOOSER, SHARE, TARGET = "error td1_reference_not_looser", "error td2_prescale_larger_than_sized", "error td2_target_not_met"
 INCOMPLETE, RATE, OVER = "error td2_sizing_incomplete", "error td3_or_rate_mismatch", "error td4_budget_exceeded"
@@ -305,17 +323,18 @@ CASES = {
         dict(e["online_inputs"]["emulator_agreement"][0]))), {REPEATED}),
     # TD1
     "no probed variable": (drop(lambda e: path(e, "hw_coincidence"), "probed_variables"), {"error td1_probed_variables_missing"}),
-    "cut that is not probed": (put(lambda e: path(e, "sw_muon"), probed_variables=["other"]), {"warning td1_cut_not_probed"}),
+    "cut that is not probed": (put(lambda e: path(e, "sw_muon"), probed_variables=["other"]), {"warning td1_cut_not_probed", "warning td1_probed_not_cut"}),
     **{f"{m}, independent reference": (method(m, "sw_jet"), set()) for m in REFERENCE_METHODS},
     **{f"{m}, reference cuts on the probed variable": (method(m, "sw_muon_loose"), {"error td1_reference_not_independent"})
        for m in REFERENCE_METHODS},
-    "listed cut variable of an opaque reference": (put(lambda e: path(e, "sw_jet"), logic={"op": "score", "cut_variables": ["online_muon_pt"]}),
+    "listed cut variable of an opaque reference": (put(lambda e: path(e, "sw_jet"), logic={"op": "external", "signal": "x", "cut_variables": ["online_muon_pt"]}),
                                                    {"error td1_reference_not_independent"}),
-    "opaque reference that lists its variables": (put(lambda e: path(e, "sw_jet"), logic={"op": "score", "cut_variables": ["jet_shape"]}), set()),
-    "opaque seed of a reference": (all_of(put(lambda e: path(e, "sw_jet"), seeds=["hw_coincidence"])), {"unresolved td1_reference_cuts_not_stated"}),
+    "opaque reference that lists its variables": (put(lambda e: path(e, "sw_jet"), logic={"op": "external", "signal": "x", "cut_variables": ["jet_shape"]}), set()),
+    "opaque seed of a reference": (extension(lambda e: (path(e, "sw_jet").update(seeds=["hw_coincidence"]), coincidence(e).pop("cut_variables"))),
+                                   {"unresolved td1_reference_cuts_not_stated", "unresolved td1_path_cuts_not_stated", "unresolved td5_binding_not_linked"}),
     **{f"opaque reference: {op}": (put(lambda e: path(e, "sw_jet"), logic=node), {"unresolved td1_reference_cuts_not_stated"} | more)
-       for op, node, more in (("score", {"op": "score"}, set()), ("window-multiplicity", {"op": "window-multiplicity"}, set()),
-                              ("inside and", {"op": "and", "terms": [threshold("online_jet_et", 100.0), {"op": "score"}]}, set()))},
+       for op, node, more in (("score", {"op": "score"}, {PARAMETER}), ("window-multiplicity", {"op": "window-multiplicity"}, {PARAMETER}),
+                              ("inside and", {"op": "and", "terms": [threshold("online_jet_et", 100.0), {"op": "external", "signal": "x"}]}, set()))},
     "reference left out": (drop(muon, "reference_path"), {"error td1_reference_missing", "unresolved td2_path_not_sized"}),
     "path as its own reference": (put(muon, reference_path="sw_muon"), {"error td1_reference_missing", "unresolved td2_path_not_sized"}),
     "tag and probe not declared": (drop(lambda e: plan(e, "hardware_tag_and_probe"), "tag_and_probe"), {"error td1_tag_and_probe_missing"}),
@@ -331,7 +350,10 @@ CASES = {
     "bootstrap reference between the seed and the path": (bootstrap(24.0), set()),
     "bootstrap with <=, looser": (bootstrap(28.1, "<="), set()),
     "bootstrap with <=, equal": (bootstrap(28.0, "<="), {LOOSER}),
-    "seed tighter than the path": (all_of(put(lambda e: path(e, "hw_muon")["logic"], value=26.0), bootstrap(24.5, tight=24.0)), set()),
+    "seed tighter than the path": (all_of(put(lambda e: path(e, "hw_muon")["logic"], value=26.0), bootstrap(24.5, tight=24.0),
+                                          put(lambda e: path(e, "sw_muon_loose"), seeds=["hw_random"])), {"warning td1_chain_not_nested"}),
+    "seed tighter than the path, and among the seeds of the reference": (all_of(put(lambda e: path(e, "hw_muon")["logic"], value=26.0), bootstrap(
+        24.5, tight=24.0), put(lambda e: path(e, "sw_muon_loose"), seeds=[])), {LOOSER}),
     "seed of the reference tighter than its own cut": (all_of(put(lambda e: path(e, "sw_muon_loose"), seeds=["sw_muon_tight"])), {LOOSER}),
     "bias at three standard deviations": (put(lambda e: muon(e)["bias_check"], result={"difference": 0.375, "uncertainty": 0.125}), set()),
     "negative bias above three standard deviations": (put(lambda e: muon(e)["bias_check"], result={"difference": -0.376, "uncertainty": 0.125}),
@@ -356,7 +378,8 @@ CASES = {
     "background without a method": (background(None), {INCOMPLETE}),
     "background with method none": (background("none"), {INCOMPLETE}),
     "background only under the failing probes": (background(None, background_pass=0.0), {INCOMPLETE}),
-    "no background and no method": (background(None, background_pass=0.0, background_fail=0.0), set()),
+    "no background and method none": (background("none", background_pass=0.0, background_fail=0.0), set()),
+    "no background and no method": (background(None, background_pass=0.0, background_fail=0.0), {"unresolved td2_background_not_stated"}),
     "sideband without its width": (background("sideband"), {INCOMPLETE}),
     "fitted without its variance": (background("fitted"), {INCOMPLETE}),
     "fitted variance within the target": (background("fitted", fitted_background_variance=2.9e-6), set()),
@@ -369,12 +392,11 @@ CASES = {
     "prescale at the sized fraction": (all_of(bins("unreduced_fraction", 0.001), put(lambda e: path(e, "sw_jet"), prescale=1000)), set()),
     "prescale above the sized fraction": (all_of(bins("unreduced_fraction", 0.001), put(lambda e: path(e, "sw_jet"), prescale=1001)), {SHARE}),
     "prescale at the sized prescale": (all_of(bins("prescale", 1000), put(lambda e: path(e, "sw_jet"), prescale=1000)), set()),
-    "prescale above the sized one in one column": (extension(lambda e: e["prescale_columns"][0]["prescales"].update(sw_jet=2)), {SHARE}),
-    "seed of a reference switched off": (all_of(put(lambda e: path(e, "sw_jet"), seeds=["hw_coincidence"]), put(coincidence, cut_variables=[]),
-                                                put(lambda e: path(e, "hw_coincidence"), prescale=0)), {"error td2_path_switched_off"}),
+    "prescale above the sized one in one column": (extension(lambda e: e["prescale_columns"][0]["prescales"].update(sw_jet=2)), {SHARE, "warning td2_prescale_assumed"}),
+    "seed of a reference switched off": (extension(lambda e: seeded(e, "sw_jet", 0)), {"error td2_path_switched_off"}),
     "unbiased path that no plan uses switched off": (extension(lambda e: (
-        e["efficiency_plan"].remove(plan(e, "coincidence_unbiased")), path(e, "hw_random").update(prescale=0))),
-        {"error td2_path_switched_off", "unresolved td2_path_not_sized"}),
+        e["efficiency_plan"].remove(plan(e, "coincidence_unbiased")), path(e, "hw_random").update(prescale=0), other_random(e))),
+        {"error td2_path_switched_off", "unresolved td2_path_not_sized", "error td3_switched_off_path_fires"}),
     # TD2, a reference behind seeds: at most 1/d_ref times min(1, sum of the seeds' kept shares)
     "one seed, at the product": (sized_behind_seeds(0.05, 10, own=2), set()),
     "one seed, above the product": (sized_behind_seeds(0.0501, 10, own=2), {SHARE}),
@@ -440,7 +462,7 @@ CASES = {
                                          {"error td3_unique_rate_missing"}),
     "no bandwidth taken from the menu": (all_of(fixtures.incremental, extension(lambda e: rate_entry(e).pop("bandwidth_taken_from_existing_Bps"))),
                                          {"error td3_unique_rate_missing"}),
-    "no rate estimate": (extension(lambda e: e.pop("rate_estimate")), {"error td3_rate_estimate_missing"}),
+    "no rate estimate": (extension(lambda e: e.pop("rate_estimate")), {"error td3_rate_estimate_missing", ROLES}),
     # TD4: used 220 Hz, 2.42e5 B/s and 33 cores in the variation; allowed is 0.8 of the limit
     **{f"{name} at its limit": (component(name, limit, usage), set()) for name, limit, usage in (
         ("rate_hz", 275.0, None), ("bandwidth_Bps", 302500.0, None), ("cpu_s_per_event", 0.01875, None), ("farm_cores", 41.25, None),
@@ -482,8 +504,8 @@ CASES = {
     "curve not in order": (extension(lambda e: binding(e)["turn_on"]["bins"][0]["curve"][1].update(x=31.0)), {"error td5_curve_incomplete"}),
     "empty selection": (put(binding, cut={"low": 200.0}), {"error td5_selected_range_empty"}),
     "offline variable named like the trigger variable": (extension(lambda e: (binding(e).pop("trigger_variables"), binding(e).pop("plateau_threshold"),
-                                                                            binding(e).update(variable="online_muon_pt", cut={"low": 26.0}))), {PLATEAU}),
-    "variable that no binding follows": (drop(binding, "trigger_variables"), {PROBED}),
+                                                                            binding(e).update(variable="online_muon_pt", cut={"low": 26.0}))), {PLATEAU, NO_THRESHOLD}),
+    "variable that no binding follows": (drop(binding, "trigger_variables"), {PROBED, "unresolved td5_binding_not_linked"}),
     "cut at the margin": (put(binding, cut={"low": 31.0}), set()),
     "cut inside the margin": (put(binding, cut={"low": 30.99}), {"error td5_margin_not_kept"}),
     "upper cut at the margin": (upper_threshold(82.0), set()),
@@ -494,7 +516,7 @@ CASES = {
     "both sides, high cut inside the margin": (both_sides(high=87.01), {MARGIN}),
     "both sides, end of the plateau left out": (both_sides(plateau_end=None), {"unresolved td5_plateau_side_not_stated"}),
     "both sides, start of the plateau left out": (both_sides(plateau_threshold=None), {"unresolved td5_plateau_side_not_stated"}),
-    "both sides, the curve alone": (both_sides(plateau_end=None, plateau_threshold=None), set()),
+    "both sides, the curve alone": (both_sides(plateau_end=None, plateau_threshold=None), {NO_THRESHOLD}),
     "end of the plateau with >= cuts only, at the margin": (put(binding, plateau_end={"value": 205.0, "margin": 5.0}), set()),
     "end of the plateau with >= cuts only, inside the margin": (put(binding, plateau_end={"value": 205.0, "margin": 5.1}), {MARGIN}),
     "turn-on applied": (put(binding, turn_on_applied=True, shape_uncertainty=0.02, cut={"low": 20.0}), set()),
@@ -503,7 +525,7 @@ CASES = {
     "effective size at the minimum": (all_of(fixtures.cross_fitted, extension(lambda e: e["optimization"]["cross_fitting"].update(effective_size=100.0))), set()),
     "effective size left out": (all_of(fixtures.cross_fitted, extension(lambda e: e["optimization"]["cross_fitting"].pop("effective_size"))),
                                 {"error td6_cross_fitting_too_small"}),
-    "no optimization": (extension(lambda e: e.pop("optimization")), {"error td6_optimization_missing", "unresolved td13_sample_not_named"}),
+    "no optimization": (extension(lambda e: e.pop("optimization")), {"error td6_optimization_missing", "unresolved td13_sample_not_named", ROLES}),
     # TD7
     "validity at 0.01": (put(accidentals, validity_variable=0.01, relative_bound=0.02), set()),
     "validity above 0.01": (put(accidentals, validity_variable=0.0101, relative_bound=0.0202, within_validity=False), {"error td7_formula_outside_validity"}),
@@ -520,7 +542,8 @@ CASES = {
     "independence test without a result": (drop(lambda e: coincidence(e)["channel_independence"]["test"], "result"), {STATED}),
     **{f"veto without {key}": (all_of(fixtures.veto, drop(coincidence, key)), {STATED}) for key in ("random_veto_loss", "veto_self_inefficiency")},
     "coincidence inside an or": (extension(nested_coincidence), {STATED}),
-    "coincidence written as and": (extension(coincidence_as_and), {"warning td7_window_without_coincidence"}),
+    "coincidence written as and": (all_of(extension(coincidence_as_and), extension(lambda e: e["offline_binding"].pop())), {
+        "warning td7_window_without_coincidence", PROBED}),
     # TD8
     "self-triggered channel": (extension(self_trigger_stage), {"error td8_unreduced_sample_missing"}),
     "unreduced fraction zero": (put(lambda e: stage(e, "front_end")["unreduced_sample"], fraction=0), {"error td8_unreduced_sample_missing"}),
@@ -565,10 +588,10 @@ CASES = {
         e["rate_estimate"], e["robustness"][0]) for c in b["columns"]])), set()),
     "robustness does not apply": (extension(lambda e: e.update(robustness="not-applicable")), set()),
     "offline binding does not apply": (extension(lambda e: e.update(offline_binding="not-applicable")), {PROBED}),
-    "online inputs do not apply": (extension(lambda e: e.update(online_inputs="not-applicable")), set()),
-    "online inputs left out": (extension(lambda e: e.pop("online_inputs")), {"warning online_inputs_not_stated"}),
+    "online inputs do not apply": (extension(lambda e: e.update(online_inputs="not-applicable")), {ROLES}),
+    "online inputs left out": (extension(lambda e: e.pop("online_inputs")), {"warning online_inputs_not_stated", ROLES}),
     "simulated sample that no block names": (extension(lambda e: e["samples"].append({"id": "sample_c", "origin": "simulation", "roles": ["rate"]})), set()),
-    "measurement sample that no block names": (extension(lambda e: e["samples"].append({"id": "sample_c", "origin": "data", "roles": ["measurement"]})), set()),
+    "measurement sample that no block names": (extension(lambda e: e["samples"].append({"id": "sample_c", "origin": "data", "roles": ["measurement"], "file": fixtures.file_ref("c.json")})), set()),
 }
 
 UNKNOWN_LEAVES = {  # leaf -> (mutation, the rule that needs it)
@@ -579,6 +602,12 @@ UNKNOWN_LEAVES = {  # leaf -> (mutation, the rule that needs it)
     "must_hold": (extension(lambda e: (e["robustness"][0].update(must_hold="unknown"),
                                        e["robustness"][0]["columns"][1]["stages"][1].update(or_rate_hz=241.0))), "unresolved td4_budget_exceeded"),
     "method": (put(muon, method="unknown"), "unresolved td1_input_unknown"),
+    "difference": (put(lambda e: muon(e)["bias_check"]["result"], difference="unknown"), "unresolved td1_input_unknown"),
+    "fraction": (put(lambda e: stage(e, "front_end")["unreduced_sample"], fraction="unknown"), "unresolved td8_input_unknown"),
+    "minimum": (extension(lambda e: e["robustness"][0]["targets"][0].update(minimum="unknown")), "unresolved td4_input_unknown"),
+    "effective_size": (all_of(fixtures.cross_fitted, extension(lambda e: e["optimization"]["cross_fitting"].update(effective_size="unknown"))),
+                       "unresolved td6_input_unknown"),
+    "low": (extension(lambda e: e["prescale_columns"][1]["intervals"]["instantaneous_intensity"].update(low="unknown")), "unresolved td0_input_unknown"),
     "comparison": (put(lambda e: path(e, "sw_muon_loose")["logic"], comparison="unknown"), "unresolved td1_input_unknown"),
     "prescale": (sized_behind_seeds(0.05, 10, "unknown"), "unresolved td2_input_unknown"),
     "sw_jet": (sized_behind_seeds(0.05, 10, 5, stated=("unknown", 0.3)), "unresolved td2_input_unknown"),
@@ -627,7 +656,7 @@ class SingleFileLimits(unittest.TestCase):
     def test_omissions_are_exactly_one_unresolved_finding(self):
         for name, (edit, code) in fixtures.OMITTED.items():
             with self.subTest(case=name):
-                got = found(trigger_design(edit)) - {PROBED}
+                got = found(trigger_design(edit)) - {PROBED, ROLES}
                 self.assertEqual(got, {f"unresolved {code}"})
 
     def test_omissions_are_warnings_under_illustrative(self):
@@ -652,7 +681,8 @@ class SingleFileLimits(unittest.TestCase):
         def edit(ext):
             ext["robustness"][0]["columns"][0]["stages"][1]["pattern_table"] = {
                 "prescale_state": "after-prescale", "patterns": [{"paths": ["sw_muon"], "rate_hz": 1.0, "bandwidth_Bps": 1.0}]}
-        self.assertEqual(found(trigger_design(extension(edit))), {RATE, "error td3_bandwidth_mismatch", "error td3_path_rate_mismatch"})
+        self.assertEqual(found(trigger_design(extension(edit))), {
+            RATE, "error td3_bandwidth_mismatch", "error td3_path_rate_mismatch", "error td3_table_paths_missing"})
 
     def test_rate_table_stream_keys(self):
         """The two cases of the review: a stream no path writes to, and a stream of a path that is left out."""
@@ -709,7 +739,7 @@ PROJECT = {  # case -> (arguments of build_project, all findings of the design t
                                                    "spec": lambda s: s["extension"].update(blinding={"blinded": False})},
                                                   {"error td13_signal_region_optimized"}),
     "sample known by its name only": ({"design": extension(lambda e: (e["samples"].append(
-        {"id": "sample_c", "origin": "data", "roles": ["measurement"], "release_id": "release-9", "regions_read": [], "observables_read": []}),
+        {"id": "sample_c", "origin": "data", "roles": ["measurement"], "file": e["optimization"]["pareto_file"], "release_id": "release-9", "regions_read": [], "observables_read": []}),
         muon(e)["sizing"].update(samples=["sample_c"])))}, {"error td13_sample_not_in_exposure_record"}),
     "sample known by its role only": ({"design": extension(lambda e: (e["rate_estimate"].pop("samples"), e["samples"].append(
         {"id": "sample_c", "origin": "data", "roles": ["rate"], "release_id": "release-9", "regions_read": [], "observables_read": []})))},
@@ -832,8 +862,9 @@ class EveryCodeIsTested(unittest.TestCase):
         expected = {short(c) for _, cs in [*fixtures.INVALID.values(), *fixtures.UNRESOLVED.values(), *fixtures.WARNING.values()] for c in cs}
         expected.add(short(PROJECT_CHECK))
         expected |= {short(c) for _, _, cs in fixtures.PROJECT_CASES.values() for c in cs}
-        text = Path(__file__).read_text(encoding="utf-8") + (ROOT / "tests/contracts/test_trigger_design.py").read_text(encoding="utf-8")
-        self.assertGreater(len(codes), 70)
+        text = "".join((ROOT / "tests" / "contracts" / f"test_trigger_design{part}.py").read_text(encoding="utf-8")
+                       for part in ("", "_limits", "_omissions"))
+        self.assertGreater(len(codes), 110)
         self.assertEqual({c for c in codes - expected if not re.search(rf"\b{c}\b", text)}, set())
 
 

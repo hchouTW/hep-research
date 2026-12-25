@@ -203,8 +203,17 @@ class ProjectCheckCases(unittest.TestCase):
     def test_another_exposure_record_and_decision_folder(self):
         root = fixtures.OUT / "valid"
         got = check_project(root, root / "artifacts", root / "files", root / "files" / "bias_check.json")
-        found = {f["code"] for f in got["designs"][0]["findings"]}
-        self.assertLessEqual({CODE + "td13_exposure_record_other", CODE + "td6_decision_outside_folder"}, found)
+        found = {(f["severity"], f["code"]) for f in got["designs"][0]["findings"]}
+        self.assertLessEqual({("error", CODE + "td13_exposure_record_other"), ("error", CODE + "td6_decision_outside_folder")}, found)
+
+    def test_an_artifact_that_is_a_link_out_of_the_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, outside = Path(folder) / "project", Path(folder) / "outside.json"
+            fixtures.build_project(root)
+            outside.write_text("{}", encoding="utf-8")
+            (root / "artifacts" / "linked.json").symlink_to(outside)
+            self.assertEqual([(f["severity"], f["code"]) for f in check_project(root, root / "artifacts")["findings"]],
+                             [("error", CODE + "file_outside_root")])
 
     def test_command_line(self):
         def run(*args):
@@ -220,6 +229,10 @@ class ProjectCheckCases(unittest.TestCase):
         self.assertEqual(run("check", "--artifacts", fixtures.OUT / "absent")[0], 2)
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(run("check", "--artifacts", folder)[0], 1)  # no design there
+            no_document = Path(folder) / "text.json"
+            no_document.write_text("not a document", encoding="utf-8")
+            got, report = run("rate-table", no_document)
+            self.assertEqual((got, [(f["severity"], f["code"]) for f in report["findings"]]), (1, [("error", "trigger_rate_table.unreadable")]))
 
 
 class StatusAndBinding(unittest.TestCase):

@@ -1,5 +1,5 @@
 {
- "$comment": "trigger-design/1-rc (contracts 3.38.0; owner hep-measurement): a joint trigger and offline selection design. Every numeric and descriptive leaf may be 'unknown' when unresolved_inputs lists it; the exceptions are ids and references between blocks, lists, the logic operator, the path role, the status of a bias check and the mode. A block that does not apply says 'not-applicable' where the schema allows it (stage budget, sizing samples, offline_binding, online_inputs, robustness); leaving it out is unresolved, or a warning for online_inputs. The rules TD0 to TD13 are applied by contracts/trigger_design.py. No field is required that only a collider or only a space instrument has; experiment vocabulary goes under experiment_fields.",
+ "$comment": "trigger-design/1-rc (contracts 3.38.0; owner hep-measurement): a joint trigger and offline selection design. Every numeric and descriptive leaf may be 'unknown' when unresolved_inputs lists it; the exceptions are ids and references between blocks, lists, the logic operator, the path role, the status of a bias check and the mode. A block that does not apply says 'not-applicable' where the schema allows it (stage budget and its limits, sizing samples, pareto_file, offline_binding, online_inputs, robustness); leaving it out is unresolved, or a warning for online_inputs. The rules TD0 to TD13 are applied by contracts/trigger_design.py. No field is required that only a collider or only a space instrument has; experiment vocabulary goes under experiment_fields.",
  "type": "object",
  "required": ["schema", "mode", "conditions", "prescale_columns", "graph", "paths"],
  "additionalProperties": false,
@@ -70,6 +70,7 @@
  "$defs": {
   "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"},
   "text": {"type": "string", "minLength": 1},
+  "limit": {"anyOf": [{"anyOf": [{"type": "number", "minimum": 0}, {"const": "unknown"}]}, {"const": "not-applicable"}]},
   "yes_no": {"anyOf": [{"type": "boolean"}, {"const": "unknown"}]},
   "number": {"anyOf": [{"type": "number"}, {"const": "unknown"}]},
   "nonnegative": {"anyOf": [{"type": "number", "minimum": 0}, {"const": "unknown"}]},
@@ -140,20 +141,20 @@
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "budget": {
-   "$comment": "limits; the components a stage does not have are left out",
+   "$comment": "limits; a quantity the rates or the usage give and that has no limit here is a warning, unless its limit is 'not-applicable'",
    "type": "object",
    "required": [],
    "additionalProperties": false,
    "properties": {
     "headroom": {"$comment": "fraction of every limit kept free; a component holds when used <= limit * (1 - headroom)", "$ref": "#/$defs/fraction"},
-    "rate_hz": {"$ref": "#/$defs/nonnegative"},
-    "bandwidth_Bps": {"$ref": "#/$defs/nonnegative"},
-    "cpu_s_per_event": {"$ref": "#/$defs/nonnegative"},
-    "farm_cores": {"$comment": "with cpu_s_per_event: input rate * CPU time per event <= farm_cores", "$ref": "#/$defs/nonnegative"},
-    "latency_s": {"$ref": "#/$defs/nonnegative"},
-    "buffer_s": {"$ref": "#/$defs/nonnegative"},
-    "buffer_bytes": {"$ref": "#/$defs/nonnegative"},
-    "storage_or_downlink_Bps": {"$ref": "#/$defs/nonnegative"},
+    "rate_hz": {"$ref": "#/$defs/limit"},
+    "bandwidth_Bps": {"$ref": "#/$defs/limit"},
+    "cpu_s_per_event": {"$ref": "#/$defs/limit"},
+    "farm_cores": {"$comment": "with cpu_s_per_event: input rate * CPU time per event <= farm_cores", "$ref": "#/$defs/limit"},
+    "latency_s": {"$ref": "#/$defs/limit"},
+    "buffer_s": {"$ref": "#/$defs/limit"},
+    "buffer_bytes": {"$ref": "#/$defs/limit"},
+    "storage_or_downlink_Bps": {"$ref": "#/$defs/limit"},
     "verdict": {"$comment": "ignored: verdicts are derived (TD3, TD4)", "type": "string"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
@@ -186,7 +187,10 @@
     "id": {"$ref": "#/$defs/id"},
     "kind": {"enum": ["front-end-self-trigger", "hardware", "software", "filter", "buffer", "offline-reduction", "unknown"]},
     "streaming": {"$comment": "true for a streaming-readout stage without a global trigger (TD8)", "$ref": "#/$defs/yes_no"},
-    "after": {"$comment": "the stages that feed this one", "type": "array", "items": {"$ref": "#/$defs/id"}},
+    "after": {
+     "$comment": "the stages that feed this one; [] states that none does. A graph has one stage without the field at most, its first; otherwise the order is unresolved",
+     "type": "array",
+     "items": {"$ref": "#/$defs/id"}},
     "inputs": {
      "type": "array",
      "items": {
@@ -265,7 +269,7 @@
      "type": "array",
      "items": {"$ref": "#/$defs/id"}},
     "terms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/logic"}},
-    "veto": {"$comment": "coincidence-veto: the condition that rejects the coincidence in terms", "$ref": "#/$defs/logic"},
+    "veto": {"$comment": "k-of-n and coincidence-veto only: the condition that rejects the coincidence; both veto losses are then stated (TD7)", "$ref": "#/$defs/logic"},
     "k": {"$ref": "#/$defs/count"},
     "n": {"$ref": "#/$defs/count"},
     "minimum_multiplicity": {"$ref": "#/$defs/count"},
@@ -289,7 +293,7 @@
     "role": {"enum": ["physics", "reference", "unbiased", "monitoring", "calibration"]},
     "logic": {"$ref": "#/$defs/logic"},
     "seeds": {
-     "$comment": "paths of earlier stages of which at least one must have accepted the event; their cuts count as cuts of this path",
+     "$comment": "paths of earlier stages of which at least one must have accepted the event; their cuts count as cuts of this path. [] states no particular one: every path of the stages that feed its own is then a seed, and a stage without paths passes on what reaches it; [] in a first stage reads every event. A path without the field is unresolved when a stage before its own has paths",
      "type": "array",
      "items": {"$ref": "#/$defs/id"}},
     "prescale": {"$ref": "#/$defs/prescale"},
@@ -332,7 +336,7 @@
     "uncertainty_hz": {"$ref": "#/$defs/nonnegative"},
     "unique_rate_hz": {"$ref": "#/$defs/nonnegative"},
     "unique_uncertainty_hz": {"$ref": "#/$defs/nonnegative"},
-    "bandwidth_Bps": {"$ref": "#/$defs/nonnegative"},
+    "bandwidth_Bps": {"$comment": "display only: the bandwidth of a stage is recomputed from the table", "$ref": "#/$defs/nonnegative"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "pattern_table": {
@@ -433,15 +437,34 @@
     "file": {"anyOf": [{"$ref": "#/$defs/file_ref"}, {"const": "unknown"}]},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
+  "sizing_column": {
+   "$comment": "one of prescale and unreduced_fraction: the share of the reference sample that is kept in this prescale column",
+   "type": "object",
+   "required": ["column", "signal_probes"],
+   "additionalProperties": false,
+   "properties": {
+    "column": {"$ref": "#/$defs/id"},
+    "prescale": {"$ref": "#/$defs/count"},
+    "unreduced_fraction": {"$ref": "#/$defs/fraction"},
+    "signal_probes": {"$comment": "expected in this column, before its prescale or fraction is applied", "$ref": "#/$defs/nonnegative"},
+    "background_pass": {"$ref": "#/$defs/nonnegative"},
+    "background_fail": {"$ref": "#/$defs/nonnegative"},
+    "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
+    "notes": {"type": "string"}}},
   "sizing_bin": {
    "type": "object",
-   "required": ["bin", "target_sigma", "efficiency", "signal_probes"],
+   "required": ["bin", "target_sigma", "efficiency"],
    "additionalProperties": false,
    "properties": {
     "bin": {"$ref": "#/$defs/text"},
     "target_sigma": {"$ref": "#/$defs/positive"},
     "efficiency": {"$ref": "#/$defs/open_fraction"},
     "signal_probes": {"$comment": "expected signal probes S before the prescale or the unreduced fraction is applied", "$ref": "#/$defs/nonnegative"},
+    "columns": {
+     "$comment": "in place of signal_probes, for a reference whose prescale differs between the prescale columns: the kept probes and backgrounds are added over the columns, then sigma is computed once",
+     "type": "array",
+     "minItems": 1,
+     "items": {"$ref": "#/$defs/sizing_column"}},
     "background_pass": {"$comment": "background under the passing probes, on the same basis as signal_probes", "$ref": "#/$defs/nonnegative"},
     "background_fail": {"$ref": "#/$defs/nonnegative"},
     "fitted_background_variance": {
@@ -451,7 +474,7 @@
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "sizing": {
-   "$comment": "one of prescale and unreduced_fraction; variance = e(1-e)/S [1 + ((1-e)^2 B_pass + e^2 B_fail)/(e(1-e) S)] N/N_eff, background terms times (1 + 1/r) for a sideband",
+   "$comment": "one of prescale and unreduced_fraction, or neither when the bins give columns; variance = e(1-e)/S [1 + ((1-e)^2 B_pass + e^2 B_fail)/(e(1-e) S)] N/N_eff, background terms times (1 + 1/r) for a sideband",
    "type": "object",
    "required": ["bins"],
    "additionalProperties": false,
@@ -485,7 +508,7 @@
       "calibration-source",
       "emulation-on-unbiased",
       "unknown"]},
-    "reference_path": {"$ref": "#/$defs/id"},
+    "reference_path": {"$comment": "the reference; for tag-and-probe the path that the tag fires", "$ref": "#/$defs/id"},
     "injection": {
      "$comment": "what is injected, where, at what rate",
      "type": "object",
@@ -540,8 +563,11 @@
     "id": {"$ref": "#/$defs/id"},
     "variable": {"$comment": "the offline variable", "$ref": "#/$defs/id"},
     "unit": {"$ref": "#/$defs/text"},
-    "trigger_variables": {"$comment": "the online variables the trigger cuts on that this offline variable follows", "type": "array", "items": {"$ref": "#/$defs/id"}},
-    "paths": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+    "trigger_variables": {
+     "$comment": "the online variables the trigger cuts on that this offline variable follows; [] states that it follows none. Without a link to a variable that a bound path cuts on the binding is unresolved",
+     "type": "array",
+     "items": {"$ref": "#/$defs/id"}},
+    "paths": {"$comment": "the paths whose turn-on this is; default: every physics path", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
     "analysis_range": {
      "type": "object",
      "required": ["low", "high"],
@@ -628,6 +654,9 @@
       "evaluation": {"enum": ["summed-over-condition-bins", "mean-rate", "unknown"]},
       "rate": {"enum": ["input-rate", "recorded-rate", "unknown"]},
       "time": {"enum": ["wall-clock", "live-time", "unknown"]},
+      "within_bin_term": {
+       "$comment": "bias of the sum from the spread of n tau inside the condition bins, in units of the figure of merit; at most 0.1 of figure_of_merit_uncertainty, except with the recorded rate, which is linear",
+       "$ref": "#/$defs/nonnegative"},
       "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
       "notes": {"type": "string"}}},
     "evaluator": {"$comment": "the hep-statistics artifact that evaluates an expected limit", "anyOf": [{"$ref": "#/$defs/file_ref"}, {"const": "unknown"}]},
@@ -668,7 +697,7 @@
       "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
       "notes": {"type": "string"}}},
     "search_run": {"$comment": "the computational-run of the search; its provenance.created is a full RFC 3339 time", "anyOf": [{"$ref": "#/$defs/file_ref"}, {"const": "unknown"}]},
-    "pareto_file": {"anyOf": [{"$ref": "#/$defs/file_ref"}, {"const": "unknown"}]},
+    "pareto_file": {"anyOf": [{"anyOf": [{"$ref": "#/$defs/file_ref"}, {"const": "unknown"}]}, {"const": "not-applicable"}]},
     "selection_rule": {"$ref": "#/$defs/text"},
     "optimism": {
      "type": "object",

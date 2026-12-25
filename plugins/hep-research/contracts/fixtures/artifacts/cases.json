@@ -52,6 +52,7 @@
   "theory_spec_v26_propagation.json",
   "trigger_design.json",
   "trigger_design_coincidence_veto.json",
+  "trigger_design_complete.json",
   "trigger_design_cross_fitting.json",
   "trigger_design_illustrative.json",
   "trigger_design_incremental.json",
@@ -59,6 +60,7 @@
   "trigger_design_raw_bits_coherent.json",
   "trigger_design_raw_bits_independent.json",
   "trigger_design_raw_bits_two_prescales.json",
+  "trigger_design_sized_by_column.json",
   "trigger_design_wide_plateau_with_reason.json"
  ],
  "invalid": {

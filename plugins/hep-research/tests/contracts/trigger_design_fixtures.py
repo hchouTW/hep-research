@@ -41,8 +41,9 @@ def accidentals(**extra) -> dict:
             "relative_bound": 0.008, **extra}
 
 
-def independence() -> dict:
-    return {"assumption": "channels fire independently", "test": {"method": "delayed-windows", "result": 0.01, "uncertainty": 0.02}}
+def independence(refs=file_ref) -> dict:
+    return {"assumption": "channels fire independently", "test": {"method": "delayed-windows", "result": 0.01, "uncertainty": 0.02,
+                                                                  "file": refs("independence_test.json")}}
 
 
 def rates(column: str, factor: float, tables: bool = True) -> dict:
@@ -50,15 +51,18 @@ def rates(column: str, factor: float, tables: bool = True) -> dict:
     (1e6 and 1.1e5 B/s; the 10 Hz pattern of the software stage is written to two streams)."""
     def pattern(paths, rate, copies=1):
         return {"paths": paths, "rate_hz": rate * factor, "bandwidth_Bps": 1000.0 * rate * factor * copies}
-    hardware = {"stage": "hardware", "or_rate_hz": 1000.0 * factor, "bandwidth_Bps": 1.0e6 * factor,
+    hardware = {"stage": "hardware", "or_rate_hz": 1000.0 * factor, "or_rate_uncertainty_hz": 10.0 * factor,
+                "bandwidth_Bps": 1.0e6 * factor, "bandwidth_uncertainty_Bps": 1.0e4 * factor,
                 "usage": {"latency_s": 3e-6},
                 "pattern_table": {"prescale_state": "after-prescale", "patterns": [
                     pattern(["hw_muon"], 900.0), pattern(["hw_coincidence"], 80.0), pattern(["hw_random"], 10.0),
                     pattern(["hw_muon", "hw_coincidence"], 10.0)]}}
-    software = {"stage": "software", "or_rate_hz": 100.0 * factor, "bandwidth_Bps": 1.1e5 * factor,
+    software = {"stage": "software", "or_rate_hz": 100.0 * factor, "or_rate_uncertainty_hz": 1.0 * factor,
+                "bandwidth_Bps": 1.1e5 * factor, "bandwidth_uncertainty_Bps": 1.1e3 * factor,
                 "usage": {"input_rate_hz": 1000.0 * factor, "cpu_s_per_event": 0.015},
-                "paths": [{"path": "sw_muon", "rate_hz": 90.0 * factor, "unique_rate_hz": 60.0 * factor},
-                          {"path": "sw_muon_tight", "rate_hz": 20.0 * factor, "unique_rate_hz": 0.0}],
+                "paths": [{"path": "sw_muon", "rate_hz": 90.0 * factor, "uncertainty_hz": 0.9, "unique_rate_hz": 60.0 * factor, "unique_uncertainty_hz": 0.6},
+                          {"path": "sw_muon_tight", "rate_hz": 20.0 * factor, "uncertainty_hz": 0.2, "unique_rate_hz": 0.0,
+                           "unique_uncertainty_hz": 0.1}],
                 "pattern_table": {"prescale_state": "after-prescale", "patterns": [
                     pattern(["sw_muon"], 60.0), pattern(["sw_muon", "sw_muon_tight"], 20.0), pattern(["sw_muon_loose"], 8.0),
                     pattern(["sw_jet"], 2.0), pattern(["sw_muon", "sw_muon_loose"], 10.0, copies=2), pattern([], 900.0)]}}
@@ -84,8 +88,8 @@ def extension(refs=file_ref) -> dict:
             "result": {"difference": 0.001, "uncertainty": 0.002}, "file": refs("bias_check.json")}
 
     def sizing(**extra):
-        return {"samples": ["sample_a"], "prescale": 1, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.95, "signal_probes": 1.0e4,
-                                         "required_reference_events": 5000}], **extra}
+        return {"samples": ["sample_a"], "prescale": 1, "weight_inflation": 1.0, "bins": [
+            {"bin": "all", "target_sigma": 0.005, "efficiency": 0.95, "signal_probes": 1.0e4, "required_reference_events": 5000}], **extra}
     return {
         "schema": "trigger-design/1-rc", "mode": "new",
         "conditions": {"variables": [{"name": "instantaneous_intensity", "unit": "arbitrary", "low": 0.0, "high": 20.0}],
@@ -109,24 +113,25 @@ def extension(refs=file_ref) -> dict:
             {"id": "hw_muon", "stage": "hardware", "class": "event", "role": "physics", "logic": threshold("online_muon_pt", 20.0),
              "probed_variables": ["online_muon_pt"]},
             {"id": "hw_coincidence", "stage": "hardware", "class": "time-window-multiplicity", "role": "physics", "streams": ["main"],
-             "logic": {"op": "k-of-n", "k": 2, "n": 8, "window_s": 1e-7, "accidentals": accidentals(),
-                       "channel_independence": independence()}, "probed_variables": ["time_difference"]},
+             "logic": {"op": "k-of-n", "k": 2, "n": 8, "window_s": 1e-7, "cut_variables": ["time_difference"], "accidentals": accidentals(),
+                       "channel_independence": independence(refs)}, "probed_variables": ["time_difference"]},
             {"id": "hw_random", "stage": "hardware", "class": "periodic-random", "role": "unbiased", "streams": ["monitor"],
              "logic": {"op": "random", "rate_hz": 10.0}, "budget_share": 0.01},
             {"id": "sw_muon", "stage": "software", "class": "event", "role": "physics", "seeds": ["hw_muon"], "streams": ["main"],
              "logic": threshold("online_muon_pt", 24.0), "probed_variables": ["online_muon_pt"]},
             {"id": "sw_muon_tight", "stage": "software", "class": "event", "role": "physics", "seeds": ["hw_muon"], "streams": ["main"],
              "logic": threshold("online_muon_pt", 28.0), "probed_variables": ["online_muon_pt"]},
-            {"id": "sw_muon_loose", "stage": "software", "class": "event", "role": "reference", "streams": ["monitor"],
+            {"id": "sw_muon_loose", "stage": "software", "class": "event", "role": "reference", "seeds": ["hw_muon"], "streams": ["monitor"],
              "logic": threshold("online_muon_pt", 10.0), "budget_share": 0.05},
-            {"id": "sw_jet", "stage": "software", "class": "event", "role": "reference", "streams": ["monitor"],
+            {"id": "sw_jet", "stage": "software", "class": "event", "role": "reference", "seeds": ["hw_random"], "streams": ["monitor"],
              "logic": threshold("online_jet_et", 100.0), "budget_share": 0.02}],
         "samples": [
-            {"id": "sample_a", "origin": "data", "roles": ["rate", "optimization"], "file": refs("samples_a.json"),
+            {"id": "sample_a", "origin": "data", "roles": ["rate", "optimization", "reference-sizing", "online-input"], "file": refs("samples_a.json"),
              "release_id": "release-1", "observables_read": [{"variable": "cos_theta", "low": -1.0, "high": 0.5}], "regions_read": ["control"]},
             {"id": "sample_b", "origin": "data", "roles": ["evaluation"], "file": refs("samples_b.json"),
              "release_id": "release-2", "observables_read": [{"variable": "cos_theta", "low": -1.0, "high": 0.5}], "regions_read": ["control"]}],
         "rate_estimate": {"source_class": "enhanced-bias-weighted", "samples": ["sample_a"],
+                          "extrapolation": {"form": "none: measured in every column", "relative_uncertainty": 0.0},
                           "columns": [rates("low_intensity", 1.0), rates("high_intensity", 2.0)], "live_time": live_time(1.0)},
         "efficiency_plan": [
             {"id": "muon_orthogonal", "path": "sw_muon", "method": "orthogonal-reference", "reference_path": "sw_jet",
@@ -134,11 +139,11 @@ def extension(refs=file_ref) -> dict:
             {"id": "tight_bootstrap", "path": "sw_muon_tight", "method": "bootstrap", "reference_path": "sw_muon_loose",
              "chain": {"variable": "online_muon_pt", "nested": True}, "both_fired_rule": "counted once, in the reference sample",
              "bias_check": copy.deepcopy(done),
-             "sizing": {"samples": ["sample_a"], "prescale": 20, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.9, "signal_probes": 4.0e5}]}},
-            {"id": "hardware_tag_and_probe", "path": "hw_muon", "method": "tag-and-probe",
+             "sizing": {"samples": ["sample_a"], "prescale": 20, "weight_inflation": 1.0, "bins": [{"bin": "all", "target_sigma": 0.005, "efficiency": 0.9, "signal_probes": 4.0e5}]}},
+            {"id": "hardware_tag_and_probe", "path": "hw_muon", "method": "tag-and-probe", "reference_path": "hw_muon",
              "tag_and_probe": {"tag": "tight muon matched to hw_muon", "probe": "second muon of the pair", "event_fired_by": "tag"},
              "bias_check": copy.deepcopy(done),
-             "sizing": {"samples": ["sample_a"], "prescale": 1, "background_estimate": "sideband", "sideband_width_ratio": 2.0,
+             "sizing": {"samples": ["sample_a"], "prescale": 1, "weight_inflation": 1.0, "background_estimate": "sideband", "sideband_width_ratio": 2.0,
                         "bins": [{"bin": "all", "target_sigma": 0.0035, "efficiency": 0.95, "signal_probes": 1.0e4,
                                   "background_pass": 500.0, "background_fail": 500.0}]}},
             {"id": "coincidence_injection", "path": "hw_coincidence", "method": "waveform-injection",
@@ -154,17 +159,22 @@ def extension(refs=file_ref) -> dict:
              "turn_on": {"model": refs("turn_on_fit.json"), "bins": [{"bin": "central", "curve": curve()}, {"bin": "forward", "curve": curve(0.9)}]},
              "plateau_threshold": {"value": 30.0, "margin": 1.0}, "object_multiplicity": 2,
              "combination": {"built_from": "per-object-factors", "independence_assumption": "the two muons fire independently",
-                             "independence_test": refs("independence_test.json")}}],
+                             "independence_test": refs("independence_test.json")}},
+            {"id": "time_difference", "variable": "offline_time_difference", "unit": "s", "trigger_variables": ["time_difference"],
+             "paths": ["hw_coincidence"], "turn_on_applied": True, "shape_uncertainty": 0.01, "object_multiplicity": 1}],
         "objective": {"family": "single-signal", "figure_of_merit": "yield", "signals": [{"id": "signal", "weight": 1.0}],
-                      "live_fraction": {"included": True, "evaluation": "summed-over-condition-bins", "rate": "input-rate", "time": "wall-clock"},
+                      "live_fraction": {"included": True, "evaluation": "summed-over-condition-bins", "rate": "input-rate", "time": "wall-clock",
+                                        "within_bin_term": 0.0005},
                       "registration": {"ref": "decisions/objective.json", "sha256": "0" * 64}},
         "optimization": {"search_space": [{"name": "sw_muon threshold", "kind": "continuous", "low": 20.0, "high": 30.0}], "method": "grid",
                          "evaluations": 11, "optimization_samples": ["sample_a"], "evaluation_samples": ["sample_b"],
                          "search_run": {"ref": "artifacts/search_run.json", "sha256": "0" * 64}, "pareto_file": refs("pareto.json"),
-                         "optimism": {"value": 0.01, "uncertainty": 0.005}},
+                         "selection_rule": "largest yield within every budget", "optimism": {"value": 0.01, "uncertainty": 0.005},
+                         "flatness": {"description": "yield 1 GeV from the optimum, relative to the optimum", "value": 0.99},
+                         "figure_of_merit_uncertainty": 0.01},
         "online_inputs": {"data_model_agreement": [{"input": "online_muon_pt", "sample": "sample_a", "statistic": "Kolmogorov distance",
-                                                    "value": 0.01, "uncertainty": 0.01}],
-                          "emulator_agreement": [{"path": "sw_muon", "agreeing_events": 999, "events": 1000}]},
+                                                    "value": 0.01, "uncertainty": 0.01, "file": refs("bias_check.json")}],
+                          "emulator_agreement": [{"path": "sw_muon", "agreeing_events": 999, "events": 1000, "file": refs("bias_check.json")}]},
         "robustness": [
             {"id": "rate_up", "description": "all rates 10 percent higher", "must_hold": True,
              "columns": [rates("low_intensity", 1.1, tables=False), rates("high_intensity", 2.2, tables=False)], "live_time": live_time(1.1),
@@ -214,6 +224,11 @@ def illustrative(doc: dict, ext: dict) -> None:
         block["evidence_ids"] = ["arxiv:2610.00001"]
 
 
+def silent(*paths: str) -> list:
+    """The patterns of paths that never fired alone: a table names every path of its stage."""
+    return [{"paths": [p], "rate_hz": 0.0, "bandwidth_Bps": 0.0} for p in paths]
+
+
 def raw_bits(model: str):
     """The software stage of the first column as raw bits: 800 Hz of sw_muon_loose alone at prescale 10 give 80 Hz; the
     two-path pattern writes to two streams."""
@@ -223,20 +238,23 @@ def raw_bits(model: str):
             {"paths": ["sw_muon"], "rate_hz": 50.0, "bandwidth_Bps": 5.0e4},
             {"paths": ["sw_muon_loose"], "rate_hz": 800.0, "bandwidth_Bps": 8.0e5},
             {"paths": ["sw_muon", "sw_muon_loose"], "rate_hz": 20.0, "bandwidth_Bps": 4.0e4,
-             "stream_bandwidth_Bps": {"main": 2.0e4, "monitor": 2.0e4}}]}
+             "stream_bandwidth_Bps": {"main": 2.0e4, "monitor": 2.0e4}},
+            *silent("sw_muon_tight", "sw_jet")]}
         entry.update(or_rate_hz=150.0, bandwidth_Bps=1.52e5, paths=[
-            {"path": "sw_muon", "rate_hz": 70.0, "unique_rate_hz": 68.0},
-            {"path": "sw_muon_loose", "rate_hz": 82.0, "unique_rate_hz": 80.0}])
+            {"path": "sw_muon", "rate_hz": 70.0, "uncertainty_hz": 0.7, "unique_rate_hz": 68.0, "unique_uncertainty_hz": 0.7},
+            {"path": "sw_muon_loose", "rate_hz": 82.0, "uncertainty_hz": 0.8, "unique_rate_hz": 80.0, "unique_uncertainty_hz": 0.8}])
     return edit
 
 
 def two_prescales(model: str, total: float):
     """One raw pattern of 100 Hz with prescales 2 and 5: 60 Hz with independent counters, 50 Hz when they are coherent."""
     def edit(_doc: dict, ext: dict) -> None:
-        ext["prescale_columns"][0]["prescales"].update(sw_muon=2, sw_muon_tight=5)
+        for column in ext["prescale_columns"]:
+            column["prescales"].update(sw_muon=2, sw_muon_tight=5)
         rate_entry(ext).update(paths=[], or_rate_hz=total, bandwidth_Bps=1000.0 * total, pattern_table={
             "prescale_state": "raw", "prescale_model": model,
-            "patterns": [{"paths": ["sw_muon", "sw_muon_tight"], "rate_hz": 100.0, "bandwidth_Bps": 1.0e5}]})
+            "patterns": [{"paths": ["sw_muon", "sw_muon_tight"], "rate_hz": 100.0, "bandwidth_Bps": 1.0e5},
+                         *silent("sw_muon_loose", "sw_jet")]})
     return edit
 
 
@@ -251,8 +269,9 @@ def incremental(_doc: dict, ext: dict) -> None:
 def veto(_doc: dict, ext: dict) -> None:
     """hw_coincidence becomes a coincidence with a veto, with an exact accidental rate outside the formula's validity."""
     path(ext, "hw_coincidence")["logic"] = {
-        "op": "coincidence-veto", "terms": [{"op": "external", "signal": "counter A"}, {"op": "external", "signal": "counter B"}],
-        "veto": {"op": "external", "signal": "counter C"}, "window_s": 1e-7, "random_veto_loss": 0.001, "veto_self_inefficiency": 0.002,
+        "op": "coincidence-veto", "terms": [
+            {"op": "external", "signal": f"counter {x}", "cut_variables": ["time_difference"]} for x in "AB"],
+        "veto": {"op": "external", "signal": "counter C", "cut_variables": []}, "window_s": 1e-7, "random_veto_loss": 0.001, "veto_self_inefficiency": 0.002,
         "accidentals": accidentals(treatment="exact", validity_variable=0.05, within_validity=False, relative_bound=0.0),
         "channel_independence": independence()}
 
@@ -270,12 +289,88 @@ def wide_plateau(_doc: dict, ext: dict) -> None:
 
 def cross_fitted(_doc: dict, ext: dict) -> None:
     ext["optimization"].update(evaluation_samples=["sample_a"], cross_fitting={"folds": 5, "minimum_effective_size": 100.0, "effective_size": 400.0})
+    ext["samples"][0]["roles"].append("evaluation")
     ext["samples"].pop()                                  # sample_b, which no block names any more
+
+
+def sized_by_column(*rows: tuple, target: float = 0.003):
+    """The reference sw_jet with prescale 10 and 100 in the two columns; muon_orthogonal sized column by column. rows:
+    (column, prescale, signal probes). 1e5 probes in each column give 11000 kept probes and sigma 0.0021."""
+    def edit(_doc: dict, ext: dict) -> None:
+        for column, prescale in zip(ext["prescale_columns"], (10, 100)):
+            column["prescales"]["sw_jet"] = prescale
+        sizing = plan(ext, "muon_orthogonal")["sizing"]
+        del sizing["prescale"], sizing["bins"][0]["signal_probes"]
+        sizing["bins"][0].update(target_sigma=target, columns=[
+            {"column": c, "prescale": d, "signal_probes": n} for c, d, n in rows])
+    return edit
+
+
+BOTH_COLUMNS = (("low_intensity", 10, 1.0e5), ("high_intensity", 100, 1.0e5))
+
+
+def complete(doc: dict, ext: dict) -> None:
+    """Every field of the schema that the passing design leaves out, once (test_trigger_design_omissions.py)."""
+    incremental(doc, ext)
+    ext["existing_menu"]["paths"].append("sw_score")
+    ext["conditions"]["variables"].append({"name": "season", "values": ["summer", "winter"]})
+    ext["conditions"]["bins"][0]["intervals"]["season"] = {"values": ["summer", "winter"]}
+    for column, share in zip(ext["prescale_columns"], (0.1, 0.05)):
+        column["kept_shares"] = {"sw_muon_loose": share}
+    stage(ext, "hardware")["budget"].update(buffer_s=1.0, buffer_bytes=1.0e6, storage_or_downlink_Bps=4.0e6, verdict="ignored")
+    stage(ext, "hardware")["dead_time"] = {"model": "simulated", "live_fraction_target": 0.95}
+    stage(ext, "software")["streaming"] = False
+    ext["paths"].append({
+        "id": "sw_score", "stage": "software", "class": "score", "role": "monitoring", "seeds": ["hw_muon"], "prescale": 2, "streams": ["monitor"],
+        "logic": {"op": "or", "terms": [
+            {"op": "score", "variable": "network_score", "comparison": ">=", "value": 0.5},
+            {"op": "window-multiplicity", "minimum_multiplicity": 5, "window_s": 1e-6, "cut_variables": ["hit_count"]}]},
+        "score": {"model": "network 1", "working_point": 0.5, "rate_stability_check": "rate against intensity"}})
+    ext["rate_estimate"]["declared_rounding"] = 1e-9
+    for block in (ext["rate_estimate"], *ext["robustness"]):
+        for column in block["columns"]:
+            column["source_class"] = "enhanced-bias-weighted"
+            column["stages"][0]["usage"].update(buffer_s=0.5, buffer_bytes=5.0e5, storage_or_downlink_Bps=column["stages"][0]["bandwidth_Bps"])
+            software = column["stages"][1]
+            software["overlap_matrix"] = [[1.0, 0.2], [0.2, 1.0]]
+            if "pattern_table" in software:
+                software["pattern_table"]["patterns"] += silent("sw_score")
+            for row in software["paths"]:
+                row.update(bandwidth_Bps=1000.0 * row["rate_hz"])
+        for row in block["live_time"]:
+            row["live_fraction"] = 0.96
+    ext["robustness"][0]["verdict"] = "ignored"
+    plan(ext, "tight_bootstrap")["chain"].update(nested=False, non_nested_term={"value": 0.01, "uncertainty": 0.001})
+    plan(ext, "coincidence_unbiased")["combination"] = {"built_from": "event-level-measurement"}
+    sizing = plan(ext, "hardware_tag_and_probe")["sizing"]
+    del sizing["prescale"], sizing["sideband_width_ratio"], sizing["bins"][0]["signal_probes"]
+    del sizing["bins"][0]["background_pass"], sizing["bins"][0]["background_fail"]
+    sizing["background_estimate"] = "fitted"
+    sizing["bins"][0].update(fitted_background_variance=1e-7, columns=[
+        {"column": c["id"], "unreduced_fraction": 1.0, "signal_probes": 5000.0, "background_pass": 250.0, "background_fail": 250.0}
+        for c in ext["prescale_columns"]])
+    binding(ext).update(cut={"low": 32.0, "high": 180.0}, plateau_end={"value": 190.0, "margin": 5.0}, trigger_matching="within a cone")
+    ext["objective"].update(family="multi-signal", aggregation="weighted", evaluator=file_ref("evaluator.json"))
+    ext["optimization"]["search_space"].append({"name": "isolation", "kind": "categorical", "values": ["loose", "tight"]})
+    ext["experiment_fields"] = {"synthetic:operator": "night shift"}
 
 
 def drop(table, key: str):
     """A mutation that deletes key from table(extension)."""
     return lambda _doc, ext: table(ext).pop(key)
+
+
+def switched_off(name: str, *columns: int):
+    """Switch a software path that never fires with another one off in these columns, and take its rate out of the tables."""
+    def edit(_doc: dict, ext: dict) -> None:
+        for i in columns:
+            ext["prescale_columns"][i]["prescales"][name] = 0
+            entry = rate_entry(ext, i)
+            (row,) = [p for p in entry["pattern_table"]["patterns"] if name in p["paths"]]
+            entry["pattern_table"]["patterns"].remove(row)
+            entry["or_rate_hz"] -= row["rate_hz"]
+            entry["bandwidth_Bps"] -= row["bandwidth_Bps"]
+    return edit
 
 
 def put(table, **values):
@@ -305,6 +400,8 @@ VALID = {
     "trigger_design_provisional": trigger_design(simulated),
     "trigger_design_wide_plateau_with_reason": trigger_design(wide_plateau),
     "trigger_design_cross_fitting": trigger_design(cross_fitted),
+    "trigger_design_sized_by_column": trigger_design(sized_by_column(*BOTH_COLUMNS)),
+    "trigger_design_complete": trigger_design(complete),
 }
 
 CODE = "trigger_design."
@@ -338,7 +435,7 @@ SINGLE_FILE = {
     "td1_bias_check_missing": (drop(lambda e: plan(e, "muon_orthogonal"), "bias_check"), [CODE + "td1_bias_check_missing"]),
     "td1_bias_check_without_result": (drop(lambda e: plan(e, "muon_orthogonal")["bias_check"], "result"), [CODE + "td1_bias_check_result_missing"]),
     "td2_zero_budget_share": (put(lambda e: path(e, "sw_jet"), budget_share=0.0), [CODE + "td2_budget_share_missing"]),
-    "td2_reference_switched_off": (put(lambda e: e["prescale_columns"][1]["prescales"], sw_jet=0), [CODE + "td2_path_switched_off"]),
+    "td2_reference_switched_off": (switched_off("sw_jet", 1), [CODE + "td2_path_switched_off"]),
     "td2_sizing_missing": (drop(lambda e: plan(e, "muon_orthogonal"), "sizing"), [CODE + "td2_sizing_missing"]),
     "td2_target_not_met": (put(lambda e: plan(e, "muon_orthogonal")["sizing"]["bins"][0], target_sigma=0.002), [CODE + "td2_target_not_met"]),
     "td2_background_ignored": (put(lambda e: plan(e, "hardware_tag_and_probe")["sizing"]["bins"][0], target_sigma=0.0025), [CODE + "td2_target_not_met"]),
@@ -347,7 +444,7 @@ SINGLE_FILE = {
                                      put(lambda e: plan(e, "muon_orthogonal")["sizing"], unreduced_fraction=1.0),
                                      put(lambda e: path(e, "sw_jet"), prescale=1000)), [CODE + "td2_prescale_larger_than_sized"]),
     "td2_monitoring_reference_switched_off": (all_of(put(lambda e: path(e, "sw_jet"), role="monitoring"),
-                                                     put(lambda e: e["prescale_columns"][1]["prescales"], sw_jet=0)),
+                                                     switched_off("sw_jet", 1)),
                                               [CODE + "td2_path_switched_off"]),
     "td2_background_without_estimate": (drop(lambda e: plan(e, "hardware_tag_and_probe")["sizing"], "background_estimate"),
                                         [CODE + "td2_sizing_incomplete"]),
