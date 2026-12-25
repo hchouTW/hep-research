@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.86.0"
+      },
+      {
+       "fixed": "0.90.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "6edcd9455ed00bc73d5f9c633ec9d1490d1cfda5",
     "fixed_commit": "97f40f21238e3f94146df1f621df6d889113ca02",
-    "introduced_basis": "the script was added in this commit, with a bootstrap of the median that does not know the readout step; first release that contains it"
+    "introduced_basis": "the script was added in this commit, with a bootstrap of the median that does not know the readout step; first release that contains it",
+    "fixed_basis": "fixed on fix/charge-scale-digitized-signals (PR #513), released in 0.90.0"
    }
   }
  ],
