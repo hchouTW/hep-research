@@ -61,3 +61,6 @@ Claims are written and checked only through the lifecycle in `scripts/hep_review
 
 The shipped claims are in `assets/claims.json`. What each scope supports, on what evidence, is in the
 [support matrix](support-matrix.md).
+
+**Done when** `check_registry` with `current=True` lists nothing, and each claim is quoted with its state and whether it
+applies on the host in use.

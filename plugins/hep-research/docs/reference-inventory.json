@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 74354,
+   "bytes": 74504,
    "uncited": 0
   },
   "hep-statistics": {
@@ -5336,7 +5336,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "cefdc62c2 2026-12-25"
+   "last_commit": "030df0145 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5393,8 +5393,8 @@
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
    "owner": "hep-review",
-   "bytes": 4802,
-   "lines": 64,
+   "bytes": 4952,
+   "lines": 67,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
@@ -5427,7 +5427,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "cefdc62c2 2026-12-25"
+   "last_commit": "030df0145 2026-12-25"
   },
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
@@ -5500,7 +5500,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "cefdc62c2 2026-12-25"
+   "last_commit": "030df0145 2026-12-25"
   },
   {
    "path": "skills/hep-statistics/references/applicability.md",
