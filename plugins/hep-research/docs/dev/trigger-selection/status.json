@@ -1,0 +1,153 @@
+{
+ "schema": "trigsel-status/1",
+ "updated": "2026-12-25T08:44:15Z",
+ "phases": {
+  "T0": {
+   "state": "in-progress",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T0",
+   "branch": "trigsel/T0",
+   "task_card": "tasks/T0.md",
+   "gate_record": "gates/T0.md",
+   "blocked_on": []
+  },
+  "T1": {
+   "state": "not-started",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T1",
+   "branch": "trigsel/T1",
+   "task_card": "tasks/T1.md",
+   "gate_record": "gates/T1.md",
+   "blocked_on": []
+  },
+  "T2": {
+   "state": "not-started",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T2",
+   "branch": "trigsel/T2",
+   "task_card": "tasks/T2.md",
+   "gate_record": "gates/T2.md",
+   "blocked_on": [
+    "P1 time limit: decide after timing the kernel on a compute node"
+   ]
+  },
+  "T3": {
+   "state": "not-started",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T3",
+   "branch": "trigsel/T3",
+   "task_card": "tasks/T3.md",
+   "gate_record": "gates/T3.md",
+   "blocked_on": []
+  },
+  "T4": {
+   "state": "not-started",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T4",
+   "branch": "trigsel/T4",
+   "task_card": "tasks/T4.md",
+   "gate_record": "gates/T4.md",
+   "blocked_on": []
+  },
+  "T5": {
+   "state": "not-started",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T5",
+   "branch": "trigsel/T5",
+   "task_card": "tasks/T5.md",
+   "gate_record": "gates/T5.md",
+   "blocked_on": []
+  },
+  "T6": {
+   "state": "not-started",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T6",
+   "branch": "trigsel/T6",
+   "task_card": "tasks/T6.md",
+   "gate_record": "gates/T6.md",
+   "blocked_on": []
+  }
+ },
+ "clone": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research",
+ "integration_worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-integration",
+ "baseline_worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-baseline",
+ "work_root": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-integration/.trigsel-work",
+ "merged_origin_main": [
+  "0f172843eaefd67e2a446636d8410dada9c26566"
+ ],
+ "upload_entries": {
+  "E0": 3940,
+  "limit_for_task": 4040,
+  "max_upload_entries": 5000
+ },
+ "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
+ "slurm": {
+  "partition": "edr1-al9_short_serial",
+  "account": "ams",
+  "qos": null,
+  "units": {
+   "N": 4,
+   "cpus": 8,
+   "mem": "16000M",
+   "time": "02:00:00"
+  },
+  "slow": {
+   "cpus": 1,
+   "mem": "4000M",
+   "time": "00:20:00"
+  },
+  "excluded_nodes": 5,
+  "tmpdir": "node-local, removed at exit"
+ },
+ "jobs": [
+  {
+   "id": "9017963",
+   "phase": "baseline",
+   "kind": "units array 1-4",
+   "commit": "0f172843e",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id, static part passed"
+  }
+ ],
+ "decisions": [
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "lost package files",
+   "decision": "evidence scripts are rewritten independently from the task text and compared with the quoted numbers; numbers that cannot be reproduced are recorded; thresholds stay; disagreements go to the user"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "Open Question 10",
+   "decision": "site settings as in the hep-detector practice task"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "phase go-ahead",
+   "decision": "a phase merges into the integration branch without asking when all its gates pass and its R2 review has no critical or major finding left; otherwise stop and ask"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "publishing",
+   "decision": "no push, pull request, merge into main or release; asked once at the end"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "task default",
+   "topic": "Open Question 11",
+   "decision": "extend efficiency.py turn-on"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "registrations",
+   "decision": "registrations.md; stricter values where the task's own false-fail or power is not reached; no threshold changed"
+  }
+ ],
+ "fact_check": {
+  "commit": "0f172843e",
+  "changed_since_task_text": [
+   "CONTRACTS_VERSION is 3.37.0 and CORE_VERSION 2.6.0; provisional numbers of this task: 3.38.0 and 2.7.0",
+   "upload entries on main 3940 (3909 at a68f200)",
+   "hep-measurement quick load 25567 of 25600 bytes: 33 left, not 264; T2 shortens the guide before adding a row",
+   "hep-detector quick load unchanged (24880, 720 left)"
+  ]
+ },
+ "stops": []
+}

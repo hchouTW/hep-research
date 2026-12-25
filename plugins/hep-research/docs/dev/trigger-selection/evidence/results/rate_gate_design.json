@@ -1,0 +1,346 @@
+{
+ "seed": 401,
+ "fast": false,
+ "numpy": "2.4.6",
+ "registered_checks": [
+  "rate, unweighted",
+  "rate, Exp(1) weights",
+  "bandwidth, unweighted",
+  "bandwidth, Exp(1) weights",
+  "rate, enhanced bias, weight 300, 25 heavy per toy",
+  "bandwidth, enhanced bias, weight 300, 25 heavy per toy"
+ ],
+ "checks": [
+  {
+   "name": "quoted: weight 300, p = 1e-6, mu = 1090",
+   "mean_events": 1090,
+   "effective_events": 1000.5990073817408,
+   "heavy_fraction": 1e-06,
+   "heavy_weight": 300.0,
+   "heavy_events_per_toy": 0.00109,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -11.78706438484898,
+   "s": 0.07909152830185773,
+   "variance_interval": [
+    0.9148169322030605,
+    1.3719738758955682
+   ],
+   "gaussian_interval": [
+    0.7397888718868881,
+    1.2602111281131119
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00050975,
+   "false_fail": 0.0013675,
+   "false_fail_error": 1.8489862087100598e-05,
+   "false_fail_with_0.075_percent_per_side": 0.0018515,
+   "false_fail_with_3.29_s": 0.00571225,
+   "power_against_variance_5_percent_low": 0.33613525,
+   "power_against_variance_5_percent_low_with_3.29_s": 0.0009145,
+   "power_against_bias_0.2_sigma": 0.99793625
+  },
+  {
+   "name": "rate, unweighted",
+   "mean_events": 1000,
+   "effective_events": 1000.0,
+   "heavy_fraction": 0.0,
+   "heavy_weight": 0.0,
+   "heavy_events_per_toy": 0.0,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -0.5,
+   "s": 0.001,
+   "variance_interval": [
+    0.996706,
+    1.003298
+   ],
+   "gaussian_interval": [
+    0.99671,
+    1.00329
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00050175,
+   "false_fail": 0.00098175,
+   "false_fail_error": 1.5666445033893298e-05,
+   "false_fail_with_0.075_percent_per_side": 0.001498,
+   "false_fail_with_3.29_s": 0.00100075,
+   "power_against_variance_5_percent_low": 1.0,
+   "power_against_variance_5_percent_low_with_3.29_s": 1.0,
+   "power_against_bias_0.2_sigma": 0.99777975
+  },
+  {
+   "name": "rate, Exp(1) weights",
+   "mean_events": 2000,
+   "effective_events": 1000.0,
+   "heavy_fraction": 0.0,
+   "heavy_weight": 0.0,
+   "heavy_events_per_toy": 0.0,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -0.75,
+   "s": 0.0017320508075688774,
+   "variance_interval": [
+    0.9943065119367369,
+    1.0056951667713718
+   ],
+   "gaussian_interval": [
+    0.9943015528430984,
+    1.0056984471569017
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.0004935,
+   "false_fail": 0.00128125,
+   "false_fail_error": 1.789727632909544e-05,
+   "false_fail_with_0.075_percent_per_side": 0.00173025,
+   "false_fail_with_3.29_s": 0.00127375,
+   "power_against_variance_5_percent_low": 1.0,
+   "power_against_variance_5_percent_low_with_3.29_s": 1.0,
+   "power_against_bias_0.2_sigma": 0.997794
+  },
+  {
+   "name": "rate, enhanced bias, weight 300, 10 heavy per toy",
+   "mean_events": 27465,
+   "effective_events": 1000.0560943657644,
+   "heavy_fraction": 0.0003640997633351538,
+   "heavy_weight": 300.0,
+   "heavy_events_per_toy": 10.0,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -4.78025250372809,
+   "s": 0.009703976500506924,
+   "variance_interval": [
+    0.9683578398358952,
+    1.032120954286731
+   ],
+   "gaussian_interval": [
+    0.9680739173133323,
+    1.0319260826866679
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00048825,
+   "false_fail": 0.00102675,
+   "false_fail_error": 1.6021469970012117e-05,
+   "false_fail_with_0.075_percent_per_side": 0.0015095,
+   "false_fail_with_3.29_s": 0.00101325,
+   "power_against_variance_5_percent_low": 0.9766545,
+   "power_against_variance_5_percent_low_with_3.29_s": 0.974888,
+   "power_against_bias_0.2_sigma": 0.99787425
+  },
+  {
+   "name": "rate, enhanced bias, weight 30, 10 heavy per toy",
+   "mean_events": 3202,
+   "effective_events": 1000.1692913385828,
+   "heavy_fraction": 0.003123048094940662,
+   "heavy_weight": 30.0,
+   "heavy_events_per_toy": 10.0,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -3.208945261640524,
+   "s": 0.0073833441261988,
+   "variance_interval": [
+    0.9758412896571523,
+    1.024457758899278
+   ],
+   "gaussian_interval": [
+    0.9757087978248059,
+    1.024291202175194
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.0005155,
+   "false_fail": 0.00128275,
+   "false_fail_error": 1.790774971904622e-05,
+   "false_fail_with_0.075_percent_per_side": 0.001739,
+   "false_fail_with_3.29_s": 0.001285,
+   "power_against_variance_5_percent_low": 0.99987225,
+   "power_against_variance_5_percent_low_with_3.29_s": 0.99986175,
+   "power_against_bias_0.2_sigma": 0.99782575
+  },
+  {
+   "name": "rate, enhanced bias, weight 10, 10 heavy per toy",
+   "mean_events": 1483,
+   "effective_events": 1000.5374039627986,
+   "heavy_fraction": 0.006743088334457181,
+   "heavy_weight": 10.0,
+   "heavy_events_per_toy": 10.0,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -1.4754601618220824,
+   "s": 0.0040733444250625785,
+   "variance_interval": [
+    0.9866309476344521,
+    1.0134547782046097
+   ],
+   "gaussian_interval": [
+    0.9865986968415441,
+    1.013401303158456
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00050475,
+   "false_fail": 0.00138825,
+   "false_fail_error": 1.862961352256133e-05,
+   "false_fail_with_0.075_percent_per_side": 0.001867,
+   "false_fail_with_3.29_s": 0.00139725,
+   "power_against_variance_5_percent_low": 1.0,
+   "power_against_variance_5_percent_low_with_3.29_s": 1.0,
+   "power_against_bias_0.2_sigma": 0.99781975
+  },
+  {
+   "name": "bandwidth, unweighted",
+   "mean_events": 1251,
+   "effective_events": 1000.7999999999975,
+   "heavy_fraction": 0.0,
+   "heavy_weight": 0.0,
+   "heavy_events_per_toy": 0.0,
+   "size_shape": 4.0,
+   "reported_pull_shift_times_sqrt_effective_events": -0.5999999999999995,
+   "s": 0.0012956299912940139,
+   "variance_interval": [
+    0.9957418607840832,
+    1.004264389067579
+   ],
+   "gaussian_interval": [
+    0.9957373773286426,
+    1.0042626226713574
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00051225,
+   "false_fail": 0.00121,
+   "false_fail_error": 1.7392527130926086e-05,
+   "false_fail_with_0.075_percent_per_side": 0.00163325,
+   "false_fail_with_3.29_s": 0.0012085,
+   "power_against_variance_5_percent_low": 1.0,
+   "power_against_variance_5_percent_low_with_3.29_s": 1.0,
+   "power_against_bias_0.2_sigma": 0.99783275
+  },
+  {
+   "name": "bandwidth, Exp(1) weights",
+   "mean_events": 2501,
+   "effective_events": 1000.3999999999975,
+   "heavy_fraction": 0.0,
+   "heavy_weight": 0.0,
+   "heavy_events_per_toy": 0.0,
+   "size_shape": 4.0,
+   "reported_pull_shift_times_sqrt_effective_events": -0.8999999999999994,
+   "s": 0.0022445455678327332,
+   "variance_interval": [
+    0.9926500745651119,
+    1.0074418920459471
+   ],
+   "gaussian_interval": [
+    0.9926154450818303,
+    1.0073845549181697
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00051425,
+   "false_fail": 0.00134775,
+   "false_fail_error": 1.8355857375780625e-05,
+   "false_fail_with_0.075_percent_per_side": 0.00181775,
+   "false_fail_with_3.29_s": 0.0013705,
+   "power_against_variance_5_percent_low": 1.0,
+   "power_against_variance_5_percent_low_with_3.29_s": 1.0,
+   "power_against_bias_0.2_sigma": 0.9978025
+  },
+  {
+   "name": "bandwidth, enhanced bias, weight 300, 10 heavy per toy",
+   "mean_events": 31126,
+   "effective_events": 1000.005546892114,
+   "heavy_fraction": 0.00032127481847972754,
+   "heavy_weight": 300.0,
+   "heavy_events_per_toy": 10.0,
+   "size_shape": 4.0,
+   "reported_pull_shift_times_sqrt_effective_events": -6.3755196473363895,
+   "s": 0.01400710714523888,
+   "variance_interval": [
+    0.9544076620846991,
+    1.0463648806421773
+   ],
+   "gaussian_interval": [
+    0.953916617492164,
+    1.046083382507836
+   ],
+   "experiments": 100000,
+   "bias_false_fail": 0.00046,
+   "false_fail": 0.00129,
+   "false_fail_error": 0.00011357816691600547,
+   "false_fail_with_0.075_percent_per_side": 0.00163,
+   "false_fail_with_3.29_s": 0.00126,
+   "power_against_variance_5_percent_low": 0.62985,
+   "power_against_variance_5_percent_low_with_3.29_s": 0.6157,
+   "power_against_bias_0.2_sigma": 0.99792
+  },
+  {
+   "name": "bandwidth, enhanced bias, weight 300, 25 heavy per toy",
+   "mean_events": 46099,
+   "effective_events": 1000.0282137248163,
+   "heavy_fraction": 0.0005423111130393284,
+   "heavy_weight": 300.0,
+   "heavy_events_per_toy": 25.0,
+   "size_shape": 4.0,
+   "reported_pull_shift_times_sqrt_effective_events": -4.115920502523833,
+   "s": 0.00898124057555392,
+   "variance_interval": [
+    0.9716020135627932,
+    1.0299394337215306
+   ],
+   "gaussian_interval": [
+    0.9704517185064276,
+    1.0295482814935724
+   ],
+   "experiments": 100000,
+   "bias_false_fail": 0.00047,
+   "false_fail": 0.00142,
+   "false_fail_error": 0.00011916375287812985,
+   "false_fail_with_0.075_percent_per_side": 0.00166,
+   "false_fail_with_3.29_s": 0.00115,
+   "power_against_variance_5_percent_low": 0.99441,
+   "power_against_variance_5_percent_low_with_3.29_s": 0.99182,
+   "power_against_bias_0.2_sigma": 0.99793
+  },
+  {
+   "name": "rate, enhanced bias, weight 300, 25 heavy per toy",
+   "mean_events": 46099,
+   "effective_events": 1250.0352671560233,
+   "heavy_fraction": 0.0005423111130393284,
+   "heavy_weight": 300.0,
+   "heavy_events_per_toy": 25.0,
+   "size_shape": null,
+   "reported_pull_shift_times_sqrt_effective_events": -3.429933752103197,
+   "s": 0.006197644801357865,
+   "variance_interval": [
+    0.9797314159254014,
+    1.0203809965168804
+   ],
+   "gaussian_interval": [
+    0.9796097486035327,
+    1.0203902513964673
+   ],
+   "experiments": 4000000,
+   "bias_false_fail": 0.00050975,
+   "false_fail": 0.001066,
+   "false_fail_error": 1.6324827717314507e-05,
+   "false_fail_with_0.075_percent_per_side": 0.00150275,
+   "false_fail_with_3.29_s": 0.00102375,
+   "power_against_variance_5_percent_low": 0.99999925,
+   "power_against_variance_5_percent_low_with_3.29_s": 0.99999925,
+   "power_against_bias_0.2_sigma": 0.99782875
+  }
+ ],
+ "sum_of_false_fail_over_six_registered_checks": 0.00730675,
+ "bias_part": {
+  "false_fail": 0.0005042182294490067,
+  "power_against_0.2_sigma": 0.99778673707104
+ },
+ "quoted_mixture_heavy_events_in_all_toys": 1.09,
+ "quoted_mixture_P_at_least_5_heavy": 0.005234892649390112,
+ "pull_with_reported_error": {
+  "weights": "Exp(1)",
+  "effective_events": 2000.0,
+  "mean_pull": -0.016618079326101556,
+  "mean_pull_error": 8.060979852312132e-05,
+  "mean_pull_times_sqrt_effective_events": -0.7431831005729396,
+  "false_fail_of_mean_within_0.11": 0.0015699306315113994
+ },
+ "lognormal_size_tail": {
+  "skewness": 0.4034287934927351,
+  "upper_tail_beyond_nominal_0.0005_matched_gamma": 0.0023898813484481553,
+  "upper_tail_simulated": 0.00225,
+  "simulated_experiments": 4000
+ },
+ "wall_seconds": 320.7,
+ "peak_process_memory_MB": 989
+}
