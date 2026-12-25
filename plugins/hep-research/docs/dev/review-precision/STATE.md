@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T5: full pass over the 18 development papers on plugin 030df0145, unchanged, judged by rule (a) of dev-loop.md; about USD 200, so it waits for the user to raise the phase-1 cap (USD 550, about 413 used; asked for 650). Then the T5 content check, the phase-1 report and H1(b)"
+next_action: "T5: full pass over the 18 development papers on plugin 030df0145 (WR/dev/loop/conf18, Slurm 9017338-9017349 from 10:53 UTC and 9017350-9017355 from 16:00 UTC 2026-12-25), graded by checks/conf18_wait.sh and judged by rule (a) of dev-loop.md; phase-1 cap USD 650. Then the T5 content check, the phase-1 report and H1(b)"
 ```
 
 ## Log
@@ -139,4 +139,5 @@ next_action: "T5: full pass over the 18 development papers on plugin 030df0145, 
 2026-12-25 | T5 loop | iteration 1 graded: burden ratio 0.18, material ratio 0.41 (limit 0.75), 6 of 6 defects, no rejected major; causes and changes in dev-loop.md. Usage of phase 1 about USD 301 (recorded sessions 299, sub-agents estimated) | this commit
 2026-12-25 | T5 | full suite on 030df0145 (Slurm 9007503): 9 of 9 parts exit 0; it is the final T5 suite if the plugin does not change again | none
 2026-12-25 | T5 loop | iteration 2 graded: burden ratio 0.33, material ratio 1.02, 6 of 6 defects, no rejected major on the controls; distinct material problems 65 -> 71. Reviews USD 78.94, grading USD 33.06, phase 1 about USD 413. The full pass needs about USD 200 and would pass the cap: asked the user, not started | this commit
+2026-12-25 | T5 loop | user: "raise the cap to USD 650 and start the full confirmation": phase-1 cap USD 650 (was 550). All 18 papers get a fresh review on 030df0145, prompt sha256 1d4ac90199f0f60e...; shuffled, 12 from 10:53 UTC and 6 from 16:00 UTC, since one usage window does not hold 18; at most 8 at once; review cap USD 165; grading starts only if all 18 succeed and the cap leaves room | this commit
 ```

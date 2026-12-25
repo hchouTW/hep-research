@@ -14,7 +14,8 @@ and the candidate alike.
 3. material findings per control at least 0.75 times the base's;
 4. rejected findings rated major per control not above the base's.
 
-**(c) Otherwise** the loop stops after three iterations, or at the phase-1 usage cap of USD 550 (raised from 400).
+**(c) Otherwise** the loop stops after three iterations, or at the phase-1 usage cap of USD 550 (raised from 400;
+raised to 650 by the user on 2026-12-25, after iteration 2, for the full pass).
 Plan: two iterations on 10 papers, then one full confirmation with no change to the plugin after the second.
 
 The set is exposed and each paper has one trial per version; the count of rejected findings went from 5 to 1 and from 6 to 3
@@ -122,4 +123,4 @@ holds only for a version that does not. The grouping was made anew (iteration 1'
 **Cost.** Reviews USD 78.94 (5.50 to 10.97 each, 11 to 18 min), grading USD 33.06.
 
 No plugin change follows: the full pass over the 18 papers uses 030df0145. At these costs it needs about USD 200, more
-than the cap of USD 550 leaves (about USD 413 used), so it waits for the user.
+than the cap of USD 550 left (about USD 413 used); the user raised the cap to USD 650 for it.
