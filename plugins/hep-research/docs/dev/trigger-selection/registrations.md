@@ -7,6 +7,7 @@ its value does not reach the power or false-fail the task states, the stricter v
 | Gate | Task text | Registered | Reason |
 |---|---|---|---|
 | C1 | prescales not specified | check (1): coherent prescales with one common d and overlapping paths. Two **additional** checks: independent prescales, overlapping paths, own interval | with independent prescales an event that fires m paths has the weight 1/(1 - (1 - 1/d)^m); the interval of check (1) then fails correct code in 0.17 to 1.03 % of runs |
+| C1 | "each toy with N_eff >= 1000" | read as an expectation: the expected Kish N_eff is at least 1000 | the N_eff of a single toy fluctuates; this is a reading of the text, not a stricter value |
 | C1 | exact enumeration: cases not listed | five kinds of cases listed below | the toys cannot see unequal prescales or several output streams |
 | C1 | at least 10 heavy events per toy | 25 | power for the bandwidth 0.63 with 10, 0.992 with 25 |
 | C2 | unequal channels: one order of rates and widths | one more 3-of-4 point with the widths in the same order as the rates, at 0.1 | without it the first-hit formula with the mean width for every channel passes |
@@ -23,6 +24,8 @@ its value does not reach the power or false-fail the task states, the stricter v
 | C5 | power 0.999 at 0.20 | 0.21 on half of the bins | 0.20 gives 0.9988 |
 | C6 | false-fail shown on 1e4 runs | 1e5 runs, N(1 - eps) >= 100 | 1e4 runs cannot show 0.2 % |
 | C6 | number of signal probes not specified | fixed number S; the background counts are Poisson | the formula of section 6 is exact to first order for both; Poisson adds 0.3 % to the variance at S = 1000 |
+| C6 | formula tested only by toys without pass background, weights or a fitted background | **stricter:** the predicted sigma equals the closed form to 1e-12 at seven more points | the toy checks pass a tool without the pass background, the Kish factor or the fitted variance |
+| C6 | "maximum integer prescale" not tested | **stricter:** nine cases with an exact integer; d + 1 must miss the target | a smaller prescale than allowed meets the target and passes everything else |
 | E3 | 5.4 sigma per test | 5.58 sigma per test | two tests at 5.4 fail correct code in up to 1.6 % |
 
 P1 is not registered here. The reference kernel reads the events in blocks of 65,536 and takes 40 ms on the login
@@ -34,8 +37,10 @@ T2, before the optimizer is judged.
 ## C1: weights, sizes, acceptance regions
 
 - **N_eff.** The expected Kish N_eff of the OR is at least 1000, for the rate weights w and for u = w*size alike.
-- **Size distribution.** Gamma with shape 4 and mean 1 (kurtosis 4.5, E[size^2] = 1.25), independent of the weight.
-  Cap: kurtosis at most 5. A log-normal with sigma = 1 is excluded.
+- **Size distribution.** Gamma with shape 4 and mean 1 (kurtosis 4.5, E[size^2] = 1.25), independent of the weight in the
+  six checks of the task. In the two checks with independent prescales the mean size depends on the number of fired paths,
+  as the weight does (table below); given that number, size and weight are independent.
+  Cap: kurtosis at most 5, all sizes of a check together. A log-normal with sigma = 1 is excluded.
 - **Weights.** (1) prescales, coherent and, in two additional checks, independent (below); (2) Exp(1);
   (3) enhanced bias: weight 1, plus weight 300 with a
   probability that gives **25** expected heavy events per toy. The task's minimum of 10 meets its power statement for
@@ -299,6 +304,90 @@ Open: `trigger_rate.py` must be run with exactly the registered generators.
 
   At the registered S = 1e4 the choice does not matter: with Poisson S the false-fails are 0.158 % and 0.156 %.
 - Mean Clopper-Pearson half-width checks have a spread below 0.3 % and never fail.
+
+**Exact comparisons** (`evidence/sizing_formula_reference.py`, no toys, nothing added to the false-fail). They are
+needed because the toy checks have B_pass = 0, unit weights, no fitted background and no prescale. With S, B_pass and
+B_fail summed over the prescale columns after division by the column's prescale:
+
+  V = (N/N_eff) * { eps(1 - eps)/S + f * [(1 - eps)^2 B_pass + eps^2 B_fail]/S^2 } + V_fit * d
+
+f = 1 for a known or fitted background and 1 + 1/r for a sideband. V_fit is the added variance of the background fit without
+prescale and grows like d; if the tool takes the value of the kept sample, it is given V_fit * d. The predicted sigma agrees
+with sqrt(V) within a relative 1e-12:
+
+| Point | eps | S; B_pass; B_fail | Prescale | N/N_eff | Background | sigma |
+|---|---|---|---|---|---|---|
+| a | 0.5 | 10,000; 3,000; 0 | 1 | 1 | known | 0.0057008771 |
+| b | 0.6 | 40,000; 12,000; 4,000 | 4 | 1 | known | 0.0056920998 |
+| c | 0.7 | 200,000; 60,000; 30,000 | 10 | 2 | sideband, r = 0.5 | 0.0071519228 |
+| d | 0.95 | 30,000; 9,000; 1,500 | 3 | 1.5 | sideband, r = 3 | 0.0040373258 |
+| e | 0.7 | 50,000; 10,000; 5,000 | 5 | 1.5 | fitted, V_fit = 4e-06 | 0.0078453808 |
+| f | 0.6 | 9,000; 1,800; 900 and 100,000; 50,000; 10,000 | 3 and 20 | 1 | known | 0.0065000000 |
+| g | 0.8 | 20,000; 4,000; 1,000 and 60,000; 24,000; 9,000 | 2 and 15 | 2 | sideband, r = 0.5 | 0.0069868681 |
+
+The closed form itself agrees with 1e6 toys per point (without V_fit) within 0.13 %, at most 1.8 standard errors.
+
+**Largest integer prescale.** The largest integer d >= 1 with sigma(d) <= target * (1 + 1e-12) in every bin. The margin
+is only for rounding and is that of rule TD2: a target equal to sigma(d) must return d, also where the computed value
+lies above it by one rounding step (case n). If d = 1 misses the target, the tool must say that no prescale is allowed,
+not return 1. d must be equal exactly, sigma(d) must meet the target and sigma(d + 1) must miss it:
+
+| Case | Target | d | sigma(d)/target | sigma(d + 1)/target |
+|---|---|---|---|---|
+| h: known, pass and fail (eps 0.6, S; B 400,000; 120,000; 40,000) | 0.012 | 177 | 0.9978101 | 1.0006248 |
+| i: sideband r = 0.5, weights 2 (eps 0.7, S; B 200,000; 60,000; 30,000, N/N_eff 2, sideband r = 0.5) | 0.01 | 19 | 0.9858245 | 1.0114346 |
+| j: fitted, weights 1.5 (eps 0.7, S; B 500,000; 100,000; 50,000, N/N_eff 1.5, V_fit 4e-06) | 0.01 | 20 | 0.9829547 | 1.0072289 |
+| k: second of two columns, the first fixed at 3 (eps 0.6, S; B 9,000; 1,800; 900 and 100,000; 50,000; 10,000) | 0.008 | 47 | 0.9996141 | 1.0035880 |
+| l: three bins, the middle one decides (eps 0.5, S; B 300,000; 30,000; 30,000 / eps 0.8, S; B 60,000; 18,000; 6,000 / eps 0.95, S; B 200,000; 20,000; 20,000) | 0.02 / 0.015 / 0.01 | 57 | 0.9982206 | 1.0069389 |
+| m: target equal to sigma(25) (eps 0.5, S; B 10,000; 0; 0) | 0.025 | 25 | 1 (equal) | 1.0198039 |
+| n: target equal to sigma(33), but above it by rounding (eps 0.7, S; B 7,700; 0; 0) | 0.03 | 33 | 1 (equal) | 1.0150384 |
+| o: target not reached without prescale (eps 0.6, S; B 1,000; 300; 100) | 0.01 | none | - | 1.80 at d = 1 |
+| p: large prescale (eps 0.6, S; B 300,000,000; 90,000,000; 30,000,000) | 0.012 | 133333 | 0.9999987 | 1.0000025 |
+
+A minimum unreduced fraction has no integer edge: it equals sigma(1)^2/target^2, the largest over the bins, to 1e-12
+(h: 0.0056250000; i: 0.0511500000; j: 0.0483100000; l: 0.0174814815).
+
+**Planted wrong formulas.** Relative error of sigma; every one is at least 4e9 times the tolerance at the points named.
+
+| Wrong formula | Rejected at | Largest error | Smallest error where rejected |
+|---|---|---|---|
+| pass background dropped | a, b, c, d, e, f, g | -12.3 % (a) | -0.46 % (d) |
+| fail background dropped | b, c, d, e, f, g | -33.2 % (d) | -5.48 % (f) |
+| eps and 1 - eps exchanged in the background term | b, c, d, e, f, g | +93.9 % (d) | +4.76 % (e) |
+| (S + B)/S | b, c, d, e, f, g | -23.2 % (d) | -0.49 % (e) |
+| sideband factor left out | c, d, g | -22.1 % (c) | -7.30 % (d) |
+| sideband factor 1 + r | c, d, g | +45.8 % (d) | -14.32 % (g) |
+| sideband ratio fixed at 2 | c, d, g | -16.0 % (c) | +3.46 % (d) |
+| Kish factor left out | c, d, e, g | -29.3 % (c) | -11.97 % (e) |
+| Kish factor inverted, N_eff/N | c, d, e, g | -50.0 % (c) | -20.95 % (e) |
+| Kish factor on the signal term only | c, d, e, g | -16.0 % (c) | -2.76 % (e) |
+| Kish factor on sigma instead of the variance | c, d, e, g | +41.4 % (g) | +15.65 % (e) |
+| fitted variance left out | e | -17.8 % (e) | -17.84 % (e) |
+| fitted variance not scaled with the prescale | e | -14.0 % (e) | -13.97 % (e) |
+| fitted term added to sigma | e | +39.2 % (e) | +39.17 % (e) |
+| fitted variance multiplied by the Kish factor | e | +7.8 % (e) | +7.82 % (e) |
+| background fluctuation left out with a fit | e | -8.5 % (e) | -8.53 % (e) |
+| prescales ignored | b, c, d, e, f, g | -72.4 % (f) | -42.26 % (d) |
+| background not prescaled | b, c, d, e, f, g | +151.1 % (c) | +28.57 % (e) |
+| mean prescale for all columns | f, g | +38.7 % (g) | -6.24 % (f) |
+| first column only | f, g | +55.9 % (f) | +7.11 % (g) |
+
+| Wrong choice of the integer | Rejected in case | Returned instead of the right d |
+|---|---|---|
+| one less than allowed | h, i, j, k, l, m, n, o, p | h: 176 instead of 177 |
+| rounded up | h, i, j, k, l, m, o, p | h: 178 instead of 177 |
+| rounded to nearest | h, i, j, o | h: 178 instead of 177 |
+| power of two | h, i, j, k, l, m, n, o, p | h: 128 instead of 177 |
+| floor of target^2/sigma(1)^2 without a margin | k, n, o | k: 18 instead of 47 |
+| sigma(d) <= target without a margin | n | n: 32 instead of 33 |
+| margin of 1e-3 | h, p | h: 178 instead of 177 |
+| sigma(d) < target, strictly | m, n, o | m: 24 instead of 25 |
+| first bin only | l | l: 400 instead of 57 |
+| loosest bin | l, o | l: 400 instead of 57 |
+| 1 when no prescale is allowed | o | o: 1 instead of none |
+
+Open: the integer search with the Clopper-Pearson half-width as target is not registered. The task does not say how that
+width is defined for a number of kept probes that is not an integer.
 
 ## E3: truth-ensemble margin
 
