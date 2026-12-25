@@ -77,6 +77,11 @@ def load_plan(path) -> list:
     return plan
 
 
+def check_network(plan_file, network: str) -> None:
+    if load_json(plan_file, "plan").get("held_out") and network != "api-only":
+        raise InputError("a held-out plan runs with --network api-only only")
+
+
 def cmd_plan(a) -> int:
     cases = [c for c in a.cases.split(",") if c] if a.cases else []
     if a.cases_file:
@@ -90,7 +95,7 @@ def cmd_plan(a) -> int:
     if len(set(cases)) != len(cases):
         raise InputError("a case is listed twice")
     plan = make_plan(cases, a.trials, a.seed)
-    write_json(a.out, {"plan": plan, "seed": a.seed, "trials": a.trials, "instances": len(cases),
+    write_json(a.out, {"plan": plan, "seed": a.seed, "trials": a.trials, "instances": len(cases), **({"held_out": True} if a.held_out else {}),
                        "rule": "trial rounds in sequence; instances shuffled within each round by "
                                "random.Random(seed) over the sorted ids"})
     return emit({"status": "ok", "trials": len(plan), "plan": a.out}, OK)
@@ -141,6 +146,7 @@ def report_complete(rd: Path, record: dict) -> bool:
 def cmd_run(a) -> int:
     r = resolve(a)
     plan = load_plan(a.plan)
+    check_network(a.plan, a.network)
     template = Path(a.prompt).read_text(encoding="utf-8")
     cases_root, outputs = Path(a.cases_root).resolve(), Path(a.outputs).resolve()
     outputs.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -230,6 +236,7 @@ def main(argv=None) -> int:
     p.add_argument("--cases", default="")
     p.add_argument("--cases-file", default=None)
     p.add_argument("--trials", type=int, default=3)
+    p.add_argument("--held-out", action="store_true", help="the runners then refuse any network but api-only")
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--out", required=True)
     r = sub.add_parser("run")

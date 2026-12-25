@@ -145,6 +145,8 @@ def score_row(arm: str, case: str, label: int, folder: Path | None, facts: dict 
     rec = json.loads((folder / "record.json").read_text(encoding="utf-8"))
     f, uses = rec.get("facts") or {}, (rec.get("facts") or {}).get("tool_uses") or {}
     row |= {"cost_usd": f.get("cost_usd"), "dispatches": len(f["agent_calls"]) if "agent_calls" in f else uses.get("Agent", 0) + uses.get("Task", 0), "figures": len(rec.get("figures_in_case") or [])}
+    e = rec.get("egress") or {}
+    row["isolated"] = e.get("mode") == "api-only" and set(e.get("allowed") or {}) <= set(e.get("allowed_hosts") or []) and not rec.get("token_leak")
     if facts:
         m = re.search(r"achieved (R[0-3])", (folder / "out" / "review-report.md").read_text(encoding="utf-8", errors="replace"))
         row |= {"tier": m and m[1], "triage": triage(folder), "images_shown": len(facts["images_opened"]), "undetermined_named": facts.get("undetermined_named")}

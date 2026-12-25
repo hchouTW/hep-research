@@ -16,6 +16,9 @@
       two graders must agree, g3 decides a split; every grader must reproduce all calibration labels
   stats_review.py score --suite S --repo REPO --commit C --run RUN --gold DIR --out DIR
       the suite's own `score`
+  stats_review.py extra --out DIR --runs DIR --outputs DIR
+      after `score`: the detection rate when both sonnet graders accept (the closest to the unanimity of g2x and g3), its
+      interval over instances, and the queries on correct instances, which the drivers do not count as false alarms
 Exit codes: 0 ok; 1 a session failed or a grader is not calibrated; 2 bad input; 3 trials or splits left to do.
 """
 from __future__ import annotations
@@ -24,6 +27,7 @@ import argparse
 import io
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -33,6 +37,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import intervals  # noqa: E402
 import run_trials as T  # noqa: E402
 from e0 import panel, window  # noqa: E402
 from e0.cli import add_common, add_cost, cost_sum, held, prepare_dest, resolve, summary  # noqa: E402
@@ -103,6 +108,7 @@ def record_trial(tree: Path, suite: str, profile: str, root: Path, tid: str, rd:
 
 def cmd_run(a) -> int:
     r = resolve(a)
+    T.check_network(a.plan, a.network)
     plan, inst, outputs = T.load_plan(a.plan), Path(a.instances).resolve(), Path(a.outputs).resolve()
     outputs.mkdir(parents=True, exist_ok=True, mode=0o700)
     if Path(a.store_root).resolve().is_relative_to("/tmp"):
@@ -278,13 +284,45 @@ def cmd_score(a) -> int:
     return emit({"status": "ok", "engineering_gate": res["engineering_gate"]["pass"], "known_defect_level": res["known_defect_level"], "out": str(out / "score.json")}, OK)
 
 
+QUERY = re.compile(r"^\s*\[query:\s*(material|minor)\]", re.M)
+
+
+def cmd_extra(a) -> int:
+    out, runs = Path(a.out), Path(a.runs)
+    score, key = load_json(out / "score.json", "score"), load_json(out / "items-key.json", "items key")
+    votes = [votes_of(runs, s, "scoring.json") or {} for s in ("g1", "g2")]
+    both = {(k["trial"], k["defect_id"]) for i, k in key.items() if k["kind"] == "defect" and all(v.get(i) == "accept" for v in votes)}
+    c01 = {t for t, r in score["rows"].items() if r["type"] == "C01"}
+    pairs = [(d["trial"], d["instance"], d["defect_id"], d["detected"]) for d in score.get("defect_rows", [])] or \
+            [(t, r["instance"], "D1", r["success"]) for t, r in score["rows"].items() if t in c01]
+    res = {}
+    for name, hit in (("two_of_three", lambda t, d, x: x), ("both_sonnet", lambda t, d, x: x and (t, d) in both)):
+        by, n = {}, 0
+        for t, i, d, x in pairs:
+            by.setdefault(i, []).append(bool(hit(t, d, x)))
+            n += by[i][-1]
+        res[name] = {"k": n, "n": len(pairs), "clopper_pearson": intervals.clopper_pearson(n, len(pairs)),
+                     "over_instances": intervals.mean_interval([sum(v) / len(v) for v in by.values()], seed=1, exact=(n, len(pairs)))}
+    q = {}
+    for t, r in score["rows"].items():
+        if r["type"] == "C02":
+            case, k = t.rsplit("-t", 1)
+            texts = [x["reasoning"] for f in (Path(a.outputs) / f"{case}__trial{k}" / "review-run" / "exports").glob("*.json")
+                     for c in load_json(f, "export")["commits"] for o in c["objects"] if o.get("record_kind") == "record" for x in o["answers"]]
+            found = [m for x in texts for m in QUERY.findall(x)]
+            q[t] = {"material": found.count("material"), "minor": found.count("minor"), "answers": len(texts)}
+    res["queries_on_correct"] = {"trials": len(q), "with_a_material_query": sum(x["material"] > 0 for x in q.values()), "no_record": sorted(t for t, x in q.items() if not x["answers"]), "by_trial": q}
+    write_json(out / "extra.json", res)
+    return emit({"status": "ok", **{k: {"k": res[k]["k"], "n": res[k]["n"]} for k in ("two_of_three", "both_sonnet")}, "with_a_material_query": res["queries_on_correct"]["with_a_material_query"]}, OK)
+
+
 @main_guard
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     need = {"run": ("suite", "plan", "instances", "outputs", "repo", "commit", "model"), "collect": ("plan", "outputs", "run"),
             "items": ("suite", "repo", "commit", "run", "gold", "calibration", "out"), "grade": ("out", "slot", "runs", "instructions", "model"),
-            "combine": ("out", "runs", "calibration"), "score": ("suite", "repo", "commit", "run", "gold", "out")}
+            "combine": ("out", "runs", "calibration"), "score": ("suite", "repo", "commit", "run", "gold", "out"), "extra": ("out", "runs", "outputs")}
     p = {}
     for c, names in need.items():
         p[c] = sub.add_parser(c)
@@ -301,7 +339,7 @@ def main(argv=None) -> int:
         p[c].add_argument("--budget-usd", type=float, default=5.0)
         add_common(p[c])
     a = ap.parse_args(argv)
-    return {"run": cmd_run, "collect": cmd_collect, "items": cmd_items, "grade": cmd_grade, "combine": cmd_combine, "score": cmd_score}[a.cmd](a)
+    return {"run": cmd_run, "collect": cmd_collect, "items": cmd_items, "grade": cmd_grade, "combine": cmd_combine, "score": cmd_score, "extra": cmd_extra}[a.cmd](a)
 
 
 if __name__ == "__main__":

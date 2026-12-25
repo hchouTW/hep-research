@@ -54,7 +54,7 @@ def cmd_combine(a) -> int:
     for k, r in readers[0].items():
         votes = [(material(x[k]), x[k]) for x in readers]
         said = [(m, x) for m, x in votes if m is not None]
-        if not r["finding"] or r["verdict"] == "matched" or r.get("cls") == "observation":
+        if not r["finding"] or r["verdict"] == "matched" or r.get("cls") == "observation" or r["kind"] not in a.kinds.split(","):
             out.append(r)
             continue
         yes, no = sum(m for m, _ in said), sum(not m for m, _ in said)
@@ -101,12 +101,13 @@ def cmd_run(a) -> int:
         st = panel.stage_dir(r["work"])
         try:
             shutil.copytree(pub / case, st / "papers" / "P1", ignore=shutil.ignore_patterns("case.json"))
-            for src, name in ((d / "items.json", "items.json"), (a.codebook, "codebook.md"), (a.card, "card.md")):
+            for src, name in ((d / "items.json", "items.json"), (a.card, "card.md")):
                 shutil.copy2(src, st / name)
+            (st / "codebook.md").write_text("\n\n".join(Path(p).read_text(encoding="utf-8") for p in a.codebook.split(",")), encoding="utf-8")
             s = panel.run_grader(a=a, r=r, slot=slot, gid=f"{case}__{slot}__{b}", dest=runs / rel, prompt=PROMPT.read_text(encoding="utf-8"),
                                  ro=[(st, "/grading")], forbid=[pub, items, runs], case=None,
                                  meta={"case": case, "kind": "cause-reader", "batch": b, "prompt_file_sha256": sha256_file(PROMPT),
-                                       "codebook_sha256": sha256_file(Path(a.codebook))})
+                                       "codebook_sha256": [sha256_file(Path(p)) for p in a.codebook.split(",")]})
         finally:
             shutil.rmtree(st, ignore_errors=True)
         res.append(s)
@@ -162,6 +163,7 @@ def main(argv=None) -> int:
     p.add_argument("--splits")
     p = sub.add_parser("combine")
     p.add_argument("--readers", required=True)
+    p.add_argument("--kinds", default="control,defect,missing", help="the kinds that were read; the others pass through unread")
     p.add_argument("--out", required=True)
     p = sub.add_parser("run")
     for n in ("--items", "--cases-root", "--codebook", "--card", "--runs", "--model"):

@@ -89,6 +89,15 @@ class Grading(Tmp):
         for k in ("task_level", "known_defect_level", "engineering_gate", "scientific_gate", "per_type_instances"):
             self.assertEqual(got[k], want[k], k)
 
+        # D003 was decided by the third grader, so it counts for two of three and not for both sonnet graders
+        rec = {"commits": [{"objects": [{"record_kind": "record", "answers": [{"reasoning": "ok\n[query: material] which level?\n[observation] fine"}]}]}]}
+        ctrl = next(t for t, r in got["rows"].items() if r["type"] == "C02")
+        case, k = ctrl.rsplit("-t", 1)
+        write(self.tmp / f"o/{case}__trial{k}/review-run/exports/s1-x.json", json.dumps(rec))
+        code, doc, p = self.run_cli("stats_review.py", "extra", "--out", self.tmp / "s", "--runs", self.tmp / "gr", "--outputs", self.tmp / "o")
+        self.assertEqual((code, doc["two_of_three"], doc["both_sonnet"], doc["with_a_material_query"]), (0, {"k": 12, "n": 12}, {"k": 11, "n": 12}, 1), p.stderr[-500:])
+        self.assertIsNotNone(json.loads((self.tmp / "s/extra.json").read_text())["both_sonnet"]["over_instances"]["low"])
+
     def test_a_grader_that_misses_a_label_fails(self):
         write(self.tmp / "s/items-key.json", json.dumps({"D001": {"kind": "defect", "trial": "x-t1", "defect_id": "D1"}}))
         self.grader("g1")

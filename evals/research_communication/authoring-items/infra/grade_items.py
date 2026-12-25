@@ -98,12 +98,17 @@ def cmd_plan(a) -> int:
             rng = random.Random(f"{a.seed}:{case}:{slot}")
             rng.shuffle(real)
             hidden = rng.sample(cal, len(cal))
-            k = max(1, -(-len(real) // a.batch))
-            for b in range(k):
+            # only one arm writes queries and observations: they get batches of their own, so a finding is never seen next to one
+            is_finding = lambda x: x.get("kind", "finding") == "finding"  # noqa: E731
+            sets = [([x for x in real if is_finding(x)], [c for c in hidden if is_finding(shown(c))]), ([x for x in real if not is_finding(x)], [c for c in hidden if not is_finding(shown(c))])]
+            if not sets[1][0]:
+                sets = [(real, hidden)]
+            parts = [(rs[b::k], cs[b::k]) for rs, cs in sets for k in [max(1, -(-len(rs) // a.batch))] for b in range(k)]
+            for b, (part, cals) in enumerate(parts):
                 papers = ["P1", "P2"]
                 rng.shuffle(papers)
-                items = [{**x, "paper": papers[0]} for x in real[b::k]] + \
-                        [{**shown(c), "ref": f"cal:{c['item']}", "paper": papers[1]} for c in hidden[b::k]]
+                items = [{**x, "paper": papers[0]} for x in part] + \
+                        [{**shown(c), "ref": f"cal:{c['item']}", "paper": papers[1]} for c in cals]
                 if kind == "missing" and b == 0:
                     items += [{"kind": "missing-input", "listed_inputs": sorted(x), "ref": f"{t}:missing", "paper": papers[0]} for t, x in sorted(und.items()) if t in ask]
                 rng.shuffle(items)

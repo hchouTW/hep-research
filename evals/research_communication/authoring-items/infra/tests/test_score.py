@@ -75,7 +75,8 @@ class Score(Tmp):
         code, _, r = self.score(items, [trial("B", "c1", 1)])
         self.assertEqual(code, 0)
         c = r["arms"]["B"]["controls"]
-        self.assertEqual((c["burden_per_trial"], c["sensitivity_burden_per_trial"], c["submitted_burden_per_trial"]), (7, 8, 8))
+        self.assertEqual((c["burden_per_trial"], c["sensitivity_burden_per_trial"], c["submitted_burden_per_trial"]), (7, 9, 8))
+        self.assertEqual(c["all_empty_per_trial"], 9)
         self.assertEqual((c["rejected_per_trial"], c["immaterial_per_trial"], c["material_per_trial"], c["rejected_majors_per_trial"]), (2, 5, 3, 2))
         self.assertEqual((c["any_rejected"]["k"], c["any_rejected"]["n"]), (1, 1))
         self.assertEqual(r["arms"]["B"]["per_trial"], {"findings": 10, "not_adopted": 1, "observations": 5, "queries_material": 1, "queries_minor": 1})
@@ -107,12 +108,49 @@ class Score(Tmp):
 
     def test_decision_rule(self):
         _, doc, r = self.two_arms(16, 8)
-        self.assertEqual([r["decision"][f"rule{k}"] for k in (1, 2, 3, 4)], [True] * 4)
+        self.assertEqual([r["decision"][f"rule{k}"] for k in (1, 2, 3, 4, 6)], [True] * 5)
         self.assertLess(r["decision"]["burden"]["p_b_lower"], 0.001)
         _, _, same = self.two_arms(12, 12)
         self.assertFalse(same["decision"]["rule1"])
         _, _, worse = self.two_arms(8, 16)
         self.assertEqual((worse["decision"]["rule1"], worse["decision"]["rule2"]), (False, False))
+
+    def test_renaming_empty_findings_as_queries_does_not_pass(self):
+        def items(arm, i, t, n, renamed):
+            k = n // 2 if renamed else 0
+            return item(arm, i, t, "valid-unplanted", n - k, changes="nothing") + item(arm, i, t, "false-premise", k - k // 2, cls="query", material_flag="minor") \
+                + item(arm, i, t, "valid", k // 2, cls="query", material_flag="minor", changes="nothing") + item(arm, i, t, "valid-unplanted", 4, finding="m")
+        its, trials = [], []
+        for i in range(14):
+            for arm, ts in (("A", 2), ("B", 3)):
+                for t in range(1, ts + 1):
+                    trials.append(trial(arm, f"c{i}", t))
+                    its += items(arm, f"c{i}", t, 16 + (i + t) % 3, arm == "B")
+        _, _, r = self.score(its, trials)
+        self.assertEqual((r["decision"]["rule1"], r["decision"]["rule2"]), (True, False))
+
+    def test_losing_real_problems_fails(self):
+        its, trials = [], []
+        for i in range(14):
+            for arm, n in (("A", 20), ("B", 5)):
+                trials.append(trial(arm, f"c{i}", 1))
+                its += item(arm, f"c{i}", 1, "valid-unplanted", n) + item(arm, f"c{i}", 1, "rejected", n)
+        _, _, r = self.score(its, trials)
+        self.assertEqual((r["decision"]["rule6"], r["decision"]["material_on_controls"]["ratio"]), (False, 0.25))
+
+    def test_shared_defects_isolation_and_language(self):
+        d = {"kind": "defect", "defects": {"d1": "number-changed", "d2": "cl-changed"}}
+        its = item("A", "k1", 1, "matched", 1, defect="d1") + item("A", "k1", 1, "matched", 1, defect="d2") + item("B", "k1", 2, "matched", 1, defect="d2") \
+            + item("A", "k2", 1, "matched", 1, defect="d1") + item("B", "k2", 2, "matched", 1, defect="d1") + item("B", "k2", 2, "valid-unplanted", 1, cause=None, changes=None) \
+            + [x for a in "AB" for d in ("d1", "d2") for x in item(a, "k3", 1 if a == "A" else 2, "matched", 1, defect=d)]
+        trials = [trial("A", "k3", 1, **d), trial("B", "k3", 2, **d), trial("A", "k1", 1, **d), trial("B", "k1", 2, **d, isolated=False), trial("A", "k2", 1, **d, language="zh"), trial("B", "k2", 2, **d, language="zh")]
+        code, _, r = self.score(its, trials)
+        s = r["decision"]["shared_defect_instances"]
+        self.assertEqual((code, s["instances"], s["d_b_minus_a"], s["always_in_a_never_in_b"]), (0, 3, -0.5 / 3, ["k1:d1"]))
+        self.assertTrue(-1 <= s["low"] <= -0.5 / 3 <= s["high"] <= 1)
+        self.assertEqual(r["arms"]["B"]["trials"]["not_isolated"], ["k1#2"])
+        self.assertIsNone(r["arms"]["B"]["precision_on_defect_instances"]["material_or_matched"])  # not read there
+        self.assertEqual((r["arms"]["A"]["detection"]["MC"]["N"], r["english"]["A"]["detection"]["MC"]["N"]), (3, 2))
 
     def test_unclassified_finding_is_incomplete_never_counted_as_good(self):
         code, doc, _ = self.score(item("A", "c1", 1, "valid-unplanted", 1, cause=None, changes=None), [trial("A", "c1", 1)])
@@ -139,6 +177,14 @@ class Simulation(unittest.TestCase):
         base = {"controls": 6, "burden": [6, 5, 7], "cv": 0.0, "n_sim": 400, "seed": 2, "ratio": 0.7}
         self.assertEqual(M.rule1_rate(base), M.rule1_rate({**base, "ratio_sd": 0.0}))
         self.assertLess(M.rule1_rate({**base, "ratio_sd": 1.0}), M.rule1_rate(base))
+
+    def test_queries_material_findings_and_failures_enter_the_decision(self):
+        base = {"controls": 14, "burden": [18, 15, 11, 23, 22, 14, 21, 7], "cv": 0.0, "n_sim": 60, "seed": 5, "ratio": 0.45, "d_b": 0.98, "spread": 20.0}
+        free = M.simulate(base)
+        self.assertGreater(free["rule2"], 0.9)
+        self.assertLess(M.simulate({**base, "empty_queries": [9, 10]})["rule2"], 0.2)
+        self.assertEqual(M.simulate({**base, "material": [24], "material_ratio": 0.4})["rule6"], 0)
+        self.assertLess(M.simulate({**base, "trial_failure": 0.02})["all"], free["all"])
 
     def test_papers_that_change_both_ways_are_no_improvement(self):
         r = M.simulate({"controls": 14, "burden": [18, 15, 11, 23, 22, 14, 21, 7], "cv": 0.0, "n_sim": 400, "seed": 3, "ratio": 1.0, "ratio_sd": 0.56})

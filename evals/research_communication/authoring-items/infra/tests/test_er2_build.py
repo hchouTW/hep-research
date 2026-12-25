@@ -142,6 +142,17 @@ class Draw(Base):
         self.assertTrue([x for x in short if x.startswith("type sidedness: 0")])  # what the pool lacks is said
         self.assertFalse([x for x in short if not x.startswith("type")])
 
+    def test_reserve_and_papers_with_a_natural_correction(self):
+        for i in range(30):
+            self.paper(f"p{i}")
+        write(self.tmp / "sp2/p7/draft.json", json.dumps({"paper": "p7"}))
+        write(self.tmp / "V.json", json.dumps({"proposals": self.proposals(12)}))
+        self.run_cli("er2_build.py", "draw", "--vetted", self.tmp / "V.json", "--papers", self.tmp / "papers", "--config", self.cfg(missing=0), "--seed", 3, "--out", self.tmp / "B.json", "--sp2", self.tmp / "sp2")
+        b = json.loads((self.tmp / "B.json").read_text())
+        names = [e["paper"] for e in b["instances"] + b["reserve"]]
+        self.assertEqual((len(b["reserve"]), len(set(names))), (6, len(names)))
+        self.assertNotIn("p7", names)
+
     def test_a_small_pool_is_reported_not_filled(self):
         metas = {f"p{i}": {"primary": "hep-ex", "words": 2500} for i in range(5)}
         _, short, _ = E.draw(self.proposals(5), metas, E.CONFIG, 7, None)
@@ -212,5 +223,8 @@ class Audit(Base):
         self.build()
         self.answer(constructed="yes", judged="yes", sp2="none", control="yes")
         self.assertEqual(self.run_cli("er2_build.py", "collect", "--author", self.tmp / "ev")[0], 0)
-        self.run_cli("er2_build.py", "apply-audit", "--author", self.tmp / "ev", "--build", self.tmp / "B.json", "--out", self.tmp / "F.json")
-        self.assertEqual({e["id"]: e["kind"] for e in json.loads((self.tmp / "F.json").read_text())["instances"]}, {"r1": "defect", "r2": "control"})
+        b = json.loads((self.tmp / "B.json").read_text())
+        write(self.tmp / "B.json", json.dumps({**b, "reserve": [{"id": f"r{k}", "paper": "p1", "kind": "control"} for k in (3, 4, 5)]}))
+        code, doc, _ = self.run_cli("er2_build.py", "apply-audit", "--author", self.tmp / "ev", "--build", self.tmp / "B.json", "--out", self.tmp / "F.json", "--config", self.cfg(min_control=3))
+        self.assertEqual((code, doc["below_the_minimum"]), (3, {"min_mc_instances": "1 of 11", "min_mc_defects": "2 of 17"}))
+        self.assertEqual({e["id"]: e["kind"] for e in json.loads((self.tmp / "F.json").read_text())["instances"]}, {"r1": "defect", "r2": "control", "r3": "control", "r4": "control"})

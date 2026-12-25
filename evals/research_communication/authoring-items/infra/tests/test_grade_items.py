@@ -119,7 +119,7 @@ class Items(unittest.TestCase):
         adj = json.loads((self.r / "grades/q1/g1/out/adjudication.json").read_text())["trials"]
         self.assertEqual({t: sorted(x["findings"]) for t, x in adj.items()}, {"trial1": ["rec-F1"], "trial2": ["N1-i1", "rec-F1"], "trial3": []})
         self.assertEqual(adj["trial2"]["findings"]["N1-i1"]["verdict"], "false-premise")
-        d = next((self.r / "items/q1/g1").iterdir())
+        d = next(d for d in (self.r / "items/q1/g1").iterdir() if "2:N1-i1" in (d / "map.json").read_text())
         m = json.loads((d / "map.json").read_text())["items"]
         f = self.r / "runs/q1/g1" / d.name / "out/verdicts.json"
         doc = json.loads(f.read_text())
@@ -128,6 +128,21 @@ class Items(unittest.TestCase):
                 v["verdict"] = "rejected"  # a finding's verdict on a query
         put(f, doc)
         self.assertEqual(self.merge()[0], 3)
+
+    def test_queries_never_share_a_batch_with_findings(self):
+        rows = [json.loads(x) for x in (self.r / "corpus.jsonl").read_text().splitlines()]
+        for r, c in zip(rows[:6], ("query", "observation") * 3):
+            r["cls"] = c
+        put(self.r / "corpus.jsonl", "".join(json.dumps(x) + "\n" for x in rows))
+        put(self.r / "priv/calibration/items/Q1.json", {"item": "Q1", "cls": "query", "file": "manuscript.tex", "claim": "c"})
+        put(self.r / "priv/calibration-key/expected.json", {"verdicts": {**{f"C{i}": "rejected" for i in range(4)}, "Q1": "valid"}})
+        self.plan("--slots", "g1")
+        refs = []
+        for d in sorted((self.r / "items/q1/g1").iterdir()):
+            kinds = {i.get("kind", "finding") for i in json.loads((d / "items.json").read_text())} - {"missing-input"}
+            self.assertFalse("finding" in kinds and len(kinds) > 1, kinds)
+            refs += json.loads((d / "map.json").read_text())["items"].values()
+        self.assertEqual((len(refs), len(set(refs))), (26, 26))  # 20 items, 5 for calibration, the missing input
 
     def test_each_item_lists_the_verdicts_the_check_accepts_for_it(self):
         rows = [json.loads(x) for x in (self.r / "corpus.jsonl").read_text().splitlines()]

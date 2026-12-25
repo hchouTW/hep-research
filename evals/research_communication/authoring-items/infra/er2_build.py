@@ -8,8 +8,8 @@
       one fresh session per paper reads the unchanged paper and each proposal. It can only remove a proposal
   er2_build.py merge-vet --proposals P.json --papers DIR --runs RUNS --out VETTED.json
   er2_build.py draw --vetted VETTED.json --papers DIR --config CFG.json --seed S --out BUILD.json
-      BUILD.json for `mutate.py build`: defect instances, unmodified controls, missing-input instances; exit 3 with the
-      list of counts the pool cannot give
+      BUILD.json for `mutate.py build`: defect instances, unmodified controls, missing-input instances, and an ordered reserve
+      of controls; exit 3 with the list of counts the pool cannot give. --sp2 DIR: papers with a draft there are left out
   er2_build.py sp2 --pool POOL.json --dest DIR [--max N]
       natural corrections: first and last version of papers whose replacement comment names a correction, with the changed passages
   er2_build.py sheets --author EVAL_DIR --config CFG.json --seed S [--sp2 DIR]
@@ -18,7 +18,8 @@
   er2_build.py collect --author EVAL_DIR    reads the ANSWER lines; an unanswered item is dropped, never guessed
   er2_build.py apply-audit --author EVAL_DIR --build BUILD.json[,BUILD2.json] --out FINAL.json [--sp2 DIR --config CFG.json --seed S]
       the build plan without rejected or unanswered mutations and without dropped types (an instance left without a defect goes),
-      with the confirmed SP2 papers added; build it into a new, empty EVAL_DIR
+      with the confirmed SP2 papers added and the reserve filling the controls that SP2 did not give; build it into a new,
+      empty EVAL_DIR. Exit 3 below min_control, min_mc_instances or min_mc_defects: the evaluation does not start then
   er2_build.py bases --bases DIR --out PAPERS    Markdown bases (DIR/z1/manuscript.md) in the layout of a papers folder
 Exit codes: 0 ok; 1 a session failed; 2 bad input; 3 counts not reachable, or sheets not answered.
 """
@@ -49,7 +50,8 @@ from e0.common import FAIL, INCOMPLETE, OK, InputError, emit, load_json, main_gu
 
 PROMPT = HERE / "prompts" / "mutation-vetter.md"
 CONFIG = {"per_type": 6, "per_judged": 3, "per_figure": 8, "per_pair": 8, "defect": 9, "pairs": 4, "single": 3, "figure_only": 2, "judged_max": 4, "min_uses": 2, "max_per_instance": 4,
-          "control": 10, "missing": 2, "long_min": 4, "long_words": 4000, "audit_mcc": 6, "audit_controls": 8, "sp2_defect": 4, "sp2_control": 2}
+          "control": 10, "missing": 2, "long_min": 4, "long_words": 4000, "audit_mcc": 6, "audit_controls": 8, "sp2_defect": 3, "sp2_control": 2,
+          "control_reserve": 6, "min_control": 14, "min_mc_instances": 11, "min_mc_defects": 17}
 TALK = re.compile(r"present|contribut|conference|talk|workshop|symposium|comments \(including", re.I)
 SUPPLEMENT = re.compile(r"[^.]{0,200}\b(?P<what>supplement(?:al|ary) (?:material|information|note)s?|ancillary files?|(?:the )?(?:HEPData|Zenodo) (?:record|repository|entry|data ?set))\b[^.]{0,120}\.", re.I)
 CORRECTED = re.compile(r"correct|erratum|typo|error|fixed|mistake|wrong", re.I)
@@ -259,12 +261,20 @@ def missing_input(root, metas):
 
 def cmd_draw(a) -> int:
     cfg, metas, doc = config(a.config), papers_of(a.papers), load_json(a.vetted, "vetted proposals")
-    inst, short, uses = draw(doc["proposals"], metas, cfg, a.seed, missing_input(a.papers, metas))
+    taken = {load_json(f, "SP2 draft")["paper"] for f in Path(a.sp2).glob("*/draft.json")} if a.sp2 else set()
+    metas = {n: m for n, m in metas.items() if m.get("id") not in taken}
+    inst, short, uses = draw([p for p in doc["proposals"] if p["paper"] in metas], metas, cfg, a.seed, missing_input(a.papers, metas))
     rng = random.Random(f"{a.seed}:order")
     rng.shuffle(inst)
-    for e in inst:
+    used = {e["paper"] for e in inst}
+    free = sorted(n for n in metas if n not in used and not TALK.search(metas[n].get("comments") or ""))
+    rng.shuffle(free)
+    reserve = [{"paper": n, "kind": "control"} for n in free[:cfg["control_reserve"]]]
+    if len(reserve) < cfg["control_reserve"]:
+        short.append(f"control_reserve: {len(reserve)} of {cfg['control_reserve']}")
+    for e in inst + reserve:
         e.update(id="r" + secrets.token_hex(4), root=str(Path(a.papers).resolve()))
-    write_json(a.out, {"seed": a.seed, "config": cfg, "shortfalls": short, "uses": uses, "instances": inst})
+    write_json(a.out, {"seed": a.seed, "config": cfg, "shortfalls": short, "uses": uses, "instances": inst, "reserve": reserve})
     code = INCOMPLETE if short else OK
     return emit({"status": "incomplete" if short else "ok", "kinds": dict(Counter(e["kind"] for e in inst)), "uses": uses, "shortfalls": short,
                  "primary": dict(Counter(metas[e["paper"]]["primary"] for e in inst))}, code)
@@ -401,11 +411,10 @@ def cmd_apply_audit(a) -> int:
                 continue
             e = {**e, "pick": keep, "pair": e["pair"] and len(keep) == len(e["pick"])}
         out.append(e)
-    n = Counter()
+    n, cfg = Counter(), config(a.config) if a.config else CONFIG
     if a.sp2:
         yes = [i for i in ans["items"] if i["kind"] == "sp2" and i["keep"]]
         random.Random(f"{a.seed}:sp2").shuffle(yes)
-        cfg = config(a.config)
         for k, i in enumerate(yes):  # a paper gives its first version as a defect instance or its last one as a control
             kind = "natural" if k < cfg["sp2_defect"] else "control" if k < cfg["sp2_defect"] + cfg["sp2_control"] else None
             if kind:
@@ -413,8 +422,15 @@ def cmd_apply_audit(a) -> int:
                 out.append({"id": "r" + secrets.token_hex(4), "kind": kind, "paper": "v1" if kind == "natural" else f"v{d['versions']}", "root": str((Path(a.sp2) / i["paper"]).resolve()), "sp2": True,
                             **({"gold": [h for h in d["passages"] if h["line"] in i["gold_lines"]], "comment": d["comment"]} if kind == "natural" else {})})
                 n[kind] += 1
+    for e in [e for p in plans for e in p.get("reserve", [])]:
+        if sum(x["kind"] == "control" for x in out) < cfg["min_control"]:
+            out.append(e)
+            n["control from the reserve"] += 1
+    mc = [e for e in out if e["kind"] == "defect"]
+    got = {"min_control": sum(e["kind"] == "control" for e in out), "min_mc_instances": len(mc), "min_mc_defects": sum(len(e["pick"]) for e in mc)}
+    low = {k: f"{v} of {cfg[k]}" for k, v in got.items() if v < cfg[k]}
     write_json(a.out, {"seed": plans[0]["seed"], "instances": out})
-    return emit({"status": "ok", "instances": dict(Counter(e["kind"] for e in out)), "sp2": dict(n), "mutations_removed": cut, "instances_removed": len(gone)}, OK)
+    return emit({"status": "incomplete" if low else "ok", "below_the_minimum": low, "instances": dict(Counter(e["kind"] for e in out)), "sp2": dict(n), "mutations_removed": cut, "instances_removed": len(gone)}, INCOMPLETE if low else OK)
 
 
 def cmd_bases(a) -> int:
@@ -453,6 +469,7 @@ def main(argv=None) -> int:
     p["sp2"].add_argument("--min-words", type=int, default=2000)
     p["sp2"].add_argument("--max-words", type=int, default=6000)
     p["sheets"].add_argument("--sp2")
+    p["draw"].add_argument("--sp2")
     for n in ("--sp2", "--config", "--seed"):
         p["apply-audit"].add_argument(n)
     a = ap.parse_args(argv)

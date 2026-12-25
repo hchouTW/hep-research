@@ -31,6 +31,15 @@ class Combine(unittest.TestCase):
             code = C.main([str(x) for x in argv])
         return code, json.loads(o.getvalue())
 
+    def test_a_kind_that_was_not_read_passes_through(self):
+        a = self.rows("a", ("r", "claim"), ("r", "claim"), ("b", "nothing"))
+        for n in ("a", "b"):
+            (self.r / n).write_text(Path(a).read_text() + json.dumps({"instance": "d", "trial": 1, "finding": "F", "kind": "defect", "verdict": "valid-unplanted", "cause": None, "changes": None}) + "\n")
+        arg = ("combine", "--readers", f"{self.r / 'a'},{self.r / 'b'}", "--out", self.r / "o")
+        self.assertEqual(self.call(*arg)[0], 3)
+        code, doc = self.call(*arg, "--kinds", "control")
+        self.assertEqual((code, doc["undecided"], json.loads((self.r / "o").read_text().splitlines()[-1])["cause"]), (0, 0, None))
+
     def test_majority_and_third_reader(self):
         a = self.rows("a", ("r", "claim"), ("r", "claim"), ("b", "nothing"))
         b = self.rows("b", ("r", "number"), ("r", "nothing"), ("a", "nothing"))

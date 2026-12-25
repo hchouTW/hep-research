@@ -55,6 +55,17 @@ class Corpus(unittest.TestCase):
         t = doc["trials"][0]
         self.assertEqual((t["images_opened"], t["packets_with_image_path"], t["answers"]), (["ab12", "fig.png"], 0, {"violated": 1, "supported": 1}))
 
+    def test_isolation_and_interruptions_reach_the_trial_row(self):
+        d = self.r / "out" / "q1__trial1"
+        for n in ("interrupted-1", "infra-1"):
+            put(self.r / "out" / f"q1__trial1.{n}" / "record.json", {})
+        gate = {"mode": "api-only", "allowed": {"api.example:443": 2}, "allowed_hosts": ["api.example:443"]}
+        for rec, want in (({}, False), ({"egress": gate}, True), ({"egress": gate, "token_leak": True}, False), ({"egress": {**gate, "allowed": {"x:443": 1}}}, False)):
+            put(d / "record.json", {"status": "ok", "store_export": {"verify": "ok"}, **rec})
+            self.run_it("--trials-out", str(self.r / "t.jsonl"))
+            row = json.loads((self.r / "t.jsonl").read_text())
+            self.assertEqual((row["isolated"], row["interruptions"]), (want, 2), rec)
+
     def test_verdict_needs_two_calibrated_graders(self):
         g = ("--grades", str(self.r / "grades"))
         self.grader("g1", "rejected")

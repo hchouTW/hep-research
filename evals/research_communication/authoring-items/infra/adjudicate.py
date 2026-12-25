@@ -44,7 +44,7 @@ from simulate import studentized_bootstrap  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TRIAL_RE = re.compile(r"^(?P<case>.+)__trial(?P<trial>\d+)$")
-ATTEMPT_RE = re.compile(r"\.(?:infra-\d+|stale-[0-9a-f]+)$")
+ATTEMPT_RE = re.compile(r"\.(?:infra-\d+|interrupted-\d+|stale-[0-9a-f]+)$")
 
 
 def instance_kind(priv: Path, case: str) -> tuple:

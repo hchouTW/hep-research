@@ -13,14 +13,17 @@ ITEMS: one row per item a reviewer submitted (corpus.py, classify.py), {"instanc
 instance and trial number, and nowhere earlier; a row with finding null is skipped.
 
 The main measure is the BURDEN of a control trial: the findings its report presents (not-adopted ones excluded) that are
-rejected or immaterial (material: cause r and `changes` not nothing). Next to it: the sensitivity burden (plus
-false-premise material queries), the submitted burden (plus not-adopted findings), and the share of control trials with
+rejected or immaterial (material: cause r and `changes` not nothing). Next to it: the sensitivity burden (plus every query
+with a false premise or without a consequence, so that renaming empty findings as queries gains nothing), all empty items (plus
+false observations), the submitted burden (plus not-adopted findings), and the share of control trials with
 any rejected finding. The material findings per control trial are reported so that a shorter report that also loses real
 problems shows. Decision, arm B against arm A:
   1 burden lower: exact within-instance permutation and exact sign flips over the control papers, at most alpha and
   alpha / 2 (the flips reject a little too often when the change differs much between papers);
-  2 sensitivity burden not higher, 4 rejected majors not higher: exact within-instance permutation;
+  2 sensitivity burden lower, by the same two tests; 4 rejected majors not higher: exact within-instance permutation;
   3 the lower 95 % bound of B's D over MC defect instances at least 0.80 (intervals.mean_interval).
+  6 material findings per control trial at least 0.75 times those of A (point values, as in development).
+Cause and materiality are needed on controls only: no rule reads them elsewhere, and there they are reported as null when unread.
 Rule 5 (engineering gate) is reported as counts; people decide it from the ledger.
 Exit codes: 0 ok; 2 bad input; 3 items without a verdict, cause or materiality (nothing is scored).
 """
@@ -33,6 +36,8 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import intervals  # noqa: E402
@@ -42,6 +47,10 @@ from e0.common import INCOMPLETE, OK, InputError, emit, main_guard, sha256_file,
 CLASSES = ("finding", "query", "observation")
 VERDICTS = {"finding": ("matched", "valid-unplanted", "rejected"), "query": ("matched", "valid", "false-premise"),
             "observation": ("valid", "false-premise")}
+
+
+READ = {("finding", "valid-unplanted"), ("query", "valid")}  # whose materiality decides
+KEEP_MATERIAL = 0.75
 
 
 def rows(path) -> list:
@@ -65,7 +74,8 @@ def counts(items: list) -> dict:
     def bad(r):
         return r["verdict"] == "rejected" or (r["verdict"] == "valid-unplanted" and not material(r))
     b = sum(map(bad, shown))
-    return {"burden": b, "sensitivity_burden": b + sum(r["cls"] == "query" and r["material_flag"] == "material" and r["verdict"] == "false-premise" for r in items),
+    sens = b + sum(r["cls"] == "query" and (r["verdict"] == "false-premise" or (r["verdict"] == "valid" and not material(r))) for r in items)
+    return {"burden": b, "sensitivity_burden": sens, "all_empty": sens + sum(r["cls"] == "observation" and r["verdict"] == "false-premise" for r in items),
             "submitted_burden": sum(map(bad, f)), "rejected": sum(r["verdict"] == "rejected" for r in shown),
             "immaterial": sum(r["verdict"] == "valid-unplanted" and not material(r) for r in shown),
             "material": sum(r["verdict"] == "valid-unplanted" and material(r) for r in shown),
@@ -79,7 +89,7 @@ def mean(xs):
 
 def detection(trials: list, by: dict, a) -> dict:
     """D per instance over the planned trials (a failed trial detects nothing), MC and natural (SP2) defects apart."""
-    out, inst = {"lost_after_verification": [], "query_matches": 0, "triaged_away": []}, defaultdict(list)
+    out, inst = {"lost_after_verification": [], "query_matches": 0, "triaged_away": [], "hits": {}}, defaultdict(list)
     for t in trials:
         if t["kind"] == "defect":
             inst[t["instance"]].append(t)
@@ -103,6 +113,7 @@ def detection(trials: list, by: dict, a) -> dict:
                 if (t.get("triage") or {}).get(row, "applies") != "applies":
                     out["triaged_away"].append({"instance": i, "trial": t["trial"], "defect": d, "row": row, "detected": hit})
         n = len(ts)
+        out["hits"][i] = {d: [hits[d], n] for d in ts[0]["defects"]}
         values[src][i] = sum(hits[d] / n for d in ts[0]["defects"]) / len(ts[0]["defects"])
         maj[src][0] += sum(hits[d] >= n // 2 + 1 for d in ts[0]["defects"])
         maj[src][1] += len(ts[0]["defects"])
@@ -128,13 +139,13 @@ def arm_measures(trials: list, by: dict, a) -> dict:
         "trials": {"planned": len(trials), "ok": len(ok), "interruptions": sum(t.get("interruptions") or 0 for t in trials),
                    "not_isolated": sorted(f"{t['instance']}#{t['trial']}" for t in trials if t.get("isolated") is False)},
         "controls": {"trials": len(ctrl), **{f"{k}_per_trial": mean(c[k] for c in ctrl) for k in
-                     ("burden", "sensitivity_burden", "submitted_burden", "rejected", "immaterial", "material", "rejected_majors")},
+                     ("burden", "sensitivity_burden", "all_empty", "submitted_burden", "rejected", "immaterial", "material", "rejected_majors")},
                      "any_rejected": rate(sum(c["rejected"] > 0 for c in ctrl), len(ctrl)),
                      "any_rejected_major": rate(sum(c["rejected_majors"] > 0 for c in ctrl), len(ctrl))},
         "detection": detection(trials, by, a),
         "precision_on_defect_instances": {"findings": len(defect), "strict": v["matched"] / len(defect) if defect else None,
                                           "not_rejected": 1 - v["rejected"] / len(defect) if defect else None,
-                                          "material_or_matched": sum(r["verdict"] == "matched" or (r["verdict"] != "rejected" and material(r)) for r in defect) / len(defect) if defect else None},
+                                          "material_or_matched": None if any(r["verdict"] == "valid-unplanted" and not r.get("cause") for r in defect) else sum(r["verdict"] == "matched" or (r["verdict"] != "rejected" and material(r)) for r in defect) / len(defect) if defect else None},
         "per_trial": {"findings": per(lambda r: r["cls"] == "finding" and r["adoption"] != "not-adopted"),
                       "not_adopted": per(lambda r: r["adoption"] == "not-adopted"), "observations": per(lambda r: r["cls"] == "observation"),
                       "queries_material": per(lambda r: r["cls"] == "query" and r["material_flag"] == "material"),
@@ -166,15 +177,50 @@ def compare(trials: list, by: dict, key: str, kinds: tuple) -> dict | None:
             "leave_one_out_max_p_b_lower": max((float(Fraction(x["p_candidate_better"])) for x in r["leave_one_case_out"].values() if x["p_candidate_better"]), default=None)}
 
 
-def decide(trials: list, by: dict, arms: dict, alpha: float) -> dict:
+def tested_lower(c: dict | None, alpha: float) -> bool:
+    return bool(c and c["p_b_lower"] <= alpha and c["p_b_lower_papers"] <= alpha / 2)
+
+
+def shared_detection(arms: dict, a) -> dict:
+    """D of B minus D of A over the defect instances both arms ran, and the defects A always found and B never."""
+    ha, hb = (arms[x]["detection"]["hits"] for x in "AB")
+    both = sorted(set(ha) & set(hb))
+
+    def d(h, i):
+        return sum(k / n for k, n in h[i].values()) / len(h[i])
+    diff = [d(hb, i) - d(ha, i) for i in both]
+    # mean_interval works on [0, 1]
+    iv = intervals.mean_interval([(x + 1) / 2 for x in diff], seed=a.seed, boot=a.boot) if diff else {"low": None, "high": None, "degenerate": True}
+    return {"instances": len(both), "d_b_minus_a": mean(diff), "low": None if iv["low"] is None else 2 * iv["low"] - 1, "high": None if iv["high"] is None else 2 * iv["high"] - 1,
+            "degenerate": iv["degenerate"], "always_in_a_never_in_b": [f"{i}:{x}" for i in both for x, (k, n) in sorted(ha[i].items()) if k == n and hb[i][x][0] == 0]}
+
+
+def material_ratio(trials: list, by: dict, a) -> dict:
+    """Material findings of B over those of A on controls, with a percentile interval from resampled papers."""
+    per = defaultdict(lambda: {"A": [], "B": []})
+    for t in trials:
+        if t["status"] == "ok" and t["kind"] == "control":
+            per[t["instance"]][t["arm"]].append(counts(by[t["arm"], t["instance"], t["trial"]])["material"])
+    x = np.array([[mean(v["A"]), mean(v["B"])] for v in per.values() if v["A"] and v["B"]])
+    if not len(x) or x[:, 0].sum() == 0:
+        return {"ratio": None, "low": None, "high": None}
+    s = x[np.random.default_rng(a.seed).integers(0, len(x), (a.boot, len(x)))].sum(axis=1)
+    s = s[s[:, 0] > 0]
+    lo, hi = np.quantile(s[:, 1] / s[:, 0], [0.025, 0.975])
+    return {"ratio": float(x[:, 1].sum() / x[:, 0].sum()), "low": float(lo), "high": float(hi)}
+
+
+def decide(trials: list, by: dict, arms: dict, alpha: float, a) -> dict:
     ctrl = ("control",)
     burden, sens = compare(trials, by, "burden", ctrl), compare(trials, by, "sensitivity_burden", ctrl)
     majors = compare(trials, by, "rejected_majors", ("control", "defect", "missing"))
-    low = arms["B"]["detection"]["MC"]["low"]
+    low, kept = arms["B"]["detection"]["MC"]["low"], material_ratio(trials, by, a)
     return {"alpha": alpha, "burden": burden, "sensitivity_burden": sens, "rejected_majors": majors,
-            "material_on_controls": compare(trials, by, "material", ctrl), "d_low": low,
-            "rule1": bool(burden and burden["p_b_lower"] <= alpha and burden["p_b_lower_papers"] <= alpha / 2), "rule2": bool(sens and sens["p_b_higher"] > alpha),
+            "material_on_controls": {**(compare(trials, by, "material", ctrl) or {}), **kept}, "all_empty": compare(trials, by, "all_empty", ctrl),
+            "d_low": low, "shared_defect_instances": shared_detection(arms, a),
+            "rule1": tested_lower(burden, alpha), "rule2": tested_lower(sens, alpha),
             "rule3": low is not None and low >= 0.80, "rule4": bool(majors and majors["p_b_higher"] > alpha),
+            "rule6": kept["ratio"] is not None and kept["ratio"] >= KEEP_MATERIAL,
             "note": "rule 5 (engineering gate, isolation) is decided from the trial counts and the ledger"}
 
 
@@ -206,13 +252,15 @@ def main(argv=None) -> int:
         k = (r["arm"], r["instance"], r["trial"])
         if k not in known or r["cls"] not in CLASSES:
             raise InputError(f"item {r.get('finding')} belongs to no planned trial or has an unknown class")
-        open_items += r["verdict"] not in VERDICTS[r["cls"]] or (r["verdict"] == "valid-unplanted" and not (r.get("cause") and r.get("changes")))
+        unread = known[k]["kind"] == "control" and (r["cls"], r["verdict"]) in READ and not (r.get("cause") and r.get("changes"))
+        open_items += r["verdict"] not in VERDICTS[r["cls"]] or unread
         by[k].append(r)
     if open_items:
         return emit({"status": "incomplete", "unclassified": open_items}, INCOMPLETE)
     arms = {arm: arm_measures([t for t in trials if t["arm"] == arm], by, a) for arm in sorted({t["arm"] for t in trials})}
-    res = {"schema": "er2-result/1", "arms": arms, "seed": a.seed, "boot": a.boot, "items_sha256": sha256_file(a.items), "trials_sha256": sha256_file(a.trials),
-           "decision": decide(trials, by, arms, a.alpha) if set(arms) == {"A", "B"} else None}
+    english = {arm: arm_measures(ts, by, a) for arm in arms if (ts := [t for t in trials if t["arm"] == arm and t.get("language", "en") == "en"])}
+    res = {"schema": "er2-result/1", "arms": arms, "english": english, "seed": a.seed, "boot": a.boot, "items_sha256": sha256_file(a.items), "trials_sha256": sha256_file(a.trials),
+           "decision": decide(trials, by, arms, a.alpha, a) if set(arms) == {"A", "B"} else None}
     write_json(a.out, res)
     return emit({"status": "ok", "arms": sorted(arms), "decision": res["decision"] and {k: v for k, v in res["decision"].items() if k.startswith("rule")}, "out": a.out}, OK)
 

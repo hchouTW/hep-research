@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Statistics-review instances with computed answers (EV9; E-S2, suite G4). No model writes a case or its answer.
 
-  gen_stats.py build --seed SEED --out AUTHOR_EVAL     20 instances in the G3 distribution:
+  gen_stats.py build --out AUTHOR_EVAL     draws 256 random bits as the seed, keeps them in private/seed.json only and
+      never prints them; 20 instances in the G3 distribution:
       12 with 2 to 4 mistakes (at least 6 with more than two), 5 correct (at least 3 unusual but correct), 2 with a withheld
       input, 1 correct with a requirement the plan does not cover; every family of stats_families.py at least twice
   gen_stats.py verify AUTHOR_EVAL                      recomputes everything from the private inputs (also after the reveal)
@@ -10,7 +11,8 @@ AUTHOR_EVAL/public/instances/<id>/{intent.json, material/analysis.md, material/d
 AUTHOR_EVAL/private/{gold/<id>.json, calibration/{items,labels}.json}. An instance is written only if the stated results of
 its correct version agree with a second computation by another route, and if every mistake matters: alone it changes a stated
 result by more than 0.5 %, and so does putting right only that one while the others stay.
-Tests use seeds that start with "test-"; those are refused without --test, so a held-out suite never shares one.
+Tests use build --test --seed test-...; a seed on the command line is refused without --test: it would stay in the shell
+history, and a guessable one could be checked against the public ids.
 Exit codes: 0 ok; 1 a check failed; 2 bad input.
 """
 from __future__ import annotations
@@ -19,6 +21,7 @@ import argparse
 import hashlib
 import json
 import math
+import secrets
 import sys
 from collections import Counter
 from pathlib import Path
@@ -174,8 +177,9 @@ def layout(rng) -> list[tuple]:
 
 
 def cmd_build(a) -> int:
-    if a.seed.startswith("test-") != a.test:
-        raise InputError("seeds that start with test- are for tests only (--test)")
+    if a.test != bool(a.seed) or (a.test and not a.seed.startswith("test-")):
+        raise InputError("a held-out suite draws its own seed; --seed test-... goes with --test only")
+    a.seed = a.seed or secrets.token_hex(32)
     root = Path(a.out)
     if (root / "public").exists() or (root / "private").exists():
         raise InputError("the output folder holds a suite already")
@@ -199,6 +203,7 @@ def cmd_build(a) -> int:
     order = np.random.default_rng(list(hashlib.sha256(f"{a.seed}:cal".encode()).digest())).permutation(len(CALIBRATION))
     cal = [(f"K{k:02d}", CALIBRATION[i]) for k, i in enumerate(order, 1)]
     (root / "private" / "calibration").mkdir()
+    write_json(root / "private" / "seed.json", {"seed": a.seed})
     write_json(root / "private" / "calibration" / "items.json", [{"item": k, "defect": c[0], "finding": {"obligation": "O-stat", "claim": c[1], "element": c[2], "evidence_text": c[3]}} for k, c in cal])
     write_json(root / "private" / "calibration" / "labels.json", {k: c[4] for k, c in cal})
     return emit({"status": "ok", "instances": len(made), "types": dict(Counter(m["gold"]["type"] for m in made)), "more_than_two_defects": sum(len(m["gold"]["defects"]) > 2 for m in made),
@@ -229,7 +234,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("build")
-    p.add_argument("--seed", required=True)
+    p.add_argument("--seed")
     p.add_argument("--out", required=True)
     p.add_argument("--test", action="store_true")
     p = sub.add_parser("verify")

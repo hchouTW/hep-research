@@ -100,12 +100,24 @@ class Suite(Tmp):
         self.assertEqual(self.run_cli("seal_stats.py", "verify", "--author", root, "--commitments", out / "commitments.json")[1]["mismatched"], [f"gold/{f.name}"])
 
     def test_seeds(self):
-        self.assertEqual(self.run_cli("gen_stats.py", "build", "--seed", "test-a", "--out", self.tmp / "x")[0], 2)
+        for bad in (("--seed", "test-a"), ("--seed", "secret"), ("--seed", "secret", "--test"), ("--test",)):
+            self.assertEqual(self.run_cli("gen_stats.py", "build", *bad, "--out", self.tmp / "x")[0], 2, bad)
         self.build("test-b")
         a = sorted((p.relative_to(self.tmp / "test-b").as_posix(), p.read_bytes()) for p in (self.tmp / "test-b").rglob("*") if p.is_file())
         (self.tmp / "test-b").rename(self.tmp / "old")
         self.build("test-b")
         self.assertEqual(a, sorted((p.relative_to(self.tmp / "test-b").as_posix(), p.read_bytes()) for p in (self.tmp / "test-b").rglob("*") if p.is_file()))
+
+    def test_a_held_out_build_draws_and_hides_its_seed(self):
+        ids = []
+        for n in ("u", "v"):
+            code, _, p = self.run_cli("gen_stats.py", "build", "--out", self.tmp / n)
+            seed = json.loads((self.tmp / n / "private/seed.json").read_text())["seed"]
+            self.assertEqual((code, len(bytes.fromhex(seed))), (0, 32))
+            self.assertNotIn(seed, p.stdout + p.stderr)
+            self.assertFalse(any(seed in f.read_text() for f in (self.tmp / n / "public").rglob("*") if f.is_file()))
+            ids.append({d.name for d in (self.tmp / n / "public/instances").iterdir()})
+        self.assertFalse(ids[0] & ids[1])
 
     def test_calibration_has_no_constant_answer(self):
         labels = [c[4] for c in S.CALIBRATION]
