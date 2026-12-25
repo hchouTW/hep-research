@@ -24,54 +24,81 @@ physics.ins-det, LaTeX source, 2,000 to 6,000 words of body text, at least 4 abo
 | defects, injected | 9 | SP1: real papers changed by the catalogue ([mutation catalogue](../../../../plugins/hep-research/docs/dev/review-precision/mutation-catalogue.md)) |
 | defects, natural | 3 | SP2: the first version of a paper its authors corrected |
 | defects, injected, Traditional Chinese | 2 | SP3: bases written for this evaluation |
-| controls | 14 | 10 SP1 papers and up to 2 corrected SP2 versions, unmodified; 2 SP3 bases. A missing SP2 control is replaced by an SP1 paper |
+| controls | 14 | 10 SP1 papers and up to 2 corrected SP2 versions, unmodified; 2 SP3 bases. SP1 papers of a reserve drawn beforehand take the places SP2 leaves open |
 | missing input | 2 | SP1 paper whose request needs a cited record that is withheld |
 
 At least 3 defect instances with one defect, 4 with an interacting pair, 2 figure-only defects; at most 4 judged (MC-J)
 defects in all, 4 defects per instance, and every MC-C type twice where the pool gives it. A type or a setting the pool cannot
-give is reported as missing. About 400 papers are fetched for this. Configuration: the defaults of `er2_build.py`, with
-its digest in the freeze list.
+give is reported as missing. About 400 papers are fetched for this. Configuration: the defaults of `er2_build.py`; for the
+Chinese bases `{"defect": 2, "control": 2, "missing": 0, "pairs": 0, "single": 0, "figure_only": 0, "control_reserve": 0,
+"long_min": 0}`. A paper with a natural-correction draft is never drawn as SP1.
+
+**Minimum after the audit:** 14 controls, 11 instances with injected defects, 17 injected defects. Below any of them
+`apply-audit` stops, and more papers are fetched before anything is sealed; the evaluation does not start smaller. 17 because rule 3 cannot
+be passed with fewer even if every defect is found every time (the exact bound for 16 of 16 is 0.794). Natural defects have no minimum: they are rare
+(2 of 407 papers in development named a correction, 1 was usable), no rule uses them, and their number is reported.
 
 **Controls are not clean.** A real paper carries real mistakes; in development every control had at least 10. A control stays when
 the audit confirms one (user's decision of 2026-12-24), and a true finding on it is not a false alarm.
 
 ## 3. Custody
 
-The user picks the seed, keeps it off the host, starts the build in the author folder on one node, answers the audit
+The build draws 256 random bits as its seed, writes them only into the private part, and prints them nowhere. The user starts the build in the author folder on one node, answers the audit
 sheets (every MC-J defect, a sample of MC-C, every SP2 draft, up to 8 major candidates of the control audit), seals and
-encrypts. Commitments are committed before any run. The public part is decrypted for the runs; the private part only after
+encrypts. The private part includes `BUILD.json` and the arm-A plan: the defect instances missing from that plan are all known
+to be defects, so the developer context does not see it before the reveal. Commitments are committed before any run. The public part is decrypted for the runs; the private part only after
 the digest of every planned run is committed. The developer context never opens cases, outputs or gold before that.
 
 ## 4. Runs
 
-138 trials: arm B three times on all 30 instances (90); arm A twice on the 14 controls, the 2 missing-input instances
-and 8 defect instances drawn by the seed (48). Three rounds; which round arm A sits out is drawn per instance; the arms
-alternate within a round. E0 sandbox, network limited to the model API, own store per trial, cap USD 15 per trial.
+138 trials for 30 instances: arm B three times on all (90); arm A twice on the 14 controls, the 2 missing-input instances
+and 8 injected-defect instances drawn by the seed (48). `er2_plan.py` makes the plan in the author phase, and its digest is committed
+with the commitments. Three rounds; the round arm A sits out is spread evenly and drawn; the two reviews of a paper in one round are
+neighbours, in a drawn order. E0 sandbox, `--network api-only` (the runner refuses a held-out plan without it),
+`--budget-usd 15`, own store per trial.
 
 - A failure before the first model turn, or an interruption by a usage limit, is rerun once (two attempts in all). Any other
-  failed trial counts as failed. Every attempt is kept; interruptions are reported per arm.
+  failed trial counts as failed. Every attempt is kept; both kinds are counted per arm.
 - Launches stop at 80 % of a usage window and go on after its reset.
 
 ## 5. Grading
 
-Corpus: every finding, query and observation of the exported records, in one random order over both arms, without class,
-severity, verification state, triage or arm. Items are judged in batches of about 12 with hidden calibration items (pass
-mark 0.85) by two sonnet graders; opus decides splits. Codebook: the frozen
-[adjudication codebook](../../../../plugins/hep-research/docs/dev/review-precision/adjudication-codebook.md) with the
-cards of the base plugin. Cause and materiality of every unplanted finding on a control: one sonnet and one opus reader, a second opus reader on splits.
-Queries and observations are graded; materiality is not read for findings on defect instances, since no rule uses it.
+Order of the commands: `corpus.py`, `grade_items.py` (g1, g2, then g3 on splits), `corpus.py --grades --trials-out`, `classify.py --kinds
+control` (two readers, a third on splits), `crosscheck.py`, `score.py`.
 
-The user re-judges a seeded sample without seeing the verdicts. Agreement below 0.8 is attached to the claim as a warning.
+**Items.** Every finding, query and observation of the exported records, in random order over both arms, without severity,
+verification state, triage or arm. Batches of about 12 with hidden calibration items (pass mark 0.85), two `claude-sonnet-5-5`
+graders, `claude-opus-5-5` on splits, instructions `prompts/item-grader.md`. Only arm B writes queries and observations, and an item says that it
+is one. They are therefore graded in batches of their own, so that a finding is never judged beside one.
 
-**Possible leak of the arm:** arm B writes fewer items and names consequences more often. A grader sees single items, but
-wording may still hint at the arm; the graders' guess is not measured.
+**Cause and materiality**, on controls only, for valid findings and queries: one sonnet and one opus reader, a second opus
+reader on splits, with `codebook.md` and the frozen `adjudication-codebook.md` and the cards of the base plugin. The adjudication
+codebook asks it on all instances; no rule uses it on the others, where it is reported as not read.
+
+**Redo and fallback.** A batch whose quotes or values the script refuses is run again, at most 4 times, picked by that check
+alone. What is still open then goes to the third reader; if that fails too, the item counts against arm B: empty in arm B,
+not empty in arm A. A grader that fails the calibration is replaced once; if the replacement fails, the graders count as not calibrated.
+
+**Two known weaknesses of the materiality judgement, and their checks.**
+
+1. Arm B's packet asks for the consequence of a finding, so one problem can look material in B's words and immaterial in A's.
+   `crosscheck.py groups-*` sorts the findings of both arms by problem and gives each problem one judgement. The burden ratio is
+   reported both ways. If rule 1 holds as judged and the ratio per problem is above 0.8, the decision sentence says that
+   the difference may lie in the wording.
+2. No materiality judgement has a known answer, so its readers are not calibrated. The user re-judges 24 findings on controls (4 from each arm
+   and outcome, drawn by the seed, shown without arm or outcome: true, and does it matter?). Agreement on empty against
+   not empty, weighted by the size of each cell, below 0.8 is a warning on the claim, given per arm as well.
+
+**Possible leak of the arm:** arm B writes fewer items and names consequences more often. The graders' guess is not measured.
 
 ## 6. Measures
 
 `score.py` computes, per arm: burden (findings presented on a control that are rejected or immaterial), sensitivity burden (plus
-false-premise material queries), submitted burden (plus findings not adopted), rejected majors, material findings on
+every query that has a false premise or no consequence), all empty items (plus false observations), submitted burden (plus findings not adopted), rejected majors, material findings on
 controls, share of controls with any rejected finding, detection D over MC defects and over SP2 defects apart, majority
-detection, precision, items per trial by class, missing inputs named, figures opened, tiers, cost.
+detection, D of arm B minus D of arm A on the 8 shared instances with its interval, hits per defect, precision, items per trial by class, missing inputs named, figures opened, tiers, cost. All of it a second time for the English instances alone.
+A merged entry (one finding with a sound and an empty part) counts once; findings per trial and their length are
+reported for both arms.
 
 ## 7. Decision
 
@@ -79,20 +106,27 @@ Arm B is better when all hold (alpha 0.05):
 
 1. **Burden lower on controls**, by two exact one-sided tests: relabelling the trials within each paper (p at most 0.05), and
    sign flips over the 14 paper means (p at most 0.025).
-2. **Sensitivity burden not higher**: the within-paper test in the other direction does not reach 0.05.
+2. **Sensitivity burden lower**, by the same two tests: writing an empty finding as a query must not help.
 3. **Detection kept**: the lower 95 % bound of arm B's D over MC defect instances (BCa over instances) is at least 0.80.
-4. **Rejected majors not higher**, over instances both arms ran: tested as rule 2.
+4. **Rejected majors not higher**, over instances both arms ran: the within-paper test in the other direction does not reach 0.05.
 5. **Engineering gate** in arm B: every planned trial completes under section 4 with a valid report and a verified export,
-   interruptions at most 10 %, isolation met.
+   interruptions at most 10 %, isolation met (from the gate's record of each run).
+6. **Real problems kept**: material findings per control review at least 0.75 times arm A's (point values, as in development).
 
-Reported beside it, deciding nothing: arm B's material findings on controls below 0.75 times arm A's is a usage warning;
-every planted defect that arm A found in both trials and arm B in none; planted defects whose card row arm B left out.
+Rules 2 and 6 are stricter than task 6.7, which asked only that the sensitivity burden is not significantly higher and named no
+rule for lost problems. All instances enter the rules, the Chinese ones too; the claim quotes the English figures. The decision sentence always
+carries the ratios of burden, sensitivity burden and material findings with their intervals.
+
+Reported beside it, deciding nothing: every planted defect that arm A found in both trials and arm B in none; planted defects whose card row arm B left out.
 
 **Why two tests in rule 1.** In development the ratio of the burdens differed between papers (standard deviation of its
 logarithm about 0.56, about 0.35 without counting noise). The test within papers asks whether any paper changed. If papers
 change both ways and the mean stays, it passes in 13 to 21 % of simulated evaluations. With the second test this is 3 to 6 %.
 
 ## 8. Simulation before the freeze
+
+**Out of date: to be run again before the freeze.** The table holds for the earlier rule 2, without empty queries, lost material findings
+or failed trials. With the queries of the development reviews, rules 1 to 4 and 6 pass in 1 to 12 %.
 
 `simulate_er2.py`, 2,000 evaluations per cell; burdens of arm A from the 8 development controls, spread between papers
 0.35, 11 MC instances ([configuration](sim/config.json), [result](sim/result.json),
@@ -112,18 +146,22 @@ The development loop saw 0.45 times on exposed papers. If the true D is 0.90, ru
 
 Independent of the decision, for arm B: `evaluated-scope` for presentation-level review of English LaTeX HEP papers of 2,000
 to 6,000 words with up to four injected or natural defects, tier R2, if rule 5 holds, every grader is calibrated and isolation is
-met; otherwise `pilot-checked-scope` with the reason, if the lifecycle allows it. No pass threshold; the claim carries
+met (materiality readers: see section 5); otherwise `pilot-checked-scope` with the reason, if the lifecycle allows it. No pass threshold; the claim carries
 the measured rates with intervals and N. Warnings: D below 0.8, share of controls with a rejected finding above 0.2, audit agreement
 below 0.8. The 4 Chinese instances are reported and are not in the scope.
 
 ## 10. Limits stated with every result
 
 Injected defects are more regular than natural ones, and vetting by a model keeps those a model can recognise, so D on
-MC defects is an upper view. The developer wrote the catalogue and the cards. Verdicts come from models of the family under
+MC defects is an upper view. The developer wrote the catalogue first and the cards later; some new examples on the cards look like
+catalogue types (a changed confidence level, a claim stronger than the check, an abstract that says more than the body),
+and the development loop used the same types. So every D is given per type, with the types used in development marked, and D on natural
+defects stands beside it in the headline, however few they are. Verdicts come from models of the family under
 test. Real mistakes in controls are judged, not known. The papers' own quality and the open licences select the sample.
 The access token is readable inside the sandbox, whose network reaches the model API only.
 
 ## 11. Freeze list (filled at the freeze)
 
-This file, both coordinator prompts, `infra/` (runner, `e0/`, builder, corpus, graders, readers, scorer, intervals,
-permutation, simulation and prompts), the mutation catalogue, the adjudication codebook, the calibration set's commitment, and the commit.
+This file and `commands.md` (every command with every flag), both coordinator prompts, `infra/` (runner, `e0/`, plan, builder, corpus, graders,
+readers, cross-checks, scorer, intervals, permutation, simulation and prompts), `authoring-items/tools/`, the build configurations, the
+mutation catalogue, `codebook.md` and `adjudication-codebook.md`, the calibration set's commitment, and the commit.

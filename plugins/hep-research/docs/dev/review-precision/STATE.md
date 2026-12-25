@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T6: draft the protocols, briefs, prompts and adapters of E-R2, E-S1 and E-S2; pre-freeze protocol review; simulation; then ask the user at H1(b-prime). No E-R2 case build, no pool titles or ids read"
+next_action: "T6: wait for the user on the queries (another development pass, or go on as it is). Then: simulation again, commands.md and build configurations for E-R2, freeze E-S1 and E-S2, H1(b-prime). No E-R2 case build, no pool titles or ids read"
 ```
 
 ## Log
@@ -151,4 +151,7 @@ next_action: "T6: draft the protocols, briefs, prompts and adapters of E-R2, E-S
 2026-12-25 | T6 | pre-freeze review by a fresh reader: do not freeze yet; 2 critical and 13 major findings on E-R2, 5 major on E-S2, 2 major on E-S1. Main one: rule 2 let arm B pass by writing empty findings as queries. Checked against development: the confirmation has 111 queries on the 8 controls (104 valid, 7 false-premise) that were graded but whose materiality was never read, and 204 ungraded observations; the base has neither class. The burden ratio 0.45 counts findings only, and phase-1-report.md did not say so. The missing reading runs now (dev/loop/conf18-q, same readers and codebook) | this commit
 2026-12-25 | T6 | fixes so far. score.py: rule 2 is the same two tests on burden plus every empty query; rule 6 (material findings at least 0.75 times); materiality needed on controls only; hits, shared-instance difference, isolation, English part. gen_stats.py draws its own 256-bit seed; stats_review.py extra; er2_plan.py; crosscheck.py; reserve and minimum counts in er2_build.py; queries graded in batches of their own; held-out plans refuse an open network. Rules 2 and 6 are stricter than task 6.7: for the user at H1(b') | this commit
 2026-12-25 | T6 | wording effect on materiality, from the groups of iteration 2: of 65 problems with a finding of both versions, 3 were judged material only in the new version's words and 1 only in the base's; ratio of immaterial findings 0.43 as judged, 0.47 per problem | none
+2026-12-25 | T6 | queries of the confirmation read: 57 of 111 on the 8 controls are empty. Burden plus empty queries 16.38 -> 14.50 (0.89, 0.66-1.35), against 0.45 for findings alone; without queries flagged minor 0.68 (computed). phase-1-report.md corrected, its go signal withdrawn. E-R2 under the stricter rules would pass in 1-12 % of simulated evaluations as the plugin stands; with only the queries flagged material and burden ratio 0.45, 69 %; with no empty query and 0.6, 82 % | this commit
+2026-12-25 | T6 | crosscheck.py run on base against confirmation (8 grouping sessions): burden ratio per problem 0.44 against 0.45 as judged | none
+2026-12-25 | T6 | for the user: another development iteration on queries before T8 and any freeze of arm B, or go on with the plugin as it is. T8 and E-S1/E-S2 runs wait for the answer, since they run on FINAL_HEAD | none
 ```

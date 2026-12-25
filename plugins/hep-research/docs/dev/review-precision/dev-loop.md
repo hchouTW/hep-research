@@ -152,3 +152,10 @@ finding: 3 of 8 (base 7 of 8), above the 0.25 of the task file's original rule. 
 The usage guard held 17 materiality batches from 17:15 to 20:53 UTC; they ran with the same plans, seeds and models.
 
 **The loop stopped by rule (a).** What it means for phase 2: [phase 1 report](phase-1-report.md).
+
+## Queries of the confirmation, read afterwards (2026-12-25)
+
+Not part of rule (a). The 104 valid queries on the 8 controls got two readers and a third on 38 splits, with the codebook and
+models used for the findings: 54 material, 50 not. With 7 false-premise ones, 57 of 111 are empty. By the reviewer's own weight:
+flagged material, 37 of 61 valid ones matter; flagged minor, 17 of 43. Burden plus empty queries per control: 16.38 -> 14.50 (0.89, 0.66 to 1.35;
+sign flips over 8 papers p = 0.32). Reading and problem check together: USD 12.12.

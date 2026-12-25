@@ -2,7 +2,27 @@
 
 2026-12-25. Covers T0 to T5 of the review-precision task. Measured version: `030df0145`; base: 0.87.0 (`0a581a062`).
 
-## Result
+## Correction, 2026-12-25 (after the pre-freeze review)
+
+**The go signal below is withdrawn: it rests on findings alone.** The new version also writes queries to the authors, which
+the base does not. The confirmation reviews hold 111 on the 8 unmodified papers: 7 with a false premise, and 104 valid ones whose
+materiality had not been read. This report did not say so. They have now been read as the findings were:
+
+| Per unmodified paper | Base | New | Ratio (95 % range over papers) |
+|---|---|---|---|
+| empty findings (the burden of the rule) | 16.38 | 7.38 | 0.45 (0.34 to 0.64) |
+| empty findings and empty queries | 16.38 | 14.50 | 0.89 (0.66 to 1.35) |
+| the same without queries the reviewer itself called minor (computed, not tried) | 16.38 | 11.13 | 0.68 |
+
+- 57 of the 111 queries are empty: 50 have no consequence, 7 a false premise. The other 54 matter.
+- Counted together the improvement is not shown. On rda4c92ba the empty items rose from 7 to 26.
+- The approved stop rule named findings only, so it was met as written. It did not test what the task is for.
+- The 204 observations on these papers are still ungraded; the report sets them apart as remarks on clarity and style.
+- Wording: with one judgement per problem for both versions the burden ratio is 0.44 instead of 0.45. Of 109 problems
+  both versions reported, 8 were judged material only in the new version's words and 6 only in the base's.
+- With empty queries at this rate the E-R2 decision, which now counts them, would pass in about 1 to 12 % of simulated evaluations.
+
+## Result as first reported
 
 **The changed review path passes the approved stop rule on the 18 development papers, so the signal for the held-out
 evaluation of manuscript review (2b-R) is go.** Each version reviewed each paper once in the comparison.
