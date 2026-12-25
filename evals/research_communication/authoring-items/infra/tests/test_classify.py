@@ -38,6 +38,9 @@ class Combine(unittest.TestCase):
         self.assertEqual((code, doc["split"], doc["undecided"]), (3, 1, 1))
         _, doc = self.call("plan", "--corpus", a, "--out", self.r / "i", "--slot", "x", "--seed", 1, "--splits", f"{a},{b}")
         self.assertEqual(doc["items"], 1)
+        none = self.rows("n", None, None, None)
+        code, doc = self.call("combine", "--readers", f"{none},{none}", "--out", self.r / "o")
+        self.assertEqual((code, doc["agree"], doc["too_few_readers"], doc["undecided"]), (3, 0, 3, 3))
         c = self.rows("c", None, ("c", "nothing"), None)
         code, doc = self.call("combine", "--readers", f"{a},{b},{c}", "--out", self.r / "o")
         got = [json.loads(x) for x in (self.r / "o").read_text().splitlines()]

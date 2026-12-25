@@ -50,7 +50,7 @@ def cmd_combine(a) -> int:
     readers = [{key(r): r for r in rows_of(p)} for p in a.readers.split(",")]
     if len(readers) not in (2, 3) or any(set(x) != set(readers[0]) for x in readers[1:]):
         raise InputError("two or three readers of the same corpus are needed")
-    out, n, open_ = [], {"agree": 0, "split": 0}, 0
+    out, n, open_ = [], {"agree": 0, "split": 0, "too_few_readers": 0}, 0
     for k, r in readers[0].items():
         votes = [(material(x[k]), x[k]) for x in readers]
         said = [(m, x) for m, x in votes if m is not None]
@@ -58,7 +58,7 @@ def cmd_combine(a) -> int:
             out.append(r)
             continue
         yes, no = sum(m for m, _ in said), sum(not m for m, _ in said)
-        n["agree" if min(yes, no) == 0 else "split"] += 1
+        n["too_few_readers" if len(said) < 2 else "agree" if min(yes, no) == 0 else "split"] += 1
         won = next((x for m, x in said if m == (yes > no)), None) if yes != no and len(said) >= 2 else None
         open_ += won is None
         out.append({**r, "cause": won and won["cause"], "changes": won and won["changes"], "material_votes": [m for m, _ in votes]})

@@ -16,7 +16,7 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 400, b_prime: TBD, b: {phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: 187.58, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+usage_usd: {phase_1: 191.21, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
@@ -119,4 +119,5 @@ next_action: "T4: grading of the two dry-run trials (jobs 8989835-8989838) for t
 2026-12-24 | T4 | paper dry run at b2764b09e with api-only network, second trial of two development controls: both ok, USD 5.39 and 5.70, 581 and 689 s, no limit error; 42 and 30 findings against 44 and 29 in the first trial. Per-trial cap stays USD 15 | none
 2026-12-24 | T4 | 1.6 re-estimated: E-R2 138 trials at about USD 5.6 plus grading at about USD 3.3 per trial (T3) = about USD 1,230, plus audit and building, so the USD 1,300 estimate stands; E-S2 60 trials at about USD 0.35 plus grading = about USD 40, far below the USD 270 estimate | none
 2026-12-24 | T4 | infra tests: 16 modules, 167 tests pass | none
+2026-12-25 | T4 | the two dry-run trials graded: 72 findings, all graders 21 of 21 on calibration, USD 3.63; rejected 1 and 3 against 5 and 6 in the first trials. The cause readers did not start: the five-hour window stood at 80 % and the EV1 guard held all 12 batches; to be resumed after the reset (02:20 UTC). classify.py combine counted unjudged items as agreement; fixed and tested | this commit
 ```
