@@ -8143,6 +8143,54 @@ negative controls and for the tests of all five changed texts. Not tested: a non
 in a kept test. A factor wrong by less than about 5% would not be seen by the kept tests.
 Passing checks show software consistency, not physical validity.
 
+## HEPSTATS-FUP6-DOM8-COVERAGE (2026-12-25, Slurm E6): coverage of interference-interval with grid values beyond the nominal bound (task hep-statistics FUP6-DOM8)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/FUP6-DOM8/`, frozen at `9b108a734` before any study data and run
+there with 399 toys per result (Slurm 8991920 for the two pilot tasks, whose items count, and 9001459 for the other 568; all
+completed at the first attempt, 375 core-hours). The verdict was computed once by the frozen script. SYNTHETIC input.
+
+**Verdict: PASS.** No failure, no missing, repeated or damaged item, no error row. Each truth has 2140 data sets. "Excluded": data
+sets in which g_true was excluded at the nominal nuisances and tested by the new rule; "on bound": the fit at g_true lies on the
+moving bound.
+
+| Truth | CL | g_true | Excluded | On bound | FC covered | FC coverage | CLs covered | CLs coverage | Least covered |
+|---|---|---|---|---|---|---|---|---|---|
+| w01_near03 | 0.95 | 1.2969 | 354 | 359 | 2032 | 0.9495 | 2037 | 0.9519 | 2002 |
+| w05_near03 | 0.95 | 1.2926 | 840 | 642 | 2032 | 0.9495 | 2020 | 0.9439 | 2002 |
+| w10_near1_up | 0.95 | 1.4398 | 738 | 25 | 2026 | 0.9467 | 2033 | 0.9500 | 2002 |
+| w10_far03 | 0.95 | 4.0429 | 940 | 363 | 2023 | 0.9453 | 2024 | 0.9458 | 2002 |
+| w20_near1_down | 0.95 | 0.8916 | 809 | 3 | 2037 | 0.9519 | 2046 | 0.9561 | 2002 |
+| w20_near3 | 0.95 | 1.0558 | 397 | 0 | 2038 | 0.9523 | 2042 | 0.9542 | 2002 |
+| w10_far3 | 0.95 | 4.2688 | 266 | 0 | 2041 | 0.9537 | 2043 | 0.9547 | 2002 |
+| signal_near1 | 0.95 | 1.2548 | 841 | 89 | 2037 | 0.9519 | 2027 | 0.9472 | 2002 |
+| empty_bin | 0.95 | 0.7047 | 192 | 78 | 2054 | 0.9598 | 2131 | 0.9958 | 2002 |
+| w10_near1_cl99 | 0.99 | 1.2319 | 680 | 16 | 2117 | 0.9893 | 2115 | 0.9883 | 2104 |
+| control | 0.95 | 1.0000 | 0 | 0 | 2043 | 0.9547 | 2104 | 0.9832 | 2002 |
+| fixed_up1_near1 | 0.95 | 1.4398 | 2140 | 34 | 2020 | 0.9439 | 2007 | 0.9379 | 2002 |
+| fixed_down1_near1 | 0.95 | 1.0533 | 0 | 10 | 2033 | 0.9500 | 2044 | 0.9551 | 2002 |
+| fixed_pull3_near1 | 0.95 | 2.3593 | 2140 | 57 | 2044 | 0.9551 | 2048 | 0.9570 | 2002 |
+
+| Sum at CL 0.95 | Covered | Coverage | Least covered |
+|---|---|---|---|
+| FC, 13 truths | 26460 of 27820 | 0.9511 | 26335 |
+| CLs, 11 truths | 22371 of 23540 | 0.9503 | 22276 |
+
+The binomial error of one truth is 0.0047 at CL 0.95 and 0.0013 for a sum. The lowest result, CLs at `fixed_up1_near1` (0.9379),
+is 2.6 binomial errors below 0.95 and passes with a margin of 5 data sets; FC there has 0.9439 (1.3 errors). With exact
+coverage, at least one of 24 independent results at CL 0.95 would be this low with probability 0.16, but a loss of about 0.01 at that truth alone is not excluded.
+
+- The fits at g_true of the first 100 data sets of every truth agree with the independent minimizer (1400 of 1400).
+- In all 70 whole command-line runs per construction the printed set agrees with the decision at g_true.
+- In `empty_bin` and `control` CLs overcovers by design (0.996 and 0.983); they are not in the CLs sum.
+- The criteria are lower limits only. A coverage of 0.94 at a single truth is found with probability 0.18, 0.93 with 0.83; the sums
+  find a mean of 0.945 with 0.88 (FC) and 0.81 (CLs).
+- Not studied: plug-in and `unconditional-prior`, several nuisances, widths above 20%, pulls above 3. Conditional toys are made at
+  the fitted nuisance, not at the true one. Coverage means that g_true is accepted, not that a whole CLs run ends complete.
+- After the study the module text of `resonance_search.py` was changed to name it, and main was merged; the study's hashes
+  hold for `9b108a734`.
+
+Passing checks show software consistency, not physical validity.
+
 ## CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (2026-12-25, login node, E6): a median without signal_step carries a warning
 
 An independent review of `beam_test_checks.py charge-scale` found that ADC counts with an event-by-event correction (common
