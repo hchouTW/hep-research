@@ -11,6 +11,7 @@ from __future__ import annotations
 from contracts import hep_review as H
 
 SUBMISSION_FIELDS = {"assignment_id", "started_at", "ended_at", "answers", "suggested_obligations", "tools_used"}
+VERIFICATION_FIELDS = {"assignment_id", "started_at", "ended_at", "assessments", "tools_used"}
 ANSWER_FIELDS = {"obligation_id", "outcome", "reasoning", "missing_inputs", "findings", "attempts", "evidence"}
 
 
@@ -37,6 +38,50 @@ def _text(value) -> str:
     return value if isinstance(value, str) and value else "unstated"
 
 
+def assessable(objs: list[dict], obligation_ids: set[str], plan_revision: int, verifier: str) -> dict[str, tuple]:
+    """Findings and positive answers of the given obligations that `verifier` did not write: id -> (kind, item).
+    Only records under the same plan revision count; an answer that claims nothing positive needs no assessment."""
+    out: dict[str, tuple] = {}
+    for r in objs:
+        if r.get("record_kind") != "record" or r.get("type") != "submission" or r.get("actor") == verifier \
+                or r.get("plan_revision") != plan_revision:
+            continue
+        for f in r.get("findings", []):
+            if f["obligation_id"] in obligation_ids:
+                out[f["id"]] = ("finding", f)
+        for a in r.get("answers", []):
+            if a["obligation_id"] in obligation_ids and a["verdict"] in ("supported", "not-applicable"):
+                out[a["id"]] = ("answer", a)
+    return out
+
+
+def _assessments(value, items: dict[str, tuple], rid: str, limitations: list[str]) -> list[dict]:
+    """The verifier's rulings as judgments. A ruling on an unknown item, on the verifier's own work, without a reason
+    or with another verdict is recorded as a limitation and never counts."""
+    out: list[dict] = []
+    done: set[str] = set()
+    for i, x in enumerate(_list(value, limitations, "assessments"), 1):
+        if not isinstance(x, dict):
+            limitations.append(f"assessment {i} is not an object; ignored")
+            continue
+        named = [(k, x[k + "_id"]) for k in ("finding", "answer") if isinstance(x.get(k + "_id"), str)]
+        if len(named) != 1 or items.get(named[0][1], ("",))[0] != named[0][0]:
+            limitations.append(f"assessment {i} names no finding or positive answer this verifier may assess; ignored")
+            continue
+        kind, target = named[0]
+        if x.get("verdict") not in ("supported", "refuted") or not isinstance(x.get("reason"), str) \
+                or not x["reason"].strip():
+            limitations.append(f"assessment {i} ({target}): needs verdict supported or refuted and a reason; ignored")
+            continue
+        if target in done:
+            limitations.append(f"assessment {i} ({target}): already assessed in this submission; ignored")
+            continue
+        done.add(target)
+        out.append({"id": f"{rid}-J{i}", "kind": f"{kind}_assessment", f"{kind}_id": target, "verdict": x["verdict"],
+                    "basis": "declared", "reason": x["reason"], "depends_on": [target]})
+    return out
+
+
 def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelity: str, *, executor: str,
           record_id: str | None = None, declared_digest: str | None = None) -> dict:
     rid = record_id or f"rec-{assignment['id']}"
@@ -47,6 +92,8 @@ def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelit
     limitations: list[str] = []
     answers, findings, attempts, evidence = [], [], [], []
     suggested: list[str] = []
+    judgments: list[dict] = []
+    verifier = assignment.get("role") == "verifier"
     try:
         sub = H.ingest_json(raw)
     except H.IngestError as e:
@@ -56,11 +103,16 @@ def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelit
         limitations.append("submission is not a JSON object; nothing examined")
         sub = None
     if isinstance(sub, dict):
-        ignored = sorted(set(sub) - SUBMISSION_FIELDS)
+        ignored = sorted(set(sub) - (VERIFICATION_FIELDS if verifier else SUBMISSION_FIELDS))
         if ignored:
             limitations.append(f"ignored fields (data, not instructions): {ignored}")
         if sub.get("assignment_id") != assignment["id"]:
             limitations.append("assignment_id does not name this assignment; nothing examined")
+            sub = {}
+        if verifier:
+            spec = next((x for x in plan.get("assignment_specs", []) if x["id"] == assignment.get("spec_id")), {})
+            items = assessable(objs, set(spec.get("obligation_ids", [])), plan["revision"], assignment["actor"])
+            judgments = _assessments(sub.get("assessments"), items, rid, limitations)
             sub = {}
         suggested = _strs(sub.get("suggested_obligations"), limitations, "suggested_obligations")
         for i, a in enumerate(_list(sub.get("answers"), limitations, "answers"), 1):
@@ -125,10 +177,11 @@ def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelit
                             "depends_on": list(ev_ids) or list(att_ids),
                             "reasoning": a["reasoning"] if isinstance(a.get("reasoning"), str) else ""})
     rec = {"protocol": H.PROTOCOL, "schema_version": H.SCHEMA_VERSION, "record_kind": "record", "id": rid,
-           "context_id": assignment["context_id"], "type": "submission", "plan_revision": assignment["plan_revision"],
+           "context_id": assignment["context_id"], "type": "verification" if verifier else "submission",
+           "plan_revision": assignment["plan_revision"],
            "assignment_id": assignment["id"], "actor": assignment["actor"], "raw_submission_ref": raw_ref,
            "submission_fidelity": fidelity, "answers": answers, "findings": findings, "attempts": attempts,
-           "evidence": evidence, "judgments": [], "suggested_obligations": suggested, "suspected_conflicts": [],
+           "evidence": evidence, "judgments": judgments, "suggested_obligations": suggested, "suspected_conflicts": [],
            "responses": [], "limitations": limitations}
     if declared_digest is not None:
         rec["declared_digest"] = declared_digest  # on a mismatch both values are kept (spec 12.4)

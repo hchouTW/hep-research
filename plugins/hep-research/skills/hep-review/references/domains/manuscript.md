@@ -29,6 +29,15 @@ Questions (argument and numbers):
 | Do not confuse | a checker's pass or warning with a verdict (checker outputs are material only); unclear prose with a defect (clarity is a recorded observation, never a defect verdict by itself); a style preference with a substantive error ([real defects versus style](../../../hep-authoring/references/logical-consistency-and-argument-uniformity.md#distinguishing-real-defects-from-style)); a text that matches the artifacts with an analysis that is right |
 | decision_required | usually true for the central claim, the abstract and conclusions, and the numbers in them |
 
+- Does each figure show what the text and caption say of it? The obligation names the figure file in its targets; the
+  reviewer opens it, or answers `undetermined` naming it. A figure is never judged from its caption.
+
+These questions are **violated** when a named sentence, number or figure contradicts another place of the manuscript or
+its artifact, or claims more than the result it rests on. **Not a finding**: a rounding that agrees within its last
+digit; an abstract that leaves out a detail without changing the claim; a hedged outlook or motivation; a step the text
+gives elsewhere or by a citation. What is a finding, a query or an observation:
+[classes](../evidence-and-adjudication.md#finding-query-or-observation).
+
 **Done when** each question above is an obligation with a criterion and required evidence, or is listed as a planning
 gap.
 
@@ -47,6 +56,24 @@ owner's (next section).
 | ms-prior | Are relevant prior results compared, none omitted or cited in a superseded version, cross-experiment comparisons like with like, and a change from an earlier preliminary result explained? | the hep-citations comparison-completeness list (material) shows no unexplained omission or superseded version | that list; text locations |
 | ms-claim | Do title and abstract claim no more than the body? Are quoted values rounded consistently with their uncertainties across text, tables and abstract ([consistency audit](../../../hep-authoring/references/manuscript-consistency-auditing.md))? | each abstract claim traced to a body result; one rounding of each value | the traced pairs |
 | ms-open | Are data and code availability stated; the likelihood, covariance or figure data published where the genre expects it; could a reader reproduce the result from the paper and its data record? | statements present; each missing item named | text locations; the data record |
+
+Which rows apply is decided first ([triage](../workflow-and-tiers.md#triage-of-the-card-rows-before-step-3)). An
+obligation from a row uses this table for its criterion:
+
+| Id | Violated when | Not a finding |
+|---|---|---|
+| ms-syst | a systematic that is dominant or enters a quoted total is not named or has no evaluation; the background estimate behind a result has no stated method; a quoted uncertainty cannot be typed from the whole text and the reader would take it for another; correlations are missing where a fit, ratio or combination of the bins relies on them | a small source grouped with others; the type given once in a caption, table head or convention sentence; correlations unstated where no result uses several bins; an evaluation given in a cited paper or supplement |
+| ms-stat | a quoted limit, interval or significance does not let the reader tell its method, level or local/global status; a scan's significance has no look-elsewhere statement; the stated procedure is not the one the numbers follow | a standard method named without its formulas; expected bands left out where no sensitivity is claimed; a chi-square fit of plainly Gaussian points without a nuisance-parameter discussion |
+| ms-blind | the text claims blinding and describes a choice made after seeing the data; a change after unblinding is described as planned | no blinding statement in theory, phenomenology, a reanalysis of public data, a detector study or a field that does not use it |
+| ms-model | the result changes with an input that is neither named nor cited, or two places name different inputs | a version number, tune or parameter file missing where the result does not depend on it at the quoted precision; inputs given by citation; standard constants |
+| ms-conv | a missing or mixed convention makes a number, axis or comparison ambiguous or wrong | a convention clear from the formula, units or a cited paper; another convention than the reviewer's, used consistently |
+| ms-prior | a comparison uses a superseded or unlike value, or a claim about the field fails because of a result the text omits | a prior result left out that changes no claim; no comparison in a paper that claims none |
+| ms-claim | title, abstract or conclusions state a number, scope or certainty the body does not have | stronger or weaker wording with the same meaning; a value rounded in the abstract |
+| ms-open | the text promises data, code or material that is not there, or a central result cannot be checked because a needed input is given nowhere | no availability statement where the venue or genre asks for none; code not published; a table that would be convenient |
+
+**An unusual choice that is correct, with its reason stated, is not a finding** in any row. A stated but wrong choice is
+one: Δχ² = 1 for a two-parameter 68 % region stays wrong when the text states it. A Letter's brevity and a companion
+paper that has the detail are legitimate; a companion that was not supplied is a query.
 
 **Done when** each row that applies is an obligation, and a row that does not apply to the genre says why.
 
@@ -74,6 +101,11 @@ removed and why (an author decision, never silent).
 | goodness of fit | with the full covariance; a good fit is consistency; how a normalisation uncertainty entered the fit is stated ([Peelle's pertinent puzzle](../../../hep-statistics/references/combinations.md#multiplicative-uncertainties-peelles-pertinent-puzzle)) | a good fit as validation; diagonal-only goodness of fit; a normalisation built from the measured values into the covariance, biasing the fit low, without saying how it entered; a nuisance pulled far beyond its auxiliary measurement without comment |
 | systematic size | a two-point variation with a stated interpretation; statistical noise of variation samples separated | a two-point difference as a 1σ shift; noise counted as systematic |
 | unfolded or limit results | the unfolding-prior dependence stated; sensitivity is the expected limit; simplified-model exclusions stated as such | spectra compared without it; an observed limit stronger than expected presented as the sensitivity; a simplified-model exclusion stated as general |
+
+A pattern is **violated** when the overreach stands in the text as written and the abstract, a conclusion or a quoted
+number relies on it. **Not a finding**: the qualifier is given in the same section, the caption or a sentence the claim
+points to; the wording is the field's usual short form and the body states the full one; the text itself presents the
+step as an assumption, an illustration or an outlook; the overreach is possible but the text does not make it.
 
 The statistics rules behind these are hep-statistics'; a pattern found here is a text obligation, and whether the
 treatment is right is the [statistics card](statistics.md)'s.
@@ -115,6 +147,12 @@ Synthetic paper: the results section quotes a local significance of 3.1σ for a 
 covariance; the abstract says "a significant break is observed" with no local/global qualifier and the conclusions
 call it "evidence for a new source population". Expected: `violated`, with findings naming the abstract and
 conclusion lines, the dropped qualifier (local; the source-population model) and the result they rest on.
+
+## Unusual but correct case (supported)
+
+Synthetic paper: a limit is quoted at 90 % confidence level where the field mostly uses 95 %, "to compare with the two
+earlier searches, which used 90 %", and every limit, table and figure uses 90 %. Expected: `supported`, no finding. The
+same paper with one 95 % limit in the comparison table, not marked, is `violated`.
 
 ## Missing input
 

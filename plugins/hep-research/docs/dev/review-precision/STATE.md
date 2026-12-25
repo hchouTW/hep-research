@@ -69,7 +69,7 @@ steps:
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 0}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T4: cause readers of the two dry-run trials (resume after the usage window, checks/dry_classify2.sh); T5: write P1-P8, then the loop under dev-loop.md"
+next_action: "T5: full suite on this commit (slurm/T5-suite); arm-B coordinator prompt; S0; then iteration 1 under dev-loop.md. T4: cause readers resume by checks/dry_classify2.sh"
 ```
 
 ## Log
@@ -121,4 +121,7 @@ next_action: "T4: cause readers of the two dry-run trials (resume after the usag
 2026-12-24 | T4 | infra tests: 16 modules, 167 tests pass | none
 2026-12-25 | T4 | the two dry-run trials graded: 72 findings, all graders 21 of 21 on calibration, USD 3.63; rejected 1 and 3 against 5 and 6 in the first trials. The cause readers did not start: the five-hour window stood at 80 % and the EV1 guard held all 12 batches; to be resumed after the reset (02:20 UTC). classify.py combine counted unjudged items as agreement; fixed and tested | this commit
 2026-12-25 | T5 | decided by the user ("approve the stopping rule, raise the cap to USD 550"): stop rule (a) of 5.5 replaced by the four conditions in dev-loop.md, fixed before any iteration; phase-1 cap USD 550 | this commit
+2026-12-25 | T5 P1-P7 | first version: classes, severity and verification in evidence-and-adjudication.md; triage and the report's layers in workflow-and-tiers.md; "violated when" and "not a finding" per card row with an unusual-but-correct case; packet text; pointers in hep-authoring and hep-citations | this commit
+2026-12-25 | T5 P4 | gap found: kernel and schema know verification records, but no script could commit one (the store refused every type but submission), so verification_required alone would have left each finding a candidate. Ruling: submissions.py and store.py derive verification records from the raw drop file, review.py assign has --role verifier; no schema change. The policy also binds positive answers, so the verifier assesses them too | this commit
+2026-12-25 | T5 P5 | report_layers.py; report --triage FILE; layer 1 unchanged (tested) | this commit
 ```

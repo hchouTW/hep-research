@@ -410,9 +410,9 @@ class Store:
         return errs
 
     def _derived(self, rec: dict, prior: list[dict]) -> list[dict]:
-        """A review record must be exactly what its stored raw submission gives (spec 12.4; review B4). Only
-        submission records have a raw-derivation path in this version; others are refused until one exists."""
-        if rec.get("type") != "submission":
+        """A review record must be exactly what its stored raw submission gives (spec 12.4; review B4). Submission and
+        verification records have a raw-derivation path in this version; others are refused until one exists."""
+        if rec.get("type") not in ("submission", "verification"):
             return [_err("record.type_not_derivable", f"{rec.get('type')} records have no raw-derivation path yet "
                          "(T04); they cannot be committed")]
         asg = next((x for x in prior if x.get("record_kind") == "assignment" and x.get("id") == rec.get(

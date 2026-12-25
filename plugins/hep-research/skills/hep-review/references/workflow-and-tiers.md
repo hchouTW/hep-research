@@ -21,6 +21,29 @@ records in `docs/dev/hep-review/`; development record; source repository only). 
 A broad review records a scope scan (`not-performed`, `performed-with-gaps`, `performed-no-known-gaps`); only the last
 counts as no planning gap. Having read every file is a reading record, not scientific coverage.
 
+### Triage of the card rows (before step 3)
+
+Decide for each row of the cards in scope, before obligations are written, and log it as
+`{"rows": [{"row": "ms-syst", "decision": "...", "reason": "..."}]}`:
+
+| Decision | When |
+|---|---|
+| `applies` | the manuscript has what the row asks about; it becomes an obligation |
+| `not-applicable` | the genre or content does not have it; one line says why |
+| `covered-elsewhere` | a companion paper, supplement or data record has it, **and** it is in the review's material or its citation is verified at the required read level. Otherwise the row applies, and a companion that was not supplied is a material query |
+
+- A row that could change a number, claim or conclusion of this manuscript applies, even if the text says nothing about
+  it. `ms-model`, `ms-open`, `ms-conv`, `ms-syst` and `ms-stat` apply for what a result depends on, not as a checklist.
+- Rows about the same sentences share one obligation. A manuscript under 1,500 words gets no more obligations than its
+  claims need; a long one is split by section into packets.
+- Citations at standard depth: only sentences with a number, a comparison, an interpretation or a priority claim, and one
+  obligation per source when it backs several sentences of one kind.
+- R0 writes no obligations: read with the cards as a checklist and use the
+  [classes](evidence-and-adjudication.md#finding-query-or-observation).
+- A skipped row is never reported as checked. Pass the log to `report --triage`.
+
+**Done when** every row has a decision, and every row that does not apply has its reason.
+
 ## 2. Tiers per obligation
 
 `obligation_tier` is the highest tier whose conditions all hold for that obligation; the report tier is the minimum
@@ -55,6 +78,15 @@ open question) and layer 2 (current mode, latest approved validator, verified he
 claim). It always reads "<tier qualifier>: no still-valid defect was observed within the scope of this check", followed
 by uncovered optional obligations. R0 never gives it.
 
+### The report's layers
+
+`report` lists, in this order: major findings (verified, then not verified), material queries, minor findings, minor
+queries, observations, findings not adopted after verification with the reason, and the triage of the card rows, each
+with its count. A report written for people keeps this order and these counts. The JSON layer 1 is the same with or
+without them.
+
+**Done when** the counts of the written report are those `report` printed.
+
 ## 4. The CLI (`scripts/review.py`)
 
 Every command prints JSON with a `status` key; exit 0 ok, 1 negative verdict, 2 bad input, 3 incomplete or missing
@@ -67,10 +99,10 @@ out-of-store state file (`--state FILE`) keeps the anchor and the digests this s
 | `start --context ID --state FILE [--checkpoint LINE]` | begin a session: anchor on the checkpoint, or record an unanchored start |
 | `append --context ID --state FILE --objects FILE --operation-id ID` | commit control objects (intent, manifest, plan) after the admission checks; records come only from `ingest` |
 | `snapshot --root DIR --paths P [P ...]` | controlled reading of materials into store blobs; prints manifest entries and coverage gaps. A `.tex` file also brings its literal `\input`/`\include` files and a derived plain-text view (`rendering`: line map, unsupported and unexpanded lists; experimental, [support matrix](support-matrix.md)); findings cite the source file and line, never the view |
-| `assign --context ID --state FILE --actor NAME --spec-id ID --plan-revision N --via agent-tool --invocation-id ID [--authors-declared]` | build and commit an assignment whose condition bases come from the host profile and the dispatch record |
+| `assign --context ID --state FILE --actor NAME --spec-id ID --plan-revision N --via agent-tool --invocation-id ID [--authors-declared] [--role reviewer\|verifier]` | build and commit an assignment whose condition bases come from the host profile and the dispatch record; a verifier assesses the findings and positive answers of its spec |
 | `packets --context ID --assignment ID --drop-root DIR --out FILE` | write the packet for an assignment (its obligations, snapshot paths, drop path) |
 | `supply --context ID --state FILE --assignment ID --source S --reason R [--contains-evaluation]` | commit material supplied to a reviewer after dispatch (another evaluation makes "no other evaluations seen" unmet) |
 | `ingest --context ID --state FILE --assignment ID --drop-root DIR [--digest HEX]` | read the drop file by bytes, derive the record and commit it in one call (the store re-derives it) |
-| `report --context ID --state FILE` | layer 1 + layer 2 report, ending with the checkpoint line |
+| `report --context ID --state FILE [--triage FILE]` | layer 1 + layer 2 report with the layers below, ending with the checkpoint line |
 | `checkpoint --context ID` | the checkpoint line to hand to the user |
 | `export --context ID --out FILE` / `verify-export FILE [--checkpoint LINE]` / `import FILE --state FILE --into DIR [--checkpoint LINE]` | move a record between sessions or hosts |

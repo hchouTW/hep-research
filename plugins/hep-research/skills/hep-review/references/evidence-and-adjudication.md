@@ -10,6 +10,32 @@ qualified judgment records; the schema never produces truth. Free text is never 
 that look opposed are not a conflict until a suspicion is recorded, and a recorded suspicion stays open until a
 reasoned `conflict` judgment decides it.
 
+## Finding, query or observation
+
+This section is the one home of the classes; packets, cards and hep-authoring's quick referee read use them.
+
+| Class | What it is | Where it is written | Counts as a defect |
+|---|---|---|---|
+| finding | the obligation's criterion for `violated` is met, with place, evidence and a consequence: a number, a claim, a conclusion, or whether a reader can reproduce or verify the result | `findings` | yes |
+| query | something the reviewer needed and could not find, put to the authors; `material` if the answer could change a number, claim or conclusion, else `minor` | a line of the answer's `reasoning` starting `[query: material]` or `[query: minor]` | no |
+| observation | clarity, style, presentation, a suggestion | a line starting `[observation]` | no |
+
+- **An absence is a finding when a number or claim needs what is missing**: a dominant systematic not evaluated, a scan
+  without a look-elsewhere treatment, an unstated assumption a conclusion rests on. It is never made a query because it
+  is an absence.
+- **Severity.** `major`: a number, claim, conclusion or reproducibility statement is wrong or unsupported as written.
+  Synthetic: the abstract gives 4.2 ± 0.1 and the results table 4.2 ± 0.3. Not major: a reference list with two styles.
+  `minor`: wrong, but the claims and conclusions stand. Synthetic: a caption says 12 bins and the figure has 13, and no
+  result depends on it. Not minor: a sentence the reviewer would have worded differently, which is an observation.
+- **An obligation is `violated` only with a finding that meets its criterion.** What does not meet it is a query or an
+  observation. An open material query then makes the obligation `undetermined`; otherwise its evidence decides. It never
+  becomes `supported` because a finding was given another class.
+- **Nothing is dropped silently.** The reviewer chooses the class before submitting. After that no one rewrites a
+  finding: only a recorded verification or adjudication takes it out of the adopted ones, and the report shows it with
+  the original text and the reason.
+
+**Done when** every remark is a finding with its consequence, a query with its weight, or an observation.
+
 ## Findings
 
 `candidate → supported / disputed / refuted`; `stale` when the material or closure changes; `retired-for-current` only
@@ -23,6 +49,22 @@ verifier; a required second method needs two completed methods.
 - Structured judgments asserting both supported and violated on the same obligation are a conflict, marked
   mechanically; it stays open until an adjudication rules on every opposing item. Two conflicting adjudications remain
   disputed.
+
+## Verification of major findings
+
+- At plan time, set `adoption_policy.verification_required` on every obligation that can yield a major finding (for a
+  manuscript: the central claim, abstract and conclusions, numbers, and the inference and statistics rows), and give the
+  plan an assignment spec with role `verifier` that lists them. More than about 25 items need a second verifier.
+- After the first round, `review.py assign --role verifier` and `packets` give a fresh-context agent the findings and
+  positive answers of those obligations. For each finding it checks that the place exists, that quotes and numbers match,
+  that the consequence follows and that the material does not answer it elsewhere. `ingest` commits its rulings.
+- A verifier's ruling on its own finding, without a reason, or on an item it was not given is ignored and listed.
+- Confirmed: the finding is adopted. Refuted: it is not adopted. Two verifiers who disagree: `disputed`, until an
+  adjudication. No ruling: it stays a candidate and the obligation `undetermined`. None is deleted.
+- The policy also holds for positive answers: without a verifier's confirmation they stay `undetermined`. Verification
+  counts against the dispatch limit, so set the policy only where a wrong result would matter.
+
+**Done when** every major finding is adopted, not adopted with its reason, or reported as not verified.
 
 ## Disposition (computed, never stored)
 
