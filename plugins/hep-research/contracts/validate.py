@@ -263,6 +263,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.extension.corrections", "measurement.duplicate_correction", f"effect '{dup}' applied twice")
         if strict or _at_least(doc.get("contract_version"), MEASUREMENT_SEMANTICS_FROM):
             _measurement_semantics(doc, ext, vocab, rep)
+        _trigger_binding(doc, ext, rep)
     elif t == "response":
         both = set(ext.get("includes", [])) & set(ext.get("applied_separately", []))
         for x in sorted(both):
@@ -2076,13 +2077,14 @@ def _mask_names_something(mask: dict) -> bool:
         any(isinstance(iv, dict) and not _blank(iv.get("variable")) for iv in (intervals if isinstance(intervals, list) else []))
 
 
-def _trigger_binding(doc: dict, ext: dict, corrections: list, rep: Report) -> None:
+def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
     """contracts 3.38.0: trigger_design_ref (the trigger-design file, relative to the project root) and
     corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
-    measurement:trigger-design-v1. A bound spec lists the design in inputs[] with its sha256, and its
+    measurement:trigger-design-v1 in a spec of any version. A bound spec lists the design in inputs[] with its sha256, and its
     trigger_efficiency correction names its plan entry; a plan entry without a design is an error.
     contracts/trigger_design.py check resolves both."""
     x = "$.extension"
+    corrections = [c for c in ext.get("corrections", []) if isinstance(c, dict)] if isinstance(ext.get("corrections"), list) else []
     used = [(f"{x}.trigger_design_ref", ext["trigger_design_ref"])] if "trigger_design_ref" in ext else []
     used += [(f"{x}.corrections[{i}].trigger_plan_ref", c["trigger_plan_ref"])
              for i, c in enumerate(corrections) if "trigger_plan_ref" in c]
@@ -2185,7 +2187,6 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
                     f"background '{b.get('name')}' has no closure test yet")
         _key_checks(b, MEASUREMENT_KEYS["backgrounds"], p, rep)
     corrs = [c for c in ext.get("corrections", []) if isinstance(c, dict)] if isinstance(ext.get("corrections"), list) else []
-    _trigger_binding(doc, ext, corrs, rep)
     seen: dict[str, str] = {}
     for c in corrs:
         eid = c.get("effect_id")

@@ -502,7 +502,11 @@
            "sw_muon_loose"
           ],
           "rate_hz": 10.0,
-          "bandwidth_Bps": 20000.0
+          "bandwidth_Bps": 20000.0,
+          "stream_bandwidth_Bps": {
+           "main": 10000.0,
+           "monitor": 10000.0
+          }
          },
          {
           "paths": [],
@@ -625,7 +629,11 @@
            "sw_muon_loose"
           ],
           "rate_hz": 20.0,
-          "bandwidth_Bps": 40000.0
+          "bandwidth_Bps": 40000.0,
+          "stream_bandwidth_Bps": {
+           "main": 20000.0,
+           "monitor": 20000.0
+          }
          },
          {
           "paths": [],

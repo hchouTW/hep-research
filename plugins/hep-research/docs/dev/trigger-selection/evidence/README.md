@@ -59,7 +59,7 @@ stated error are given the task's 0.7 % (2e4 coincidences).
 | swapped convention "off by 0.46-2.16" | C2 | exact | formula **ratios** 0.463 and 2.159 | agrees, but these are ratios, not relative errors (-0.54 and +1.16) |
 | busy fast channel: sum(R tau) = 0.004, (sum R) max tau = 30, formula 30 times too high | sections 7, C2 | 4602 | 0.004, 30.0, 30.2 +- 0.4 | agrees |
 | the simulation exceeds the formula at some points (unequal channels) | section 7 | 46 | only within errors (largest +0.8 +- 0.7 % at one of 94 points, true value -0.5 %) | not confirmed as a real excess |
-| \|delta\| <= 2 v + 3 sigma_sim on the grid | C2 | 46 | holds at 32 points for each of the three rules (96 of 96), with sigma_sim from the scatter of blocks and the busy fast channel included | agrees |
+| \|delta\| <= 2 v + 3 sigma_sim on the grid | C2 | 46 | holds at all 94 points that test the accuracy (32 points for each of the three rules, without the busy fast channel under the two first-hit rules, which tests only the flag), with sigma_sim from the scatter of blocks | agrees |
 | sliding / fixed burst rate 6.5 at lambda tau = 2, m = 10 | section 7 | 61 | 6.59 +- 0.03 counting each burst once; 8.21 +- 0.03 counting up-crossings | not equal: 6.59 rounds to 6.6. Compatible if the original error was at least 0.04, and only when each burst is counted once |
 
 ## Numbers: C1

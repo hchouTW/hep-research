@@ -18,7 +18,10 @@ Software checks establish contract consistency only, not physical validity.
   stage and no others. Seeds `[]` name no particular seed: every path of the stages before then counts as one, with its cuts
   and prescales. A reference whose prescale differs between the prescale columns is sized by column
   (`sizing.bins[].columns`), and may be off where no path that it measures runs. Every physics path has its own offline
-  binding for the variables that it and its seeds cut on. Where all paths of a stage are off, no rate or live time is needed. A
+  binding for the variables that it and its seeds cut on. For a bootstrap, "the reference is looser" and "T2 implies T1" are
+  decided on the events that both paths accept by their logic and seeds; what an unstated condition leaves open is unresolved.
+  An unreduced fraction is compared with the sizing and with the random trigger in each prescale column
+  (`unreduced_sample.columns` where the share differs). Where all paths of a stage are off, no rate or live time is needed. A
   listed `unknown` is unresolved and never an error. Errors are also budget shares of a stage above 1 in total, an offline cut
   outside the analysis range, and an optimization data sample that reads a signal region. `contracts/trigger_design.py check`
   adds the parts that need other files (rate-table
@@ -26,9 +29,9 @@ Software checks establish contract consistency only, not physical validity.
   `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
   (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with
   `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`;
-  a plan reference without the design is an error.
+  a specification of any contract version needs it, and a plan reference without the design is an error.
   `CORE_VERSION` 2.7.0: the two labels in `core.status.ARTIFACT_LABELS`, also accepted by `--data-status` of the skill
-  scripts. Artifacts of contracts 3.37 and earlier keep their outcome.
+  scripts. Artifacts of contracts 3.37 and earlier that use none of the new fields keep their outcome.
   The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
   `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. A paper blueprint can name a `trigger-design`. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
 - sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%

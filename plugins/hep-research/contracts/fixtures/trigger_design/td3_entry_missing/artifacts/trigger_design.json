@@ -449,7 +449,7 @@
        ],
        "pattern_table": {
         "ref": "files/rate_table.json",
-        "sha256": "c8f56658547de39fc1732ffd3414ddd322cceb622d61ba30c7609c98dfae5732"
+        "sha256": "cdef3e79e9807cd178820ddf1985c77c54b56467221e1271c5cf3c5d4b4106f5"
        }
       }
      ]
@@ -529,7 +529,7 @@
        ],
        "pattern_table": {
         "ref": "files/rate_table.json",
-        "sha256": "c8f56658547de39fc1732ffd3414ddd322cceb622d61ba30c7609c98dfae5732"
+        "sha256": "cdef3e79e9807cd178820ddf1985c77c54b56467221e1271c5cf3c5d4b4106f5"
        }
       }
      ]

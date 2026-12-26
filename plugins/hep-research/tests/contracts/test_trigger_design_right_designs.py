@@ -413,6 +413,44 @@ def two_front_ends() -> dict:
         + [follows(v, n, low=5.0, plateau=7.0, cut=8.0, high=100.0) for n, _, v, _ in paths])
 
 
+def backup_seeds() -> dict:
+    """A bootstrap behind an OR of first-level seeds; the backup seed lies far above both paths."""
+    seeds = [menu_path(f"seed_{v:g}", threshold("muon_momentum", v), "monitoring", "first") for v in (5.0, 20.0, 40.0)]
+    return design([ranged("luminosity", 0.0, 1.0)], [column("all", prescales={"loose": 100})],
+                  [hardware("first", rate_hz=1.0e5), hardware("second", ("first",), kind="software", rate_hz=1000.0)],
+                  [*seeds, menu_path("loose", threshold("muon_momentum", 10.0), "reference", "second", ("seed_5", "seed_20", "seed_40")),
+                   menu_path("tight", threshold("muon_momentum", 28.0), stage="second", seeds=("seed_20", "seed_40"))],
+                  {"all": [fired("first", {"seed_5": 2.0e4, "seed_5+seed_20": 2.0e3, "seed_5+seed_20+seed_40": 100.0}),
+                           fired("second", {"loose": 50.0, "tight": 100.0})]},
+                  [measured("tight", "loose", "bootstrap", sized(1.0e6, 100), chain={"variable": "muon_momentum", "nested": True})],
+                  [follows("muon_momentum", "tight", low=20.0, plateau=32.0, cut=35.0, high=200.0)])
+
+
+def majority_bootstrap() -> dict:
+    """Three of 64 modules above a charge, measured with two of 64 above a lower one."""
+    def majority(k: int, charge: float) -> dict:
+        return {"op": "k-of-n", "k": k, "n": 64, "terms": [threshold("module_charge", charge, "pC")], "window_s": 1e-7, "accidentals": accidentals(),
+                "channel_independence": independence()}
+    return design([named("season", "dry", "wet")], [column("all", prescales={"pairs": 10})], [hardware(rate_hz=1000.0)],
+                  [menu_path("triples", majority(3, 0.5), kind="time-window-multiplicity"),
+                   menu_path("pairs", majority(2, 0.3), "reference", kind="time-window-multiplicity")],
+                  {"all": [fired("trigger", {"triples": 100.0, "pairs": 50.0})]},
+                  [measured("triples", "pairs", "bootstrap", sized(1.0e6, 10), chain={"variable": "module_charge", "nested": True})],
+                  [applied("module_charge", "triples")])
+
+
+def random_trigger_by_column() -> dict:
+    """A streaming detector whose random sample is reduced more at high intensity: each column has its own fraction."""
+    return design([ranged("intensity", 0.0, 2.0)], [column(n, prescales={"random": d}, intensity=i) for n, d, i in (
+        ("low", 100, (0.0, 1.0)), ("high", 1000, (1.0, 2.0)))],
+        [dict(hardware("readout", kind="front-end-self-trigger", rate_hz=1.0e5), streaming=True, unreduced_sample={
+            "kind": "random-trigger", "sizing_plan": "hits_plan", "columns": [{"column": "low", "fraction": 0.01}, {"column": "high", "fraction": 0.001}]})],
+        [menu_path("hits", threshold("charge", 2.0, "pC"), stage="readout", kind="self-trigger-channel"), random_path(stage="readout")],
+        {n: [fired("readout", {"hits": 1.0e4, "random": r})] for n, r in (("low", 10.0), ("high", 1.0))},
+        [measured("hits", "random", "unbiased-stream", sized(columns=(("low", 100, 1.0e6), ("high", 1000, 1.0e7))))],
+        [follows("charge", "hits", low=1.0, plateau=3.0, cut=3.5, high=100.0)])
+
+
 def simulated_study() -> dict:
     """A first estimate from simulation alone: provisional, with an emulated trigger."""
     doc = design([ranged("energy_scale", 0.9, 1.1)], [column("all")], [hardware(rate_hz=1000.0)], [menu_path("electrons", threshold("energy", 20.0)), random_path()],
@@ -455,6 +493,7 @@ RIGHT = {  # design -> its findings; none is an error
     tag_and_probe_pair: set(), bootstrap_chain: {"warning td2_column_not_measured"}, energy_window: set(), shower_array: set(), calibration_mode: set(),
     new_path_in_one_column: set(), two_references: set(), silent_detector_part: set(), measured_seed: set(),
     any_level_one_seed: {"warning td1_cut_not_probed", "warning td5_variable_not_bound"}, upward_tracks: set(), two_front_ends: set(),
+    backup_seeds: set(), majority_bootstrap: set(), random_trigger_by_column: set(),
     simulated_study: set(), variation_of_one_kind: {"warning td4_variation_not_complete"},
     early_stage: {OPEN, "unresolved td0_input_unknown", "unresolved td1_input_unknown", "unresolved td1_reference_cuts_not_stated", "unresolved td2_input_unknown",
                   "unresolved td3_input_unknown", "unresolved td4_input_unknown", "unresolved td12_input_unknown"}}

@@ -23,6 +23,7 @@ from trigger_design_fixtures import (BOTH_COLUMNS, all_of, binding, drop, path, 
                                      stage, threshold, trigger_design)
 
 FAR, UNBOUND = "warning td5_variable_not_bound", "error td5_variable_not_bound"
+UNDECIDED = "unresolved td1_chain_not_decided"
 DEPENDENT = "error td1_reference_not_independent"
 OFF_FIRES = "error td3_switched_off_path_fires"
 VETO = {"op": "external", "signal": "veto counter", "cut_variables": []}
@@ -248,7 +249,7 @@ CASES = {
     "random sample with seeds [], share certain": (random_sample_behind(0.05, [(JET, 10), (RANDOM, 20)]), set()),
     "bootstrap reference with seeds [] behind a tight filter": (behind(
         [(threshold("online_muon_pt", 30.0), 1)], plan_id="tight_bootstrap", logic=threshold("online_muon_pt", 10.0)),
-        {"error td1_reference_not_looser", "warning td1_chain_not_nested"}),
+        {"error td1_reference_not_looser", "error td1_chain_not_nested"}),
     "stage that does not state what feeds it": (drop(lambda e: stage(e, "hardware"), "after"), {
         "unresolved td0_stage_order_not_stated", "warning td0_stage_not_connected"}),
     "first stage beside a stage that does not state its order": (put(lambda e: stage(e, "hardware"), after=[]), {
@@ -377,20 +378,20 @@ CASES = {
     "nested chain, reference with another seed": (put(lambda e: path(e, "sw_muon_loose"), seeds=["hw_muon", "hw_random"]), set()),
     "nested chain, reference that any path seeds": (put(lambda e: path(e, "sw_muon_loose"), seeds=[]), set()),
     "nested chain, measured path with another seed": (put(lambda e: path(e, "sw_muon_tight"), seeds=["hw_muon", "hw_random"]),
-                                                      {"warning td1_chain_not_nested"}),
-    "nested chain, measured path that any path seeds": (put(lambda e: path(e, "sw_muon_tight"), seeds=[]), {"warning td1_chain_not_nested", FAR}),
+                                                      set()),
+    "nested chain, measured path that any path seeds": (put(lambda e: path(e, "sw_muon_tight"), seeds=[]), {FAR}),
     "nested chain, both with every path": (extension(lambda e: [path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")]), {FAR}),
     "nested chain, reference cut that one of two seeds has": (extension(lambda e: (
         path(e, "sw_muon_loose").update(seeds=[], logic={"op": "and", "terms": [threshold("online_muon_pt", 10.0), {
-            "op": "external", "signal": "timing", "cut_variables": ["time_difference"]}]}), path(e, "sw_muon_tight").update(seeds=[]))), {"warning td1_chain_not_nested", FAR}),
+            "op": "external", "signal": "timing", "cut_variables": ["time_difference"]}]}), path(e, "sw_muon_tight").update(seeds=[]))), {UNDECIDED, FAR}),
     "nested chain, measured path seeded by the reference": (extension(lambda e: (path(e, "sw_muon_tight").update(seeds=["sw_muon_loose"]), path(
         e, "sw_muon_loose").update(logic={"op": "and", "terms": [threshold("online_muon_pt", 10.0), HIDDEN]}))), {"unresolved td1_path_cuts_not_stated"}),
     "physics path behind a seed with unstated cuts": (extension(lambda e: (path(e, "sw_muon").update(seeds=["sw_muon_loose"]), path(
         e, "sw_muon_loose").pop("logic"), plan(e, "tight_bootstrap")["chain"].update(nested=False, non_nested_term={"value": 0.01, "uncertainty": 0.01}))),
-        {"unresolved td1_path_cuts_not_stated"}),
+        {"unresolved td1_path_cuts_not_stated", UNDECIDED}),
     "nested chain, unselected events reach the measured path only": (extension(lambda e: (stage(e, "software")["after"].append("front_end"), path(
         e, "sw_muon_tight").update(seeds=[]), path(e, "sw_muon_loose").update(seeds=["hw_muon", "hw_coincidence", "hw_random"]))),
-        {"warning td1_chain_not_nested", FAR}),
+        {FAR}),
     "nested chain, reference that names every path": (extension(lambda e: (path(e, "sw_muon_tight").update(seeds=[]), path(
         e, "sw_muon_loose").update(seeds=["hw_muon", "hw_coincidence", "hw_random"]))), {FAR}),
     "stage cycle behind which a path has seeds []": (extension(lambda e: (stage(e, "front_end").update(after=["idle"]), e["graph"]["stages"].append(
@@ -401,7 +402,7 @@ CASES = {
     "nested chain, unselected events reach both": (extension(lambda e: (stage(e, "software")["after"].append("front_end"), [
         path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")])), {FAR}),
     "nested chain, a gate of every seed, with unselected events beside them": (extension(gate_beside_unselected), {
-        "warning td1_chain_not_nested", "warning td1_cut_not_probed", FAR}),
+        UNDECIDED, "warning td1_cut_not_probed", FAR}),
     "nested chain, measured path behind another path of the same seed": (put(lambda e: path(e, "sw_muon_tight"), seeds=["sw_muon"]), set()),
     "reference with seeds [] behind a muon path that one column switches off": (all_of(behind([(MUON, 1), (RANDOM, 1)]), extension(
         lambda e: e["prescale_columns"][0]["prescales"].update(filter_0_0=0))), {DEPENDENT, OPEN_SHARE, OFF_FIRES}),
@@ -414,9 +415,9 @@ CASES = {
     "seeds [] behind a filter and a stage without paths side by side": (beside_unselected([(JET, 10)]), {OPEN_SHARE}),
     "seeds [] behind a muon filter and a stage without paths side by side": (beside_unselected([(MUON, 1)]), {DEPENDENT}),
     "nested chain, reference with an upper cut": (put(lambda e: path(e, "sw_muon_loose"), logic={"op": "and", "terms": [
-        threshold("online_muon_pt", 10.0), dict(threshold("online_muon_pt", 90.0), comparison="<=")]}), {"warning td1_chain_not_nested"}),
+        threshold("online_muon_pt", 10.0), dict(threshold("online_muon_pt", 90.0), comparison="<=")]}), {"error td1_chain_not_nested"}),
     "nested chain, reference with a hidden cut": (put(lambda e: path(e, "sw_muon_loose"), logic={"op": "and", "terms": [
-        threshold("online_muon_pt", 10.0), {"op": "external", "signal": "veto wall"}]}), {"warning td1_chain_not_nested"}),
+        threshold("online_muon_pt", 10.0), {"op": "external", "signal": "veto wall"}]}), {UNDECIDED}),
     "chain that is not nested, with its term": (extension(lambda e: (path(e, "sw_muon_loose").update(seeds=["hw_random"]), plan(e, "tight_bootstrap")[
         "chain"].update(nested=False, non_nested_term={"value": 0.01, "uncertainty": 0.01}))), set()),
     # F13

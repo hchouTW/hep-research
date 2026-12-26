@@ -42,7 +42,7 @@ How to read the columns:
 | TD1 plan | `efficiency_plan[].path`, `role`, `probed_variables`, `logic` | plan E `plan_missing`; probes E `probed_variables_missing`; logic U `path_logic_not_stated`; variables of an opaque node (score, external, window multiplicity, k-of-n without terms) U `path_cuts_not_stated`, also for a seed that is no physics path | general | cut without a probe, of the path or of a seed that is no physics path and that no plan measures, W `cut_not_probed`; probe without a cut, seeds included, W `probed_not_cut` | several plans of one path: each is judged | - |
 | TD1 reference | `method`, `reference_path`, logic of the reference and of all its seeds, `both_fired_rule`, `streams` | reference E `reference_missing`; for tag-and-probe U `tag_path_not_stated`; logic or cut variables of the reference or a seed U `reference_cuts_not_stated`; rule W `both_fired_rule_missing`; own stream W `reference_not_written` | U | common variable, any node and any seed that some column does not switch off, those of `[]` included: E `reference_not_independent`; reference equal to the path E `reference_missing` | - | - |
 | TD1 tag and probe, injection | `tag_and_probe`, `injection` | E `tag_and_probe_missing`, `injection_missing` | U | event fired by the probe or by either: E `probe_fires_event` | - | - |
-| TD1 bootstrap | `chain`, thresholds of path and reference with their seeds | chain E `chain_missing`; non-nested term E `non_nested_term_missing` | U | no looser threshold on the chain variable E `reference_not_looser`; `nested: true` against the logic, or seeds of the reference that need not have accepted the event, W `chain_not_nested` | the tightest threshold counts | - |
+| TD1 bootstrap | `chain`; logic of path and reference with their seeds, evaluated as the events that each accepts (next section); `probed_variables` | chain E `chain_missing`; non-nested term E `non_nested_term_missing`; logic, or cut variables of an opaque node, that decide the answer U `chain_not_decided` | U; two unknown values are never equal | reference that reaches no value of the chain variable beyond those of the path E `reference_not_looser`; `nested: true` against the logic: `chain_not_nested`, E when the reference misses events by their value of the chain variable or a probed one, W when by another cut or seed, U when an opaque condition leaves that open | equal cuts count once | - |
 | TD1 emulation | `online_inputs.emulator_agreement[].path` | W `emulator_agreement_missing` | - | general | general | - |
 | TD1 bias check | `bias_check.status`, `result`, `file` | E `bias_check_missing`, `bias_check_result_missing`; planned U `bias_check_not_run` | U | above three standard deviations W `bias_check_significant` | - | general |
 | TD1, TD2 switched-off path | `prescale`, `prescales`, seeds | default 1; a prescale above 1 in some columns only W `prescale_assumed` | U | physics path off in every column W `physics_path_switched_off`; reference off in every column, or in one where a path it measures runs and the sizing counts probes, E `path_switched_off`; where the path runs and the sizing counts nothing W `column_not_measured` | - | rate table: TD3 |
@@ -52,7 +52,7 @@ How to read the columns:
 | TD2 background | `background_estimate`, `background_pass`, `background_fail`, `sideband_width_ratio`, `fitted_background_variance` | counts without an estimate, an estimate without counts, ratio or variance: E `sizing_incomplete`; no estimate in tag-and-probe U `background_not_stated` | U | - | - | - |
 | TD2 samples and weights | `sizing.samples`, `weight_inflation`, source class of the rates | samples U `sizing_samples_not_stated`; inflation for weighted samples W `weight_inflation_not_stated` | U | general | general | - |
 | TD2 kept share | `kept_shares`, prescales of the path and all seeds | several seeds, or `[]` behind several paths, and the answer depends on the mixture: U `kept_share_not_stated` | U | stated share above the largest possible E `stated_share_too_large` | - | - |
-| TD3 totals | `or_rate_hz`, `bandwidth_Bps`, `paths[]`, `pattern_table`, prescales, streams | estimate E `rate_estimate_missing`; table E `pattern_table_missing`; stream bandwidths or prescale model where needed E `table_incomplete`; unique rate of a new path E `unique_rate_missing` | U | total or path rate that the table does not give E `or_rate_mismatch`, `bandwidth_mismatch`, `path_rate_mismatch`; without a table, a path rate above the stage rate E `path_rate_mismatch` | set of paths twice E `pattern_repeated` | next section |
+| TD3 totals | `or_rate_hz`, `bandwidth_Bps`, `paths[]`, `pattern_table`, prescales, streams | estimate E `rate_estimate_missing`; table E `pattern_table_missing`; stream bandwidths or prescale model where needed E `table_incomplete`; unique rate of a new path E `unique_rate_missing` | U | total or path rate that the table does not give E `or_rate_mismatch`, `bandwidth_mismatch`, `path_rate_mismatch`; without a table, a path rate above the stage rate E `path_rate_mismatch`; pattern of several streams without `stream_bandwidth_Bps` W `stream_bandwidth_not_stated`; bandwidth taken from the existing paths above that of the stage E `bandwidth_taken_too_large` | set of paths twice E `pattern_repeated` | next section |
 | TD3 menu | paths of the stage against the paths of the table | path in no pattern E `table_paths_missing`, unless it is off in the column | - | path of another stage E `unresolved_id`; rate after prescales of a switched-off path E `switched_off_path_fires` | - | E `table_other_menu` in both directions |
 | TD3 uncertainties | `*_uncertainty_*`, `extrapolation` | W `rate_uncertainty_not_stated` | general | - | - | - |
 | TD4 budget | `budget`, `headroom`, rates and `usage` of every column | budget U `budget_not_stated`, and without rates U `stage_rates_not_stated`; headroom E `headroom_missing`; column E `column_missing`; usage of a limited component E `usage_missing`; limit of a given usage W `usage_without_limit` | U | the recomputed totals decide, not the declared ones | general | - |
@@ -64,7 +64,7 @@ How to read the columns:
 | TD6 samples | `optimization_samples`, `evaluation_samples`, `cross_fitting`, sample files and roles | block E `optimization_missing`; file of a data sample U `sample_file_not_stated`, of another W | U | sample in both sets E `samples_not_disjoint`; measurement sample E `measurement_sample_used` | one file under two ids is one sample | general |
 | TD6 search record | search space, evaluations, selection rule, Pareto file, optimism, flatness, uncertainty | W `search_not_stated` | general | - | general | general |
 | TD7 | `accidentals`, `channel_independence`, veto losses of every k-of-n and coincidence-veto node, at any depth | E `statement_missing`; losses for every node with a `veto`; uncertainty or file of the test W `test_not_documented`; validity variable E `validity_variable_missing` | W | logic and accidentals with two windows W `window_differs`; 'and' with a window W `window_without_coincidence` | - | general |
-| TD8 | stage kind, `streaming`, self-trigger paths, `unreduced_sample`, its plan and trigger | sample E `unreduced_sample_missing`; `streaming` of a software stage that no stage feeds W `streaming_not_stated` | U | plan without a sizing E `fraction_not_sized`; fraction below the sizing E `fraction_too_small`; above what the trigger keeps E `fraction_not_kept` | general | - |
+| TD8 | stage kind, `streaming`, self-trigger paths, `unreduced_sample`, its plan and trigger; in every prescale column in which the stage runs: share that the sizing assumes <= fraction <= share that the random trigger keeps | sample E `unreduced_sample_missing`; `streaming` of a software stage that no stage feeds W `streaming_not_stated`; neither `fraction` nor `columns`, or both, E `fraction_not_stated`; one `fraction` with a random trigger whose kept shares differ, or a running column left out of `columns`, U `fraction_by_column_not_stated` | U, the other columns are judged | plan without a sizing E `fraction_not_sized`; fraction below the sizing E `fraction_too_small`; above what the trigger keeps E `fraction_not_kept` | column twice E `repeated_row` | - |
 | TD9 | every number and the `evidence_ids` around it, with a non-synthetic profile or `illustrative` | E `evidence_missing` | an unknown is no number | next section | - | next section |
 | TD10 | `source_class` of the estimate and of every column, origin of the rate samples | the class of a column defaults to that of the estimate, which the schema requires | U | simulated sample with another class E `source_class_mismatch`; simulation without `provisional` E `not_provisional` | - | E `table_other_source` |
 | TD11 live fraction | `objective.live_fraction`, `live_time`, dead times, `wall_clock_s` | objective U `objective_not_stated`; live fraction below 0.99 and not in the objective E `live_fraction_missing`; terms of the sum W `sum_not_stated` | U | mean rate E `not_summed_over_bins`; live time E `live_time_counted_twice`; other figure of merit than the yield W `not_the_yield_form`; spread in the bins E `within_bin_term_too_large` | - | - |
@@ -72,6 +72,32 @@ How to read the columns:
 | TD12 | `combination` of plans and bindings, `object_multiplicity` | combination for several objects E `combination_missing`; assumption or test E `independence_not_tested`; both fields of a binding W `multiplicity_not_stated` | general | - | - | general |
 | TD13 samples | `samples[].roles`, and the blocks that name samples | rate samples U `rate_samples_not_stated` | U | data sample that no block names U `sample_not_named`; roles that differ from the use W `sample_roles_differ` | general | next section |
 | Online quantities | `online_inputs`, inputs of the stages, cut variables | W `online_inputs_not_stated`, also for a missing sample, uncertainty or file | general | quantity that no stage and no path uses W `online_input_not_linked` | general | general |
+
+A number that is too large or too small to compute with is E `number_out_of_range` (no rule number); the rules after it do not
+run. In a rate-table file it is E `trigger_rate_table.number_out_of_range`.
+
+## How TD1 decides on a bootstrap
+
+Both answers, "is the reference looser" and "does T2 imply T1", come from one description of each path: the list of the
+alternatives of its logic, each a set of limits on variables. `and` and a chain of seeds intersect, `or` and alternative
+seeds unite, k-of-n is the union of its combinations; one threshold shared by n channels is a limit on the k-th largest value.
+
+- T2 implies T1 when the reference covers every alternative of the path, also with several of its own together. The decision is
+  exact in the stated variables, taken as independent of each other.
+- "Looser" means: at some values of everything else at which the path accepts events, the reference accepts a value of the chain
+  variable below all that the path accepts (or above all of them).
+- A score, an external signal, a window multiplicity, a coincidence window, a veto and an unstated logic are conditions without a
+  threshold. The same condition in both paths, with the same parameters, cancels. Otherwise the answer counts only if it is the
+  same whether the condition holds or not; if not, U `chain_not_decided`. A random trigger is independent of everything.
+- A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
+- More than 500 alternatives of a path, or 200000 comparisons for a plan: U `chain_not_decided`.
+
+`tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
+
+## Measurement-spec
+
+`trigger_design_ref` and `corrections[].trigger_plan_ref` need the capability `measurement:trigger-design-v1` in a specification of
+any contract version: E `measurement.trigger_design_capability_missing`.
 
 ## Project check
 
@@ -92,6 +118,11 @@ No rule can see these; a reviewer of a design must.
 - A wrong name that looks like a right one: a misspelled variable of a reference (its cut then counts as another variable),
   or a misspelled observable in `observables_read`. Only case and separators are compared.
 - A list that is stated and too short: seeds, cut variables of an opaque node, observables or regions read.
+- TD1 bootstrap: prescales do not enter "T2 implies T1". A reference, or a seed of it, with a larger prescale than the path misses
+  events of the path at random; seeds that are switched off in some columns only count as if they were on in all.
+- TD1 bootstrap: variables that depend on each other. The rule takes them as independent, so it can report a chain as not nested
+  (E or W) that a relation between two variables makes nested. A measured non-nested term, also zero, settles it.
+- TD8: a random trigger whose sizing plan names no reference path is compared with the sizing only.
 - A selection that is no path: a stage without paths is taken to pass on every event, whatever its description says.
 - A `window-multiplicity` path without an accidental-rate statement: section 6 of the task asks for it only for k-of-n and
   coincidence-veto.

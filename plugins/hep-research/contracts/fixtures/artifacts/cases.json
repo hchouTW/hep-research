@@ -536,7 +536,8 @@
    "trigger_design.td1_reference_not_looser"
   ],
   "trigger_design_td1_bootstrap_looser_than_seed_only.json": [
-   "trigger_design.td1_reference_not_looser"
+   "trigger_design.td1_reference_not_looser",
+   "trigger_design.td1_chain_not_nested"
   ],
   "trigger_design_td1_not_nested.json": [
    "trigger_design.td1_non_nested_term_missing"

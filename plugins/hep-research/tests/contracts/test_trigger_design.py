@@ -265,6 +265,19 @@ class StatusAndBinding(unittest.TestCase):
         doc["contract_version"] = doc["versions"]["contracts"] = "3.37.0"
         self.assertNotIn("measurement.trigger_plan_ref_missing", codes(validate_artifact(doc)))
 
+    def test_a_specification_of_any_version_needs_the_capability(self):
+        from make_fixtures import measurement_bound
+        for version in ("2.0.0", "2.5.0", "2.6.0", "3.37.0"):
+            for keys in (("trigger_design_ref",), ("trigger_plan_ref",), ("trigger_design_ref", "trigger_plan_ref")):
+                def edit(doc, ext):
+                    doc.update(required_capabilities=[], contract_version=version)
+                    doc["versions"]["contracts"] = version
+                    for block, key in ((ext, "trigger_design_ref"), (ext["corrections"][0], "trigger_plan_ref")):
+                        if key not in keys:
+                            del block[key]
+                with self.subTest(version=version, keys=keys):
+                    self.assertIn("measurement.trigger_design_capability_missing", codes(validate_artifact(measurement_bound(edit))))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -49,8 +49,9 @@ def independence(refs=file_ref) -> dict:
 def rates(column: str, factor: float, tables: bool = True) -> dict:
     """Rates of one prescale column: factor 1 gives 1000 Hz after the hardware stage and 100 Hz after the software stage
     (1e6 and 1.1e5 B/s; the 10 Hz pattern of the software stage is written to two streams)."""
-    def pattern(paths, rate, copies=1):
-        return {"paths": paths, "rate_hz": rate * factor, "bandwidth_Bps": 1000.0 * rate * factor * copies}
+    def pattern(paths, rate, *streams):
+        split = {"stream_bandwidth_Bps": dict.fromkeys(streams, 1000.0 * rate * factor)} if streams else {}
+        return {"paths": paths, "rate_hz": rate * factor, "bandwidth_Bps": 1000.0 * rate * factor * (len(streams) or 1), **split}
     hardware = {"stage": "hardware", "or_rate_hz": 1000.0 * factor, "or_rate_uncertainty_hz": 10.0 * factor,
                 "bandwidth_Bps": 1.0e6 * factor, "bandwidth_uncertainty_Bps": 1.0e4 * factor,
                 "usage": {"latency_s": 3e-6},
@@ -65,7 +66,7 @@ def rates(column: str, factor: float, tables: bool = True) -> dict:
                            "unique_uncertainty_hz": 0.1}],
                 "pattern_table": {"prescale_state": "after-prescale", "patterns": [
                     pattern(["sw_muon"], 60.0), pattern(["sw_muon", "sw_muon_tight"], 20.0), pattern(["sw_muon_loose"], 8.0),
-                    pattern(["sw_jet"], 2.0), pattern(["sw_muon", "sw_muon_loose"], 10.0, copies=2), pattern([], 900.0)]}}
+                    pattern(["sw_jet"], 2.0), pattern(["sw_muon", "sw_muon_loose"], 10.0, "main", "monitor"), pattern([], 900.0)]}}
     if not tables:
         for stage in (hardware, software):
             del stage["pattern_table"]
@@ -325,6 +326,9 @@ def complete(doc: dict, ext: dict) -> None:
     stage(ext, "hardware")["budget"].update(buffer_s=1.0, buffer_bytes=1.0e6, storage_or_downlink_Bps=4.0e6, verdict="ignored")
     stage(ext, "hardware")["dead_time"] = {"model": "simulated", "live_fraction_target": 0.95}
     stage(ext, "software")["streaming"] = False
+    sample = stage(ext, "front_end")["unreduced_sample"]
+    sample["columns"] = [{"column": c["id"], "fraction": sample["fraction"]} for c in ext["prescale_columns"]]
+    del sample["fraction"]
     ext["paths"].append({
         "id": "sw_score", "stage": "software", "class": "score", "role": "monitoring", "seeds": ["hw_muon"], "prescale": 2, "streams": ["monitor"],
         "logic": {"op": "or", "terms": [
@@ -433,7 +437,7 @@ SINGLE_FILE = {
     "td1_bootstrap_not_looser": (put(lambda e: path(e, "sw_muon_loose")["logic"], value=28.0), [CODE + "td1_reference_not_looser"]),
     "td1_bootstrap_looser_than_seed_only": (all_of(
         put(lambda e: path(e, "sw_muon_loose"), logic=threshold("online_muon_pt", 30.0), seeds=["hw_muon"]),
-        drop(lambda e: path(e, "sw_muon_tight"), "seeds")), [CODE + "td1_reference_not_looser"]),
+        drop(lambda e: path(e, "sw_muon_tight"), "seeds")), [CODE + "td1_reference_not_looser", CODE + "td1_chain_not_nested"]),
     "td1_not_nested": (put(lambda e: plan(e, "tight_bootstrap")["chain"], nested=False), [CODE + "td1_non_nested_term_missing"]),
     "td1_probe_fires_event": (put(lambda e: plan(e, "hardware_tag_and_probe")["tag_and_probe"], event_fired_by="probe"), [CODE + "td1_probe_fires_event"]),
     "td1_injection_missing": (drop(lambda e: plan(e, "coincidence_injection"), "injection"), [CODE + "td1_injection_missing"]),

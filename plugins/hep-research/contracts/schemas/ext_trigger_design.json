@@ -171,12 +171,22 @@
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "unreduced_sample": {
+   "$comment": "fraction, or columns where the share differs between the prescale columns, as that of a random trigger with several prescales does (TD8)",
    "type": "object",
-   "required": ["kind", "fraction", "sizing_plan"],
+   "required": ["kind", "sizing_plan"],
    "additionalProperties": false,
    "properties": {
     "kind": {"enum": ["unreduced", "random-trigger", "unknown"]},
-    "fraction": {"$ref": "#/$defs/fraction"},
+    "fraction": {"$comment": "the share of the events that the stage keeps unreduced, one number for every prescale column", "$ref": "#/$defs/fraction"},
+    "columns": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$comment": "one prescale column",
+      "type": "object",
+      "required": ["column", "fraction"],
+      "additionalProperties": false,
+      "properties": {"column": {"$ref": "#/$defs/id"}, "fraction": {"$ref": "#/$defs/fraction"}, "evidence_ids": {"$ref": "#/$defs/evidence_ids"}, "notes": {"type": "string"}}}},
     "sizing_plan": {"$comment": "the efficiency_plan entry whose sizing sets the fraction", "$ref": "#/$defs/id"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
@@ -324,7 +334,7 @@
     "rate_hz": {"$ref": "#/$defs/nonnegative"},
     "bandwidth_Bps": {"$comment": "an event counts once per output stream it is written to", "$ref": "#/$defs/nonnegative"},
     "stream_bandwidth_Bps": {
-     "$comment": "needed for raw bits when the paths of the pattern write to different streams",
+     "$comment": "the part of bandwidth_Bps that each output stream takes; needed for raw bits when the paths of the pattern write to different streams, and a warning when it is left out of another pattern that is written to several streams (TD3)",
      "type": "object",
      "additionalProperties": {"$ref": "#/$defs/nonnegative"}},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},

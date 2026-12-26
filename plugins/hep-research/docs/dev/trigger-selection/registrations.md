@@ -78,7 +78,7 @@ sum would be about 0.96 %. Power against a 0.2 sigma bias: 0.998, and 0.999 for 
 | 2 | 5.2632 | 1.05 | 417.1 | 485.2 |
 | 3 | 3.6900 | 1.175 | 396.6 | 461.4 |
 
-  That is 7318 (rate) and 8513 (bandwidth) generated events per toy that fire, and N_eff = 1000. The mean size depends on
+  That is 7317 (rate) and 8513 (bandwidth) generated events per toy that fire, and N_eff = 1000. The mean size depends on
   m, so that a bandwidth built from an average size fails; the kurtosis of all sizes together is 4.86.
 - The number of generated events is Poisson, at least 5 % of them are accepted, and the live time differs from 1 s.
   Otherwise a binomial variance, or a missing live time, would pass.
