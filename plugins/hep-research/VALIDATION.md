@@ -8510,5 +8510,5 @@ nuisance: data 40, 10, 0, templates a = 3, 7, 8 and b = 0, 1, 4 gave a = 50, b =
 | the same tests on the fix | pass |
 | mutants of the fixes, by hand | 18 of 18 killed |
 
-Not tested: real data; templates with signed weights; the false-warning rate of the new sky checks. The entries wait for the
-maintainer's sign-off. Passing checks show software consistency, not physical validity.
+Not tested: real data; templates with signed weights; the false-warning rate of the new sky checks. The maintainer signed
+off the four entries on 2026-12-26. Passing checks show software consistency, not physical validity.

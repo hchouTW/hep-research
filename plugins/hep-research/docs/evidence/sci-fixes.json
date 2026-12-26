@@ -17885,10 +17885,14 @@
     "the exhaustive oracle is a fine grid on a continuous line, not a finite set of cases",
     "the naive fit still clips a negative mean of an empty bin at 0, which is continuous and has no constraint to pay",
     "whether a linear shape shift below 0 should be allowed at all is not changed",
-    "synthetic inputs only",
-    "no maintainer sign-off (review)"
+    "synthetic inputs only"
    ],
-   "note": "Present since wbb-fit was added (351029c0b, 0.3.0). When the mean came out slightly above 0 by rounding, the old code gave the right value, so the error depended on the last digits. Beside the tests, 1,958 random bins, 687 of them in the corrected region, agree with a direct maximization over the contents (scipy Nelder-Mead). VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-103."
+   "note": "Present since wbb-fit was added (351029c0b, 0.3.0). When the mean came out slightly above 0 by rounding, the old code gave the right value, so the error depended on the last digits. Beside the tests, 1,958 random bins, 687 of them in the corrected region, agree with a direct maximization over the contents (scipy Nelder-Mead). VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-103.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "TEMPLATE-FIT-YIELD-AT-ZERO",
@@ -18094,10 +18098,14 @@
     "a search with a finite number of starts does not prove the highest maximum: with nuisances, a comparison with random starts found a higher one in 6 of 294 weighted fits and 27 of 294 effective-likelihood fits (small, extreme inputs), against 73 of 301 and 65 of 301 with the single start of the parent",
     "the oracle uses the module's likelihood; the per-bin term is checked under WBB-NEGATIVE-BIN-MEAN",
     "a yield at the floor gets no upper limit here",
-    "synthetic inputs only",
-    "no maintainer sign-off (review)"
+    "synthetic inputs only"
    ],
-   "note": "Cause of the crashes: the objective is a penalty of 1e300 at yields <= 0, so near 0 the numerical gradient is about 1e304 and the first step leaves the range of floating-point numbers. On 1,200 random small inputs (three streams), parent against fix: weighted fit 670 crashes against 0, 36 failed against 1, 47 of 494 ok fits moved to a higher maximum and 447 kept their yields; effective-likelihood fit 574 crashes against 0, 35 of 623 ok fits moved to a higher maximum and 588 kept their yields; no fit has a lower ln L. bb-fit takes the start per template too. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-104."
+   "note": "Cause of the crashes: the objective is a penalty of 1e300 at yields <= 0, so near 0 the numerical gradient is about 1e304 and the first step leaves the range of floating-point numbers. On 1,200 random small inputs (three streams), parent against fix: weighted fit 670 crashes against 0, 36 failed against 1, 47 of 494 ok fits moved to a higher maximum and 447 kept their yields; effective-likelihood fit 574 crashes against 0, 35 of 623 ok fits moved to a higher maximum and 588 kept their yields; no fit has a lower ln L. bb-fit takes the start per template too. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-104.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ROLKE-BINOMIAL-EFFICIENCY-COORDINATE",
@@ -18225,10 +18233,14 @@
     "the ends of runs that converged before change in relative size by up to about 1e-7 (the new coordinate stops elsewhere within the tolerance)",
     "the tolerance of the core fitter on very flat profiles (FUP4-REUSE O6) is not changed",
     "the scipy oracle does not cover the runs with toys",
-    "synthetic inputs only",
-    "no maintainer sign-off (review)"
+    "synthetic inputs only"
    ],
-   "note": "Starting the fit at k / m, the remedy proposed in O10, does not help: the finite-difference step and the bound tolerance in e (1e-4) are larger than 1 - k / m. On 760 fits (m 20 to 10000, n 0 to 12, b 5, global and four fixed signals) against a direct minimization, the parent has 202 failures and further fits off the minimum by about 2e-3; the fix has no failure and agrees to 1e-6, apart from the 1e-5 that the bound costs when all trials of a toy pass. ROLKE-BINOMIAL-TOYS (SFA-2026-089) was the partial fix. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-105."
+   "note": "Starting the fit at k / m, the remedy proposed in O10, does not help: the finite-difference step and the bound tolerance in e (1e-4) are larger than 1 - k / m. On 760 fits (m 20 to 10000, n 0 to 12, b 5, global and four fixed signals) against a direct minimization, the parent has 202 failures and further fits off the minimum by about 2e-3; the fix has no failure and agrees to 1e-6, apart from the 1e-5 that the bound costs when all trials of a toy pass. ROLKE-BINOMIAL-TOYS (SFA-2026-089) was the partial fix. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-105.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "SKY-LMAX-SENSITIVITY-REFIT",
@@ -18376,10 +18388,14 @@
     "the scipy oracle writes out the covariance of the shift and the estimator (transcribed formulas); the library supplies the harmonics, the solver and the tail",
     "the limit 10 is a proposal, not taken from a source",
     "the smaller p of both refits also counted two tests at one level; the false-warning rate of the new check was not measured separately",
-    "synthetic inputs only",
-    "no maintainer sign-off (review)"
+    "synthetic inputs only"
    ],
-   "note": "No fitted number changes; the warnings and the evidence of lmax-sensitivity do (keys refit_lmax, p_value, p_value_lmax_minus_1_not_judged instead of smallest_p). When the refit at lmax + 1 is singular the check is not evaluated; before, the one at lmax - 1 was used alone. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-106."
+   "note": "No fitted number changes; the warnings and the evidence of lmax-sensitivity do (keys refit_lmax, p_value, p_value_lmax_minus_1_not_judged instead of smallest_p). When the refit at lmax + 1 is singular the check is not evaluated; before, the one at lmax - 1 was used alone. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-106.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
