@@ -255,7 +255,7 @@ class WidthDefinitionTests(unittest.TestCase):
                 self.assertTrue(math.isclose(reference.sigma(reference.with_prescale(b, b["columns"][0]["signal"] / row["required_reference_events"])), b["target"], rel_tol=1e-9), name)
 
     def test_too_few_probes_for_the_first_order_formula_are_flagged(self):
-        for target, flagged in ((0.2, True), (0.05, True), (0.003, False)):
+        for target, flagged in ((0.2, True), (0.05, True), (0.007, True), (0.003, False)):  # 0.007: about 200 kept probes, 2 failing
             report = sizing.reference_sizing(document([reference.make_bin(0.99, [reference.column(50_000, 0, 0)], target=target)], 0))
             self.assertEqual(any("first-order" in w for w in report["warnings"]), flagged, target)
 

@@ -43,14 +43,26 @@ menu of the column keeps the event. T is the sum over the samples of a column.
   kept (a path that was off or not covered, a stage before the writing one). This is decided from the declared menu, never from the events seen.
   A path is safe if its seeds, or a path of always_with, were certain to give its events a chance. Every sample of a column must cover it.
 - a quantity without any event has the value 0 with the uncertainty "unknown" and, when all events have the same weight, the 95 %
-  upper limit -ln(0.05) w/T; a path that is switched off has the rate 0 exactly.
+  upper limit -ln(0.05) w/T; a path that is switched off, itself or with all its seeds, has the rate 0 exactly.
 - extrapolation in one condition variable x: proportional (a x), quadratic-through-origin (a x + b x^2), linear-with-constant
   (c + a x, c for noise) or quadratic-with-constant. Generalized least squares on the OR rates of the points; the same point coefficients are
   applied to every quantity, so that patterns, paths and OR stay consistent. The statistical uncertainty is propagated from the points;
-  that of the form is the largest deviation of the alternatives, or the stated one, otherwise "unknown". Only the OR rate is tested against
-  the form. A quantity that comes out negative is "unknown"; so is a stage without events, or whose OR rate the form makes negative.
+  that of the form is the largest deviation of the alternatives (separately for the OR rate and the bandwidth), or the stated one (for both),
+  otherwise "unknown". A quantity that comes out negative is "unknown"; so is a stage without events, or whose OR rate the form makes negative.
+  x = 0 (no beam or source) is allowed for the forms with a constant.
+- the coefficients hold for a quantity only if it follows the same form, with its own parameters. So the values at the points of every
+  quantity (OR, bandwidths, paths, unique rates, overlaps, patterns) are tested with a chi-square fit of their own; points hold different
+  events, so the events that a quantity shares with the OR do not enter twice. It is "contradicted" below a p-value of 0.01, shared between
+  the OR rate and the bandwidth, and another 0.01 shared between all other quantities [Proposal]: then it is "unknown". It is "supported" only
+  if the test would find, in 90 % of the cases [Proposal], a quantity that grows with one more power of x, or is constant where the form has
+  no constant. Otherwise it is "not-tested" (few events, or as many points as parameters): the value is given and named in a warning, and
+  a budget on it is not judged. "supported" does not exclude smaller departures. If parts of a total are contradicted, scaling gives the
+  shift that they can cause, and a budget that it could turn over is not judged.
+- one form serves a whole column; a form of its own for the bandwidth or for single paths is not offered, because patterns, paths and OR would
+  no longer add up. Take a form that contains all dependences: quadratic-through-origin holds a x and b x^2, so also a size that grows with x.
+- samples that are pooled are taken as the same conditions: a warning says when their OR rates or bandwidths differ (p < 0.01, shared).
 - budget: used <= limit * (1 - headroom), judged on the central value; margin_in_uncertainties tells how close it is. Without a kept event,
-  or with an unknown rate, the verdict is "unknown".
+  with an unknown rate, or with an extrapolation that the points cannot test, the verdict is "unknown".
 Samples with different status labels or source classes are refused. Simulated rates get the label provisional.
 
 Output: one JSON report with ok, status, columns, and rate_table, a trigger-rate-table/1 document (contracts/trigger_design.py
@@ -102,8 +114,11 @@ FORMS = {"proportional": (1,), "quadratic-through-origin": (1, 2), "linear-with-
 BUDGET_LIMITS = {"rate_hz": "or_rate_hz", "bandwidth_Bps": "bandwidth_Bps"}
 MAX_OUTCOMES = 4096           # kept patterns enumerated for one raw pattern with prescaled seeds
 FEW_EFFECTIVE_EVENTS = 10.0   # Kish size below which the symmetric uncertainty is flagged
-POOR_FIT = 0.01               # p-value below which the form does not describe the points
+POOR_FIT = 0.01               # [Proposal] p-value below which a form does not describe the points; shared between the quantities tested
+SUPPORT_POWER = 0.9           # [Proposal] probability to find a wrong power of x that makes a passed test count as support
 ROUNDING = 1e-12
+FEW_FOR_VARIANCE = 30.0       # effective events of a point below which its own variance per unit is not trusted if it is below that of all points
+MOST_NAMED = 8                # names listed in one warning
 MAX_ROUTES = 20000            # ways through the seeds of one path that are looked at
 ZERO_EVENTS_95 = -math.log(0.05)  # 95 % upper limit on a Poisson mean when nothing is seen
 
@@ -536,7 +551,7 @@ def menu_acceptance(bits, stage, menu, shares, model) -> dict:
     """Probabilities with which a menu keeps the events of each distinct pattern in one stage, through all stages before it.
 
     row: pattern number of every event; any, path, sole, target: probability per pattern that the stage, a path, only that path, or
-    a path writing to an output keeps the event; overlaps: rates of the patterns -> rates kept by both paths of a pair;
+    a path writing to an output keeps the event; overlaps(rates, power): sum over the patterns of rates times that power of the probability that both paths of a pair keep the event;
     sets, weights: the bit patterns of the rate table and the share of each event pattern in them (None: they are the same).
     """
     paths, members = menu["paths"], stage["members"]
@@ -555,11 +570,12 @@ def closed_form(rows, row, stage, own, model) -> dict:
     """The acceptance when only the prescales of the stage itself are random."""
     kept = np.where(rows, own, 0.0)
 
-    def overlaps(rates) -> np.ndarray:
+    def overlaps(rates, power=1) -> np.ndarray:
+        shares = kept ** power
         if model == "coherent":
-            return np.array([rates @ np.minimum(kept[:, [i]], kept) for i in range(kept.shape[1])])
-        both = (kept * rates[:, None]).T @ kept
-        np.fill_diagonal(both, rates @ kept)
+            return np.array([rates @ np.minimum(shares[:, [i]], shares) for i in range(kept.shape[1])])
+        both = (shares * rates[:, None]).T @ shares
+        np.fill_diagonal(both, rates @ shares)
         return both
     return {"row": row, "any": kept_share(rows, own, model), "path": kept, "sole": sole_share(rows, own, model), "overlaps": overlaps,
             "target": np.stack([kept_share(rows & w, own, model) for w in stage["writers"]], axis=1), "sets": rows, "weights": None, "state": "raw"}
@@ -589,7 +605,7 @@ def enumerated_acceptance(bits, stage, menu, shares, model, needed) -> dict:
     weights = np.array([[o.get(k, 0.0) for k in patterns] for o in outcomes]).reshape(len(rows), len(patterns))
     written = np.stack([(sets & w).any(axis=1) for w in stage["writers"]], axis=1)
     return {"row": row, "any": weights.sum(axis=1), "path": weights @ sets, "sole": weights @ (sets & (sets.sum(axis=1) == 1)[:, None]),
-            "overlaps": lambda rates: (sets * (rates @ weights)[:, None]).T @ sets, "target": weights @ written,
+            "overlaps": lambda rates, power=1: np.array([rates @ ((weights * sets[:, i]) @ sets) ** power for i in range(len(members))]), "target": weights @ written,
             "sets": sets, "weights": weights, "state": "after-prescale"}
 
 
@@ -610,6 +626,12 @@ def routes(i, paths, shares, known=None) -> list:
     return known[i]
 
 
+def able_to_keep(stage, menu, shares) -> np.ndarray:
+    """Which paths of a stage can keep any event: they are on, with a seed that is on, and so on."""
+    known: dict = {}
+    return np.array([bool(routes(i, menu["paths"], shares, known)) for i in stage["members"]])
+
+
 def smallest_events(stage, menu, shares, after_prescale) -> np.ndarray:
     """Bit patterns of the smallest events that each path of a stage can keep, one per route, with what always fires along.
 
@@ -619,7 +641,7 @@ def smallest_events(stage, menu, shares, after_prescale) -> np.ndarray:
     paths, found, known = menu["paths"], set(), {}
     for i in stage["members"]:
         if after_prescale:
-            found |= {frozenset({i})} if shares[i] > 0 else set()
+            found |= {frozenset({i})} if routes(i, paths, shares, known) else set()
             continue
         for route in routes(i, paths, shares, known):
             fired, waiting = set(route), list(route)
@@ -685,7 +707,7 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
     lost_rows = row[events:-1][np.any(list(missing.values()), axis=0)]
     lost = {k: np.any(acceptance[k][lost_rows] > 0, axis=0) for k in ("any", "path", "sole", "target")}
     ids = [menu["paths"][i]["id"] for i in stage["members"]]
-    own = np.ones(len(ids)) * (shares[stage["members"]] > 0) if after else shares[stage["members"]]
+    own = able_to_keep(stage, menu, shares) * (1.0 if after else shares[stage["members"]])
     sizes = []
     for target in stage["targets"]:
         size = menu["sizes"][target]
@@ -748,42 +770,65 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
         limits = {k: q["limit"] for k, q in (("upper_limit_95_hz", alone), ("unique_upper_limit_95_hz", single)) if q["limit"] is not None}
         result["paths"].append({"path": name, "rate_hz": alone["value"], "uncertainty_hz": alone["uncertainty"], "unique_rate_hz": single["value"],
                                 "unique_uncertainty_hz": single["uncertainty"], "effective_events": alone["effective_events"], **limits})
-    pairs = acceptance["overlaps"](np.bincount(row, value, len(acceptance["any"])))
-    # an event that fires both paths can only be missing if both can be missing
-    result["overlap_matrix_hz"] = [["unknown" if lost["path"][i] and lost["path"][j] or pairs[i, j] < 0 else float(pairs[i, j]) for j in range(len(ids))] for i in range(len(ids))]
+    lost_paths = np.array([np.any(acceptance["path"][row[events:-1][out]] > 0, axis=0) for out in missing.values()])  # by sample
+    count = len(acceptance["any"])
+    by_row, squares = np.bincount(row, value, count), np.bincount(row, value ** 2, count)
+    pairs, pair_spreads = acceptance["overlaps"](by_row), np.sqrt(acceptance["overlaps"](squares, 2))
+
+    def pair_is_lost(i, j) -> bool:
+        """Whether a sample misses an event that both paths can keep: the smallest ones fire what a smallest event of each path fires."""
+        for sample, lost_here in zip(samples, lost_paths, strict=True):
+            if lost_here[i] and lost_here[j]:
+                first, second = (patterns[missing[sample["id"]] & (acceptance["path"][row[events:-1], k] > 0)] for k in (i, j))
+                together = (first[:, None, :] | second[None, :, :]).reshape(-1, patterns.shape[1])
+                if np.any(out_of_reach(sample, together, stage, menu)):
+                    return True
+        return False
+    result["overlap_matrix_hz"] = [["unknown" if pairs[i, j] < 0 or pair_is_lost(i, j) else float(pairs[i, j]) for j in range(len(ids))] for i in range(len(ids))]
     if np.any(pairs < 0):
         unknown_because["overlap_matrix_hz"] = "the extrapolation gives a negative value"
     result["unknown_because"] = unknown_because
-    result["pattern_table"] = pattern_table(acceptance, value, sizes, stage, ids, model, own > 0, lost["path"])
+    result["pattern_table"], pattern_spreads = pattern_table(acceptance, value, sizes, stage, ids, model, own > 0, lost_paths)
+    result["spreads"] = {"overlaps": pair_spreads, "patterns": pattern_spreads}
     return result
 
 
-def pattern_table(acceptance, value, sizes, stage, ids, model, on, lost) -> dict:
-    """The exclusive bit-pattern table in the form of the contract. A pattern is unknown when each of its paths that is on can have lost events."""
+def pattern_table(acceptance, value, sizes, stage, ids, model, on, lost) -> tuple:
+    """(exclusive bit-pattern table in the form of the contract, uncertainties and kept share of its patterns).
+
+    lost: by sample, the paths that can have lost events. A pattern is unknown when a sample can have lost events of each of its paths that is on.
+    """
     row, sets, weights = acceptance["row"], acceptance["sets"], acceptance["weights"]
     count = len(acceptance["any"])
 
-    def per_pattern(contributions) -> np.ndarray:
-        by_row = np.bincount(row, contributions, count)
-        return by_row if weights is None else by_row @ weights
-    rates = per_pattern(value)
+    def per_pattern(contributions, power=1) -> np.ndarray:
+        by_row = np.bincount(row, contributions ** power, count)
+        return by_row if weights is None else by_row @ weights ** power
+    rates, rate_spreads = per_pattern(value), np.sqrt(per_pattern(value, 2))
     volumes = [None if size is None else per_pattern(value * size) for size in sizes]
-    patterns = []
+    volume_spreads = [None if size is None else np.sqrt(per_pattern(value * size, 2)) for size in sizes]
+    together: dict = {}  # outputs written -> uncertainty of their summed bandwidth
+    patterns, spreads = [], []
     for k, fired in enumerate(sets):
         if not np.any(fired & on):  # nothing that this column could keep
             continue
-        known = not np.all(lost[fired & on])
-        written = [t for t in range(len(sizes)) if np.any(fired & stage["writers"][t])]
+        known = not np.any(np.all(lost[:, fired & on], axis=1))
+        written = tuple(t for t in range(len(sizes)) if np.any(fired & stage["writers"][t]))
         parts = ["unknown" if volumes[t] is None or not known else float(volumes[t][k]) for t in written]
         pattern = {"paths": [n for n, f in zip(ids, fired, strict=True) if f], "rate_hz": float(rates[k]) if known else "unknown",
                    "bandwidth_Bps": "unknown" if "unknown" in parts else math.fsum(parts)}
         if stage["targets"][0][0] == "stream":
             pattern["stream_bandwidth_Bps"] = {stage["targets"][t][1]: v for t, v in zip(written, parts, strict=True)}
         patterns.append(pattern)
+        if "unknown" not in parts and written not in together:
+            together[written] = np.sqrt(per_pattern(value * sum(sizes[t] for t in written), 2))
+        spreads.append({"rate_hz": rate_spreads[k], "bandwidth_Bps": together[written][k] if "unknown" not in parts else 0.0,
+                        "stream_bandwidth_Bps": {stage["targets"][t][1]: 0.0 if volumes[t] is None else volume_spreads[t][k] for t in written},
+                        "kept": 1.0 if weights is not None else float(acceptance["any"][k])})
     if not patterns:  # the stage is switched off
-        patterns = [{"paths": [], "rate_hz": "unknown", "bandwidth_Bps": 0.0}]
+        patterns, spreads = [{"paths": [], "rate_hz": "unknown", "bandwidth_Bps": 0.0}], [None]
     table = {"prescale_state": acceptance["state"], "patterns": patterns}
-    return table if acceptance["state"] == "after-prescale" else {**table, "prescale_model": model}
+    return table if acceptance["state"] == "after-prescale" else {**table, "prescale_model": model}, spreads
 
 
 def unknown_stage(stage, menu, shares, reason) -> dict:
@@ -793,7 +838,7 @@ def unknown_stage(stage, menu, shares, reason) -> dict:
     streams = {name: dict(nothing) for kind, name in stage["targets"] if kind == "stream"}
     patterns = [{"paths": [name], "rate_hz": "unknown", "bandwidth_Bps": "unknown",
                  **({"stream_bandwidth_Bps": dict.fromkeys(menu["paths"][i]["streams"], "unknown")} if streams else {})}
-                for i, name in zip(stage["members"], ids, strict=True) if shares[i] > 0]
+                for i, name, able in zip(stage["members"], ids, able_to_keep(stage, menu, shares), strict=True) if able]
     return {"stage": stage["id"], "or_rate_hz": "unknown", "or_rate_uncertainty_hz": "unknown", "effective_events": "unknown", "events": "unknown", **nothing, "streams": streams,
             "paths": [{"path": n, **dict.fromkeys(("rate_hz", "uncertainty_hz", "unique_rate_hz", "unique_uncertainty_hz", "effective_events"), "unknown")} for n in ids],
             "overlap_matrix_hz": [["unknown"] * len(ids) for _ in ids], "unknown_because": {"every result of the stage": reason},
@@ -834,6 +879,193 @@ def extrapolate(form, positions, target, rates, spreads) -> dict:
             "p_value": float(stats.chi2.sf(chi_square, freedom)) if freedom else "unknown"}
 
 
+def events_and_scale(values, spreads) -> tuple:
+    """(effective events per point, variance per unit of value), for rows of values that are not all 0."""
+    seen = values > 0
+    scale = np.where(seen, spreads ** 2 / np.where(seen, values, 1.0), 0.0)
+    events = np.where(seen, values / np.where(seen, scale, 1.0), 0.0)
+    pooled = np.sum(spreads ** 2, axis=1, keepdims=True) / values.sum(axis=1, keepdims=True)
+    return events, np.where(events < FEW_FOR_VARIANCE, np.maximum(scale, pooled), scale)  # few events may miss the rare large weights or sizes
+
+
+def misfit(powers, positions, target, values, scale) -> np.ndarray:
+    """Chi-square of a fit of its own for each row of values; scale: variance per unit of value.
+
+    As in extrapolate the variances follow the fitted values, but not below that of one effective event: with few events the chi-square
+    is then too small rather than too large.
+    """
+    design = (np.asarray(positions, float)[:, None] / target) ** np.array(powers)
+    fitted = np.repeat(values.mean(axis=1, keepdims=True), values.shape[1], axis=1)
+    for _ in range(100):
+        variance = scale * np.maximum(fitted, scale)
+        root = 1.0 / np.sqrt(variance)
+        inverse = np.linalg.pinv(design * root[:, :, None]) * root[:, None, :]
+        last, fitted = fitted, np.einsum("pk,bkq,bq->bp", design, inverse, values)
+        if np.allclose(last, fitted, rtol=1e-10, atol=0):
+            break
+    return np.sum((values - fitted) ** 2 / variance, axis=1)
+
+
+def scaling_verdicts(form, positions, target, values, spreads, limits) -> tuple:
+    """(verdicts, p-values, powers): does each row of values at the points follow the form, and would the test have seen a wrong power?"""
+    from scipy import stats
+    powers = FORMS[form]
+    events, scale = events_and_scale(values, spreads)
+    chi_square = misfit(powers, positions, target, values, scale)
+    freedom = len(positions) - len(powers)
+    if not freedom:
+        return ["not-tested"] * len(values), ["unknown"] * len(values), [0.0] * len(values)
+    p_values, critical = stats.chi2.sf(chi_square, freedom), stats.chi2.isf(limits, freedom)
+    power = np.ones(len(values))
+    for wrong in (max(powers) + 1,) + (0,) * (0 not in powers):  # with the same number of events in all
+        other = np.broadcast_to((np.asarray(positions) / target) ** wrong, values.shape)
+        other = other * (events.sum(axis=1) / (other / scale).sum(axis=1))[:, None]
+        shift = np.minimum(misfit(powers, positions, target, other, scale), 1e4)
+        power = np.minimum(power, np.where(shift >= 1e4, 1.0, stats.ncx2.sf(critical, freedom, np.maximum(shift, 1e-12))))
+    verdicts = ["contradicted" if p < limit else "supported" if w >= SUPPORT_POWER else "not-tested" for p, limit, w in zip(p_values, limits, power, strict=True)]
+    return verdicts, p_values.tolist(), power.tolist()
+
+
+def stage_quantities(estimate) -> dict:
+    """{key: (value, uncertainty, share of it that is kept)} of all that a stage reports, and of its pattern table; a sum of 0 has the uncertainty 0."""
+    def plain_spread(value) -> float:
+        return 0.0 if value == "unknown" else value
+    out = {("or_rate_hz",): (estimate["or_rate_hz"], plain_spread(estimate["or_rate_uncertainty_hz"]), 1.0),
+           ("bandwidth_Bps",): (estimate["bandwidth_Bps"], plain_spread(estimate["bandwidth_uncertainty_Bps"]), 1.0)}
+    for name, stream in estimate["streams"].items():
+        out["streams", name, "bandwidth_Bps"] = (stream["bandwidth_Bps"], plain_spread(stream["bandwidth_uncertainty_Bps"]), 1.0)
+    for i, path in enumerate(estimate["paths"]):
+        out["paths", path["path"], "rate_hz"] = (path["rate_hz"], plain_spread(path["uncertainty_hz"]), 1.0)
+        out["paths", path["path"], "unique_rate_hz"] = (path["unique_rate_hz"], plain_spread(path["unique_uncertainty_hz"]), 1.0)
+        for j in range(i):
+            out["overlap", estimate["paths"][j]["path"], path["path"]] = (estimate["overlap_matrix_hz"][i][j], estimate["spreads"]["overlaps"][i, j], 1.0)
+    for pattern, spread in zip(estimate["pattern_table"]["patterns"], estimate["spreads"]["patterns"], strict=True):
+        if spread is not None:
+            fired = frozenset(pattern["paths"])
+            out["pattern", fired, "rate_hz"] = (pattern["rate_hz"], spread["rate_hz"], spread["kept"])
+            out["pattern", fired, "bandwidth_Bps"] = (pattern["bandwidth_Bps"], spread["bandwidth_Bps"], spread["kept"])
+            for name, value in pattern.get("stream_bandwidth_Bps", {}).items():
+                out["pattern", fired, "stream", name] = (value, spread["stream_bandwidth_Bps"][name], spread["kept"])
+    return out
+
+
+def withdraw(result, key) -> None:
+    """Make a quantity unknown, with every pattern of the table from which its value could be summed again."""
+    patterns = result["pattern_table"]["patterns"]
+
+    def clear(entry, *names) -> None:
+        entry.update(dict.fromkeys(names, "unknown"))
+
+    def clear_pattern(pattern) -> None:
+        clear(pattern, "rate_hz", "bandwidth_Bps")
+        clear(pattern.get("stream_bandwidth_Bps", {}), *pattern.get("stream_bandwidth_Bps", {}))
+    if key == ("or_rate_hz",):
+        clear(result, "or_rate_hz", "or_rate_uncertainty_hz", "effective_events")
+        touched = patterns
+    elif key == ("bandwidth_Bps",):
+        clear(result, "bandwidth_Bps", "bandwidth_uncertainty_Bps")
+        for name, stream in result["streams"].items():  # they add up to the total
+            clear(stream, "bandwidth_Bps", "bandwidth_uncertainty_Bps")
+            result["unknown_because"].setdefault(f"streams.{name}.bandwidth_Bps", "the bandwidth of the stage, which is the sum of the streams, does not follow the form")
+        for pattern in patterns:
+            clear(pattern, "bandwidth_Bps")
+            clear(pattern.get("stream_bandwidth_Bps", {}), *pattern.get("stream_bandwidth_Bps", {}))
+        touched = []
+    elif key[0] == "streams":
+        clear(result["streams"][key[1]], "bandwidth_Bps", "bandwidth_uncertainty_Bps")
+        for pattern in patterns:
+            if key[1] in pattern["stream_bandwidth_Bps"]:
+                clear(pattern, "bandwidth_Bps")
+                clear(pattern["stream_bandwidth_Bps"], key[1])
+        touched = []
+    elif key[0] == "paths":
+        path = next(p for p in result["paths"] if p["path"] == key[1])
+        clear(path, *(("rate_hz", "uncertainty_hz", "effective_events") if key[2] == "rate_hz" else ("unique_rate_hz", "unique_uncertainty_hz")))
+        if key[2] == "rate_hz":
+            place = result["paths"].index(path)
+            result["overlap_matrix_hz"][place][place] = "unknown"
+        touched = [p for p in patterns if key[1] in p["paths"]]
+    elif key[0] == "overlap":
+        i, j = ([p["path"] for p in result["paths"]].index(name) for name in key[1:])
+        result["overlap_matrix_hz"][i][j] = result["overlap_matrix_hz"][j][i] = "unknown"
+        touched = [p for p in patterns if {*key[1:]} <= {*p["paths"]}]
+    else:
+        touched = [p for p in patterns if frozenset(p["paths"]) == key[1]]
+    for pattern in touched:
+        clear_pattern(pattern)
+
+
+def quantity_name(key) -> str:
+    if key[0] == "overlap":
+        return f"overlap of {key[1]} and {key[2]}"
+    if key[0] == "pattern":
+        return f"rate table: {'+'.join(sorted(key[1]))} {'.'.join(key[2:])}"
+    return ".".join(key)
+
+
+def judge_scaling(plan, coefficients, each, result) -> dict:
+    """Test every quantity at the points against the form, make the contradicted ones unknown, and return the report on it."""
+    positions = [value for value, _ in plan["points"]]
+    at_points = [stage_quantities(e) for e in each]
+    same: dict = {}  # quantities with the same values are one test, so that they get one verdict
+    for key in dict.fromkeys(k for point in at_points for k in point):
+        values, spreads, kept = zip(*(point.get(key, (0.0, 0.0, 0.0)) for point in at_points), strict=True)
+        if "unknown" not in values and any(values):
+            unit = "bandwidth" if "bandwidth_Bps" in key or "stream" in key else "rate"
+            entry = same.setdefault((unit, *(f"{v:.10g}" for v in values)), {"keys": [], "values": values, "spreads": spreads, "unit": unit, "kept": max(kept)})
+            entry["keys"].append(key)
+    groups = list(same.values())
+    totals = np.array([("or_rate_hz",) in g["keys"] or ("bandwidth_Bps",) in g["keys"] for g in groups])
+    values, spreads = (np.array([g[k] for g in groups]) for k in ("values", "spreads"))
+    enough = events_and_scale(values, spreads)[0].sum(axis=1) >= FEW_EFFECTIVE_EVENTS * (1 - 1e-9)
+    shared = {"totals": POOR_FIT / max(1, int(np.sum(enough & totals))), "others": POOR_FIT / max(1, int(np.sum(enough & ~totals)))}
+    verdicts, p_values, powers = ["not-tested"] * len(groups), ["unknown"] * len(groups), [0.0] * len(groups)
+    if enough.any():
+        found = scaling_verdicts(plan["form"], positions, plan["target"], values[enough], spreads[enough], np.where(totals[enough], shared["totals"], shared["others"]))
+        for place, *outcome in zip(np.flatnonzero(enough), *found, strict=True):
+            verdicts[place], p_values[place], powers[place] = outcome
+    report = {"p_value_limits": shared, "quantities": {}, "contradicted_patterns": [], "patterns_and_overlaps_not_tested": 0, "possible_shift": {}}
+    steeper = (*FORMS[plan["form"]], max(FORMS[plan["form"]]) + 1)
+    shifts: dict = {}
+    for group, verdict, p_value, power in zip(groups, verdicts, p_values, powers, strict=True):
+        for key in group["keys"]:
+            if key[0] not in ("overlap", "pattern"):
+                report["quantities"][quantity_name(key)] = {"verdict": verdict, "p_value": p_value, "power": power}
+            elif verdict == "contradicted":
+                report["contradicted_patterns"].append(quantity_name(key))
+            report["patterns_and_overlaps_not_tested"] += key[0] in ("overlap", "pattern") and verdict == "not-tested"
+            if verdict == "contradicted":
+                withdraw(result, key)
+                result["unknown_because"].setdefault(quantity_name(key), f"the values at the points do not follow the form {plan['form']}, so the extrapolation does not "
+                                                     "hold for it; take a form that contains its dependence too")
+        if verdict == "contradicted":  # what one more power of x would change
+            design = (np.array(positions)[:, None] / plan["target"]) ** np.array(steeper)
+            change = float(abs((np.linalg.pinv(design).sum(axis=0) - coefficients) @ np.array(group["values"]))) * group["kept"]
+            kind = "pattern" if any(k[0] == "pattern" for k in group["keys"]) else "other"
+            shifts.setdefault((group["unit"], kind), []).append(change)
+    for unit, key in (("rate", "or_rate_hz"), ("bandwidth", "bandwidth_Bps")):
+        change = max(math.fsum(shifts.get((unit, "pattern"), [])), max(shifts.get((unit, "other"), [0.0])))
+        if change and result[key] != "unknown":  # patterns exclude each other, so their shifts add up; those of paths overlap
+            report["possible_shift"][key] = change
+    return report
+
+
+def pooling_conflicts(samples, stage, menu, shares, model) -> list:
+    """[(quantity, p-value)]: do pooled samples give the same OR rate and bandwidth?"""
+    from scipy import stats
+    each = [stage_estimate([s], [1.0 / s["live_time_s"]], stage, menu, shares, model) for s in samples]
+    found = []
+    for name, spread in (("or_rate_hz", "or_rate_uncertainty_hz"), ("bandwidth_Bps", "bandwidth_uncertainty_Bps")):
+        values = [e[name] for e in each]
+        if "unknown" not in values and any(values):
+            values = np.array([values])
+            events, scale = events_and_scale(values, np.array([[0.0 if e[spread] == "unknown" else e[spread] for e in each]]))
+            if events.sum() >= FEW_EFFECTIVE_EVENTS:
+                chi_square = misfit((0,), [1.0] * len(each), 1.0, values, scale)
+                found.append((name, float(stats.chi2.sf(chi_square[0], len(each) - 1))))
+    return found
+
+
 def read_extrapolation(doc, where, available) -> dict:
     fields(doc, where, ("variable", "target", "form", "points"), ("alternatives", "form_relative_uncertainty"))
     if not isinstance(doc["variable"], str) or not doc["variable"]:
@@ -842,7 +1074,8 @@ def read_extrapolation(doc, where, available) -> dict:
     points = []
     for i, point in enumerate(items(doc["points"], f"{where}.points")):
         fields(point, f"{where}.points[{i}]", ("value", "samples"))
-        points.append((number(point["value"], f"{where}.points[{i}].value", above=0), chosen(point["samples"], f"{where}.points[{i}]", available)))
+        lowest = {"low": 0} if 0 in FORMS[form] else {"above": 0}  # without beam or source only the constant is left
+        points.append((number(point["value"], f"{where}.points[{i}].value", **lowest), chosen(point["samples"], f"{where}.points[{i}]", available)))
     distinct([s["id"] for _, samples in points for s in samples], f"{where}.points")
     if "alternatives" in doc and "form_relative_uncertainty" in doc:
         raise InputError(f"{where}: give alternatives or form_relative_uncertainty, not both")
@@ -856,7 +1089,7 @@ def read_extrapolation(doc, where, available) -> dict:
 
 def extrapolated_stage(plan, stage, menu, shares, model, warnings, where) -> dict:
     positions = [value for value, _ in plan["points"]]
-    if not np.any(shares[stage["members"]] > 0):  # switched off: nothing to extrapolate
+    if not np.any(able_to_keep(stage, menu, shares)):  # switched off: nothing to extrapolate
         samples = plan["points"][0][1]
         return stage_estimate(samples, [1.0] * len(samples), stage, menu, shares, model, extrapolated=True)
     pooled = [[1.0 / sum(s["live_time_s"] for s in samples)] * len(samples) for _, samples in plan["points"]]
@@ -874,16 +1107,31 @@ def extrapolated_stage(plan, stage, menu, shares, model, warnings, where) -> dic
     samples = [s for _, group in plan["points"] for s in group]
     factors = [c * f for c, group in zip(fit["coefficients"], pooled, strict=True) for f in group]
     result = stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=True)
-    others, failed = {}, {}
+    scaling = judge_scaling(plan, fit["coefficients"], each, result)
+    others, bandwidths, failed = {}, {}, {}
+    volumes = [e["bandwidth_Bps"] for e in each]
     for form in plan["alternatives"]:
         try:
-            others[form] = extrapolate(form, positions, plan["target"], rates, spreads)["rate_hz"]
+            other = extrapolate(form, positions, plan["target"], rates, spreads)
+            others[form] = other["rate_hz"]
+            if "unknown" not in (*volumes, result["bandwidth_Bps"]):
+                bandwidths[form] = float(other["coefficients"] @ volumes)
         except (Refusal, Undetermined) as exc:
             failed[form] = str(exc)
-    form_part = plan["stated"] if not others else max(abs(v / result["or_rate_hz"] - 1.0) for v in others.values())
-    statistical = result["or_rate_uncertainty_hz"] / result["or_rate_hz"]
+    form_part = plan["stated"] if not others else max(abs(v / fit["rate_hz"] - 1.0) for v in others.values())
+    volume_part = plan["stated"] if not others else max(abs(v / result["bandwidth_Bps"] - 1.0) for v in bandwidths.values()) if bandwidths and result["bandwidth_Bps"] else "unknown"
+    statistical = "unknown" if result["or_rate_hz"] == "unknown" else result["or_rate_uncertainty_hz"] / result["or_rate_hz"]
     if form_part == "unknown":
         warnings.append(f"{where}: the uncertainty of the form of the extrapolation is unknown; give alternatives that the points can fix, or form_relative_uncertainty")
+    weak = [k for k, v in scaling["quantities"].items() if v["verdict"] == "not-tested"]
+    if weak or scaling["patterns_and_overlaps_not_tested"]:
+        named = ", ".join(weak[:MOST_NAMED]) + (f" and {len(weak) - MOST_NAMED} more" if len(weak) > MOST_NAMED else "")
+        parts = [named] * bool(weak) + [f"{scaling['patterns_and_overlaps_not_tested']} patterns or overlaps"] * bool(scaling["patterns_and_overlaps_not_tested"])
+        warnings.append(f"{where}: scaling not tested, only assumed, for {' and '.join(parts)}: the points have too few events, or are too few or too close, to tell "
+                        f"the form {plan['form']} from another power of {plan['variable']}")
+    for key, change in scaling["possible_shift"].items():
+        warnings.append(f"{where}: {key} passes its own test but holds parts that do not follow the form; with one more power of {plan['variable']} for them it changes by "
+                        f"about {change:.3g}")
     if fit["p_value"] != "unknown" and fit["p_value"] < POOR_FIT:
         warnings.append(f"{where}: the form {plan['form']} does not describe the points (p = {fit['p_value']:.2g})")
     if fit["p_value"] == "unknown":
@@ -893,19 +1141,21 @@ def extrapolated_stage(plan, stage, menu, shares, model, warnings, where) -> dic
         "points": [{"value": x, "samples": [s["id"] for s in group], "or_rate_hz": r, "or_rate_uncertainty_hz": u, "coefficient": float(c)}
                    for (x, group), r, u, c in zip(plan["points"], rates, [e["or_rate_uncertainty_hz"] for e in each], fit["coefficients"], strict=True)],
         **{k: fit[k] for k in ("chi_square", "degrees_of_freedom", "p_value")}, "alternatives_hz": others, "alternatives_not_possible": failed,
+        "alternatives_Bps": bandwidths, "bandwidth_form_relative_uncertainty": volume_part, "scaling": scaling,
         "statistical_relative_uncertainty": statistical, "form_relative_uncertainty": form_part,
-        "relative_uncertainty": "unknown" if form_part == "unknown" else math.hypot(statistical, form_part)}
+        "relative_uncertainty": "unknown" if "unknown" in (statistical, form_part) else math.hypot(statistical, form_part)}
     return result
 
 
 def judge_budget(budget, stage) -> dict:
     """Verdict per limit; the margin counts in units of the uncertainty, with that of an extrapolated form added."""
-    form = stage.get("extrapolation", {}).get("form_relative_uncertainty", 0.0)
+    block = stage.get("extrapolation", {})
     out = {}
     for limit, key in BUDGET_LIMITS.items():
         if limit not in budget:
             continue
         used, spread = stage[key], stage["or_rate_uncertainty_hz" if limit == "rate_hz" else "bandwidth_uncertainty_Bps"]
+        form = block.get("form_relative_uncertainty" if limit == "rate_hz" else "bandwidth_form_relative_uncertainty", 0.0)
         entry = {"used": used, "limit": budget[limit], "headroom": budget["headroom"], "holds": "unknown", "margin_in_uncertainties": "unknown"}
         upper = stage.get("or_rate_upper_limit_95_hz" if limit == "rate_hz" else "bandwidth_upper_limit_95_Bps")
         if upper is not None:  # no event was kept: the sample does not show that the limit holds
@@ -917,6 +1167,11 @@ def judge_budget(budget, stage) -> dict:
             entry.update(allowed=allowed, holds=bool(used <= allowed + ROUNDING * max(used, budget[limit])))
             if "unknown" not in (spread, form) and (combined := math.hypot(spread, form * used)) > 0:
                 entry["margin_in_uncertainties"] = (allowed - used) / combined
+            change = block["scaling"]["possible_shift"].get(key, 0.0) if block else 0.0
+            if block and block["scaling"]["quantities"].get(key, {}).get("verdict", "not-tested") != "supported" and used:
+                entry.update(holds="unknown", reason="the points cannot test the scaling that the extrapolation assumes")
+            elif change and ((used - change <= allowed) if not entry["holds"] else (used + change > allowed)):
+                entry.update(holds="unknown", reason="parts that do not follow the form could turn the verdict over")
         out[limit] = entry
     return out
 
@@ -950,7 +1205,7 @@ def trigger_rates(doc, base=".") -> dict:
     if samples[0]["source_class"] == "simulation" and "provisional" not in labels:
         labels.append("provisional")
         warnings.append("the rates come from simulation: the label provisional is added")
-    columns, entries, omitted, incomplete = [], [], [], False
+    columns, entries, omitted, assumed, conflicts, incomplete = [], [], [], [], [], False
     for c, column in enumerate(items(doc["columns"], "columns")):
         fields(column, f"columns[{c}]", ("id", "prescales", "prescale_model"), ("samples", "extrapolation"))
         name = identifier(column["id"], f"columns[{c}].id")
@@ -967,7 +1222,7 @@ def trigger_rates(doc, base=".") -> dict:
             place = f"{where}, stage {stage['id']}"
             result = extrapolated_stage(plan, stage, menu, shares, model, warnings, place) if plan else \
                 stage_estimate(used, [1.0 / live_time] * len(used), stage, menu, shares, model)
-            table = result.pop("pattern_table")
+            table, _ = result.pop("pattern_table"), result.pop("spreads", None)
             values = [v for p in table["patterns"] for v in (p["rate_hz"], p["bandwidth_Bps"]) if v != "unknown"]
             if any(v < 0 for v in values):
                 omitted.append(place)
@@ -975,7 +1230,14 @@ def trigger_rates(doc, base=".") -> dict:
             if shown:
                 incomplete = True
                 for reason in dict.fromkeys(result["unknown_because"].values()):
-                    warnings.append(f"{place}: unknown: {', '.join(k for k in shown if result['unknown_because'][k] == reason)}; {reason}")
+                    named = [k for k in shown if result["unknown_because"][k] == reason]
+                    named = named[:MOST_NAMED] + [f"{len(named) - MOST_NAMED} more"] * (len(named) > MOST_NAMED)
+                    warnings.append(f"{place}: unknown: {', '.join(named)}; {reason}")
+            if result.get("extrapolation", {}).get("scaling", {}).get("patterns_and_overlaps_not_tested"):
+                assumed.append(place)
+            for group in [used] if plan is None else [g for _, g in plan["points"]]:
+                if len(group) > 1:
+                    conflicts += [(place, [s["id"] for s in group], *found) for found in pooling_conflicts(group, stage, menu, shares, model)]
             entries.append({"column": name, "stage": stage["id"], "prescales": {menu["paths"][i]["id"]: column["prescales"][menu["paths"][i]["id"]] for i in stage["members"]},
                             "table": table, **{k: result[k] for k in ("or_rate_hz", "or_rate_uncertainty_hz", "bandwidth_Bps", "bandwidth_uncertainty_Bps")}})
             if stage["budget"] is not None:
@@ -989,6 +1251,10 @@ def trigger_rates(doc, base=".") -> dict:
             stages.append(result)
         columns.append({"column": name, "prescale_model": model, "samples": [s["id"] for s in used], "live_time_s": live_time, "stages": stages})
     distinct([c["column"] for c in columns], "columns")
+    for place, group, name, p_value in conflicts:
+        if p_value < POOR_FIT / len(conflicts):
+            warnings.append(f"{place}: the samples {', '.join(group)} do not agree on {name} (p = {p_value:.2g}): other conditions, or a recording that is stated wrongly; "
+                            "the value is their mean over the live time")
     table = None
     if omitted:
         incomplete = True
@@ -999,7 +1265,8 @@ def trigger_rates(doc, base=".") -> dict:
         table = {"schema": "trigger-rate-table/1", "table_id": doc["table_id"], "status": labels, "source_class": samples[0]["source_class"],
                  "samples": [s["id"] for s in samples if s["id"] in used], "producer": {"tool": TOOL},
                  "paths": {p["id"]: p["streams"] for p in menu["paths"]}, "entries": entries,
-                 "notes": "Rates per unit of live time; uncertainties are statistical, without that of the form of an extrapolation."}
+                 "notes": "Rates per unit of live time; uncertainties are statistical, without that of the form of an extrapolation."
+                 + (f" Extrapolated in {'; '.join(assumed)}: some patterns have too few events to test the form, which is only assumed for them." if assumed else "")}
     verdicts = [v["holds"] for c in columns for s in c["stages"] for v in s.get("budget", {}).values()]
     status = "failed" if False in verdicts else "incomplete" if "unknown" in verdicts or incomplete else "ok"
     return {"status": status, "status_label": labels[0], "status_labels": labels, "source_class": samples[0]["source_class"],

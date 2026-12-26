@@ -8,7 +8,8 @@ Software checks establish contract consistency only, not physical validity.
 - trigger-selection, tools and reference page (phase T1). hep-detector:
   `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
   budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could
-  not have kept; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  not have kept; every extrapolated quantity is tested against the form at its own points: a contradicted one is `unknown`, one that the
+  points cannot test is named as only assumed, and a budget is judged only on a supported one `[Proposal]`; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
   prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin), `coincidence_logic.py` (k-of-n efficiency,
   accidental rates under two window conventions with validity flag and bound, outside it the exact rate (pulse overlap) and a simulation,
   veto losses, live fraction, burst triggers) and

@@ -55,8 +55,10 @@ ATLAS records about 10^6 enhanced-bias events in an hour at 300 Hz; the predicte
 
 - **State** the variable (luminosity, pileup, beam intensity, geomagnetic cutoff, season, temperature), its measured and target range.
 - **Compute** with T3. Fix `c = 0` only if there is no rate without beam or source. Accidental k-fold rates grow as `R^k`; sums over
-  the whole detector, such as missing energy, grow faster than linearly because noise and overlap add up. Quote the uncertainty of the
-  fit and the spread between acceptable forms. Along an orbit or a season take rates per interval; do not extrapolate from the mean.
+  the whole detector, such as missing energy, grow faster than linearly. Quote the uncertainty of the
+  fit and the spread between acceptable forms. Along an orbit or a season take rates per interval, not the mean.
+- **Test each quantity, not only the total**: the bandwidth grows faster if the event size grows with `x`, and a path can
+  follow another power than the OR. Take a form that holds all. A test with few events or no spare point proves nothing.
 - **Mistake**: scaling with the ratio of the intensities; a fit across a change of the menu.
 
 <!-- example: CMS -->
@@ -65,15 +67,15 @@ CMS fits its first-level rates by quadratic functions through the origin. One pu
 gives 120 kHz (evaluated here).
 <!-- /example -->
 
-**Check:** Form, range and both uncertainties are given, and a second form was tried when the target lies outside the data.
+**Check:** Form, range and both uncertainties are given; a second form was tried for a target outside the data.
 
 ## Budgets and prescale columns
 
 - **State** per stage a budget with `headroom`: `rate_hz`, `bandwidth_Bps`, `cpu_s_per_event` and `farm_cores`,
   `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`.
-- **Prescale columns** map intervals of the condition to one prescale per path. They cover the operating range without gaps
+- **Prescale columns** map intervals of the condition to one prescale per path. They cover the range without gaps
   or overlaps; every column is checked against every budget. The contract and the tools take integer prescales only.
-- **Mistake**: a budget checked at the peak condition only. Relaxed prescales later can use more.
+- **Mistake**: a budget checked at the peak only: relaxed prescales can use more.
 
 <!-- example: limits of four kinds of instruments -->
 CMS lowers prescales in columns as the beam intensity falls (arXiv:2006.10165, p. 7). The LHCb design writes 10 GB/s to tape, which needs
@@ -82,7 +84,7 @@ board to about 400 Hz for the downlink (arXiv:0902.1089, p. 6). Each station of 
 muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 <!-- /example -->
 
-**Check:** Every budget holds with its headroom in every column.
+**Check:** Every budget holds in every column.
 
 ## Computing model of a software stage
 

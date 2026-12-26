@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1529873,
+   "bytes": 1530007,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 632843,
+   "bytes": 633204,
    "uncited": 0
   },
   "hep-theory": {
@@ -3984,8 +3984,8 @@
   {
    "path": "skills/hep-detector/references/trigger-system-design.md",
    "owner": "hep-detector",
-   "bytes": 24440,
-   "lines": 310,
+   "bytes": 24574,
+   "lines": 312,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
@@ -3994,7 +3994,7 @@
     "skills/hep-detector/references/triggers-luminosity-pileup.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "147cd936c 2026-12-26"
+   "last_commit": "f3915d7e7 2026-12-26"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -5788,8 +5788,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 247751,
-   "lines": 2538,
+   "bytes": 248112,
+   "lines": 2541,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
