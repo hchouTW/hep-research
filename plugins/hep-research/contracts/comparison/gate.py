@@ -77,7 +77,8 @@ from contracts import KNOWN_CAPABILITIES  # noqa: E402
 KINDS = ("level-identification", "fiducial-restriction", "rebin", "variable-change", "unit-conversion",
          "bin-integrate", "multiply-by-normalization", "forward-fold", "apply-correction")
 NON_GAUSSIAN = {"scale-envelope", "model-alternative", "truncation"}
-STICKY = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied"]
+# 'illustrative' since contracts 3.38.0. optimization-biased and component-unclosed are missing; that is corrected separately.
+STICKY = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied", "illustrative"]
 QUANTITY_AFTER_INTEGRATION = {"differential-cross-section": "cross-section", "differential-flux": "flux"}
 EDGE_TOL = 1e-12
 # contracts 3.30.0: the axis of a side, from observable.axis or from a known (variable name, unit) pair

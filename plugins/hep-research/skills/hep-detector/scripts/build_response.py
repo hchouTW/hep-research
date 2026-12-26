@@ -278,7 +278,8 @@ def envelope(args, ext: dict) -> dict:
             "extension": ext}
 
 
-STICKY = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
+# 'illustrative' since contracts 3.38.0. optimization-biased and component-unclosed are missing; that is corrected separately.
+STICKY = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied", "illustrative")
 
 
 def linked_inputs(args) -> list[dict]:

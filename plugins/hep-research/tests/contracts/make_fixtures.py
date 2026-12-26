@@ -955,6 +955,40 @@ def write_review_fixtures() -> None:
     (REVIEW_OUT / "cases.json").write_text(json.dumps(cases, indent=1) + "\n")
 
 
+# trigger-design (contracts 3.38.0): the single-file cases of tests/contracts/trigger_design_fixtures.py, one per defect
+from trigger_design_fixtures import INVALID as TRIGGER_INVALID, UNRESOLVED as TRIGGER_UNRESOLVED  # noqa: E402
+from trigger_design_fixtures import CAPABILITY, VALID as TRIGGER_VALID, WARNING as TRIGGER_WARNING  # noqa: E402
+VALID.update({f"{k}.json": d for k, d in TRIGGER_VALID.items()})
+bad.update({f"{k}.json": c for k, c in TRIGGER_INVALID.items()})
+UNRESOLVED.update({f"{k}.json": c for k, c in TRIGGER_UNRESOLVED.items()})
+WARNING.update({f"{k}.json": c for k, c in TRIGGER_WARNING.items()})
+
+
+def measurement_bound(mutate=None):
+    """measurement-spec bound to a trigger-design (capability measurement:trigger-design-v1)."""
+    def bind(doc, ext):
+        doc["required_capabilities"] = [CAPABILITY]
+        doc["inputs"] = [{"ref": "trigger_design.json", "artifact_type": "trigger-design", "sha256": "0" * 64}]
+        ext["trigger_design_ref"] = "trigger_design.json"
+        ext["corrections"][0]["trigger_plan_ref"] = "muon_orthogonal"
+        if mutate:
+            mutate(doc, ext)
+    return measurement_v26(bind)
+
+
+VALID["measurement_trigger_design.json"] = measurement_bound()
+bad["measurement_trigger_design_without_capability.json"] = (measurement_bound(lambda d, e: d.pop("required_capabilities")),
+                                                             ["measurement.trigger_design_capability_missing"])
+bad["measurement_trigger_design_no_plan.json"] = (measurement_bound(lambda d, e: e["corrections"][0].pop("trigger_plan_ref")),
+                                                  ["measurement.trigger_plan_ref_missing"])
+bad["measurement_trigger_design_not_an_input.json"] = (measurement_bound(lambda d, e: d.update(inputs=[])),
+                                                       ["measurement.trigger_design_input_missing"])
+# a valid artifact that inherits 'illustrative' from a design: the publication gate alone refuses it (gate.illustrative)
+VALID["statres_illustrative.json"] = dict(statres_v26(assumption_ledger=[]), status=["illustrative"], inputs=[
+    {"ref": "trigger_design.json", "artifact_type": "trigger-design", "sha256": "0" * 64, "status": ["illustrative"]}])
+bad["statres_illustrative_observed.json"] = (dict(statres_v26(), status=["illustrative", "observed"]), ["status.conflict"])
+
+
 def main() -> None:
     write_review_fixtures()
     for sub in ("valid", "invalid", "unresolved", "warning"):

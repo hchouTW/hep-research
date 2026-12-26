@@ -1,0 +1,1087 @@
+{
+ "contract_version": "3.38.0",
+ "artifact_id": "fixture-synthetic-trigger-design",
+ "artifact_type": "trigger-design",
+ "objective": "SYNTHETIC structural fixture; values are placeholders, not physics",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.89.0",
+  "contracts": "3.38.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-25",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "schema": "trigger-design/1-rc",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "instantaneous_intensity",
+     "unit": "arbitrary",
+     "low": 0.0,
+     "high": 20.0
+    }
+   ],
+   "bins": [
+    {
+     "id": "low",
+     "intervals": {
+      "instantaneous_intensity": {
+       "low": 0.0,
+       "high": 10.0
+      }
+     },
+     "wall_clock_s": 1000000.0
+    },
+    {
+     "id": "high",
+     "intervals": {
+      "instantaneous_intensity": {
+       "low": 10.0,
+       "high": 20.0
+      }
+     },
+     "wall_clock_s": 1000000.0
+    }
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "low_intensity",
+    "intervals": {
+     "instantaneous_intensity": {
+      "low": 0.0,
+      "high": 10.0
+     }
+    },
+    "prescales": {
+     "sw_muon_loose": 10
+    }
+   },
+   {
+    "id": "high_intensity",
+    "intervals": {
+     "instantaneous_intensity": {
+      "low": 10.0,
+      "high": 20.0
+     }
+    },
+    "prescales": {
+     "sw_muon_loose": 20
+    }
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "front_end",
+     "kind": "front-end-self-trigger",
+     "budget": "not-applicable",
+     "dead_time": {
+      "model": "none"
+     },
+     "unreduced_sample": {
+      "kind": "random-trigger",
+      "fraction": 0.01,
+      "sizing_plan": "coincidence_injection"
+     }
+    },
+    {
+     "id": "hardware",
+     "kind": "hardware",
+     "after": [
+      "front_end"
+     ],
+     "inputs": [
+      {
+       "name": "muon segments",
+       "kind": "primitive",
+       "online_resolution": "coarse"
+      }
+     ],
+     "budget": {
+      "headroom": 0.2,
+      "rate_hz": 3000.0,
+      "bandwidth_Bps": 3000000.0,
+      "latency_s": 4e-06
+     },
+     "dead_time": {
+      "model": "non-paralyzable",
+      "tau_s": 1e-05,
+      "live_fraction_target": 0.95
+     }
+    },
+    {
+     "id": "software",
+     "kind": "software",
+     "after": [
+      "hardware"
+     ],
+     "dead_time": {
+      "model": "none"
+     },
+     "budget": {
+      "headroom": 0.2,
+      "rate_hz": 300.0,
+      "bandwidth_Bps": 350000.0,
+      "cpu_s_per_event": 0.03,
+      "farm_cores": 50.0
+     }
+    }
+   ],
+   "streams": [
+    {
+     "id": "main",
+     "event_content": "full event",
+     "event_size_bytes": 1000.0
+    },
+    {
+     "id": "monitor",
+     "event_content": "reduced event",
+     "event_size_bytes": 1000.0
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "hw_muon",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "online_muon_pt",
+     "comparison": ">=",
+     "value": 20.0,
+     "unit": "GeV"
+    },
+    "probed_variables": [
+     "online_muon_pt"
+    ]
+   },
+   {
+    "id": "hw_coincidence",
+    "stage": "hardware",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "streams": [
+     "main"
+    ],
+    "logic": {
+     "op": "k-of-n",
+     "k": 2,
+     "n": 8,
+     "window_s": 1e-07,
+     "cut_variables": [
+      "time_difference"
+     ],
+     "accidentals": {
+      "rate_hz": 0.6,
+      "treatment": "leading-order-formula",
+      "window_convention": "first-hit-opens-window",
+      "window_s": 1e-07,
+      "retriggering": false,
+      "validity_variable": 0.004,
+      "within_validity": true,
+      "relative_bound": 0.008
+     },
+     "channel_independence": {
+      "assumption": "channels fire independently",
+      "test": {
+       "method": "delayed-windows",
+       "result": 0.01,
+       "uncertainty": 0.02,
+       "file": {
+        "ref": "files/independence_test.json",
+        "sha256": "230a4626df9439fd97ef31a56a8da4d07da603658493ec713324ec21ca3ccf82"
+       }
+      }
+     }
+    },
+    "probed_variables": [
+     "time_difference"
+    ]
+   },
+   {
+    "id": "hw_random",
+    "stage": "hardware",
+    "class": "periodic-random",
+    "role": "unbiased",
+    "streams": [
+     "monitor"
+    ],
+    "logic": {
+     "op": "random",
+     "rate_hz": 10.0
+    },
+    "budget_share": 0.01
+   },
+   {
+    "id": "sw_muon",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "hw_muon"
+    ],
+    "streams": [
+     "main"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "online_muon_pt",
+     "comparison": ">=",
+     "value": 24.0,
+     "unit": "GeV"
+    },
+    "probed_variables": [
+     "online_muon_pt"
+    ]
+   },
+   {
+    "id": "sw_muon_tight",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "hw_muon"
+    ],
+    "streams": [
+     "main"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "online_muon_pt",
+     "comparison": ">=",
+     "value": 28.0,
+     "unit": "GeV"
+    },
+    "probed_variables": [
+     "online_muon_pt"
+    ]
+   },
+   {
+    "id": "sw_muon_loose",
+    "stage": "software",
+    "class": "event",
+    "role": "reference",
+    "seeds": [
+     "hw_muon"
+    ],
+    "streams": [
+     "monitor"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "online_muon_pt",
+     "comparison": ">=",
+     "value": 10.0,
+     "unit": "GeV"
+    },
+    "budget_share": 0.3
+   },
+   {
+    "id": "sw_jet",
+    "stage": "software",
+    "class": "event",
+    "role": "reference",
+    "seeds": [
+     "hw_random"
+    ],
+    "streams": [
+     "monitor"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "online_jet_et",
+     "comparison": ">=",
+     "value": 100.0,
+     "unit": "GeV"
+    },
+    "budget_share": 0.02
+   }
+  ],
+  "samples": [
+   {
+    "id": "sample_a",
+    "origin": "data",
+    "roles": [
+     "rate",
+     "optimization",
+     "reference-sizing",
+     "online-input"
+    ],
+    "file": {
+     "ref": "files/samples_a.json",
+     "sha256": "2751bdc13a6c822148f228ce1e2b33bfc90a2aa9ab2f076b364d1349df9b5068"
+    },
+    "release_id": "release-1",
+    "observables_read": [
+     {
+      "variable": "cos_theta",
+      "low": -1.0,
+      "high": 0.5
+     }
+    ],
+    "regions_read": [
+     "control"
+    ]
+   },
+   {
+    "id": "sample_b",
+    "origin": "data",
+    "roles": [
+     "evaluation"
+    ],
+    "file": {
+     "ref": "files/samples_b.json",
+     "sha256": "74cb26dbfbc2f51a569cbe60d8c4dad25b74f980e30c16e6b08675660671d33d"
+    },
+    "release_id": "release-2",
+    "observables_read": [
+     {
+      "variable": "cos_theta",
+      "low": -1.0,
+      "high": 0.5
+     }
+    ],
+    "regions_read": [
+     "control"
+    ]
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "enhanced-bias-weighted",
+   "samples": [
+    "sample_a"
+   ],
+   "extrapolation": {
+    "form": "none: measured in every column",
+    "relative_uncertainty": 0.0
+   },
+   "columns": [
+    {
+     "column": "low_intensity",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": 1000.0,
+       "or_rate_uncertainty_hz": 10.0,
+       "bandwidth_Bps": 1000000.0,
+       "bandwidth_uncertainty_Bps": 10000.0,
+       "usage": {
+        "latency_s": 3e-06
+       },
+       "pattern_table": {
+        "prescale_state": "after-prescale",
+        "patterns": [
+         {
+          "paths": [
+           "hw_muon"
+          ],
+          "rate_hz": 900.0,
+          "bandwidth_Bps": 900000.0
+         },
+         {
+          "paths": [
+           "hw_coincidence"
+          ],
+          "rate_hz": 80.0,
+          "bandwidth_Bps": 80000.0
+         },
+         {
+          "paths": [
+           "hw_random"
+          ],
+          "rate_hz": 10.0,
+          "bandwidth_Bps": 10000.0
+         },
+         {
+          "paths": [
+           "hw_muon",
+           "hw_coincidence"
+          ],
+          "rate_hz": 10.0,
+          "bandwidth_Bps": 10000.0
+         }
+        ]
+       }
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": 100.0,
+       "or_rate_uncertainty_hz": 1.0,
+       "bandwidth_Bps": 110000.0,
+       "bandwidth_uncertainty_Bps": 1100.0,
+       "usage": {
+        "input_rate_hz": 1000.0,
+        "cpu_s_per_event": 0.015
+       },
+       "paths": [
+        {
+         "path": "sw_muon",
+         "rate_hz": 90.0,
+         "uncertainty_hz": 0.9,
+         "unique_rate_hz": 60.0,
+         "unique_uncertainty_hz": 0.6
+        },
+        {
+         "path": "sw_muon_tight",
+         "rate_hz": 20.0,
+         "uncertainty_hz": 0.2,
+         "unique_rate_hz": 0.0,
+         "unique_uncertainty_hz": 0.1
+        }
+       ],
+       "pattern_table": {
+        "ref": "files/rate_table.json",
+        "sha256": "8624d511adda19b8f28366eb1b533f7d053dadca8c53a156cd0a7c6847f60c3f"
+       }
+      }
+     ]
+    },
+    {
+     "column": "high_intensity",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": 2000.0,
+       "or_rate_uncertainty_hz": 20.0,
+       "bandwidth_Bps": 2000000.0,
+       "bandwidth_uncertainty_Bps": 20000.0,
+       "usage": {
+        "latency_s": 3e-06
+       },
+       "pattern_table": {
+        "prescale_state": "after-prescale",
+        "patterns": [
+         {
+          "paths": [
+           "hw_muon"
+          ],
+          "rate_hz": 1800.0,
+          "bandwidth_Bps": 1800000.0
+         },
+         {
+          "paths": [
+           "hw_coincidence"
+          ],
+          "rate_hz": 160.0,
+          "bandwidth_Bps": 160000.0
+         },
+         {
+          "paths": [
+           "hw_random"
+          ],
+          "rate_hz": 20.0,
+          "bandwidth_Bps": 20000.0
+         },
+         {
+          "paths": [
+           "hw_muon",
+           "hw_coincidence"
+          ],
+          "rate_hz": 20.0,
+          "bandwidth_Bps": 20000.0
+         }
+        ]
+       }
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": 200.0,
+       "or_rate_uncertainty_hz": 2.0,
+       "bandwidth_Bps": 220000.0,
+       "bandwidth_uncertainty_Bps": 2200.0,
+       "usage": {
+        "input_rate_hz": 2000.0,
+        "cpu_s_per_event": 0.015
+       },
+       "paths": [
+        {
+         "path": "sw_muon",
+         "rate_hz": 180.0,
+         "uncertainty_hz": 0.9,
+         "unique_rate_hz": 120.0,
+         "unique_uncertainty_hz": 0.6
+        },
+        {
+         "path": "sw_muon_tight",
+         "rate_hz": 40.0,
+         "uncertainty_hz": 0.2,
+         "unique_rate_hz": 0.0,
+         "unique_uncertainty_hz": 0.1
+        }
+       ],
+       "pattern_table": {
+        "ref": "files/rate_table.json",
+        "sha256": "8624d511adda19b8f28366eb1b533f7d053dadca8c53a156cd0a7c6847f60c3f"
+       }
+      }
+     ]
+    }
+   ],
+   "live_time": [
+    {
+     "stage": "hardware",
+     "condition_bin": "low",
+     "input_rate_hz": 1000.0
+    },
+    {
+     "stage": "hardware",
+     "condition_bin": "high",
+     "input_rate_hz": 2000.0
+    }
+   ]
+  },
+  "efficiency_plan": [
+   {
+    "id": "muon_orthogonal",
+    "path": "sw_muon",
+    "method": "orthogonal-reference",
+    "reference_path": "sw_jet",
+    "both_fired_rule": "counted once, in the reference sample",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 1,
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.95,
+       "signal_probes": 10000.0,
+       "required_reference_events": 5000
+      }
+     ]
+    }
+   },
+   {
+    "id": "tight_bootstrap",
+    "path": "sw_muon_tight",
+    "method": "bootstrap",
+    "reference_path": "sw_muon_loose",
+    "chain": {
+     "variable": "online_muon_pt",
+     "nested": true
+    },
+    "both_fired_rule": "counted once, in the reference sample",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 20,
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.9,
+       "signal_probes": 400000.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "hardware_tag_and_probe",
+    "path": "hw_muon",
+    "method": "tag-and-probe",
+    "reference_path": "hw_muon",
+    "tag_and_probe": {
+     "tag": "tight muon matched to hw_muon",
+     "probe": "second muon of the pair",
+     "event_fired_by": "tag"
+    },
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 1,
+     "weight_inflation": 1.0,
+     "background_estimate": "sideband",
+     "sideband_width_ratio": 2.0,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.0035,
+       "efficiency": 0.95,
+       "signal_probes": 10000.0,
+       "background_pass": 500.0,
+       "background_fail": 500.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "coincidence_injection",
+    "path": "hw_coincidence",
+    "method": "waveform-injection",
+    "injection": {
+     "what": "recorded pulse shape",
+     "where": "front-end input",
+     "rate_hz": 1.0
+    },
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    },
+    "sizing": {
+     "samples": "not-applicable",
+     "unreduced_fraction": 0.01,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.9,
+       "signal_probes": 1000000.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "coincidence_unbiased",
+    "path": "hw_coincidence",
+    "method": "unbiased-stream",
+    "reference_path": "hw_random",
+    "both_fired_rule": "counted once, in the reference sample",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 1,
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.95,
+       "signal_probes": 10000.0,
+       "required_reference_events": 5000
+      }
+     ]
+    }
+   }
+  ],
+  "offline_binding": [
+   {
+    "id": "muon_pt",
+    "variable": "offline_muon_pt",
+    "unit": "GeV",
+    "trigger_variables": [
+     "online_muon_pt"
+    ],
+    "paths": [
+     "hw_muon",
+     "sw_muon"
+    ],
+    "analysis_range": {
+     "low": 10.0,
+     "high": 200.0
+    },
+    "cut": {
+     "low": 32.0
+    },
+    "turn_on": {
+     "model": {
+      "ref": "files/turn_on_fit.json",
+      "sha256": "735cf72c5822e7d5ee2fa9a4c3e96855fcdd35ea20869fab9181614039ca4b38"
+     },
+     "bins": [
+      {
+       "bin": "central",
+       "curve": [
+        {
+         "x": 10.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 25.0,
+         "efficiency": 0.475
+        },
+        {
+         "x": 30.0,
+         "efficiency": 0.95
+        },
+        {
+         "x": 200.0,
+         "efficiency": 0.95
+        }
+       ]
+      },
+      {
+       "bin": "forward",
+       "curve": [
+        {
+         "x": 10.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 25.0,
+         "efficiency": 0.45
+        },
+        {
+         "x": 30.0,
+         "efficiency": 0.9
+        },
+        {
+         "x": 200.0,
+         "efficiency": 0.9
+        }
+       ]
+      }
+     ]
+    },
+    "plateau_threshold": {
+     "value": 30.0,
+     "margin": 1.0
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "per-object-factors",
+     "independence_assumption": "the two muons fire independently",
+     "independence_test": {
+      "ref": "files/independence_test.json",
+      "sha256": "230a4626df9439fd97ef31a56a8da4d07da603658493ec713324ec21ca3ccf82"
+     }
+    }
+   },
+   {
+    "id": "time_difference",
+    "variable": "offline_time_difference",
+    "unit": "s",
+    "trigger_variables": [
+     "time_difference"
+    ],
+    "paths": [
+     "hw_coincidence"
+    ],
+    "turn_on_applied": true,
+    "shape_uncertainty": 0.01,
+    "object_multiplicity": 1
+   },
+   {
+    "id": "muon_pt_tight",
+    "variable": "offline_muon_pt",
+    "unit": "GeV",
+    "trigger_variables": [
+     "online_muon_pt"
+    ],
+    "paths": [
+     "sw_muon_tight"
+    ],
+    "analysis_range": {
+     "low": 10.0,
+     "high": 200.0
+    },
+    "cut": {
+     "low": 38.0
+    },
+    "object_multiplicity": 1,
+    "turn_on": {
+     "model": {
+      "ref": "files/turn_on_fit.json",
+      "sha256": "735cf72c5822e7d5ee2fa9a4c3e96855fcdd35ea20869fab9181614039ca4b38"
+     },
+     "bins": [
+      {
+       "bin": "all",
+       "curve": [
+        {
+         "x": 10.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 29.0,
+         "efficiency": 0.45
+        },
+        {
+         "x": 36.0,
+         "efficiency": 0.9
+        },
+        {
+         "x": 200.0,
+         "efficiency": 0.9
+        }
+       ]
+      }
+     ]
+    },
+    "plateau_threshold": {
+     "value": 36.0,
+     "margin": 1.0
+    }
+   }
+  ],
+  "objective": {
+   "family": "single-signal",
+   "figure_of_merit": "yield",
+   "signals": [
+    {
+     "id": "signal",
+     "weight": 1.0
+    }
+   ],
+   "live_fraction": {
+    "included": true,
+    "evaluation": "summed-over-condition-bins",
+    "rate": "input-rate",
+    "time": "wall-clock",
+    "within_bin_term": 0.0005
+   },
+   "registration": {
+    "ref": "decisions/objective.json",
+    "sha256": "0787aa4890084f7ed1f48f1821deb08e4e5f2f50ba3267425a90265c84d3f42f"
+   }
+  },
+  "optimization": {
+   "search_space": [
+    {
+     "name": "sw_muon threshold",
+     "kind": "continuous",
+     "low": 20.0,
+     "high": 30.0
+    }
+   ],
+   "method": "grid",
+   "evaluations": 11,
+   "optimization_samples": [
+    "sample_a"
+   ],
+   "evaluation_samples": [
+    "sample_b"
+   ],
+   "search_run": {
+    "ref": "artifacts/search_run.json",
+    "sha256": "27074ca6a657ead525cfa48f0dc6b42eafa7a64246e89842bc319a8400810ac5"
+   },
+   "pareto_file": {
+    "ref": "files/pareto.json",
+    "sha256": "39ae60c9bb54a7a9148a40c754e43e690084d7de0abb48db870d6f7bdf4aa291"
+   },
+   "selection_rule": "largest yield within every budget",
+   "optimism": {
+    "value": 0.01,
+    "uncertainty": 0.005
+   },
+   "flatness": {
+    "description": "yield 1 GeV from the optimum, relative to the optimum",
+    "value": 0.99
+   },
+   "figure_of_merit_uncertainty": 0.01
+  },
+  "online_inputs": {
+   "data_model_agreement": [
+    {
+     "input": "online_muon_pt",
+     "sample": "sample_a",
+     "statistic": "Kolmogorov distance",
+     "value": 0.01,
+     "uncertainty": 0.01,
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    }
+   ],
+   "emulator_agreement": [
+    {
+     "path": "sw_muon",
+     "agreeing_events": 999,
+     "events": 1000,
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "4ae81e6ccddfdcbadfe298270d82ea95c8fde607f7e1fd952095ae2a7d485c4b"
+     }
+    }
+   ]
+  },
+  "robustness": [
+   {
+    "id": "rate_up",
+    "description": "all rates 10 percent higher",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low_intensity",
+      "stages": [
+       {
+        "stage": "hardware",
+        "or_rate_hz": 1100.0,
+        "or_rate_uncertainty_hz": 11.0,
+        "bandwidth_Bps": 1100000.0,
+        "bandwidth_uncertainty_Bps": 11000.0,
+        "usage": {
+         "latency_s": 3e-06
+        }
+       },
+       {
+        "stage": "software",
+        "or_rate_hz": 110.00000000000001,
+        "or_rate_uncertainty_hz": 1.1,
+        "bandwidth_Bps": 121000.00000000001,
+        "bandwidth_uncertainty_Bps": 1210.0,
+        "usage": {
+         "input_rate_hz": 1100.0,
+         "cpu_s_per_event": 0.015
+        },
+        "paths": [
+         {
+          "path": "sw_muon",
+          "rate_hz": 99.00000000000001,
+          "uncertainty_hz": 0.9,
+          "unique_rate_hz": 66.0,
+          "unique_uncertainty_hz": 0.6
+         },
+         {
+          "path": "sw_muon_tight",
+          "rate_hz": 22.0,
+          "uncertainty_hz": 0.2,
+          "unique_rate_hz": 0.0,
+          "unique_uncertainty_hz": 0.1
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "high_intensity",
+      "stages": [
+       {
+        "stage": "hardware",
+        "or_rate_hz": 2200.0,
+        "or_rate_uncertainty_hz": 22.0,
+        "bandwidth_Bps": 2200000.0,
+        "bandwidth_uncertainty_Bps": 22000.0,
+        "usage": {
+         "latency_s": 3e-06
+        }
+       },
+       {
+        "stage": "software",
+        "or_rate_hz": 220.00000000000003,
+        "or_rate_uncertainty_hz": 2.2,
+        "bandwidth_Bps": 242000.00000000003,
+        "bandwidth_uncertainty_Bps": 2420.0,
+        "usage": {
+         "input_rate_hz": 2200.0,
+         "cpu_s_per_event": 0.015
+        },
+        "paths": [
+         {
+          "path": "sw_muon",
+          "rate_hz": 198.00000000000003,
+          "uncertainty_hz": 0.9,
+          "unique_rate_hz": 132.0,
+          "unique_uncertainty_hz": 0.6
+         },
+         {
+          "path": "sw_muon_tight",
+          "rate_hz": 44.0,
+          "uncertainty_hz": 0.2,
+          "unique_rate_hz": 0.0,
+          "unique_uncertainty_hz": 0.1
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "live_time": [
+     {
+      "stage": "hardware",
+      "condition_bin": "low",
+      "input_rate_hz": 1100.0
+     },
+     {
+      "stage": "hardware",
+      "condition_bin": "high",
+      "input_rate_hz": 2200.0
+     }
+    ],
+    "targets": [
+     {
+      "name": "signal efficiency",
+      "value": 0.8,
+      "minimum": 0.7
+     }
+    ]
+   }
+  ],
+  "exposure_record": {
+   "ref": "records/exposure.json",
+   "sha256": "55283c5acc6a3c3b8b0e5095647c18caf130c87456cee9f973c277802099e364"
+  }
+ }
+}

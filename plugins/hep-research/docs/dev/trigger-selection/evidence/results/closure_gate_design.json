@@ -1,0 +1,815 @@
+{
+ "seed": 301,
+ "fast": false,
+ "numpy": "2.4.6",
+ "coverage_limit": 0.65975,
+ "calibration": {
+  "0.50 to 0.95": {
+   "bias": {
+    "value": 0.00085,
+    "error": 0.00020906825485282897,
+    "successes": 17,
+    "trials": 20000
+   },
+   "shape": {
+    "value": 0.0015,
+    "error": 0.0002759165056097014,
+    "successes": 30,
+    "trials": 20000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 3.535401329763863e-05,
+    "successes": 0,
+    "trials": 20000
+   },
+   "any": {
+    "value": 0.00235,
+    "error": 0.0003441831776073172,
+    "successes": 47,
+    "trials": 20000
+   },
+   "any_upper_95": 0.002995804034131335
+  },
+  "all 0.90": {
+   "bias": {
+    "value": 0.00085,
+    "error": 0.00020906825485282897,
+    "successes": 17,
+    "trials": 20000
+   },
+   "shape": {
+    "value": 0.00085,
+    "error": 0.00020906825485282897,
+    "successes": 17,
+    "trials": 20000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 3.535401329763863e-05,
+    "successes": 0,
+    "trials": 20000
+   },
+   "any": {
+    "value": 0.0017,
+    "error": 0.00029342276895739266,
+    "successes": 34,
+    "trials": 20000
+   },
+   "any_upper_95": 0.002262643069460759
+  },
+  "all 0.50": {
+   "bias": {
+    "value": 0.00055,
+    "error": 0.00016950525943130033,
+    "successes": 11,
+    "trials": 20000
+   },
+   "shape": {
+    "value": 0.001,
+    "error": 0.00022626292588678694,
+    "successes": 20,
+    "trials": 20000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 3.535401329763863e-05,
+    "successes": 0,
+    "trials": 20000
+   },
+   "any": {
+    "value": 0.00155,
+    "error": 0.0002803962265242883,
+    "successes": 31,
+    "trials": 20000
+   },
+   "any_upper_95": 0.0020913146387588847
+  }
+ },
+ "power_common_bias_0.1_sigma": {
+  "bias": {
+   "value": 0.9995,
+   "error": 0.0006119898894118655,
+   "successes": 1999,
+   "trials": 2000
+  },
+  "shape": {
+   "value": 0.0025,
+   "error": 0.0011706986683148498,
+   "successes": 5,
+   "trials": 2000
+  },
+  "coverage": {
+   "value": 0.0,
+   "error": 0.0003534208715695225,
+   "successes": 0,
+   "trials": 2000
+  },
+  "any": {
+   "value": 0.9995,
+   "error": 0.0006119898894118655,
+   "successes": 1999,
+   "trials": 2000
+  },
+  "any_upper_95": 0.9999743536816786
+ },
+ "wald_intervals": {
+  "200": {
+   "0.50 to 0.95": {
+    "bias": {
+     "value": 0.002,
+     "error": 0.001059202086696525,
+     "successes": 4,
+     "trials": 2000
+    },
+    "shape": {
+     "value": 0.0015,
+     "error": 0.0009343623487400417,
+     "successes": 3,
+     "trials": 2000
+    },
+    "coverage": {
+     "value": 1.0,
+     "error": 0.0003534208715695206,
+     "successes": 2000,
+     "trials": 2000
+    },
+    "any": {
+     "value": 1.0,
+     "error": 0.0003534208715695206,
+     "successes": 2000,
+     "trials": 2000
+    },
+    "any_upper_95": 1.0
+   },
+   "all 0.90": {
+    "bias": {
+     "value": 0.0015,
+     "error": 0.0009343623487400417,
+     "successes": 3,
+     "trials": 2000
+    },
+    "shape": {
+     "value": 0.003,
+     "error": 0.001272364701388198,
+     "successes": 6,
+     "trials": 2000
+    },
+    "coverage": {
+     "value": 1.0,
+     "error": 0.0003534208715695206,
+     "successes": 2000,
+     "trials": 2000
+    },
+    "any": {
+     "value": 1.0,
+     "error": 0.0003534208715695206,
+     "successes": 2000,
+     "trials": 2000
+    },
+    "any_upper_95": 1.0
+   },
+   "all 0.50": {
+    "bias": {
+     "value": 0.001,
+     "error": 0.0007898779569252246,
+     "successes": 2,
+     "trials": 2000
+    },
+    "shape": {
+     "value": 0.0035,
+     "error": 0.001366396261885921,
+     "successes": 7,
+     "trials": 2000
+    },
+    "coverage": {
+     "value": 1.0,
+     "error": 0.0003534208715695206,
+     "successes": 2000,
+     "trials": 2000
+    },
+    "any": {
+     "value": 1.0,
+     "error": 0.0003534208715695206,
+     "successes": 2000,
+     "trials": 2000
+    },
+    "any_upper_95": 1.0
+   }
+  },
+  "1000": {
+   "0.50 to 0.95": {
+    "bias": {
+     "value": 0.0005,
+     "error": 0.0006119898894118689,
+     "successes": 1,
+     "trials": 2000
+    },
+    "shape": {
+     "value": 0.0015,
+     "error": 0.0009343623487400417,
+     "successes": 3,
+     "trials": 2000
+    },
+    "coverage": {
+     "value": 0.3535,
+     "error": 0.010690163613435411,
+     "successes": 707,
+     "trials": 2000
+    },
+    "any": {
+     "value": 0.3555,
+     "error": 0.01070375201974163,
+     "successes": 711,
+     "trials": 2000
+    },
+    "any_upper_95": 0.373504379067516
+   },
+   "all 0.90": {
+    "bias": {
+     "value": 0.0015,
+     "error": 0.0009343623487400417,
+     "successes": 3,
+     "trials": 2000
+    },
+    "shape": {
+     "value": 0.001,
+     "error": 0.0007898779569252246,
+     "successes": 2,
+     "trials": 2000
+    },
+    "coverage": {
+     "value": 0.2265,
+     "error": 0.009361423401002923,
+     "successes": 453,
+     "trials": 2000
+    },
+    "any": {
+     "value": 0.2285,
+     "error": 0.009390458109236353,
+     "successes": 457,
+     "trials": 2000
+    },
+    "any_upper_95": 0.244482823814779
+   },
+   "all 0.50": {
+    "bias": {
+     "value": 0.001,
+     "error": 0.0007898779569252246,
+     "successes": 2,
+     "trials": 2000
+    },
+    "shape": {
+     "value": 0.001,
+     "error": 0.0007898779569252246,
+     "successes": 2,
+     "trials": 2000
+    },
+    "coverage": {
+     "value": 0.4885,
+     "error": 0.01117738525217053,
+     "successes": 977,
+     "trials": 2000
+    },
+    "any": {
+     "value": 0.49,
+     "error": 0.01117810583070875,
+     "successes": 980,
+     "trials": 2000
+    },
+    "any_upper_95": 0.5086384267003007
+   }
+  }
+ },
+ "small_counts": {
+  "N = 30, all 20 bins at 0.99": {
+   "bias": {
+    "value": 0.0005,
+    "error": 0.0006119898894118689,
+    "successes": 1,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.9975,
+    "error": 0.0011706986683148435,
+    "successes": 1995,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.9975,
+    "error": 0.0011706986683148435,
+    "successes": 1995,
+    "trials": 2000
+   },
+   "any_upper_95": 0.9990144248255726
+  },
+  "N = 30, 10 of 20 bins at 0.99": {
+   "bias": {
+    "value": 0.0015,
+    "error": 0.0009343623487400417,
+    "successes": 3,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.2125,
+    "error": 0.009149490267198353,
+    "successes": 425,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.213,
+    "error": 0.009157327865278406,
+    "successes": 426,
+    "trials": 2000
+   },
+   "any_upper_95": 0.22861636073827452
+  },
+  "N = 100, all 20 bins at 0.99": {
+   "bias": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.182,
+    "error": 0.00863067344439385,
+    "successes": 364,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.182,
+    "error": 0.00863067344439385,
+    "successes": 364,
+    "trials": 2000
+   },
+   "any_upper_95": 0.19678418852586668
+  },
+  "N = 100, 10 of 20 bins at 0.99": {
+   "bias": {
+    "value": 0.002,
+    "error": 0.001059202086696525,
+    "successes": 4,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.0085,
+    "error": 0.0020819631590788513,
+    "successes": 17,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.01,
+    "error": 0.0022516571725037333,
+    "successes": 20,
+    "trials": 2000
+   },
+   "any_upper_95": 0.014498062606976635
+  },
+  "N = 300, all 20 bins at 0.99": {
+   "bias": {
+    "value": 0.0015,
+    "error": 0.0009343623487400417,
+    "successes": 3,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.0075,
+    "error": 0.0019603729816051424,
+    "successes": 15,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.009,
+    "error": 0.002140081810318849,
+    "successes": 18,
+    "trials": 2000
+   },
+   "any_upper_95": 0.013316866928408297
+  },
+  "N = 300, 10 of 20 bins at 0.99": {
+   "bias": {
+    "value": 0.0025,
+    "error": 0.0011706986683148498,
+    "successes": 5,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.0015,
+    "error": 0.0009343623487400417,
+    "successes": 3,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.004,
+    "error": 0.001454275010259608,
+    "successes": 8,
+    "trials": 2000
+   },
+   "any_upper_95": 0.007205716652398642
+  },
+  "N = 1000, all 20 bins at 0.99": {
+   "bias": {
+    "value": 0.001,
+    "error": 0.0007898779569252246,
+    "successes": 2,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.0015,
+    "error": 0.0009343623487400417,
+    "successes": 3,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.0025,
+    "error": 0.0011706986683148498,
+    "successes": 5,
+    "trials": 2000
+   },
+   "any_upper_95": 0.005249275286933495
+  },
+  "N = 1000, 10 of 20 bins at 0.99": {
+   "bias": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.0015,
+    "error": 0.0009343623487400417,
+    "successes": 3,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.0015,
+    "error": 0.0009343623487400417,
+    "successes": 3,
+    "trials": 2000
+   },
+   "any_upper_95": 0.0038722231501575233
+  }
+ },
+ "sigma_from_data": {
+  "N = 200, other bins 0.50 to 0.95": {
+   "bias": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "any_upper_95": 1.0
+  },
+  "N = 200, other bins all 0.90": {
+   "bias": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "any_upper_95": 1.0
+  },
+  "N = 200, other bins all 0.50": {
+   "bias": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "any_upper_95": 1.0
+  },
+  "N = 1000, other bins 0.50 to 0.95": {
+   "bias": {
+    "value": 0.9985,
+    "error": 0.0009343623487400366,
+    "successes": 1997,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.621,
+    "error": 0.010848355405925958,
+    "successes": 1242,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.9985,
+    "error": 0.0009343623487400366,
+    "successes": 1997,
+    "trials": 2000
+   },
+   "any_upper_95": 0.9995910333598605
+  },
+  "N = 1000, other bins all 0.90": {
+   "bias": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.6825,
+    "error": 0.010409779807636549,
+    "successes": 1365,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 1.0,
+    "error": 0.0003534208715695206,
+    "successes": 2000,
+    "trials": 2000
+   },
+   "any_upper_95": 1.0
+  },
+  "N = 1000, other bins all 0.50": {
+   "bias": {
+    "value": 0.9895,
+    "error": 0.0023053395261916176,
+    "successes": 1979,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.5955,
+    "error": 0.010974717841802808,
+    "successes": 1191,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.9915,
+    "error": 0.002081963159078853,
+    "successes": 1983,
+    "trials": 2000
+   },
+   "any_upper_95": 0.9945769105258584
+  },
+  "N = 5000, other bins 0.50 to 0.95": {
+   "bias": {
+    "value": 0.229,
+    "error": 0.009397669550371185,
+    "successes": 458,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.0045,
+    "error": 0.0015370566405464613,
+    "successes": 9,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.231,
+    "error": 0.009426327672148042,
+    "successes": 462,
+    "trials": 2000
+   },
+   "any_upper_95": 0.2470390841557729
+  },
+  "N = 5000, other bins all 0.90": {
+   "bias": {
+    "value": 0.3245,
+    "error": 0.010469730826654595,
+    "successes": 649,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.005,
+    "error": 0.0016155248920530403,
+    "successes": 10,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.326,
+    "error": 0.01048222908803582,
+    "successes": 652,
+    "trials": 2000
+   },
+   "any_upper_95": 0.3436721288512905
+  },
+  "N = 5000, other bins all 0.50": {
+   "bias": {
+    "value": 0.153,
+    "error": 0.008053301147772165,
+    "successes": 306,
+    "trials": 2000
+   },
+   "shape": {
+    "value": 0.005,
+    "error": 0.0016155248920530403,
+    "successes": 10,
+    "trials": 2000
+   },
+   "coverage": {
+    "value": 0.0,
+    "error": 0.0003534208715695225,
+    "successes": 0,
+    "trials": 2000
+   },
+   "any": {
+    "value": 0.1545,
+    "error": 0.008085450846488412,
+    "successes": 309,
+    "trials": 2000
+   },
+   "any_upper_95": 0.16841776428277244
+  }
+ },
+ "background_subtracted_with_binomial_sigma": {
+  "0.50 to 0.95": {
+   "formula_pull_width": 1.8993787163464024,
+   "pull_width_with_binomial_sigma": 1.9035120861518218,
+   "failed_with_binomial_sigma": {
+    "value": 1.0,
+    "error": 0.007018538058791005,
+    "successes": 100,
+    "trials": 100
+   },
+   "failed_with_formula_sigma": {
+    "value": 0.0,
+    "error": 0.007018538058791003,
+    "successes": 0,
+    "trials": 100
+   }
+  },
+  "all 0.90": {
+   "formula_pull_width": 1.9243259347185186,
+   "pull_width_with_binomial_sigma": 1.9274521249098802,
+   "failed_with_binomial_sigma": {
+    "value": 1.0,
+    "error": 0.007018538058791005,
+    "successes": 100,
+    "trials": 100
+   },
+   "failed_with_formula_sigma": {
+    "value": 0.01,
+    "error": 0.012095833388980808,
+    "successes": 1,
+    "trials": 100
+   }
+  },
+  "all 0.50": {
+   "formula_pull_width": 1.8775655848072317,
+   "pull_width_with_binomial_sigma": 1.882587938742894,
+   "failed_with_binomial_sigma": {
+    "value": 1.0,
+    "error": 0.007018538058791005,
+    "successes": 100,
+    "trials": 100
+   },
+   "failed_with_formula_sigma": {
+    "value": 0.0,
+    "error": 0.007018538058791003,
+    "successes": 0,
+    "trials": 100
+   }
+  }
+ },
+ "interval_coverage_0.99_N_100": {
+  "clopper-pearson": 0.9206267977478191,
+  "wilson": 0.36972963764972655,
+  "jeffreys": 0.36972963764972655,
+  "wald": 0.5545944564745899
+ },
+ "injections": {
+  "power_delta_0.20_half_the_bins": 0.9987955471376587,
+  "power_delta_0.18_half_the_bins": 0.9918493695245725,
+  "delta_for_power_0.999_half_the_bins": 0.20176066088479055,
+  "strong_injection_power_per_replica": 0.9996916606364675,
+  "strong_requirement_false_fail_at_6_sigma": 3.6789715576745146e-05,
+  "strong_requirement_false_fail_at_power_0.998": 0.007840530613335003,
+  "specificity_limit": 0.031106870919205436,
+  "specificity_false_fail": 0.004295542328851568
+ },
+ "wall_seconds": 25.7,
+ "peak_process_memory_MB": 115
+}
