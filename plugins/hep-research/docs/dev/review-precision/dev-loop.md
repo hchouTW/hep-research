@@ -179,3 +179,34 @@ weaker evidence than on new ones.
 Design: all 18 papers, one fresh review each, order drawn with seed 20261226, 6 at once in the running usage window and 12 after
 its reset. Runner, coordinator prompt, graders, readers and codebook are those of the confirmation (tools of snapshot T5b); only the plugin
 differs. Queries are read in batches of their own, as for the confirmation. Review cap USD 165.
+
+## Pass on queries (plugin fdee7f53d, 2026-12-26): all five conditions met
+
+All 18 papers reviewed anew, one trial each, all complete; no item undecided. Reviews USD 145.15, grading and reading USD 51.25.
+
+| Condition | Base | Confirmation | This pass | Limit |
+|---|---|---|---|---|
+| 1. empty findings and queries per control | 16.38 | 14.50 | 7.25 (0.44) | at most 9.83 |
+| 2. planted defects found, as findings | 11 of 11 | 11 of 11 | 11 of 11 | at least 10 |
+| 3. material findings per control | 24.62 | 21.25 | 24.88 (1.01) | at least 18.47 |
+| 4. rejected majors per control | 0.375 | 0.125 | 0 | at most 0.375 |
+| 5. observations plus missing inputs per control | - | 37.1 | 38.6 | at most 46.4 |
+
+Queries per control: 13.9 -> 1.4. All 11 on the controls are valid and material, against 54 of 111. Findings in the report per control:
+28.6 -> 32.1; the empty ones among them did not rise (7.38 -> 7.25), so weak queries did not return as findings.
+
+| Control | empty items, base -> confirmation -> pass | material findings |
+|---|---|---|
+| r03f371cd | 18 -> 12 -> 13 | 26 -> 19 -> 25 |
+| r124f34c7 | 15 -> 12 -> 4 | 14 -> 12 -> 21 |
+| r1c7a9c31 | 11 -> 10 -> 3 | 45 -> 28 -> 41 |
+| r20e138e9 | 23 -> 13 -> 13 | 33 -> 27 -> 38 |
+| r5961767b | 22 -> 19 -> 7 | 17 -> 20 -> 18 |
+| r9809ca9b | 14 -> 8 -> 2 | 31 -> 36 -> 29 |
+| r9f65793f | 21 -> 16 -> 9 | 18 -> 14 -> 16 |
+| rda4c92ba | 7 -> 26 -> 7 | 13 -> 14 -> 11 |
+
+Bootstrap over the 8 controls: ratio of empty items 0.31 to 0.59, of material findings 0.92 to 1.14 (95 %); sign flips over the papers,
+one-sided p = 0.008. Controls with a rejected finding: 3 of 8, as in the confirmation. The observations (212) are still ungraded.
+Limits: papers used in development, a rule written after reading their queries, one review per paper, verdicts by models.
+The loop ends here; the plugin of fdee7f53d goes to T6 to T8.

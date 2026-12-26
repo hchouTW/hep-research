@@ -22,6 +22,27 @@ materiality had not been read. This report did not say so. They have now been re
   both versions reported, 8 were judged material only in the new version's words and 6 only in the base's.
 - With empty queries at this rate the E-R2 decision, which now counts them, would pass in about 1 to 12 % of simulated evaluations.
 
+## Second correction, 2026-12-26: a further pass meets the stricter limits
+
+The rule for queries was tightened (`fdee7f53d`) and all 18 papers were reviewed again, with limits fixed before the change.
+
+| Per unmodified paper | Base | Confirmation | New pass | Limit |
+|---|---|---|---|---|
+| empty findings and empty queries | 16.38 | 14.50 | **7.25** (0.44; 95 % range 0.31 to 0.59) | 9.83 |
+| planted defects found, all papers | 11 of 11 | 11 of 11 | 11 of 11 | 10 |
+| material findings | 24.62 | 21.25 | 24.88 (1.01) | 18.47 |
+| rejected findings rated major | 0.375 | 0.125 | 0 | 0.375 |
+| observations plus missing inputs | - | 37.1 | 38.6 | 46.4 |
+
+- **The signal for E-R2 is go again, on the count that includes queries.** It supports no claim: the papers were used in development and
+  the rule was written after reading their queries.
+- Chance that E-R2 passes, simulated: about 0.7 if the effect holds and D is 0.95; about 0.5 if D is 0.90
+  ([protocol](../../../../../evals/research_communication/authoring-items/manuscript-review-2/protocol.md), section 8).
+- Phase 1 used about USD 799 of the USD 820 cap. A review now costs USD 8.06 on average, about 50 % more than the base. The
+  estimate for E-R2 stays at USD 1,900.
+
+The sections below describe the confirmation of 2026-12-25 and are kept as written.
+
 ## Result as first reported
 
 **The changed review path passes the approved stop rule on the 18 development papers, so the signal for the held-out

@@ -125,22 +125,32 @@ change both ways and the mean stays, it passes in 13 to 21 % of simulated evalua
 
 ## 8. Simulation before the freeze
 
-**Out of date: to be run again before the freeze.** The table holds for the earlier rule 2, without empty queries, lost material findings
-or failed trials. With the queries of the development reviews, rules 1 to 4 and 6 pass in 1 to 12 %.
+`simulate_er2.py`, 2,000 evaluations per cell ([configuration](sim/config.json), [result](sim/result.json)). From the 8 development
+controls: burdens and material findings of arm A, 0.86 times as many material findings in arm B (the lower of two full passes).
+Assumed: 0.4 empty queries per arm-B review (none seen in 8), an arm-B trial fails for good with chance 0.002, 11 MC instances,
+spread of the ratio between papers 0.35. "All" is rules 1 to 6; isolation and grader errors are not simulated.
 
-`simulate_er2.py`, 2,000 evaluations per cell; burdens of arm A from the 8 development controls, spread between papers
-0.35, 11 MC instances ([configuration](sim/config.json), [result](sim/result.json),
-[strong spread](sim/result-strong-spread.json)).
+| Burden ratio | D of arm B | Other change | Rules 1-4 and 6 | All |
+|---|---|---|---|---|
+| 0.45 (seen: 0.44) | 0.95 | - | 0.85 | 0.71 |
+| 0.45 | 0.98 | - | 0.95 | 0.79 |
+| 0.45 | 0.90 | - | 0.56 | 0.47 |
+| 0.45 | 0.80 | - | 0.06 | 0.05 |
+| 0.45 | 0.95 | spread 0.6 | 0.83 | 0.69 |
+| 0.45 | 0.95 | spread 0.8 | 0.75 | 0.62 |
+| 0.45 | 0.95 | trials vary more (cv 0.4) | 0.76 | 0.63 |
+| 0.45 | 0.95 | 2 empty queries per review | 0.86 | 0.71 |
+| 0.45 | 0.95 | a trial fails with chance 0.01 | 0.85 | 0.36 |
+| 0.60 | 0.95 | - | 0.79 | 0.66 |
+| 0.60 | 0.95 | spread 0.6 | 0.62 | 0.51 |
+| 0.75 | 0.95 | - | 0.46 | 0.38 |
 
-| | Spread 0.35 | Spread 0.56 |
-|---|---|---|
-| rule 1 passes, no mean difference (limit 0.05 plus simulation error) | 0.03 to 0.04 | 0.06 |
-| rule 1 passes, burden 0.6 times | 0.96 to 0.98 | 0.82 to 0.83 |
-| rule 1 passes, burden 0.8 times | 0.43 to 0.49 | 0.32 to 0.35 |
-| rule 3 passes, D 0.95 | 0.88 (0.74 if defects differ strongly) | the same |
-| rules 1 to 4 pass at the target (0.6 times, D 0.95; limit 0.8) | 0.84 | 0.71 |
+**No true mean difference:** rule 1 passes in 0.04 of the evaluations, but in 0.06 at spread 0.6 and 0.09 at spread 0.8, above
+the nominal 0.05; rules 1 to 4 and 6 together in 0.04 and 0.07. The simulation therefore ends with "limit not met" for these two
+cells. Development gives a spread of 0.63 with counting noise and about 0.34 without it, so they are unfavourable cases.
 
-The development loop saw 0.45 times on exposed papers. If the true D is 0.90, rule 3 passes in only about half of the evaluations.
+The odds depend most on D and on trials that fail for good. Development found all planted defects in each full pass, but
+on papers and defect types it was built with.
 
 ## 9. Claim
 
