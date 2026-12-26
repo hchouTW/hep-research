@@ -174,4 +174,5 @@ next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (in
 2026-12-26 T6-T8: suite 9 of 9 parts and all gates pass on 96a9ca554 = FINAL_HEAD; protocols, tools and prompts of E-R2, E-S1 and E-S2 frozen (FREEZE.sha256 in both folders); no case built before this
 2026-12-26 T6 E-S2: suite G4 built and sealed by the user (no sheet to answer), commitments committed; archives sha256 public 2e14d2337aaaaaeb520c861726c927f7b7c86a17a725f79932a249bf4c51ef67, private 36c89157b54d186ae4bac97e3b45281787c6e0890984b138d1d6c39202f92866; plaintext deleted by custody.sh
 2026-12-26 T9 E-S1: 16 reviews launched on FINAL_HEAD, Slurm 9098825 and 9098826
+2026-12-26 T9 E-S1: 16 of 16 reviews ended ok, first attempts; digests committed before grading
 ```
