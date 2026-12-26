@@ -253,7 +253,8 @@ Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hes
 - `wbb-fit --input FILE`: weighted MC (per-bin sums of weights and of squared weights, effective counts with the
   scaled-Poisson constraint), shape nuisances (vertical interpolation between down, nominal and up per-bin weight sums)
   and normalization nuisances (a linear factor on a yield), all with a unit Gaussian constraint and fitted jointly
-  with the yields by BFGS.
+  with the yields by BFGS. The likelihood can have several maxima: the fit keeps the highest of several starts, which
+  is no proof with nuisances. A yield at 0 has `at_boundary` true and error null.
 - `wbb-toys --input FILE [--toys --seed]`: toys for the weighted fit (effective counts redrawn at the nominal scale;
   data at the true yields with every nuisance at zero).
 - `eff-fit --input FILE [--mc-bootstrap R --seed S] [--applicability FILE]` (MOD-1): weighted MC with the
@@ -907,9 +908,12 @@ The default level is 0.6827.
   115 efficiencies from 1e-4 to 1 - 1e-4 (or `--efficiencies`). It gives the mean, the minimum and the one-sided
   criterion mean >= cl - 0.02 `[Proposal]`. At 95% CL over n = 2 ... 1000, the modified Wilson minimum is 0.916
   (unmodified: 0.828).
-- `weighted --input FILE` (`passed`, `weights` per event): the effective-sample-size method by default (`ess-wilson`,
-  `ess-jeffreys`), or `normal` on request, which warns. Signed or zero weights, or n_eff below 10 `[Proposal]`, route to
-  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]).
+- `weighted --input FILE` (`passed`, `weights` per event): the Clopper-Pearson form at the smaller of Kish's count and the
+  variance-matched n_eff by default (`ess-clopper-pearson`). `ess-wilson` and `ess-jeffreys` on request are narrower and
+  cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
+  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
+  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. Measured coverage:
+  [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
   withheld when an expected count is below 5 `[Proposal]`. `turn-on-chi2` is the Neyman chi2 fit; it routes to
@@ -1080,7 +1084,8 @@ multistart by default (last item).
   sqrt(0.6827 x 0.3173 / toys_used).
 - **Small effective sample size**: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
   converged-with-warnings) when a weighted template has fewer than 10 `[Proposal]` Kish effective entries
-  (sum w)^2 / sum w^2; `efficiency.py weighted` already routes to the bootstrap below 10.
+  (sum w)^2 / sum w^2; `efficiency.py weighted` warns when the
+  passing or the failing events have fewer than 10.
 - **Asymptotic formula outside its domain**: `look_elsewhere.py` warns when the expected background under the signal at
   the maximum (bins with at least 1% of the template's peak) is below 10 `[Proposal]`: the half-chi2 local p, and the
   Gross-Vitells global p built on it, are then outside their domain (the brute global p comes from toys).
@@ -2200,8 +2205,9 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   pixel without exposure is rejected. `joint` (default) fits all real harmonic coefficients a_lm with l <= L together
   with the exposure (Billoir and Deligny 2008: a = K^-1 b, b_lm = sum_p n_p Y_lm(u_p), K = sum_p omega_p Omega Y_lm
   Y_l'm'). L has no default: declare it before looking. The dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 is
-  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole shifts more
-  than isotropy allows (p < 0.01 `[Proposal]`). The shift chi2 uses the covariance difference of the nested fits. With
+  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole at L + 1 shifts
+  more than isotropy allows (p < 0.01 `[Proposal]`). The shift at L - 1 is reported, not judged: it says that l = L is
+  needed. The shift chi2 uses the covariance difference of the nested fits. With
   `--toys` it is calibrated with the same isotropic toys as the amplitude (`p_toys`, the p that is checked; at least
   99 toys are needed to reach 0.01). Without toys its `p_gaussian_limit` is valid only in the Gaussian limit: at
   1000 events on a partial sky (Sommers map at latitude -35 deg, zenith 60 deg, nside 8, L = 2), the smaller of the
@@ -2210,7 +2216,10 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   `inverse-exposure` is Sommers' estimator 3 sum(u / omega) / sum(1 / omega), valid only with exposure in every
   pixel: on a partial sky it ignores the multipole coupling and fails (`multipole-coupling`, exit 1). A singular
   coupling matrix fails (`coupling-matrix-regular`); `coupling-conditioning` warns above a condition number of 1e6
-  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
+  `[Proposal]`. `coupling.dipole_error_growth` gives the dipole error at each lmax up to L relative to lmax 1, per
+  component and along the worst direction, and `dipole-error-growth` warns when the latter exceeds 10 `[Proposal]`: for
+  latitude -35 deg and zenith angles up to 60 deg it is 5.9 at L = 3, 16 at L = 4 and 124 at L = 6, where the condition
+  number is still below its limit. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
   `sigma_component_rms_isotropic` = sqrt(tr C / 3) is the rms of the three component standard deviations at isotropy.
   It is not the standard deviation of the amplitude, which is Rice-like and biased upward. The isotropy p-value of the
   dipole amplitude uses the analytic law |d|^2 N / 3 ~ chi2(3) only for a uniform full-sky exposure with at least 100

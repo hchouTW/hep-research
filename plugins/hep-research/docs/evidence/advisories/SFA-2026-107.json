@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-107",
+ "published": "2026-12-26T00:00:00Z",
+ "modified": "2026-12-26T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "WEIGHTED-EFFICIENCY-COVERAGE"
+ ],
+ "summary": "The default interval of efficiency.py weighted covers the true efficiency less often than stated when few events of the rarer outcome are present, more so with spread weights, and nothing warned. weighted-bootstrap has the same fault and now warns.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.91.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6284adad327c938575b281bd90df83c71b551db8",
+    "fixed_commit": "fe56eddab9e874a41f42e54410ea87714f932e8a",
+    "introduced_basis": "weighted was added in this commit with the Wilson form as default; first release that contains it",
+    "fixed_basis": "fixed on fix/weighted-efficiency-coverage (PR #524), released in 0.91.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval of weighted (ess-wilson, ess-jeffreys or routed to the bootstrap)",
+   "interval of weighted-bootstrap"
+  ],
+  "bias": "intervals too narrow: coverage 0.43 to 0.60 instead of 0.68 for efficiencies of 0.01 to 0.05 with 300 events and a relative weight spread of 2; the estimate itself is not affected",
+  "trigger": "fewer than about 10 effective events (Kish's count) that pass, or that fail"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "how_to_recognize": "an output with method ess-wilson, ess-jeffreys or poisson-bootstrap-percentile whose passing or failing events have (sum w)^2 / sum w^2 below 10; for the passing events this is sum_w_pass^2 / sum_w2_pass"
+  }
+ },
+ "remedy": "Run weighted again with the fixed version. If it warns, check the coverage with toys that use the analysis' own weights.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/fe56eddab9e874a41f42e54410ea87714f932e8a"
+ ]
+}

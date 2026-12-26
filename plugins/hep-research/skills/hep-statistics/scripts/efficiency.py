@@ -12,9 +12,12 @@ coverage           exact coverage of an interval method at n, by summation over 
                    pre-registered efficiency grid (or --efficiencies): mean, minimum and the one-sided criterion
                    mean >= cl - 0.02 [Proposal].
 weighted           weighted events (--input JSON {"passed": [0/1 ...], "weights": [...]}): the binomial likelihood does not
-                   hold; the effective-sample-size method (n_eff = eps(1 - eps)/Var, Var = [(1-eps)^2 S_pass +
-                   eps^2 S_fail]/W^2) with a Wilson or Jeffreys interval at (eps n_eff, n_eff), or the normal
-                   approximation on request. Signed weights or n_eff below 10 [Proposal] route to weighted-bootstrap.
+                   hold. Default ess-clopper-pearson: the Clopper-Pearson form at (eps n, n) with n the smaller of the
+                   Kish count W^2/sum w^2 and n_eff = eps(1 - eps)/Var, Var = [(1-eps)^2 S_pass + eps^2 S_fail]/W^2.
+                   On request a Wilson or Jeffreys interval at (eps n_eff, n_eff), narrower and covering less with few
+                   events of the rarer outcome, or the normal approximation. Signed or zero weights route to
+                   weighted-bootstrap. Both warn when the Kish count of the passing or of the failing events is below 10
+                   [Proposal]: the sample may then miss large weights, and no interval from it can show that.
 weighted-bootstrap event-level Poisson bootstrap percentile interval (signed weights allowed; never clipped to [0, 1]).
 turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/sigma) to points {"x", "k", "n"}
                    (--input JSON {"points": [...]}), A fixed (--plateau, default 1) or free (--free-plateau); inverse
@@ -46,7 +49,7 @@ declarations and evidence (skills/hep-statistics/references/applicability.md).
 
 Usage: efficiency.py interval --k K --n N [--cl 0.6827 --method wilson|jeffreys|clopper-pearson|wald]
        efficiency.py coverage --n N [--cl 0.6827 --method ... --efficiencies E1,E2,...]
-       efficiency.py weighted --input FILE [--cl --method ess-wilson|ess-jeffreys|normal --n-boot 2000 --seed 1]
+       efficiency.py weighted --input FILE [--cl --method ess-clopper-pearson|ess-wilson|ess-jeffreys|normal --n-boot 2000 --seed 1]
        efficiency.py weighted-bootstrap --input FILE [--cl --n-boot 2000 --seed 1]
        efficiency.py turn-on --input FILE [--cl --plateau 1 | --free-plateau]
                      [--shape erf|logistic|gompertz --with-falling-edge --range LOW HIGH --threshold-fraction 0.99
@@ -96,6 +99,7 @@ MAX_COVERAGE_N = 100000
 _LOG = [10.0 ** (-4.0 + 0.25 * j) for j in range(8)]
 COVERAGE_GRID = sorted([i / 100 for i in range(1, 100)] + _LOG + [1.0 - e for e in _LOG])
 METHODS = ("wilson", "jeffreys", "clopper-pearson", "wald")
+WEIGHTED_METHODS = ("ess-clopper-pearson", "ess-wilson", "ess-jeffreys", "normal")  # the first is the default
 
 
 class EfficiencyError(ValueError):
@@ -312,18 +316,28 @@ def weighted_summary(p, w) -> dict:
     var = ((1 - eps) ** 2 * s_pass + eps ** 2 * s_fail) / tot ** 2
     kish = tot ** 2 / (s_pass + s_fail)
     n_eff = eps * (1 - eps) / var if 0 < eps < 1 and var > 0 else kish
+    outcome_kish = [float(w[at].sum()) ** 2 / s2 if s2 > 0 else 0.0 for at, s2 in ((p, s_pass), (~p, s_fail))]
     return {"events": int(p.size), "sum_w": tot, "sum_w_pass": wp, "sum_w2_pass": s_pass, "sum_w2_fail": s_fail,
             "estimate": eps, "sigma_normal": math.sqrt(max(var, 0.0)), "n_eff": n_eff, "n_eff_kish": kish,
+            "n_eff_kish_pass": outcome_kish[0], "n_eff_kish_fail": outcome_kish[1],
             "n_eff_definition": ("eps(1 - eps)/Var (variance-matching)" if 0 < eps < 1 and var > 0 else
                                  "Kish (sum w)^2/sum w^2 (eps at 0 or 1)"),
             "all_weights_positive": bool(np.all(w > 0))}
 
 
-def weighted(p, w, cl: float = DEFAULT_CL, method: str = "ess-wilson") -> dict:
+def weighted(p, w, cl: float = DEFAULT_CL, method: str = WEIGHTED_METHODS[0]) -> dict:
     cl = _cl(cl)
     s = weighted_summary(p, w)
     eps, n_eff = s["estimate"], s["n_eff"]
-    if method == "ess-wilson":
+    n_used = n_eff
+    if method == "ess-clopper-pearson":
+        if not 0 <= eps <= 1:
+            raise EfficiencyError("ess-clopper-pearson needs an estimate in [0, 1]; use weighted-bootstrap for signed weights")
+        n_used = min(n_eff, s["n_eff_kish"])
+        a, k_eff = 1 - cl, eps * n_used
+        lo = 0.0 if eps <= 0 else float(stats.beta.ppf(a / 2, k_eff, n_used - k_eff + 1))
+        hi = 1.0 if eps >= 1 else float(stats.beta.ppf(1 - a / 2, k_eff + 1, n_used - k_eff))
+    elif method == "ess-wilson":
         lo, hi = wilson_score(eps, n_eff, cl)
     elif method == "ess-jeffreys":
         a = 1 - cl
@@ -334,10 +348,12 @@ def weighted(p, w, cl: float = DEFAULT_CL, method: str = "ess-wilson") -> dict:
         z = float(stats.norm.ppf(0.5 + cl / 2))
         lo, hi = eps - z * s["sigma_normal"], eps + z * s["sigma_normal"]
     else:
-        raise EfficiencyError(f"unknown method {method!r}; one of ess-wilson, ess-jeffreys, normal")
-    return {"label": LABEL, "cl": cl, **s, "method": method, "interval": [lo, hi],
-            "binomial_likelihood": False,
-            "method_note": {"ess-wilson": "Wilson score interval at the effective counts (eps n_eff, n_eff)",
+        raise EfficiencyError(f"unknown method {method!r}; one of {', '.join(WEIGHTED_METHODS)}")
+    return {"label": LABEL, "cl": cl, **s, "method": method, "n_eff_used": None if method == "normal" else n_used,
+            "interval": [lo, hi], "binomial_likelihood": False,
+            "method_note": {"ess-clopper-pearson": "Clopper-Pearson form at the effective counts (eps n, n), n the smaller of "
+                                                   "n_eff and n_eff_kish; wider than ess-wilson",
+                            "ess-wilson": "Wilson score interval at the effective counts (eps n_eff, n_eff)",
                             "ess-jeffreys": "Beta(eps n_eff + 1/2, (1 - eps) n_eff + 1/2) quantiles at the effective counts",
                             "normal": "eps +- z sigma, first-order variance of a weighted ratio (not clipped)"}[method]}
 
@@ -1226,6 +1242,11 @@ def run_coverage(a, opts):
     return ctx.finish(out)
 
 
+def _check_rarer_outcome(ctx, s: dict) -> None:
+    counts = {"passing": s["n_eff_kish_pass"], "failing": s["n_eff_kish_fail"]}
+    ctx.check("rarer-outcome-effective-count", min(counts.values()), evidence=counts)
+
+
 def run_weighted_bootstrap(a, opts, p=None, w=None):
     ctx = _context("weighted-bootstrap", opts)
     if p is None:
@@ -1236,6 +1257,7 @@ def run_weighted_bootstrap(a, opts, p=None, w=None):
     lo, hi = out["interval"]
     ctx.check("interval-inside-unit", bool(lo >= 0 and hi <= 1),
               evidence={"interval": out["interval"]})
+    _check_rarer_outcome(ctx, out)
     return ctx.finish(out)
 
 
@@ -1245,10 +1267,9 @@ def run_weighted(a, opts):
     s = weighted_summary(p, w)
     ctx.check("normal-approximation-requested", a.method == "normal")
     ctx.check("event-weights-positive", s["all_weights_positive"])
-    if "event-weights-positive" not in ctx.fired:
-        ctx.check("effective-sample-size", s["n_eff"])
-    if ctx.fired.get("event-weights-positive") == "route" or ctx.fired.get("effective-sample-size") == "route":
+    if ctx.fired.get("event-weights-positive") == "route":
         return _merge(ctx, run_weighted_bootstrap(a, opts, p, w))
+    _check_rarer_outcome(ctx, s)
     return ctx.finish(weighted(p, w, a.cl, a.method))
 
 
@@ -1443,7 +1464,7 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name)
         p.add_argument("--input", required=True)
         if name == "weighted":
-            p.add_argument("--method", choices=("ess-wilson", "ess-jeffreys", "normal"), default="ess-wilson")
+            p.add_argument("--method", choices=WEIGHTED_METHODS, default=WEIGHTED_METHODS[0])
         p.add_argument("--n-boot", type=int, default=2000)
         p.add_argument("--seed", type=int, default=1)
         common(p)

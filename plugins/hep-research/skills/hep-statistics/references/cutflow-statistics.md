@@ -66,7 +66,8 @@ and must not be combined as if independent, for example when two signal-region e
 - Non-negative weights: intervals from the effective counts (n_eff = eps (1 - eps)/Var(eps), the Wilson, Jeffreys or
   Clopper-Pearson interval at n_eff), with the SEL-1 weighted-ratio variance. Below n_eff = 10 `[Proposal]` the run
   routes to `efficiency-bootstrap`. The exact-coverage validation covers Wilson and Jeffreys at integer counts;
-  Clopper-Pearson at a non-integer n_eff is not validated (SEL-1's `efficiency.py weighted` offers only the first two).
+  Clopper-Pearson at this non-integer n_eff is not validated (the default of `efficiency.py weighted` was, at the
+  smaller of n_eff and Kish's count).
 - An efficiency with a declared weight change between numerator and denominator (a scale factor applied at a step) is
   not a binomial fraction, and `effective-count-interval` warns. Inside [0, 1] the interval stays the effective-count
   one (`weight_change_between` on the row); above 1 (a scale factor above 1 with a loose cut or none) it is the normal

@@ -8466,3 +8466,102 @@ That one file describes its components together is the package's own rule: `cova
 Not tested: whether the diagonal of a matrix agrees with the per-bin values beside it; an upload to HEPData. All data are
 synthetic. Grade C2 D3; signed off by the maintainer on 2026-12-26 as recorded. Passing checks show software
 consistency, not physical validity.
+
+## HEPSTATS-FIT-AND-SKY-LEFTOVERS (2026-12-26, login node, E6): template fits with a yield at 0, Rolke efficiencies near 1, two sky checks
+
+Parent `eaffbe616` (main). Fixes: `8e1fc7089` (WBB-NEGATIVE-BIN-MEAN), `3496e4593` (TEMPLATE-FIT-YIELD-AT-ZERO),
+`021654045` (ROLKE-BINOMIAL-EFFICIENCY-COORDINATE), `8cfd31152` (SKY-LMAX-SENSITIVITY-REFIT).
+
+Template fits, 1,200 random inputs (2 to 6 bins, 1 to 3 templates, 0 to 2 nuisances, few simulated events), parent
+against all four fixes:
+
+| Fit | Traceback | `failed` | `ok`, higher maximum found | `ok`, same yields |
+|---|---|---|---|---|
+| `wbb-fit` | 670 -> 0 | 36 -> 1 | 47 | 447 |
+| `eff-fit` | 574 -> 0 | 3 -> 1 | 35 | 588 |
+
+No fit ends at a lower ln L than on the parent. A separate comparison with random starts found a higher maximum than the
+reported one in these fits:
+
+| Fit | Parent's single start (with the crashes caught) | Fix |
+|---|---|---|
+| `wbb-fit`, no nuisance | 27 of 98 | 0 of 111 |
+| `wbb-fit`, nuisances | 73 of 301 | 6 of 294 |
+| `eff-fit`, no nuisance | 18 of 98 | 0 of 111 |
+| `eff-fit`, nuisances | 65 of 301 | 27 of 294 |
+
+The remaining cases are a limit of the search, not of the likelihood. Example of a wrong maximum on the parent, no
+nuisance: data 40, 10, 0, templates a = 3, 7, 8 and b = 0, 1, 4 gave a = 50, b = 0; a = 0, b = 50 has a ln L higher by 3.5.
+
+| Other check | Parent | Fix |
+|---|---|---|
+| per-bin term, 1,958 random bins against a direct maximization | not run | all agree |
+| Rolke, 760 fits with k' / m from 0.9 to 1 against a direct minimization | 202 failures | no failure, agree to 1e-6 (1e-5 when k' = m) |
+| Rolke, n 3, b 1, 49 of 50, 100 toys | incomplete, [0, 6] | ok, [2, 6] |
+| Rolke, n 1, b 1, 49 of 50, 100 toys | failed | ok, [0, 2.4] |
+| quadrupole sky, 100,000 events, `--lmax 2` | warns `lmax-sensitivity` | passes; p at lmax 1 reported |
+| the same sky, `--lmax 1` | warns | warns |
+| refit p-values and error growth against scipy | verdict differs | agree |
+| latitude -35 deg, zenith up to 60 deg, `--lmax 4` | no warning of the error growth | warns: 15.7 times the error at lmax 1 |
+
+| Evidence | Result |
+|---|---|
+| 18 new tests on the parent (full checkout, test files copied in) | all fail by assertion |
+| the same tests on the fix | pass |
+| mutants of the fixes, by hand | 18 of 18 killed |
+
+Not tested: real data; templates with signed weights; the false-warning rate of the new sky checks. The maintainer signed
+off the four entries on 2026-12-26. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE (2026-12-26, Slurm and login node, E6): coverage of weighted efficiency intervals
+
+Parent `eaffbe616`, fix `fe56eddab`. Plan `docs/dev/hep-measurement/tasks/weighted-efficiency-coverage.md`, frozen in the fix
+commit before the first toy; result `docs/dev/hep-measurement/studies/weighted-efficiency/coverage_result.json`. 144 points,
+10,000 toys each, seed 20261226, 25.5 core-hours.
+
+| Criterion | Result |
+|---|---|
+| S1: `weighted` not below level - 0.03 at 96 points without rare large weights | passed; lowest 0.687 (0.6827) and 0.952 (0.95) |
+| S2: at the large-weight points, warned in at least 50% of the toys wherever `weighted` is low | passed; 2 and 3 of 21 points low, warned in 64% to 100% |
+| S3: `weighted-bootstrap` not low where at most 10% of the toys warn | passed at 67 points |
+| S4: unit weights give the exact binomial coverage | passed |
+
+| Evidence | Result |
+|---|---|
+| exact coverage over all outcomes of 20 events, nominal 0.6827 | default 0.92, 0.93, 0.80; Wilson form 0.47, 0.46, 0.66 |
+| 4 new tests on the parent | all fail by assertion |
+| mutants, by hand | 7 of 7 killed |
+
+Known limits: where a rare class of events carries very large weights, coverage fell to 0.55 (0.6827) and 0.63 (0.95), with
+no warning in up to 36% of the toys. `weighted-bootstrap` still covers too little with few events of the rarer outcome.
+Synthetic data only. The maintainer signed off the entry on 2026-12-26.
+
+## 0.91.0 release check (2026-12-26, CI, Slurm and login node)
+
+Release commit `cbcd7891` on `release/0.91.0`, based on main `1a092866` (PR #524 merged). Minor release, approved by the
+maintainer on 2026-12-26 ("auto continue, make the release when #524 is merged"):
+- PR #520 (four older misroutes) and PR #521 (a timing test of g4sim-digi);
+- PR #522 (HEPDATA-EXPORT-COVARIANCES-DROPPED), PR #523 (WBB-NEGATIVE-BIN-MEAN, TEMPLATE-FIT-YIELD-AT-ZERO,
+  ROLKE-BINOMIAL-EFFICIENCY-COORDINATE, SKY-LMAX-SENSITIVITY-REFIT) and PR #524 (WEIGHTED-EFFICIENCY-COVERAGE);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entry WEIGHTED-EFFICIENCY-COVERAGE (C3 D3) and the five S2 entries (C2 D3) on
+  2026-12-26, as recorded with the stated gaps.
+
+What changed on the release branch: version 0.91.0 in the same 15 files as 0.90.1; a CHANGELOG `0.91.0` section made from
+the former `Unreleased` entries; the advisories SFA-2026-102 to SFA-2026-107 get their `fixed` 0.91.0 event and a
+`fixed_basis`; their ledger entries name release 0.91.0; the manifest window of the plugin's `.gitattributes` moves to
+0.65.1..0.91.0 (0.65.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `9a0f2339` (PR #524, the content of main `1a092866`), Slurm | 16,696 tests, 0 failed, 656 skipped |
+| CI on PRs #520, #521 and #522 at their merged heads `fd8275e7`, `424ee2f1` and `4966cbcb` | 33 pass, 3 skipped each |
+| CI on PRs #523 and #524 at their merged heads `82acdd66` and `9a0f2339` | 38 pass, 3 skipped each |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger and advisory tests | pass |
+| CI on main `1a092866` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.91.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.

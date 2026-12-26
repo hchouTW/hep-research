@@ -236,9 +236,52 @@ class Oracles(Base):
         self.assertEqual(self.e.poisson_ratio(7, 20, 2.0, 3.0, 0.9)["interval"],
                          list(batch_means.rate_ratio_interval(7, 20, 0.9, 2.0, 3.0)))
 
-    def test_unit_weights_reduce_to_wilson(self):
+    def test_unit_weights_reduce_to_clopper_pearson(self):
+        """Oracle (third party): scipy's exact binomial interval at 30 of 100, and at the two ends."""
+        for k in (0, 1, 30, 100):
+            p = np.arange(100) < k
+            out = self.e.weighted(p, np.full(100, 2.5), 0.95)
+            want = stats.binomtest(k, 100).proportion_ci(0.95, "exact")
+            self.assertAlmostEqual(out["interval"][0], want.low, places=9)
+            self.assertAlmostEqual(out["interval"][1], want.high, places=9)
+
+    def test_exact_coverage_with_two_weights(self):
+        """Oracle (exhaustive): all 1771 outcomes of 20 events of weight 1 or `heavy`, that pass or fail, with their
+        multinomial probabilities. A confidence interval must cover the true efficiency at least at its level; the
+        Wilson form, the default before, does not."""
+        for eff, heavy, share in ((0.1, 5.0, 0.3), (0.9, 10.0, 0.2), (0.5, 5.0, 0.3)):
+            classes = (eff * (1 - share), eff * share, (1 - eff) * (1 - share), (1 - eff) * share)
+            total, hit = 0.0, {}
+            for a in range(21):
+                for b in range(21 - a):
+                    for c in range(21 - a - b):
+                        numbers = (a, b, c, 20 - a - b - c)
+                        chance = math.factorial(20) * math.prod(q ** m / math.factorial(m) for q, m in zip(classes, numbers))
+                        total += chance
+                        p, w = np.repeat([True, True, False, False], numbers), np.repeat([1.0, heavy, 1.0, heavy], numbers)
+                        for name, method in (("default", ()), ("wilson", ("ess-wilson",))):
+                            lo, hi = self.e.weighted(p, w, 0.6827, *method)["interval"]
+                            hit[name] = hit.get(name, 0.0) + chance * (lo <= eff <= hi)
+            self.assertAlmostEqual(total, 1.0, places=12)
+            self.assertGreaterEqual(hit["default"], 0.6827)
+            self.assertLess(hit["wilson"], 0.6827)
+
+    def test_default_uses_the_smaller_effective_count(self):
+        """Large weights on the rare failures give n_eff < Kish; large weights on the passing events the reverse."""
+        for heavy_fails in (True, False):
+            p = np.arange(100) >= 10
+            w = np.where(p == heavy_fails, 1.0, 5.0)
+            out = self.e.weighted(p, w)
+            self.assertEqual(out["n_eff"] < out["n_eff_kish"], heavy_fails)
+            n = min(out["n_eff"], out["n_eff_kish"])
+            k, tail = out["estimate"] * n, (1 - 0.6827) / 2
+            self.assertAlmostEqual(float(stats.beta.cdf(out["interval"][0], k, n - k + 1)), tail, places=9)
+            self.assertAlmostEqual(float(stats.beta.sf(out["interval"][1], k + 1, n - k)), tail, places=9)
+            self.assertAlmostEqual(out["n_eff_used"], n, places=12)
+
+    def test_unit_weights_reduce_to_wilson_on_request(self):
         p = np.array([1] * 30 + [0] * 70, dtype=bool)
-        out = self.e.weighted(p, np.ones(100), 0.95)
+        out = self.e.weighted(p, np.ones(100), 0.95, "ess-wilson")
         self.assertAlmostEqual(out["n_eff"], 100.0, places=9)
         want = self.wilson_closed(30, 100, 0.95)
         self.assertAlmostEqual(out["interval"][0], want[0], places=10)
@@ -318,7 +361,7 @@ class WeightedToys(Base):
             for _ in range(toys):
                 w = rng.gamma(4.0, 0.25, 300)
                 p = rng.random(300) < eps
-                lo, hi = self.e.weighted(p, w, cl)["interval"]
+                lo, hi = self.e.weighted(p, w, cl, "ess-wilson")["interval"]
                 hit += lo <= eps <= hi
             self.assertGreaterEqual(hit / toys, cl - delta, eps)
 
@@ -382,16 +425,19 @@ class LedgerAndRoutes(Base):
         self.assertEqual(out["method"], "poisson-bootstrap-percentile")
         self.assertEqual(ledger(out)["bootstrap-replicates"]["action"], "warned")  # 500 < 1000
 
-    def test_small_effective_sample_routes_and_override_keeps_ess(self):
-        f = self.write("small.json", {"passed": [1, 0, 1, 1, 0, 1], "weights": [1.0, 2.0, 0.5, 1.0, 1.5, 1.0]})
-        rc, out, _ = cli("weighted", "--input", f)
-        self.assertEqual(ledger(out)["effective-sample-size"]["method_switched_to"], "weighted-bootstrap")
-        ov = self.write("ov.json", {"overrides": [{"condition": "effective-sample-size", "value": 3,
-                                                    "justification": "synthetic test"}]})
-        rc, out, _ = cli("weighted", "--input", f, "--applicability", ov)
-        self.assertEqual(out["method"], "ess-wilson")
-        item = ledger(out)["effective-sample-size"]
-        self.assertEqual((item["result"], item["override"]["value"]), ("pass", 3))
+    def test_few_events_of_the_rarer_outcome_warn_in_both_operations(self):
+        few = self.write("few.json", {"passed": [1] * 95 + [0] * 5, "weights": [1.0] * 100})
+        enough = self.write("enough.json", {"passed": [1] * 85 + [0] * 15, "weights": [1.0] * 100})
+        for op, method in (("weighted", "ess-clopper-pearson"), ("weighted-bootstrap", "poisson-bootstrap-percentile")):
+            rc, out, _ = cli(op, "--input", few)
+            self.assertEqual((rc, out["method"]), (0, method))
+            item = ledger(out).get("rarer-outcome-effective-count", {})
+            self.assertEqual((item.get("result"), item.get("action")), ("fail", "warned"))
+            self.assertEqual(ledger(cli(op, "--input", enough)[1])["rarer-outcome-effective-count"]["result"], "pass")
+            override = self.write("ov.json", {"overrides": [{"condition": "rarer-outcome-effective-count", "value": 3,
+                                                              "justification": "synthetic test"}]})
+            item = ledger(cli(op, "--input", few, "--applicability", override)[1])["rarer-outcome-effective-count"]
+            self.assertEqual((item["result"], item["override"]["value"]), ("pass", 3))
 
     def test_normal_approximation_warns(self):
         f = self.write("w.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
