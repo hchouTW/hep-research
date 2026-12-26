@@ -207,6 +207,13 @@ class AskAfterTests(unittest.TestCase):
         self.assertEqual(self.outcome(["hep-detector", "hep-theory"], "Which one?", ask_after="hep-detector"),
                          "skill-instead-of-question")
 
+    def test_a_request_without_a_question_mark_is_a_question(self):
+        for text in ("Tell me which configuration you mean.", "To get a number, I need to know:\n1. the release",
+                     "**What I need from you:** the eta range.", "請告訴我是哪個實驗。"):
+            self.assertTrue(rre.asks(text), text)
+        for text in ("It is 1%.", "The paper does not tell which release was used.", "I need more memory for this job."):
+            self.assertFalse(rre.asks(text), text)
+
     def test_without_the_field_no_skill_may_load(self):
         self.assertEqual(self.outcome(["hep-detector"], "Which detector?"), "skill-instead-of-question")
         self.assertEqual(self.outcome([], "Which detector?"), "pass")
