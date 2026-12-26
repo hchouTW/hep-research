@@ -8459,7 +8459,7 @@ That one file describes its components together is the package's own rule: `cova
 | 10 new tests on the parent (full checkout, the two test files copied in) | all fail by assertion |
 | the same tests on the fix | pass |
 | exhaustive: 216 combinations of three components and six forms, through the command line | parent 209 wrong, fix 0 |
-| mutants of the fix, by hand | 8 of 8 killed |
+| mutants: the parent's file put back, and 8 changes of the fix by hand | 9 of 9 killed |
 | hepdata-validator 0.3.6, one and two covariance tables, plain and hepdata_lib 0.21.1 engines | accepted |
 | export of all 109 committed dataset-record and prediction files, before and after | same exit codes; the files of the 40 written submissions are equal byte for byte; 5 now print `not_written` |
 
