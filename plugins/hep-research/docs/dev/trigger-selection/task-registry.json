@@ -14,6 +14,13 @@
    "registered_at": "2026-12-26T11:59:59Z",
    "card_commit": "6b58d80917a85188b4ae5683b7d6b135f63a8054",
    "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T1.md",
+   "sha256": "97e5df4194a31c0933084d6eae989c19dc84f5a983454e48ced46cede0c6487f",
+   "registered_at": "2026-12-26T12:13:26Z",
+   "card_commit": "de81c3edc2207c330c52a3e576bdc65b9e41866d",
+   "reason": "first registration, before any gate run"
   }
  ]
 }

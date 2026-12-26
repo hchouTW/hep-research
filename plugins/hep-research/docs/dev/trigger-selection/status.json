@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-26T11:59:59Z",
+ "updated": "2026-12-26T12:13:26Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -11,7 +11,7 @@
    "blocked_on": []
   },
   "T1": {
-   "state": "not-started",
+   "state": "in-progress",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T1",
    "branch": "trigsel/T1",
    "task_card": "tasks/T1.md",
@@ -66,13 +66,15 @@
  "baseline_worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-baseline",
  "work_root": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-integration/.trigsel-work",
  "merged_origin_main": [
-  "0f172843eaefd67e2a446636d8410dada9c26566"
+  "0f172843eaefd67e2a446636d8410dada9c26566",
+  "eaffbe616d3c7b69ac210596a53a346841856873"
  ],
  "upload_entries": {
   "E0": 3940,
   "limit_for_task": 4040,
   "max_upload_entries": 5000,
-  "T0_end": 3943
+  "T0_end": 3943,
+  "T1_start": 3946
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -157,6 +159,14 @@
    "commit": "b9886c3af",
    "state": "COMPLETED, 4 of 4",
    "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
+  },
+  {
+   "id": "9087691",
+   "phase": "baseline",
+   "kind": "units array 1-4",
+   "commit": "eaffbe616",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id, static part passed"
   }
  ],
  "decisions": [
