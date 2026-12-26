@@ -316,6 +316,26 @@ class FormalEntryPointTests(unittest.TestCase):
             self.hx.build_tables(DATASET, self.a.proj / "results", "t", "d", self.a.permit_path, [other])
         self.assertIn("permit.wrong_subject", {r["code"] for r in cm.exception.refusals})
 
+    def test_the_permit_covers_the_covariance_file(self):
+        """The export publishes the numbers of the covariance file too, so a permit for the record alone is refused."""
+        from core.protected.guard import ProtectedUseRefused
+        doc = copy.deepcopy(DATASET)
+        doc["extension"]["data"]["uncertainties"].append({"name": "jes", "kind": "systematic", "correlation": "covariance",
+                                                          "values": [0.2] * 4, "covariance_ref": "cov.json"})
+        cov = self.a.pp.artifact("results/cov.json", {"matrix": [[0.04] * 4] * 4})
+        self.a.art = self.a.pp.artifact("results/dataset.json", doc)
+        self.a.write_permit()
+        code, rep = self.run_export("--permit", str(self.a.permit_path))
+        self.assertEqual(code, 3)
+        self.assertIn("permit.wrong_subject", {r["code"] for r in rep["refusals"]})
+        self.assertFalse((self.a.proj / "hepdata").exists())
+        with self.assertRaises(ProtectedUseRefused):
+            self.hx.build_tables(doc, self.a.proj / "results", "t", "d", self.a.permit_path, [self.a.art])
+        shas = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (self.a.art, cov)]
+        self.a.write_permit(subject=dict(self.a.permit["subject"], artifacts=shas))
+        code, rep = self.run_export("--permit", str(self.a.permit_path))
+        self.assertEqual((code, rep), (0, None))
+
 
 class ReviewFindingTests(unittest.TestCase):
     """Regressions for the review of release B: each case failed open or raised before the fix."""
